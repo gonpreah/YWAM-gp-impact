@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 
 const TMP = tmpDir('mtools-ui');
 const OUT = tmpDir('mtools-ui-out');
+const SHOT = async (page, name) => { if (process.env.CAFE_SHOTS) await page.screenshot({ path: process.env.CAFE_SHOTS + '/' + name + '.png', fullPage: true }); };   // CAFE_SHOTS=<folder> saves the Cafe's screens
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
 const mem={};
@@ -93,7 +94,7 @@ const txt = p => p.$eval('#main', e => e.innerText);
 }
 {
   const { ctx, page } = await open('vanna');
-  ok('the cafe’s My Ministry opens on Today — Today · Dashboard · By month · Our tools, and no Scorecard to type into (Dec 2026)', !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && (await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent))).join() === 'Today,Dashboard,By month,Our tools' && !!(await page.$('#cafeOpenBtn')) && (await page.$$('.cafeTick')).length >= 4);
+  ok('the cafe’s My Ministry opens on Today — Today · Dashboard · By month · Our tools, and no Scorecard to type into (Dec 2026)', !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && (await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent))).join() === 'Today,Dashboard,By month,Our tools' && !!(await page.$('#cafeStartDay')));
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools');
   ok('Our tools is one page of big buttons: Rota (no Till — sales are on the POS, Dec 2026), each with a line under it', (await page.$$eval('#mmTools .mmTool', b => b.map(x => x.getAttribute('data-cafetab')).join())) === 'rota' && await page.$$eval('#mmTools .mmTool', b => b.every(x => x.querySelector('small') && x.querySelector('small').textContent.length > 5 && x.getBoundingClientRect().height >= 44)));
   ok('… and a barista gets no Set up tab', !(await page.$('[data-cafetab="setup"]')));
@@ -101,12 +102,17 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('a button opens that tool in place, under one “← Our tools” line', !!(await page.$('#mmToolBack')) && !!(await page.$('.mmTabs .gtTab.on[data-mmtab="mmtools"]')) && !(await page.$('#mmTools')));
   await page.click('#mmToolBack'); await page.waitForSelector('#mmTools');
   await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(300);
-  const ticks = await page.$$('[data-cafetick^="open|"]'); await ticks[0].check(); await ticks[1].check();
-  await page.screenshot({ path: OUT + '/cafe-open.png' });
+  /* Dec 2026 (Andrew): Today is one big Start my day, then one job a slide, then the cash, then open */
+  await SHOT(page, '1-start');
+  ok('Today before opening is one big “Start my day” — no list of everything at once, and no win strip', !!(await page.$('#cafeStartDay')) && !(await page.$('[data-cafetick]')) && !(await page.$('#tdBar')) && !(await page.$('#tdToday')));
+  await page.click('#cafeStartDay'); await page.waitForSelector('#cfWrap');
+  ok('… which walks through the opening list one job a slide, with Step n of m', /Step 1 of \d+/i.test(await page.$eval('#cfWrap', e => e.innerText)) && !!(await page.$('#cfNext')) && !(await page.$('#cafeStartCash')));
+  await page.screenshot({ path: OUT + '/cafe-open.png' }); await SHOT(page, '2-slide');
+  for (let i = 0; i < 12 && !(await page.$('#cafeStartCash')); i++) { await page.click('#cfNext'); await page.waitForTimeout(120); }
   await page.click('#cafeOpenBtn'); await page.waitForTimeout(500);
-  ok('"We’re open" waits until the cash in the drawer is counted (Dec 2026)', !(await page.$('.cafeStatus.open')) && !!(await page.$('#cafeStartCash')));
+  ok('"Open for the day" waits until the cash in the drawer is counted (Dec 2026)', !(await page.$('.cafeStatus.open')) && !!(await page.$('#cafeStartCash')));
   await page.fill('#cafeStartCash', '20'); await page.click('#cafeOpenBtn'); await page.waitForTimeout(1200);
-  ok('"We’re open" opens the day and counts it, with the cash it started with', /Open since/.test(await txt(page)) && /started with \$20\.00 cash/.test(await txt(page)) && ent('Cafe', 'Days Open').value === 1);
+  ok('"Open for the day" opens the day and counts it, with the cash it started with and the jobs ticked', /Open since/.test(await txt(page)) && /started with \$20\.00/.test(await txt(page)) && ent('Cafe', 'Days Open').value === 1 && !(await page.$('#cfWrap')));
   ok('no till: no Go to the till button, no Customers or Takings tiles', !(await page.$('#cafeGoTill')) && !/Takings/.test(await txt(page)));
   ok('… the counters and expenses are on Today', !!(await page.$('#cafeCounters')) && !!(await page.$('#cafeExpenses')));
   await page.click('[data-cafecount="gospel|1"]'); await page.waitForTimeout(1000);
@@ -116,7 +122,7 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('an expense goes into the week’s expenses', ent('Cafe', 'Weekly Expenses ($)').value === 4);
   await page.fill('#cafeEvName', 'Friday game night'); await page.click('[data-cafeev="game"]'); await page.waitForTimeout(1200);
   ok('an event hosted today is logged on Today, and counts as Events Hosted', /Friday game night/.test(await page.$eval('#cafeEvents', e => e.innerText)) && ent('Cafe', 'Events Hosted').value === 1);
-  await mmGo(page, 'cafedash'); await page.waitForTimeout(400);
+  await mmGo(page, 'cafedash'); await page.waitForTimeout(400); await SHOT(page, '6-dashboard');
   ok('the Dashboard: Week · Quarter · Year, opening on the quarter, its tiles from what the tool filled', (await page.$$eval('[data-cafeper]', b => b.map(x => x.getAttribute('data-cafeper')).join())) === 'week,quarter,year' &&
     !!(await page.$('[data-cafeper="quarter"].on')) && /\b1\b/.test(await page.$eval('[data-cafetile="Events Hosted"]', e => e.innerText)) && (await page.$$('#cafeQBars .cafeBar')).length === 13);
   ok('… with the quarter as Q1–Q4 chips, the ones still to come shut', (await page.$$('[data-cafeq]')).length === 4 && !!(await page.$('[data-cafeq].blue')));
@@ -131,9 +137,19 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('the rota: tap a shift, pick who', /Vanna/.test(await page.$eval('[data-cafecell="0|0"]', e => e.innerText)));
   await page.screenshot({ path: OUT + '/cafe-rota.png' });
   await page.click('[data-cafetab="today"]'); await page.waitForTimeout(300);
-  const ct = await page.$$('[data-cafetick^="close|"]'); await ct[0].check();
-  await page.fill('#cafeCash', '25.5'); await page.click('#cafeCloseBtn'); await page.waitForTimeout(1200);
-  ok('closing for the day keeps the cash', /Closed at .* cash \$25\.50/.test(await txt(page)));
+  await SHOT(page, '3-open');
+  ok('while open, one big “Close for the day”', !!(await page.$('#cafeCloseDay')));
+  await page.click('#cafeCloseDay'); await page.waitForSelector('#cfWrap');
+  for (let i = 0; i < 12 && !(await page.$('#cafeCash')); i++) { await page.click('#cfNext'); await page.waitForTimeout(120); }
+  ok('closing walks the closing jobs, then the cash (it reminds what the day started with)', !!(await page.$('#cafeCash')) && /\$20\.00/.test(await page.$eval('#cafeCashStart', e => e.textContent)));
+  await page.fill('#cafeCash', '25.5'); await page.click('#cfNext'); await page.waitForSelector('#cafePosSales');
+  ok('… then what the POS machine says', true);
+  await SHOT(page, '4-pos'); await page.fill('#cafePosSales', '120'); await page.click('#cfNext'); await page.waitForSelector('#cfSlide #cafeExpenses');
+  ok('… then any expenses', true);
+  for (let i = 0; i < 4 && !(await page.$('#cafeCloseBtn')); i++) { await page.click('#cfNext'); await page.waitForTimeout(120); }
+  await page.click('#cafeCloseBtn'); await page.waitForTimeout(1600);
+  await SHOT(page, '5-closed');
+  ok('closing for the day keeps the cash and the POS’s sales, and says well done', /Closed at/.test(await txt(page)) && /Cash: \$20\.00 → \$25\.50/.test(await txt(page)) && /POS sales \$120\.00/.test(await txt(page)) && !!(await page.$('#cfClosed')));
   ok('… and says how much more cash is in the drawer than at opening', /Started with \$20\.00 · closed with \$25\.50 · \$5\.50 more cash/.test(await page.innerText('#cafeCashDay').catch(() => '')), await page.innerText('#cafeCashDay').catch(() => ''));
   ok('no Scorecard and no week boxes to type into', !(await page.$('[data-mmtab="mmplan"]')) && !(await page.$('#kpiInputBtn')) && !(await page.$('#scoreBoard')));
   await mmGo(page, 'cafedash'); await page.waitForTimeout(300);

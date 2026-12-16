@@ -178,6 +178,10 @@ r = await call('cafeWeekCups', ['vanna', '1234', today, { cups: 412, income: 980
 ok('the week’s cups sold and income, typed once, are kept with who typed them', r.ok && r.weekCups.cups === 412 && r.weekCups.income === 980.5 && r.weekCups.by === 'st_barista');
 ok('… they are the week’s Cups Sold and Weekly Income, and the profit is that income less the expenses', entry('Cafe', 'Cups Sold', WK).value === 412 && entry('Cafe', 'Weekly Income ($)', WK).value === 980.5 &&
   entry('Cafe', 'Weekly Profit ($)', WK).value === Math.round((980.5 - spentNow) * 100) / 100);
+r = await call('cafeWeekCups', ['vanna', '1234', today, { kinds: { hot: 100, iced: 250, blended: 62 }, top: 'Iced latte, Mango smoothie', income: 980.5 }]);
+ok('the Friday close: cups by kind add up to the week’s cups, and the favourites are kept', r.ok && r.weekCups.cups === 412 && r.weekCups.kinds.iced === 250 && r.weekCups.top === 'Iced latte, Mango smoothie' && entry('Cafe', 'Cups Sold', WK).value === 412, JSON.stringify(r.weekCups));
+r = await call('cafeEventPlan', ['vanna', '1234', '', { date: today, from: '18:30', to: '20:30', kind: 'game', name: 'Game night', lead: 'st_barista', helpers: ['st_barista', 'nobody'], partner: 'Evangelism' }]);
+ok('an event planned keeps who leads it and the partner ministry; a helper must be someone here, and not the leader', r.ok && (function(e){ return e && e.lead === 'st_barista' && e.helpers.length === 0 && e.partner === 'Evangelism'; })((r.events||[]).find(e => e.name === 'Game night')), JSON.stringify(r).slice(0, 300));
 r = await call('cafeWeekCups', ['vanna', '1234', today, { cups: 'lots' }]);
 ok('a number that isn’t one is refused', !r.ok && r.err === 'bad_number');
 r = await call('cafeWeekCups', ['cd', '1234', today, { cups: 5 }]);

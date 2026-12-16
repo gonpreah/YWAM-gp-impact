@@ -21,6 +21,11 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Scoreboard and numbers": "តារាងពិន្ទុ និងលេខ",
+  "Not decided yet": "មិនទាន់សម្រេច",
+  "Who is helping?": "តើនរណាជួយ?",
+  "Partnering with a ministry? (optional)": "ធ្វើការជាមួយកិច្ចការបម្រើណាមួយទេ? (ស្រេចចិត្ត)",
+  "e.g. Evangelism, YDC, a local church": "ឧ. ការផ្សាយដំណឹងល្អ YDC ព្រះវិហារក្នុងតំបន់",
   "Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income come from the POS and are typed once a week, on Friday.": "ការបើកហាងកាហ្វេ រាប់ថ្ងៃនោះថាបានបើក។ ការសន្ទនា ការទទួលសេចក្ដីសង្គ្រោះ កម្មវិធី និងការចំណាយ បំពេញលេខរបស់សប្តាហ៍នេះដោយខ្លួនឯង; ចំនួនកែវដែលបានលក់ និងចំណូល មកពីម៉ាស៊ីន POS ហើយវាយបញ្ចូលម្ដងក្នុងមួយសប្តាហ៍ នៅថ្ងៃសុក្រ។",
 
   "Count the cash in the drawer ($)": "រាប់សាច់ប្រាក់ក្នុងថត ($)",

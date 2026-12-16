@@ -123,7 +123,7 @@ console.log('=== Outreach Teams staff open on the teams page ===');
   await page.click('#goTeamsDb');
   await page.waitForTimeout(600);
   s = await state(page);
-  ok('the Teams Database page shows the teams', s.teamsPage && await page.evaluate(() => /Teams Database/.test(document.querySelector('h2').textContent)));
+  ok('the Teams Database is its own tab and shows the teams', s.teamsPage && await page.evaluate(() => !!document.querySelector('.mmTabs [data-mmtab="teamsdb"].on')));
   ok('the teams came with boot — no second request', !sent.some(x => x.fn === 'getTeamTrips'));
   ok('the personal numbers are off the page', !s.personalFold && s.personalOpen === 0);
   ok('a team card is short: its dates (and how many days) and how many people', await page.evaluate(() => { const c = document.querySelector('[data-teamcard="t5"]'); if (!c) return false; const tx = c.textContent; return /Jan 5, 2027 → Jan 25, 2027 · 21 days/.test(tx) && /9 people/.test(tx) && !/Hosted by|🎯|No numbers/.test(tx); }));
@@ -282,9 +282,10 @@ console.log('\n=== the department’s overseer: the teams page among the ministr
   s = await state(page);
   ok('picking Outreach Teams leads to the Teams Database, loaded on demand', sent.some(x => x.fn === 'getTeamTrips' && x.args[2] === 'siemreap') && s.teamsPage);
   ok('canEdit false from the server means no Add and no Edit', !s.add && s.edits === 0, JSON.stringify([s.add, s.edits]));
-  await page.click('#teamsDbBack');
+  ok('the Teams Database is its own tab beside Today', await page.evaluate(() => { const b = [...document.querySelectorAll('.mmTabs [data-mmtab]')].map(x => x.getAttribute('data-mmtab')); return b[0] === 'teams' && b[1] === 'teamsdb' && document.querySelector('[data-mmtab="teamsdb"]').classList.contains('on'); }));
+  await page.click('.mmTabs [data-mmtab="teams"]');
   await page.waitForTimeout(400);
-  ok('Back returns to My Ministry on Outreach Teams', await page.$('#goTeamsDb') !== null);
+  ok('Today is a tap away and still has a way to the Database', await page.$('#goTeamsDb') !== null);
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }

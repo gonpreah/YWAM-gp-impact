@@ -228,7 +228,7 @@ function cafeHtml_(noTabs){
   if(S.cafeTab==='rota') return h+cafeRotaHtml_(C);
   if(S.cafeTab==='week' || S.cafeTab==='cafedash') return h+cafeDashHtml_(C);   // the Cafe's Dashboard: Week · Quarter · Year (Dec 2026)
   if(S.cafeTab==='setup' && C.canSetup) return h+cafeSetupHtml_(C);
-  return h+cafeTodayHtml_(C)+cevPlanHtml_();   // the events the cafe plans, and who is joining (50-cafeev.js)
+  return h+cafeTodayHtml_(C);   // the day, one step at a time (66-cafeday.js); the events are planned on the Dashboard
 }
 function cafeDayStats_(day){
   var cups=0, takings=0; day.orders.forEach(function(o){ takings+=Number(o.total)||0; o.items.forEach(function(i){ if(i.cup) cups+=i.qty; }); });
@@ -236,36 +236,10 @@ function cafeDayStats_(day){
   return { cups:cups+(Number(pos.cups)||0), takings:takings+(Number(pos.sales)||0), spent:spent, customers:day.orders.length+(Number(pos.receipts)||0) };
 }
 function cafeTiles_(list){ return '<div class="mmGrid">'+list.map(function(x){ return '<div class="mmTile"><div class="mmTileName">'+esc(x[0])+'</div><div class="mmTileNum">'+esc(String(x[1]))+'</div></div>'; }).join('')+'</div>'; }
+/* Today, one step at a time (Dec 2026, Andrew: "a button that says start my day … go through all the checklists … counting the cash"):
+   cafeDayHtml_ in 66-cafeday.js; the quarter's scoreboard as one line under it */
 function cafeTodayHtml_(C){
-  var d=C.day, st=cafeDayStats_(d), today=C.date===todayStr();
-  var h='<div class="weekNavRow"><button class="weekArrow" id="cafePrevDay" aria-label="'+esc(t('Previous day'))+'">‹</button><div class="weekPill">'+esc(teamDate_(C.date))+(today?' · '+esc(t('today')):'')+'</div>'+
-    '<button class="weekArrow" id="cafeNextDay"'+(today?' disabled':'')+' aria-label="'+esc(t('Next day'))+'">›</button></div>';
-  var list=function(kind, items){ return items.map(function(x,i){ var on=!!S.cafeTicks[kind][i];
-    return '<label class="cafeTick'+(on?' on':'')+'"><input type="checkbox" data-cafetick="'+kind+'|'+i+'"'+(on?' checked':'')+'> <span>'+esc(x)+'</span></label>'; }).join(''); };
-  if(!d.opened){
-    h+='<div class="card cafeStage"><div class="cafeStageHead">☀️ <b>'+esc(t('Open the cafe'))+'</b></div>'+list('open', C.settings.open)+
-      '<label class="f" for="cafeStartCash">'+esc(t('Count the cash in the drawer ($)'))+'</label><input type="number" inputmode="decimal" step="0.01" min="0" id="cafeStartCash" value="'+esc(S.cafeStartCash||'')+'">'+
-      '<p class="hint" style="margin:4px 0 0">'+esc(t('Count it before you open. At closing you count it again.'))+'</p>'+
-      '<button class="btn" id="cafeOpenBtn">'+esc(t('We’re open'))+'</button></div>';
-  } else {
-    var c0=d.opened.cash, c1=d.closed ? d.closed.cash : null;
-    h+='<div class="cafeStatus '+(d.closed?'closed':'open')+'">'+(d.closed ? '🌙 '+esc(gpT('Closed at {time}',{time:shortTime_(d.closed.at)}))+(c1!=null?' · '+esc(gpT('cash {amount}',{amount:money_(c1)})):'')
-      : '🟢 '+esc(gpT('Open since {time}',{time:shortTime_(d.opened.at)}))+' · '+esc(staffName_(d.opened.by))+(c0!=null ? ' · '+esc(gpT('started with {amount} cash',{amount:money_(c0)})) : ''))+'</div>';
-    if(d.closed && c0!=null && c1!=null) h+='<div class="cafeStatus open" id="cafeCashDay">💵 '+esc(gpT('Started with {a} · closed with {b} · {c} more cash in the drawer',{a:money_(c0), b:money_(c1), c:money_(Math.round((c1-c0)*100)/100)}))+'</div>';
-    h+=cafeCountersHtml_(d)+cafeExpensesHtml_(d);   // the sales are the POS's; what the app counts is here (Dec 2026)
-    if(!d.closed){
-      h+='<div class="card cafeStage"><div class="cafeStageHead">🌙 <b>'+esc(t('Close for the day'))+'</b></div>'+list('close', C.settings.close)+
-        '<label class="f" for="cafeCash">'+esc(t('Count the cash in the drawer now ($)'))+'</label><input type="number" inputmode="decimal" step="0.01" min="0" id="cafeCash">'+
-        (c0!=null ? '<p class="hint" style="margin:4px 0 0" id="cafeCashStart">'+esc(gpT('You started today with {amount}.',{amount:money_(c0)}))+'</p>' : '')+
-        '<button class="btn" id="cafeCloseBtn">'+esc(t('Close for today'))+'</button></div>';
-    } else h+='<button class="linkbtn" id="cafeReopen">'+esc(t('Open again'))+'</button>';
-  }
-  /* Friday to Sunday: this week's cups sold, typed once from the till's own report */
-  var dow=new Date(C.date+'T00:00:00').getDay();
-  if(C.monday===cafeMonday_(todayStr()) && (dow===5 || dow===6 || dow===0)) h+=cafeCupsCardHtml_(C, dow===5);
-  h+=cafeEventsHtml_(C);
-  h+=cafeGoalsLineHtml_(C);
-  return h+'<p class="hint">'+esc(t('Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income come from the POS and are typed once a week, on Friday.'))+'</p>';
+  return cafeDayHtml_(C)+(S.cf ? '' : cafeGoalsLineHtml_(C));
 }
 /* the day's gospel conversations and salvations, and its expenses (they were on the Till) */
 function cafeCountersHtml_(d){
@@ -369,13 +343,6 @@ function bindCafe_(){
   if(pd) pd.onclick=function(){ shift(-1); }; if(nd) nd.onclick=function(){ shift(1); };
   document.querySelectorAll('[data-cafetick]').forEach(function(c){ c.onchange=function(){ var v=c.getAttribute('data-cafetick').split('|'); S.cafeTicks[v[0]][v[1]]=c.checked; c.parentNode.classList.toggle('on', c.checked); }; });
   var ticks=function(k){ return Object.keys(S.cafeTicks[k]).filter(function(i){ return S.cafeTicks[k][i]; }).map(Number); };
-  var sc=document.getElementById('cafeStartCash'); if(sc) sc.oninput=function(){ S.cafeStartCash=sc.value; };
-  var ob=document.getElementById('cafeOpenBtn'); if(ob) ob.onclick=function(){
-    if(!sc || sc.value===''){ showMsg(t('Count the cash in the drawer first')); if(sc) sc.focus(); return; }
-    gpTap(); var v=Number(sc.value); S.cafeStartCash=''; call('cafeOpen',[S.cafeDate, ticks('open'), v]); };
-  var cb=document.getElementById('cafeCloseBtn'); if(cb) cb.onclick=function(){ var c=document.getElementById('cafeCash');
-    if(!c || c.value===''){ showMsg(t('Count the cash in the drawer first')); if(c) c.focus(); return; }
-    call('cafeClose',[S.cafeDate, ticks('close'), Number(c.value)]); };
   var ro=document.getElementById('cafeReopen'); if(ro) ro.onclick=function(){ call('cafeReopen',[S.cafeDate]); };
   var gt=document.getElementById('cafeGoTill'); if(gt) gt.onclick=function(){ gpTap(); S.cafeTab='till'; render(); };
   document.querySelectorAll('[data-cafeadd]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-cafeadd'); S.cafeOrder[id]=(S.cafeOrder[id]||0)+1; render(); }; });
@@ -406,6 +373,7 @@ function bindCafe_(){
     if(x.sales==null && x.receipts==null && !S.cafe.day.pos){ showMsg(t('Type the totals first.')); return; }
     call('cafePos',[S.cafeDate, x], function(){ gpTap(); showMsg(t('Saved')); }); };
   bindCafeDash_(call);
+  bindCafeDay_();   // Start my day / Close for the day, and the Dashboard's buttons (66-cafeday.js)
   var ss=document.getElementById('cafeSetSave'); if(ss) ss.onclick=function(){ var E=S.cafeEdit;
     call('cafeSaveSettings',[{ menu:E.menu.filter(function(m){ return String(m.name||'').trim(); }), open:E.open.split('\n'), close:E.close.split('\n'), shifts:E.shifts.split(',').map(function(x){ return x.trim(); }) }, S.cafeDate],
       function(){ S.cafeEdit=null; showMsg(t('Saved')); }); };
@@ -615,7 +583,7 @@ function cafeGoalsLineHtml_(C){
 function cafeDashHtml_(C){
   var per=S.cafePer||'quarter', y0=thisWeekYear(), yr=per==='week' ? y0 : cafeYr_(), cur=cafeCur_(yr), cq=yr===y0 ? qOf(cur) : yr<y0 ? 3 : 0, maxQ=yr>y0 ? 3 : cq;
   var qi=S.cafeQ==null || S.cafeQ>maxQ ? cq : S.cafeQ;
-  var h='<div id="cafeDash"><div class="campusSeg cafePer" role="tablist">'+[['week',t('Week')],['quarter',t('Quarter')],['year',t('Year')]].map(function(x){
+  var h='<div id="cafeDash">'+cafeDashHeroHtml_(C)+cevPlanHtml_()+'<h3 class="cafeDashSec">⚽ '+esc(t('Scoreboard and numbers'))+'</h3><div class="campusSeg cafePer" role="tablist">'+[['week',t('Week')],['quarter',t('Quarter')],['year',t('Year')]].map(function(x){
     return '<button class="campusBtn'+(per===x[0]?' on':'')+'" role="tab" data-cafeper="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
   if(per==='week'){
     h+=cafeCupsCardHtml_(C, false);
@@ -646,7 +614,7 @@ function cafeDashHtml_(C){
     return '<button class="chip'+(q===qi?' blue':'')+'" data-cafeq="'+q+'"'+(q>maxQ?' disabled':'')+'>Q'+(q+1)+'</button>'; }).join('')+'</div>';
   var R=cafeQWeeks_(qi), to=Math.min(R.b, cur), P=qi>0 ? cafeQWeeks_(qi-1) : null;
   h+='<p class="hint" style="margin:4px 0 8px">'+esc(gpT('Weeks {a}–{b} of {year}',{a:R.a, b:R.b, year:yr})+(yr===y0 && qi===cq ? ' · '+gpT('week {n} now',{n:cur}) : ''))+'</p>';
-  h+=cafeGoalsHtml_(C, qi, yr);
+  h+=cafeGoalsHtml_(C, qi, yr)+(yr===thisWeekYear() && qi===qOf(thisWeek()) ? cafeRocksHtml_() : '');   // the quarter's plan: scoreboard and rocks together (66-cafeday.js)
   if(yr>y0) return h+'</div>';
   h+=cafeTilesFor_(C, R.a, to, P ? P.a : 0, P ? P.b : 0, yr);
   /* cups, week by week across the quarter */
