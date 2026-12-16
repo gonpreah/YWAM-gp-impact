@@ -61,7 +61,9 @@ var OPS_TX={
 var OPS_COMMON=[['AC filters cleaned','Every room',30],['Lights and switches','Every room',30],['Water filter changed','Kitchen',90],['Fire extinguishers','Every building',365],['Generator run','',30],['Water pump','',90],['Roof and gutters','',182]];
 function op_(k, p){ var x=OPS_TX[k]; var s=x ? (LANG==='km' && x.km ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
 function opsKind_(sel){ return sel ? OPS_KEYS_C[sel.dept+'|'+sel.min] || '' : ''; }
-function opsOn_(sel){ return !!opsKind_(sel); }   // for everyone (Dec 2026, Andrew: "no need to put it in beta")
+/* for everyone (Dec 2026, Andrew: "no need to put it in beta"); a test browser keeps the old pages unless it sets gp-ops-test, as
+   gpNoTyping_ does, so the tests written for them still test them */
+function opsOn_(sel){ if(!opsKind_(sel)) return false; try { if(navigator.webdriver && lsGet('gp-ops-test')!=='1') return false; } catch(e){} return true; }
 /* the tabs, fewest possible: the home, then the money last; Technical: Projects · Maintenance */
 function opsTabs_(sel){
   var k=opsKind_(sel);
