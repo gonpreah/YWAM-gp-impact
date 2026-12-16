@@ -35,7 +35,8 @@ function hwCol_(p){ return p>=70 ? 'var(--good)' : p>=40 ? 'var(--amber)' : 'var
 function hwRing_(p, size, w, label){ return '<span class="hwRing" style="--p:'+p+';--c:'+hwCol_(p)+';--s:'+size+'px;--w:'+w+'px"><span>'+esc(label)+'</span></span>'; }
 
 /* ---------- the numbers each widget shows ---------- */
-function hwRocks_(){ var all=hmMyRocks_().concat(hmNamedRocks_()); return { list:all, on:rkOnTrack_(all), avg:rkAvgPct_(all), q:rkQ_('now').q }; }
+/* a leader's widget also lists the leadership team's rocks (Dec 2026, Uriah: "they should be showing up in our personal thing") */
+function hwRocks_(){ var all=hmMyRocks_().concat(hmNamedRocks_()).concat(typeof hmBaseRocks_==='function' ? hmBaseRocks_() : []); return { list:all, on:rkOnTrack_(all), avg:rkAvgPct_(all), q:rkQ_('now').q }; }
 function hwGoals_(){ var rec=goalsForWeek(thisWeek()), items=((rec && rec.items) || []).filter(function(i){ return i && i.text; });
   var pcts=items.map(function(i){ return goalItemPct(i); });
   return { items:items, n:items.length, done:pcts.filter(function(p){ return p>=100; }).length, avg:pcts.length ? Math.round(pcts.reduce(function(a,b){ return a+b; },0)/pcts.length) : 0 }; }
@@ -131,13 +132,13 @@ function hwPageBody_(k){
   return '';
 }
 function hwFullHtml_(){ var k=S.hmOpen;
-  return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(hw_(k))+'</h2>'+hwPageBody_(k)+'</div>'; }
+  return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(hw_(k))+'</h2>'+(k==='score' && typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '')+hwPageBody_(k)+'</div>'; }
 function homeWidgetsHtml_(){
   if(S.hmOpen) return hwFullHtml_();
   var h=ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
-  h+=msPrepHtml_()+hwWidgetsHtml_();
+  h+=msPrepHtml_()+hwWidgetsHtml_()+(typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '');   // a mentor's two 1-on-1 scores, under the widgets
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
   return h; }
 

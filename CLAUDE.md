@@ -7840,6 +7840,25 @@ speaking and listening. And for the marriage test also, it's too easy to pass a 
 - tests/test-library-audio.mjs, test-lang-test.mjs, test-khmer-learn-ui.mjs, test-tests.mjs, test-tests-ui.mjs. Khmer: PENDING_KM
   (and the new statements inline in 17-tests.js) — drafts.
 
+## A mentor's two 1-on-1 scores; leadership's rocks for every leader; staff debt that read 0 (Dec 2026, Uriah)
+- **🤝 1-on-1s · last month** (`ooScoreHtml_` in 56-home.js, `#ooScore`, a tap opens Mentorship; words inline `OOS_TX`): for everyone
+  with approved mentees, on My Home after the quarter's rocks (live), under the widgets and on top of the Scorecard widget's page
+  (beta). `#ooScMine` — the 1-on-1s I held last month of two with each person I mentor (at most two counted a person);
+  `#ooScTheirs` — the same for the people I mentor with THEIR people, added up, with each one's first name and % (`#ooScPeople`) —
+  only when one of them mentors someone. The boot's `ooScore` (`ooScoreGlance_` in api.js: {month, per, mine {held, of, pct, n},
+  mentees | null}); by `heldOn`, who mentors whom as it stands today, nobody whose account began after the month; nothing stored.
+  Green from 80%, amber from 50%. tests/test-one-on-one.mjs, test-home-focus.mjs.
+- **Leadership's rocks on a leader's My Home** (`hmIsLeader_` / `hmBaseRocks_`): also for someone whose job is YWAM GP itself
+  (`gpHome` — they have no campus department, so they were left out), anyone holding a YWAM GP role, and admins. Shown: the campus
+  leadership team's own rocks this quarter, a director's own department's, and YWAM GP's own for its team. The beta Rocks widget
+  (`hwRocks_`) lists them after my own.
+- **Staff debt on the scorecards**: they counted only rows the office had linked to a person in the finance tool, so with few linked
+  they read 0 while the Finance tile (every row) did not. `fin2DebtWho_` now matches a row nobody linked by its name to the campus's
+  active staff (`finMatch_`; '-' = not on staff stays out) — in `fin2DebtNow_` (the meeting's and a director's own scorecard),
+  `fin2DeptDebt_` (each department's Staff Debt) and `dirScore_`. A week kept from the report that still stands (same "as of") is
+  worked out again from it (`debtWeeks_`), so weeks saved as 0 heal. My finances still needs the office's link (one person's own
+  balance is never guessed from a name). tests/test-dir-score.mjs.
+
 ## Calendar — the campus's Google Calendar, read-only (Oct 2026, Uriah)
 - **Who leads what** (Campus Leadership overview, `leadBaseHtml_`, `#lbLeadsFold`): ＋ by a ministry
   (`[data-lbleadpick]`, `S.lbLeadPick`) opens the people picker (`lbLeadPeople_`, the ministry's own

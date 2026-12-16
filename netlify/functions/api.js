@@ -4041,11 +4041,12 @@ async function fin2Out_(s, c, d) {
 function fin2DebtSig_(st) { const D = st && st.debt; return D ? JSON.stringify([D.asOf || '', (D.people || []).map(function (p) { return [p.n, p.staffId || '', p.d || '', p.tot]; })]) : ''; }
 async function fin2DeptDebt_(c, st, by) {
   const D = st.debt || {}, people = Array.isArray(D.people) ? D.people : [];
-  const byId = {}; (await getStaff_()).forEach(function (x) { byId[x.id] = x; });
+  const byId = {}; (await getStaff_()).forEach(function (x) { if (x && x.campus === c && !isApplicant_(x)) byId[x.id] = x; });
+  const active = Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (x) { return x.active !== false && !x.archived; });
   const sums = {};
   people.forEach(function (p) {
     if (!p || typeof p !== 'object') return;
-    const who = p.staffId && byId[p.staffId], dept = normDept_((who && who.dept) || p.d || '', '');
+    const who = fin2DebtWho_(p, byId, active), dept = normDept_((who && who.dept) || p.d || '', '');
     const tot = Array.isArray(p.b) ? p.b.reduce(function (a, v) { return a + (Number(v) || 0); }, 0) : (Number(p.tot) || 0);
     if (PULSE_DEPTS.indexOf(dept) > -1) sums[dept] = (sums[dept] || 0) + tot;
   });
@@ -4062,14 +4063,27 @@ function fin2DebtWkClean_(m) {
     const x = a.split('-').map(Number), y = b.split('-').map(Number); return (y[0] - x[0]) || (y[1] - x[1]); }).slice(0, DEBT_WK_KEEP).forEach(function (k) { out[k] = m[k]; });
   return out;
 }
+/* Whose row is this? The office's own link in the finance tool first; a row nobody has linked yet is matched by its name to the
+   campus's active staff, the way the old report did (finMatch_: the exact name, a couple's first person, a first name only one
+   person has). Dec 2026, Uriah: "staff debt … showing as 0 in my scorecard, even though it's not" — the scorecards counted
+   linked rows only, and most rows had never been linked. A row marked '-' (not on staff) is left alone. Only for totals: what
+   one person sees of their own balance (My finances) still needs the office's link. */
+function fin2DebtWho_(p, byId, active) {
+  if (!p || typeof p !== 'object') return null;
+  if (p.staffId === '-') return null;
+  if (p.staffId) return byId[p.staffId] || null;
+  return finMatch_(String(p.n || p.name || ''), active) || null;
+}
+function fin2DebtTot_(p) { return Array.isArray(p.b) ? p.b.reduce(function (a, v) { return a + (Number(v) || 0); }, 0) : (Number(p.tot) || 0); }
 /* what the report in the finance tool comes to today: {intl, nat, depts, any, asOf} — a person counts where their linked profile is now */
 function fin2DebtNow_(st, staff, campus) {
   const D = (st && st.debt) || {}, people = Array.isArray(D.people) ? D.people : [], byId = {};
   staff.forEach(function (x) { if (x && x.campus === campus && !isApplicant_(x)) byId[x.id] = x; });
+  const active = Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (x) { return x.active !== false && !x.archived; });
   const o = { intl: 0, nat: 0, depts: {}, any: people.length > 0, asOf: /^\d{4}-\d{2}-\d{2}/.test(String(D.asOf || '')) ? String(D.asOf).slice(0, 10) : '' };
   people.forEach(function (p) {
     if (!p || typeof p !== 'object') return;
-    const who = p.staffId && byId[p.staffId], tot = Array.isArray(p.b) ? p.b.reduce(function (a, v) { return a + (Number(v) || 0); }, 0) : (Number(p.tot) || 0);
+    const who = fin2DebtWho_(p, byId, active), tot = fin2DebtTot_(p);
     const dept = normDept_((who && who.dept) || p.d || '', '');
     if (dept) o.depts[dept] = (o.depts[dept] || 0) + tot;
     if (who && who.active !== false && !who.archived) { const g = dsGroup_(who); if (g === 'intl' || g === 'nat') o[g] += tot; }
@@ -4088,6 +4102,9 @@ async function fin2DebtWk_(prev, st, campus) {
 function debtWeeks_(fin, staff, campus, weeks, end, pick) {
   const out = {}, snaps = fin2DebtWkClean_(fin && fin.debtWk), now = fin2DebtNow_(fin && fin.state, staff, campus);
   const ord = weeks.slice().sort(function (a, b) { return (a.year - b.year) || (a.week - b.week); });
+  /* a week kept from the very report that stands now (the same "as of" day) is worked out again from it: what was kept then
+     may have been before its names were matched to staff, and read 0 */
+  const same = function (sn) { return !!(now.any && now.asOf && sn && sn.asOf === now.asOf); };
   let last = null;
   Object.keys(snaps).map(function (k) { const x = k.split('-').map(Number); return { y: x[0], w: x[1], k: k }; })
     .filter(function (x) { return ord.length && ((x.y < ord[0].year) || (x.y === ord[0].year && x.w < ord[0].week)); })
@@ -4095,8 +4112,8 @@ function debtWeeks_(fin, staff, campus, weeks, end, pick) {
   ord.forEach(function (w, i) {
     let v = null;
     if (i === ord.length - 1) v = now.any ? pick(now) : null;
-    else if (snaps[w.key]) { last = snaps[w.key]; v = pick(last); }
-    else if (last) v = pick(last);
+    else if (snaps[w.key]) { last = snaps[w.key]; v = pick(same(last) ? now : last); }
+    else if (last) v = pick(same(last) ? now : last);
     else if (now.any && now.asOf && end[w.key] && end[w.key] >= now.asOf && !Object.keys(snaps).length) v = pick(now);
     out[w.key] = v == null || isNaN(v) ? null : v;
   });
@@ -8952,6 +8969,7 @@ async function getMyBoot(username, pin) {
     leadScore: await part(function () { return leadScoreGlance_(s); }),
     myScore: await part(function () { return myScoreGlance_(s); }),   // a leader's own role scorecard (beta part myscore, 60-homew.js)   // My Home's Scorecard widget for Campus Leadership (60-homew.js)
     dirScore: await part(function () { return dirScore_(s); }),
+    ooScore: await part(function () { return ooScoreGlance_(s); }),   // a mentor's two 1-on-1 scores for last month (56-home.js ooScoreHtml_)
     dtsCoach: await part(function () { return dtsCoachCan_(s); }),   // ☰ → Outreach teams (63-dtscoach.js)   // the Campus Directors' scorecard: only what the app counts (60-homew.js)
     outreach: outreach || null,
     oneOnOnes: (oneOnOnes && oneOnOnes.oneOnOnes) || [],
@@ -13045,6 +13063,37 @@ async function rockStar(username, pin, id, on) {
    The International Campus Director is sent the international group, the National Campus Director the national one, a Campus
    Director with neither chosen and an admin both. Nobody else is sent it; nothing in it names a person. */
 function dsMonth_(off) { const t = baseToday_(); let y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7)) - off; while (m < 1) { m += 12; y--; } return y + '-' + (m < 10 ? '0' : '') + m; }
+/* ---- 1-on-1s last month, as two scores on a mentor's own scorecard (Dec 2026, Uriah) ----
+   "My one-on-ones last month percentage, and then my mentees' one-on-ones last month … in everyone who has mentees … if they
+   only have one level of mentees, just put the one." Two a month with each person you mentor (OO_PER_MONTH):
+   mine    = 1-on-1s I held last month with the people I mentor, at most two counted a person, of two a person;
+   mentees = the same for each person I mentor who mentors others, added up (null when none of them does).
+   Counted from heldOn (Cambodia's calendar), who mentors whom as it stands today; someone whose account began after last
+   month ended is not expected. Percentages, counts and first names only — to the mentor, who already sees these counts on
+   Mentorship. Nothing is stored. */
+async function ooScoreGlance_(s) {
+  if (!s || !s.id) return null;
+  const staff = await getStaff_(), month = dsMonth_(1), next = dsMonth_(0);
+  const okM = function (x, mentorId) { return x && x.active !== false && !x.archived && !isApplicant_(x) && x.mentorStatus === 'approved' && x.mentorId === mentorId && !(x.created && String(x.created).slice(0, 7) >= next); };
+  const mine = staff.filter(function (x) { return okM(x, s.id); });
+  if (!mine.length) return null;
+  const held = {};
+  (await getOneOnOnes_()).forEach(function (r) {
+    if (!r || r.status !== 'held' || String(r.heldOn || '').slice(0, 7) !== month) return;
+    const mentee = ooMenteeOf_(r, staff), mentor = r.fromId === mentee ? r.toId : r.fromId;
+    held[mentor + '|' + mentee] = (held[mentor + '|' + mentee] || 0) + 1;
+  });
+  const score = function (mentorId, list) {
+    let got = 0; list.forEach(function (x) { got += Math.min(OO_PER_MONTH, held[mentorId + '|' + x.id] || 0); });
+    const of = list.length * OO_PER_MONTH; return { held: got, of: of, pct: of ? Math.round(got / of * 100) : 0, n: list.length };
+  };
+  const first = function (x) { return String(x.name || '').trim().split(/\s+/)[0] || ''; };
+  const subs = mine.map(function (m) { const th = staff.filter(function (x) { return okM(x, m.id); }); return th.length ? Object.assign({ name: first(m) }, score(m.id, th)) : null; }).filter(Boolean);
+  let mentees = null;
+  if (subs.length) { const h = subs.reduce(function (a, x) { return a + x.held; }, 0), of = subs.reduce(function (a, x) { return a + x.of; }, 0);
+    mentees = { held: h, of: of, pct: of ? Math.round(h / of * 100) : 0, n: subs.length, people: subs.sort(function (a, b) { return a.pct - b.pct || (a.name < b.name ? -1 : 1); }) }; }
+  return { month: month, per: OO_PER_MONTH, mine: score(s.id, mine), mentees: mentees };
+}
 function dsGroup_(p) { const c = cleanCountry_(p && p.country); return !c ? 'unsaid' : c === 'Cambodia' ? 'nat' : 'intl'; }
 /* each Campus Director their own half (Dec 2026, Uriah: "split between them not both getting all those") — an admin who is the
    International or National Campus Director too; only an untitled Campus Director, or an admin who is neither, gets both */
@@ -13061,9 +13110,9 @@ async function dirScore_(s) {
   const here = staff.filter(function (p) { return p && p.campus === campus && p.active !== false && !p.archived && !isApplicant_(p); });
   const grp = {}; here.forEach(function (p) { grp[p.id] = dsGroup_(p); });
   const debt = ((fin.state || {}).debt || {}), debtBy = {};
-  (Array.isArray(debt.people) ? debt.people : []).forEach(function (r) { if (!r || !r.staffId || !grp[r.staffId]) return;
-    const tot = Array.isArray(r.b) ? r.b.reduce(function (x, v) { return x + (Number(v) || 0); }, 0) : (Number(r.tot) || 0);
-    debtBy[r.staffId] = (debtBy[r.staffId] || 0) + tot; });
+  const hereById = {}; here.forEach(function (p) { hereById[p.id] = p; });
+  (Array.isArray(debt.people) ? debt.people : []).forEach(function (r) { const who = fin2DebtWho_(r, hereById, here); if (!who) return;
+    debtBy[who.id] = (debtBy[who.id] || 0) + fin2DebtTot_(r); });
   const held = {};   // month -> menteeId -> n
   months.forEach(function (m) { held[m] = {}; });
   ones.forEach(function (r) { if (!r || r.status !== 'held') return; const m = String(r.heldOn || '').slice(0, 7); if (!held[m]) return;

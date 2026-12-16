@@ -104,6 +104,13 @@ ok('… and back to the day the report is dated, no further', dRow(D1).vals[wks[
 mem['fin2:siemreap'].debtWk = { [wks[2]]: { intl: 90, nat: 10, depts: { 'Youth Education': 100 } } };
 const D2 = await call('getLeadMeeting', 'icd', '1234');
 ok('a week the office saved a report keeps its own figure, carried on until the next', dRow(D2).vals[wks[2]] === 90 && dRow(D2).vals[wks[1]] === 90 && dRow(D2).vals[wks[0]] === 150 && dRow(D2).vals[wks[3]] === null, dRow(D2).vals);
+/* Dec 2026: the office had linked almost no names, so every scorecard read 0 — a name nobody linked is matched to staff by itself */
+{ const asOf = mem['fin2:siemreap'].state.debt.asOf;
+  mem['fin2:siemreap'].state.debt.people = [{ n: 'Ian Abroad', b: [100, 50] }, { n: 'Kim Khmer', tot: 30 }, { n: 'Somebody Else', tot: 999 }, { n: 'Ian Abroad', staffId: '-', tot: 500 }];
+  mem['fin2:siemreap'].debtWk = { [wks[1]]: { intl: 0, nat: 0, depts: {}, asOf: asOf } };
+  const I2 = await call('getDirScore', 'icd', '1234'), D3 = await call('getLeadMeeting', 'icd', '1234');
+  ok('a row the office never linked is matched to staff by its name (a stranger, or one marked "not on staff", is not)', I2.groups.intl.debt === 150 && I2.groups.intl.owing === 1 && dRow(D3).vals[wks[0]] === 150, [I2.groups.intl.debt, dRow(D3).vals]);
+  ok('… and a week kept as 0 from that same report reads the report again', dRow(D3).vals[wks[1]] === 150, dRow(D3).vals); }
 ok('Siem Reap’s meeting is untouched by Poipet’s set-up', !(mem['leadMeet:siemreap'].score || []).some((m) => m.by === 'tool:setup'));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

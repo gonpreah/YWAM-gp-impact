@@ -42,6 +42,7 @@ mem.staff = [
     wenergy: { top: ['dream', 'rally', 'weigh', 'plan', 'help', 'finish'], scores: { dream: 95, rally: 85, weigh: 50, plan: 40, help: 30, finish: 15 }, share: true } }),
   mk({ id: 'st3', name: 'Dara Sok', username: 'dara', email: 'd@e.com' }),
   mk({ id: 'st4', name: 'Vuthy Chan', username: 'vuthy', email: 'v@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'st6', name: 'Uri Gp', username: 'uri', email: 'u@e.com', dept: '', ministry: '', gpHome: true, gpRoles: ['director'], gpRole: 'director' }),
   mk({ id: 'st5', name: 'Bopha Poi', username: 'bopha', email: 'b@e.com', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director' }),
   { id: 'ap1', kind: 'applicant', name: 'App Licant', username: 'appl', active: true, campus: 'siemreap', pinSalt: 'ap1', pinHash: H('1234', 'ap1'), applicant: { type: 'student', school: 'dts' } }
 ];
@@ -142,6 +143,21 @@ try {
     ok('… with a way to the leadership rocks', !!(await L.page.$('#hmBaseOpen')));
     if (process.env.HF_SHOTS) await L.page.screenshot({ path: process.env.HF_SHOTS + '/leader-home.png', fullPage: true });
     await L.ctx.close(); }
+  /* Dec 2026: someone whose job is YWAM GP itself is a leader too — they were left out — and a mentor's two 1-on-1 scores */
+  { const lm = (() => { const t = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); let y = +t.slice(0, 4), m = +t.slice(5, 7) - 1; if (m < 1) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); })();
+    mem.staff.forEach(p => { if (p.id === 'st4') { p.mentorId = 'st6'; p.mentorStatus = 'approved'; } if (p.id === 'st3') { p.mentorId = 'st4'; p.mentorStatus = 'approved'; } });
+    mem.oneOnOnes = ([{ id: 'h1', fromId: 'st6', toId: 'st4', menteeId: 'st4', status: 'held', heldOn: lm + '-08' }, { id: 'h2', fromId: 'st4', toId: 'st3', menteeId: 'st3', status: 'held', heldOn: lm + '-09' }, { id: 'h3', fromId: 'st4', toId: 'st3', menteeId: 'st3', status: 'held', heldOn: lm + '-19' }]);
+    const G = await open('uri'); const tx = await G.page.$eval('#hmBase', e => e.innerText).catch(() => '');
+    ok('someone on YWAM GP’s own team (no campus department) sees the leadership rocks of the campus they live on', /Open the new house/.test(tx) && !/Poipet only/.test(tx), tx.slice(0, 160));
+    const sc = await G.page.$eval('#ooScore', e => e.innerText).catch(() => '');
+    ok('a mentor’s My Home has last month’s two scores: my 1-on-1s, and my mentees’ 1-on-1s', /1-on-1s ·/.test(sc) && (await G.page.$eval('#ooScMine', e => e.dataset.pct)) === '50' && /1 of 2 held/.test(sc) && (await G.page.$eval('#ooScTheirs', e => e.dataset.pct)) === '100' && /Vuthy 100%/.test(sc), sc.slice(0, 200));
+    await G.page.click('#ooScore'); await G.page.waitForTimeout(400);
+    ok('… a tap opens Mentorship', (await G.page.evaluate(() => S.view)) === 'mentor');
+    await G.ctx.close();
+    const V = await open('vuthy');
+    ok('someone with one level of mentees has the one score', (await V.page.$eval('#ooScMine', e => e.dataset.pct)) === '100' && !(await V.page.$('#ooScTheirs')));
+    await V.ctx.close();
+    ok('someone who mentors nobody has no such card', !(await page.$('#ooScore'))); }
   ok('today shows what is due', /Call the printer/.test(await page.$eval('#hmToday', e => e.innerText)) && !(await page.$('#hmToday #sec-habits')));
   ok('the habit row is back in the dashboard card, its habits as small circles', !!(await page.$('.myHero .dashRow[data-dashrow="habits"] #sec-habits.dhSleek')) && (await page.$$('.myHero #sec-habits .dhBtn .dhDot')).length > 0 && !(await page.$('.myHero #dashWidgets')));
   const dot = await page.$eval('.myHero #sec-habits .dhDot', e => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), br: getComputedStyle(e).borderRadius }; });

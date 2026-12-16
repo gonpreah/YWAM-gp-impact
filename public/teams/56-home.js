@@ -55,9 +55,18 @@ function hmGameQuest_(){ var G=(S.lg && S.lg.d) || (S.lifeQ ? { q:S.lifeQ } : nu
 /* the base's rocks this quarter — the leadership team's own, on my campus — for everyone who leads: Campus Leadership and
    whoever leads a ministry (Dec 2026, Uriah: "push the base Q4 rocks into all of our leaders' home page"). The ones with my
    name on them are already listed above, so they are left out here. */
-function hmIsLeader_(){ var me=S.me||{}; return me.dept===BL_DEPT || (Array.isArray(me.leads) && me.leads.length>0); }
+/* Dec 2026 (Uriah: "the quarter 4 rocks from our leadership are not loading in our leaders' current quarter 4 rocks"): someone whose
+   job is YWAM GP itself (gpHome — no campus department), anyone on YWAM GP's leadership team, and admins are leaders too; they
+   were left out, as "leader" meant only a Campus Leadership department or a ministry led. */
+function hmIsLeader_(){ var me=S.me||{}; return me.dept===BL_DEPT || (Array.isArray(me.leads) && me.leads.length>0) || !!me.gpHome || !!me.isAdmin || !!me.gpRole || (Array.isArray(me.gpRoles) && me.gpRoles.length>0); }
 function hmBaseRocks_(){ if(!hmIsLeader_()) return []; var Q=rkQ_('now');
-  return rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.dept===BL_DEPT && !r.ministry && r.year===Q.year && r.q===Q.q && r.owner!==S.me.id; }); }
+  var me=S.me, gp=typeof GP_ROCK!=='undefined' ? GP_ROCK : null;
+  return rocksAll_().filter(function(r){
+    if(r.year!==Q.year || Number(r.q)!==Q.q || r.owner===me.id || r.ministry) return false;
+    if(r.campus===me.campus && r.dept===BL_DEPT) return true;                                    // the campus leadership team's own
+    if(r.campus===me.campus && me.dept===BL_DEPT && me.ministry && r.dept===me.ministry) return true;   // a director: their department's own
+    return !!(gp && me.gpHome && r.campus===gp.campus && r.dept===gp.dept);                      // YWAM GP's own, for its team
+  }); }
 function hmBaseHtml_(){ var list=hmBaseRocks_(); if(!list.length) return ''; var Q=rkQ_('now'), cl=S.me.dept===BL_DEPT;
   return '<div id="hmBase"><div class="hmSub">'+esc(hm_('baseT',{campus:campusShort(S.me.campus), q:Q.q}))+' <span class="hint">'+esc(gpT('{d} of {n} on track',{d:rkOnTrack_(list), n:list.length}))+'</span></div>'+
     list.map(function(r){ return rockHtml_(r, { edit:cl && rkCanWrite_(r.campus, r.dept, ''), who:true }); }).join('')+
@@ -108,6 +117,31 @@ function hmMinistryHtml_(){ var me=S.me; if(!me.ministry || (typeof gpHomeIs_===
     (rk.length ? '<p class="sub hmHint" id="hmMinRocks">'+esc(hm_('minRocks',{d:rkOnTrack_(rk), n:rk.length}))+'</p>' : '')+
     '<div class="hmBtns"><button class="btn small" id="hmMinToday">'+esc(hm_('minLog'))+'</button><button class="linkbtn inline" id="hmMinOpen">'+esc(hm_('minOpen'))+'</button></div></div>'; }
 
+/* ---------- 1-on-1s last month: a mentor's two scores (Dec 2026, Uriah) ----------
+   "Show on my scoreboard 2 scores": the share of my 1-on-1s I held last month (two with each person I mentor), and the share
+   the people I mentor held with THEIR people — the second only when one of them mentors someone. For everyone who has
+   mentees; from the boot's `ooScore` (api.js ooScoreGlance_), nothing fetched. A tap opens Mentorship. */
+var OOS_TX={
+  title:{en:'🤝 1-on-1s · {month}',km:'🤝 ការជួប ១-ទល់-១ · {month}'},
+  rule:{en:'{n} with each person, every month',km:'{n} ដងជាមួយម្នាក់ៗ រៀងរាល់ខែ'},
+  mine:{en:'My 1-on-1s',km:'ការជួប ១-ទល់-១ របស់ខ្ញុំ'},
+  theirs:{en:'My mentees’ 1-on-1s',km:'ការជួប ១-ទល់-១ របស់អ្នកដែលខ្ញុំណែនាំ'},
+  of:{en:'{a} of {b} held',km:'បានជួប {a} នៃ {b}'},
+  open:{en:'Open Mentorship ›',km:'បើកការណែនាំ ›'}
+};
+function oos_(k, p){ var v=lx_(OOS_TX[k]); if(p) Object.keys(p).forEach(function(x){ v=v.split('{'+x+'}').join(p[x]); }); return v; }
+function ooScoreOn_(){ var o=S.ooScore; return !!(o && o.mine && o.mine.of>0 && S.me && !S.guest && !S.student && !S.teamApp && !S.board); }
+function ooScoreTone_(p){ return p>=80 ? 'hi' : p>=50 ? 'mid' : 'lo'; }
+function ooScoreHtml_(){
+  if(!ooScoreOn_()) return '';
+  var o=S.ooScore, d=new Date(o.month+'-15T00:00:00'), mon='';
+  try { mon=d.toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { month:'long' }); } catch(e){ mon=o.month; }
+  var tile=function(id, lbl, x){ return '<div class="ooSc tone-'+ooScoreTone_(x.pct)+'" id="'+id+'" data-pct="'+x.pct+'"><b>'+x.pct+'%</b><span>'+esc(lbl)+'</span><small>'+esc(oos_('of',{a:x.held, b:x.of}))+'</small></div>'; };
+  var h='<button class="card hmCard ooScore" id="ooScore" data-gomentorship="1"><div class="hmHead"><b>'+esc(oos_('title',{month:mon}))+'</b><span class="hint">'+esc(oos_('rule',{n:o.per||2}))+'</span></div>'+
+    '<div class="ooScRow'+(o.mentees ? '' : ' one')+'">'+tile('ooScMine', oos_('mine'), o.mine)+(o.mentees ? tile('ooScTheirs', oos_('theirs'), o.mentees) : '')+'</div>';
+  if(o.mentees && o.mentees.people && o.mentees.people.length) h+='<div class="ooScPeople" id="ooScPeople">'+o.mentees.people.slice(0, 8).map(function(p){ return '<span class="tone-'+ooScoreTone_(p.pct)+'">'+esc(p.name)+' '+p.pct+'%</span>'; }).join('')+'</div>';
+  return h+'</button>'; }
+
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){
   if(typeof hwOn_==='function' && hwOn_()) return homeWidgetsHtml_();   // My Home with four widgets, in beta (60-homew.js)
@@ -115,7 +149,7 @@ function homeFocusHtml_(){
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
-  h+=(typeof msPrepHtml_==='function' ? msPrepHtml_() : '')+hmQuarterHtml_()+hmWeekHtml_()+hmTodayHtml_()+hmMinistryHtml_();
+  h+=(typeof msPrepHtml_==='function' ? msPrepHtml_() : '')+hmQuarterHtml_()+ooScoreHtml_()+hmWeekHtml_()+hmTodayHtml_()+hmMinistryHtml_();
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
   return h; }
 
