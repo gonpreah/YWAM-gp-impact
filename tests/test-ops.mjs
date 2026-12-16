@@ -149,6 +149,7 @@ ok('… an unknown how-often becomes monthly', (await call('opsSave', ['tom', '1
 console.log('=== Our year ===');
 const rc = await call('getRecap', ['kim', '1234', 2026]);
 ok('getRecap carries the operations\' year (Siem Reap\'s and Poipet\'s kitchens both cook)', rc.ok && rc.ops && rc.ops.meals === want * 2 && rc.ops.beds === 18 + 15 + 30 + 7 && rc.ops.events === 1 && rc.ops.projects === 2 && rc.ops.checks === 1, JSON.stringify(rc.ops));
+ok('… and each campus\'s own, for Our year\'s campus split', rc.ops.by && rc.ops.by.poipet.meals === want && rc.ops.by.siemreap.meals === want && rc.ops.by.siemreap.beds + rc.ops.by.poipet.beds === rc.ops.beds, JSON.stringify(rc.ops.by));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -8659,7 +8659,7 @@ async function getRecap(username, pin, year) {
       });
     } catch (e) {}
   }
-  const qbook = {};   // YDC's and GP Media's year, from their By quarter book
+  const qbook = {}, qbookBy = { poipet: {}, siemreap: {} };   // YDC's and GP Media's year, from their By quarter book (and each campus's, for the split)
   for (const c of ['poipet', 'siemreap']) {
     try {
       const doc = await readJSON('mbook:' + c, { mins: {} });
@@ -8667,12 +8667,13 @@ async function getRecap(username, pin, year) {
         const v = mbYearOf_(key, mbBook_(((doc && doc.mins) || {})[key]), y); if (!Object.keys(v).length) return;
         const min = key.split('|')[1]; qbook[min] = qbook[min] || {};
         Object.keys(v).forEach(function (k) { qbook[min][k] = (qbook[min][k] || 0) + v[k]; });
+        qbookBy[c][min] = Object.assign({}, v);
       });
     } catch (e) {}
   }
   let ops = null; try { ops = await opsRecap_(y); } catch (e) { console.error('recap ops', e && e.message); }
   const meta = await readJSON('recapSong:meta', null);
-  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, ops: ops, admin: !!s.isAdmin,
+  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, qbookBy: qbookBy, ops: ops, admin: !!s.isAdmin,
     song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg', at: meta.at || '' } : null };
 }
 async function recapSong(username, pin, part) {
@@ -26049,19 +26050,23 @@ async function opsPhoto(username, pin, dept, ministry, id) {
 /* the year's numbers for Our year (both campuses): meals where the campus has a kitchen, and the rest */
 async function opsRecap_(y) {
   await refreshHolidays_();
-  const out = { meals: 0, dishes: 0, beds: 0, birthdays: 0, events: 0, projects: 0, hours: 0, checks: 0 }, Y = String(y);
+  const zero = function () { return { meals: 0, dishes: 0, beds: 0, birthdays: 0, events: 0, projects: 0, hours: 0, checks: 0 }; };
+  const out = zero(), Y = String(y);
+  out.by = {};   // each campus's own, for Our year's campus split
   const staff = await getStaff_();
   for (const c of ['poipet', 'siemreap']) {
-    const doc = opsDoc_(await readJSON('ops:' + c, {}));
-    if (staff.some(function (s) { return s && s.campus === c && s.active !== false && !s.archived && s.dept === 'Skills Training' && s.ministry === 'Culinary'; })) out.meals += opsMeals_(y).n;
-    out.dishes += doc.dishes.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
-    out.events += doc.events.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
-    out.beds += (await opsBeds_(c, y, doc)).total;
-    out.birthdays += (await opsBirthdays_(c, y)).n;
+    const doc = opsDoc_(await readJSON('ops:' + c, {})), o = zero();
+    if (staff.some(function (s) { return s && s.campus === c && s.active !== false && !s.archived && s.dept === 'Skills Training' && s.ministry === 'Culinary'; })) o.meals += opsMeals_(y).n;
+    o.dishes += doc.dishes.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
+    o.events += doc.events.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
+    o.beds += (await opsBeds_(c, y, doc)).total;
+    o.birthdays += (await opsBirthdays_(c, y)).n;
     const g = await getGpt_(), T = opsTechList_(g, c), linked = {};
-    doc.projects.forEach(function (p) { if (p.taskId) linked[p.taskId] = 1; if (p.status === 'done' && String(p.doneOn).slice(0, 4) === Y) { out.projects++; out.hours += Number(p.hours) || 0; } });
-    T.tasks.forEach(function (t) { if (t.done && !linked[t.id] && pnpDay_(t.doneAt).slice(0, 4) === Y) out.projects++; });
-    doc.maint.forEach(function (m) { (m.log || []).forEach(function (l) { if (String(l.date).slice(0, 4) === Y) out.checks++; }); });
+    doc.projects.forEach(function (p) { if (p.taskId) linked[p.taskId] = 1; if (p.status === 'done' && String(p.doneOn).slice(0, 4) === Y) { o.projects++; o.hours += Number(p.hours) || 0; } });
+    T.tasks.forEach(function (t) { if (t.done && !linked[t.id] && pnpDay_(t.doneAt).slice(0, 4) === Y) o.projects++; });
+    doc.maint.forEach(function (m) { (m.log || []).forEach(function (l) { if (String(l.date).slice(0, 4) === Y) o.checks++; }); });
+    Object.keys(o).forEach(function (k) { out[k] += o[k]; });
+    out.by[c] = o;
   }
   return out;
 }

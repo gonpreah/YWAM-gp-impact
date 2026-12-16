@@ -99,6 +99,7 @@ body{background:#0E0E10;color:#fff;font:16px/1.4 Archivo,system-ui,sans-serif;ov
   <button id="bBase" aria-pressed="true">The whole base</button>
   <button id="bMin" aria-pressed="false">A ministry</button>
   <select id="minSel" aria-label="Ministry" hidden></select>
+  <select id="campSel" aria-label="Campus"><option value="all">YWAM GP</option><option value="siemreap">Siem Reap</option><option value="poipet">Poipet</option></select>
 </div>
   </div>
   <button class="side" id="next" aria-label="Next">›</button>
@@ -183,30 +184,43 @@ function yearOf_(D){
     checks:sv.length, health:hn?hs/hn:null, cups, cafeRep, cafeC, cafeGospel:sum(rows((m,min)=>min==='Cafe' && m==='Gospel Conversations')), cafeSalv:sum(rows((m,min)=>min==='Cafe' && /^Salvations/.test(m))),
     rows, val, E, camps, srq};
 }
+/* YWAM GP is both campuses: each figure with its split underneath (Dec 2026, Andrew) — yearOf_ run on one campus's rows; the SR
+   Ministries' book is Siem Reap's, the Cafe's till report by campus; YDC's and GP Media's quarter books have no campus split */
+function campD_(D, c){
+  const X=D.recap||{}, cafe=X.cafe||{};
+  return { entries:{ [c]:(D.entries||{})[c]||{} }, roster:(D.roster||[]).filter(p=>p && p.campus===c), survey:(D.survey||[]).filter(r=>r && r.campus===c),
+    recap:{ srq:c==='siemreap' ? (X.srq||{}) : {}, cafe:cafe[c] ? { [c]:cafe[c] } : {}, qbook:(X.qbookBy||{})[c]||{}, ops:((X.ops||{}).by||{})[c]||{} } };
+}
+function splitOf_(D){ const out={}; ['siemreap','poipet'].forEach(c=>{ try{ out[c]=yearOf_(campD_(D, c)); }catch(e){} }); return out; }
+let SPLIT={};
+/* "Siem Reap 120 · Poipet 30" for one figure of yearOf_ */
+const SPV=(o,k)=>k.split('.').reduce((v,p)=>v==null?v:v[p],o);
+const SP=k=>{ const a=SPLIT.siemreap, b=SPLIT.poipet; if(!a || !b) return ''; const x=Number(SPV(a,k))||0, y=Number(SPV(b,k))||0; if(!(x+y)) return '';
+  return 'Siem Reap '+fmt(x)+' · Poipet '+fmt(y); };
 const F=n=>fmt(n);
 /* steps for a count-up: a third, two thirds, all of it */
 const steps3=(n,a,b,c)=>n<12 ? [[a,n]] : [[a,Math.round(n/3)],[b||'',Math.round(n*2/3)],[c||'',n]];
-function baseStory_(Y){
-  const S=[{k:'intro',glow:'rings',c:'lav',orb:true,l:'Ready, YWAM GP?',sm:'Your '+YEAR+' with God is in.'}];
+function baseStory_(Y, camp){
+  const S=[{k:'intro',glow:'rings',c:'lav',orb:true,l:camp && camp!=='all' ? 'Ready, YWAM '+(CNAME[camp]||camp)+'?' : 'Ready, YWAM GP?',sm:'Your '+YEAR+' with God is in.'}];
   if(Y.staff) S.push({k:'count',glow:'aurora',sh:'corners',c:'coral',steps:steps3(Y.staff,'Let’s start with us'),u:'staff'+(Y.nations>1?' from '+Y.nations+' nations':''),
     sub:Object.keys(Y.perC).sort().map(c=>F(Y.perC[c])+' in '+(CNAME[c]||c)).join(' · ')});
   if(Y.salv||Y.heard) S.push({k:'line',glow:'band',c:'lime',l:'God moved a lot this year',sm:'We kept a tally.'});
-  if(Y.salv) S.push({k:'count',glow:'heat',c:'mint',steps:Y.salv<12?[['',Y.salv]]:[['First',Math.round(Y.salv/3)],['Then',Math.round(Y.salv*2/3)],['Look at that',Y.salv]],u:'people said yes to Jesus'});
-  if(Y.heard) S.push({k:'count',glow:'ember',sh:'halo',c:'gold',steps:steps3(Y.heard,'The good news reached'),u:'people'});
-  if(Y.heal||Y.church) S.push({k:'line',glow:'mint',c:'mint',big:Y.heal?F(Y.heal):F(Y.church),l:Y.heal?'healings':'people connected to a local church',sm:Y.heal&&Y.church?'and '+F(Y.church)+' people connected to a local church':''});
+  if(Y.salv) S.push({k:'count',glow:'heat',c:'mint',steps:Y.salv<12?[['',Y.salv]]:[['First',Math.round(Y.salv/3)],['Then',Math.round(Y.salv*2/3)],['Look at that',Y.salv]],u:'people said yes to Jesus',sub:SP('salv')});
+  if(Y.heard) S.push({k:'count',glow:'ember',sh:'halo',c:'gold',steps:steps3(Y.heard,'The good news reached'),u:'people',sub:SP('heard')});
+  if(Y.heal||Y.church) S.push({k:'line',glow:'mint',c:'mint',big:Y.heal?F(Y.heal):F(Y.church),l:Y.heal?'healings':'people connected to a local church',sm:Y.heal&&Y.church?'and '+F(Y.church)+' people connected to a local church':'',sp:SP(Y.heal?'heal':'church')});
   if(Y.rank.length>1){ S.push({k:'line',glow:'dusk',sh:'streaks',c:'coral',l:'Every ministry played its part',sm:'But one led the way. Cue the countdown.'});
     S.push({k:'rank',glow:'aurora',sh:'corners',c:'lime',l:'Salvations by ministry',items:Y.rank.map(x=>[x[0]==='Worship'?'GP Music':x[0],F(x[1])])}); }
   if(Y.nights) S.push({k:'song',glow:'dusk',sh:'halo',c:'gold',sm:'The song of our year',title:'Praise',by:'Alive City · One Common',l:F(Y.nights)+' worship nights'});
-  if(Y.csKids) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.csKids),l:'children in our community schools',sm:Y.ydc?F(Y.ydc)+' youth at YDC'+(Y.yRate!=null?' · '+Y.yRate+'% passed':''):''});
-  else if(Y.ydc) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.ydc),l:'youth learning English at YDC',sm:Y.yRate!=null?Y.yRate+'% passed':''});
-  if(Y.mViews) S.push({k:'line',glow:'aurora',sh:'streaks',c:'lav',big:Y.mViews>=1e6?(Math.round(Y.mViews/1e5)/10)+'M':F(Y.mViews),l:'views on Facebook and Instagram',sm:[Y.mPosts?F(Y.mPosts)+' posts':'',Y.mInter?F(Y.mInter)+' interactions':''].filter(Boolean).join(' · ')});
-  if(Y.ldStu) S.push({k:'line',glow:'ember',c:'coral',big:F(Y.ldStu),l:'students in our training schools',sm:Y.ldGrad?F(Y.ldGrad)+' graduated and were sent out':''});
-  if(Y.teams) S.push({k:'line',glow:'heat',sh:'ripple',c:'lav',big:F(Y.teams),l:'outreach teams came to serve',sm:[Y.vols?F(Y.vols)+' volunteers':'',Y.hours?F(Y.hours)+' hours serving our neighbours':''].filter(Boolean).join(' · ')});
-  if(Y.cups) S.push({k:'line',glow:'band',c:'gold',big:F(Y.cups),l:'cups poured at the Cafe',sm:Y.cafeGospel?F(Y.cafeGospel)+' gospel conversations over coffee':''});
-  if(Y.ops.meals) S.push({k:'line',glow:'ember',sh:'halo',c:'gold',big:F(Y.ops.meals),l:'meals prepared in our kitchen',sm:Y.ops.dishes?F(Y.ops.dishes)+' new dishes':''});
-  if(Y.ops.beds) S.push({k:'line',glow:'dusk',c:'lav',big:F(Y.ops.beds),l:'beds made for our guests',sm:Y.ops.birthdays?F(Y.ops.birthdays)+' birthdays celebrated':''});
-  if(Y.ops.projects) S.push({k:'line',glow:'mint',sh:'ripple',c:'mint',big:F(Y.ops.projects),l:'projects finished around the base',sm:[Y.ops.hours?F(Y.ops.hours)+' hours of work':'',Y.ops.checks?F(Y.ops.checks)+' maintenance checks':''].filter(Boolean).join(' · ')});
-  if(Y.checks) S.push({k:'line',glow:'aurora',c:'lime',big:F(Y.checks),l:'weekly check-ins',sm:Y.health!=null?'Our staff health score: '+Y.health.toFixed(1)+' out of 10':''});
+  if(Y.csKids) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.csKids),l:'children in our community schools',sm:Y.ydc?F(Y.ydc)+' youth at YDC'+(Y.yRate!=null?' · '+Y.yRate+'% passed':''):'',sp:SP('csKids')});
+  else if(Y.ydc) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.ydc),l:'youth learning English at YDC',sm:Y.yRate!=null?Y.yRate+'% passed':'',sp:SP('ydc')});
+  if(Y.mViews) S.push({k:'line',glow:'aurora',sh:'streaks',c:'lav',big:Y.mViews>=1e6?(Math.round(Y.mViews/1e5)/10)+'M':F(Y.mViews),l:'views on Facebook and Instagram',sm:[Y.mPosts?F(Y.mPosts)+' posts':'',Y.mInter?F(Y.mInter)+' interactions':''].filter(Boolean).join(' · '),sp:SP('mViews')});
+  if(Y.ldStu) S.push({k:'line',glow:'ember',c:'coral',big:F(Y.ldStu),l:'students in our training schools',sm:Y.ldGrad?F(Y.ldGrad)+' graduated and were sent out':'',sp:SP('ldStu')});
+  if(Y.teams) S.push({k:'line',glow:'heat',sh:'ripple',c:'lav',big:F(Y.teams),l:'outreach teams came to serve',sm:[Y.vols?F(Y.vols)+' volunteers':'',Y.hours?F(Y.hours)+' hours serving our neighbours':''].filter(Boolean).join(' · '),sp:SP('teams')});
+  if(Y.cups) S.push({k:'line',glow:'band',c:'gold',big:F(Y.cups),l:'cups poured at the Cafe',sm:Y.cafeGospel?F(Y.cafeGospel)+' gospel conversations over coffee':'',sp:SP('cups')});
+  if(Y.ops.meals) S.push({k:'line',glow:'ember',sh:'halo',c:'gold',big:F(Y.ops.meals),l:'meals prepared in our kitchen',sm:Y.ops.dishes?F(Y.ops.dishes)+' new dishes':'',sp:SP('ops.meals')});
+  if(Y.ops.beds) S.push({k:'line',glow:'dusk',c:'lav',big:F(Y.ops.beds),l:'beds made for our guests',sm:Y.ops.birthdays?F(Y.ops.birthdays)+' birthdays celebrated':'',sp:SP('ops.beds')});
+  if(Y.ops.projects) S.push({k:'line',glow:'mint',sh:'ripple',c:'mint',big:F(Y.ops.projects),l:'projects finished around the base',sm:[Y.ops.hours?F(Y.ops.hours)+' hours of work':'',Y.ops.checks?F(Y.ops.checks)+' maintenance checks':''].filter(Boolean).join(' · '),sp:SP('ops.projects')});
+  if(Y.checks) S.push({k:'line',glow:'aurora',c:'lime',big:F(Y.checks),l:'weekly check-ins',sm:Y.health!=null?'Our staff health score: '+Y.health.toFixed(1)+' out of 10':'',sp:SP('checks')});
   const sum=[[Y.salv,'salvations'],[Y.heard,'heard the gospel'],[Y.csKids,'children in school'],[Y.teams,'teams hosted'],[Y.mViews,'views online'],[Y.staff,'staff'],[Y.cups,'cups at the Cafe']].filter(x=>x[0]).slice(0,4).map(x=>[F(x[0]),x[1]]);
   S.push({k:'end',glow:'rings',c:'lime',l:'To God be the glory',km:'សូមលើកតម្កើងព្រះ',sum});
   return S;
@@ -214,10 +228,17 @@ function baseStory_(Y){
 /* each ministry's own story: its biggest numbers, the Cafe with its till report */
 const GLOWS=['ember','aurora','heat','mint','dusk','sea','band'], COLS=['coral','lime','mint','gold','lav'];
 function minStories_(Y){
-  const out={}, by={};
+  const out={}, by={}, byC={};
   Y.rows(()=>true).forEach(x=>{ if(x.dept==='Campus Leadership' || /\(\$\)|\(1-10\)|\(%\)/.test(x.metric) || !(x.v>0)) return;
-    const k=x.min; (by[k]=by[k]||{}); by[k][x.metric]=(by[k][x.metric]||0)+x.v; });
+    const k=x.min; (by[k]=by[k]||{}); by[k][x.metric]=(by[k][x.metric]||0)+x.v;
+    const b=((byC[k]=byC[k]||{})[x.metric]=byC[k][x.metric]||{}); b[x.c]=(b[x.c]||0)+x.v; });
+  /* "Siem Reap 120 · Poipet 30" under a ministry's figure, while the story is YWAM GP's (Dec 2026, Andrew) */
+  const spM=(min,metric)=>{ if(!SPLIT.siemreap) return ''; const b=(byC[min]||{})[metric]; if(!b) return ''; const cs=['siemreap','poipet'].filter(c=>b[c]>0);
+    if(!cs.length) return ''; return cs.length===1 ? 'All in '+(CNAME[cs[0]]||cs[0]) : cs.map(c=>(CNAME[c]||c)+' '+fmt(b[c])).join(' · '); };
   /* the By quarter books: GP Media's views and posts, YDC's students and who passed (they replace the weekly figures) */
+  const qbC=(min,k)=>{ const o={}; ['siemreap','poipet'].forEach(c=>{ const v=SPLIT[c] && SPLIT[c].qb && SPLIT[c].qb[min]; if(v){ const n=Array.isArray(k) ? k.reduce((a,x)=>a+(Number(v[x])||0),0) : Number(v[k])||0; if(n) o[c]=n; } }); return o; };
+  if(Y.mViews || Y.mPosts){ byC['GP Media']={ 'Views on Facebook and Instagram':qbC('GP Media',['fbViews','igViews']), 'Interactions':qbC('GP Media',['fbInter','igInter']), 'Posts':qbC('GP Media',['fbPosts','igPosts']), 'Instagram reach':qbC('GP Media','igReach') }; }
+  if(Y.yq.students || Y.yq.passed){ byC.YDC={ 'Students':qbC('YDC','students'), 'Students passed':qbC('YDC','passed') }; }
   if(Y.mViews || Y.mPosts){ by['GP Media']={}; [['Views on Facebook and Instagram',Y.mViews],['Interactions',Y.mInter],['Posts',Y.mPosts],['Instagram reach',Y.qb['GP Media'].igReach||0]].forEach(x=>{ if(x[1]>0) by['GP Media'][x[0]]=x[1]; }); }
   const O=Y.ops||{};
   if(O.meals) by.Culinary=Object.assign({}, by.Culinary||{}, {'Meals prepared':O.meals}, O.dishes?{'New dishes':O.dishes}:{});
@@ -233,8 +254,8 @@ function minStories_(Y){
       if(kinds.length>1) S.push({k:'rank',glow:'aurora',sh:'corners',c:'lime',l:'Best sellers',items:kinds.slice(0,5).map(x=>[x.name,F(x.cups)])});
       if(r.profit) S.push({k:'line',glow:'mint',sh:'ripple',c:'mint',big:'$'+Math.round(r.profit).toLocaleString('en-US'),l:'profit for the ministry'}); }
     mets.filter(m=>!(min==='Cafe' && Y.cafeC.length && m[0]==='Cups Sold')).slice(0,4).forEach((m,i)=>{
-      S.push(i===0 ? {k:'count',glow:GLOWS[(i+2)%GLOWS.length],c:COLS[(i+1)%COLS.length],steps:steps3(Math.round(m[1]),''),u:m[0].toLowerCase()}
-        : {k:'line',glow:GLOWS[(i+3)%GLOWS.length],c:COLS[(i+2)%COLS.length],big:F(m[1]),l:m[0].toLowerCase()}); });
+      S.push(i===0 ? {k:'count',glow:GLOWS[(i+2)%GLOWS.length],c:COLS[(i+1)%COLS.length],steps:steps3(Math.round(m[1]),''),u:m[0].toLowerCase(),sub:spM(min,m[0])}
+        : {k:'line',glow:GLOWS[(i+3)%GLOWS.length],c:COLS[(i+2)%COLS.length],big:F(m[1]),l:m[0].toLowerCase(),sp:spM(min,m[0])}); });
     const sum=(min==='Cafe' && Y.cafeC.length ? [[F(Y.cups),'cups']] : []).concat(mets.slice(0,4).map(m=>[F(m[1]),m[0].toLowerCase()])).slice(0,4);
     S.push({k:'end',glow:'rings',c:'lime',l:'Well done, '+name,km:'ល្អណាស់',sum});
     out[name]=S;
@@ -302,7 +323,7 @@ function paint(cv,s,i){
 function slideHtml(s,i){
   const c=COL[s.c]; let h='';
   if(s.k==='intro')h=`<img class="bigmark f d1" data-logo alt="YWAM GP"><div class="l f d2">${esc(s.l)}</div><div class="sm f d3">${esc(s.sm)}</div>`;
-  else if(s.k==='line')h=`${s.sm&&s.big2?`<div class="sm f d1">${esc(s.sm)}</div>`:''}${s.big?`<div class="${s.big2?'l':'n'} f d1" style="${s.big2?'font-size:clamp(30px,10cqw,44px)':''}">${esc(s.big)}</div>`:''}${s.big2?`<div class="l f d2" style="font-size:clamp(17px,5.4cqw,23px)">${esc(s.big2)}</div>`:''}${s.l?`<div class="l f d${s.big?2:1}">${esc(s.l)}</div>`:''}${s.sm&&!s.big2?`<div class="sm f d${s.big?3:2}">${esc(s.sm)}</div>`:''}`;
+  else if(s.k==='line')h=`${s.sm&&s.big2?`<div class="sm f d1">${esc(s.sm)}</div>`:''}${s.big?`<div class="${s.big2?'l':'n'} f d1" style="${s.big2?'font-size:clamp(30px,10cqw,44px)':''}">${esc(s.big)}</div>`:''}${s.big2?`<div class="l f d2" style="font-size:clamp(17px,5.4cqw,23px)">${esc(s.big2)}</div>`:''}${s.l?`<div class="l f d${s.big?2:1}">${esc(s.l)}</div>`:''}${s.sm&&!s.big2?`<div class="sm f d${s.big?3:2}">${esc(s.sm)}</div>`:''}${s.sp?`<div class="sm sp f d3">${esc(s.sp)}</div>`:''}`;
   else if(s.k==='count')h=`<div class="sm f d1 word" data-word style="font-size:clamp(14px,4cqw,17px)">${esc(s.steps[0][0])}</div><div class="n f d1" data-steps='${JSON.stringify(s.steps.map(x=>x[1]))}' data-words='${esc(JSON.stringify(s.steps.map(x=>x[0])))}'>${fmt(s.steps[s.steps.length-1][1])}</div><div class="u f d2">${esc(s.u)}</div>${s.sub?`<div class="sm f d3">${esc(s.sub)}</div>`:''}`;
   else if(s.k==='rank')h=`<div class="l f d1" style="margin-bottom:10px">${esc(s.l)}</div><ol class="rank">${s.items.slice().reverse().map((x,j,a)=>{const n=a.length-j;return `<li class="f${n===1?' top':''}" style="transition-delay:${.9+j*.7}s"><b>${n}</b><span>${esc(x[0])}<small>${esc(x[1])} salvations</small></span></li>`;}).reverse().join('')}</ol>`;
   else if(s.k==='song')h=`<div class="disc f d1"></div><div class="sm f d1">${esc(s.sm)}</div><div class="n f d2" style="font-size:clamp(44px,16cqw,72px)">${esc(s.title)}</div><div class="u f d2" style="font-size:clamp(14px,4.4cqw,18px)">${esc(s.by)}</div><div class="sm f d3">${esc(s.l)}</div>`;
@@ -392,8 +413,17 @@ addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;
   if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();go(cur+1);}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();go(cur-1);}
   else if(e.key===' '){e.preventDefault();go(cur+1);}});
 const sel=$('minSel');
-function mode(m){$('bBase').setAttribute('aria-pressed',m==='base');$('bMin').setAttribute('aria-pressed',m==='min');sel.hidden=m!=='min';build(m==='min'?MIN[sel.value]:BASE);}
+let MODE='base', DATA=null;
+function mode(m){MODE=m;$('bBase').setAttribute('aria-pressed',m==='base');$('bMin').setAttribute('aria-pressed',m==='min');sel.hidden=m!=='min';build(m==='min'?MIN[sel.value]:BASE);}
+/* YWAM GP (both campuses, with the split under each figure), Siem Reap or Poipet alone (Dec 2026, Andrew) */
+function camp_(c){
+  const Y=c==='all' ? yearOf_(DATA) : yearOf_(campD_(DATA, c)); SPLIT=c==='all' ? splitOf_(DATA) : {};
+  BASE=baseStory_(Y, c); MIN=minStories_(Y);
+  const keep=sel.value, names=Object.keys(MIN); sel.innerHTML=names.map(k=>`<option>${esc(k)}</option>`).join(''); if(names.indexOf(keep)>-1) sel.value=keep;
+  $('bMin').hidden=!names.length; if(!names.length && MODE==='min') MODE='base';
+}
 $('bBase').onclick=()=>mode('base');$('bMin').onclick=()=>mode('min');sel.onchange=()=>build(MIN[sel.value]);
+$('campSel').onchange=()=>{ if(!DATA) return; camp_($('campSel').value); mode(MODE); };
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{deck.querySelectorAll('canvas').forEach((cv,i)=>paint(cv,slides[i],i));},150);});
 /* load the year, then build */
 (async function(){
@@ -404,9 +434,7 @@ let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{deck
     const [D, X]=await Promise.all([call_('getData',['',YEAR]), call_('getRecap',[A.user,A.pin,YEAR])]);
     if(!X || !X.ok){ BASE=[{k:'line',glow:'rings',c:'coral',l:X&&X.err==='beta'?'Our year is in beta':'Couldn’t open our year',sm:X&&X.err==='beta'?'Only beta testers see it for now.':'Try again in a moment.'}]; build(BASE); return; }
     D.recap=X; window._adm=!!X.admin;
-    const Y=yearOf_(D); BASE=baseStory_(Y); MIN=minStories_(Y);
-    sel.innerHTML=Object.keys(MIN).map(k=>`<option>${esc(k)}</option>`).join('');
-    if(!Object.keys(MIN).length) $('bMin').hidden=true;
+    DATA=D; camp_('all');
     note.textContent='From the YWAM GP app · what was logged in '+YEAR;
     build(BASE);
     /* the song an admin put in for everyone comes first; one picked on this phone only where there is none */

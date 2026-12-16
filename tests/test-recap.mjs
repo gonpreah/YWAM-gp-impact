@@ -45,6 +45,7 @@ mem.entries = [
   row('poipet', 'Leadership Development', 'Evangelism', 'Salvations', 14, 11), row('poipet', 'Youth Education', 'YDC', 'Youth Enrolled', 14, 24),
   row('siemreap', 'Community Service', 'Outreach Teams', 'Healings', 10, 6)
 ];
+mem['mbook:siemreap'] = { mins: { 'Youth Education|GP Media': { m: { [String(Y)]: { v: { fbViews: 1000000, igViews: 200000 } } } } } };   // Siem Reap's GP Media year (the quarter book is kept by campus)
 mem['cafe:siemreap'] = { yearReports: { [String(Y)]: { from: Y + '-01-01', to: Y + '-12-14', cups: 1500, profit: 2000, kinds: [{ name: 'Ice', cups: 1200 }, { name: 'Hot', cups: 300 }] } } };
 mem['srq:siemreap'] = { mins: { 'Community Service|LTN': { schools: [], ages: [], q: { [Y + '-Q1']: { schools: { s1: { a: { a1: [10, 12] } } }, salv: 2, heal: 1 }, [Y + '-Q2']: { schools: { s1: { a: { a1: [12, 14] } } } } } } } };
 
@@ -115,6 +116,7 @@ await page.waitForFunction(() => document.querySelectorAll('#deck .s').length > 
 const all = await page.$eval('#deck', (e) => e.textContent);
 ok('the story is built from the year: its staff and nations', /staff from 2 nations/.test(all) && /2 in Siem Reap/.test(all), all.slice(0, 300));
 ok('… salvations added up across ministries (30 + 4 + 11 + LTN’s 2)', /47/.test(all) && /people said yes to Jesus/.test(all), all.slice(0, 600));
+ok('… with the split between the campuses under it (YWAM GP is both, Dec 2026)', /Siem Reap 36 · Poipet 11/.test(all), all.slice(0, 800));
 ok('… ministries ranked by salvations, Outreach Teams first', await page.evaluate(() => { const li = document.querySelector('.rank li'); return li && /Outreach Teams/.test(li.textContent); }));
 ok('… the Cafe’s cups from its till report, not the 50 the weeks counted', /1,500/.test(all) && /cups poured at the Cafe/.test(all));
 ok('… the children: LTN’s average and YDC’s youth', /24/.test(all) && /children in our community schools/.test(all));
@@ -128,6 +130,19 @@ ok('a ministry’s own story: the ministries with numbers', opts.includes('Cafe'
 await page.selectOption('#minSel', 'Cafe'); await page.waitForTimeout(300);
 const cafe = await page.$eval('#deck', (e) => e.textContent);
 ok('… the Cafe’s has its best sellers from the till (Ice, then Hot) and the profit', /Best sellers/.test(cafe) && /Ice/.test(cafe) && /\$2,000/.test(cafe), cafe.slice(0, 300));
+await page.selectOption('#minSel', 'Outreach Teams'); await page.waitForTimeout(300);
+ok('… GP Media’s views come from Siem Reap’s own book, split like the rest', /views on Facebook and Instagram/.test(all) && /Siem Reap 1,200,000 · Poipet 0/.test(all), all.slice(0, 1200));
+ok('… a ministry’s story says which campus its numbers are from', /All in Siem Reap/.test(await page.$eval('#deck', (e) => e.textContent)));
+/* Dec 2026 (Andrew): YWAM GP for both campuses, or each campus on its own */
+ok('a campus picker: YWAM GP, Siem Reap, Poipet', (await page.$$eval('#campSel option', (o) => o.map((x) => x.value).join())) === 'all,siemreap,poipet');
+await page.selectOption('#campSel', 'poipet'); await page.waitForTimeout(400);
+const pp = await page.$$eval('#minSel option', (o) => o.map((x) => x.textContent));
+ok('… Poipet alone: only its ministries to pick', pp.includes('Evangelism') && !pp.includes('Cafe'), pp.join());
+await page.click('#bBase'); await page.waitForTimeout(300);
+const ppAll = await page.$eval('#deck', (e) => e.textContent);
+ok('… and its own story: 11 salvations, no split line', /Ready, YWAM Poipet\?/.test(ppAll) && /11/.test(ppAll) && !/Siem Reap 36/.test(ppAll), ppAll.slice(0, 400));
+await page.selectOption('#campSel', 'all'); await page.waitForTimeout(300);
+ok('… back to YWAM GP with the split', /Siem Reap 36 · Poipet 11/.test(await page.$eval('#deck', (e) => e.textContent)));
 // Opened from the app: the app's tap unlocked one <audio> (window._gpRecapAudio) and the story plays the song through it
 await ctx.route(base + '/host.html', (rt) => rt.fulfill({ contentType: 'text/html', body: '<!doctype html><body><script>window._gpRecapAudio=new Audio();</script><iframe id="f" src="recap.html?year=' + Y + '" style="width:390px;height:800px"></iframe></body>' }));
 await page.goto(base + '/host.html');
