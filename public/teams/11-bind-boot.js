@@ -1890,7 +1890,7 @@ function bind(){
   document.querySelectorAll('[data-oobegin]').forEach(function(b){ b.onclick=function(){ gpTap(); ooGo_(b.getAttribute('data-oobegin'), null, true); }; });
   var mpp=document.getElementById('mentorPickProfile'); if(mpp) mpp.onclick=function(){ S.view='profile'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-request121]').forEach(function(b){
-    b.onclick=function(){ gpTap(); ooGo_(null, b.getAttribute('data-request121')); };
+    b.onclick=function(){ gpTap(); ooGo_(null, b.getAttribute('data-request121'), false, b.getAttribute('data-ooas')); };
   });
   document.querySelectorAll('[data-ooopen]').forEach(function(b){
     b.onclick=function(){ gpTap(); ooGo_(b.getAttribute('data-ooopen')); };

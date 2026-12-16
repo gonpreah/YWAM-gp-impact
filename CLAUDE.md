@@ -6686,6 +6686,15 @@ also carries `menteeId`, the mentee's `prep`, and once it happened `heldOn`, `no
   month: 3 held with 2 of 4 people" (`ooTheirsLineHtml_`, `[data-ootheirs]`); the mentee's page lists each first name with
   ●○ of 2 (`ooTheirsListHtml_`, `#ooTheirs`, `[data-ootheirsrow]`). Nothing for a mentee who mentors nobody. Counts and
   first names only, to that mentee's own approved mentor — never a check-in, a note or a follow-up. Khmer §146.
+- **The check-in saves, whoever asked** (Dec 2026, Uriah: "my wife is clicking on her results, but not getting them"). Four causes,
+  each fixed: (1) **two people who mentor each other** — `requestOneOnOne` always made the asker the mentee, while the page drew the
+  mentor's ask; the button tapped now says which it is (`data-ooas` → `ooGo_(…, as)` → `S.ooAs` → `ooNewAsMentor_`, and the call's 7th
+  argument `as` 'mentor' | 'mentee', used only when both mentor each other). (2) The form starts from the last check-in, and answers to
+  questions that no longer exist were counted, so "rate each one first" never cleared: only today's ids are counted and sent (`pick`),
+  and what is still to rate is named, outlined (`.ooQ.ooMissing`) and scrolled to. (3) What is tapped or typed is kept on the phone
+  (`gp-oo-drafts`, a week, `ooDraftKeep_` / `ooDraftDrop_`), so a reload for a new version loses nothing. (4) The other person's side
+  arrives by itself: while an open 1-on-1's sheet is in front, `getMyOneOnOnes` is asked every `OO_WATCH_MS` (20 s) and when the app comes
+  back (`ooWatch_`; never while typing; not under a test browser unless `gp-oo-watch-test`). A refused save says why (`ooWhy`).
 - **Two a month** (`OO_PER_MONTH`), counted by `heldOn`: ●○ dots on My Home's Mentorship
   card (each mentee, and your own), on the Mentor page and on a mentee's page (which also
   lists their 1-on-1s). The monthly health question "2 one-on-ones?" shows the count.

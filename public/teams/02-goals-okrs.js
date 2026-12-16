@@ -430,7 +430,8 @@ function ooLastFollow_(menteeId, cur){
   for(; k<rows.length; k++) if(rows[k].status==='held' && (rows[k].followUps||[]).length) return rows[k];
   return null;
 }
-function ooGo_(id, withId, live){
+function ooGo_(id, withId, live, as){
+  S.ooAs=(!id && (as==='mentor' || as==='mentee')) ? as : null;   // two who mentor each other: which of the two this 1-on-1 is
   if(S.view!=='oneonone') S.ooBack=S.view;
   S.view='oneonone'; S.ooId=id||null; S.ooWith=withId||null; S.ooEditPrep=null; S.bellOpen=false;
   S.ooLive=live && id ? id : null; S.ooLogOpen=false; S.ooTimeEdit=null;
@@ -438,8 +439,17 @@ function ooGo_(id, withId, live){
 }
 /* The mentee's check-in being written — kept on S so a tap on a 1-5 button
    (which re-renders) never loses what they have typed. */
+/* A check-in being answered is also kept on the phone (`gp-oo-drafts`, this person's, a week), so the app reloading for a new
+   version — or being closed — half way through loses none of it; a save that lands drops it. */
+function ooDraftStore_(){ var v=null; try { v=JSON.parse(lsGet('gp-oo-drafts')||'null'); } catch(e){} var u=(S.auth&&S.auth.user)||'';
+  if(!(v && v.u===u && v.k && typeof v.k==='object')) v={ u:u, k:{} };
+  Object.keys(v.k).forEach(function(k){ if(!(v.k[k] && v.k[k].t>Date.now()-7*86400000)) delete v.k[k]; }); return v; }
+function ooDraftKeep_(key){ var st=ooDraftStore_(), d=S.ooDrafts && S.ooDrafts[key]; if(d) st.k[key]={ t:Date.now(), d:d }; lsSet('gp-oo-drafts', JSON.stringify(st)); }
+function ooDraftDrop_(key){ if(S.ooDrafts) delete S.ooDrafts[key]; var st=ooDraftStore_(); delete st.k[key]; lsSet('gp-oo-drafts', JSON.stringify(st)); }
 function ooDraft_(key, from){
   if(!S.ooDrafts) S.ooDrafts={};
+  if(!S.ooDrafts[key]){ var kept=ooDraftStore_().k[key];
+    if(kept && kept.d && typeof kept.d==='object'){ var kd=kept.d; S.ooDrafts[key]={ areas:kd.areas||{}, values:kd.values||{}, helpWith:kd.helpWith||'', workingOn:kd.workingOn||'', other:kd.other||'', note:kd.note||'', whenDate:kd.whenDate||'', whenTime:kd.whenTime||'' }; return S.ooDrafts[key]; } }
   if(!S.ooDrafts[key]){
     var p=from||{};
     S.ooDrafts[key]={ areas:JSON.parse(JSON.stringify(p.areas||{})), values:JSON.parse(JSON.stringify(p.values||{})),
@@ -586,11 +596,14 @@ function ooSuggestTakeHtml_(o, first){
   return h+'<div class="ooActsRow"><button class="btn small" data-ooacceptwhen="'+esc(o.id)+'">✓ '+esc(t('Accept this time'))+'</button>'+
     '<button class="linkbtn inline" data-oochange="'+esc(o.id)+'">'+esc(t('Pick another time'))+'</button></div>';
 }
+/* a new 1-on-1 with someone: am I their mentor in it? With two who mentor each other, the button tapped says (S.ooAs) */
+function ooNewAsMentor_(withId){ var theyMine=(S.mentees||[]).some(function(p){ return p.id===withId; }), iTheirs=!!(S.me && S.me.mentorId===withId && S.me.mentorStatus==='approved');
+  if(theyMine && iTheirs) return S.ooAs!=='mentee'; return theyMine; }
 function oneOnOneHtml(){
   var o=S.ooId ? ooById_(S.ooId) : null;
   var withId=o ? o.otherId : S.ooWith;
   var who=personOf(withId), name=who ? who.name : (o ? o.otherName : nameOf(withId)), first=String(name||'').split(' ')[0];
-  var iMentor=o ? o.iMentor : (S.mentees||[]).some(function(p){ return p.id===withId; });
+  var iMentor=o ? o.iMentor : ooNewAsMentor_(withId);
   var menteeId=o ? o.menteeId : (iMentor ? withId : S.me.id);
   var held=!!o && o.status==='held';
   var live=!!o && iMentor && S.ooLive===o.id && o.status!=='declined' && (o.status!=='pending');
@@ -737,7 +750,7 @@ function ooMenteeSectionHtml0_(m){
     h+='<div class="mentorLabel" style="margin-top:10px">'+esc(t('Held'))+'</div>'+shown.map(ooHistRowHtml_).join('')+
       (held.length>shown.length ? '<button class="linkbtn inline" data-oohistall="'+esc(m.id)+'" style="display:block;margin:6px 0 0">'+esc(gpT('Show all {n}',{n:held.length}))+'</button>' : '');
   } else if(!open.length) h+='<p class="sub" style="margin:10px 0 0">'+esc(gpT('No 1-on-1s with {name} yet.',{name:first}))+'</p>';
-  return h+'<div class="ooActs"><button class="btn" style="margin:10px 0 0" data-request121="'+esc(m.id)+'">☕ '+esc(gpT('Ask {name} for a 1-on-1',{name:first}))+'</button>'+
+  return h+'<div class="ooActs"><button class="btn" style="margin:10px 0 0" data-request121="'+esc(m.id)+'" data-ooas="mentor">☕ '+esc(gpT('Ask {name} for a 1-on-1',{name:first}))+'</button>'+
     '<button class="btn ghost" style="margin:8px 0 0" data-oolog="'+esc(m.id)+'">✍️ '+esc(t('Log one you already had'))+'</button></div></div>';
 }
 /* yes to the time they suggested: the server keeps it as theirs, and both get it in GP Tasks */
@@ -766,12 +779,13 @@ function bindOneOnOne_(){
   document.querySelectorAll('[data-ooarea],[data-ooval]').forEach(function(b){
     b.onclick=function(){
       var area=b.hasAttribute('data-ooarea'), v=(b.getAttribute(area?'data-ooarea':'data-ooval')||'').split('|');
-      var d=ooDraft_(key); (area?d.areas:d.values)[v[0]]=Number(v[1]);
+      var d=ooDraft_(key); (area?d.areas:d.values)[v[0]]=Number(v[1]); ooDraftKeep_(key);
+      var q=b.closest ? b.closest('.ooQ') : null; if(q) q.classList.remove('ooMissing');
       b.parentNode.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===b); });
     };
   });
   document.querySelectorAll('[data-oodraft]').forEach(function(el){
-    el.oninput=function(){ ooDraft_(key)[el.getAttribute('data-oodraft')]=el.value; };
+    el.oninput=function(){ ooDraft_(key)[el.getAttribute('data-oodraft')]=el.value; ooDraftKeep_(key); };
   });
   document.querySelectorAll('[data-oonote]').forEach(function(el){
     el.oninput=function(){ ooNotesDraft_(key, o).notes=el.value; ooNotesKeep_(key); };
@@ -792,8 +806,19 @@ function bindOneOnOne_(){
   if(en) en.onclick=function(){ S.ooLive=o.id; render(); window.scrollTo(0,0); };
   var lc=document.getElementById('ooLiveClose');
   if(lc) lc.onclick=function(){ S.ooLive=null; render(); window.scrollTo(0,0); };
-  var prepOf=function(d){ return { areas:d.areas, values:d.values, helpWith:d.helpWith, workingOn:d.workingOn, other:d.other }; };
-  var filled=function(d){ return Object.keys(d.areas).length===OO_AREAS.length && Object.keys(d.values).length===OO_VALUES.length; };
+  /* only today's questions are counted and sent: an older check-in the form started from may hold answers to questions that are
+     gone, and counting those said "rate each one first" for ever with every one rated */
+  var pick=function(src, list){ var out={}; list.forEach(function(x){ var n=Number(src && src[x.id]); if(n>=1 && n<=5) out[x.id]=n; }); return out; };
+  var prepOf=function(d){ return { areas:pick(d.areas, OO_AREAS), values:pick(d.values, OO_VALUES), helpWith:d.helpWith, workingOn:d.workingOn, other:d.other }; };
+  var missing=function(d){ var a=pick(d.areas, OO_AREAS), v=pick(d.values, OO_VALUES);
+    return OO_AREAS.filter(function(x){ return !a[x.id]; }).map(function(x){ return { attr:'data-ooarea', id:x.id, name:t(x.label) }; })
+      .concat(OO_VALUES.filter(function(x){ return !v[x.id]; }).map(function(x){ return { attr:'data-ooval', id:x.id, name:ooValName_(x) }; })); };
+  /* says WHICH one is still to rate, marks them and brings the first into view */
+  var filled=function(d){ var m=missing(d); if(!m.length) return true;
+    m.forEach(function(x, i){ var b=document.querySelector('['+x.attr+'^="'+x.id+'|"]'), q=b && b.closest ? b.closest('.ooQ') : null; if(!q) return; q.classList.add('ooMissing'); if(i===0){ try { q.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){} } });
+    showMsg(m.length===1 ? gpT('One left to rate: {name}',{name:m[0].name}) : gpT('{n} left to rate — the first is {name}',{n:m.length, name:m[0].name}));
+    return false; };
+  var ooWhy=function(r){ return !r ? '' : r.err==='closed' ? t('This 1-on-1 is already marked as done, so its check-in can’t change.') : r.err==='not_found' ? t('This check-in is for the person being mentored in this 1-on-1.') : r.err==='not_mentor_pair' ? t('You two aren’t mentor and mentee in the app right now — check Mentorship.') : r.err==='empty' ? t('Nothing to save yet — rate each one first.') : ''; };
   /* the suggested day and time: both or neither ('' = none, null = only one of the two) */
   var suggestOf=function(d){
     var dd=d.whenDate||'', tt=d.whenTime||'';
@@ -804,20 +829,21 @@ function bindOneOnOne_(){
   var send=document.getElementById('ooSend');
   if(send) send.onclick=function(){
     var d=ooDraft_(key);
-    if(!filled(d)){ showMsg(t('Please rate each area and value first')); return; }
+    if(!filled(d)) return;
     var sw=suggestOf(d); if(sw===null) return;
     send.disabled=true;
-    run('requestOneOnOne',[S.auth.user,S.auth.pin,S.ooWith,d.note,prepOf(d),sw],function(r){
+    run('requestOneOnOne',[S.auth.user,S.auth.pin,S.ooWith,d.note,prepOf(d),sw,'mentee'],function(r){
       send.disabled=false;
       if(r && r.err==='bad_when'){ showMsg(t('Pick a day from today on')); return; }
-      if(ooSaved_(r, t('Request sent'))){ delete S.ooDrafts[key]; S.view=S.ooBack||'week'; S.ooWith=null; render(); window.scrollTo(0,0); }
+      if(r && !r.ok && ooWhy(r)){ showMsg(ooWhy(r)); return; }
+      if(ooSaved_(r, t('Request sent'))){ ooDraftDrop_(key); S.view=S.ooBack||'week'; S.ooWith=null; render(); window.scrollTo(0,0); }
     });
   };
   var ask=document.getElementById('ooAsk');
   if(ask) ask.onclick=function(){
     var sw=suggestOf(ooDraft_(key)); if(sw===null) return;
     ask.disabled=true;
-    run('requestOneOnOne',[S.auth.user,S.auth.pin,S.ooWith,'',null,sw],function(r){
+    run('requestOneOnOne',[S.auth.user,S.auth.pin,S.ooWith,'',null,sw,'mentor'],function(r){
       ask.disabled=false;
       if(r && r.err==='bad_when'){ showMsg(t('Pick a day from today on')); return; }
       if(ooSaved_(r, t('Request sent'))){ if(S.ooDrafts) delete S.ooDrafts[key]; var mine=(r.oneOnOnes||[]).filter(function(x){ return x.otherId===S.ooWith && x.status==='pending' && x.mine; })[0]; if(mine){ S.ooId=mine.id; } render(); }
@@ -840,12 +866,14 @@ function bindOneOnOne_(){
   var sp=document.getElementById('ooSavePrep');
   if(sp) sp.onclick=function(){
     var d=ooDraft_(key);
-    if(!filled(d)){ showMsg(t('Please rate each area and value first')); return; }
-    sp.disabled=true;
+    if(!filled(d)) return;
+    sp.disabled=true; sp.textContent=t('Saving…');
+    var back=function(){ sp.disabled=false; sp.textContent=t('Save my check-in'); };
     run('saveOneOnOnePrep',[S.auth.user,S.auth.pin,o.id,prepOf(d)],function(r){
-      sp.disabled=false;
-      if(ooSaved_(r, t('Saved — your mentor can see it now'))){ delete S.ooDrafts[key]; S.ooEditPrep=null; render(); }
-    });
+      back();
+      if(r && !r.ok && ooWhy(r)){ showMsg(ooWhy(r)); return; }
+      if(ooSaved_(r, t('Saved — your mentor can see it now'))){ ooDraftDrop_(key); S.ooEditPrep=null; render(); window.scrollTo(0,0); }
+    }, function(){ back(); showMsg(t('No connection — your answers are kept on this phone. Tap Save again when you’re online.')); });
   };
   var ep=document.getElementById('ooEditPrep');
   if(ep) ep.onclick=function(){ S.ooEditPrep=o.id; if(S.ooDrafts) delete S.ooDrafts[key]; render(); };
@@ -878,9 +906,10 @@ function bindOneOnOne_(){
       run('tickOneOnOneFollowUp',[S.auth.user,S.auth.pin,v[0],Number(v[1]),done],function(r){ if(ooSaved_(r)) render(); });
     };
   });
+  ooWatch_();
   /* the mentee's goals, for their mentor — fetched once per mentee */
   if(S.view==='oneonone'){
-    var iMentor=o ? o.iMentor : (S.mentees||[]).some(function(p){ return p.id===S.ooWith; });
+    var iMentor=o ? o.iMentor : ooNewAsMentor_(S.ooWith);
     var mid=o ? o.menteeId : S.ooWith;
     if(iMentor && o && S.ooGoalsFor!==mid){
       S.ooGoalsFor=mid; S.ooGoals=null;
@@ -1268,3 +1297,18 @@ var GP_BELL_NUDGES=false;
 var CHECKIN_DOW=2;
 function checkinDayOf_(wk){ var d=new Date(weekBounds_(wk).from); d.setDate(d.getDate()+((CHECKIN_DOW+6)%7)); return d; }
 function checkinIsToday_(){ return new Date().getDay()===CHECKIN_DOW; }
+
+/* A 1-on-1 that is still open, on screen: the other person's side (the check-in coming in, the time set, the notes) arrives by
+   itself — asked every OO_WATCH_MS while this sheet is in front, and when the app comes back to it. Without this a mentor saw
+   the check-in only after closing and opening the app. Never while typing, and not under a test browser unless gp-oo-watch-test. */
+var OO_WATCH_MS=20000, _ooWatch=null;
+function ooWatchOk_(){ if(S.view!=='oneonone' || !S.ooId || S.demo || S.offlineSince || S.bootStale) return false; var o=ooById_(S.ooId); return !!(o && ooOpen_(o)); }
+function ooWatchAsk_(){ if(!ooWatchOk_() || document.visibilityState!=='visible') return;
+  var a=document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  var was=JSON.stringify(S.oneOnOnes||[]);
+  run('getMyOneOnOnes',[S.auth.user,S.auth.pin],function(r){ if(!r || !r.ok || !Array.isArray(r.oneOnOnes)) return; if(JSON.stringify(r.oneOnOnes)===was) return;
+    S.oneOnOnes=r.oneOnOnes; var b=document.activeElement; if(S.view==='oneonone' && !(b && /^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName))) render(); }, function(){}); }
+function ooWatch_(){ var on=ooWatchOk_() && !(navigator.webdriver && !lsGet('gp-oo-watch-test'));
+  if(on && !_ooWatch) _ooWatch=setInterval(function(){ if(!ooWatchOk_()){ clearInterval(_ooWatch); _ooWatch=null; return; } ooWatchAsk_(); }, S.ooWatchMs||OO_WATCH_MS);
+  if(!on && _ooWatch){ clearInterval(_ooWatch); _ooWatch=null; } }
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && !(navigator.webdriver && !lsGet('gp-oo-watch-test'))) setTimeout(ooWatchAsk_, 400); });

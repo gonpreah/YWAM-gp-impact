@@ -5792,7 +5792,7 @@ async function getMyOneOnOnes(username, pin) {
 /* The one asking may suggest a day and time (Nov 2026, Andrew: "can that person set the date and time and the
    other person can accept it?"): it is kept as the row's `when` (whenBy = the asker) while it waits; the one
    asked takes it with one tap or picks another. */
-async function requestOneOnOne(username, pin, otherId, note, prep, when) {
+async function requestOneOnOne(username, pin, otherId, note, prep, when, as) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const suggest = when ? ooWhen_(when) : '';
@@ -5803,15 +5803,18 @@ async function requestOneOnOne(username, pin, otherId, note, prep, when) {
   const isMentee = other.mentorId === s.id && other.mentorStatus === 'approved';
   const isMentor = s.mentorId === other.id && s.mentorStatus === 'approved';
   if (!isMentee && !isMentor) return { ok: false, err: 'not_mentor_pair' };
+  /* two people who mentor each other: the page says which of the two this one is (`as`), or the one asking was always made the
+     mentee — and the person meant to answer the check-in was shown none, or the wrong side of it */
+  const asMentee = (isMentor && isMentee) ? as !== 'mentor' : isMentor;
   const rows = await getOneOnOnes_();
   const now = new Date().toISOString();
   const row = {
     id: 'oo' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     fromId: s.id, toId: otherId, note: str_(note, 300) || '', status: 'pending',
-    created: now, updated: now, decidedAt: '', menteeId: isMentor ? s.id : otherId
+    created: now, updated: now, decidedAt: '', menteeId: asMentee ? s.id : otherId
   };
   /* only the mentee's own check-in rides along with a request */
-  if (isMentor) { const pp = ooPrep_(prep); if (pp) row.prep = pp; }
+  if (asMentee) { const pp = ooPrep_(prep); if (pp) row.prep = pp; }
   if (suggest) { row.when = suggest; row.whenBy = s.id; row.whenAt = now; }
   rows.push(row);
   await writeJSON('oneOnOnes', rows);
@@ -27733,7 +27736,7 @@ const HANDLERS = {
   boardRoom: function (a) { return boardRoom(a[0], a[1], a[2], a[3]); },
   getBoardOverview: function (a) { return getBoardOverview(a[0], a[1]); },
   getBoardLeadership: function (a) { return getBoardLeadership(a[0], a[1], a[2]); },
-  requestOneOnOne: function (a) { return requestOneOnOne(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  requestOneOnOne: function (a) { return requestOneOnOne(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   saveOneOnOnePrep: function (a) { return saveOneOnOnePrep(a[0], a[1], a[2], a[3]); },
   saveOneOnOneNotes: function (a) { return saveOneOnOneNotes(a[0], a[1], a[2], a[3], a[4], a[5]); },
   logOneOnOne: function (a) { return logOneOnOne(a[0], a[1], a[2], a[3], a[4], a[5]); },

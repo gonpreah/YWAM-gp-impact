@@ -7621,3 +7621,6 @@ body.recapOn{ overflow:hidden; }
 .msFold > summary b { color:var(--muted); font-weight:700; }
 .msFold[open] > summary { margin-bottom:8px; }
 .msRow.noStar .msMain { margin-left:0; }
+
+/* the 1-on-1 check-in: a question still to rate */
+.ooQ.ooMissing { outline:2px solid var(--amber); outline-offset:4px; border-radius:10px; }
