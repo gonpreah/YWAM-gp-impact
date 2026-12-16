@@ -10792,3 +10792,7 @@ The walk-through's own words are {en, km} in CF_TX (66-cafeday.js), a draft. Thr
 - Who is helping? → តើនរណាជួយ?
 - Partnering with a ministry? (optional) → ធ្វើការជាមួយកិច្ចការបម្រើណាមួយទេ? (ស្រេចចិត្ត)
 - e.g. Evangelism, YDC, a local church → ឧ. ការផ្សាយដំណឹងល្អ YDC ព្រះវិហារក្នុងតំបន់
+
+## 284. Evangelism's Dashboard (49-evhub.js, Dec 2026)
+
+Its words are {en, km} in EV_TX (49-evhub.js), a draft; "Healings" (the shared outreach numbers) uses the existing entry.

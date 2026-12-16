@@ -9347,7 +9347,7 @@ async function localOutSign(username, pin, campus, evId, date, who, on) {
      at}] — by anyone who logs for that ministry (canLogFor_) or runs the calendar (localOutLog).
    An event says which ministry runs it (`min`, Evangelism when not said), so its day counts for that ministry. Nothing is
    written into `entries`: the numbers are the outreach's own, added up on the page (Local outreach → Results). */
-const LO_NUMS = ['reached', 'gospel', 'salv', 'pray', 'invited', 'follow'];
+const LO_NUMS = ['reached', 'gospel', 'salv', 'heal', 'pray', 'invited', 'follow'];   // heal: healings (Dec 2026, Evangelism's scoreboard)
 function loNums_(x) {
   const o = {}; x = x && typeof x === 'object' ? x : {};
   LO_NUMS.forEach(function (k) { const n = Math.round(Number(x[k]) || 0); if (n > 0) o[k] = Math.min(n, 5000); });
