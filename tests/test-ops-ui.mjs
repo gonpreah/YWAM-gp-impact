@@ -98,19 +98,38 @@ await page.waitForSelector('[data-opsdish]');
 ok('a new dish in one tap: listed and counted', /Fish amok/.test(await txt(page, '#opsDishes')) && /1/.test(await txt(page, '[data-opstile="dishes"]')));
 await ctx.close();
 
-console.log('=== hospitality ===');
+console.log('=== hospitality: a Dashboard, like My Home ===');
 ({ ctx, page } = await open('hana'));
 await toMin(page, 'Skills Training', 'Hospitality');
-ok('Hospitality: Today and Finance', (await tabs(page)).join() === 'opshome,hfin', (await tabs(page)).join());
-await page.waitForSelector('#opsPage[data-opskind="hosp"]');
-ok('beds made: 12 booked + 15 for the team before bookings = 27', /27/.test(await txt(page, '[data-opstile="beds"]')) && !!(await page.$('[data-opsbeds="teams"]')), await txt(page, '#opsBeds'));
+const topTabs = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent.trim()));
+ok('Hospitality: Dashboard · Our tools · Scorecard (Our plan) · Finance last', topTabs.join('|') === 'Dashboard|Our tools|Scorecard|Finance', topTabs.join('|'));
+await page.waitForSelector('#opsHero'); await page.waitForSelector('#opsWidgets', { timeout: 8000 }).catch(() => {});
+ok('the card says tonight: no rooms set up yet', /No rooms set up/.test(await txt(page, '#opsHero')), await txt(page, '#opsHero'));
+ok('… with the buttons used every day: SR Booking, Requests, Bed board, Event', /SR Booking/.test(await txt(page, '#opsQa')) && !!(await page.$('#opsQa #goHosp')) && /Requests/.test(await txt(page, '#opsQa')) && /Event/.test(await txt(page, '#opsQa')));
+await page.waitForSelector('#opsYearStats');
+ok('… and the year at its foot: beds made 27 (12 booked + 15 before bookings)', /27/.test(await txt(page, '[data-opstile="beds"]')), await txt(page, '#opsYearStats'));
 ok('birthdays celebrated, and Kim\'s coming up', /1/.test(await txt(page, '[data-opstile="birthdays"]')) && /Kim Cook/.test(await txt(page, '#opsBdays')));
-await page.click('#opsExtra summary'); await page.fill('#opsExtraN', '30'); await page.click('#opsExtraSave'); await page.waitForTimeout(800);
+await page.click('#opsBeds summary'); await page.fill('#opsExtraN', '30'); await page.click('#opsExtraSave'); await page.waitForTimeout(900);
 ok('others typed in are added: 57', /57/.test(await txt(page, '[data-opstile="beds"]')), await txt(page, '[data-opstile="beds"]'));
 await page.click('[data-opsopen="event"]'); await page.fill('#opsName_event', 'Christmas party'); await page.fill('#opsPeople_event', '60'); await page.click('[data-opsadd="event"]');
-await page.waitForSelector('[data-opsevent]');
-ok('an event hosted', /Christmas party/.test(await txt(page, '#opsEvents')) && /60/.test(await txt(page, '#opsEvents')));
-ok('SR Hospitality is a button on the page', !!(await page.$('#goHosp')));
+await page.waitForSelector('[data-opsevent]', { state: 'attached' });
+ok('an event hosted, from the card\'s ＋ Event (listed, folded, under the card)', /Christmas party/.test(await page.textContent('#opsEventsDone')) && /1/.test(await txt(page, '[data-opstile="events"]')));
+await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForTimeout(500);
+ok('Our tools: SR Booking', /SR Booking/.test(await txt(page, '.mmPane')) && !!(await page.$('.mmPane #goHosp')), await txt(page, '.mmPane'));
+await page.click('.mmTabs [data-mmtab="opsdash"]'); await page.waitForSelector('#opsHero');
+await page.click('#opsQa #goHosp'); await page.waitForTimeout(600);
+ok('SR Booking opens the booking system', await page.evaluate(() => S.view === 'hosp'));
+await ctx.close();
+/* with rooms: tonight's numbers on the card */
+mem['hosp:siemreap'].buildings = [{ id: 'bd1', name: 'Old Base' }];
+mem['hosp:siemreap'].rooms = [{ id: 'r1', buildingId: 'bd1', name: '101', style: 'mixed', beds: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }, { id: 'd', label: 'D' }] }];
+mem['hosp:siemreap'].bookings.push({ id: 'b9', category: 'guest', name: 'Visitor', from: '2026-12-16', to: '2026-12-18', count: 3, bedIds: [] });
+({ ctx, page } = await open('hana'));
+await toMin(page, 'Skills Training', 'Hospitality'); await page.waitForSelector('#opsWidgets', { timeout: 8000 });
+ok('tonight: 3 of 4 beds filled, 1 free, 3 arriving', /3\/4/.test(await txt(page, '[data-opsw="filled"]')) && /1/.test(await txt(page, '[data-opsw="free"]')) && /3/.test(await txt(page, '[data-opsw="arr"]')), await txt(page, '#opsWidgets'));
+ok('… and SR Booking\'s own Needs you and the next 7 days under the card', !!(await page.$('#opsAttn #hospAttn')) && /Visitor/.test(await txt(page, '#opsAttn')));
+await page.click('#opsAttn [data-hospedit]'); await page.waitForTimeout(600);
+ok('a row opens that booking in SR Booking', await page.evaluate(() => S.view === 'hosp' && !!S.hospForm && S.hospForm.id === 'b9'));
 await ctx.close();
 
 console.log('=== Technical ===');
@@ -153,7 +172,7 @@ ok('in Khmer', /[ក-៿]/.test(await txt(page, '#opsPage')) && /គម្រោ
 ok('nothing wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 await ctx.close();
 ({ ctx, page } = await open('hana', { small: true }));
-await toMin(page, 'Skills Training', 'Hospitality'); await page.waitForSelector('#opsPage');
+await toMin(page, 'Skills Training', 'Hospitality'); await page.waitForSelector('#opsHero');
 ok('Hospitality at 320px: nothing wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 await ctx.close();
 

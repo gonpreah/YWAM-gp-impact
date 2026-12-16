@@ -5509,6 +5509,17 @@ automatically track everything … simplify it, very simple, easy to use … red
   on Sunday (`OPS_MEALS`, the base's own week; Saturday is the Sabbath), none on a national holiday (`holidaySet_` after
   `refreshHolidays_`; `opsMeals_`: `n`, `byMonth`, `off` = holiday days left out, `today`). **New dishes**: one line and Add
   (`[data-opsopen="dish"]`, `#opsName_dish`, `[data-opsadd]`, `[data-opsdish]`).
+- **Hospitality's My Ministry is a Dashboard** (Dec 2026, Andrew: "I don't love how it looks … the today thing throws me off … add a
+  dashboard … have all the information … a button that says SR booking … dashboard, our tools, our plan, finance at the end … make that
+  the style of the dashboard that we have in my home"): tabs **Dashboard · Our tools · Our plan (the Scorecard, as it is) · Finance**
+  (`opsdash` keeps its own label; `opsEndTabs_` puts `hfin` after Our plan in the shell). The Dashboard (`opsHospDashHtml_`,
+  `#opsHero`, My Home's dark `.hero` card): tonight's beds as widgets (`#opsWidgets`, `[data-opsw="filled|free|arr|lv"]`, from
+  `S.hosp` — getHospitality, asked once when the tab opens), the buttons used every day (`#opsQa`: **SR Booking** `#goHosp`,
+  Requests with the count waiting, Bed board, Morning chores, ＋ Event), the year at its foot (`#opsYearStats`: beds made, birthdays,
+  events); under it SR Booking's own Needs you, the next 7 days and staff away (`hospAttnHtml_(H, {noChanges, noBdays})`, rows open
+  SR Booking where the job is done), birthdays in the next 30 days, and folded: where the beds made come from (with the box for
+  others before bookings) and the year's events. Our tools: **SR Booking** (the booking system's way in, renamed on My Ministry)
+  and the morning chores. Kitchen keeps Today; the other ministries are to be gone through one at a time.
 - **Hospitality**: **beds made** (`opsBeds_`) = every booking that isn't staff (`OPS_BED_CATS`), its beds in the month it arrives (not one
   still to come) + an estimate for before the booking system: each team in the Teams Database with no booking (its `size`), each
   training school's highest Students Enrolled of the year (only for a year with no student booking), and a number typed in

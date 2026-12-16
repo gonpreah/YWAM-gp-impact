@@ -881,7 +881,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
 var MM_SHELL_KEYS=['stus','evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scgrade','scplace','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');
-MM_SHELL_KEYS.push('opshome','opsproj','opsmaint');   // Kitchen, Hospitality, Technical (teams/65-ops.js)   // Evangelism's week (teams/49-evhub.js)
+MM_SHELL_KEYS.push('opshome','opsproj','opsmaint','opsdash');   // Kitchen, Hospitality, Technical (teams/65-ops.js)   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
@@ -1093,12 +1093,14 @@ function myMinistryHtml(){
   }
   var planOne=planKeys.length===1, planTab=!planKeys.length ? [] : [['mmplan', planOne ? t('Scorecard') : navLabel_('Our plan')]];   // only the Scorecard left: the tab is the Scorecard itself, nothing to fold
   var cur=mmCurTab_(sel, simple ? tabs.concat(tools.length ? [['mmtools']] : [], planTab) : tabs);
-  var topX=simple ? tabs.filter(function(x){ return TOPX.indexOf(x[0])>-1; }) : [];   // tabs of their own beside Today: Kitchen Finance, the Cafe's Dashboard
+  var ENDX=typeof opsEndTabs_==='function' ? opsEndTabs_(sel) : [];   // tabs after Our plan (Hospitality's Finance, 65-ops.js)
+  var topX=simple ? tabs.filter(function(x){ return TOPX.indexOf(x[0])>-1 && ENDX.indexOf(x[0])===-1; }) : [];
+  var endX=simple ? tabs.filter(function(x){ return ENDX.indexOf(x[0])>-1; }) : [];   // tabs of their own beside Today: Kitchen Finance, the Cafe's Dashboard
   if(simple) top = cur===tabs[0][0] ? 'today' : TOPX.indexOf(cur)>-1 ? cur : (cur==='mmplan' || planKeys.indexOf(cur)>-1) ? 'plan' : (MM_PLAN_KEYS.indexOf(cur)>-1 || !tools.length) ? 'today' : 'tools';
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='opsproj') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='opsproj' || tabs[0][0]==='opsdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab, endX), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
@@ -1125,7 +1127,8 @@ function myMinistryHtml(){
   else if(cur==='mbook') pane=mbHtml_(sel);
   else if(cur==='opshome') pane=opsHomeHtml_(sel);   // Kitchen's and Hospitality's Today (teams/65-ops.js)
   else if(cur==='opsproj') pane=opsProjHtml_();
-  else if(cur==='opsmaint') pane=opsMaintHtml_();   // Train's and the Cafe's numbers month by month (teams/41-mbook.js)
+  else if(cur==='opsmaint') pane=opsMaintHtml_();
+  else if(cur==='opsdash') pane=opsHospDashHtml_(sel);   // Hospitality's Dashboard (65-ops.js)   // Train's and the Cafe's numbers month by month (teams/41-mbook.js)
   else if(cur==='orsched') pane=orSchedHtml_();   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
   else if(cur==='orchurch') pane=chHtml_();   // the churches we go to (teams/51-churches.js)
   else if(cur==='orhunt') pane=hbHtml_();   // the teams' scavenger hunt (end of teams/36-outreach.js)
@@ -1933,9 +1936,10 @@ function hospDashHtml_(H){
    what changed on its own (a team's new dates, someone who left), then what needs doing — teams cancelled
    with beds still booked, requests waiting for beds, bookings in the next two weeks with beds to pick — and
    who comes and goes in the next seven days. Each line goes where it is done. */
-function hospAttnHtml_(H){
+function hospAttnHtml_(H, o){
+  o=o||{};
   var today=todayStr(), soon=hospAdd_(today, 14), wk=hospAdd_(today, 7), h='';
-  if((H.changes||[]).length) h+=hospChangesHtml_(H.changes, true);
+  if((H.changes||[]).length && !o.noChanges) h+=hospChangesHtml_(H.changes, true);
   var gone=hospGoneReqs_(H).length, wait=hospOpenReqs_(H).length;
   var pick=H.bookings.filter(function(k){ return k.from<soon && hospEnd_(k)>today && (k.bedIds||[]).length<(Number(k.count)||0); })
     .sort(function(a,b){ return a.from<b.from?-1:1; });
@@ -1954,7 +1958,7 @@ function hospAttnHtml_(H){
       (come.length ? '<div class="hospWeekPart">'+esc(t('Arriving'))+'</div>'+come.map(function(k){ return line(k, k.from, '🛬'); }).join('') : '')+
       (go.length ? '<div class="hospWeekPart">'+esc(t('Leaving'))+'</div>'+go.map(function(k){ return line(k, k.to, '🛫'); }).join('') : '')+'</div>';
   }
-  return h+hospBdayHtml_(H)+hospAwayHtml_(H);
+  return h+(o.noBdays ? '' : hospBdayHtml_(H))+hospAwayHtml_(H);
 }
 /* staff off base now and in the next 60 days (getHospitality's `away`: names, dates, the kind — never the reason), each with
    the bed they hold, if any: beds that may be free, and who comes back when */

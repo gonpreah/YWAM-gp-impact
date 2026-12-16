@@ -48,6 +48,12 @@ var OPS_TX={
   checked:{en:'✓ Done',km:'✓ រួចរាល់'}, lastDone:{en:'Last done {d} · {who}',km:'ធ្វើចុងក្រោយ {d} · {who}'}, never:{en:'Not done yet',km:'មិនទាន់ធ្វើ'}, nextOn:{en:'Next {d}',km:'បន្ទាប់ {d}'},
   checksYear:{en:'{n} checks done this year',km:'បានត្រួតពិនិត្យ {n} ដងឆ្នាំនេះ'},
   e7:{en:'Every week',km:'រៀងរាល់សប្តាហ៍'}, e14:{en:'Every 2 weeks',km:'រៀងរាល់ ២ សប្តាហ៍'}, e30:{en:'Every month',km:'រៀងរាល់ខែ'}, e90:{en:'Every 3 months',km:'រៀងរាល់ ៣ ខែ'}, e182:{en:'Every 6 months',km:'រៀងរាល់ ៦ ខែ'}, e365:{en:'Every year',km:'រៀងរាល់ឆ្នាំ'},
+  tabDash:{en:'Dashboard',km:'ផ្ទាំងគ្រប់គ្រង'}, srBooking:{en:'SR Booking',km:'ការកក់ SR'}, chores:{en:'Morning chores',km:'កិច្ចការពេលព្រឹក'},
+  tonight:{en:'Tonight',km:'យប់នេះ'}, bedsFilled:{en:'Beds filled',km:'គ្រែមានមនុស្ស'}, bedsFree:{en:'Beds free',km:'គ្រែទំនេរ'}, arriving:{en:'Arriving',km:'មកដល់'}, leaving:{en:'Leaving',km:'ចាកចេញ'},
+  ofCap:{en:'{n} of {cap} beds filled tonight · {free} free',km:'គ្រែ {n} ក្នុងចំណោម {cap} មានមនុស្សយប់នេះ · ទំនេរ {free}'},
+  noRooms:{en:'No rooms set up in SR Booking yet.',km:'មិនទាន់មានបន្ទប់ក្នុងការកក់ SR ទេ។'},
+  requests:{en:'Requests',km:'សំណើ'}, addEvent:{en:'Event',km:'កម្មវិធី'}, bedBoard:{en:'Bed board',km:'ផ្ទាំងគ្រែ'},
+  thisYear:{en:'{y} so far',km:'{y} រហូតមកដល់ពេលនេះ'}, howBeds:{en:'Where the beds made come from',km:'គ្រែដែលបានរៀបចំ មកពីណា'},
   loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}, failed:{en:'Couldn’t load this. Try again.',km:'មិនអាចផ្ទុកបានទេ។ សូមព្យាយាមម្តងទៀត។'}, retry:{en:'Try again',km:'ព្យាយាមម្តងទៀត'},
   saved:{en:'Saved',km:'បានរក្សាទុក'}, notSaved:{en:'Could not save',km:'មិនអាចរក្សាទុកបានទេ'}, readOnly:{en:'Read only — the team enters these.',km:'អានប៉ុណ្ណោះ — ក្រុមបញ្ចូលទាំងនេះ។'},
   askDel:{en:'Remove this?',km:'ដកចេញនេះ?'}, yearSoFar:{en:'{y} so far',km:'{y} រហូតមកដល់ពេលនេះ'}
@@ -61,8 +67,16 @@ function opsTabs_(sel){
   var k=opsKind_(sel);
   if(k==='tech') return [['opsproj',op_('tabProjects')],['opsmaint',op_('tabMaint')]];
   if(k==='kitchen') return [['opshome',t('Today')],['kfin',t('Kitchen Finance')]];
-  return [['opshome',t('Today')]].concat(hfCanClient_() ? [['hfin',t('Finance')]] : []);
+  /* Hospitality (Dec 2026, Andrew: "add a dashboard … not the today thing … have all the things … dashboard, our tools, our plan,
+     finance at the end"): Dashboard · Our tools (SR Booking, the morning chores) · Our plan (the Scorecard, as it is) · Finance */
+  var out=[['opsdash',op_('tabDash')]];
+  if(canHospClient_()) out.push(['goHosp',op_('srBooking'),'id']);
+  if(typeof schedMinistryHtml_==='function' && schedMinistryHtml_(sel.dept, sel.min)) out.push(['sched',op_('chores')]);
+  out.push(['numbers',t('Scorecard')]);
+  return out.concat(hfCanClient_() ? [['hfin',t('Finance')]] : []);
 }
+/* tabs that go after Our plan: Hospitality's Finance */
+function opsEndTabs_(sel){ return opsOn_(sel) && opsKind_(sel)==='hosp' ? ['hfin'] : []; }
 function opsSel_(){ return { dept:S.mmBrowseDept, min:S.mmBrowseMinistry }; }
 function opsSt_(){ S.ops=S.ops||{}; var sel=opsSel_(), k=(S.me && S.me.campus)+'|'+sel.dept+'|'+sel.min; S.ops[k]=S.ops[k]||{ y:0, f:{} }; return S.ops[k]; }
 function opsLoad_(force){
@@ -218,12 +232,91 @@ function opsMaintHtml_(){
   if(!can) h+='<p class="hint">'+esc(op_('readOnly'))+'</p>';
   return h+'</div>';
 }
+/* ---------- Hospitality's Dashboard: everything in one place, like My Home ---------- */
+function opsHospLoad_(){
+  if(!canHospClient_() || S.hosp || S.hospLoading || S.hospError) return;
+  S.hospLoading=true;
+  run('getHospitality',[S.auth.user,S.auth.pin],function(d){ S.hospLoading=false; if(d && d.ok){ S.hosp=d; S.hospNews=(d.changes||[]).slice(0,10); } else S.hospError=hospErr_(d); if(S.view==='ministry') render(); },
+    function(e){ S.hospLoading=false; S.hospError=(e && e.message) || t('Connection problem — try again.'); if(S.view==='ministry') render(); });
+}
+function opsHospDashHtml_(sel){
+  opsHospLoad_();
+  var st=opsSt_(); opsLoad_();
+  var H=S.hosp, d=st.d, today=todayStr(), can=d ? d.can.write : canLogForClient_(sel.dept, sel.min);
+  var cap=0, held=0, arr=0, lv=0, waiting=0;
+  if(H && H.rooms){
+    cap=hospCap_(H); held=hospDaily_(H.bookings, today, hospAdd_(today, 1))[0] || 0;
+    H.bookings.forEach(function(k){ if(k.from===today) arr+=Number(k.count)||0; if(!k.permanent && k.to===today) lv+=Number(k.count)||0; });
+    waiting=hospOpenReqs_(H).length+hospGoneReqs_(H).length;
+  }
+  var free=Math.max(0, cap-held), w=function(id, inner, label, attrs){ return '<button class="heroW" data-opsw="'+id+'" '+(attrs||'')+' aria-label="'+esc(label)+'">'+inner+'<span class="heroWLabel">'+esc(label)+'</span></button>'; };
+  var num=function(n, ic){ return '<span class="heroWRing heroWIcon opsWNum" aria-hidden="true">'+esc(String(n))+'<small>'+ic+'</small></span>'; };
+  var h='<div class="opsPage opsDash" id="opsPage" data-opskind="hospdash">';
+  /* the card: tonight, then the buttons used every day */
+  h+='<div class="hero opsHero" id="opsHero"><div class="opsHeroHead"><b>🛏 '+esc(op_('tonight'))+'</b><span>'+esc(opsDate_(today))+'</span></div>';
+  if(!H) h+='<p class="opsHeroNote">'+esc(S.hospError ? S.hospError : op_('loading'))+'</p>';
+  else if(!cap) h+='<p class="opsHeroNote">'+esc(op_('noRooms'))+'</p>';
+  else h+='<div class="heroWidgets opsWidgets" id="opsWidgets">'+
+    w('filled', dashRing_(held/cap*100, held+'/'+cap, op_('bedsFilled')), op_('bedsFilled'), 'data-opsgo="cal"')+
+    w('free', dashRing_(free/cap*100, String(free), op_('bedsFree')), op_('bedsFree'), 'data-opsgo="cal"')+
+    w('arr', num(arr, '🛬'), op_('arriving'), 'data-opsgo="book"')+
+    w('lv', num(lv, '🛫'), op_('leaving'), 'data-opsgo="book"')+'</div>'+
+    '<p class="opsHeroNote" id="opsTonight">'+esc(op_('ofCap',{n:held, cap:cap, free:free}))+'</p>';
+  var qa=function(id, ic, label, attrs, badge){ return '<div class="qaItem"><button class="qaBtn" data-opsqa="'+id+'" '+(attrs||'')+' aria-label="'+esc(label)+'"><span class="qaIc">'+ic+(badge ? '<span class="gtBadge heroWBadge">'+badge+'</span>' : '')+'</span><span class="qaLabel">'+esc(label)+'</span></button></div>'; };
+  h+='<div class="qaBar opsQa" id="opsQa">'+
+    (canHospClient_() ? qa('booking', '🏨', op_('srBooking'), 'id="goHosp"') + qa('req', '👥', op_('requests'), 'data-opsgo="req"', waiting) + qa('board', '🛏️', op_('bedBoard'), 'data-opsgo="cal"') : '')+
+    (typeof schedMinistryHtml_==='function' && schedMinistryHtml_(sel.dept, sel.min) ? qa('chores', '🧹', op_('chores'), 'data-opsgo="chores"') : '')+
+    (can ? qa('event', '🎉', op_('addEvent'), 'data-opsopen="event"') : '')+'</div>';
+  /* the year at the foot of the card */
+  if(d && d.beds){
+    h+='<div class="opsHeroStats" id="opsYearStats"><span class="opsHeroYear">'+esc(op_('thisYear',{y:d.year}))+'</span>'+
+      '<span data-opstile="beds"><b>'+opsN_(d.beds.total)+'</b> '+esc(op_('beds'))+'</span>'+
+      '<span data-opstile="birthdays"><b>'+opsN_(d.birthdays.n)+'</b> '+esc(op_('birthdays'))+'</span>'+
+      '<span data-opstile="events"><b>'+opsN_(d.events.length)+'</b> '+esc(op_('events'))+'</span></div>';
+  }
+  h+='</div>';
+  /* what needs doing and who comes and goes — SR Booking's own (the same counts) */
+  if(H && H.rooms) h+='<div class="opsAttn" id="opsAttn">'+hospAttnHtml_(H, { noChanges:true, noBdays:true })+'</div>';
+  if(d && d.beds){
+    var B=d.beds, BD=d.birthdays;
+    if(can && (st.f.event||{}).open) h+='<section class="opsSec" id="opsEvents"><h3>🎉 '+esc(op_('events'))+'</h3>'+opsQuickAdd_('event', op_('evAdd'), op_('evName'), true)+(d.events.length ? opsLogList_(d.events.slice(0,5), 'event', can) : '')+'</section>';
+    h+='<section class="opsSec card slim" id="opsBdays"><b>'+esc(op_('bdSoon'))+'</b>'+(BD.soon.length ? '<div class="opsList">'+BD.soon.map(function(b){ return '<div class="opsItem" data-opsbday><div><b>'+esc(b.name)+'</b><small>'+esc(opsDate_(b.date))+(b.team ? ' · '+esc(b.team) : '')+'</small></div></div>'; }).join('')+'</div>' : '<p class="hint">'+esc(op_('bdNone'))+'</p>')+'</section>';
+    h+='<details class="opsMore card slim" id="opsBeds"><summary>'+esc(op_('howBeds'))+' · '+opsN_(B.total)+'</summary><ul class="opsBreak">'+
+      '<li data-opsbeds="booked">'+esc(op_('bedsBooked',{n:opsN_(B.booked.n)}))+'</li>'+
+      (B.teams.n ? '<li data-opsbeds="teams">'+esc(op_('bedsTeams',{n:opsN_(B.teams.n),c:B.teams.count}))+'</li>' : '')+
+      (B.schools.n ? '<li data-opsbeds="schools">'+esc(op_('bedsSchools',{n:opsN_(B.schools.n)}))+'</li>' : '')+
+      (B.extra ? '<li data-opsbeds="extra">'+esc(op_('bedsExtra',{n:opsN_(B.extra)}))+'</li>' : '')+'</ul><p class="hint">'+esc(op_('bedsHow'))+'</p>';
+    if(can){ var fx=st.f.extra||{};
+      h+='<div class="opsForm" id="opsExtra"><b>'+esc(op_('bedsOther'))+'</b><div class="dateRow"><input type="number" inputmode="numeric" min="0" id="opsExtraN" value="'+esc(fx.n!=null ? fx.n : (B.extra||''))+'" placeholder="0">'+
+        '<input id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div>';
+    }
+    h+='</details>';
+    if(d.events.length && !(st.f.event||{}).open) h+='<details class="opsMore card slim" id="opsEventsDone"><summary>🎉 '+esc(op_('events'))+' · '+d.events.length+'</summary>'+opsLogList_(d.events, 'event', can)+'</details>';
+    h+=opsYears_(d);
+  } else h+=opsGate_();
+  return h+'</div>';
+}
+function bindOpsDash_(){
+  var root=document.getElementById('opsHero'); if(!root) return;
+  var page=document.getElementById('opsPage');
+  page.querySelectorAll('[data-opsgo]').forEach(function(b){ b.onclick=function(){ gpTap();
+    var g=b.getAttribute('data-opsgo');
+    if(g==='chores'){ var k=document.getElementById('goSchedEdit'); if(k){ k.click(); return; } schedOpen_('chores', true, 'ministry'); return; }
+    S.view='hosp'; S.hospTab=g; S.hospForm=null; render(); window.scrollTo(0,0); }; });
+  /* the rows SR Booking draws open it where the job is done */
+  page.querySelectorAll('#opsAttn [data-hosptab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view='hosp'; S.hospTab=b.getAttribute('data-hosptab'); render(); window.scrollTo(0,0); }; });
+  page.querySelectorAll('#opsAttn [data-hospedit]').forEach(function(b){ b.onclick=function(){
+    var k=(S.hosp && S.hosp.bookings || []).filter(function(x){ return x.id===b.getAttribute('data-hospedit'); })[0]; if(!k) return;
+    gpTap(); S.view='hosp'; S.hospTab='book'; S.hospForm=JSON.parse(JSON.stringify(k)); S.hospBedPick=null; render(); window.scrollTo(0,0); }; });
+  if(typeof bindHospBdays_==='function') bindHospBdays_();
+}
 function opsShrink_(file, cb){ if(typeof huntShrink_==='function') return huntShrink_(file, cb); cb(''); }
 function bindOps_(){
+  bindOpsDash_();
   var root=document.getElementById('opsPage'), err=document.getElementById('opsRetry');
   if(err) err.onclick=function(){ var st=opsSt_(); st.err=''; opsLoad_(true); render(); };
   if(!root) return;
-  var st=opsSt_(), d=st.d, val=function(id){ var el=document.getElementById(id); return el ? el.value : ''; };
+  var st=opsSt_(), d=st.d || { today:todayStr(), year:new Date().getFullYear(), tasks:[] }, val=function(id){ var el=document.getElementById(id); return el ? el.value : ''; };
   var keep=function(key, map){ st.f[key]=st.f[key]||{}; Object.keys(map).forEach(function(k){ var el=document.getElementById(map[k]); if(el) el.oninput=function(){ st.f[key][k]=el.value; }; }); };
   root.querySelectorAll('[data-opsy]').forEach(function(b){ b.onclick=function(){ st.y=+b.getAttribute('data-opsy'); st.d=null; st.f={}; opsLoad_(true); render(); }; });
   root.querySelectorAll('[data-opsopen]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-opsopen'); st.f[k]=Object.assign(st.f[k]||{}, { open:true }); render(); setTimeout(function(){ var i=document.querySelector('#opsForm_'+k+' input'); if(i) i.focus(); }, 30); }; });

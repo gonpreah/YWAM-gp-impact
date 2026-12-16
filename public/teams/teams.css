@@ -7643,3 +7643,19 @@ body.recapOn{ overflow:hidden; }
 .opsMonthRow small { color:var(--faint); font-size:11px; }
 .opsMore summary { cursor:pointer; font-weight:700; font-size:14px; margin:6px 0; }
 .mbGroup { margin:12px 0 2px; font-size:14px; }
+/* Hospitality's Dashboard: My Home's card for the team (65-ops.js) */
+.opsHero { margin-bottom:0; }
+.opsHeroHead { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:4px; }
+.opsHeroHead b { font-size:17px; }
+.opsHeroHead span { font-size:13px; color:var(--onDarkFaint); }
+.opsHeroNote { margin:0 0 8px; font-size:13px; color:var(--onDarkFaint); }
+.opsWNum { font-size:22px; font-weight:800; flex-direction:column; line-height:1; gap:2px; }
+.opsWNum small { font-size:12px; font-weight:400; }
+.opsQa { margin:4px 0 6px -6px; }
+.opsQa .qaIc { position:relative; }
+.opsHeroStats { display:flex; flex-wrap:wrap; gap:6px 16px; padding-top:10px; border-top:1px solid var(--onDarkBorder, rgba(255,255,255,.15)); font-size:13px; color:var(--onDarkFaint); }
+.opsHeroStats b { color:var(--onDark); font-size:16px; }
+.opsHeroYear { width:100%; font-weight:700; color:var(--onDark); }
+.opsAttn { display:flex; flex-direction:column; gap:0; }
+.opsDash .card.slim { margin:0 0 10px; }
+.opsDash .opsMore summary { margin:0; }
