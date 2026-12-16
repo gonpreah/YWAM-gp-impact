@@ -319,6 +319,10 @@ var MS_TX = {
   app_debt_intl:{en:'Staff debt — international',km:'បំណុលបុគ្គលិក — បរទេស'}, app_debt_nat:{en:'Staff debt — Cambodian',km:'បំណុលបុគ្គលិក — ខ្មែរ'},
   app_checkin:{en:'Weekly check-ins answered',km:'ការឆែកសុខភាពប្រចាំសប្តាហ៍បានឆ្លើយ'}, app_app:{en:'Staff who used the app',km:'បុគ្គលិកដែលបានប្រើកម្មវិធី'},
   app_goals:{en:'Staff who set weekly goals',km:'បុគ្គលិកដែលបានកំណត់គោលដៅប្រចាំសប្តាហ៍'}, app_leaders:{en:'Ministries with a leader',km:'កិច្ចការបម្រើដែលមានអ្នកដឹកនាំ'},
+  me_app:{en:'Days I opened the app',km:'ថ្ងៃដែលខ្ញុំបានបើកកម្មវិធី'}, me_goals:{en:'My weekly goals (%)',km:'គោលដៅប្រចាំសប្តាហ៍របស់ខ្ញុំ (%)'},
+  me_tasks:{en:'Tasks I finished',km:'កិច្ចការដែលខ្ញុំបានបញ្ចប់'}, me_habits:{en:'Days I ticked a habit',km:'ថ្ងៃដែលខ្ញុំបានគូសទម្លាប់'},
+  meWhere:{en:'My week',km:'សប្តាហ៍របស់ខ្ញុំ'}, roleHow:{en:'Your ministry’s numbers and your own week. Only you see your own week.',km:'លេខរបស់កិច្ចការបម្រើអ្នក និងសប្តាហ៍ផ្ទាល់ខ្លួនអ្នក។ មានតែអ្នកទេដែលឃើញសប្តាហ៍ផ្ទាល់ខ្លួន។'},
+  viewHow:{en:'The campus’s numbers, to read.',km:'លេខរបស់មូលដ្ឋាន សម្រាប់អាន។'},
   dept_staff:{en:'Staff',km:'បុគ្គលិក'}, dept_oo:{en:'1-on-1s held',km:'ការជួបមួយទល់មួយបានធ្វើ'}, dept_checkin:{en:'Weekly check-ins answered',km:'ការឆែកសុខភាពប្រចាំសប្តាហ៍បានឆ្លើយ'},
   dept_app:{en:'Staff who used the app',km:'បុគ្គលិកដែលបានប្រើកម្មវិធី'}, dept_goals:{en:'Staff who set weekly goals',km:'បុគ្គលិកដែលបានកំណត់គោលដៅប្រចាំសប្តាហ៍'}
 };
@@ -327,11 +331,12 @@ function msOn_(){ return typeof featureOn_==='function' && featureOn_('myscore')
 /* a number's name in the reader's language: the app's numbers from MS_TX, a ministry's through the dictionary */
 /* on My Home: not for an admin who has a ministry of their own — their widget stays their ministry's Scorecard; they star on the meeting's page */
 function msHome_(){ return msOn_() && !(S.myScore.role && S.myScore.role.admin && S.me && S.me.ministry); }
-function msLabel_(r){ if(r.kind==='app') return ms_('app_'+String(r.app||'').replace(':','_')); if(r.kind==='dept') return ms_('dept_'+r.what); return t(r.metric || r.mname || r.name || ''); }
-function msWhere_(r){ return r.kind==='metric' ? t(r.ministry||'') : r.kind==='dept' ? t(r.dept||'') : ''; }
+function msLabel_(r){ if(r.kind==='app') return ms_('app_'+String(r.app||'').replace(':','_')); if(r.kind==='dept') return ms_('dept_'+r.what); if(r.kind==='min') return ms_('dept_'+r.what); if(r.kind==='me') return ms_('me_'+r.what); return t(r.metric || r.mname || r.name || ''); }
+function msWhere_(r){ return (r.kind==='metric' || r.kind==='min') ? t(r.ministry||'') : r.kind==='dept' ? t(r.dept||'') : r.kind==='me' ? ms_('meWhere') : ''; }
+function msCanStar_(){ return !!(S.myScore && S.myScore.canStar!==false && S.myScore.role && S.myScore.role.kind!=='min' && S.myScore.role.kind!=='me' && !S.myScore.role.view); }
 function msRowName_(r){ var w=msWhere_(r); return (w ? w+' — ' : '')+msLabel_(r); }   // one line, for the meeting's scorecard
 function msMoney_(r){ return r.kind==='app' && /^debt/.test(String(r.app||'')); }
-function msNum_(r, v){ if(v==null) return '—'; var n=Number(v), s=Math.abs(n)>=1000 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n*100)/100); return (msMoney_(r) ? '$' : '')+s; }
+function msNum_(r, v){ if(v==null) return '—'; var n=Number(v), s=Math.abs(n)>=1000 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n*100)/100); return (msMoney_(r) ? '$' : '')+s+(r.kind==='me' && r.what==='goals' ? '%' : ''); }
 function msHit_(r, v){ if(v==null || r.goal==null) return null; return r.dir==='lte' ? v<=r.goal : v>=r.goal; }
 function msLastKey_(){ var w=(S.myScore && S.myScore.weeks) || []; return w[1] || w[0]; }
 /* starred first, then the ones with a goal, then the rest — each group in the server's order */
@@ -340,7 +345,7 @@ function msRows_(){ var rows=(S.myScore && S.myScore.rows) || [], rank=function(
 function msStripHtml_(r){ var wk=((S.myScore && S.myScore.weeks) || []).slice().reverse();
   return '<span class="msStrip" aria-hidden="true">'+wk.map(function(k){ var v=r.vals ? r.vals[k] : null, o=msHit_(r, v); return '<i class="'+(o===true?'on':o===false?'off':v!=null?'had':'')+'"></i>'; }).join('')+'</span>'; }
 function msRowHtml_(r){ var last=msLastKey_(), v=r.vals ? r.vals[last] : null, o=msHit_(r, v), w=msWhere_(r);
-  return '<div class="msRow" data-msrow="'+esc(r.key)+'"><button class="msStar'+(r.star?' on':'')+'" data-msstar="'+esc(r.key)+'" aria-pressed="'+(!!r.star)+'" aria-label="'+esc(ms_(r.star?'starOn':'starOff'))+'" title="'+esc(ms_(r.star?'starOn':'starOff'))+'">'+(r.star?'★':'☆')+'</button>'+
+  return '<div class="msRow'+(msCanStar_() ? '' : ' noStar')+'" data-msrow="'+esc(r.key)+'">'+(!msCanStar_() ? '' : '<button class="msStar'+(r.star?' on':'')+'" data-msstar="'+esc(r.key)+'" aria-pressed="'+(!!r.star)+'" aria-label="'+esc(ms_(r.star?'starOn':'starOff'))+'" title="'+esc(ms_(r.star?'starOn':'starOff'))+'">'+(r.star?'★':'☆')+'</button>')+
     '<div class="msMain"><div class="msName">'+esc(msLabel_(r))+(w ? ' <small>'+esc(w)+'</small>' : '')+'</div>'+msStripHtml_(r)+'</div>'+
     '<div class="msVal"><b class="'+(o===true?'on':o===false?'off':'')+'">'+esc(msNum_(r, v))+(o===null ? '' : '<span class="msMark" aria-label="'+esc(o ? t('On track') : t('Off track'))+'">'+(o?' ✓':' ✗')+'</span>')+'</b>'+
     '<small>'+(r.goal!=null ? (r.dir==='lte'?'≤ ':'≥ ')+esc(msNum_(r, r.goal)) : esc(ms_('noGoal')))+'</small></div></div>'+
@@ -356,15 +361,15 @@ function msGoalsFormHtml_(){ var rows=((S.myScore && S.myScore.rows) || []).filt
     (anyFixed ? '<p class="hint" style="margin:6px 0 0">'+esc(ms_('fixed'))+'</p>' : '')+
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="msGoalsSave">'+esc(ms_('save'))+'</button><button class="btn ghost" id="msGoalsCancel">'+esc(ms_('cancel'))+'</button></div></div>'; }
 function msCardHtml_(){ var M=S.myScore, n=(M.stars||[]).length;
-  return '<div class="card msCard" id="msCard"><div class="lmRowHead"><div class="goalCardTitle">📊 '+esc(ms_('title'))+' · '+esc(ms_('lastWk'))+(typeof betaTag_==='function' ? betaTag_('myscore') : '')+'</div><span class="hint" id="msStarN">'+esc(ms_('starred',{n:n, max:M.max||3}))+'</span></div>'+
-    '<p class="hint" style="margin:0 0 4px">'+esc(ms_('auto'))+' '+esc(ms_('starHow',{max:M.max||3}))+'</p>'+msQuarterEndHtml_(n)+
+  return '<div class="card msCard" id="msCard"><div class="lmRowHead"><div class="goalCardTitle">📊 '+esc(ms_('title'))+' · '+esc(ms_('lastWk'))+(typeof betaTag_==='function' ? betaTag_('myscore') : '')+'</div>'+(msCanStar_() ? '<span class="hint" id="msStarN">'+esc(ms_('starred',{n:n, max:M.max||3}))+'</span>' : '')+'</div>'+
+    '<p class="hint" style="margin:0 0 4px">'+esc(ms_('auto'))+' '+esc(msCanStar_() ? ms_('starHow',{max:M.max||3}) : (M.role && M.role.view) ? ms_('viewHow') : ms_('roleHow'))+'</p>'+msQuarterEndHtml_(n)+
     (S.msGoalsOpen ? msGoalsFormHtml_() : msRows_().map(msRowHtml_).join('')+'<button class="linkbtn inline" id="msGoals" style="margin-top:8px">🎯 '+esc(ms_('setGoals'))+'</button>')+'</div>'; }
 /* in a quarter's last three weeks: the stars are worth a second look (starred rocks belong to a quarter; starred numbers stay) */
 function msQuarterEndHtml_(n){ if(!n || typeof rkWeeksLeft_!=='function') return ''; var left=rkWeeksLeft_(), q=rkQ_('now').q; if(left>3) return '';
   return '<p class="msQEnd" id="msQEnd">🗓️ '+esc(left<=0 ? ms_('qEndNow',{q:q}) : ms_('qEnd',{q:q, n:left}))+'</p>'; }
 /* The day before the meeting and on the day: what of mine the team will see — my starred numbers off track last week, my
    starred rocks nobody touched in a week. A card on My Home, never a notification. */
-function msPrepModel_(){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore)) return null;
+function msPrepModel_(){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore && msCanStar_())) return null;
   var day=Number(S.myScore.meetDay); if(!(day>=0 && day<=6)) return null;
   var d=new Date(todayStr()+'T12:00:00'), dow=d.getDay(), when=dow===day ? 'today' : (dow+1)%7===day ? 'tomorrow' : ''; if(!when) return null;
   var last=msLastKey_(), off=(S.myScore.rows||[]).filter(function(r){ return r.star && msHit_(r, r.vals ? r.vals[last] : null)===false; });
@@ -385,10 +390,13 @@ function msWidgetHtml_(){ var rows=msRows_(), last=msLastKey_(), goal=rows.filte
     rows.slice(0,4).map(function(r){ var v=r.vals[last], o=msHit_(r, v);
       return '<div class="hwLine hwDs" data-hwms><span class="hwLTxt">'+(r.star?'★ ':'')+esc(msLabel_(r))+'</span><span class="hwLWhen"><b class="msW '+(o===true?'on':o===false?'off':'')+'">'+esc(msNum_(r, v))+'</b></span></div>'; }).join('')+
     '</div><div class="hwSub">'+esc(goal.length ? ms_('onTarget',{d:on, n:goal.length}) : ms_('noGoals'))+'</div></button>'; }
+/* on the live My Home: one folded line — "📊 My scorecard · 2/4" — that opens to the numbers (kept open for the visit) */
+function msHomeFoldHtml_(){ if(!msOn_()) return ''; var rows=msRows_(), last=msLastKey_(), goal=rows.filter(function(r){ return r.goal!=null; }), on=goal.filter(function(r){ return msHit_(r, r.vals[last])===true; }).length;
+  return '<details class="msFold" id="msHomeFold"'+(S.msFoldOpen ? ' open' : '')+'><summary><span>📊 '+esc(ms_('title'))+' · '+esc(ms_('lastWk'))+'</span><b>'+(goal.length ? on+'/'+goal.length : rows.length)+'</b></summary>'+msCardHtml_()+'</details>'; }
 function msPageHtml_(){ var ds=(S.dirScore && S.dirScore.groups) ? '<details class="msMore"><summary>'+esc(ms_('detail'))+'</summary>'+dsHtml_()+'</details>' : '';
   return msCardHtml_()+ds+(hwLeadScore_() ? '<button class="btn ghost" id="hwOpenMeet">'+esc(hw_('openMeet'))+'</button>' : ''); }
 /* my rocks, to star (under them on My Home's rocks page): not leadership's own, which the team already shares */
-function msRockStarsHtml_(rocks){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore)) return '';
+function msRockStarsHtml_(rocks){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore && msCanStar_())) return '';
   var list=(rocks||[]).filter(function(r){ return r.dept!==BL_DEPT; }); if(!list.length) return '';
   var max=S.myScore.maxRocks||2, n=list.filter(function(r){ return r.star; }).length;
   return '<div class="msRockStars" id="msRockStars"><div class="hmSub">'+esc(ms_('rockStarsT'))+' <span class="hint">'+esc(ms_('starred',{n:n, max:max}))+'</span></div><p class="hint" style="margin:0 0 6px">'+esc(ms_('rockStarsHow',{max:max}))+'</p>'+
@@ -412,6 +420,7 @@ function bindMyScore_(){
     msSave_({ stars:cur }); }; });
   var pm=document.getElementById('msPrepMeet'); if(pm) pm.onclick=function(){ gpTap(); msOpenMeet_(); };
   var ps=document.getElementById('msPrepScore'); if(ps) ps.onclick=function(){ gpTap(); var w=document.querySelector('[data-hmw="score"]'); if(w) w.click(); };
+  var fo=document.getElementById('msHomeFold'); if(fo) fo.addEventListener('toggle', function(){ S.msFoldOpen=fo.open; });
   var sn=document.getElementById('msStarNo'); if(sn) sn.onclick=function(){ S.msGoalFor=null; render(); };
   var sg=document.getElementById('msStarGo'), sgo=function(){ var M=S.myScore, k=S.msGoalFor, inp=document.getElementById('msStarGoalIn'), sel=document.getElementById('msStarDir');
     var v=String((inp && inp.value)||'').replace(/[$,\s]/g,''); if(v==='' || isNaN(Number(v))){ showMsg(ms_('needGoal')); if(inp) inp.focus(); return; }

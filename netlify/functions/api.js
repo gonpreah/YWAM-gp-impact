@@ -12883,15 +12883,51 @@ const MY_STARS = 3;
 const MY_ROCK_STARS = 2;   // two rocks a leader: six leaders' starred rocks still fit the meeting's five minutes
 const MY_DEPT_KINDS = { staff: 'Staff', oo: '1-on-1s held', checkin: 'Weekly check-ins answered', app: 'Staff who used the app', goals: 'Staff who set weekly goals', debt: 'Staff debt ($)' };
 function myScoreKey_(campus) { return 'myScore:' + campus; }
+/* Everyone has a scorecard for their role (Dec 2026, Uriah: "right scorecards for every person"):
+     cd     a Campus Director (or an admin outside Campus Leadership, or — read only, `view` — someone whose job is YWAM GP)
+     dept   a department's director: its people, and every number its ministries have (their goal where they set one)
+     min    everyone in a ministry: that ministry's numbers, their own week (days in the app, weekly goals, tasks done, habit
+            days), and — for the ministries they LEAD — its people (staff, 1-on-1s held, used the app, set goals)
+     me     no ministry yet: their own week
+   Only cd and dept (not `view`) star numbers into the leadership meeting (myLeader_). */
+const MY_MIN_KINDS = { staff: 'Staff', oo: '1-on-1s held', app: 'Staff who used the app', goals: 'Staff who set weekly goals' };
+const MY_ME_KINDS = { app: 'Days I opened the app', goals: 'My weekly goals (%)', tasks: 'Tasks I finished', habits: 'Days I ticked a habit' };
+const MY_MIN_MAX = 4, MY_METRIC_MAX = 12;
 function myRole_(s) {
   if (!s || !s.campus || isApplicant_(s) || s.active === false || s.archived) return null;
+  if (deptOf_(s) === LEADERSHIP_DEPT && s.ministry) {
+    if (s.ministry === 'Campus Director') return { kind: 'cd', groups: s.cdKind === 'international' ? ['intl'] : s.cdKind === 'national' ? ['nat'] : ['intl', 'nat'] };
+    return { kind: 'dept', dept: s.ministry };
+  }
   /* an admin who isn't in Campus Leadership (YWAM GP's own team, say) runs the meeting too: the whole campus's numbers are theirs to star */
-  if (deptOf_(s) !== LEADERSHIP_DEPT || !s.ministry) return s.isAdmin ? { kind: 'cd', groups: ['intl', 'nat'], admin: true } : null;
-  if (s.ministry === 'Campus Director') return { kind: 'cd', groups: s.cdKind === 'international' ? ['intl'] : s.cdKind === 'national' ? ['nat'] : ['intl', 'nat'] };
-  return { kind: 'dept', dept: s.ministry };
+  if (s.isAdmin) return { kind: 'cd', groups: ['intl', 'nat'], admin: true };
+  if (gpHome_(s)) return { kind: 'cd', groups: ['intl', 'nat'], view: true };
+  const leads = (Array.isArray(s.leads) ? s.leads : []).filter(function (k, i, a) { return typeof k === 'string' && k.indexOf('|') > 0 && k.indexOf(LEADERSHIP_DEPT + '|') !== 0 && a.indexOf(k) === i; });
+  const mins = (s.dept && s.ministry && s.dept !== LEADERSHIP_DEPT) ? [s.dept + '|' + s.ministry] : [];
+  leads.forEach(function (k) { if (mins.indexOf(k) === -1) mins.push(k); });
+  if (!mins.length) return { kind: 'me' };
+  return { kind: 'min', mins: mins.slice(0, MY_MIN_MAX), leads: leads };
 }
-function myCatalog_(s, role, overrides) {
-  const rows = [];
+function myLeader_(role) { return !!(role && (role.kind === 'cd' || role.kind === 'dept') && !role.view); }
+/* `has` = {'Dept|Ministry': [metrics with a figure in the weeks shown]} */
+function myCatalog_(s, role, overrides, has) {
+  const rows = []; has = has || {};
+  const metricRows = function (dept, ministry) {
+    const seen = {}, out = [];
+    (overrides || []).forEach(function (r) {
+      if (!r || r.campus !== s.campus || r.dept !== dept || r.ministry !== ministry || !r.goals || typeof r.goals !== 'object') return;
+      Object.keys(r.goals).forEach(function (mt) {
+        const g = r.goals[mt], goal = g ? finiteNum_(g.goal, -1e9, 1e9) : null;
+        if (goal == null || SENSITIVE.indexOf(mt) > -1 || seen[mt]) return; seen[mt] = 1;
+        out.push({ key: 'metric:' + dept + '|' + ministry + '|' + mt, kind: 'metric', dept: dept, ministry: ministry, metric: mt, name: ministry + ' — ' + mt, goal: goal, dir: g.dir === 'lte' ? 'lte' : 'gte', fixed: true });
+      });
+    });
+    (has[dept + '|' + ministry] || []).forEach(function (mt) {
+      if (seen[mt] || SENSITIVE.indexOf(mt) > -1 || out.length >= MY_METRIC_MAX) return; seen[mt] = 1;
+      out.push({ key: 'metric:' + dept + '|' + ministry + '|' + mt, kind: 'metric', dept: dept, ministry: ministry, metric: mt, name: ministry + ' — ' + mt, dir: 'gte' });
+    });
+    return out;
+  };
   if (role.kind === 'cd') {
     role.groups.forEach(function (g) { ['staff', 'oo', 'debt'].forEach(function (k) { const a = k + ':' + g; rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: k === 'debt' ? 'lte' : 'gte' }); }); });
     /* the campus's own numbers are the National Campus Director's (the staff and the week's rhythm) — and an untitled Campus
@@ -12899,16 +12935,87 @@ function myCatalog_(s, role, overrides) {
     if (role.groups.indexOf('nat') > -1) ['checkin', 'app', 'goals', 'leaders'].forEach(function (a) { rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: 'gte' }); });
     return rows;
   }
-  Object.keys(MY_DEPT_KINDS).forEach(function (k) { rows.push({ key: 'dept:' + role.dept + ':' + k, kind: 'dept', dept: role.dept, what: k, name: role.dept + ' — ' + MY_DEPT_KINDS[k], dir: k === 'debt' ? 'lte' : 'gte' }); });
-  (overrides || []).forEach(function (r) {
-    if (!r || r.campus !== s.campus || r.dept !== role.dept || !r.ministry || !r.goals || typeof r.goals !== 'object') return;
-    Object.keys(r.goals).forEach(function (mt) {
-      const g = r.goals[mt], goal = g ? finiteNum_(g.goal, -1e9, 1e9) : null;
-      if (goal == null || SENSITIVE.indexOf(mt) > -1) return;
-      rows.push({ key: 'metric:' + r.dept + '|' + r.ministry + '|' + mt, kind: 'metric', dept: r.dept, ministry: r.ministry, metric: mt, name: r.ministry + ' — ' + mt, goal: goal, dir: g.dir === 'lte' ? 'lte' : 'gte', fixed: true });
+  if (role.kind === 'dept') {
+    Object.keys(MY_DEPT_KINDS).forEach(function (k) { rows.push({ key: 'dept:' + role.dept + ':' + k, kind: 'dept', dept: role.dept, what: k, name: role.dept + ' — ' + MY_DEPT_KINDS[k], dir: k === 'debt' ? 'lte' : 'gte' }); });
+    const mins = {};
+    (overrides || []).forEach(function (r) { if (r && r.campus === s.campus && r.dept === role.dept && r.ministry) mins[r.ministry] = 1; });
+    Object.keys(has).forEach(function (k) { const i = k.indexOf('|'); if (k.slice(0, i) === role.dept) mins[k.slice(i + 1)] = 1; });
+    Object.keys(mins).sort().forEach(function (m) { metricRows(role.dept, m).forEach(function (r) { rows.push(r); }); });
+    return rows;
+  }
+  (role.mins || []).forEach(function (k) {
+    const i = k.indexOf('|'), dept = k.slice(0, i), ministry = k.slice(i + 1);
+    metricRows(dept, ministry).forEach(function (r) { rows.push(r); });
+    if ((role.leads || []).indexOf(k) > -1) Object.keys(MY_MIN_KINDS).forEach(function (w) { rows.push({ key: 'min:' + k + ':' + w, kind: 'min', dept: dept, ministry: ministry, what: w, name: ministry + ' — ' + MY_MIN_KINDS[w], dir: 'gte' }); });
+  });
+  Object.keys(MY_ME_KINDS).forEach(function (w) { rows.push({ key: 'me:' + w, kind: 'me', what: w, name: MY_ME_KINDS[w], dir: 'gte' }); });
+  return rows;
+}
+/* each week's last day (Cambodia), for the weeks a scorecard shows */
+function myWeekEnds_() {
+  const today = baseToday_(), end = {};
+  for (let i = 0; i < 7 * (MEET_WEEKS + 1); i++) { const day = addDays_(today, -i), k = weekYear_(day) + '-' + isoWeek_(day); if (!end[k] || day > end[k]) end[k] = day; }
+  return end;
+}
+/* a ministry's people, week by week (for whoever leads it): counts only, and never the check-in — in a ministry of two that
+   would say who answered */
+async function myMinVals_(campus, keys, weeks) {
+  const out = {}; keys.forEach(function (k) { out[k] = {}; Object.keys(MY_MIN_KINDS).forEach(function (w) { out[k][w] = {}; }); });
+  if (!keys.length) return out;
+  const end = myWeekEnds_();
+  const [staff, ones, seen, goals] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getGoals_()]);
+  const all = staff.filter(function (p) { return p && p.campus === campus && !isApplicant_(p); });
+  const days = (seen.days && typeof seen.days === 'object') ? seen.days : {};
+  keys.forEach(function (k) {
+    const i = k.indexOf('|'), dept = k.slice(0, i), ministry = k.slice(i + 1);
+    const mine = all.filter(function (p) { return (p.dept === dept && p.ministry === ministry) || (Array.isArray(p.ministries) && p.ministries.indexOf(k) > -1); });
+    const here = mine.filter(function (p) { return p.active !== false && !p.archived; }), hereIds = {}; here.forEach(function (p) { hereIds[p.id] = 1; });
+    weeks.forEach(function (w) {
+      const e = end[w.key]; if (!e) return;
+      const from = addDays_(e, -6), inW = function (d) { d = String(d || '').slice(0, 10); return d >= from && d <= e; };
+      const onStaff = function (p) { const c = String(p.created || '').slice(0, 10); if (c && c > e) return false;
+        if (p.archived) { const a = String(p.archived.at || '').slice(0, 10); return !a || a > e; } return p.active !== false; };
+      const o = out[k];
+      o.staff[w.key] = mine.filter(onStaff).length;
+      o.oo[w.key] = ones.filter(function (r) { return r && r.status === 'held' && inW(r.heldOn) && hereIds[ooMenteeOf_(r, staff)]; }).length;
+      o.app[w.key] = here.filter(function (p) { return (days[p.id] || []).some(inW); }).length;
+      const gw = {}; goals.forEach(function (r) { if (r && hereIds[r.staffId] && Number(r.week) === w.week && yearOf_(r) === w.year && (r.items || []).some(function (x) { return x && x.text; })) gw[r.staffId] = 1; });
+      o.goals[w.key] = Object.keys(gw).length;
     });
   });
-  return rows;
+  return out;
+}
+/* one person's own week, week by week — sent only to them */
+async function myMeVals_(ids, weeks) {
+  const out = {}; ids.forEach(function (id) { out[id] = {}; Object.keys(MY_ME_KINDS).forEach(function (w) { out[id][w] = {}; }); });
+  if (!ids.length) return out;
+  const end = myWeekEnds_(), want = {}; ids.forEach(function (id) { want[id] = 1; });
+  const [seen, goals, daily, gpt] = await Promise.all([readJSON('lastSeen', {}), getGoals_(), getDaily_(), readJSON('gpTasks', {})]);
+  const days = (seen.days && typeof seen.days === 'object') ? seen.days : {}, from0 = String(seen.daysFrom || '').slice(0, 10);
+  const tasks = (gpt && Array.isArray(gpt.tasks)) ? gpt.tasks : [];
+  weeks.forEach(function (w) {
+    const e = end[w.key]; if (!e) return;
+    const from = addDays_(e, -6), inW = function (d) { d = String(d || '').slice(0, 10); return d >= from && d <= e; };
+    ids.forEach(function (id) {
+      const o = out[id], dd = {}; (Array.isArray(days[id]) ? days[id] : []).forEach(function (d) { if (inW(d)) dd[d] = 1; });
+      o.app[w.key] = (from0 && e < from0) ? null : Object.keys(dd).length;   // nothing was kept before the history began
+      o.tasks[w.key] = 0; o.habits[w.key] = 0; o.goals[w.key] = null;
+    });
+    goals.forEach(function (r) {
+      if (!r || !want[r.staffId] || Number(r.week) !== w.week || yearOf_(r) !== w.year) return;
+      const items = (Array.isArray(r.items) ? r.items : []).filter(function (x) { return x && String(x.text || '').trim(); }); if (!items.length) return;
+      out[r.staffId].goals[w.key] = Math.round(items.reduce(function (a, x) { return a + goalItemPct_(x); }, 0) / items.length);
+    });
+    const hd = {};
+    (Array.isArray(daily) ? daily : []).forEach(function (r) {
+      if (!r || !want[r.staffId] || !inW(r.date)) return;
+      const hb = (r.habits && typeof r.habits === 'object') ? r.habits : {};
+      if (Object.keys(hb).some(function (k) { return hb[k] === true || hb[k] === 1; })) (hd[r.staffId] = hd[r.staffId] || {})[r.date] = 1;
+    });
+    Object.keys(hd).forEach(function (id) { out[id].habits[w.key] = Object.keys(hd[id]).length; });
+    tasks.forEach(function (r) { if (r && r.done && want[r.doneBy] && inW(gameDayOf_(r.doneAt))) out[r.doneBy].tasks[w.key]++; });
+  });
+  return out;
 }
 /* a department's people, week by week: counts only */
 async function myDeptVals_(campus, depts, weeks) {
@@ -12941,27 +13048,33 @@ async function myDeptVals_(campus, depts, weeks) {
   });
   return out;
 }
-/* the scorecards of several leaders on one campus, in one pass: [{id, stars, rows}] */
+/* the scorecards of several people on one campus, in one pass: [{id, stars, rows}] */
 async function myScoreBuild_(campus, list, weeks) {
   const doc = await readJSON(myScoreKey_(campus), {}), ppl = (doc && doc.people && typeof doc.people === 'object') ? doc.people : {};
   const ov = await getMetricOverrides_(), uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
-  const cats = list.map(function (s) { return { s: s, mine: (ppl[s.id] && typeof ppl[s.id] === 'object') ? ppl[s.id] : {}, rows: myCatalog_(s, myRole_(s), ov) }; });
-  const flat = []; cats.forEach(function (c) { c.rows.forEach(function (r) { flat.push(r); }); });
-  const appV = await meetAppVals_(campus, uniq(flat.filter(function (r) { return r.kind === 'app'; }).map(function (r) { return r.app; })), weeks);
-  const deptV = await myDeptVals_(campus, uniq(flat.filter(function (r) { return r.kind === 'dept'; }).map(function (r) { return r.dept; })), weeks);
-  let idx = null;
-  if (flat.some(function (r) { return r.kind === 'metric'; })) {
-    idx = {};
+  const roles = list.map(myRole_);
+  /* the ministries' own numbers are read only when someone here has a department or a ministry */
+  let idx = null; const has = {};
+  if (roles.some(function (r) { return r && (r.kind === 'dept' || r.kind === 'min'); })) {
+    idx = {}; const wk = {}; weeks.forEach(function (w) { wk[w.key] = 1; }); const hs = {};
     (await withTeamRows_(await getEntries_())).forEach(function (r) {
       if (r.campus !== campus || SENSITIVE.indexOf(r.metric) > -1) return;
       const v = Number(r.value); if (isNaN(v)) return;
-      const k = normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r) + '-' + Number(r.week);
+      const m = normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry, w = yearOf_(r) + '-' + Number(r.week), k = m + '|' + r.metric + '|' + w;
       idx[k] = (idx[k] || 0) + v;
+      if (wk[w]) (hs[m] = hs[m] || {})[r.metric] = 1;
     });
+    Object.keys(hs).forEach(function (m) { has[m] = Object.keys(hs[m]).sort(); });
   }
+  const cats = list.map(function (s, i) { return { s: s, role: roles[i], mine: (ppl[s.id] && typeof ppl[s.id] === 'object') ? ppl[s.id] : {}, rows: myCatalog_(s, roles[i], ov, has) }; });
+  const flat = []; cats.forEach(function (c) { c.rows.forEach(function (r) { flat.push(r); }); });
+  const appV = await meetAppVals_(campus, uniq(flat.filter(function (r) { return r.kind === 'app'; }).map(function (r) { return r.app; })), weeks);
+  const deptV = await myDeptVals_(campus, uniq(flat.filter(function (r) { return r.kind === 'dept'; }).map(function (r) { return r.dept; })), weeks);
+  const minV = await myMinVals_(campus, uniq(flat.filter(function (r) { return r.kind === 'min'; }).map(function (r) { return r.dept + '|' + r.ministry; })), weeks);
+  const meV = await myMeVals_(cats.filter(function (c) { return c.rows.some(function (r) { return r.kind === 'me'; }); }).map(function (c) { return c.s.id; }), weeks);
   return cats.map(function (c) {
     const have = {}; c.rows.forEach(function (r) { have[r.key] = 1; });
-    const stars = (Array.isArray(c.mine.stars) ? c.mine.stars : []).filter(function (k, i, a) { return have[k] && a.indexOf(k) === i; }).slice(0, MY_STARS);
+    const stars = !myLeader_(c.role) ? [] : (Array.isArray(c.mine.stars) ? c.mine.stars : []).filter(function (k, i, a) { return have[k] && a.indexOf(k) === i; }).slice(0, MY_STARS);
     const gl = (c.mine.goals && typeof c.mine.goals === 'object') ? c.mine.goals : {};
     return { id: c.s.id, stars: stars, rows: c.rows.map(function (r) {
       const own = gl[r.key], vals = {};
@@ -12969,7 +13082,9 @@ async function myScoreBuild_(campus, list, weeks) {
         let v = null;
         if (r.kind === 'app') v = appV[r.app] ? appV[r.app][w.key] : null;
         else if (r.kind === 'dept') v = deptV[r.dept] ? deptV[r.dept][r.what][w.key] : null;
-        else { const k = r.dept + '|' + r.ministry + '|' + r.metric + '|' + w.key; v = k in idx ? idx[k] : null; }
+        else if (r.kind === 'min') { const mv = minV[r.dept + '|' + r.ministry]; v = mv && mv[r.what][w.key] != null ? mv[r.what][w.key] : null; }
+        else if (r.kind === 'me') { const ev = meV[c.s.id]; v = ev && ev[r.what][w.key] != null ? ev[r.what][w.key] : null; }
+        else { const k = r.dept + '|' + r.ministry + '|' + r.metric + '|' + w.key; v = idx && k in idx ? idx[k] : null; }
         vals[w.key] = v;
       });
       const goal = r.fixed ? r.goal : (own ? finiteNum_(own.goal, -1e9, 1e9) : null);
@@ -12981,13 +13096,13 @@ async function myScoreBuild_(campus, list, weeks) {
 async function myScoreGlance_(s) {
   const role = myRole_(s); if (!role) return null;
   const weeks = meetWeeks_(), one = (await myScoreBuild_(s.campus, [s], weeks))[0];
-  return { role: role, weeks: weeks.map(function (w) { return w.key; }), rows: one.rows, stars: one.stars, max: MY_STARS, maxRocks: MY_ROCK_STARS, meetDay: meetDay_((await getLeadDoc_(s.campus)).meetDay) };
+  return { role: role, canStar: myLeader_(role), weeks: weeks.map(function (w) { return w.key; }), rows: one.rows, stars: one.stars, max: MY_STARS, maxRocks: MY_ROCK_STARS, meetDay: meetDay_((await getLeadDoc_(s.campus)).meetDay) };
 }
 /* the numbers leaders starred, as rows of the meeting's scorecard: one row a number, whoever starred it first its owner;
    not one the scorecard already has as a row of its own */
 async function myStarRows_(campus, weeks, score) {
   const doc = await readJSON(myScoreKey_(campus), {}), ppl = (doc && doc.people && typeof doc.people === 'object') ? doc.people : {};
-  const who = (await getStaff_()).filter(function (p) { return p.campus === campus && myRole_(p) && ppl[p.id] && Array.isArray(ppl[p.id].stars) && ppl[p.id].stars.length; });
+  const who = (await getStaff_()).filter(function (p) { return p.campus === campus && myLeader_(myRole_(p)) && ppl[p.id] && Array.isArray(ppl[p.id].stars) && ppl[p.id].stars.length; });
   if (!who.length) return [];
   const has = {}; (score || []).forEach(function (m) { if (m.src === 'app' && m.app) has['app:' + m.app] = 1; if (m.src === 'metric' && m.metric) has['metric:' + m.metric.dept + '|' + m.metric.ministry + '|' + m.metric.metric] = 1; });
   const out = [], at = {};
@@ -13007,9 +13122,10 @@ async function myScoreSave(username, pin, x) {
   const role = myRole_(s); if (!role) return { ok: false, err: 'not_authorized' };
   if (!(await betaOk_(s, 'myscore'))) return { ok: false, err: 'beta' };
   x = x && typeof x === 'object' ? x : {};
-  const cat = myCatalog_(s, role, await getMetricOverrides_()), by = {}; cat.forEach(function (r) { by[r.key] = r; });
+  const cat = (await myScoreBuild_(s.campus, [s], meetWeeks_()))[0].rows, by = {}; cat.forEach(function (r) { by[r.key] = r; });
   let stars = null, goals = null;
   if (Array.isArray(x.stars)) {
+    if (!myLeader_(role)) return { ok: false, err: 'not_authorized' };
     stars = x.stars.map(String).filter(function (k, i, a) { return by[k] && a.indexOf(k) === i; });
     if (stars.length > MY_STARS) return { ok: false, err: 'too_many_stars', max: MY_STARS };
   }
@@ -13039,7 +13155,7 @@ async function myScoreSave(username, pin, x) {
 /* a star on one of my rocks: up to MY_ROCK_STARS a quarter; the leadership team of my campus then sees it with its own rocks */
 async function rockStar(username, pin, id, on) {
   const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
-  if (!myRole_(s)) return { ok: false, err: 'not_authorized' };
+  if (!myLeader_(myRole_(s))) return { ok: false, err: 'not_authorized' };
   if (!(await betaOk_(s, 'myscore'))) return { ok: false, err: 'beta' };
   const n = meetNow_(), next = rockNext_(n); id = String(id || '');
   const r = await rocksMutate_(function (d) {

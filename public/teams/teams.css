@@ -7613,3 +7613,11 @@ body.recapOn{ overflow:hidden; }
 .msGoalRow.msStarGoal select { width:auto; flex:0 0 auto; }
 .msGoalRow.msStarGoal input { width:84px; flex:0 0 84px; }
 #lmMyStars { margin-top:12px; }
+
+/* My scorecard on the live My Home: one folded line */
+.msFold { margin:0 0 12px; }
+.msFold > summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); font-weight:700; }
+.msFold > summary::-webkit-details-marker { display:none; }
+.msFold > summary b { color:var(--muted); font-weight:700; }
+.msFold[open] > summary { margin-bottom:8px; }
+.msRow.noStar .msMain { margin-left:0; }

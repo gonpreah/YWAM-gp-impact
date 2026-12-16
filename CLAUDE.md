@@ -3053,6 +3053,18 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   `#msStarGo`, `#msStarNo`) and saves goal and star in one call; `myScoreSave` answers `leadScore` too and the page reloads the meeting,
   so the team's row shows at once; without the tiles the Overview has one card of the team's starred numbers (`lwStarLineHtml_`,
   `#lwStarLine` → the meeting's Scorecard). So for every leader the meeting's scorecard is now only the stars.
+- **A scorecard for every role** (Dec 2026, Uriah: "right scorecards for every person"): `myRole_` answers for everyone on staff, and
+  `BETA_LEADERS` therefore opens `myscore` to all. `cd` — a Campus Director, an admin outside Campus Leadership, and, read only (`view`),
+  someone whose job is YWAM GP; `dept` — a department's director: its people, and every number its ministries have a figure for in the
+  thirteen weeks (the ministry's goal where it set one — `fixed` — else a goal of the director's own; ≤ `MY_METRIC_MAX` a ministry);
+  `min` — everyone in a ministry (main, and those they lead, ≤ `MY_MIN_MAX`): that ministry's numbers, their own week (`MY_ME_KINDS`:
+  days they opened the app, weekly goals %, tasks finished, days a habit was ticked — `myMeVals_`, sent only to them) and, for a ministry
+  they LEAD, its people (`MY_MIN_KINDS`: staff, 1-on-1s held, used the app, set goals — `myMinVals_`; never the check-in, which in a
+  small ministry would say who answered); `me` — no ministry yet: their own week. **Only cd and dept star** (`myLeader_`; the boot's
+  `myScore.canStar`; `myScoreSave` stars and `rockStar` answer `not_authorized` to the rest; `myStarRows_` reads leaders only); anyone
+  may set a goal of their own on a row that isn't the ministry's. Page: `msCanStar_()` hides the ☆, the star count, the rock stars
+  and the meeting prep; the live My Home has one folded line under the quarter's rocks (`msHomeFoldHtml_`, `details#msHomeFold`,
+  `S.msFoldOpen`) that opens to `msCardHtml_()`; the beta Scorecard widget shows it for everyone.
 - tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`). test-lead-meeting-ui.mjs (its last section: a non-tester leader stars on the meeting's page).
 
 ## Campus Leadership's tabs as tiles — in beta, part `leadtiles` (end of teams/06-numbers-contract.js, Dec 2026, Uriah)

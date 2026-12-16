@@ -218,6 +218,19 @@ try {
   const wed = await open('vuthy', { now: new Date('2026-12-16T09:00:00+07:00'), tue: true }); await wed.page.waitForTimeout(1200);
   ok('… not on another day', await wed.page.evaluate(() => S.view) === 'week');
   await wed.ctx.close();
+  /* ---------- everyone has a scorecard for their role: one folded line on My Home ---------- */
+  { const m = await open('dara', { now: new Date('2026-12-16T09:00:00+07:00') });
+    ok('a ministry member has My scorecard on My Home, folded', await m.page.locator('#msHomeFold').count() === 1 && !(await m.page.locator('#msHomeFold').evaluate(e => e.open)));
+    await m.page.click('#msHomeFold > summary'); await m.page.waitForTimeout(200);
+    const keys = await m.page.locator('#msHomeFold [data-msrow]').evaluateAll(a => a.map(e => e.getAttribute('data-msrow')));
+    ok('… opened: their own week, counted by the app', ['me:app', 'me:goals', 'me:tasks', 'me:habits'].every(k => keys.includes(k)), keys.join());
+    ok('… with no stars to tap (stars are the leadership team’s)', await m.page.locator('#msHomeFold [data-msstar]').count() === 0 && await m.page.locator('#msRockStars').count() === 0);
+    ok('… it fits the phone', await m.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    await m.ctx.close();
+    const l = await open('vuthy', { now: new Date('2026-12-16T09:00:00+07:00') });
+    await l.page.click('#msHomeFold > summary'); await l.page.waitForTimeout(200);
+    ok('a Campus Director’s has stars', await l.page.locator('#msHomeFold [data-msstar]').count() > 0);
+    await l.ctx.close(); }
   ok('no page errors', !errors.length, errors.join(' | '));
 } catch (e) { fail++; console.log('CRASH', e && e.stack || e); }
 await browser.close(); srv.close();
