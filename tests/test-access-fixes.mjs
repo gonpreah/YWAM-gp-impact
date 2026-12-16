@@ -131,7 +131,7 @@ ok('HR can’t archive an admin', r.ok === false && r.err === 'admin_only' && pr
 r = await call('hrArchiveMany', ['hana', '1234', ['ad', 'n'], { reason: 'x' }]);
 ok('… not in a batch either (the others are archived)', prof('ad').active && !prof('ad').archived && prof('n').archived);
 r = await call('mcStart', ['rith', '1234', { partnerId: 'b', stage: 'engaged' }]);
-const mcId = mem.mcheck[0].id, ans = {}; for (let i = 0; i < 40; i++) ans['q' + i] = 3;
+const mcId = mem.mcheck[0].id, ans = {}; for (let i = 0; i < 50; i++) ans['q' + i] = 3;   // a check-up started now has fifty statements (Dec 2026)
 await call('mcAnswer', ['rith', '1234', mcId, ans]); await call('mcAnswer', ['maly', '1234', mcId, ans]);
 r = await call('mcSetCounselor', ['rith', '1234', mcId, 'hr']);
 ok('after they have answered, one partner alone can’t name a new counsellor', r.ok && r.asked && mem.mcheck[0].counselor !== 'hr');
