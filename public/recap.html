@@ -162,7 +162,7 @@ function yearOf_(D){
   const srq=D.recap && D.recap.srq || {};
   const srqKids=Object.keys(srq).reduce((a,k)=>a+(srq[k].kids||0),0);
   const csKids=lvl(CS_SCHOOL_MINISTRIES.filter(m=>!srq[m]),'Students Enrolled')+srqKids;
-  const ydc=lvl(YE_SCHOOL_MINISTRIES,'Youth Enrolled');
+  const ydc=Math.max(lvl(YE_SCHOOL_MINISTRIES,'Youth Enrolled'), Number(((D.recap && D.recap.qbook)||{}).YDC && D.recap.qbook.YDC.students)||0);
   /* outreach teams */
   const teams=sum(rows((m,min)=>min==='Outreach Teams' && m==='Teams Hosted')), vols=sum(rows((m,min)=>min==='Outreach Teams' && m==='Volunteers Mobilized'));
   let hours=0; try{ hours=gpRollup({entries:E, survey:[], roster:[], week:52}).volunteerHours(camps)||0; }catch(e){}
@@ -174,7 +174,11 @@ function yearOf_(D){
   const cafeRep=(D.recap && D.recap.cafe)||{}; const cafeC=Object.keys(cafeRep);
   const cupsApp=sum(rows((m,min)=>min==='Cafe' && m==='Cups Sold'));
   const cups=cafeC.length ? cafeC.reduce((a,c)=>a+(Number(cafeRep[c].cups)||0),0) : cupsApp;
-  return {staff:staff.length, nations:nations.size, perC, salv:salvAll, heard, heal, church, rank, ldStu, ldGrad, csKids, ydc, teams, vols, hours, nights,
+  /* YDC's and GP Media's year, from their By quarter book */
+  const qb=(D.recap && D.recap.qbook)||{}, md=qb['GP Media']||{}, yq=qb.YDC||{};
+  const mViews=(md.fbViews||0)+(md.igViews||0), mPosts=(md.fbPosts||0)+(md.igPosts||0), mInter=(md.fbInter||0)+(md.igInter||0);
+  const yRate=yq.passed!=null && (yq.failed!=null || yq.students) ? Math.round(yq.passed/(yq.failed!=null ? yq.passed+yq.failed : yq.students)*100) : null;
+  return {staff:staff.length, nations:nations.size, perC, qb, mViews, mPosts, mInter, yq, yRate, salv:salvAll, heard, heal, church, rank, ldStu, ldGrad, csKids, ydc, teams, vols, hours, nights,
     checks:sv.length, health:hn?hs/hn:null, cups, cafeRep, cafeC, cafeGospel:sum(rows((m,min)=>min==='Cafe' && m==='Gospel Conversations')), cafeSalv:sum(rows((m,min)=>min==='Cafe' && /^Salvations/.test(m))),
     rows, val, E, camps, srq};
 }
@@ -192,12 +196,14 @@ function baseStory_(Y){
   if(Y.rank.length>1){ S.push({k:'line',glow:'dusk',sh:'streaks',c:'coral',l:'Every ministry played its part',sm:'But one led the way. Cue the countdown.'});
     S.push({k:'rank',glow:'aurora',sh:'corners',c:'lime',l:'Salvations by ministry',items:Y.rank.map(x=>[x[0]==='Worship'?'GP Music':x[0],F(x[1])])}); }
   if(Y.nights) S.push({k:'song',glow:'dusk',sh:'halo',c:'gold',sm:'The song of our year',title:'Praise',by:'Alive City · One Common',l:F(Y.nights)+' worship nights'});
-  if(Y.csKids) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.csKids),l:'children in our community schools',sm:Y.ydc?F(Y.ydc)+' youth at YDC':''});
+  if(Y.csKids) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.csKids),l:'children in our community schools',sm:Y.ydc?F(Y.ydc)+' youth at YDC'+(Y.yRate!=null?' · '+Y.yRate+'% passed':''):''});
+  else if(Y.ydc) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.ydc),l:'youth learning English at YDC',sm:Y.yRate!=null?Y.yRate+'% passed':''});
+  if(Y.mViews) S.push({k:'line',glow:'aurora',sh:'streaks',c:'lav',big:Y.mViews>=1e6?(Math.round(Y.mViews/1e5)/10)+'M':F(Y.mViews),l:'views on Facebook and Instagram',sm:[Y.mPosts?F(Y.mPosts)+' posts':'',Y.mInter?F(Y.mInter)+' interactions':''].filter(Boolean).join(' · ')});
   if(Y.ldStu) S.push({k:'line',glow:'ember',c:'coral',big:F(Y.ldStu),l:'students in our training schools',sm:Y.ldGrad?F(Y.ldGrad)+' graduated and were sent out':''});
   if(Y.teams) S.push({k:'line',glow:'heat',sh:'ripple',c:'lav',big:F(Y.teams),l:'outreach teams came to serve',sm:[Y.vols?F(Y.vols)+' volunteers':'',Y.hours?F(Y.hours)+' hours serving our neighbours':''].filter(Boolean).join(' · ')});
   if(Y.cups) S.push({k:'line',glow:'band',c:'gold',big:F(Y.cups),l:'cups poured at the Cafe',sm:Y.cafeGospel?F(Y.cafeGospel)+' gospel conversations over coffee':''});
   if(Y.checks) S.push({k:'line',glow:'aurora',c:'lime',big:F(Y.checks),l:'weekly check-ins',sm:Y.health!=null?'Our staff health score: '+Y.health.toFixed(1)+' out of 10':''});
-  const sum=[[Y.salv,'salvations'],[Y.heard,'heard the gospel'],[Y.csKids,'children in school'],[Y.teams,'teams hosted'],[Y.staff,'staff'],[Y.cups,'cups at the Cafe']].filter(x=>x[0]).slice(0,4).map(x=>[F(x[0]),x[1]]);
+  const sum=[[Y.salv,'salvations'],[Y.heard,'heard the gospel'],[Y.csKids,'children in school'],[Y.teams,'teams hosted'],[Y.mViews,'views online'],[Y.staff,'staff'],[Y.cups,'cups at the Cafe']].filter(x=>x[0]).slice(0,4).map(x=>[F(x[0]),x[1]]);
   S.push({k:'end',glow:'rings',c:'lime',l:'To God be the glory',km:'សូមលើកតម្កើងព្រះ',sum});
   return S;
 }
@@ -207,6 +213,9 @@ function minStories_(Y){
   const out={}, by={};
   Y.rows(()=>true).forEach(x=>{ if(x.dept==='Campus Leadership' || /\(\$\)|\(1-10\)|\(%\)/.test(x.metric) || !(x.v>0)) return;
     const k=x.min; (by[k]=by[k]||{}); by[k][x.metric]=(by[k][x.metric]||0)+x.v; });
+  /* the By quarter books: GP Media's views and posts, YDC's students and who passed (they replace the weekly figures) */
+  if(Y.mViews || Y.mPosts){ by['GP Media']={}; [['Views on Facebook and Instagram',Y.mViews],['Interactions',Y.mInter],['Posts',Y.mPosts],['Instagram reach',Y.qb['GP Media'].igReach||0]].forEach(x=>{ if(x[1]>0) by['GP Media'][x[0]]=x[1]; }); }
+  if(Y.yq.students || Y.yq.passed){ by.YDC={}; [['Students',Y.yq.students||0],['Students passed',Y.yq.passed||0]].forEach(x=>{ if(x[1]>0) by.YDC[x[0]]=x[1]; }); }
   Object.keys(by).sort().forEach(min=>{
     const name=min==='Worship'?'GP Music':min, mets=Object.keys(by[min]).map(m=>[m,by[min][m]]).sort((a,b)=>b[1]-a[1]);
     if(!mets.length) return;

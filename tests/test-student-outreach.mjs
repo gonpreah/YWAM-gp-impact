@@ -67,6 +67,7 @@ r = await call('dtsDbSave', ['piseth', '1234', 'team', { schoolId, name: 'Team P
 ok('two outreach teams', r.ok && mem['dtsDb:poipet'].teams.length === 2);
 const teamA = mem['dtsDb:poipet'].teams.find(t => t.name === 'Team Battambang').id, teamB = mem['dtsDb:poipet'].teams.find(t => t.name === 'Team Pailin').id;
 const today = day(0);
+const inWeek = (d) => { const t = new Date(today + 'T00:00:00Z'), mon = new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); return d >= mon && d <= today; };
 
 /* ---------- my own numbers ---------- */
 let b = await sc('sokha', 'getMyBoot');
@@ -225,7 +226,7 @@ try {
     const teams = await page.$$eval('#soBoard [data-soteam]', L => L.map(e => e.getAttribute('data-soteam')));
     ok('… my team first, the other team, then classmates on no team', teams[0] === teamA && teams[1] === teamB && teams[2] === '_loose', teams.join());
     ok('… my team is open with its people and its moments', (await page.$$('[data-soteam="' + teamA + '"] [data-soperson]')).length === 3 && (await page.$$('[data-soteam="' + teamA + '"] [data-somom]')).length === 2 && !(await page.$('[data-soteam="' + teamB + '"] [data-soperson]')));
-    ok('… this week by default; the team’s gospel number is its people’s plus its moments', (await page.getAttribute('#soBoard', 'data-soscopeon')) === 'week' && (await page.textContent('[data-soteam="' + teamA + '"] .soNums.big [data-sonum="gospel"] b')) === String(2 + 2 + 20 + 40));
+    ok('… this week by default; the team’s gospel number is its people’s plus its moments', (await page.getAttribute('#soBoard', 'data-soscopeon')) === 'week' && (await page.textContent('[data-soteam="' + teamA + '"] .soNums.big [data-sonum="gospel"] b')) === String(2 + 2 + 20 + 40 + (inWeek(day(-2)) ? 1 : 0)));   // the earlier day's 1 counts when it falls in this Monday–Sunday week
     await snap(page, 'board');
     await page.click('[data-soscope="all"]'); await page.waitForTimeout(200);
     ok('All: everything since the start', (await page.textContent('#soAll [data-sonum="gospel"] b')) === String(3 + 2 + 20 + 40 + 5));
