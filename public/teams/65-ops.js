@@ -48,7 +48,7 @@ var OPS_TX={
   checked:{en:'✓ Done',km:'✓ រួចរាល់'}, lastDone:{en:'Last done {d} · {who}',km:'ធ្វើចុងក្រោយ {d} · {who}'}, never:{en:'Not done yet',km:'មិនទាន់ធ្វើ'}, nextOn:{en:'Next {d}',km:'បន្ទាប់ {d}'},
   checksYear:{en:'{n} checks done this year',km:'បានត្រួតពិនិត្យ {n} ដងឆ្នាំនេះ'},
   e7:{en:'Every week',km:'រៀងរាល់សប្តាហ៍'}, e14:{en:'Every 2 weeks',km:'រៀងរាល់ ២ សប្តាហ៍'}, e30:{en:'Every month',km:'រៀងរាល់ខែ'}, e90:{en:'Every 3 months',km:'រៀងរាល់ ៣ ខែ'}, e182:{en:'Every 6 months',km:'រៀងរាល់ ៦ ខែ'}, e365:{en:'Every year',km:'រៀងរាល់ឆ្នាំ'},
-  tabDash:{en:'Dashboard',km:'ផ្ទាំងគ្រប់គ្រង'}, srBooking:{en:'SR Booking',km:'ការកក់ SR'}, chores:{en:'Morning chores',km:'កិច្ចការពេលព្រឹក'},
+  tabDash:{en:'Dashboard',km:'ផ្ទាំងគ្រប់គ្រង'}, srBooking:{en:'SR Booking',km:'ការកក់ SR'}, chores:{en:'Morning chores',km:'កិច្ចការពេលព្រឹក'}, choresShort:{en:'Chores',km:'កិច្ចការ'},
   tonight:{en:'Tonight',km:'យប់នេះ'}, bedsFilled:{en:'Beds filled',km:'គ្រែមានមនុស្ស'}, bedsFree:{en:'Beds free',km:'គ្រែទំនេរ'}, arriving:{en:'Arriving',km:'មកដល់'}, leaving:{en:'Leaving',km:'ចាកចេញ'},
   ofCap:{en:'{n} of {cap} beds filled tonight · {free} free',km:'គ្រែ {n} ក្នុងចំណោម {cap} មានមនុស្សយប់នេះ · ទំនេរ {free}'},
   noRooms:{en:'No rooms set up in SR Booking yet.',km:'មិនទាន់មានបន្ទប់ក្នុងការកក់ SR ទេ។'},
@@ -265,7 +265,7 @@ function opsHospDashHtml_(sel){
   var qa=function(id, ic, label, attrs, badge){ return '<div class="qaItem"><button class="qaBtn" data-opsqa="'+id+'" '+(attrs||'')+' aria-label="'+esc(label)+'"><span class="qaIc">'+ic+(badge ? '<span class="gtBadge heroWBadge">'+badge+'</span>' : '')+'</span><span class="qaLabel">'+esc(label)+'</span></button></div>'; };
   h+='<div class="qaBar opsQa" id="opsQa">'+
     (canHospClient_() ? qa('booking', '🏨', op_('srBooking'), 'id="goHosp"') + qa('req', '👥', op_('requests'), 'data-opsgo="req"', waiting) + qa('board', '🛏️', op_('bedBoard'), 'data-opsgo="cal"') : '')+
-    (typeof schedMinistryHtml_==='function' && schedMinistryHtml_(sel.dept, sel.min) ? qa('chores', '🧹', op_('chores'), 'data-opsgo="chores"') : '')+
+    (typeof schedMinistryHtml_==='function' && schedMinistryHtml_(sel.dept, sel.min) ? qa('chores', '🧹', op_('choresShort'), 'data-opsgo="chores"') : '')+
     (can ? qa('event', '🎉', op_('addEvent'), 'data-opsopen="event"') : '')+'</div>';
   /* the year at the foot of the card */
   if(d && d.beds){

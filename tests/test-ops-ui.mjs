@@ -126,6 +126,7 @@ mem['hosp:siemreap'].rooms = [{ id: 'r1', buildingId: 'bd1', name: '101', style:
 mem['hosp:siemreap'].bookings.push({ id: 'b9', category: 'guest', name: 'Visitor', from: '2026-12-16', to: '2026-12-18', count: 3, bedIds: [] });
 ({ ctx, page } = await open('hana'));
 await toMin(page, 'Skills Training', 'Hospitality'); await page.waitForSelector('#opsWidgets', { timeout: 8000 });
+if (process.env.OPS_SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: process.env.OPS_SHOTS + '/hospitality-dashboard.png', fullPage: true }); }
 ok('tonight: 3 of 4 beds filled, 1 free, 3 arriving', /3\/4/.test(await txt(page, '[data-opsw="filled"]')) && /1/.test(await txt(page, '[data-opsw="free"]')) && /3/.test(await txt(page, '[data-opsw="arr"]')), await txt(page, '#opsWidgets'));
 ok('… and SR Booking\'s own Needs you and the next 7 days under the card', !!(await page.$('#opsAttn #hospAttn')) && /Visitor/.test(await txt(page, '#opsAttn')));
 await page.click('#opsAttn [data-hospedit]'); await page.waitForTimeout(600);
