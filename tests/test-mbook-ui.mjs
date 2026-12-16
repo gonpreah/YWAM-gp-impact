@@ -36,6 +36,9 @@ mem.staff = [
   mk({ id: 'st_k', name: 'Kim Cook', username: 'kim', email: 'k@e.com', dept: 'Skills Training', ministry: 'Culinary' }),
   mk({ id: 'st_c', name: 'Cora Cafe', username: 'cora', email: 'co@e.com', dept: 'Community Service', ministry: 'Cafe' }),
   mk({ id: 'st_cd', name: 'Cal Director', username: 'cal', email: 'c@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'st_y', name: 'Yan Teacher', username: 'yan', email: 'y@e.com', dept: 'Youth Education', ministry: 'YDC', leads: ['Youth Education|YDC'] }),
+  mk({ id: 'st_m', name: 'Mey Media', username: 'mey', email: 'm@e.com', dept: 'Youth Education', ministry: 'GP Media' }),
+  mk({ id: 'st_pm', name: 'Pov Media', username: 'pov', email: 'pm@e.com', campus: 'poipet', dept: 'Youth Education', ministry: 'GP Media' }),
   mk({ id: 'st_p', name: 'Pong Poipet', username: 'pong', email: 'p@e.com', campus: 'poipet', dept: 'Skills Training', ministry: 'Technical' }),
 ];
 mem['hosp:siemreap'] = { buildings: [], rooms: [], bookings: [{ id: 'b1', category: 'team', name: 'Team', from: '2026-10-28', to: '2026-11-02', count: 12, bedIds: [] }] };
@@ -70,7 +73,7 @@ async function open(user, opts) {
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_|404/.test(m.text())) errors.push(user + ' CONSOLE ' + m.text()); });
   page.on('dialog', d => d.accept());
   await page.route('**fonts.g**', r => r.abort());
-  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
+  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); if (a.nt) localStorage.setItem('gp-notype-test', '1'); }, { u: user, km: !!opts.km, nt: !!opts.notype });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(400);
@@ -135,6 +138,34 @@ console.log('=== who may ===');
 ({ ctx, page } = await open('pong'));
 await toMin(page, 'Skills Training', 'Technical');
 ok('Poipet has no By month yet', !(await tabs(page)).includes('mbook'));
+await ctx.close();
+
+console.log('=== By quarter: GP Media and YDC (Dec 2026) ===');
+({ ctx, page } = await open('mey', { notype: true }));
+await toMin(page, 'Youth Education', 'GP Media');
+ok('GP Media has By quarter, even with typing switched off', (await tabs(page)).includes('mbook') && /By quarter/.test(await txt(page, '.mmTabs')), (await tabs(page)).join());
+await page.click('.mmTabs [data-mmtab="mbook"]'); await page.waitForSelector('#mbBook.mbQBook');
+ok('this year\'s four quarters to enter (Q4 first), then the whole year', (await page.$$eval('[data-mbrow]', r => r.map(x => x.getAttribute('data-mbrow')).join())) === '2026-Q4,2026-Q3,2026-Q2,2026-Q1,2026');
+await page.click('[data-mbedit="2026"]'); await page.waitForSelector('#mbForm');
+ok('the whole year\'s boxes: Facebook and Instagram', !!(await page.$('#mbIn_fbViews')) && !!(await page.$('#mbIn_igReach')) && /highlights/i.test(await txt(page, '#mbForm')));
+await page.fill('#mbIn_fbViews', '24134730'); await page.fill('#mbIn_igViews', '639736'); await page.fill('#mbIn_fbPosts', '138'); await page.fill('#mbIn_igPosts', '101');
+await page.fill('#mbNoteIn', 'Top posts: 16 Mar, 31 Jan');
+await page.click('#mbSave'); await page.waitForSelector('[data-mbrow="2026"].in');
+ok('the year: views together (24.8M) and posts (239), worked out', /24\.8M/.test(await txt(page, '[data-mbtile="totViews"]')) && /239/.test(await txt(page, '[data-mbtile="totPosts"]')), await txt(page, '#mbYear'));
+ok('… said to be one figure for the whole year', !!(await page.$('#mbWholeNote')) && /Top posts/.test(await txt(page, '[data-mbrow="2026"]')));
+await ctx.close();
+({ ctx, page } = await open('yan', { notype: true }));
+await toMin(page, 'Youth Education', 'YDC');
+ok('YDC has By quarter too', (await tabs(page)).includes('mbook'), (await tabs(page)).join());
+await page.click('.mmTabs [data-mmtab="mbook"]'); await page.waitForSelector('#mbBook.mbQBook');
+await page.click('[data-mbedit="2026-Q4"]'); await page.waitForSelector('#mbForm');
+await page.fill('#mbIn_students', '26'); await page.fill('#mbIn_passed', '25'); await page.fill('#mbIn_failed', '1');
+await page.click('#mbSave'); await page.waitForSelector('[data-mbrow="2026-Q4"].in');
+ok('Q4: 26 students, 96% passed', /96%/.test(await txt(page, '[data-mbrow="2026-Q4"]')) && /96%/.test(await txt(page, '[data-mbtile="rate"]')) && /26/.test(await txt(page, '[data-mbtile="students"]')));
+await ctx.close();
+({ ctx, page } = await open('pov'));
+await toMin(page, 'Youth Education', 'GP Media');
+ok('Poipet\'s GP Media has it too', (await tabs(page)).includes('mbook'));
 await ctx.close();
 
 console.log('=== Khmer, 320px ===');

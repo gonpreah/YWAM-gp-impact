@@ -10746,3 +10746,29 @@ The team’s weekly numbers no longer ask for gospel presentations, hours of ser
 The ☰ item that opens the year’s story. The story itself is English for now.
 
 - Our year → ឆ្នាំរបស់យើង
+
+## 281. By quarter: YDC's and GP Media's numbers a quarter at a time (41-mbook.js, Dec 2026)
+
+The quarterly book on YDC's and GP Media's My Ministry: tab label, the boxes' names (short — they sit in small tiles), and the lines round them.
+
+- {year} — the whole year → {year} — ពេញមួយឆ្នាំ
+- Enter each quarter’s numbers once. They go into the year’s story and the report for supporters. → បញ្ចូលលេខរបស់ត្រីមាសនីមួយៗម្ដង។ វានឹងចូលទៅក្នុងរឿងរ៉ាវប្រចាំឆ្នាំ និងរបាយការណ៍សម្រាប់អ្នកគាំទ្រ។
+- This year’s total was entered as one figure for the whole year. → ចំនួនសរុបឆ្នាំនេះ ត្រូវបានបញ្ចូលជាលេខតែមួយសម្រាប់ពេញមួយឆ្នាំ។
+- Each quarter → ត្រីមាសនីមួយៗ
+- Only if you have just the year’s total → តែនៅពេលអ្នកមានត្រឹមតែចំនួនសរុបប្រចាំឆ្នាំ
+- Highlights — top posts, what stood out (optional) → ចំណុចលេចធ្លោ — ការបង្ហោះល្អបំផុត អ្វីដែលលេចធ្លោ (មិនចាំបាច់)
+- Clear these numbers → លុបលេខទាំងនេះ
+- That quarter can’t be entered yet. → មិនទាន់អាចបញ្ចូលត្រីមាសនោះបានទេ។
+- Clear these numbers? → លុបលេខទាំងនេះឬ?
+- Passed → ជាប់
+- Failed → ធ្លាក់
+- Facebook views → ការមើលលើ Facebook
+- Facebook interactions → អន្តរកម្មលើ Facebook
+- Facebook posts → ការបង្ហោះលើ Facebook
+- Instagram views → ការមើលលើ Instagram
+- Instagram reach → ការឈានដល់លើ Instagram
+- Instagram interactions → អន្តរកម្មលើ Instagram
+- Instagram posts → ការបង្ហោះលើ Instagram
+- Views (Facebook + Instagram) → ការមើល (Facebook + Instagram)
+- Interactions → អន្តរកម្ម
+- Posts → ការបង្ហោះ

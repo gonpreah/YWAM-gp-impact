@@ -91,7 +91,7 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   await page.click('.mmTabs [data-mmtab="mmplan"]'); await page.waitForSelector('#mmPlan');
   const plan = await page.$$eval('[data-mmplan]', b => b.map(x => x.getAttribute('data-mmplan')));
   await page.click('.mmTabs [data-mmtab="sctoday"]'); await wait(page, 300);
-  ok('YDC: Today · Finance · Our tools (Students · Tests · Payments · Dashboard) · Our plan (Rocks · Tasks) — no Scorecard (every number counts itself)', tabs.join() === 'Today,Finance,Our tools,Our plan' && tools.join() === 'Students,Tests,Payments,Dashboard' && plan.join() === 'okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
+  ok('YDC: Today · Finance · By quarter · Our tools (Students · Tests · Payments · Dashboard) · Our plan (Rocks · Tasks) — no Scorecard (every number counts itself)', tabs.join() === 'Today,Finance,By quarter,Our tools,Our plan' && tools.join() === 'Students,Tests,Payments,Dashboard' && plan.join() === 'okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
   ok('with no classes yet, Today says to set up', !!(await page.$('#schNoClass')) && !!(await page.$('#schSetupGo')));
   await page.click('#schSetupGo'); await wait(page, 400);
   await page.click('#schAddLoc'); await wait(page, 300);
@@ -322,7 +322,7 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   // YDC like its own app: Students and the Level test beside Today and Grades
   await page.click('#schBack').catch(() => {}); await page.evaluate(() => { S.schForm = null; S.schPage = null; render(); }); await wait(page, 200);
   const tops = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent.trim()));
-  ok('YDC’s tabs, condensed: Dashboard · Class · Grades · Students · Our tools (Dec 2026)', tops.slice(0, 5).join('|') === 'Dashboard|Class|Grades|Students|Our tools', tops.join(' | '));
+  ok('YDC’s tabs, condensed: Dashboard · Class · Grades · Students · Our tools (Dec 2026)', tops.slice(0, 6).join('|') === 'Dashboard|Class|Grades|Students|By quarter|Our tools', tops.join(' | '));
   await mmGo(page, 'mmtools'); await page.waitForSelector('#mmTools');
   const toolKeys = await page.$$eval('#mmTools [data-mmtab]', b => b.map(x => x.getAttribute('data-mmtab')));
   ok('… the Level test, Tests, Payments and Finance are Our tools, Finance last', ['scplace', 'sctest', 'scpay'].every(k => toolKeys.indexOf(k) > -1) && (toolKeys.indexOf('yfin') === -1 || toolKeys.indexOf('yfin') === toolKeys.length - 1), toolKeys.join(','));
