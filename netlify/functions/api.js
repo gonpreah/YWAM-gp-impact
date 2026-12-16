@@ -21056,14 +21056,19 @@ async function cafeDayChange_(username, pin, date, fn) {
   return cafeAnswer_(s, d);
 }
 function cafeTicks_(list, n) { return (Array.isArray(list) ? list : []).map(Number).filter(function (i) { return i >= 0 && i < n; }).slice(0, 60); }
-function cafeOpen(username, pin, date, done) {
-  return cafeDayChange_(username, pin, date, function (day, st, s) { day.opened = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.open.length) }; });
+/* Dec 2026 (Andrew: "before you open, you count the cash … put the amount before you click open, and then at the end, you count how
+   much cash and enter the amount"): the cash in the drawer when the day opens (`opened.cash`), and when it closes (`closed.cash`). */
+function cafeCash_(cash) { if (cash === '' || cash == null) return { c: null }; const c = finiteNum_(cash, 0, 1e6); return c == null ? { err: 'bad_cash' } : { c: Math.round(c * 100) / 100 }; }
+function cafeOpen(username, pin, date, done, cash) {
+  return cafeDayChange_(username, pin, date, function (day, st, s) {
+    const k = cafeCash_(cash); if (k.err) return k;
+    day.opened = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.open.length), cash: k.c };
+  });
 }
 function cafeClose(username, pin, date, done, cash) {
   return cafeDayChange_(username, pin, date, function (day, st, s) {
-    const c = cash === '' || cash == null ? null : finiteNum_(cash, 0, 1e6);
-    if (cash !== '' && cash != null && c == null) return { err: 'bad_cash' };
-    day.closed = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.close.length), cash: c };
+    const k = cafeCash_(cash); if (k.err) return k;
+    day.closed = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.close.length), cash: k.c };
   });
 }
 function cafeReopen(username, pin, date) {
@@ -28041,7 +28046,7 @@ const HANDLERS = {
   schoolImport: function (a) { return schoolImport(a[0], a[1], a[2], a[3]); },
   schoolPhoto: function (a) { return schoolPhoto(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   schoolPhotoGet: function (a) { return schoolPhotoGet(a[0], a[1], a[2], a[3]); },
-  cafeOpen: function (a) { return cafeOpen(a[0], a[1], a[2], a[3]); },
+  cafeOpen: function (a) { return cafeOpen(a[0], a[1], a[2], a[3], a[4]); },
   cafeClose: function (a) { return cafeClose(a[0], a[1], a[2], a[3], a[4]); },
   cafeReopen: function (a) { return cafeReopen(a[0], a[1], a[2]); },
   cafeSale: function (a) { return cafeSale(a[0], a[1], a[2], a[3]); },

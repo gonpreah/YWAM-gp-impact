@@ -21,6 +21,14 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Count the cash in the drawer ($)": "រាប់សាច់ប្រាក់ក្នុងថត ($)",
+  "Count it before you open. At closing you count it again.": "រាប់វាមុនពេលបើក។ ពេលបិទ អ្នករាប់វាម្ដងទៀត។",
+  "started with {amount} cash": "ចាប់ផ្ដើមដោយសាច់ប្រាក់ {amount}",
+  "Started with {a} · closed with {b} · {c} more cash in the drawer": "ចាប់ផ្ដើម {a} · បិទ {b} · សាច់ប្រាក់ក្នុងថតកើនឡើង {c}",
+  "Count the cash in the drawer now ($)": "រាប់សាច់ប្រាក់ក្នុងថតឥឡូវនេះ ($)",
+  "You started today with {amount}.": "ថ្ងៃនេះអ្នកចាប់ផ្ដើមដោយ {amount}។",
+  "Count the cash in the drawer first": "សូមរាប់សាច់ប្រាក់ក្នុងថតជាមុនសិន",
+
   "{year} — the whole year": "{year} — ពេញមួយឆ្នាំ",
   "Enter each quarter’s numbers once. They go into the year’s story and the report for supporters.": "បញ្ចូលលេខរបស់ត្រីមាសនីមួយៗម្ដង។ វានឹងចូលទៅក្នុងរឿងរ៉ាវប្រចាំឆ្នាំ និងរបាយការណ៍សម្រាប់អ្នកគាំទ្រ។",
   "This year’s total was entered as one figure for the whole year.": "ចំនួនសរុបឆ្នាំនេះ ត្រូវបានបញ្ចូលជាលេខតែមួយសម្រាប់ពេញមួយឆ្នាំ។",

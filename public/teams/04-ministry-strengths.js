@@ -221,9 +221,10 @@ function cafeHtml_(noTabs){
     if(S.cafeErr) return '<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(S.cafeErr==='not_authorized' ? t('The cafe tool is for the cafe team.') : t('Couldn’t load the cafe.'))+'</p><button class="btn ghost" id="cafeRetry">'+esc(t('Try again'))+'</button></div>';
     cafeLoad_(date); return '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
   }
-  var C=S.cafe, tabs=[['today','☀️','Today'],['till','🧾','Till'],['rota','👥','Rota'],['week','📈','Week']].concat(C.canSetup?[['setup','⚙️','Set up']]:[]);
+  /* Dec 2026 (Andrew: "the till on the app won't need to … we do it on the POS system, so get rid of the till"): no Till — the
+     counters and the expenses are on Today, the sales are the POS's (the week's income typed on Friday) */
+  var C=S.cafe, tabs=[['today','☀️','Today'],['rota','👥','Rota'],['week','📈','Week']].concat(C.canSetup?[['setup','⚙️','Set up']]:[]);
   var h=noTabs ? '' : '<div class="cafeTabs">'+tabs.map(function(x){ return '<button class="'+(S.cafeTab===x[0]?'on':'')+'" data-cafetab="'+x[0]+'">'+x[1]+' '+esc(t(x[2]))+'</button>'; }).join('')+'</div>';
-  if(S.cafeTab==='till') return h+cafeTillHtml_(C);
   if(S.cafeTab==='rota') return h+cafeRotaHtml_(C);
   if(S.cafeTab==='week' || S.cafeTab==='cafedash') return h+cafeDashHtml_(C);   // the Cafe's Dashboard: Week · Quarter · Year (Dec 2026)
   if(S.cafeTab==='setup' && C.canSetup) return h+cafeSetupHtml_(C);
@@ -243,17 +244,19 @@ function cafeTodayHtml_(C){
     return '<label class="cafeTick'+(on?' on':'')+'"><input type="checkbox" data-cafetick="'+kind+'|'+i+'"'+(on?' checked':'')+'> <span>'+esc(x)+'</span></label>'; }).join(''); };
   if(!d.opened){
     h+='<div class="card cafeStage"><div class="cafeStageHead">☀️ <b>'+esc(t('Open the cafe'))+'</b></div>'+list('open', C.settings.open)+
+      '<label class="f" for="cafeStartCash">'+esc(t('Count the cash in the drawer ($)'))+'</label><input type="number" inputmode="decimal" step="0.01" min="0" id="cafeStartCash" value="'+esc(S.cafeStartCash||'')+'">'+
+      '<p class="hint" style="margin:4px 0 0">'+esc(t('Count it before you open. At closing you count it again.'))+'</p>'+
       '<button class="btn" id="cafeOpenBtn">'+esc(t('We’re open'))+'</button></div>';
   } else {
-    h+='<div class="cafeStatus '+(d.closed?'closed':'open')+'">'+(d.closed ? '🌙 '+esc(gpT('Closed at {time}',{time:shortTime_(d.closed.at)}))+(d.closed.cash!=null?' · '+esc(gpT('cash {amount}',{amount:money_(d.closed.cash)})):'')
-      : '🟢 '+esc(gpT('Open since {time}',{time:shortTime_(d.opened.at)}))+' · '+esc(staffName_(d.opened.by)))+'</div>';
-    h+=cafeTiles_([[t('Customers'), st.customers],[t('Takings'), money_(st.takings)],[t('Expenses'), money_(st.spent)]]);   // cups are counted once a week now, on Friday (Dec 2026)
+    var c0=d.opened.cash, c1=d.closed ? d.closed.cash : null;
+    h+='<div class="cafeStatus '+(d.closed?'closed':'open')+'">'+(d.closed ? '🌙 '+esc(gpT('Closed at {time}',{time:shortTime_(d.closed.at)}))+(c1!=null?' · '+esc(gpT('cash {amount}',{amount:money_(c1)})):'')
+      : '🟢 '+esc(gpT('Open since {time}',{time:shortTime_(d.opened.at)}))+' · '+esc(staffName_(d.opened.by))+(c0!=null ? ' · '+esc(gpT('started with {amount} cash',{amount:money_(c0)})) : ''))+'</div>';
+    if(d.closed && c0!=null && c1!=null) h+='<div class="cafeStatus open" id="cafeCashDay">💵 '+esc(gpT('Started with {a} · closed with {b} · {c} more cash in the drawer',{a:money_(c0), b:money_(c1), c:money_(Math.round((c1-c0)*100)/100)}))+'</div>';
+    h+=cafeCountersHtml_(d)+cafeExpensesHtml_(d);   // the sales are the POS's; what the app counts is here (Dec 2026)
     if(!d.closed){
-      if(C.settings.till==='hangpopok') h+='<div class="cafeStatus '+(d.pos?'open':'closed')+'">🧾 '+esc(d.pos ? t('HangPopok totals are in for today.') : t('HangPopok totals not entered yet — on the Till tab, at closing.'))+'</div>'+
-        '<button class="btn" id="cafeGoTill">🧾 '+esc(d.pos ? t('Go to the till') : t('Enter the HangPopok totals'))+'</button>';
-      else h+='<button class="btn" id="cafeGoTill">🧾 '+esc(t('Go to the till'))+'</button>';
       h+='<div class="card cafeStage"><div class="cafeStageHead">🌙 <b>'+esc(t('Close for the day'))+'</b></div>'+list('close', C.settings.close)+
-        '<label class="f">'+esc(t('Cash in the drawer ($)'))+'</label><input type="number" inputmode="decimal" step="0.01" min="0" id="cafeCash">'+
+        '<label class="f" for="cafeCash">'+esc(t('Count the cash in the drawer now ($)'))+'</label><input type="number" inputmode="decimal" step="0.01" min="0" id="cafeCash">'+
+        (c0!=null ? '<p class="hint" style="margin:4px 0 0" id="cafeCashStart">'+esc(gpT('You started today with {amount}.',{amount:money_(c0)}))+'</p>' : '')+
         '<button class="btn" id="cafeCloseBtn">'+esc(t('Close for today'))+'</button></div>';
     } else h+='<button class="linkbtn" id="cafeReopen">'+esc(t('Open again'))+'</button>';
   }
@@ -262,7 +265,18 @@ function cafeTodayHtml_(C){
   if(C.monday===cafeMonday_(todayStr()) && (dow===5 || dow===6 || dow===0)) h+=cafeCupsCardHtml_(C, dow===5);
   h+=cafeEventsHtml_(C);
   h+=cafeGoalsLineHtml_(C);
-  return h+'<p class="hint">'+esc(t('Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income are typed once a week, on Friday.'))+'</p>';
+  return h+'<p class="hint">'+esc(t('Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income come from the POS and are typed once a week, on Friday.'))+'</p>';
+}
+/* the day's gospel conversations and salvations, and its expenses (they were on the Till) */
+function cafeCountersHtml_(d){
+  return '<div class="cafeCounters" id="cafeCounters">'+[['gospel','💬','Gospel conversations'],['salvations','🙌','Salvations']].map(function(x){
+    return '<div class="card cafeCounter"><span class="cafeCounterIcon">'+x[1]+'</span><span class="cafeCounterName">'+esc(t(x[2]))+'</span><span class="cafeCounterRow"><button data-cafecount="'+x[0]+'|-1" aria-label="−">−</button><b>'+(d[x[0]]||0)+'</b><button data-cafecount="'+x[0]+'|1" aria-label="+">+</button></span></div>'; }).join('')+'</div>';
+}
+function cafeExpensesHtml_(d){
+  return '<h3>💸 '+esc(t('Expenses'))+'</h3><div class="card" id="cafeExpenses">'+d.expenses.map(function(e){
+      return '<div class="cafeLine"><span>'+esc(e.note||t('Expense'))+'</span><span>'+money_(e.amount)+'</span><button class="lwDel" data-cafeexpdel="'+esc(e.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
+    '<div class="numIn" style="margin-top:6px"><input type="number" inputmode="decimal" step="0.01" min="0" id="cafeExpAmt" placeholder="$" style="max-width:90px"><input type="text" id="cafeExpNote" placeholder="'+esc(t('What for? e.g. milk, ice'))+'">'+
+    '<button class="btn ghost" id="cafeExpAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div>';
 }
 /* HangPopok is the cafe's till: no menu buttons here, just the day's three
    totals copied from its daily sales report at closing. */
@@ -337,14 +351,8 @@ function cafeWeekHtml_(C){
 function cafeSetupHtml_(C){
   var E=S.cafeEdit || (S.cafeEdit={ menu:C.settings.menu.map(function(m){ return Object.assign({}, m); }), open:C.settings.open.join('\n'), close:C.settings.close.join('\n'), shifts:C.settings.shifts.join(', ') });
   var hp=C.settings.till==='hangpopok';
-  var h='<h3>🧾 '+esc(t('Our till'))+'</h3><div class="campusSeg" style="max-width:none">'+[['app',t('This app')],['hangpopok','HangPopok']].map(function(x){
-      return '<button class="campusBtn'+((C.settings.till||'app')===x[0]?' on':'')+'" data-cafetill="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+
-    '<p class="hint">'+esc(hp ? t('The till tab asks for the day’s totals from HangPopok. The menu below is only used when selling in this app.') : t('Sell from the menu here. If the cafe rings up sales in HangPopok, choose it — then the day’s totals are typed in at closing.'))+'</p>';
-  h+='<h3>🧾 '+esc(t('Menu'))+'</h3><div class="card">'+E.menu.map(function(m,i){
-    return '<div class="cafeMenuRow"><input type="text" data-cafemenu="'+i+'|emoji" value="'+esc(m.emoji||'')+'" class="cafeEmojiIn" aria-label="'+esc(t('Emoji'))+'"><input type="text" data-cafemenu="'+i+'|name" value="'+esc(m.name)+'" aria-label="'+esc(t('Name'))+'">'+
-      '<input type="number" step="0.05" min="0" data-cafemenu="'+i+'|price" value="'+esc(String(m.price))+'" class="cafePriceIn" aria-label="'+esc(t('Price'))+'">'+
-      '<label class="cafeCupIn"><input type="checkbox" data-cafemenu="'+i+'|cup"'+(m.cup?' checked':'')+'> '+esc(t('cup'))+'</label><button class="lwDel" data-cafemenudel="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
-    '<button class="linkbtn inline" id="cafeMenuAdd">+ '+esc(t('Add an item'))+'</button><div class="hint">'+esc(t('Items ticked “cup” count as Cups Sold.'))+'</div></div>';
+  var h='';   // no "Our till" choice: sales are rung up on the POS (Dec 2026)
+  /* no menu either: it was only for selling in the app (the POS has its own); the saved menu is kept as it is */
   h+='<h3>☀️ '+esc(t('Opening checklist'))+'</h3><textarea id="cafeSetOpen" rows="6">'+esc(E.open)+'</textarea>';
   h+='<h3>🌙 '+esc(t('Closing checklist'))+'</h3><textarea id="cafeSetClose" rows="6">'+esc(E.close)+'</textarea>';
   h+='<label class="f">'+esc(t('Shifts (separated by commas)'))+'</label><input type="text" id="cafeSetShifts" value="'+esc(E.shifts)+'">';
@@ -361,8 +369,13 @@ function bindCafe_(){
   if(pd) pd.onclick=function(){ shift(-1); }; if(nd) nd.onclick=function(){ shift(1); };
   document.querySelectorAll('[data-cafetick]').forEach(function(c){ c.onchange=function(){ var v=c.getAttribute('data-cafetick').split('|'); S.cafeTicks[v[0]][v[1]]=c.checked; c.parentNode.classList.toggle('on', c.checked); }; });
   var ticks=function(k){ return Object.keys(S.cafeTicks[k]).filter(function(i){ return S.cafeTicks[k][i]; }).map(Number); };
-  var ob=document.getElementById('cafeOpenBtn'); if(ob) ob.onclick=function(){ gpTap(); call('cafeOpen',[S.cafeDate, ticks('open')]); };
-  var cb=document.getElementById('cafeCloseBtn'); if(cb) cb.onclick=function(){ var c=document.getElementById('cafeCash'); call('cafeClose',[S.cafeDate, ticks('close'), c && c.value!=='' ? Number(c.value) : null]); };
+  var sc=document.getElementById('cafeStartCash'); if(sc) sc.oninput=function(){ S.cafeStartCash=sc.value; };
+  var ob=document.getElementById('cafeOpenBtn'); if(ob) ob.onclick=function(){
+    if(!sc || sc.value===''){ showMsg(t('Count the cash in the drawer first')); if(sc) sc.focus(); return; }
+    gpTap(); var v=Number(sc.value); S.cafeStartCash=''; call('cafeOpen',[S.cafeDate, ticks('open'), v]); };
+  var cb=document.getElementById('cafeCloseBtn'); if(cb) cb.onclick=function(){ var c=document.getElementById('cafeCash');
+    if(!c || c.value===''){ showMsg(t('Count the cash in the drawer first')); if(c) c.focus(); return; }
+    call('cafeClose',[S.cafeDate, ticks('close'), Number(c.value)]); };
   var ro=document.getElementById('cafeReopen'); if(ro) ro.onclick=function(){ call('cafeReopen',[S.cafeDate]); };
   var gt=document.getElementById('cafeGoTill'); if(gt) gt.onclick=function(){ gpTap(); S.cafeTab='till'; render(); };
   document.querySelectorAll('[data-cafeadd]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-cafeadd'); S.cafeOrder[id]=(S.cafeOrder[id]||0)+1; render(); }; });

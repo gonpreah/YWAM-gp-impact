@@ -5644,6 +5644,19 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   when one is beaten for the first time — with confetti, the home numbers counting up, what the week added and how many more to go
   (`cafeScbCelebrate_`, `#scbPop`, `#scbPopDone` "Let's go!"); without goals set, confetti on the card. Khmer §174.
 
+## The Cafe: count the drawer, no till (Dec 2026, Andrew)
+"Before you open, you count the cash … put the amount before you click open, and then at the end, you count how much cash and enter the
+amount" — then "the till on the app won't need to … we do it on the POS system, so get rid of the till function".
+- **The drawer is counted twice**: "Open the cafe" asks **Count the cash in the drawer** (`#cafeStartCash`) and "We're open" waits for it
+  ("Count the cash in the drawer first"); `cafeOpen(…, done, cash)` keeps `opened.cash`. Closing asks again (`#cafeCash`, required on the
+  page, with "You started today with $X" `#cafeCashStart`); after closing, `#cafeCashDay` says "Started with $A · closed with $B · $C more
+  cash in the drawer". `cafeCash_` holds both (`bad_cash`). The open status line says "started with $A cash".
+- **No Till**: not a tab or a tool, no Go to the till, no Customers / Takings tiles, and Set up has no till choice and no menu (the saved
+  menu is kept). The gospel conversations / salvations counters (`#cafeCounters`, `cafeCountersHtml_`) and the expenses
+  (`#cafeExpenses`, `cafeExpensesHtml_`) are on Today. The week's cups and income are still typed on Friday from the POS. The server's
+  sale / HangPopok handlers are left in place, unused.
+- tests/test-ministry-tools.mjs, test-ministry-tools-ui.mjs. Khmer §282.
+
 ## The Cafe's events, and who will join (teams/50-cafeev.js, Dec 2026, Andrew)
 "When the cafe is hosting an event, it will show up in the teams gp app that they are hosting an event and whether or not they will
 join. and same goes for the app for the staff."
