@@ -350,7 +350,7 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   const mp = await main(page);
   ok('the Tasks tab: the Cafe\'s list, right there under the tabs — no Inbox, no New list', await page.evaluate(() => S.view === 'ministry') && /Cafe jobs/.test(mp) && /Order milk/.test(mp) && !/Inbox/.test(mp) && !(await page.$('#gptNewListBtn')) && !!(await page.$('.gtFab')), mp.slice(0, 200));
   await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(500);
-  ok('… and back to the tool', !!(await page.$('#cafeOpenBtn')));
+  ok('… and back to the tool', !!(await page.$('#cafeStartDay')) || !!(await page.$('#cafeCloseDay')));
   await ctx.close();
 }
 /* ---------- Uriah: everything, the filter, and a board card for the Cafe ---------- */

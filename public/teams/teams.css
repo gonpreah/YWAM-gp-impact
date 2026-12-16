@@ -7671,3 +7671,49 @@ body.recapOn{ overflow:hidden; }
 .ooSc.tone-hi { border-left-color:var(--good); } .ooSc.tone-mid { border-left-color:var(--amber); } .ooSc.tone-lo { border-left-color:var(--bad); }
 .ooScPeople { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .ooScPeople span { font-size:12px; padding:3px 8px; border-radius:999px; background:var(--surface2); color:var(--ink); border-left:3px solid var(--line); }
 .ooScPeople .tone-hi { border-left-color:var(--good); } .ooScPeople .tone-mid { border-left-color:var(--amber); } .ooScPeople .tone-lo { border-left-color:var(--bad); }
+
+/* ==================== The Cafe's day, one step at a time (teams/66-cafeday.js, Dec 2026) ==================== */
+.cfHello { text-align:center; padding:26px 18px; border-radius:22px; background:var(--surface); border:1px solid var(--border); margin:10px 0 14px; }
+.cfHello h3 { margin:6px 0 4px; font-size:21px; }
+.cfHello.done { border-color:var(--good); }
+.cfIc { font-size:46px; line-height:1; }
+.cfIc.big { font-size:60px; animation:cfBob 2.4s ease-in-out infinite; }
+.cfSub { color:var(--muted); font-size:14px; margin:4px 0 12px; }
+.btn.cfGo { font-size:17px; padding:14px 22px; border-radius:16px; }
+.btn.cfGo.big { width:100%; max-width:360px; font-size:19px; padding:17px 22px; margin:8px auto 4px; display:block; }
+.cfWrap { border-radius:22px; background:var(--surface); border:1px solid var(--border); padding:16px; margin:10px 0 14px; overflow:hidden; }
+.cfTop { display:flex; justify-content:space-between; font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.cfBar { height:8px; border-radius:6px; background:var(--surface2); margin:8px 0 6px; overflow:hidden; }
+.cfBar i { display:block; height:100%; background:var(--accent); border-radius:6px; transition:width .35s ease; }
+.cfSlide { text-align:center; padding:18px 4px 8px; min-height:210px; display:flex; flex-direction:column; align-items:center; justify-content:center; animation:cfIn .35s ease both; }
+.cfSlide.cfBack { animation-name:cfInBack; }
+.cfTitle { margin:10px 0 4px; font-size:22px; line-height:1.3; overflow-wrap:anywhere; }
+.cfNum { font-size:30px; font-weight:800; text-align:center; max-width:220px; padding:12px; border-radius:14px; margin:4px auto; }
+.cfSlide #cafeExpenses { width:100%; text-align:left; }
+.cfSlide h3:not(.cfTitle) { display:none; }
+.cfKinds { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; width:100%; margin-bottom:10px; }
+.cfKind { display:flex; flex-direction:column; gap:4px; font-weight:700; font-size:14px; }
+.cfKind input { text-align:center; font-size:22px; font-weight:800; padding:10px 4px; }
+.cfSlide label.f, .cfSlide #cfTop { width:100%; text-align:left; }
+.cfBtns { display:flex; justify-content:space-between; gap:10px; margin-top:12px; }
+.cfBtns .btn { margin:0; flex:1; }
+.cfBtns .btn.ghost { flex:0 0 auto; }
+.cfSum { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; font-weight:700; font-size:14px; margin-top:6px; }
+.cafeHero { margin-bottom:12px; }
+.cfWNum { font-size:20px; font-weight:800; }
+.cafeDashSec { margin:18px 0 6px; }
+.cevTeam { color:var(--muted); }
+.cevHelpers { margin-bottom:6px; }
+@keyframes cfIn { from { opacity:0; transform:translateX(40px); } to { opacity:1; transform:none; } }
+@keyframes cfInBack { from { opacity:0; transform:translateX(-40px); } to { opacity:1; transform:none; } }
+@keyframes cfBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .cfSlide, .cfIc.big { animation:none; } }
+.cafeRocks .cafeRock { display:grid; grid-template-columns:1fr auto; gap:2px 8px; padding:6px 0; border-top:1px solid var(--border); font-size:14px; }
+.cafeRocks .cafeRock:first-of-type { border-top:0; }
+.cafeRocks .cafeRock span { overflow-wrap:anywhere; } .cafeRocks .cafeRock small { color:var(--muted); }
+.cafeRockBar { grid-column:1 / -1; display:block; height:6px; border-radius:4px; background:var(--surface2); overflow:hidden; }
+.cafeRockBar > i { display:block; height:100%; border-radius:4px; }
+.cfHeroHead { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:4px; flex-wrap:wrap; }
+.cfHeroHead b { font-size:17px; }
+.cfHeroHead span { font-size:13px; color:var(--onDarkFaint); }
+.cfHeroNote { margin:0 0 8px; font-size:13px; color:var(--onDarkFaint); }
