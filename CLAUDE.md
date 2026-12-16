@@ -5499,7 +5499,7 @@ numbers fill themselves in from using it (like Teams and Hospitality). Two so fa
   someone typed by hand is never overwritten by an empty tool week.
 - YDC's school tool is built (see "The school tool" below); the community schools join it with one line in `SCHOOL_TOOL`.
 
-## Operations: Kitchen, Hospitality and Technical, simpler (teams/65-ops.js; api.js "Operations", Dec 2026, Andrew) — in beta, part `ops`
+## Operations: Kitchen, Hospitality and Technical, simpler (teams/65-ops.js; api.js "Operations", Dec 2026, Andrew) — for everyone (Andrew: "no need to put it in beta")
 "Make it as automated as we can … as long as they're doing their jobs and as long as they're using the app for their ministries, it'll
 automatically track everything … simplify it, very simple, easy to use … reduce the amount of tabs … finance … the last part."
 - **Fewer tabs** (`opsOn_(sel)` → `opsTabs_`, mmTabsFor_): Kitchen **Today · Kitchen Finance**; Hospitality **Today · Finance**; Technical
@@ -5538,7 +5538,7 @@ automatically track everything … simplify it, very simple, easy to use … red
   dept, ministry, year)`, `opsSave(…, op, x, year)` (ops by ministry: dish/dishDel; event/eventDel/bedsExtra; project/projectDel/
   projectDone/projectOpen/taskDone/goal/maint/maintDel/maintCheck; `bad_op`, `no_name`, `bad_date` — not ahead of today, `bad_year`,
   `bad_photo`), `opsPhoto`. Who (`opsAuth_`): `canLogFor_` the ministry writes; Campus Leadership (`canLead_`) reads, adds projects
-  and sets the goal. In beta (`betaOk_(s,'ops')` → `beta`). **getRecap sends `ops`** (`opsRecap_`: meals for each campus with a kitchen
+  and sets the goal. **getRecap sends `ops`** (`opsRecap_`: meals for each campus with a kitchen
   team, dishes, beds, birthdays, events, projects, hours, checks), so Our year shows them. The old ST_AUTO weekly rows are unchanged.
 - tests/test-ops.mjs (server), tests/test-ops-ui.mjs. Words inline {en, km} (`OPS_TX`), Khmer a draft. sw.js SHELL v77.
 

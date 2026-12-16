@@ -1,4 +1,4 @@
-/* Operations on My Ministry (Dec 2026, Andrew), in beta: the kitchen's Today (meals from the calendar, a new dish in one tap,
+/* Operations on My Ministry (Dec 2026, Andrew): the kitchen's Today (meals from the calendar, a new dish in one tap,
    the cooking schedule), hospitality's (beds made with the estimate before bookings, birthdays, events, SR Hospitality), Technical's
    Projects (a goal, a project finished with hours and a photo) and Maintenance (the usual checks in one tap, ticked); Campus
    Leadership gives Technical a project; fewer tabs; Khmer and 320px. Real api.js. */
@@ -38,7 +38,6 @@ mem.staff = [
   mk({ id: 'st_t', name: 'Tom Tech', username: 'tom', email: 't@e.com', dept: 'Skills Training', ministry: 'Technical' }),
   mk({ id: 'st_cd', name: 'Cal Director', username: 'cal', email: 'c@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
 ];
-mem.beta = { open: { ops: { at: 'x', by: 'x' } } };
 mem['hosp:siemreap'] = { buildings: [], rooms: [], bookings: [{ id: 'b1', category: 'team', name: 'Team', from: '2026-10-28', to: '2026-11-02', count: 12, bedIds: [] }] };
 mem.teamTrips = [{ id: 't2', campus: 'siemreap', name: 'Hope Team', from: '2026-03-01', to: '2026-03-20', size: 15, status: 'active', metrics: {} }];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };

@@ -8564,7 +8564,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'ops'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
@@ -25664,7 +25664,7 @@ async function mbookSave(username, pin, dept, ministry, month, rec) {
 
 /* ==================== Operations: Kitchen, Hospitality and Technical (public/teams/65-ops.js, Dec 2026, Andrew) ====================
    "Make it as automated as we can … as long as they're doing their jobs and as long as they're using the app for their ministries, it'll
-   automatically track everything … simplify it, very simple, easy to use … reduce the amount of tabs." In beta (part 'ops').
+   automatically track everything … simplify it, very simple, easy to use … reduce the amount of tabs." For everyone (no beta).
    - Kitchen (Skills Training › Culinary): meals prepared counted from the calendar, not from people — breakfast, lunch and dinner Monday
      to Friday and dinner on Sunday (OPS_MEALS, the base's own week), none on a national holiday (holidaySet_); new dishes, one tap each.
    - Hospitality: beds made — every booking in SR Hospitality that isn't staff, its beds in the month it arrives; and, for the time before
@@ -25768,7 +25768,6 @@ async function opsAuth_(username, pin, dept, ministry, write) {
   if (!s) return { out: { ok: false } };
   const key = dept + '|' + ministry, kind = OPS_MINS[key];
   if (!kind) return { out: { ok: false, err: 'bad_ministry' } };
-  if (!(await betaOk_(s, 'ops'))) return { out: { ok: false, err: 'beta' } };
   const can = canLogFor_(s, s.campus, dept, ministry), lead = canLead_(s);
   if (!can && !lead) return { out: { ok: false, err: 'not_authorized' } };
   if (write === 'team' && !can) return { out: { ok: false, err: 'not_authorized' } };

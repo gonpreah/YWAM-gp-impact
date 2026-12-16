@@ -1,4 +1,4 @@
-/* ==================== Operations: Kitchen, Hospitality and Technical (Dec 2026, Andrew) — in beta, part 'ops' ====================
+/* ==================== Operations: Kitchen, Hospitality and Technical (Dec 2026, Andrew) ====================
    "Make it as automated as we can … as long as they're doing their jobs and as long as they're using the app for their ministries,
    it'll automatically track everything … simplify it, very simple, easy to use … reduce the amount of tabs."
    Skills Training's three ministries get one simple page each, and fewer tabs (mmTabsFor_ in 06-numbers-contract.js):
@@ -61,7 +61,7 @@ var OPS_TX={
 var OPS_COMMON=[['AC filters cleaned','Every room',30],['Lights and switches','Every room',30],['Water filter changed','Kitchen',90],['Fire extinguishers','Every building',365],['Generator run','',30],['Water pump','',90],['Roof and gutters','',182]];
 function op_(k, p){ var x=OPS_TX[k]; var s=x ? (LANG==='km' && x.km ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
 function opsKind_(sel){ return sel ? OPS_KEYS_C[sel.dept+'|'+sel.min] || '' : ''; }
-function opsOn_(sel){ return !!opsKind_(sel) && typeof featureOn_==='function' && featureOn_('ops'); }
+function opsOn_(sel){ return !!opsKind_(sel); }   // for everyone (Dec 2026, Andrew: "no need to put it in beta")
 /* the tabs, fewest possible: the home, then the money last; Technical: Projects · Maintenance */
 function opsTabs_(sel){
   var k=opsKind_(sel);

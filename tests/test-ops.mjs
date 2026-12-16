@@ -69,9 +69,7 @@ function ok(name, cond, extra) {
 }
 const K = ['Skills Training', 'Culinary'], H = ['Skills Training', 'Hospitality'], T = ['Skills Training', 'Technical'];
 
-console.log('=== in beta ===');
-ok('closed: a cook is told it is in beta', (await call('opsGet', ['kim', '1234', ...K, 2026])).err === 'beta');
-mem.beta = { open: { ops: { at: 'x', by: 'x' }, recap: { at: 'x', by: 'x' } } };
+mem.beta = { open: { recap: { at: 'x', by: 'x' } } };   // Our year is in beta; the operations pages are not
 
 console.log('=== the kitchen: meals from the calendar ===');
 /* our own count, written apart: Mon–Fri three meals, Sunday one, none in Khmer New Year week (13–17 Apr 2026) or Pchum Ben (12–14 Oct) */
