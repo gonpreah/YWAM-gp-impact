@@ -129,6 +129,18 @@ ok('a ministry’s own story: the ministries with numbers', opts.includes('Cafe'
 await page.selectOption('#minSel', 'Cafe'); await page.waitForTimeout(300);
 const cafe = await page.$eval('#deck', (e) => e.textContent);
 ok('… the Cafe’s has its best sellers from the till (Ice, then Hot) and the profit', /Best sellers/.test(cafe) && /Ice/.test(cafe) && /\$2,000/.test(cafe), cafe.slice(0, 300));
+await page.selectOption('#minSel', 'Outreach Teams'); await page.waitForTimeout(300);
+ok('… a ministry’s story says which campus its numbers are from', /All in Siem Reap/.test(await page.$eval('#deck', (e) => e.textContent)));
+/* Dec 2026 (Andrew): YWAM GP for both campuses, or each campus on its own */
+ok('a campus picker: YWAM GP, Siem Reap, Poipet', (await page.$$eval('#campSel option', (o) => o.map((x) => x.value).join())) === 'all,siemreap,poipet');
+await page.selectOption('#campSel', 'poipet'); await page.waitForTimeout(400);
+const pp = await page.$$eval('#minSel option', (o) => o.map((x) => x.textContent));
+ok('… Poipet alone: only its ministries to pick', pp.includes('Evangelism') && !pp.includes('Cafe'), pp.join());
+await page.click('#bBase'); await page.waitForTimeout(300);
+const ppAll = await page.$eval('#deck', (e) => e.textContent);
+ok('… and its own story: 11 salvations, no split line', /Ready, YWAM Poipet\?/.test(ppAll) && /11/.test(ppAll) && !/Siem Reap 36/.test(ppAll), ppAll.slice(0, 400));
+await page.selectOption('#campSel', 'all'); await page.waitForTimeout(300);
+ok('… back to YWAM GP with the split', /Siem Reap 36 · Poipet 11/.test(await page.$eval('#deck', (e) => e.textContent)));
 // Opened from the app: the app's tap unlocked one <audio> (window._gpRecapAudio) and the story plays the song through it
 await ctx.route(base + '/host.html', (rt) => rt.fulfill({ contentType: 'text/html', body: '<!doctype html><body><script>window._gpRecapAudio=new Audio();</script><iframe id="f" src="recap.html?year=' + Y + '" style="width:390px;height:800px"></iframe></body>' }));
 await page.goto(base + '/host.html');
