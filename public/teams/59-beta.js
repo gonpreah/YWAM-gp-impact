@@ -6,6 +6,7 @@
    **Open to everyone** / **Back to beta** for admins (`betaRelease`). Each part in beta carries a small 🧪 Beta tag
    (`betaTag_`). The words are inline {en, km} (`BT_TX`, Khmer drafts). */
 var BETA_C = {
+  ops:{ ic:'🛠️', en:'Kitchen, Hospitality and Technical, simpler', km:'ផ្នែកផ្ទះបាយ បដិសណ្ឋារកិច្ច និងបច្ចេកទេស កាន់តែសាមញ្ញ', where:{en:'My Ministry → Kitchen, Hospitality or Technical: meals prepared, beds made and birthdays count themselves; new dishes, events, projects with a photo and maintenance checks in one tap', km:'ការបម្រើរបស់ខ្ញុំ → ផ្ទះបាយ បដិសណ្ឋារកិច្ច ឬបច្ចេកទេស៖ អាហារ គ្រែ និងថ្ងៃកំណើត រាប់ដោយខ្លួនឯង; មុខម្ហូបថ្មី កម្មវិធី គម្រោងជាមួយរូបថត និងការត្រួតពិនិត្យថែទាំ ដោយចុចម្ដង'}, go:'ministry' },
   recap:{ ic:'🎬', en:'Our year', km:'ឆ្នាំរបស់យើង', where:{en:'☰ menu → Our year: the year’s story with the real numbers, and a song', km:'ម៉ឺនុយ ☰ → ឆ្នាំរបស់យើង៖ រឿងរ៉ាវនៃឆ្នាំ ជាមួយលេខពិត និងបទចម្រៀង'}, go:'recap' },
   vision:{ ic:'🧭', en:'Our vision', km:'ចក្ខុវិស័យរបស់យើង', where:{en:'Campus Leadership’s My Ministry → Vision, and the YWAM GP page', km:'ការបម្រើរបស់ខ្ញុំរបស់ថ្នាក់ដឹកនាំទីតាំង → ចក្ខុវិស័យ និងទំព័រ YWAM GP'}, go:'vision' },
   coach:{ ic:'💬', en:'Talk to the coach', km:'និយាយជាមួយគ្រូបង្វឹក', where:{en:'Jobs & your plan', km:'ការងារ និងផែនការរបស់អ្នក'}, go:'jobs' },

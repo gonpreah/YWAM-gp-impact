@@ -178,7 +178,8 @@ function yearOf_(D){
   const qb=(D.recap && D.recap.qbook)||{}, md=qb['GP Media']||{}, yq=qb.YDC||{};
   const mViews=(md.fbViews||0)+(md.igViews||0), mPosts=(md.fbPosts||0)+(md.igPosts||0), mInter=(md.fbInter||0)+(md.igInter||0);
   const yRate=yq.passed!=null && (yq.failed!=null || yq.students) ? Math.round(yq.passed/(yq.failed!=null ? yq.passed+yq.failed : yq.students)*100) : null;
-  return {staff:staff.length, nations:nations.size, perC, qb, mViews, mPosts, mInter, yq, yRate, salv:salvAll, heard, heal, church, rank, ldStu, ldGrad, csKids, ydc, teams, vols, hours, nights,
+  const ops=(D.recap && D.recap.ops)||{};   // Kitchen, Hospitality and Technical, counted by the app (api.js opsRecap_)
+  return {staff:staff.length, nations:nations.size, perC, qb, mViews, mPosts, mInter, yq, yRate, ops, salv:salvAll, heard, heal, church, rank, ldStu, ldGrad, csKids, ydc, teams, vols, hours, nights,
     checks:sv.length, health:hn?hs/hn:null, cups, cafeRep, cafeC, cafeGospel:sum(rows((m,min)=>min==='Cafe' && m==='Gospel Conversations')), cafeSalv:sum(rows((m,min)=>min==='Cafe' && /^Salvations/.test(m))),
     rows, val, E, camps, srq};
 }
@@ -202,6 +203,9 @@ function baseStory_(Y){
   if(Y.ldStu) S.push({k:'line',glow:'ember',c:'coral',big:F(Y.ldStu),l:'students in our training schools',sm:Y.ldGrad?F(Y.ldGrad)+' graduated and were sent out':''});
   if(Y.teams) S.push({k:'line',glow:'heat',sh:'ripple',c:'lav',big:F(Y.teams),l:'outreach teams came to serve',sm:[Y.vols?F(Y.vols)+' volunteers':'',Y.hours?F(Y.hours)+' hours serving our neighbours':''].filter(Boolean).join(' · ')});
   if(Y.cups) S.push({k:'line',glow:'band',c:'gold',big:F(Y.cups),l:'cups poured at the Cafe',sm:Y.cafeGospel?F(Y.cafeGospel)+' gospel conversations over coffee':''});
+  if(Y.ops.meals) S.push({k:'line',glow:'ember',sh:'halo',c:'gold',big:F(Y.ops.meals),l:'meals prepared in our kitchen',sm:Y.ops.dishes?F(Y.ops.dishes)+' new dishes':''});
+  if(Y.ops.beds) S.push({k:'line',glow:'dusk',c:'lav',big:F(Y.ops.beds),l:'beds made for our guests',sm:Y.ops.birthdays?F(Y.ops.birthdays)+' birthdays celebrated':''});
+  if(Y.ops.projects) S.push({k:'line',glow:'mint',sh:'ripple',c:'mint',big:F(Y.ops.projects),l:'projects finished around the base',sm:[Y.ops.hours?F(Y.ops.hours)+' hours of work':'',Y.ops.checks?F(Y.ops.checks)+' maintenance checks':''].filter(Boolean).join(' · ')});
   if(Y.checks) S.push({k:'line',glow:'aurora',c:'lime',big:F(Y.checks),l:'weekly check-ins',sm:Y.health!=null?'Our staff health score: '+Y.health.toFixed(1)+' out of 10':''});
   const sum=[[Y.salv,'salvations'],[Y.heard,'heard the gospel'],[Y.csKids,'children in school'],[Y.teams,'teams hosted'],[Y.mViews,'views online'],[Y.staff,'staff'],[Y.cups,'cups at the Cafe']].filter(x=>x[0]).slice(0,4).map(x=>[F(x[0]),x[1]]);
   S.push({k:'end',glow:'rings',c:'lime',l:'To God be the glory',km:'សូមលើកតម្កើងព្រះ',sum});
@@ -215,6 +219,10 @@ function minStories_(Y){
     const k=x.min; (by[k]=by[k]||{}); by[k][x.metric]=(by[k][x.metric]||0)+x.v; });
   /* the By quarter books: GP Media's views and posts, YDC's students and who passed (they replace the weekly figures) */
   if(Y.mViews || Y.mPosts){ by['GP Media']={}; [['Views on Facebook and Instagram',Y.mViews],['Interactions',Y.mInter],['Posts',Y.mPosts],['Instagram reach',Y.qb['GP Media'].igReach||0]].forEach(x=>{ if(x[1]>0) by['GP Media'][x[0]]=x[1]; }); }
+  const O=Y.ops||{};
+  if(O.meals) by.Culinary=Object.assign({}, by.Culinary||{}, {'Meals prepared':O.meals}, O.dishes?{'New dishes':O.dishes}:{});
+  if(O.beds || O.birthdays || O.events) by.Hospitality=Object.assign({}, by.Hospitality||{}, O.beds?{'Beds made':O.beds}:{}, O.birthdays?{'Birthdays celebrated':O.birthdays}:{}, O.events?{'Events hosted':O.events}:{});
+  if(O.projects || O.checks) by.Technical=Object.assign({}, by.Technical||{}, O.projects?{'Projects finished':O.projects}:{}, O.hours?{'Hours of work':O.hours}:{}, O.checks?{'Maintenance checks':O.checks}:{});
   if(Y.yq.students || Y.yq.passed){ by.YDC={}; [['Students',Y.yq.students||0],['Students passed',Y.yq.passed||0]].forEach(x=>{ if(x[1]>0) by.YDC[x[0]]=x[1]; }); }
   Object.keys(by).sort().forEach(min=>{
     const name=min==='Worship'?'GP Music':min, mets=Object.keys(by[min]).map(m=>[m,by[min][m]]).sort((a,b)=>b[1]-a[1]);

@@ -8564,7 +8564,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'ops'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
@@ -8647,8 +8647,9 @@ async function getRecap(username, pin, year) {
       });
     } catch (e) {}
   }
+  let ops = null; try { ops = await opsRecap_(y); } catch (e) { console.error('recap ops', e && e.message); }
   const meta = await readJSON('recapSong:meta', null);
-  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, admin: !!s.isAdmin,
+  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, ops: ops, admin: !!s.isAdmin,
     song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg', at: meta.at || '' } : null };
 }
 async function recapSong(username, pin, part) {
@@ -25661,6 +25662,295 @@ async function mbookSave(username, pin, dept, ministry, month, rec) {
   return mbookGet(username, pin, dept, ministry);
 }
 
+/* ==================== Operations: Kitchen, Hospitality and Technical (public/teams/65-ops.js, Dec 2026, Andrew) ====================
+   "Make it as automated as we can … as long as they're doing their jobs and as long as they're using the app for their ministries, it'll
+   automatically track everything … simplify it, very simple, easy to use … reduce the amount of tabs." In beta (part 'ops').
+   - Kitchen (Skills Training › Culinary): meals prepared counted from the calendar, not from people — breakfast, lunch and dinner Monday
+     to Friday and dinner on Sunday (OPS_MEALS, the base's own week), none on a national holiday (holidaySet_); new dishes, one tap each.
+   - Hospitality: beds made — every booking in SR Hospitality that isn't staff, its beds in the month it arrives; and, for the time before
+     the booking system, an estimate: each team in the Teams Database with no booking (its people), each training school's students
+     (its highest Students Enrolled of the year, only for a year with no student booking), and a number typed for anyone else.
+     Birthdays celebrated — staff on the campus (their birthday) and the teams' people whose birthday fell during their stay.
+     Events hosted, one tap each.
+   - Technical: projects — the team's own, ones Campus Leadership adds (each also a GP Task in Technical's list, so it is in their
+     tasks), and any open task in Technical's list; finished with a photo and the hours it took; a goal for the year. Routine
+     maintenance checks (ACs, lights…), each with how often, ticked when done, due when its time comes round.
+   ops:<campus> = { dishes, events, bedsExtra: {year: {n, note}}, projects, goals: {year: n}, maint }, mutateKey_; a project's photo
+   opsPh:<campus>:<id>. Who: canLogFor_ the ministry writes; Campus Leadership of the campus reads, and adds projects and the goal. */
+const OPS_MINS = { 'Skills Training|Culinary': 'kitchen', 'Skills Training|Hospitality': 'hosp', 'Skills Training|Technical': 'tech' };
+const OPS_MEALS = { b: [1, 2, 3, 4, 5], l: [1, 2, 3, 4, 5], d: [0, 1, 2, 3, 4, 5] };   // getUTCDay: 0 = Sunday; Saturday is the Sabbath
+const OPS_FROM = 2025;
+const OPS_MAX = { dishes: 600, events: 600, projects: 400, maint: 60, log: 24, text: 120, note: 600, hours: 2000, photo: 700 * 1024 };
+const OPS_EVERY = [7, 14, 30, 90, 182, 365];
+const OPS_BED_CATS = ['guest', 'speaker', 'student', 'team', 'volunteer'];
+const OPS_SCHOOLS = ['GPDTS', 'DTS', 'DBS', 'SMS', 'BCS', 'SOMD'];
+function opsDoc_(d) {
+  d = d && typeof d === 'object' ? d : {};
+  ['dishes', 'events', 'projects', 'maint'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['bedsExtra', 'goals'].forEach(function (k) { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
+  return d;
+}
+/* the year's meals, from the calendar: { n, today: [meals], byMonth: {'YYYY-MM': n}, holidays: days left out } */
+function opsMeals_(y) {
+  const today = baseToday_(), hol = holidaySet_(), out = { n: 0, byMonth: {}, off: 0, today: [] };
+  const last = String(y) === today.slice(0, 4) ? today : y + '-12-31';
+  for (let d = y + '-01-01'; d <= last; d = addDays_(d, 1)) {
+    const dow = new Date(d + 'T00:00:00Z').getUTCDay();
+    let n = 0; ['b', 'l', 'd'].forEach(function (m) { if (OPS_MEALS[m].indexOf(dow) > -1) n++; });
+    if (!n) continue;
+    if (hol[d]) { out.off++; continue; }
+    out.n += n; out.byMonth[d.slice(0, 7)] = (out.byMonth[d.slice(0, 7)] || 0) + n;
+  }
+  const dow = new Date(today + 'T00:00:00Z').getUTCDay();
+  if (!hol[today]) ['b', 'l', 'd'].forEach(function (m) { if (OPS_MEALS[m].indexOf(dow) > -1) out.today.push(m); });
+  out.holidayToday = hol[today] || '';
+  return out;
+}
+/* beds made in a year: booked, and the estimate for the time before bookings */
+async function opsBeds_(campus, y, doc) {
+  const today = baseToday_(), Y = String(y), H = await getHosp_(campus), booked = { n: 0, byCat: {}, trips: {} };
+  let schoolBooked = false;
+  (H.bookings || []).forEach(function (b) {
+    if (!b || OPS_BED_CATS.indexOf(b.category) === -1 || !isDate_(b.from) || b.from.slice(0, 4) !== Y || b.from > today) return;
+    const n = Math.max(hospCount_(b.count), Array.isArray(b.bedIds) ? b.bedIds.length : 0); if (!n) return;
+    booked.n += n; booked.byCat[b.category] = (booked.byCat[b.category] || 0) + n;
+    if (b.tripId) booked.trips[b.tripId] = 1;
+    if (b.category === 'student') schoolBooked = true;
+  });
+  const teams = { n: 0, count: 0 };
+  (await getTeamTrips_()).forEach(function (t) {
+    if (!t || t.campus !== campus || t.status === 'cancelled' || t.deleted || !isDate_(t.from) || t.from.slice(0, 4) !== Y || t.from > today || booked.trips[t.id]) return;
+    const n = Math.round(Number(t.size) || 0); if (n <= 0) return;
+    teams.n += n; teams.count++;
+  });
+  const schools = { n: 0, list: [] };
+  if (!schoolBooked) {
+    const best = {};
+    (await getEntries_()).forEach(function (r) {
+      if (!r || r.campus !== campus || r.dept !== 'Leadership Development' || OPS_SCHOOLS.indexOf(r.ministry) === -1 || r.metric !== 'Students Enrolled' || String(yearOf_(r)) !== Y) return;
+      const v = Math.round(Number(r.value) || 0); if (v > (best[r.ministry] || 0)) best[r.ministry] = v;
+    });
+    Object.keys(best).forEach(function (m) { schools.n += best[m]; schools.list.push({ min: m, n: best[m] }); });
+  }
+  const ex = (doc.bedsExtra || {})[Y] || null, extra = ex ? Math.round(Number(ex.n) || 0) : 0;
+  return { booked: booked, teams: teams, schools: schools, extra: extra, extraNote: ex ? ex.note || '' : '', total: booked.n + teams.n + schools.n + extra };
+}
+/* birthdays celebrated in a year (up to today), and the ones coming in the next 30 days */
+async function opsBirthdays_(campus, y) {
+  const today = baseToday_(), Y = String(y), soonTo = addDays_(today, 30), last = Y === today.slice(0, 4) ? today : Y + '-12-31';
+  const out = { staff: 0, teams: 0, soon: [] };
+  (await getStaff_()).forEach(function (s) {
+    if (!s || isApplicant_(s) || s.active === false || s.archived || s.campus !== campus || !isDate_(s.birthday)) return;
+    const md = s.birthday.slice(5), d = Y + '-' + md;
+    if (d <= last && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d) out.staff++;
+    [today.slice(0, 4), soonTo.slice(0, 4)].forEach(function (yy, i) { const dd = yy + '-' + md; if (dd >= today && dd <= soonTo && (i === 0 || yy !== today.slice(0, 4))) out.soon.push({ date: dd, name: s.name || '', kind: 'staff' }); });
+  });
+  const byCand = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
+  (await getTeamTrips_()).forEach(function (t) {
+    if (!t || t.campus !== campus || t.status === 'cancelled' || !t.candidateId || !byCand[t.candidateId] || !isDate_(t.from) || !isDate_(t.to)) return;
+    bdaysInStay_(byCand[t.candidateId], t.from, t.to).forEach(function (b) {
+      if (b.date.slice(0, 4) === Y && b.date <= last) out.teams++;
+      if (b.date >= today && b.date <= soonTo) out.soon.push({ date: b.date, name: b.name || '', kind: 'team', team: t.name || '' });
+    });
+  });
+  out.soon.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  out.n = out.staff + out.teams;
+  return out;
+}
+/* Technical's list in GP Tasks: its open tasks, and those done (with their day) */
+function opsTechList_(g, campus) {
+  const L = (g.lists || []).find(function (l) { return l && l.campus === campus && l.scope === 'ministry' && l.dept === 'Skills Training' && l.ministry === 'Technical'; });
+  if (!L) return { list: null, tasks: [] };
+  return { list: L, tasks: (g.tasks || []).filter(function (t) { return t && t.listId === L.id; }) };
+}
+async function opsAuth_(username, pin, dept, ministry, write) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const key = dept + '|' + ministry, kind = OPS_MINS[key];
+  if (!kind) return { out: { ok: false, err: 'bad_ministry' } };
+  if (!(await betaOk_(s, 'ops'))) return { out: { ok: false, err: 'beta' } };
+  const can = canLogFor_(s, s.campus, dept, ministry), lead = canLead_(s);
+  if (!can && !lead) return { out: { ok: false, err: 'not_authorized' } };
+  if (write === 'team' && !can) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, key: key, kind: kind, can: can, lead: lead };
+}
+function opsProjOut_(p) { return { id: p.id, title: p.title, notes: p.notes || '', due: p.due || '', status: p.status, doneOn: p.doneOn || '', hours: p.hours || 0, photo: !!p.photo, taskId: p.taskId || '', from: p.from || 'team', byName: p.byName || '', at: p.at || '' }; }
+async function opsOut_(a, year) {
+  const today = baseToday_(), y = Math.round(Number(year)) || Number(today.slice(0, 4));
+  await refreshHolidays_();
+  const doc = opsDoc_(await readJSON('ops:' + a.campus, {})), Y = String(y), inY = function (d) { return String(d || '').slice(0, 4) === Y; };
+  const out = { ok: true, kind: a.kind, year: y, today: today, from: OPS_FROM, can: { write: !!a.can, lead: !!a.lead } };
+  if (a.kind === 'kitchen') {
+    out.meals = opsMeals_(y);
+    out.dishes = doc.dishes.filter(function (x) { return inY(x.date); }).sort(function (p, q) { return p.date < q.date ? 1 : -1; });
+  } else if (a.kind === 'hosp') {
+    out.beds = await opsBeds_(a.campus, y, doc);
+    out.birthdays = await opsBirthdays_(a.campus, y);
+    out.events = doc.events.filter(function (x) { return inY(x.date); }).sort(function (p, q) { return p.date < q.date ? 1 : -1; });
+  } else {
+    const g = await getGpt_(), T = opsTechList_(g, a.campus), linked = {};
+    doc.projects.forEach(function (p) { if (p.taskId) linked[p.taskId] = 1; });
+    out.projects = doc.projects.filter(function (p) { return p.status !== 'done' || inY(p.doneOn); }).map(opsProjOut_);
+    out.tasks = T.tasks.filter(function (t) { return !linked[t.id] && (!t.done || inY(pnpDay_(t.doneAt))); })
+      .map(function (t) { return { id: t.id, title: t.title || '', due: t.due || '', done: !!t.done, doneOn: t.done ? pnpDay_(t.doneAt) : '', request: t.status === 'request', from: (t.from && t.from.label) || '' }; });
+    out.done = out.projects.filter(function (p) { return p.status === 'done'; }).length + out.tasks.filter(function (t) { return t.done; }).length;
+    out.hours = out.projects.reduce(function (s, p) { return s + (p.status === 'done' ? Number(p.hours) || 0 : 0); }, 0);
+    out.goal = Number(doc.goals[Y]) || 0;
+    out.maint = doc.maint.map(function (m) {
+      const due = m.last ? addDays_(m.last, m.every) : today;
+      return { id: m.id, name: m.name, area: m.area || '', every: m.every, last: m.last || '', lastBy: m.lastBy || '', due: due, late: due <= today,
+        log: (m.log || []).slice(0, 6), checks: (m.log || []).filter(function (l) { return inY(l.date); }).length };
+    }).sort(function (p, q) { return p.due < q.due ? -1 : p.due > q.due ? 1 : 0; });
+    out.checks = out.maint.reduce(function (s, m) { return s + m.checks; }, 0);
+  }
+  return out;
+}
+async function opsGet(username, pin, dept, ministry, year) {
+  const a = await opsAuth_(username, pin, dept, ministry, false); if (a.out) return a.out;
+  return opsOut_(a, year);
+}
+function opsText_(v, n) { return String(str_(v, n) || '').replace(/[\u0000-\u001f]+/g, ' ').trim(); }
+async function opsSave(username, pin, dept, ministry, op, x, year) {
+  const a = await opsAuth_(username, pin, dept, ministry, (op === 'project' || op === 'goal') ? 'any' : 'team'); if (a.out) return a.out;
+  x = x && typeof x === 'object' ? x : {};
+  const today = baseToday_(), now = new Date().toISOString(), me = { by: a.s.id, byName: a.s.name || '', at: now };
+  const day = function (v) { const d = isoDate_(v) || today; return d > today || Number(d.slice(0, 4)) < OPS_FROM ? '' : d; };
+  const want = { kitchen: ['dish', 'dishDel'], hosp: ['event', 'eventDel', 'bedsExtra'], tech: ['project', 'projectDel', 'projectDone', 'projectOpen', 'taskDone', 'goal', 'maint', 'maintDel', 'maintCheck'] }[a.kind];
+  if (want.indexOf(op) === -1) return { ok: false, err: 'bad_op' };
+  if (op === 'project' && !a.can && !(a.lead && !x.id)) return { ok: false, err: 'not_authorized' };   // Campus Leadership adds; the team changes
+  if (op === 'goal' && !a.can && !a.lead) return { ok: false, err: 'not_authorized' };
+  let photo = null, newTask = null;
+  if (op === 'projectDone' && x.photo != null && x.photo !== '') {
+    if (typeof x.photo !== 'string' || x.photo.length > OPS_MAX.photo || !/^[A-Za-z0-9+/=]+$/.test(x.photo)) return { ok: false, err: 'bad_photo' };
+    photo = x.photo;
+  }
+  const res = await mutateKey_('ops:' + a.campus, {}, function (doc) {
+    opsDoc_(doc);
+    const find = function (list, id) { return list.findIndex(function (r) { return r && r.id === id; }); };
+    if (op === 'dish' || op === 'event') {
+      const list = op === 'dish' ? doc.dishes : doc.events, name = opsText_(x.name, OPS_MAX.text), d = day(x.date);
+      if (!name) return { ok: false, err: 'no_name' };
+      if (!d) return { ok: false, err: 'bad_date' };
+      if (list.length >= OPS_MAX[op === 'dish' ? 'dishes' : 'events']) list.shift();
+      const rec = Object.assign({ id: (op === 'dish' ? 'di' : 'ev') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name, date: d, note: opsText_(x.note, OPS_MAX.note) }, me);
+      if (op === 'event') rec.people = Math.max(0, Math.min(5000, Math.round(Number(x.people) || 0)));
+      list.push(rec); return { ok: true };
+    }
+    if (op === 'dishDel' || op === 'eventDel') {
+      const list = op === 'dishDel' ? doc.dishes : doc.events, i = find(list, x.id);
+      if (i < 0) return { ok: false, err: 'not_found' };
+      list.splice(i, 1); return { ok: true };
+    }
+    if (op === 'bedsExtra') {
+      const y = String(Math.round(Number(x.year)) || 0);
+      if (!(Number(y) >= OPS_FROM && Number(y) <= Number(today.slice(0, 4)))) return { ok: false, err: 'bad_year' };
+      const n = Math.max(0, Math.min(100000, Math.round(Number(x.n) || 0)));
+      if (!n) delete doc.bedsExtra[y]; else doc.bedsExtra[y] = Object.assign({ n: n, note: opsText_(x.note, OPS_MAX.note) }, me);
+      return { ok: true };
+    }
+    if (op === 'goal') {
+      const y = String(Math.round(Number(x.year)) || 0);
+      if (!(Number(y) >= OPS_FROM && Number(y) <= Number(today.slice(0, 4)) + 1)) return { ok: false, err: 'bad_year' };
+      const n = Math.max(0, Math.min(10000, Math.round(Number(x.n) || 0)));
+      if (!n) delete doc.goals[y]; else doc.goals[y] = n;
+      return { ok: true };
+    }
+    if (op === 'project') {
+      const title = opsText_(x.title, OPS_MAX.text); if (!title) return { ok: false, err: 'no_name' };
+      const due = isoDate_(x.due);
+      if (x.id) {
+        const i = find(doc.projects, x.id); if (i < 0) return { ok: false, err: 'not_found' };
+        Object.assign(doc.projects[i], { title: title, notes: opsText_(x.notes, OPS_MAX.note), due: due, updated: now });
+        return { ok: true };
+      }
+      if (doc.projects.length >= OPS_MAX.projects) return { ok: false, err: 'too_many' };
+      const p = Object.assign({ id: 'pj' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: title, notes: opsText_(x.notes, OPS_MAX.note), due: due, status: 'open', from: a.can ? 'team' : 'lead' }, me);
+      doc.projects.push(p); newTask = p;
+      return { ok: true };
+    }
+    if (op === 'projectDel') { const i = find(doc.projects, x.id); if (i < 0) return { ok: false, err: 'not_found' }; doc.projects.splice(i, 1); return { ok: true }; }
+    if (op === 'projectDone' || op === 'taskDone') {
+      let p;
+      if (op === 'taskDone') {
+        if (!x.taskId) return { ok: false, err: 'not_found' };
+        p = doc.projects.find(function (r) { return r.taskId === x.taskId; });
+        if (!p) { if (doc.projects.length >= OPS_MAX.projects) return { ok: false, err: 'too_many' }; p = Object.assign({ id: 'pj' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: opsText_(x.title, OPS_MAX.text) || 'Project', notes: '', due: '', status: 'open', from: 'task', taskId: String(x.taskId) }, me); doc.projects.push(p); }
+      } else { const i = find(doc.projects, x.id); if (i < 0) return { ok: false, err: 'not_found' }; p = doc.projects[i]; }
+      const d = day(x.doneOn); if (!d) return { ok: false, err: 'bad_date' };
+      p.status = 'done'; p.doneOn = d; p.hours = Math.max(0, Math.min(OPS_MAX.hours, Math.round((Number(x.hours) || 0) * 10) / 10)); p.doneBy = a.s.id; p.doneByName = a.s.name || '';
+      if (photo) p.photo = true;
+      x.__pid = p.id; x.__task = p.taskId || '';
+      return { ok: true };
+    }
+    if (op === 'projectOpen') { const i = find(doc.projects, x.id); if (i < 0) return { ok: false, err: 'not_found' }; doc.projects[i].status = 'open'; doc.projects[i].doneOn = ''; x.__task = doc.projects[i].taskId || ''; return { ok: true }; }
+    if (op === 'maint') {
+      const name = opsText_(x.name, OPS_MAX.text); if (!name) return { ok: false, err: 'no_name' };
+      const every = OPS_EVERY.indexOf(Math.round(Number(x.every))) > -1 ? Math.round(Number(x.every)) : 30;
+      if (x.id) { const i = find(doc.maint, x.id); if (i < 0) return { ok: false, err: 'not_found' }; Object.assign(doc.maint[i], { name: name, area: opsText_(x.area, OPS_MAX.text), every: every }); return { ok: true }; }
+      if (doc.maint.length >= OPS_MAX.maint) return { ok: false, err: 'too_many' };
+      doc.maint.push(Object.assign({ id: 'mt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name, area: opsText_(x.area, OPS_MAX.text), every: every, last: '', log: [] }, me));
+      return { ok: true };
+    }
+    if (op === 'maintDel') { const i = find(doc.maint, x.id); if (i < 0) return { ok: false, err: 'not_found' }; doc.maint.splice(i, 1); return { ok: true }; }
+    if (op === 'maintCheck') {
+      const i = find(doc.maint, x.id); if (i < 0) return { ok: false, err: 'not_found' };
+      const d = day(x.date); if (!d) return { ok: false, err: 'bad_date' };
+      const m = doc.maint[i]; m.log = Array.isArray(m.log) ? m.log : [];
+      m.log.unshift({ date: d, by: a.s.id, byName: a.s.name || '', note: opsText_(x.note, OPS_MAX.text) }); m.log = m.log.slice(0, OPS_MAX.log);
+      m.last = m.log.reduce(function (best, l) { return l.date > best ? l.date : best; }, '');
+      m.lastBy = a.s.name || '';
+      return { ok: true };
+    }
+    return { ok: false, err: 'bad_op' };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  if (photo && x.__pid) await writeJSON('opsPh:' + a.campus + ':' + x.__pid, { data: photo, at: now });
+  /* a project Campus Leadership (or the team) adds is in Technical's tasks too; finishing one ticks its task */
+  try {
+    if (newTask || x.__task !== undefined) {
+      const g = await getGpt_(); let changed = false;
+      if (newTask) {
+        const r = gptMinList_(g, a.campus, 'Skills Training', 'Technical', a.s.id);
+        if (r.list) {
+          const t = { id: gptId_('tk'), listId: r.list.id, title: newTask.title, notes: newTask.notes || '', due: newTask.due || '', time: '', created: now, by: a.s.id, done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {}, status: 'open', order: g.tasks.filter(function (y) { return y.listId === r.list.id; }).length,
+            from: a.can ? null : { id: a.s.id, label: 'Campus Leadership' } };
+          g.tasks.push(t); changed = true;
+          await mutateKey_('ops:' + a.campus, {}, function (doc) { opsDoc_(doc); const p = doc.projects.find(function (r2) { return r2.id === newTask.id; }); if (p) p.taskId = t.id; return { ok: true }; });
+        }
+      } else if (x.__task) {
+        const t = g.tasks.find(function (y) { return y.id === x.__task; });
+        if (t) { const done = op !== 'projectOpen'; if (!!t.done !== done) { t.done = done; t.doneAt = done ? now : ''; t.doneBy = done ? a.s.id : ''; if (done && t.status === 'request') t.status = 'open'; changed = true; } }
+      }
+      if (changed) await writeJSON('gpTasks', g);
+    }
+  } catch (e) { console.error('ops task', e && e.message); }
+  return opsOut_(a, year);
+}
+async function opsPhoto(username, pin, dept, ministry, id) {
+  const a = await opsAuth_(username, pin, dept, ministry, false); if (a.out) return a.out;
+  const p = await readJSON('opsPh:' + a.campus + ':' + String(id || '').replace(/[^a-z0-9]/gi, ''), null);
+  return p && p.data ? { ok: true, data: p.data } : { ok: false, err: 'none' };
+}
+/* the year's numbers for Our year (both campuses): meals where the campus has a kitchen, and the rest */
+async function opsRecap_(y) {
+  await refreshHolidays_();
+  const out = { meals: 0, dishes: 0, beds: 0, birthdays: 0, events: 0, projects: 0, hours: 0, checks: 0 }, Y = String(y);
+  const staff = await getStaff_();
+  for (const c of ['poipet', 'siemreap']) {
+    const doc = opsDoc_(await readJSON('ops:' + c, {}));
+    if (staff.some(function (s) { return s && s.campus === c && s.active !== false && !s.archived && s.dept === 'Skills Training' && s.ministry === 'Culinary'; })) out.meals += opsMeals_(y).n;
+    out.dishes += doc.dishes.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
+    out.events += doc.events.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
+    out.beds += (await opsBeds_(c, y, doc)).total;
+    out.birthdays += (await opsBirthdays_(c, y)).n;
+    const g = await getGpt_(), T = opsTechList_(g, c), linked = {};
+    doc.projects.forEach(function (p) { if (p.taskId) linked[p.taskId] = 1; if (p.status === 'done' && String(p.doneOn).slice(0, 4) === Y) { out.projects++; out.hours += Number(p.hours) || 0; } });
+    T.tasks.forEach(function (t) { if (t.done && !linked[t.id] && pnpDay_(t.doneAt).slice(0, 4) === Y) out.projects++; });
+    doc.maint.forEach(function (m) { (m.log || []).forEach(function (l) { if (String(l.date).slice(0, 4) === Y) out.checks++; }); });
+  }
+  return out;
+}
+
 /* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
    Nov 2026, the kitchen's weekly money: how many eat at each meal sets the week's budget (KF_RATES a person a meal,
    on the days each meal is cooked, KF_DAYS), and the spending is typed in against it — the grocery vendor's bill(s),
@@ -27230,6 +27520,9 @@ const HANDLERS = {
   srqSave: function (a) { return srqSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   mbookGet: function (a) { return mbookGet(a[0], a[1], a[2], a[3]); },
   mbookSave: function (a) { return mbookSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  opsGet: function (a) { return opsGet(a[0], a[1], a[2], a[3], a[4]); },
+  opsSave: function (a) { return opsSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
+  opsPhoto: function (a) { return opsPhoto(a[0], a[1], a[2], a[3], a[4]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getHospFin: function (a) { return getHospFin(a[0], a[1], a[2]); },
