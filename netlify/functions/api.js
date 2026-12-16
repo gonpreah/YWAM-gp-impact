@@ -8659,7 +8659,7 @@ async function getRecap(username, pin, year) {
       });
     } catch (e) {}
   }
-  const qbook = {};   // YDC's and GP Media's year, from their By quarter book
+  const qbook = {}, qbookBy = { poipet: {}, siemreap: {} };   // YDC's and GP Media's year, from their By quarter book (and each campus's, for the split)
   for (const c of ['poipet', 'siemreap']) {
     try {
       const doc = await readJSON('mbook:' + c, { mins: {} });
@@ -8667,11 +8667,12 @@ async function getRecap(username, pin, year) {
         const v = mbYearOf_(key, mbBook_(((doc && doc.mins) || {})[key]), y); if (!Object.keys(v).length) return;
         const min = key.split('|')[1]; qbook[min] = qbook[min] || {};
         Object.keys(v).forEach(function (k) { qbook[min][k] = (qbook[min][k] || 0) + v[k]; });
+        qbookBy[c][min] = Object.assign({}, v);
       });
     } catch (e) {}
   }
   const meta = await readJSON('recapSong:meta', null);
-  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, admin: !!s.isAdmin,
+  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, qbookBy: qbookBy, admin: !!s.isAdmin,
     song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg', at: meta.at || '' } : null };
 }
 async function recapSong(username, pin, part) {
