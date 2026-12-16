@@ -888,7 +888,7 @@ function mmTabsFor_(sel, mine, schedH){
     /* Dec 2026 (Andrew: "get rid of the week 49 numbers and inputting metrics things … clear tabs of the quarter and year …
        a cafe dashboard that shows the overview"): Today · Dashboard (a top tab, like Kitchen Finance) · Our tools — no
        Scorecard to type into: the tool fills every number, and the cups are typed once a week, on Friday */
-    out=[['today',t('Today'),'data-cafetab'],['cafedash',t('Dashboard'),'data-cafetab']].concat(isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['till',t('Till'),'data-cafetab'],['rota',t('Rota'),'data-cafetab']]).concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
+    out=[['today',t('Today'),'data-cafetab'],['cafedash',t('Dashboard'),'data-cafetab']].concat(isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['rota',t('Rota'),'data-cafetab']]).concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
   } else if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()){
     out=[['fdash',t('Dashboard'),'data-fintab'],['fmins',t('Ministries'),'data-fintab'],['finput',t('Input'),'data-fintab']];   // the finance tool (public/finance.html, teams/09-finance.js fin2FrameHtml_)
   } else if(isEvMinistry_(sel.dept, sel.min)){

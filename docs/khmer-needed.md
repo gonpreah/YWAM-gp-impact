@@ -10772,3 +10772,13 @@ The quarterly book on YDC's and GP Media's My Ministry: tab label, the boxes' na
 - Views (Facebook + Instagram) → ការមើល (Facebook + Instagram)
 - Interactions → អន្តរកម្ម
 - Posts → ការបង្ហោះ
+
+## 282. The Cafe: count the cash before opening and at closing (04-ministry-strengths.js, Dec 2026)
+
+- Count the cash in the drawer ($) → រាប់សាច់ប្រាក់ក្នុងថត ($)
+- Count it before you open. At closing you count it again. → រាប់វាមុនពេលបើក។ ពេលបិទ អ្នករាប់វាម្ដងទៀត។
+- started with {amount} cash → ចាប់ផ្ដើមដោយសាច់ប្រាក់ {amount}
+- Started with {a} · closed with {b} · {c} more cash in the drawer → ចាប់ផ្ដើម {a} · បិទ {b} · សាច់ប្រាក់ក្នុងថតកើនឡើង {c}
+- Count the cash in the drawer now ($) → រាប់សាច់ប្រាក់ក្នុងថតឥឡូវនេះ ($)
+- You started today with {amount}. → ថ្ងៃនេះអ្នកចាប់ផ្ដើមដោយ {amount}។
+- Count the cash in the drawer first → សូមរាប់សាច់ប្រាក់ក្នុងថតជាមុនសិន
