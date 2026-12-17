@@ -3203,6 +3203,23 @@ weak and strong … a view of the outreach teams to coach them." Poipet only (`D
   QR (`#stuEvQr` → the invite QR sheet; `evMyRef` through studentCall). go.html can be saved to the phone (a manifest made on the page,
   `#goSave`).
 - Only what each person chose to share — never answers or scores. tests/test-dts-coach.mjs.
+- **A teams page, and arranging** (Dec 2026, Uriah: "I don't see where I can break them up in outreach teams … a teams page basically
+  for the outreach team, similar to our base teams"). ☰ → Outreach teams was drawn for admins only; it now shows for everyone the
+  boot's `dtsCoach` allows (`S.canDtsCoach`: the DTS team, a team's leaders), and GPDTS → Database → Outreach has a button to it
+  (`[data-godtcoach]`). Three tabs (`#dtcSeg`, `[data-dtctab]`, `S.dtcUi`): **👥 Teams** (`dtcStructHtml_`: a box a team,
+  `dtcBoxHtml_` `[data-dtcbox]` — leaders, students with their type, the strengths many share, a tap opens its strengths; "Not on a
+  team yet" `[data-dtcloose]`; `#dtcArrange`), **🧭 Strengths** (the coach view as it was) and **✏️ Arrange** for the DTS team and
+  admins (`dtcEditHtml_`, `S.dtcEd`): with no teams a quick start (`[data-dtcmake]` 2–6 teams, everyone shared out, men and women
+  evenly), a card a team (`[data-dtcedteam]`: name `[data-dtcname]`, leaders `[data-dtcladd]` / `[data-dtclrm]`, `[data-dtcdrop]`),
+  ＋ Add team (`#dtcNewName`, `#dtcNewAdd`), every student with a chip a team (`[data-dtcput="cand|teamKey"]`), 🔀 share out those
+  not placed (`#dtcDeal`), Save (`#dtcEdSave`). Server: `dtsCoach` adds `canArrange`, `students` (each live school's students
+  accepted or here, or on a team; one in no school counts in the school running now) and `staff`, and each person's `cid` / `sid` —
+  only for those who may arrange (`dtsArrangeData_`); `dtsTeamsArrange(user, pin, campus, schoolId, [{id?, name, leaders, students,
+  drop?}])` (the DTS team of the campus, admins): a student on one team only, the team's short and long outreach get the same
+  students and leaders, places / dates / weekly numbers kept, a student moved in leaves their other team, a team with outreach
+  numbers can't be dropped (`has_numbers`), `same_name`, `no_name`, `bad_school`. **Students** see every team of their school under
+  their own (`#stuOutreachAll`, the boot's `outreachAll` = `stuOutreachAll_`, only once they are on a team and there are two or
+  more): names, leaders and shared types — never ids or wheels.
 
 ## Our year: the recap story, in beta (public/recap.html, end of teams/59-beta.js; api.js "Our year", Dec 2026, Andrew)
 "Add in that recap thing … the year recap with that song in the background … using the real data." The 9:16 glowing phone story

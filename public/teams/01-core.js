@@ -954,6 +954,7 @@ function applyBoot(d, fromCache){
   S.dirScore = d.dirScore || null;
   S.stuWheel = d.wheel || null;   // a student's two wheels of life (64-stuapp.js)
   S.stuOut = d.stuOut || null;   // a student's own outreach numbers (64-stuapp.js)
+  S.outreachAll = d.outreachAll || null; S.canDtsCoach = !!d.dtsCoach;   // every outreach team of a student's school; ☰ → Outreach teams for the DTS team and a team's leaders
   S.outreachTeams = d.outreachTeams || null;   // a student's DTS outreach team and its strengths (63-dtscoach.js)   // the Campus Directors' scorecard: only what the app counts (60-homew.js)   // Campus Leadership: the meeting's scorecard, for My Home's Scorecard widget (60-homew.js)
   S.votd = d.votd || null;
   S.bible = d.bible || null;   // their own reading plans and ticks (37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (37-bible.js)
@@ -1546,7 +1547,7 @@ function menuQuietMark_(sections){
 }
 var MENU_WHO = {
   beta:'Admins only', base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
-  qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', shunt:'Only the staff an admin picks to play the scavenger hunt', dtscoach:'Admins (Poipet DTS outreach teams)', p360:'Everyone',
+  qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', shunt:'Only the staff an admin picks to play the scavenger hunt', dtscoach:'Admins, the Poipet DTS team and outreach team leaders', p360:'Everyone',
   tests:'Everyone', health:'Everyone — their own check-ins, and the base’s figures', jobs:'Every staff member', uofn:'Every staff member — only they see their own', wins:'Every staff member — theirs and their ministries’; Campus Leadership and admins the whole campus', recap:'Beta testers (admins), until it is opened to everyone', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
   sched:'Everyone', worship:'Everyone', asktech:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
@@ -1622,7 +1623,7 @@ function renderMenu(){
     { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], (typeof featureOn_==='function' && featureOn_('cnight') ? [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota'))] : []), [it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
-    { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
+    { title:(S.me.isAdmin || S.me.hr || kmrCan_()) ? t('Admin') : t('Outreach'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : S.canDtsCoach ? [it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }
   ];
   menuQuietMark_(sections);
@@ -1673,7 +1674,7 @@ function renderMenu(){
       else if(id==='prayer'){ S.view='prayer'; S.pr=null; render(); window.scrollTo(0,0); }
       else if(id==='fast'){ icpOpen_('fast'); }
       else if(id==='shunt'){ shOpen_('menu'); }
-      else if(id==='dtscoach'){ S.view='dtscoach'; S.dtc=null; render(); window.scrollTo(0,0); }
+      else if(id==='dtscoach'){ S.view='dtscoach'; S.dtc=null; S.dtcEd=null; S.dtcUi={ tab:'teams' }; render(); window.scrollTo(0,0); }
       else if(id==='coachcall'){ renderMenu(); callOpen_('week'); }   // a voice call with the coach about the week (48-call.js)
       else if(id==='asktech'){ renderMenu(); tdAskTechOpen_(); }   // a work request for Technical: a GP Task asked of it (31-today.js)
       else if(id==='khmer'){ khOpen_(); }
