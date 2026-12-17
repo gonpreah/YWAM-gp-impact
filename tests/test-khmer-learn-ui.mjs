@@ -353,7 +353,7 @@ console.log('=== the page ===');
   ok('… no nearly-right sentence is the same as the right one', await page.evaluate(() => S.kh.lt.qs.filter(q => q.part === 'sentences').every(q => new Set(q.opts.map(o => o.ws.join('|'))).size === q.opts.length)));
   const lq = await page.evaluate(() => S.kh.lt.qs.filter(q => q.part === 'listen').map(q => ({ n: q.opts.length, rights: q.opts.filter(o => o.right).length, hear: q.ask.hear, en: q.opts.every(o => o.en && !o.km) })));
   ok('then 7 things to listen to — Khmer heard, four meanings in English, one right', lq.length === 7 && lq.every(q => q.n === 4 && q.rights === 1 && /^[ក-៿\s]+$/.test(q.hear) && q.en), JSON.stringify(lq));
-  ok('… and 4 things to say, shown in English, the Khmer expected', await page.evaluate(() => S.kh.lt.say.length === 4 && S.kh.lt.say.every(q => /^[\u1780-\u17FF\s]+$/.test(q.expect) && /[A-Za-z]/.test(q.show))));
+  ok('… and 4 things to say, shown in English, the Khmer expected', await page.evaluate(() => S.kh.lt.say.length === 4 && S.kh.lt.say.every(q => /^[\u1780-\u17FF\s]+$/.test(q.expect) && /[A-Za-z0-9]/.test(q.show))));
   /* answer: words and listening right, the first two sentences wrong, the rest "I don't know yet" */
   let k = 0, seenListen = false;
   for (;;) {

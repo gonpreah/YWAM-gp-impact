@@ -121,8 +121,9 @@ ok('the cafe tool is for the cafe team', !r.ok && r.err === 'not_authorized');
 r = await call('cafeGet', ['vanna', '1234', today]);
 ok('the team opens it with a starting menu and checklists', r.ok && r.settings.menu.length >= 4 && r.settings.open.length && !r.day.opened && r.canSetup === false);
 const menu = r.settings.menu, cup = menu.find((m) => m.cup), food = menu.find((m) => !m.cup);
-r = await call('cafeOpen', ['vanna', '1234', today, [0, 1, 2]]);
-ok('opening ticks the list and counts the day open', r.ok && r.day.opened.done.length === 3 && entry('Cafe', 'Days Open', WK).value === 1);
+ok('a starting cash that isn\'t a number is refused', (await call('cafeOpen', ['vanna', '1234', today, [0], 'lots'])).err === 'bad_cash');
+r = await call('cafeOpen', ['vanna', '1234', today, [0, 1, 2], 20]);
+ok('opening ticks the list, keeps the cash it started with and counts the day open', r.ok && r.day.opened.done.length === 3 && r.day.opened.cash === 20 && entry('Cafe', 'Days Open', WK).value === 1);
 r = await call('cafeSale', ['vanna', '1234', today, [{ id: cup.id, qty: 2, price: 0.01 }, { id: food.id, qty: 1 }]]);
 const total = Math.round((cup.price * 2 + food.price) * 100) / 100;
 ok('a sale is priced from the menu, not by the phone', r.ok && r.day.orders[0].total === total);
@@ -177,6 +178,10 @@ r = await call('cafeWeekCups', ['vanna', '1234', today, { cups: 412, income: 980
 ok('the week’s cups sold and income, typed once, are kept with who typed them', r.ok && r.weekCups.cups === 412 && r.weekCups.income === 980.5 && r.weekCups.by === 'st_barista');
 ok('… they are the week’s Cups Sold and Weekly Income, and the profit is that income less the expenses', entry('Cafe', 'Cups Sold', WK).value === 412 && entry('Cafe', 'Weekly Income ($)', WK).value === 980.5 &&
   entry('Cafe', 'Weekly Profit ($)', WK).value === Math.round((980.5 - spentNow) * 100) / 100);
+r = await call('cafeWeekCups', ['vanna', '1234', today, { kinds: { hot: 100, iced: 250, blended: 62 }, top: 'Iced latte, Mango smoothie', income: 980.5 }]);
+ok('the Friday close: cups by kind add up to the week’s cups, and the favourites are kept', r.ok && r.weekCups.cups === 412 && r.weekCups.kinds.iced === 250 && r.weekCups.top === 'Iced latte, Mango smoothie' && entry('Cafe', 'Cups Sold', WK).value === 412, JSON.stringify(r.weekCups));
+r = await call('cafeEventPlan', ['vanna', '1234', '', { date: today, from: '18:30', to: '20:30', kind: 'game', name: 'Game night', lead: 'st_barista', helpers: ['st_barista', 'nobody'], partner: 'Evangelism' }]);
+ok('an event planned keeps who leads it and the partner ministry; a helper must be someone here, and not the leader', r.ok && (function(e){ return e && e.lead === 'st_barista' && e.helpers.length === 0 && e.partner === 'Evangelism'; })((r.events||[]).find(e => e.name === 'Game night')), JSON.stringify(r).slice(0, 300));
 r = await call('cafeWeekCups', ['vanna', '1234', today, { cups: 'lots' }]);
 ok('a number that isn’t one is refused', !r.ok && r.err === 'bad_number');
 r = await call('cafeWeekCups', ['cd', '1234', today, { cups: 5 }]);

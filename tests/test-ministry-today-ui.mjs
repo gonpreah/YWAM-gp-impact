@@ -269,32 +269,15 @@ console.log('=== an admin on a ministry that is not their own ===');
 }
 
 /* ---------- a ministry with its own daily home keeps it ---------- */
-console.log('=== the Cafe keeps its own Today, with the strip on top ===');
+console.log('=== the Cafe keeps its own Today (no strip since Dec 2026) ===');
 {
   const { ctx, page } = await open('cora');
   const tabs = await tabLabels(page);
   ok('the Cafe: Today · Dashboard · By month · Our tools (no Scorecard since Dec 2026), its own Today first', JSON.stringify(tabs) === JSON.stringify(['Today', 'Dashboard', 'By month', 'Our tools']), tabs);
   ok('… and it is the Cafe’s tool that opens', !!(await page.$('.mmTabs [data-cafetab="today"].on')));
-  /* the strip is ONE compact row (streak · ring · badges · ＋ Win) until it is tapped */
-  ok('the shared strip sits on top as one row: streak, ring, badges, ＋ Win', !!(await page.$('#tdToday[data-tdstrip] #tdBarStreak')) && !!(await page.$('#tdBarRing .gRing')) && !!(await page.$('#tdBarBadges')) && !!(await page.$('#tdBarWin')));
-  const barH = await page.$eval('#tdToday', (e) => e.getBoundingClientRect().height);
-  ok('… at most 72px tall, collapsed', barH <= 72, barH);
-  ok('… the full pieces are not drawn until asked for', !(await page.$('#tdStreak')) && !(await page.$('#tdRing')) && !(await page.$('#tdWinText')));
-  ok('… every button in it is 44px or more', await page.$$eval('#tdBar button', (bs) => bs.every((b) => b.getBoundingClientRect().height >= 44)));
-  await shot(page, SHOTS + '/today-tool-strip-compact.png');
-  await page.click('#tdBarOpen'); await page.waitForSelector('#tdStripMore');
-  ok('a tap opens the full pieces: streak, ring, win of the day, badges', !!(await page.$('#tdToday[data-tdstrip] #tdStreak')) && !!(await page.$('#tdToday #tdRing')) && !!(await page.$('#tdToday #tdWinText')) && !!(await page.$('#tdToday #tdBadges')) && (await page.getAttribute('#tdBarOpen', 'aria-expanded')) === 'true');
-  await page.click('#tdBarOpen'); await page.waitForTimeout(150);
-  ok('… and another tap folds them away', !(await page.$('#tdStripMore')) && (await page.getAttribute('#tdBarOpen', 'aria-expanded')) === 'false');
-  ok('… with no tap counters (its numbers come from the till)', !(await page.$('#tdToday [data-tdtile]')));
-  await page.click('#tdBarWin'); await page.waitForSelector('#tdWinText');
-  ok('＋ Win opens the strip on the win box, ready to type', await page.evaluate(() => document.activeElement && document.activeElement.id === 'tdWinText'));
-  await page.fill('#tdWinText', 'A regular asked for prayer'); await page.click('#tdWinSave');
-  await page.waitForSelector('#tdWinList li');
-  ok('a win can be shared from the strip', ((mem['mwins:siemreap'] || {})['Community Service|Cafe'] || []).length === 1);
-  await shot(page, SHOTS + '/today-tool-strip.png');
-  await mmGo(page, 'till'); await page.waitForTimeout(300);
-  ok('the strip is only on the first tab', !(await page.$('#tdToday')));
+  /* Dec 2026 (Andrew: "this like win thing, I don't know what that is … get rid of that"): the Cafe has no strip — its Today is
+     Start my day / Close for the day (66-cafeday.js); other tool ministries keep theirs */
+  ok('the Cafe has no streak / win strip, just its day', !(await page.$('#tdToday')) && !(await page.$('#tdBarWin')) && !!(await page.$('#cafeStartDay, #cafeCloseDay, #cfClosed')));
   await ctx.close();
 }
 
