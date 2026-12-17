@@ -111,10 +111,10 @@ const now = new Date();
 const MONTH_WK = isoWeekOf(new Date(now.getFullYear(), now.getMonth(), 1));
 
 /* The Cafe's tool fills its numbers and it has no Scorecard to type into since Dec 2026, so the page here is a ministry
-   with the Cafe's list of numbers laid on it (Skills Training › Admin, its own three hidden): counts, levels and money. */
-const BOOT_ADMIN = { id: 'st_admin', name: 'Uriah', username: 'uriah', campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', role: '', photo: '', mentorId: '', isAdmin: true };
-let overrides = [{ campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: { 'Cups Sold': 'month' } }];
-const MINISTRY = { ok: true, campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', entries: {}, prev: {}, daily: {}, pins: [] };
+   with the Cafe's list of numbers laid on it (Skills Training › HR, its own four hidden): counts, levels and money. */
+const BOOT_ADMIN = { id: 'st_admin', name: 'Uriah', username: 'uriah', campus: 'poipet', dept: 'Skills Training', ministry: 'HR', role: '', photo: '', mentorId: '', isAdmin: true };
+let overrides = [{ campus: 'poipet', dept: 'Skills Training', ministry: 'HR', hidden: ['Contracts Signed','Candidates Followed Up','Interviews Held','New Staff Welcomed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: { 'Cups Sold': 'month' } }];
+const MINISTRY = { ok: true, campus: 'poipet', dept: 'Skills Training', ministry: 'HR', entries: {}, prev: {}, daily: {}, pins: [] };
 const savedMinistry = [];
 
 const b = await chromium.launch({ executablePath: CHROMIUM });

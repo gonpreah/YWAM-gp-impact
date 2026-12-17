@@ -37,7 +37,7 @@ const TODAY = new Date().toLocaleDateString('en-CA');
 const Q = Math.min(4, Math.floor(new Date().getMonth() / 3) + 1);
 
 const ME = { id: 'st1', name: 'Sreilea Chan', username: 'sreilea', campus: 'siemreap',
-  dept: 'Skills Training', ministry: 'Admin', role: 'Cafe manager', photo: '', mentorId: '',
+  dept: 'Skills Training', ministry: 'HR', role: 'Cafe manager', photo: '', mentorId: '',
   staffType: 'ministry', country: 'Cambodia' };
 /* Deliberately: a saved ZERO (Days Open), a saved figure (Cups Sold), and a
    level whose only figure is last week's — the three shapes a box arrives in. */
@@ -51,9 +51,9 @@ const OKRS = [{ id: 'o1', campus: 'siemreap', quarter: Q, dept: 'Community Servi
   krs: [{ text: 'Tracked by hand', metricKey: '', target: 0, manual: 0 }] }];
 const SMART = [{ id: 'sg1', year: YEAR, category: 'Faith', title: 'Read the Bible through', meta: '', pct: 0 }];
 /* (Dec 2026: the Cafe has no Scorecard any more — its numbers count themselves and are typed on Friday — so a ministry with one
-   carries the Cafe's numbers here: Skills Training › Admin, its own three hidden.) */
+   carries the Cafe's numbers here: Skills Training › HR, its own four hidden.) */
 const DASH = { leader: true, entries: { siemreap: {}, poipet: {} }, okrs: OKRS, survey: [], roster: [ME],
-  metricOverrides: [{ campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: {} }] };
+  metricOverrides: [{ campus: 'siemreap', dept: 'Skills Training', ministry: 'HR', hidden: ['Contracts Signed','Candidates Followed Up','Interviews Held','New Staff Welcomed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: {} }] };
 const BOOT = { ok: true, staff: ME, profile: { phone: '', joined: '', debt: false, mentorStatus: '' },
   roster: [ME], logs: [{ date: TODAY, week: WK, langHours: 0, minHours: 0, workout: false,
     bible: true, quietTime: true, oneOnOne: false, sharedFaith: false, sabbath: false,
