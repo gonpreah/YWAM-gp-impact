@@ -50,6 +50,8 @@ await blobs.getStore({ name: 'gp-data' }).setJSON('staff', [
   withPin({ id: 'st_vanna', name: 'Vanna Chan', username: 'vanna', campus: 'poipet', dept: 'Youth Education', ministry: 'Kids Club', active: true }),
   withPin({ id: 'st_pich', name: 'Srey Pich', username: 'pich', campus: 'poipet', dept: 'Youth Education', ministry: 'Kids Club', active: true }),
   withPin({ id: 'st_sr', name: 'Tom Ray', username: 'tom', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', active: true }),
+  withPin({ id: 'st_team', name: 'Team Member', username: 'tm', campus: 'siemreap', kind: 'applicant', teamMember: { candId: 'c1', key: 'm1' }, active: true }),
+  withPin({ id: 'st_wait', name: 'Waiting Person', username: 'wt', campus: 'poipet', active: false, awaiting: true }),
   withPin({ id: 'st_admin', name: 'Ada Min', username: 'ada', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director', active: true, isAdmin: true })
 ]);
 async function call(fn, args) { const res = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {}); return res.json(); }
@@ -59,7 +61,8 @@ const st1 = { bal: [{ asOf: '2026-11-16', aba: 50000, us: 20000, cash: 1671.15, 
 // who may read
 let r = await call('fin2Get', [...U('bopha')]);
 ok('the office reads an empty document', r.ok && r.rev === 0 && r.state === null && r.canEdit === true, JSON.stringify(r).slice(0, 80));
-ok('the office gets the campus staff to link names to (active, this campus only)', Array.isArray(r.staff) && r.staff.some(x => x.id === 'st_vanna') && !r.staff.some(x => x.id === 'st_sr'));
+ok('the office gets every staff member to link names to, this campus first, the other campus marked', Array.isArray(r.staff) && r.staff.some(x => x.id === 'st_vanna' && x.here === true) && r.staff.some(x => x.id === 'st_sr' && x.here === false) && r.staff.findIndex(x => !x.here) > r.staff.findIndex(x => x.here));
+ok('…but no team member, student or account still waiting for an admin', !r.staff.some(x => x.id === 'st_team' || x.id === 'st_wait'));
 r = await call('fin2Get', [...U('dara')]);
 ok('ordinary staff are refused', !r.ok && r.err === 'not_authorized');
 r = await call('fin2Get', ['bopha', '9999']);
