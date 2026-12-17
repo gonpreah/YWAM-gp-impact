@@ -15,9 +15,64 @@
 S.ao = { tab:'month', data:null, loading:false, err:'', campus:'', ym:'', key:'' };
 S.gov = { data:null, key:'', loading:false, err:'', per:'', year:0, open:{}, saving:{} };
 S.aod = { prog:'all', q:'', form:null, busy:false };
+S.aoi = { data:null, key:'', loading:false, err:'', open:null, d:null, set:false, busy:false, lh:'' };
 S.aos = { data:null, key:'', loading:false, err:'', grp:'all', q:'', open:null, busy:false, capsEdit:false };
 MM_SHELL_KEYS.push('gov');
 var GOV_TX = {
+  "Invitations":"លិខិតអញ្ជើញ",
+  "Jan – Jun":"មករា – មិថុនា",
+  "Jul – Dec":"កក្កដា – ធ្នូ",
+  "Children served":"កុមារដែលបានបម្រើ",
+  "Boys":"ក្មេងប្រុស",
+  "Girls":"ក្មេងស្រី",
+  "People served in all":"មនុស្សដែលបានបម្រើសរុប",
+  "Young people and adults (people served less children)":"យុវជន និងមនុស្សពេញវ័យ (មនុស្សដែលបានបម្រើ ដកកុមារ)",
+  "Children":"កុមារ",
+  "Stamped letter sent {d}":"បានផ្ញើលិខិតបោះត្រា {d}",
+  "Made {d} — waiting for the stamp":"បានធ្វើ {d} — រង់ចាំបោះត្រា",
+  "Letter not made yet":"មិនទាន់ធ្វើលិខិត",
+  "Make each team's letter of invitation for their e-visa from their application: their dates in Cambodia, names, nationality and passport numbers. Print it, stamp it, scan it and upload the stamped copy — the team gets it in the portal.":"ធ្វើលិខិតអញ្ជើញសម្រាប់ e-visa របស់ក្រុមនីមួយៗ ពីពាក្យសុំរបស់ពួកគេ៖ ថ្ងៃនៅកម្ពុជា ឈ្មោះ សញ្ជាតិ និងលេខលិខិតឆ្លងដែន។ បោះពុម្ព បោះត្រា ស្កេន ហើយផ្ទុកច្បាប់ដែលបោះត្រាឡើង — ក្រុមទទួលបានក្នុងវិបផតថល។",
+  "Letterhead and signer set":"បានកំណត់ក្បាលលិខិត និងអ្នកចុះហត្ថលេខា",
+  "Change":"ប្តូរ",
+  "Team":"ក្រុម",
+  "Dates not set yet":"មិនទាន់កំណត់ថ្ងៃ",
+  "{n} passport numbers missing":"ខ្វះលេខលិខិតឆ្លងដែន {n}",
+  "{who} — may be asked for more documents":"{who} — អាចត្រូវស្នើឯកសារបន្ថែម",
+  "No team applications coming yet.":"មិនទាន់មានពាក្យសុំក្រុមនឹងមកដល់ទេ។",
+  "Set up the letter (once)":"រៀបចំលិខិត (ម្តង)",
+  "Letterhead (PDF or picture of the full page)":"ក្បាលលិខិត (PDF ឬរូបភាពទំព័រពេញ)",
+  "uploaded":"បានផ្ទុកឡើង",
+  "Signed by":"ចុះហត្ថលេខាដោយ",
+  "Their title":"តួនាទី",
+  "Address line":"អាសយដ្ឋាន",
+  "Contact line":"ទំនាក់ទំនង",
+  "SVI approved by the Ministry of Education on":"SVI បានអនុម័តដោយក្រសួងអប់រំនៅ",
+  "All teams":"ក្រុមទាំងអស់",
+  "In Cambodia from":"នៅកម្ពុជាពី",
+  "Until":"ដល់",
+  "Their application says {a} – {b}.":"ពាក្យសុំរបស់ពួកគេថា {a} – {b}។",
+  "Date of the letter":"ថ្ងៃខែនៃលិខិត",
+  "What they will do":"អ្វីដែលពួកគេនឹងធ្វើ",
+  "Check before they book flights":"ពិនិត្យមុនពួកគេកក់ជើងហោះហើរ",
+  "{names}: people from {nats} may be asked for more documents for Cambodia's e-visa, or may need to apply at an embassy.":"{names}៖ អ្នកមកពី {nats} អាចត្រូវស្នើឯកសារបន្ថែមសម្រាប់ e-visa កម្ពុជា ឬអាចត្រូវដាក់ពាក្យនៅស្ថានទូត។",
+  "Their application already asks for additional documents.":"ពាក្យសុំរបស់ពួកគេបានស្នើឯកសារបន្ថែមរួចហើយ។",
+  "Open their application to ask for additional documents":"បើកពាក្យសុំរបស់ពួកគេ ដើម្បីស្នើឯកសារបន្ថែម",
+  "The team":"ក្រុម",
+  "Read the passports":"អានលិខិតឆ្លងដែន",
+  "No passports uploaded yet":"មិនទាន់ផ្ទុកលិខិតឆ្លងដែនឡើង",
+  "Sex":"ភេទ",
+  "Passport #":"លេខលិខិតឆ្លងដែន",
+  "Read from their passport":"អានពីលិខិតឆ្លងដែនរបស់ពួកគេ",
+  "Print the letter":"បោះពុម្ពលិខិត",
+  "Upload the stamped copy":"ផ្ទុកច្បាប់ដែលបោះត្រាឡើង",
+  "Open the stamped copy":"បើកច្បាប់ដែលបោះត្រា",
+  "Uploading the stamped copy puts it on their application as their letter of invitation, and opens their e-visa steps in the portal.":"ការផ្ទុកច្បាប់ដែលបោះត្រាឡើង ដាក់វាលើពាក្យសុំរបស់ពួកគេជាលិខិតអញ្ជើញ ហើយបើកជំហាន e-visa ក្នុងវិបផតថល។",
+  "The letter":"លិខិត",
+  "Couldn't read that PDF — try a picture of the page.":"មិនអាចអាន PDF នោះ — សាកល្បងរូបភាពទំព័រ។",
+  "{n} people are missing a passport number, nationality or sex. Print anyway?":"មនុស្ស {n} នាក់ខ្វះលេខលិខិតឆ្លងដែន សញ្ជាតិ ឬភេទ។ បោះពុម្ពទោះយ៉ាងណា?",
+  "Reading their passports — the numbers show here in a minute or two.":"កំពុងអានលិខិតឆ្លងដែន — លេខនឹងបង្ហាញនៅទីនេះក្នុងមួយ ឬពីរនាទី។",
+  "Reading passports isn't set up on this site.":"ការអានលិខិតឆ្លងដែនមិនទាន់រៀបចំនៅលើគេហទំព័រនេះទេ។",
+  "Sent — the team has their letter of invitation.":"បានផ្ញើ — ក្រុមមានលិខិតអញ្ជើញរបស់ពួកគេ។",
   'Could not open':'មិនអាចបើកបាន',
   "Staff":"បុគ្គលិក",
   "Organization":"អង្គការ",
@@ -192,7 +247,7 @@ function aoOpen_(){ S.view='adminoffice'; render(); window.scrollTo(0,0); }
 /* ---------- the page ---------- */
 function aoHtml_(embed){
   aoInit_();
-  var A=S.ao, tabs=[['month','🗓️','This month'],['year','📅','The year'],['reports','📊','Reports'],['staff','👥','Staff'],['docs','📁','Documents'],['letters','✉️','Letters & MOUs']];
+  var A=S.ao, tabs=[['month','🗓️','This month'],['year','📅','The year'],['reports','📊','Reports'],['staff','👥','Staff'],['invite','📨','Invitations'],['docs','📁','Documents'],['letters','✉️','Letters & MOUs']];
   var h='<div class="aoPage" id="aoPage">'+(embed ? '' : '<button type="button" class="linkbtn aoBack" data-aoback>← '+esc(t('My Home'))+'</button>')+
     '<div class="aoHead"><span class="aoEyebrow">YWAM GP · '+esc(aoCampusName_(A.campus))+'</span><h2>🗂️ '+esc(gT_('Admin office'))+'</h2><p class="hint">'+esc(gT_('Legal compliance, program reports, letters & MOUs, and our documents.'))+'</p></div>'+
     (S.me.isAdmin ? '<div class="chips aoChips">'+CAMPUSES.map(function(c){ return '<button type="button" class="chip'+(A.campus===c.id?' on':'')+'" data-aocampus="'+esc(c.id)+'" aria-pressed="'+(A.campus===c.id)+'">'+esc(c.short)+'</button>'; }).join('')+'</div>' : '')+
@@ -200,6 +255,7 @@ function aoHtml_(embed){
   var body='';
   if(A.tab==='reports') body=govHtml_();
   else if(A.tab==='staff') body=aosHtml_();
+  else if(A.tab==='invite') body=aoiHtml_();
   else if(A.err && !A.data) body='<div class="card"><p>'+esc(gT_("Couldn't load it."))+' <small>'+esc(A.err)+'</small></p><button type="button" class="btn" id="aoRetry">'+esc(gT_('Try again'))+'</button></div>';
   else if(!A.data){ aoLoad_(); body='<p class="hint" id="aoLoading">'+esc(gT_('Loading…'))+'</p>'; }
   else if(A.tab==='month') body=aoMonthHtml_();
@@ -250,12 +306,12 @@ function aoYearHtml_(){
 }
 
 /* ---------- reports ---------- */
-var GOV_PERS=[['q1','Q1'],['q2','Q2'],['q3','Q3'],['q4','Q4'],['y','Year']];
+var GOV_PERS=[['q1','Q1'],['q2','Q2'],['q3','Q3'],['q4','Q4'],['h1','Jan – Jun'],['h2','Jul – Dec'],['y','Year']];
 function govRange_(){
   var G=S.gov, y=G.year, p=G.per, pad=function(n){ return (n<10?'0':'')+n; };
-  var m={ q1:[1,3], q2:[4,6], q3:[7,9], q4:[10,12], y:[1,12] }[p] || [1,12];
+  var m={ q1:[1,3], q2:[4,6], q3:[7,9], q4:[10,12], h1:[1,6], h2:[7,12], y:[1,12] }[p] || [1,12];
   var last=new Date(Date.UTC(y, m[1], 0)).getUTCDate();
-  return { from:y+'-'+pad(m[0])+'-01', to:y+'-'+pad(m[1])+'-'+pad(last), label:(p==='y' ? gT_('Year')+' '+y : p.toUpperCase()+' '+y)+' · '+aoMon_(m[0]-1)+' – '+aoMon_(m[1]-1) };
+  return { from:y+'-'+pad(m[0])+'-01', to:y+'-'+pad(m[1])+'-'+pad(last), label:(p==='y' ? gT_('Year')+' '+y : p==='h1'||p==='h2' ? y : p.toUpperCase()+' '+y)+' · '+aoMon_(m[0]-1)+' – '+aoMon_(m[1]-1) };
 }
 function govLoad_(){
   var G=S.gov, R=govRange_(), key=S.ao.campus+'|'+R.from+'|'+R.to;
@@ -282,8 +338,8 @@ function govProgHtml_(P){
   var G=S.gov, d=G.data, part=P[0], v=d[part], rows='', extra='', goalN=0;
   if(part==='svi'){
     v=v||{}; goalN=v.people||0;
-    rows=govRow_('Total teams', govN_(v.teams))+govRow_('Total individuals', govN_(v.people))+govRow_('Male', govN_(v.men))+govRow_('Female', govN_(v.women))+govRow_('Countries', govN_((v.countries||[]).length)+((v.countries||[]).length ? ' <small>'+esc(v.countries.join(', '))+'</small>' : ''))+govRow_('Service hours', govN_(v.hours));
-    extra=(v.list && v.list.length) ? '<details class="govFold" data-govfold="sviList"'+(G.open.sviList?' open':'')+'><summary>'+esc(gT_('Each team'))+' ('+v.list.length+')</summary><table class="govTbl govGrid"><tbody>'+v.list.map(function(x){ return '<tr data-govteam><td><b>'+esc(x.name)+'</b><br><small>'+esc(x.country)+'</small></td><td>'+govN_(x.size)+'<br><small>'+esc(gT_('Male'))+' '+govN_(x.males)+' · '+esc(gT_('Female'))+' '+govN_(x.females)+'</small></td><td>'+esc(aoFmtD_(x.from))+' –<br>'+esc(aoFmtD_(x.to))+'</td></tr>'; }).join('')+'</tbody></table></details>' : '<p class="hint" id="govSviNone">'+esc(gT_('No teams in this period.'))+'</p>';
+    rows=govRow_('Total teams', govN_(v.teams))+govRow_('Total individuals', govN_(v.people))+govRow_('Male', govN_(v.men))+govRow_('Female', govN_(v.women))+govRow_('Countries', govN_((v.countries||[]).length)+((v.countries||[]).length ? ' <small>'+esc(v.countries.join(', '))+'</small>' : ''))+govRow_('Children served', govN_(v.kids)+(v.boys||v.girls ? ' <small>'+esc(gT_('Boys'))+' '+govN_(v.boys)+' · '+esc(gT_('Girls'))+' '+govN_(v.girls)+'</small>' : ''))+govRow_('People served in all', govN_(v.served))+govRow_('Young people and adults (people served less children)', govN_(Math.max(0,(v.served||0)-(v.kids||0))))+govRow_('Service hours', govN_(v.hours));
+    extra=(v.list && v.list.length) ? '<details class="govFold" data-govfold="sviList"'+(G.open.sviList?' open':'')+'><summary>'+esc(gT_('Each team'))+' ('+v.list.length+')</summary><table class="govTbl govGrid"><tbody>'+v.list.map(function(x){ return '<tr data-govteam><td><b>'+esc(x.name)+'</b><br><small>'+esc(x.country)+'</small></td><td>'+govN_(x.size)+'<br><small>'+esc(gT_('Male'))+' '+govN_(x.males)+' · '+esc(gT_('Female'))+' '+govN_(x.females)+(x.kids ? ' · '+esc(gT_('Children'))+' '+govN_(x.kids) : '')+'</small></td><td>'+esc(aoFmtD_(x.from))+' –<br>'+esc(aoFmtD_(x.to))+'</td></tr>'; }).join('')+'</tbody></table></details>' : '<p class="hint" id="govSviNone">'+esc(gT_('No teams in this period.'))+'</p>';
     extra+=govField_(part,'activities','Activities and communities served');
   } else if(part==='ydc'){
     v=v||{}; var T=v.tool||{}; goalN=T.students||0;
@@ -331,6 +387,7 @@ function govText_(){
   AO_PROG.forEach(function(P){
     var p=P[0], v=d[p]||{}, n=d.notes[p]||{};
     L.push(P[1]+' — '+gT_(P[2]));
+    if(p==='svi') L.push(gT_('Children served')+': '+govN_(v.kids), gT_('People served in all')+': '+govN_(v.served));
     if(p==='svi') L.push(gT_('Total teams')+': '+govN_(v.teams), gT_('Total individuals')+': '+govN_(v.people)+' ('+gT_('Male')+' '+govN_(v.men)+', '+gT_('Female')+' '+govN_(v.women)+')', gT_('Countries')+': '+(v.countries||[]).join(', '));
     if(p==='svi') (v.list||[]).forEach(function(x){ L.push('  · '+x.name+' ('+x.country+') — '+x.size+' ['+x.males+'/'+x.females+'] '+x.from+' → '+x.to); });
     if(p==='ydc'){ var T=v.tool||{}; L.push(gT_('Locations')+': '+govN_(v.locations), gT_('Total classes')+': '+govN_(v.classes), gT_('Total students')+': '+govN_(T.students)+' ('+gT_('Male')+' '+govN_(v.sex&&v.sex.m)+', '+gT_('Female')+' '+govN_(v.sex&&v.sex.f)+')', gT_('Teachers')+': '+govN_(v.teachers)+' · '+gT_('Staff running it')+': '+govN_(v.team&&v.team.total)); }
@@ -406,6 +463,171 @@ function aoLettersHtml_(){
             (x.expires ? aoExpHtml_(x.expires, today) : '')+'</div>'; }).join('')+'</div>'+
         (docs.length ? '<div class="aoLetDocs"><small>'+esc(gT_('Their letters and MOUs'))+'</small>'+docs.map(function(d){ return d.file ? '<button type="button" class="linkbtn" data-aodopen="'+esc(d.id)+'">📄 '+esc(d.name)+'</button>' : '<span>🗒️ '+esc(d.name)+'</span>'; }).join('')+'</div>' : '')+'</section>';
     }).join('');
+}
+
+/* ---------- invitation letters for the teams' e-visas (Dec 2026, Andrew) ---------- */
+var AOI_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function aoiLong_(d){ return d ? AOI_MON[Number(d.slice(5,7))-1]+' '+Number(d.slice(8,10))+', '+d.slice(0,4) : ''; }
+function aoiDay_(d){ return d ? Number(d.slice(8,10))+' '+AOI_MON[Number(d.slice(5,7))-1]+' '+d.slice(0,4) : ''; }
+var AOI_PURPOSE='They will help with English teaching, children\'s and youth activities and practical work in local churches, schools and communities, helping Cambodian young people gain cross-cultural skills and confidence in using the English language and interacting with foreigners.';
+function aoiLoad_(){
+  var A=S.ao, I=S.aoi, key=A.campus;
+  if(I.loading || (I.key===key && (I.data || I.err))) return;
+  I.loading=true; I.key=key; I.err=''; I.data=null;
+  run('aoInvTeams',[S.auth.user,S.auth.pin,A.campus],function(d){ if(I.key!==key) return; I.loading=false; if(d && d.ok){ d.teams=d.teams||[]; d.settings=d.settings||{}; I.data=d; } else I.err=(d && d.err) || 'load'; render(); },
+    function(e){ if(I.key!==key) return; I.loading=false; I.err=(e && e.message) || 'load'; render(); });
+}
+function aoiTeam_(id){ return ((S.aoi.data && S.aoi.data.teams)||[]).filter(function(t){ return t.id===id; })[0]; }
+function aoiDraftOf_(t){
+  return { from:t.from||'', to:t.to||'', date:t.date||aoToday_(), purpose:t.purpose||AOI_PURPOSE,
+    people:(t.people||[]).map(function(p){ return { key:p.key, role:p.role, include:p.include!==false, name:p.name, sex:p.sex||'', nationality:p.nationality||'', passport:p.passport||'', position:p.position||'', fromPassport:!!p.fromPassport }; }) };
+}
+function aoiHard_(nat){ var H=(S.aoi.data && S.aoi.data.hard)||[]; return !!nat && H.indexOf(nat)>-1; }
+function aoiStatus_(t){
+  if(t.letter) return { cls:'ok', t:'✓ '+gT_('Stamped letter sent {d}',{d:aoFmtD_(String(t.letter.added||'').slice(0,10))}) };
+  if(t.made) return { cls:'soon', t:gT_('Made {d} — waiting for the stamp',{d:aoFmtD_(String(t.made.at||'').slice(0,10))}) };
+  return { cls:'', t:gT_('Letter not made yet') };
+}
+function aoiHtml_(){
+  var I=S.aoi;
+  if(I.err && !I.data) return '<div class="card"><p>'+esc(gT_("Couldn't load it."))+' <small>'+esc(I.err)+'</small></p><button type="button" class="btn" id="aoiRetry">'+esc(gT_('Try again'))+'</button></div>';
+  if(!I.data){ aoiLoad_(); return '<p class="hint" id="aoiLoading">'+esc(gT_('Loading…'))+'</p>'; }
+  var D=I.data, st=D.settings||{}, ready=D.letterhead && st.signer;
+  var h='<p class="hint">'+esc(gT_('Make each team\'s letter of invitation for their e-visa from their application: their dates in Cambodia, names, nationality and passport numbers. Print it, stamp it, scan it and upload the stamped copy — the team gets it in the portal.'))+'</p>';
+  h+=(I.set || !ready) ? aoiSetHtml_() : '<p class="aoiSetLine" id="aoiSetLine">✓ '+esc(gT_('Letterhead and signer set'))+' · '+esc(st.signer)+' <button type="button" class="linkbtn" id="aoiSetOpen">'+esc(gT_('Change'))+'</button></p>';
+  if(I.open){ var t=aoiTeam_(I.open); if(t) return h+aoiEdHtml_(t); I.open=null; }
+  var teams=D.teams||[];
+  h+=teams.length ? '<div class="aosList" id="aoiList">'+teams.map(function(t){
+    var st2=aoiStatus_(t), inc=t.people.filter(function(p){ return p.include; }), hard=inc.filter(function(p){ return p.hard; }), noPass=inc.filter(function(p){ return !p.passport; }).length;
+    return '<button type="button" class="aosRow aoiRow" data-aoiteam="'+esc(t.id)+'"><span class="aosHead" style="pointer-events:none"><span class="aosName"><b>'+esc(t.name || gT_('Team'))+'</b><small>'+esc(t.from ? aoFmtD_(t.from)+' – '+aoFmtD_(t.to) : gT_('Dates not set yet'))+' · '+inc.length+' '+esc(gT_('people'))+'</small></span>'+
+      '<span class="aosFacts"><span class="aosC '+st2.cls+'">'+esc(st2.t)+'</span>'+(noPass ? '<span class="aosC soon">'+esc(gT_('{n} passport numbers missing',{n:noPass}))+'</span>' : '')+(hard.length ? '<span class="aosC bad" data-aoihardrow>⚠️ '+esc(gT_('{who} — may be asked for more documents',{who:hard.map(function(p){ return p.nationality; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).join(', ')}))+'</span>' : '')+'</span></span></button>'; }).join('')+'</div>' :
+    '<p class="hint" id="aoiNone">'+esc(gT_('No team applications coming yet.'))+'</p>';
+  return h;
+}
+function aoiSetHtml_(){
+  var st=(S.aoi.data && S.aoi.data.settings)||{}, D=S.aoi.data;
+  var f=function(id, lab, v, ph){ return '<div class="govField"><label class="f" for="'+id+'">'+esc(gT_(lab))+'</label><input id="'+id+'" value="'+esc(v||'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+'></div>'; };
+  return '<section class="card aoCard" id="aoiSet"><div class="aoCardHead"><b>🖋️ '+esc(gT_('Set up the letter (once)'))+'</b></div>'+
+    '<div class="govField"><label class="f" for="aoiLh">'+esc(gT_('Letterhead (PDF or picture of the full page)'))+(D.letterhead ? ' · <small>✓ '+esc(gT_('uploaded'))+'</small>' : '')+'</label><input type="file" id="aoiLh" accept=".pdf,image/png,image/jpeg"></div>'+
+    '<div class="aoTwo">'+f('aoiSigner','Signed by',st.signer)+f('aoiTitle','Their title',st.signerTitle)+'</div>'+
+    f('aoiAddr','Address line',st.address,'University of the Nations, Trang village, Slorkrum, Siem Reap')+f('aoiContact','Contact line',st.contact,'Telephone: … · Email: …')+
+    f('aoiApproved','SVI approved by the Ministry of Education on',st.approved,'6 August 2026')+
+    '<div class="aoFormBtns"><button type="button" class="btn" id="aoiSetSave"'+(S.aoi.busy?' disabled':'')+'>'+esc(S.aoi.busy ? gT_('Saving…') : gT_('Save'))+'</button>'+(D.letterhead && st.signer ? '<button type="button" class="btn ghost" id="aoiSetClose">'+esc(gT_('Close'))+'</button>' : '')+'</div></section>';
+}
+function aoiEdHtml_(t){
+  var I=S.aoi; if(!I.d || I.d._id!==t.id){ I.d=aoiDraftOf_(t); I.d._id=t.id; }
+  var d=I.d, inc=d.people.filter(function(p){ return p.include; }), hard=inc.filter(function(p){ return aoiHard_(p.nationality); });
+  var nats=(typeof COUNTRIES!=='undefined' ? COUNTRIES : []).map(function(c){ return '<option value="'+esc(c)+'">'; }).join('');
+  var st=aoiStatus_(t);
+  var h='<div class="mmToolBack"><button type="button" class="linkbtn" id="aoiBack">← '+esc(gT_('All teams'))+'</button><b>'+esc(t.name)+'</b></div>'+
+    '<section class="card aoCard" id="aoiEd"><p class="aoiState"><span class="aosC '+st.cls+'">'+esc(st.t)+'</span></p>'+
+    '<div class="aoTwo"><div class="govField"><label class="f" for="aoiFrom">'+esc(gT_('In Cambodia from'))+'</label><input type="date" id="aoiFrom" data-aoif="from" value="'+esc(d.from)+'"></div><div class="govField"><label class="f" for="aoiTo">'+esc(gT_('Until'))+'</label><input type="date" id="aoiTo" data-aoif="to" value="'+esc(d.to)+'"></div></div>'+
+    ((t.autoFrom && (d.from!==t.autoFrom || d.to!==t.autoTo)) ? '<p class="hint">'+esc(gT_('Their application says {a} – {b}.',{a:aoFmtD_(t.autoFrom), b:aoFmtD_(t.autoTo)}))+'</p>' : '')+
+    '<div class="aoTwo"><div class="govField"><label class="f" for="aoiDate">'+esc(gT_('Date of the letter'))+'</label><input type="date" id="aoiDate" data-aoif="date" value="'+esc(d.date)+'"></div><div></div></div>'+
+    '<div class="govField"><label class="f" for="aoiPurpose">'+esc(gT_('What they will do'))+'</label><textarea id="aoiPurpose" data-aoif="purpose" rows="3">'+esc(d.purpose)+'</textarea></div>'+
+    (hard.length ? '<div class="aoiHard" id="aoiHard">⚠️ <b>'+esc(gT_('Check before they book flights'))+'</b><br>'+esc(gT_('{names}: people from {nats} may be asked for more documents for Cambodia\'s e-visa, or may need to apply at an embassy.',{names:hard.map(function(p){ return p.name; }).join(', '), nats:hard.map(function(p){ return p.nationality; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).join(', ')}))+
+      (t.extraDocs ? '<br><small>✓ '+esc(gT_('Their application already asks for additional documents.'))+'</small>' : '<br><a class="linkbtn" href="portal.html?open='+encodeURIComponent(t.id)+'" target="_blank" rel="noopener" id="aoiExtra">'+esc(gT_('Open their application to ask for additional documents'))+' ↗</a>')+'</div>' : '')+
+    '<div class="aoiPeopleHead"><b>'+esc(gT_('The team'))+'</b> <small>'+inc.length+' / '+d.people.length+'</small>'+(t.passports ? ' <button type="button" class="btn ghost sm" id="aoiRead">🔎 '+esc(gT_('Read the passports'))+'</button>' : ' <small class="hint">'+esc(gT_('No passports uploaded yet'))+'</small>')+'</div>'+
+    '<datalist id="aoiNats">'+nats+'</datalist><div class="aoiPeople" id="aoiPeople">'+d.people.map(function(p, i){
+      return '<div class="aoiP'+(p.include?'':' off')+(aoiHard_(p.nationality)?' hard':'')+'" data-aoip="'+esc(p.key)+'"><label class="aoiInc"><input type="checkbox" data-aoipf="'+i+'|include"'+(p.include?' checked':'')+'> '+(i+1)+'</label>'+
+        '<input class="aoiName" data-aoipf="'+i+'|name" value="'+esc(p.name)+'" aria-label="'+esc(gT_('Name'))+'">'+
+        '<select data-aoipf="'+i+'|sex" aria-label="'+esc(gT_('Sex'))+'"><option value="">'+esc(gT_('Sex'))+'</option><option value="M"'+(p.sex==='M'?' selected':'')+'>M</option><option value="F"'+(p.sex==='F'?' selected':'')+'>F</option></select>'+
+        '<input data-aoipf="'+i+'|nationality" list="aoiNats" value="'+esc(p.nationality)+'" placeholder="'+esc(gT_('Nationality'))+'" aria-label="'+esc(gT_('Nationality'))+'">'+
+        '<input data-aoipf="'+i+'|passport" value="'+esc(p.passport)+'" placeholder="'+esc(gT_('Passport #'))+'" aria-label="'+esc(gT_('Passport #'))+'"'+(p.fromPassport?' title="'+esc(gT_('Read from their passport'))+'"':'')+'>'+
+        '<input data-aoipf="'+i+'|position" value="'+esc(p.position)+'" aria-label="'+esc(gT_('Position'))+'"></div>'; }).join('')+'</div>'+
+    '<div class="aoFormBtns aoiBtns"><button type="button" class="btn" id="aoiSave"'+(I.busy?' disabled':'')+'>'+esc(gT_('Save'))+'</button><button type="button" class="btn" id="aoiPrint"'+(I.busy?' disabled':'')+'>🖨 '+esc(gT_('Print the letter'))+'</button>'+
+      '<label class="btn ghost" for="aoiUp">⬆ '+esc(gT_('Upload the stamped copy'))+'</label><input type="file" id="aoiUp" accept=".pdf,image/*" hidden>'+(t.letter ? '<button type="button" class="btn ghost" id="aoiOpenDoc">📄 '+esc(gT_('Open the stamped copy'))+'</button>' : '')+'</div>'+
+    '<p class="hint">'+esc(gT_('Uploading the stamped copy puts it on their application as their letter of invitation, and opens their e-visa steps in the portal.'))+'</p></section>'+
+    '<div class="aoiPreviewWrap"><div class="aoiPreviewHead">'+esc(gT_('The letter'))+'</div><div class="aoiScale">'+aoiLetterHtml_(t, d)+'</div></div>';
+  return h;
+}
+function aoiLetterHtml_(t, d){
+  var st=(S.aoi.data && S.aoi.data.settings)||{}, inc=d.people.filter(function(p){ return p.include; }), n=inc.length;
+  var nats=inc.map(function(p){ return p.nationality; }).filter(function(x,i,a){ return x && a.indexOf(x)===i; });
+  var lead=inc.filter(function(p){ return p.role==='leader'; })[0]||inc[0];
+  var who=n<=3 ? inc.map(function(p){ return p.name.toUpperCase(); }).join(n===2 ? ' and ' : ', ') : 'the '+n+' members of '+(t.name||'the team')+(lead ? ', led by '+lead.name.toUpperCase() : '');
+  var pron=n===1 ? (inc[0].sex==='F' ? 'She' : inc[0].sex==='M' ? 'He' : 'They') : 'They', is=pron==='They' ? 'are' : 'is';
+  var purpose=(d.purpose||'').replace(/^They /, pron+' ').replace(/^They will/, pron+' will');
+  var lh=S.aoi.lh ? '<img class="aoiLh" src="data:image/jpeg;base64,'+S.aoi.lh+'" alt="">' : '';
+  return '<div class="aoiLetter'+(n>12?' many':'')+'" id="aoiLetter">'+lh+'<div class="aoiBody">'+
+    '<h3>Invitation Letter/Visa Request</h3><p>Date: '+esc(aoiLong_(d.date))+'</p><p>Dear Sir/Madam,</p>'+
+    '<p class="j">This is the invitation letter for '+esc(who)+(nats.length ? ', from '+esc(nats.join(', ')) : '')+', who '+(n===1?'is a partner':'are partners')+' with the organization of The University of the Nations Global. '+
+      esc(pron)+' will be serving with the University of the Nations, Cambodia from '+esc(aoiDay_(d.from))+' to '+esc(aoiDay_(d.to))+'. '+esc(purpose)+' '+
+      esc(pron)+' will be serving under the Student Volunteer Internship that was approved by the Ministry of Education'+(st.approved ? ', on '+esc(st.approved) : '')+'.</p>'+
+    '<p>Here is the detailed information about the team:</p><table class="aoiTbl"><thead><tr><th>No</th><th>Name</th><th>Sex</th><th>Nationality</th><th>Passport #</th><th>Position</th></tr></thead><tbody>'+
+      inc.map(function(p, i){ return '<tr><td>'+(i+1)+'</td><td>'+esc(p.name.toUpperCase())+'</td><td>'+esc(p.sex)+'</td><td>'+esc((p.nationality||'').toUpperCase())+'</td><td>'+esc(p.passport)+'</td><td>'+esc(p.position)+'</td></tr>'; }).join('')+'</tbody></table>'+
+    '<p class="j">The University of the Nations was registered as a legal Non-Government Organization (NGO) in Cambodia in June 2002. University of the Nations in Cambodia is connected to the University of the Nations globally and is a movement working with nationals in many countries to empower young people to serve in their communities and to develop their societies. University of the Nations is responsible before the law if the information stated is not correct. The Organization will take full responsibility for any medical and other expenses in case the traveler(s) fail to cover their own expenses during their stay in Cambodia.</p>'+
+    (st.address ? '<p class="tight">Address: '+esc(st.address)+(st.contact ? '<br>Contact Information: '+esc(st.contact) : '')+'</p>' : '')+
+    '<p>Thank you for your assistance in granting the <b><u>ordinary visa</u></b> to the individuals on this team.</p><p>With best regards,</p><div class="aoiSign"></div>'+
+    '<p class="tight">'+esc(st.signer||'')+'<br>'+esc(st.signerTitle||'University of the Nations')+'</p></div></div>';
+}
+function aoiKeep_(){
+  var d=S.aoi.d; if(!d) return;
+  document.querySelectorAll('[data-aoif]').forEach(function(el){ d[el.getAttribute('data-aoif')]=el.value; });
+  document.querySelectorAll('[data-aoipf]').forEach(function(el){ var k=el.getAttribute('data-aoipf').split('|'), p=d.people[Number(k[0])]; if(!p) return; p[k[1]]=el.type==='checkbox' ? el.checked : el.value; });
+}
+function aoiRec_(){ var d=S.aoi.d, ppl={}; d.people.forEach(function(p){ ppl[p.key]={ include:p.include, name:p.name, sex:p.sex, nationality:p.nationality, passport:p.passport, position:p.position }; });
+  return { from:d.from, to:d.to, date:d.date, purpose:d.purpose, people:ppl }; }
+function aoiTake_(team){ var D=S.aoi.data, i=(D.teams||[]).findIndex(function(x){ return x.id===team.id; }); if(i>-1) D.teams[i]=team; }
+function aoiSaveNow_(made, then){
+  var I=S.aoi, A=S.ao; aoiKeep_(); var rec=aoiRec_(); if(made) rec.made=true; I.busy=true;
+  run('aoInvSave',[S.auth.user,S.auth.pin,A.campus,I.open,rec],function(d){ I.busy=false; if(d && d.ok){ aoiTake_(d.team); if(then) then(); else showMsg(gT_('Saved')); } else showMsg(t('Could not save')); render(); },
+    function(){ I.busy=false; showMsg(t('Could not save')); render(); });
+}
+function aoiLhLoad_(cb){
+  var I=S.aoi; if(I.lh || !(I.data && I.data.letterhead)) return cb && cb();
+  run('aoInvLetterhead',[S.auth.user,S.auth.pin,S.ao.campus],function(d){ if(d && d.ok) I.lh=d.data; if(cb) cb(); else render(); }, function(){ if(cb) cb(); });
+}
+function aoiPrint_(){
+  var t=aoiTeam_(S.aoi.open); if(!t) return;
+  var root=document.getElementById('aoiPrintRoot'); if(!root){ root=document.createElement('div'); root.id='aoiPrintRoot'; document.body.appendChild(root); }
+  root.innerHTML=aoiLetterHtml_(t, S.aoi.d).replace('id="aoiLetter"','');
+  var off=function(){ document.body.classList.remove('aoiPrintOn'); root.innerHTML=''; window.removeEventListener('afterprint', off); };
+  document.body.classList.add('aoiPrintOn'); window.addEventListener('afterprint', off);
+  setTimeout(function(){ window.print(); }, 120);
+}
+function aoiFileB64_(file, cb){ var rd=new FileReader(); rd.onload=function(){ cb(String(rd.result||'')); }; rd.readAsDataURL(file); }
+function aoiPdfToJpeg_(file, cb, fail){
+  finPdfLib_(function(lib){ file.arrayBuffer().then(function(buf){ return lib.getDocument({ data:buf }).promise; }).then(function(pdf){ return pdf.getPage(1); }).then(function(pg){
+    var vp=pg.getViewport({ scale:2 }), c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height;
+    var ctx=c.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,c.width,c.height);
+    return pg.render({ canvasContext:ctx, viewport:vp }).promise.then(function(){ cb(c.toDataURL('image/jpeg', 0.85)); });
+  }).catch(fail); }, fail);
+}
+function bindAoi_(P){
+  var I=S.aoi, A=S.ao; if(!document.getElementById('aoiList') && !document.getElementById('aoiEd') && !document.getElementById('aoiSet') && !document.getElementById('aoiRetry')) return;
+  var rt=document.getElementById('aoiRetry'); if(rt) rt.onclick=function(){ I.err=''; I.key=''; render(); };
+  P.querySelectorAll('[data-aoiteam]').forEach(function(b){ b.onclick=function(){ I.open=b.getAttribute('data-aoiteam'); I.d=null; render(); window.scrollTo(0,0); }; });
+  var bk=document.getElementById('aoiBack'); if(bk) bk.onclick=function(){ aoiKeep_(); I.open=null; I.d=null; render(); };
+  var so=document.getElementById('aoiSetOpen'); if(so) so.onclick=function(){ I.set=true; render(); };
+  var sc=document.getElementById('aoiSetClose'); if(sc) sc.onclick=function(){ I.set=false; render(); };
+  var ss=document.getElementById('aoiSetSave'); if(ss) ss.onclick=function(){
+    var v=function(x){ return (document.getElementById(x)||{}).value||''; }, st={ signer:v('aoiSigner'), signerTitle:v('aoiTitle'), address:v('aoiAddr'), contact:v('aoiContact'), approved:v('aoiApproved') };
+    var fileEl=document.getElementById('aoiLh'), file=fileEl && fileEl.files && fileEl.files[0];
+    var send=function(lh){ I.busy=true; render();
+      run('aoInvSettings',[S.auth.user,S.auth.pin,A.campus,st,lh],function(d){ I.busy=false; if(d && d.ok){ I.data.settings=d.settings; I.data.letterhead=d.letterhead; if(lh) I.lh=String(lh.data).replace(/^data:[^,]*,/,''); I.set=false; showMsg(gT_('Saved')); } else showMsg(d && d.err==='too_big' ? gT_('That file is too big (4 MB at most).') : t('Could not save')); render(); },
+        function(){ I.busy=false; showMsg(t('Could not save')); render(); }); };
+    if(!file) return send(null);
+    if(/pdf/.test(file.type) || /\.pdf$/i.test(file.name)) return aoiPdfToJpeg_(file, function(url){ send({ mime:'image/jpeg', data:url }); }, function(){ showMsg(gT_("Couldn't read that PDF — try a picture of the page.")); });
+    aoiFileB64_(file, function(url){ send({ mime:file.type==='image/png' ? 'image/png' : 'image/jpeg', data:url }); });
+  };
+  if(!document.getElementById('aoiEd')) return;
+  aoiLhLoad_(function(){ var L=document.getElementById('aoiLetter'); if(L && I.lh && !L.querySelector('.aoiLh')) { var t2=aoiTeam_(I.open); if(t2) L.outerHTML=aoiLetterHtml_(t2, I.d); } });
+  var repaint=function(){ aoiKeep_(); var t2=aoiTeam_(I.open), L=document.getElementById('aoiLetter'); if(t2 && L) L.outerHTML=aoiLetterHtml_(t2, I.d); };
+  P.querySelectorAll('[data-aoif],[data-aoipf]').forEach(function(el){ el.addEventListener('input', repaint); el.addEventListener('change', function(){ repaint(); if(/include|nationality/.test(el.getAttribute('data-aoipf')||'')) render(); }); });
+  var sv=document.getElementById('aoiSave'); if(sv) sv.onclick=function(){ aoiSaveNow_(false); };
+  var pr=document.getElementById('aoiPrint'); if(pr) pr.onclick=function(){ aoiKeep_(); var miss=I.d.people.filter(function(p){ return p.include && (!p.passport || !p.nationality || !p.sex); }).length;
+    if(miss && !gpAsk_(gT_('{n} people are missing a passport number, nationality or sex. Print anyway?',{n:miss}))) return;
+    aoiLhLoad_(function(){ aoiSaveNow_(true, aoiPrint_); }); };
+  var rd=document.getElementById('aoiRead'); if(rd) rd.onclick=function(){ rd.disabled=true;
+    run('aoInvRead',[S.auth.user,S.auth.pin,A.campus,I.open],function(d){ if(d && d.ok){ showMsg(gT_('Reading their passports — the numbers show here in a minute or two.')); setTimeout(function(){ if(S.aoi.open){ I.key=''; I.data=null; I.d=null; render(); } }, 60000); } else showMsg(d && d.err==='not_set_up' ? gT_('Reading passports isn\'t set up on this site.') : t('Could not save')); rd.disabled=false; }); };
+  var up=document.getElementById('aoiUp'); if(up) up.onchange=function(){ var file=up.files && up.files[0]; if(!file) return;
+    if(file.size>4.1*1024*1024) return showMsg(gT_('That file is too big (4 MB at most).'));
+    aoiFileB64_(file, function(url){ I.busy=true; render();
+      run('aoInvUpload',[S.auth.user,S.auth.pin,A.campus,I.open,file.name,file.type||'application/pdf',url],function(d){ I.busy=false; if(d && d.ok){ aoiTake_(d.team); showMsg(gT_('Sent — the team has their letter of invitation.')); try { gpConfetti(); } catch(e){} } else showMsg(d && d.err==='bad_type' ? gT_("That kind of file can't be kept here.") : t('Could not save')); render(); },
+        function(){ I.busy=false; showMsg(t('Could not save')); render(); }); }); };
+  var od=document.getElementById('aoiOpenDoc'); if(od) od.onclick=function(){ var t2=aoiTeam_(I.open); if(!t2 || !t2.letter) return;
+    run('aoInvDoc',[S.auth.user,S.auth.pin,A.campus,I.open,t2.letter.id],function(d){ if(d && d.ok){ var url='data:'+d.mime+';base64,'+d.data; if(typeof hrOpenDataUrl_==='function') hrOpenDataUrl_(url, d.name); else window.open(url); } else showMsg(gT_('Could not open')); }); };
 }
 
 /* ---------- staff (everyone on the campus, for the government's staff list) ---------- */
@@ -533,9 +755,10 @@ function bindAo_(){
   var A=S.ao, G=S.gov, F=S.aod;
   P.querySelectorAll('[data-aoback]').forEach(function(b){ b.onclick=function(){ S.view='week'; render(); }; });
   P.querySelectorAll('[data-aotab]').forEach(function(b){ b.onclick=function(){ A.tab=b.getAttribute('data-aotab'); render(); }; });
-  P.querySelectorAll('[data-aocampus]').forEach(function(b){ b.onclick=function(){ A.campus=b.getAttribute('data-aocampus'); S.aos.data=null; S.aos.key=''; S.aos.err=''; A.data=null; A.err=''; A.key=''; G.data=null; G.key=''; G.err=''; render(); }; });
+  P.querySelectorAll('[data-aocampus]').forEach(function(b){ b.onclick=function(){ A.campus=b.getAttribute('data-aocampus'); S.aoi.data=null; S.aoi.key=''; S.aoi.open=null; S.aoi.lh=''; S.aos.data=null; S.aos.key=''; S.aos.err=''; A.data=null; A.err=''; A.key=''; G.data=null; G.key=''; G.err=''; render(); }; });
   var rt=document.getElementById('aoRetry'); if(rt) rt.onclick=function(){ A.err=''; A.key=''; render(); };
   bindAos_(P);
+  bindAoi_(P);
   P.querySelectorAll('[data-aomon]').forEach(function(b){ b.onclick=function(){ var y=Number(A.ym.slice(0,4)), m=Number(A.ym.slice(5,7))+Number(b.getAttribute('data-aomon')); if(m<1){ m=12; y--; } if(m>12){ m=1; y++; } A.ym=y+'-'+(m<10?'0':'')+m; render(); }; });
   P.querySelectorAll('[data-aoyear]').forEach(function(b){ b.onclick=function(){ A.ym=(Number(A.ym.slice(0,4))+Number(b.getAttribute('data-aoyear')))+A.ym.slice(4); render(); }; });
   P.querySelectorAll('[data-aogomon]').forEach(function(b){ b.onclick=function(){ A.ym=b.getAttribute('data-aogomon'); A.tab='month'; render(); }; });

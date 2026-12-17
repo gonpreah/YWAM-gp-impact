@@ -7793,7 +7793,7 @@ body.recapOn{ overflow:hidden; }
 .aoHead h2 { margin:2px 0 2px; font-size:26px; letter-spacing:-.01em; }
 .aoEyebrow { font-size:11px; letter-spacing:.22em; text-transform:uppercase; font-weight:700; color:var(--muted); }
 .aoChips { margin:0; }
-.aoTabs { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:4px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:4px; }
+.aoTabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:4px; }
 .aoTab { border:0; background:transparent; color:var(--ink); font:inherit; font-size:12.5px; font-weight:700; padding:8px 4px; border-radius:9px; display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; line-height:1.15; text-align:center; min-width:0; }
 .aoTab span { font-size:17px; }
 .aoTab.on { background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.12); color:var(--accent); }
@@ -7905,7 +7905,7 @@ body.recapOn{ overflow:hidden; }
   body.govPrintOn summary { list-style:none; color:#000; }
 }
 /* the Admin office's Staff tab and "what goes where" */
-@media (max-width:420px){ .aoTabs { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+
 .aoWhere summary { cursor:pointer; font-weight:700; }
 .aoWhereTbl { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
 .aoWhereTbl td { padding:6px 4px; border-top:1px solid var(--border); vertical-align:top; }
@@ -7943,3 +7943,46 @@ body.recapOn{ overflow:hidden; }
 .aosBar { flex-wrap:wrap; }
 .aosBar input[type=search] { flex:1 1 100%; min-width:0; }
 .aosBar .btn { flex:1 1 0; }
+/* the Admin office's invitation letters */
+.aoiSetLine { font-size:13px; margin:8px 0; }
+.aoiRow { display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; padding:0; }
+.aoiState { margin:0 0 8px; }
+.aoiHard { border:1.5px solid var(--warm); border-radius:10px; padding:10px 12px; margin:10px 0; font-size:13.5px; background:var(--surface2); }
+.aoiPeopleHead { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 6px; }
+.aoiPeople { display:flex; flex-direction:column; gap:6px; }
+.aoiP { display:grid; grid-template-columns:44px minmax(0,2fr) 64px minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.3fr); gap:5px; align-items:center; }
+.aoiP input, .aoiP select { min-width:0; font:inherit; font-size:13px; padding:6px 7px; }
+.aoiP.off { opacity:.55; }
+.aoiP.hard input[data-aoipf$="|nationality"] { border-color:var(--warm); }
+.aoiInc { font-size:12px; display:flex; align-items:center; gap:3px; }
+@media (max-width:640px){ .aoiP { grid-template-columns:40px minmax(0,1fr) 62px; } .aoiP .aoiName { grid-column:2 / 4; } .aoiP input[data-aoipf$="|nationality"], .aoiP input[data-aoipf$="|passport"], .aoiP input[data-aoipf$="|position"] { grid-column:2 / 4; } .aoiP { padding-bottom:6px; border-bottom:1px solid var(--border); } }
+.aoiBtns { flex-wrap:wrap; }
+.aoiPreviewWrap { margin:14px 0 24px; }
+.aoiPreviewHead { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+.aoiScale { overflow:hidden; border:1px solid var(--border); border-radius:8px; background:silver; padding:8px; }
+.aoiScale .aoiLetter { zoom:.62; margin:0 auto; box-shadow:0 2px 10px rgba(0,0,0,.25); }
+@media (max-width:640px){ .aoiScale .aoiLetter { zoom:.42; } }
+.aoiLetter { position:relative; width:210mm; height:297mm; background:white; color:black; font-family:"Times New Roman",Times,serif; font-size:11pt; line-height:1.3; overflow:hidden; }
+.aoiLetter .aoiLh { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.aoiLetter .aoiBody { position:absolute; inset:0; padding:40mm 19mm 24mm 21mm; }
+.aoiLetter h3 { text-align:center; font-weight:400; font-size:14pt; margin:0 0 5mm; }
+.aoiLetter p { margin:0 0 3.2mm; }
+.aoiLetter p.j { text-align:justify; }
+.aoiLetter p.tight { margin:0 0 3mm; }
+.aoiTbl { width:100%; border-collapse:collapse; margin:0 0 4mm; font-size:10pt; }
+.aoiTbl th, .aoiTbl td { border:1px solid black; padding:1.2mm 1.6mm; text-align:center; font-weight:400; }
+.aoiLetter.many { font-size:10pt; line-height:1.22; }
+.aoiLetter.many .aoiTbl { font-size:8.6pt; }
+.aoiLetter.many .aoiTbl th, .aoiLetter.many .aoiTbl td { padding:.6mm 1.2mm; }
+.aoiSign { height:20mm; }
+#aoiPrintRoot { display:none; }
+@page aoiletter { size:A4; margin:0; }
+@media print {
+  body.aoiPrintOn #aoiPrintRoot .aoiLetter { page:aoiletter; }
+  body.aoiPrintOn > *:not(#aoiPrintRoot) { display:none !important; }
+  body.aoiPrintOn { padding:0 !important; margin:0 !important; background:white !important; }
+  body.aoiPrintOn #aoiPrintRoot { display:block; }
+  body.aoiPrintOn #aoiPrintRoot .aoiLetter { zoom:1; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}
+.aoiLetter h3, .aoiLetter p, .aoiLetter td, .aoiLetter th { font-family:"Times New Roman",Times,serif; text-transform:none; letter-spacing:normal; color:black; }
+@media (max-width:640px){ .aoiP { grid-template-columns:40px minmax(0,1fr) 72px; } }

@@ -44,7 +44,7 @@ mem.staff = [
   mk({ id: 'st_ppvi', name: 'Pich Admin', username: 'pich', campus: 'poipet', dept: 'Skills Training', ministry: 'Admin' }),
 ];
 mem.teamTrips = [
-  { id: 't1', campus: 'siemreap', name: 'Grace Team', country: 'USA', from: '2026-10-02', to: '2026-10-20', size: 10, males: 4, females: 6, status: 'active', metrics: { 'People Heard the Gospel': 120 } },
+  { id: 't1', campus: 'siemreap', name: 'Grace Team', country: 'USA', from: '2026-10-02', to: '2026-10-20', size: 10, males: 4, females: 6, status: 'active', metrics: { 'People Heard the Gospel': 120, 'Total Kids': 50, 'Boys Reached': 20, 'Girls Reached': 30, 'People Served': 200 } },
   { id: 't2', campus: 'siemreap', name: 'Hope Team', country: 'Norway', from: '2026-03-01', to: '2026-03-20', size: 15, males: 7, females: 8, status: 'active', metrics: {} },
   { id: 't3', campus: 'siemreap', name: 'Gone Team', country: 'UK', from: '2026-11-01', to: '2026-11-10', size: 9, status: 'cancelled', metrics: {} },
   { id: 't4', campus: 'poipet', name: 'Poipet Team', country: 'Korea', from: '2026-11-01', to: '2026-11-10', size: 7, status: 'active', metrics: {} }];
@@ -53,6 +53,11 @@ mem.candidates = [
   { id: 'c1', type: 'student', school: 'dbs', campus: 'siemreap', name: 'Stu One', country: 'Cambodia', stage: 'arrived', log: [lg('accepted', '2026-09-20T00:00:00Z'), lg('arrived', '2026-10-01T00:00:00Z')], created: '2026-08-01T00:00:00Z', portal: { submittedAt: '2026-08-02T00:00:00Z', form: { answers: { gender: 'Female' } } } },
   { id: 'c2', type: 'student', school: 'bcs', campus: 'siemreap', name: 'Stu Two', country: 'India', stage: 'arrived', log: [lg('arrived', '2026-10-05T00:00:00Z')], created: '2026-08-01T00:00:00Z', portal: { form: { answers: { gender: 'Male' } } } },
   { id: 'c3', type: 'student', school: 'dbs', campus: 'siemreap', name: 'Stu Old', country: 'Cambodia', stage: 'arrived', log: [lg('arrived', '2026-01-05T00:00:00Z')], archived: { at: '2026-06-01T00:00:00Z' }, created: '2026-01-01T00:00:00Z' },
+  { id: 'tm1', type: 'team', campus: 'siemreap', name: 'Asha Leader', stage: 'docs', log: [], created: '2026-10-01T00:00:00Z',
+    portal: { submittedAt: '2026-10-02T00:00:00Z', form: { answers: { teamName: 'YWAM Shiloh', leaderName: 'Asha Leader', itinerary: [{ place: 'Siem Reap', base: true, from: '2027-01-10', to: '2027-01-24' }, { place: 'Phnom Penh', from: '2027-01-24', to: '2027-01-28' }] } },
+      members: [{ id: 'm1', name: 'Ravi Kumar', sex: 'male' }, { id: 'm2', name: 'Priya Das', sex: 'female' }],
+      docs: [{ id: 'pdx', kind: 'passports', name: 'p.pdf', mime: 'application/pdf', size: 10, added: '2026-10-03T00:00:00Z' }],
+      ppInfo: { m1: { passport: 'Z1234567', nationality: 'India', sex: 'M', src: 'passport' } } } },
   { id: 'c4', type: 'student', school: 'dbs', campus: 'poipet', name: 'Pp Stu', country: 'Cambodia', stage: 'arrived', log: [lg('arrived', '2026-10-05T00:00:00Z')], created: '2026-08-01T00:00:00Z' }];
 mem['school:siemreap:Youth Education|YDC'] = { settings: {}, locations: [{ id: 'l1', name: 'Main' }, { id: 'l2', name: 'Village' }], classes: [{ id: 'k1', name: 'Level 5', locationId: 'l1', level: 5, teacher: 'Yan' }],
   students: [{ id: 's1', kh: 'ក', en: 'A', classId: 'k1', sex: 'm', start: '2026-09-01', status: 'active' }, { id: 's2', kh: 'ខ', en: 'B', classId: 'k1', sex: 'f', start: '2026-09-01', status: 'active', level: 9 }], tests: [], payments: [], events: [] };
@@ -85,6 +90,7 @@ ok('the report answers', r.ok === true, JSON.stringify(r).slice(0, 200));
 ok('SVI: only the teams whose stay overlaps Q4 on this campus, not cancelled', r.svi.teams === 1 && r.svi.list[0].name === 'Grace Team', JSON.stringify(r.svi.list));
 ok('SVI: people, men, women, countries', r.svi.people === 10 && r.svi.men === 4 && r.svi.women === 6 && r.svi.countries.join() === 'USA');
 ok('SVI: service hours worked out (each team’s hours × its people)', r.svi.hours > 0, r.svi.hours);
+ok('SVI: children (boys and girls) and people served, in all and per team', r.svi.kids === 50 && r.svi.boys === 20 && r.svi.girls === 30 && r.svi.served === 200 && r.svi.list[0].kids === 50);
 ok('YLT: the schools with students during Q4 (DBS and BCS), not the one who left in June', r.ylt.schools.map(x => x.school + ':' + x.students).sort().join() === 'BCS:1,DBS:1', JSON.stringify(r.ylt.schools));
 ok('YLT: male / female and Khmer / international', r.ylt.schools.find(x => x.school === 'DBS').female === 1 && r.ylt.schools.find(x => x.school === 'BCS').intl === 1);
 ok('YLT: the schools’ staff (male / female, Khmer / international)', r.ylt.staff.total === 1 && r.ylt.staff.sex.female === 1 && r.ylt.staff.from.intl === 1, JSON.stringify(r.ylt.staff));
@@ -158,6 +164,32 @@ let cp = await call('aoCapsSet', ['vichet', '1234', '', { svi: { expat: 12, loca
 ok('the agreement’s limits for each program', cp.ok && cp.caps.svi.expat === 12 && cp.caps.ylt.expat === 18 && !cp.caps.zzz);
 st = await call('aoStaff', ['cal', '1234', 'siemreap']);
 ok('leadership sees the record and the limits', P_('st_cd') && st.people.find(p => p.id === 'st_cd').rec.project === 'svi' && st.caps.ylt.local === 50);
+
+console.log('=== invitation letters ===');
+let iv = await call('aoInvTeams', ['vichet', '1234', '']);
+ok('the campus’s team applications, with their dates in Cambodia', iv.ok && iv.teams.length === 1 && iv.teams[0].name === 'YWAM Shiloh' && iv.teams[0].from === '2027-01-10' && iv.teams[0].to === '2027-01-28', JSON.stringify(iv.teams && iv.teams[0]).slice(0, 200));
+const T0 = iv.teams[0], pM1 = T0.people.find(p => p.key === 'm1');
+ok('everyone on the team: leader and members, positions', T0.people.length === 3 && T0.people[0].position === 'SVI Team Leader' && pM1.position === 'SVI Project Intern');
+ok('the passport number, nationality and sex read from the passport', pM1.passport === 'Z1234567' && pM1.nationality === 'India' && pM1.sex === 'M' && pM1.fromPassport);
+ok('India is flagged (may be asked for more documents)', pM1.hard === true && iv.hard.includes('India'));
+ok('the sex from the team list when no passport is read', T0.people.find(p => p.key === 'm2').sex === 'F');
+ok('ordinary staff and HR can’t see them', (await call('aoInvTeams', ['kim', '1234', 'siemreap'])).ok === false && (await call('aoInvTeams', ['hope', '1234', 'siemreap'])).err === 'not_authorized');
+let is = await call('aoInvSave', ['vichet', '1234', '', 'tm1', { from: '2027-01-11', to: '2027-01-28', date: '2026-12-17', purpose: 'Teach English.', made: true,
+  people: { leader: { include: true, name: 'Asha Leader', sex: 'F', nationality: 'india', passport: 'p 765-4321', position: 'SVI Team Leader' }, m2: { include: false } } }]);
+ok('a letter saved: dates, typed passport cleaned, a person left out, made', is.ok && is.team.from === '2027-01-11' && is.team.people[0].passport === 'P7654321' && is.team.people[0].nationality === 'India' && is.team.people.find(p => p.key === 'm2').include === false && !!is.team.made);
+ok('what the passport said stays for those not typed', is.team.people.find(p => p.key === 'm1').passport === 'Z1234567');
+ok('another campus can’t write it', (await call('aoInvSave', ['pich', '1234', '', 'tm1', {}])).err === 'not_found');
+const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+let lh = await call('aoInvSettings', ['vichet', '1234', '', { signer: 'Uri Test', approved: '6 August 2026' }, { mime: 'image/png', data: 'data:image/png;base64,' + png }]);
+ok('the letterhead and signer kept (never in the code)', lh.ok && lh.letterhead && lh.settings.signer === 'Uri Test' && mem['aoLetterhead:siemreap'].data === png);
+ok('a letterhead must be a picture', (await call('aoInvSettings', ['vichet', '1234', '', {}, { mime: 'text/html', data: 'PGI+' }])).err === 'bad_type');
+ok('… and is read back for the letter', (await call('aoInvLetterhead', ['cal', '1234', 'siemreap'])).data === png);
+let iu = await call('aoInvUpload', ['vichet', '1234', '', 'tm1', 'Shiloh stamped.pdf', 'application/pdf', Buffer.from('%PDF stamped').toString('base64')]);
+const tmRec = mem.candidates.find(c => c.id === 'tm1');
+ok('the stamped copy goes on the team’s record as their letter of invitation', iu.ok && iu.team.letter && tmRec.portal.docs.some(d => d.kind === 'invitation') && !!mem['pdoc:' + iu.team.letter.id]);
+ok('… logged on the record', tmRec.log.some(l => /Letter of invitation uploaded/.test(l.text)));
+ok('the office opens it again', (await call('aoInvDoc', ['cal', '1234', 'siemreap', 'tm1', iu.team.letter.id])).ok === true);
+ok('a script is refused', (await call('aoInvUpload', ['vichet', '1234', '', 'tm1', 'x.html', 'text/html', 'PGI+'])).err === 'bad_type');
 
 console.log('=== the page ===');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -253,6 +285,21 @@ ok('the staff list downloads (the government’s fields)', /Full name,Nationalit
 if (process.env.AO_SHOTS) await page.screenshot({ path: process.env.AO_SHOTS + '/ao-staff.png', fullPage: true });
 await page.fill('#aosFind', 'yap');
 ok('find someone', (await page.$$eval('[data-aosrow]', r => r.filter(x => x.style.display !== 'none').length)) === 2);
+await page.click('[data-aotab="invite"]');
+await page.waitForSelector('#aoiList');
+ok('Invitations: the team, its flag for India, the stamped copy sent', /YWAM Shiloh/.test(await txt(page, '#aoiList')) && /India/.test(await txt(page, '#aoiList')) && /Stamped letter sent/.test(await txt(page, '#aoiList')));
+await page.click('[data-aoiteam="tm1"]');
+await page.waitForSelector('#aoiEd');
+ok('the editor: the check-before-flights note and every person', !!(await page.$('#aoiHard')) && (await page.$$('[data-aoip]')).length === 3);
+ok('the letter drawn with names, passport numbers and dates', /Z1234567/.test(await txt(page, '#aoiLetter')) && /11 January 2027 to 28 January 2027/.test(await txt(page, '#aoiLetter')) && /ordinary visa/.test(await txt(page, '#aoiLetter')), (await txt(page, '#aoiLetter')).slice(0, 200));
+await page.fill('[data-aoipf="1|passport"]', 'X9988776');
+ok('typing changes the letter at once', /X9988776/.test(await txt(page, '#aoiLetter')));
+await page.click('#aoiSave');
+await page.waitForFunction(() => !S.aoi.busy);
+await page.waitForTimeout(300);
+ok('saved', ((mem.candidates.find(c => c.id === 'tm1').portal.invLetter.people || {}).m1 || {}).passport === 'X9988776');
+if (process.env.AO_SHOTS) await page.screenshot({ path: process.env.AO_SHOTS + '/ao-invite.png', fullPage: true });
+await page.click('#aoiBack');
 await page.click('[data-aotab="docs"]');
 await page.click('#aoWhere summary');
 ok('documents: what goes where', /Registration & tax/.test(await page.innerText('#aoWhere')));

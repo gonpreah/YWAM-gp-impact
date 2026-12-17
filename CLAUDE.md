@@ -8122,6 +8122,23 @@ the tax certificate. The documents themselves are uploaded in the app, never com
   position, contract, work permit, family, address) and Print / PDF. A row opens the office's own record (`aoStaffSet`): counts under,
   position, passport or ID, started work, work permit until, visa until, family with them, address in Cambodia, note — **kept in
   `adminStaff:<campus>`, never on the staff record**, so nothing of it reaches a roster, a profile or a boot.
+- **📨 Invitations** (Dec 2026, Andrew: "letter of invitations for them to apply for the e visa … synced … print do a wet stamp and then rescan
+  … flag … india or other nations"): `aoInvTeams` lists the campus's team applications (not deleted, not closed, not gone more than 60 days)
+  with their dates in Cambodia (`invDates_`: the itinerary's first arrival to last departure), every person (`teamPhotoPeople_`) with sex,
+  nationality, passport number and position (`SVI Team Leader` / `SVI Project Intern`) — from what staff typed (`portal.invLetter.people`),
+  else what the passport reading found (`portal.ppInfo`: **the birthday reading of a team's passports now also returns the passport number,
+  nationality and sex**, `BDAY_SCHEMA`, kept unless typed), else the team list's sex — and `hard` for a nationality in `INV_HARD` (India,
+  Pakistan, Bangladesh, Sri Lanka, Nepal, Nigeria…: "may be asked for more documents, or need to apply at an embassy — check before they
+  book flights", with a link to the application's "needs additional documents"). The page (`aoiHtml_` / `aoiEdHtml_` / `bindAoi_`, `S.aoi`):
+  the list (`[data-aoiteam]`: not made / made / ✓ stamped copy sent, passport numbers missing, the flag), the editor (dates `#aoiFrom` /
+  `#aoiTo`, letter date, what they will do, a row a person `[data-aoipf="i|field"]`, 🔎 Read the passports `#aoiRead` → `aoInvRead` →
+  the background reading), the letter drawn live under it (`aoiLetterHtml_`, the sample's wording, A4 on the letterhead), Save
+  (`aoInvSave`), 🖨 Print (`#aoiPrint`: saves as made, prints the letter alone on A4, `body.aoiPrintOn`, `@page aoiletter`), **Upload the
+  stamped copy** (`aoInvUpload` → a doc of kind `invitation` on the team's record, logged — which is what opens the team's e-visa steps in
+  the portal; `aoInvDoc` opens it). **The letterhead and signer** are set once (`#aoiSet`: a PDF — its first page drawn to a picture on the
+  phone with pdf.js — or a picture; signer, title, address, contact, the date SVI was approved) → `aoInvSettings`, kept in
+  `aoLetterhead:<campus>`, **never in the code**. Same gate (`govAuth_`).
+- **Reports** also have **Jan – Jun** and **Jul – Dec** (`h1` / `h2`), and SVI counts children (boys / girls) and people served, each team too.
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
 ## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
