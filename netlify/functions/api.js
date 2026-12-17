@@ -4024,10 +4024,11 @@ function fin2Clean_(st) {
   FIN2_KEYS.forEach(function (k) { if (st[k] !== undefined) out[k] = st[k]; });
   return out;
 }
-function fin2Staff_(all, c) {   // who a staff-debt name can be linked to: the campus's active staff
-  return all.filter(function (x) { return x.campus === c && x.active !== false && !x.archived && !isApplicant_(x); })
-    .map(function (x) { return { id: x.id, name: x.name || '', dept: x.dept || '' }; })
-    .sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+function fin2Staff_(all, c) {   // who a name can be linked to: everyone on staff in the app, both campuses (this one first) —
+  // never applicants (teams, students, worship-only), anyone archived, switched off or still waiting for an admin
+  return all.filter(function (x) { return x && x.active !== false && !x.archived && !x.awaiting && !isApplicant_(x) && (x.campus === 'poipet' || x.campus === 'siemreap'); })
+    .map(function (x) { return { id: x.id, name: x.name || '', dept: x.dept || '', campus: x.campus, here: x.campus === c }; })
+    .sort(function (a, b) { return (b.here - a.here) || (a.campus < b.campus ? -1 : a.campus > b.campus ? 1 : 0) || (a.name < b.name ? -1 : 1); });
 }
 async function fin2Out_(s, c, d) {
   const edit = finCanEdit_(s);

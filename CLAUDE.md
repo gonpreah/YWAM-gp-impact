@@ -2720,7 +2720,7 @@ before changing a rule, and change it in the same commit.**
   `fin2Clip_`; a tap closes it); the page is 800px wide from 780px; "✓ Saved" goes after 2½ s.
   tests/test-fin2-frame-ui.mjs (phone, 1440×900, 1024×768).
 - **Server** (api.js "The finance tool"): one document per campus, `fin2:<campus>` = {rev, state, at, by, byName};
-  `fin2Get` (finCanView_; the office also gets the campus staff, to link staff-debt names) and
+  `fin2Get` (finCanView_; the office also gets everyone on staff in the app, both campuses, this one first with `here` — never applicants, team members, students or accounts still waiting — to link names to (`fin2Staff_`)) and
   `fin2Save(user, pin, campus, state, rev)` (finCanEdit_; only the keys in `FIN2_KEYS`; ≤3 MB; a save from an
   older `rev` is refused with the newer copy, which the page then shows). A changed A/R Ageing report writes each
   department's Staff Debt ($) this week (`fin2DeptDebt_`), as The numbers used to — the department pulse reads it.

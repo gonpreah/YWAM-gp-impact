@@ -772,6 +772,10 @@ body.sheetOn .sheet{ transform:none; visibility:visible; transition:transform .2
 .lkNdImp textarea{ width:100%; box-sizing:border-box; font:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--ink); margin-top:8px; }
 .lkNdImpRow{ border-top:1px solid var(--line); padding:8px 0; }
 .lkNdImpRow.off{ opacity:.55; }
+.lkBaseMoney{ border-left:4px solid var(--amberDeep); }
+.lkBaseNote{ font-size:13px; line-height:1.45; margin:4px 0 10px; padding:8px 10px; border-radius:9px; background:var(--surface2); }
+.lkNdGroup{ font-size:12px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin:12px 0 2px; }
+.lkNdOther > summary{ cursor:pointer; }
 .lkErr{ color:var(--bad); font-size:13px; margin:8px 0 0; }
 .lkWarn{ color:var(--amberDeep); font-weight:700; }
 .lkNdImpOn{ display:flex; align-items:center; gap:8px; }
@@ -1418,7 +1422,14 @@ var SAMPLE_STAFF=window.GP_FIN_APP ? [] : [   /* in Impact: the campus's active 
   { id:'s1', name:'Sample Person A', dept:'Skills Training' }, { id:'s2', name:'Sample Person B', dept:'Community Service' },
   { id:'s3', name:'Sample Person C', dept:'Media' }, { id:'s4', name:'Sample Person D', dept:'Leadership Development' },
   { id:'s5', name:'Sample Person E', dept:'Youth Education' }, { id:'s6', name:'Sample Person G', dept:'Community Service' },
-  { id:'s7', name:'Sample Person J', dept:'Campus Leadership' }, { id:'s8', name:'Sample Person N', dept:'Community Service' } ];
+  { id:'s7', name:'Sample Person J', dept:'Campus Leadership' }, { id:'s8', name:'Sample Person N', dept:'Community Service' },
+  { id:'p1', name:'Sample Person Q', dept:'Leadership Development', campus:'poipet' }, { id:'p2', name:'Sample Person R', dept:'Youth Education', campus:'poipet' },
+  { id:'p3', name:'Sample Person S', dept:'Campus Leadership', campus:'poipet' } ];
+/* everyone on staff in the GP app, both campuses (never teams, students, guests or the board): this campus's first; another
+   campus's person is named with their campus wherever they can be picked */
+var LK_CAMPUS={ siemreap:'Siem Reap', poipet:'Poipet' };
+function lkHere_(x){ return x.here!=null ? !!x.here : (x.campus||'siemreap')==='siemreap'; }
+function lkStaffLbl_(x){ return esc(x.name)+' · '+esc(x.dept)+(lkHere_(x)?'':' · '+esc(LK_CAMPUS[x.campus]||x.campus||'')); }
 var DEBT_LINKS={};   /* spelling on the report → staff id, or 'none' (not on staff) */
 var ADV_LINKS={};    /* an advance's "who" as typed → staff id, or 'none' (the Link tab, demo) */
 function staffById_(id){ return SAMPLE_STAFF.filter(function(x){ return x.id===id; })[0]; }
@@ -1445,7 +1456,7 @@ function inDebtHtml_(){
       '<div class="upList">'+U.people.map(function(p, i){ var cur=S.debtLink[p.n]||'', st=staffById_(cur);
         return '<div class="upRow"><div class="upN">'+esc(p.n)+'<span>'+money(p.tot,true)+(p.old?' · <b class="late">'+money(p.old,true)+' 2+ months</b>':'')+'</span></div>'+
           '<select data-debtlink="'+i+'" aria-label="Staff profile for '+esc(p.n)+'"><option value="">— Not linked yet —</option>'+
-          SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(cur===x.id?' selected':'')+'>'+esc(x.name)+' · '+esc(x.dept)+'</option>'; }).join('')+
+          SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(cur===x.id?' selected':'')+'>'+lkStaffLbl_(x)+'</option>'; }).join('')+
           '<option value="none"'+(cur==='none'?' selected':'')+'>Not on staff</option></select>'+
           (st ? '<div class="upLinked">🔗 '+esc(st.dept)+'</div>' : '')+'</div>'; }).join('')+'</div>';
   }
@@ -3429,7 +3440,7 @@ function lkSupNames_(){ var m={}; lkSups_().forEach(function(R){ R.people.forEac
   return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a,b){ return a.name.localeCompare(b.name); }); }
 function lkSelHtml_(attr, name, st){ return '<select '+attr+'="'+encodeURIComponent(name)+'" aria-label="Staff account for '+esc(name)+'">'+
   '<option value="">'+(st.how==='sug' ? '— Use the suggested link —' : '— Not linked yet —')+'</option>'+
-  SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(st.id===x.id && st.how==='set'?' selected':'')+'>'+esc(x.name)+' · '+esc(x.dept)+'</option>'; }).join('')+
+  SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(st.id===x.id && st.how==='set'?' selected':'')+'>'+lkStaffLbl_(x)+'</option>'; }).join('')+
   '<option value="none"'+(st.how==='off'?' selected':'')+'>Not on staff — don’t show it to anyone</option></select>'; }
 function lkStateHtml_(st){ var s2=staffById_(st.id);
   if(st.how==='set') return '<span class="lkState ok">🔗 Shows on '+esc(s2.name)+'’s page · <button class="lkGo" data-lkgo="'+st.id+'">See it</button></span>';
@@ -3464,11 +3475,11 @@ var LK_SRC={ debt:'💳', adv:'🤝', sup:'💌', typed:'✍️' };
 function lkNamesHtml_(){
   var q=lkNorm_(S.lkNameQ||''), rows=SAMPLE_STAFF.map(function(x){ return { s:x, names:lkNamesFor_(x.id) }; }),
       n=rows.reduce(function(t,r){ return t+r.names.length; },0), sug=rows.reduce(function(t,r){ return t+r.names.filter(function(x){ return x.how==='sug'; }).length; },0);
-  var b='<p class="inLast">Every way a person’s name is written — on the staff debt report, the support report, an advance — linked to them. Add another spelling here once (a nickname, the Khmer spelling, a couple “A & B”, a shortened name) and every report that writes it that way links itself.</p>'+
+  var b='<p class="inLast"><b>Everyone on staff in the YWAM GP app</b>, both campuses — teams, students and guests aren’t on staff, so they aren’t here. Every way a person’s name is written — on the staff debt report, the support report, an advance — linked to them. Add another spelling here once (a nickname, the Khmer spelling, a couple “A & B”, a shortened name) and every report that writes it that way links itself.</p>'+
     '<input type="search" id="lkNameQ" placeholder="🔎 Find a person or a name" value="'+esc(S.lkNameQ||'')+'" style="width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:6px">'+
     (S.ndImp ? ndImpHtml_() : '<div class="lkNdImpBtns" style="margin-bottom:8px"><button class="btn ghost" id="lkNdImpOpen">📥 Import names</button>'+(sug?'<button class="btn ghost" id="lkNdSugAll">✨ Keep all '+sug+' suggested</button>':'')+'</div>')+
     '<p class="dsub" style="margin:0 0 6px">'+LK_SRC.debt+' staff debt · '+LK_SRC.adv+' advances · '+LK_SRC.sup+' staff support · '+LK_SRC.typed+' added here · ✨ suggested (same name)</p>';
-  b+=rows.map(function(r){ var x=r.s, hay=lkNorm_(x.name+' '+x.dept+' '+r.names.map(function(y){ return y.name; }).join(' '));
+  var ndRow=function(r){ var x=r.s, hay=lkNorm_(x.name+' '+x.dept+' '+r.names.map(function(y){ return y.name; }).join(' '));
     return '<div class="lkNd" data-lkperson="'+x.id+'" data-lkhay="'+esc(hay)+'"'+(q && hay.indexOf(q)<0?' hidden':'')+'>'+
       '<div class="lkNdHead"><b>'+esc(x.name)+'</b><span class="dsub">'+esc(x.dept)+' · '+r.names.length+' name'+(r.names.length===1?'':'s')+'</span></div>'+
       '<div class="lkNdChips">'+(r.names.length ? r.names.map(function(y){ var srcs=Object.keys(y.src).map(function(k){ return LK_SRC[k]; }).join('');
@@ -3476,8 +3487,13 @@ function lkNamesHtml_(){
                  : y.how==='set' ? '<button class="lkNdX" data-lkunlink="'+x.id+'|'+encodeURIComponent(y.name)+'" aria-label="Unlink '+esc(y.name)+'">×</button>' : '';
           return '<span class="lkNdChip'+(y.how==='sug'?' sug':'')+'">'+srcs+' '+esc(y.name)+(y.how==='sug'?' ✨':'')+rm+'</span>'; }).join('')
         : '<span class="dsub">No names linked yet</span>')+'</div>'+
-      '<div class="lkNdAdd"><input type="text" data-lkaliasin="'+x.id+'" maxlength="80" placeholder="Another way their name is written"><button class="btn ghost" data-lkaliasadd="'+x.id+'">＋ Add</button></div></div>'; }).join('');
-  return lkFold_('lkNames','📇','Name database', SAMPLE_STAFF.length+' people · '+n+' names'+(sug?' · '+sug+' suggested':''), b); }
+      '<div class="lkNdAdd"><input type="text" data-lkaliasin="'+x.id+'" maxlength="80" placeholder="Another way their name is written"><button class="btn ghost" data-lkaliasadd="'+x.id+'">＋ Add</button></div></div>'; };
+  var here=rows.filter(function(r){ return lkHere_(r.s); }), away=rows.filter(function(r){ return !lkHere_(r.s); }), byC={};
+  away.forEach(function(r){ var c=r.s.campus||''; (byC[c]=byC[c]||[]).push(r); });
+  b+='<div class="lkNdGroup">Our campus · '+here.length+'</div>'+here.map(ndRow).join('');
+  Object.keys(byC).forEach(function(c){ var L=byC[c], open=q && L.some(function(r){ return lkNorm_(r.s.name+' '+r.names.map(function(y){ return y.name; }).join(' ')).indexOf(q)>=0; }) || L.some(function(r){ return r.names.length; });
+    b+='<details class="lkNdOther"'+(open?' open':'')+'><summary class="lkNdGroup">'+esc(LK_CAMPUS[c]||c||'Other campus')+' · '+L.length+'</summary>'+L.map(ndRow).join('')+'</details>'; });
+  return lkFold_('lkNames','📇','Name database', SAMPLE_STAFF.length+' staff · '+n+' names'+(sug?' · '+sug+' suggested':''), b); }
 function lkAliasAdd_(id, raw){ var name=String(raw||'').replace(/\s+/g,' ').trim(), s2=staffById_(id); if(!name || !s2) return;
   var k=lkNorm_(name), was=lkAliasOf_(name); if(was===id){ toast('“'+name+'” is already '+s2.name); return; }
   snap_('Added “'+name+'” to '+s2.name+'’s names');
@@ -3533,7 +3549,7 @@ function ndImpHtml_(){ var I=S.ndImp; if(!I) return '';
       I.rows.map(function(r,i){ var s2=staffById_(r.id);
         return '<div class="lkNdImpRow'+(r.on?'':' off')+'"><label class="lkNdImpOn"><input type="checkbox" data-ndimpon="'+i+'"'+(r.on?' checked':'')+'> '+
           (r.auto && s2 ? '<b>'+esc(s2.name)+'</b>' : '<span class="lkWarn">Who is “'+esc(r.label)+'”?</span>')+'</label>'+
-          (!r.auto ? '<select data-ndimpwho="'+i+'" aria-label="Who is '+esc(r.label)+'"><option value="">Pick the person…</option>'+SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(r.id===x.id?' selected':'')+'>'+esc(x.name)+' · '+esc(x.dept)+'</option>'; }).join('')+'</select>' : '')+
+          (!r.auto ? '<select data-ndimpwho="'+i+'" aria-label="Who is '+esc(r.label)+'"><option value="">Pick the person…</option>'+SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(r.id===x.id?' selected':'')+'>'+lkStaffLbl_(x)+'</option>'; }).join('')+'</select>' : '')+
           '<div class="lkNdChips">'+r.names.map(function(nm){ var st=r.id ? ndNameState_(r.id, nm) : 'new';
             return '<span class="lkNdChip'+(st==='have'?' sug':'')+'">'+esc(nm)+(st==='have'?' · already here':st==='move'?' · moves from '+esc((staffById_(lkAliasOf_(nm))||{}).name||''):'')+'</span>'; }).join('')+'</div></div>'; }).join('')+
       (lost ? '<p class="lkErr">'+lost+' row'+(lost===1?'':'s')+' still need'+(lost===1?'s':'')+' a person — pick one or untick it.</p>' : '')+
@@ -3707,8 +3723,9 @@ function lkPreviewHtml_(){
       '<div class="lkBuckets">'+DEBT_COLS.map(function(c,i){ return '<div'+(i>=DEBT_OLD_FROM && b[i]?' class="late"':'')+'><b>'+money(b[i])+'</b>'+esc(c)+'</div>'; }).join('')+'</div>'+
       '<p class="hint" style="margin:10px 0 0">Pay with ABA or in cash at the office. This updates when the office enters the next report.</p>'
     : '<div class="lkBig zero">$0</div><div class="dsub">Nothing on the staff debt report as of '+date(DEBT.asOf)+'.</div>')+'</div>';
-  h+='<div class="lkCard"><h3>Your advances</h3>'+(advs.length ?
-      (out.length ? '<div class="lkBig">'+money(outTot,true)+'</div><div class="dsub">Out with you now · '+out.length+' advance'+(out.length===1?'':'s')+'</div>' : '<div class="dsub">Nothing out with you now.</div>')+
+  var advH='<div class="lkCard lkBaseMoney"><h3>🏦 Base money you’re holding</h3>'+
+    '<p class="lkBaseNote">Advances are the <b>base’s money</b>, given to you to spend for the base — not your support and not yours to keep. Spend it only on what it was given for, then hand in the receipts and any cash left.</p>'+(advs.length ?
+      (out.length ? '<div class="lkBig">'+money(outTot,true)+'</div><div class="dsub">Base money with you now · '+out.length+' advance'+(out.length===1?'':'s')+'</div>' : '<div class="dsub">You’re not holding any base money now.</div>')+
       out.map(function(a){ var f=fundOf_(a.fund), days=Math.max(0, Math.round((Date.parse(ref)-Date.parse(a.date))/864e5));
         return '<div class="lkAdv"><div class="lkAdvTop"><span>'+esc(a.memo||'Advance')+'</span><span>'+money(a.amt,true)+'</span></div>'+
           '<span class="dsub">'+advKindTag_(a)+' · given '+date(a.date)+' · '+days+' day'+(days===1?'':'s')+' out'+(f?' · '+esc(f.name):'')+'</span>'+
@@ -3718,7 +3735,7 @@ function lkPreviewHtml_(){
           '<span class="dsub">'+advKindTag_(a)+' · '+date(a.date)+' → settled '+date(s3.date)+'</span>'+
           '<span class="dsub">Spent '+money(sp,true)+(rt?' · returned '+money(rt,true):'')+(sp>a.amt?' · '+money(sp-a.amt,true)+' over, sorted by the office':'')+'</span></div>'; }).join('')+'</details>' : '')
     : '<div class="dsub">No advances linked to you.</div>')+'</div>';
-  h+=supCardHtml_(sups);
+  h+=supCardHtml_(sups)+advH;
   var from=dNames.map(function(p){ return '“'+esc(p.n)+'” on the staff debt report'; }).concat(advNames.map(function(n){ return '“'+esc(n)+'” on advances'; }), supNames.map(function(n){ return '“'+esc(n)+'” on the support report'; }));
   h+='<p class="lkFrom">'+(from.length ? 'Linked from: '+from.join(' · ') : 'Nothing is linked to '+esc(st.name)+' yet.')+'</p></div>';
   return lkFold_('lkPreview','👤','What they’ll see', esc(st.name)+'’s My finances page', h); }
