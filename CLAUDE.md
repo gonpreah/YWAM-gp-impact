@@ -8090,6 +8090,40 @@ speaking and listening. And for the marriage test also, it's too easy to pass a 
   (`GCAL_TTL_MS`): what is added in Google Calendar shows within the half hour; the app never writes.
 
 
+## The Admin office: government reports, the staff list, documents, letters & MOUs (teams/67-govreport.js; api.js "The Admin office", Dec 2026, Uriah)
+"Admin is a very separate, different job … make it separate to its own thing … right now, just leadership and admin can access this" — the
+admin booklet ("Ywam_Admin_Year"), the MOU with the Government (MOFA, 2026–2029), the project agreements with the Ministry of Education
+(SVI and YLT, 2026–2029: quarterly, mid-term and annual reports with "the number of expatriate and national staff and their roles") and
+the tax certificate. The documents themselves are uploaded in the app, never committed.
+- **Where**: Skills Training › Admin's My Ministry IS the Admin office (`isAdminMin_` → `aoHtml_(true)` in 06-numbers-contract.js, no
+  ministry tabs), and ☰ → Admin → **🗂️ Admin office** (`adminoffice`, `S.view='adminoffice'`). **Who** (`govAuth_` / `aoCan_`): admins (any
+  campus, `[data-aocampus]`), Campus Leadership of the campus, the Admin ministry's people (`canLogFor_` Skills Training|Admin). Not HR,
+  not anyone else; applicants and the board never (test-applicant-walls / test-board-room cover the handlers).
+- **Six tabs** (`[data-aotab]`): **This month** (`#aoDue`: the booklet's items for the month and every month — payroll, NSS, rent tax,
+  staff list — ticked with who, `aoTick(…, 'YYYY-MM', id, on)`; `#aoPrep` what to start; letters expiring within a year `#aoLetSoon`;
+  documents expiring soon `#aoDocSoon` — an MOU or project agreement 180 days ahead; what good looks like `#aoGood`) · **The year**
+  (`#aoYearTbl`, `AO_YEAR`, and the five compliance areas `#aoComply`) · **Reports** (`govHtml_`: Q1–Q4 and the Year, calendar quarters;
+  SVI · YLT · YDC · YAP each with what the app gathered — `govReport(user, pin, campus, from, to)`: teams, people, countries, hours; each
+  school's students by sex and Khmer / international and its staff; YDC's locations, classes, students, levels, teachers and the quarter
+  book; staff marked YAP — and the typed budget, actual, activities, sponsors, plans, challenges, `govReportSet`, kept per period in
+  `govReport:<campus>.notes`; Export PDF `#govPdf`, Copy `#govCopy`) · **Staff** (below) · **Documents** (like a shared drive: by program
+  SVI / YLT / YDC / YAP / Organization `[data-aodprog]`, search, ＋ Add a document — name, program, kind `AO_KINDS`: letter, MOU, project
+  agreement, registration & tax, report, compliance, staff record, other — dates, a file up to ~4 MB; `aoDocSave` / `aoDocFile` /
+  `aoDocDelete`, the list in `adminDocs:<campus>`, each file `admfile:<id>`; **🧭 What goes where** `#aoWhere`, `AO_WHERE`) · **Letters &
+  MOUs** (our agreements with the government `#aoAgree` — documents of kind MOU / project agreement / registration with their end dates
+  and "ask to renew by" 90 days before; then each program's three support letters Province → MoEYS → MOFA, `aoLetter`).
+- **Staff** (`aosHtml_`, `S.aos`; Uriah: "tracks all of our campus staff … campus staff, YAP, outside ministry staff, SR ministry staff …
+  who is YAP and who's not … the contract, their phone number"): `aoStaff(user, pin, campus)` — everyone active on the campus with their
+  kind (`aoKind_`: campus, yap, ministry, srmin — Sry Noi, LTN, Ponlork School — or unset), Khmer / international, position, phone, the
+  contract from HR (`contractState_`) and the program they count under (`aoAutoProj_`: YAP, Leadership Development → YLT, YDC, Outreach
+  Teams / Evangelism / Community Night → SVI, else base support). Tiles that filter (`[data-aosgrp]`), **Staff on each program** —
+  expatriate and local against the agreement's limits (`aoCapsSet`, typed by the office; `#aosCapsEdit`) — who needs a contract or work
+  permit looked at (`#aosAtt`), search, **Download (CSV)** (the MOU's Article 15 fields first: full name, nationality, passport or ID,
+  position, contract, work permit, family, address) and Print / PDF. A row opens the office's own record (`aoStaffSet`): counts under,
+  position, passport or ID, started work, work permit until, visa until, family with them, address in Cambodia, note — **kept in
+  `adminStaff:<campus>`, never on the staff record**, so nothing of it reaches a roster, a profile or a boot.
+- Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
+
 ## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
 - **MIT licence** (`LICENSE`, `package.json`), with the parts it doesn't cover listed (vendor code, fonts, YWAM GP's marks, the KBC
   vocabulary book). **`docs/SETUP.md`** is the step-by-step guide: fork on GitHub, import into Netlify, set `GP_ADMIN_CODE` /

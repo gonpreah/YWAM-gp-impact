@@ -27831,7 +27831,362 @@ async function taskWinsGet(username, pin, year, campus) {
   return { ok: true, year: yr, campus: cp, all: all, items: out, kinds: Object.keys(TW_KINDS) };
 }
 
+/* ==================== The Admin office (Skills Training › Admin) — Dec 2026, Uriah ====================
+   "Admin is a very separate, different job that we run here … don't follow what we've been doing with other ministries, make it
+   its own thing … just leadership and admin can access this, and Vichet." From "The Admin Year" booklet: three things are
+   tracked — monthly legal compliance (payroll, tax, NSS, work books, staff records, safety), quarterly program reports (SVI · YDC ·
+   YLT · YAP: people, activities, budget, challenges) and letters & MOUs every three years (Province → Ministry of Education →
+   MOFA). One page (teams/67-govreport.js): this month, the year's calendar, the program reports (each quarter and the year,
+   exported as a PDF), documents filed by program (like a shared drive) and the letters & MOUs.
+     SVI  Student Volunteer Internship — every team in the Teams Database whose stay overlaps the period (not cancelled, not
+          pending): teams, people, men, women, countries, per team name / country / count / dates, service hours.
+     YLT  Youth Leadership Training — each training school's applications (DTS, DBS, BCS, SMS, SOMD): students during the period
+          (male / female, Khmer / international), graduated, applied, accepted; the schools' staff (male / female, Khmer /
+          international); the DTS outreach teams' places and fruit.
+     YDC  Youth Development Center — the school tool: locations, classes, students (male / female, by level), teachers and staff
+          running them, class days, attendance, tests; the quarter book's students / passed / failed.
+     YAP  Youth Assistant Project — "our pathway for young people becoming staff": staff marked YAP (male / female, Khmer), who
+          joined and left; the campus's Cambodian staff beside it.
+   Typed for each program and period: budget, actual expenses, activities and communities served, support for sponsor families,
+   development plans / mentoring / training, challenges and solutions.
+   Who: admins (any campus), Campus Leadership of the campus, and the Admin ministry's people (canLogFor_ Skills Training|Admin).
+   Blobs: govReport:<campus> = {notes: {'from_to': {part: {field: text, byName, at}}}, ticks: {'YYYY-MM': {itemId: {byName, at}}},
+   letters: {prog: {step: {date, expires, note, byName, at}}}}; adminDocs:<campus> = {docs: [{id, name, prog, kind, date, expires,
+   note, file: {id, name, mime, size} | null, by, byName, at}]}, each file admfile:<id> = {name, mime, data}. */
+const GOV_PARTS = ['svi', 'ylt', 'ydc', 'yap'];
+const GOV_SCHOOLS = ['dts', 'dbs', 'bcs', 'sms', 'somd'];
+const GOV_FIELDS = { budget: 20, actual: 20, activities: 3000, sponsor: 3000, plans: 3000, challenges: 4000 };
+const GOV_STEPS = ['province', 'moeys', 'mofa'];
+const AO_PROGS = ['svi', 'ylt', 'ydc', 'yap', 'general'];
+const AO_KINDS = ['letter', 'mou', 'agreement', 'registration', 'report', 'compliance', 'staff', 'other'];
+const AO_MAX = { docs: 600, name: 140, note: 1000 };
+async function govAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s || isApplicant_(s) || s.active === false) return { out: { ok: false } };
+  campus = str_(campus, 20) || s.campus;
+  if (CAMPUS_IDS_.indexOf(campus) === -1) return { out: { ok: false, err: 'bad_campus' } };
+  const own = s.campus === campus;
+  const ok = s.isAdmin || (own && (canLead_(s) || canLogFor_(s, campus, 'Skills Training', 'Admin')));
+  return ok ? { s: s, campus: campus } : { out: { ok: false, err: 'not_authorized' } };
+}
+function govRange_(from, to) {
+  from = isoDate_(from); to = isoDate_(to);
+  if (!from || !to || to < from || dayNo_(to) - dayNo_(from) > 400) return null;
+  return { from: from, to: to };
+}
+function govDoc_(d) {
+  d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+  ['notes', 'ticks', 'letters'].forEach(function (k) { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
+  return d;
+}
+function govPartOut_(n) {
+  const o = { byName: (n && n.byName) || '', at: (n && n.at) || '' };
+  Object.keys(GOV_FIELDS).forEach(function (f) { o[f] = (n && typeof n[f] === 'string') ? n[f] : ''; });
+  return o;
+}
+async function govReport(username, pin, campus, from, to) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const R = govRange_(from, to); if (!R) return { ok: false, err: 'bad_range' };
+  campus = A.campus;
+  const today = baseToday_(), end = R.to < today ? R.to : today, inR = function (d) { return !!d && d >= R.from && d <= R.to; };
+  const out = { ok: true, campus: campus, from: R.from, to: R.to, today: today };
+  const staffAll = (await getStaff_()).filter(function (s) { return s && !isApplicant_(s) && s.campus === campus && !s.worshipOnly && !s.awaiting; });
+  const during = function (s) { const made = pnpDay_(s.created) || ''; const gone = s.archived ? String(s.archived.at || '').slice(0, 10) : (s.active === false ? 'x' : ''); return (!made || made <= R.to) && !(gone && (gone === 'x' || gone < R.from)); };
+  const staffNow = staffAll.filter(during);
+  const mf = function (list) { const o = { male: 0, female: 0, unset: 0 }; list.forEach(function (s) { o[cleanSex_(s.sex) || 'unset']++; }); return o; };
+  const kh = function (list) { const o = { khmer: 0, intl: 0, unset: 0 }; list.forEach(function (s) { const c = cleanCountry_(s.country); o[!c ? 'unset' : c === 'Cambodia' ? 'khmer' : 'intl']++; }); return o; };
+  const safe = async function (k, fn) { try { out[k] = await fn(); } catch (e) { console.error('gov report', k, e && e.message); out[k] = null; } };
+  /* SVI — the outreach teams */
+  await safe('svi', async function () {
+    const pend = await pendingTeamIds_(), seen = {};
+    const trips = (await getTeamTrips_()).filter(function (t) {
+      return t && t.campus === campus && !t.deleted && t.status !== 'cancelled' && isoDate_(t.from) && isoDate_(t.to) && t.from <= R.to && t.to >= R.from && !(t.candidateId && pend[t.candidateId]);
+    }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+    let people = 0, men = 0, women = 0, hours = 0, gospel = 0, salv = 0;
+    trips.forEach(function (t) {
+      const n = Number(t.size) || 0; people += n; men += Number(t.males) || 0; women += Number(t.females) || 0;
+      if (t.country) seen[t.country] = 1;
+      const hh = tripServiceHours_(t); if (hh && n) hours += hh * n;
+      const m = t.metrics || {}; gospel += Number(m['People Heard the Gospel']) || 0; salv += Number(m.Salvations) || 0;
+    });
+    return { teams: trips.length, people: people, men: men, women: women, countries: Object.keys(seen).sort(), hours: hours, gospel: gospel, salvations: salv,
+      list: trips.slice(0, 120).map(function (t) { return { name: t.name || '', country: t.country || '', from: t.from, to: t.to, size: Number(t.size) || 0, males: Number(t.males) || 0, females: Number(t.females) || 0 }; }) };
+  });
+  /* YLT — the training schools */
+  await safe('ylt', async function () {
+    const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && c.campus === campus && GOV_SCHOOLS.indexOf(String(c.school || '').toLowerCase()) > -1; });
+    const by = {};
+    cands.forEach(function (c) {
+      const sc = String(c.school).toLowerCase(), o = by[sc] = by[sc] || { school: sc.toUpperCase(), applied: 0, accepted: 0, students: 0, graduated: 0, male: 0, female: 0, khmer: 0, intl: 0, countries: {} };
+      if (inR(dtsApplied_(c))) o.applied++;
+      if (inR(dtsReached_(c, 'accepted'))) o.accepted++;
+      const arr = dtsReached_(c, 'arrived'), g = pipeGraduated_(c), gone = c.archived ? String(c.archived.at || '').slice(0, 10) : '';
+      if (arr && arr <= R.to && !(g && g < R.from) && !(gone && gone < R.from)) {
+        o.students++; if (audienceOf_(c) === 'khmer') o.khmer++; else o.intl++;
+        const sx = String((c.portal && c.portal.form && c.portal.form.answers && (c.portal.form.answers.gender || c.portal.form.answers.sex)) || c.sex || '').toLowerCase();
+        if (/^(m|male|ប្រុស)/.test(sx)) o.male++; else if (/^(f|female|ស្រី)/.test(sx)) o.female++;
+        const ct = cleanCountry_(c.country); if (ct) o.countries[ct] = (o.countries[ct] || 0) + 1;
+      }
+      if (inR(g)) o.graduated++;
+    });
+    const schools = GOV_SCHOOLS.filter(function (k) { return by[k]; }).map(function (k) { const o = by[k]; o.countries = Object.keys(o.countries).sort().map(function (n) { return { name: n, n: o.countries[n] }; }); return o; });
+    const isSchoolStaff = function (s) { const keys = [deptOf_(s) + '|' + (s.ministry || '')].concat(ministriesOf_(s), leadsOf_(s)); return keys.some(function (k) { const p = String(k).split('|'); return p[0] === DTS_DEPT && STRUCT_SCHOOL_MINS.indexOf(p[1]) > -1; }); };
+    const st = staffNow.filter(isSchoolStaff);
+    const tools = await qrTools_(campus, R, function (key) { return !!DTS_TOOL[campus] && key === DTS_DEPT + '|' + DTS_TOOL[campus]; }, today);
+    const dts = DTS_TOOL[campus] ? tools[DTS_DEPT + '|' + DTS_TOOL[campus]] || null : null;
+    return { schools: schools, staff: { total: st.length, sex: mf(st), from: kh(st) }, outreach: dts };
+  });
+  /* YDC — the English school */
+  await safe('ydc', async function () {
+    const key = 'Youth Education|YDC', tools = await qrTools_(campus, R, function (k) { return k === key; }, today);
+    const raw = await readJSON('school:' + campus + ':' + key, null), sex = { m: 0, f: 0, u: 0 }, levels = {}, teachers = {};
+    let locations = 0, classes = 0;
+    if (raw) {
+      const doc = schDoc_(raw), lvOf = {};
+      locations = doc.locations.length; classes = doc.classes.length;
+      doc.classes.forEach(function (c) { lvOf[c.id] = Number(c.level) || 0; const tk = c.teacherId || c.teacher || c.teacherName; if (tk) teachers[String(tk)] = 1; });
+      doc.students.filter(function (st) { return schActiveOn_(st, end); }).forEach(function (st) {
+        sex[st.sex === 'm' ? 'm' : st.sex === 'f' ? 'f' : 'u']++;
+        const lv = Number(st.level) || lvOf[st.classId] || 0; levels[lv] = (levels[lv] || 0) + 1;
+      });
+    }
+    const team = staffNow.filter(function (s) { return memberOf_(s, 'Youth Education', 'YDC') || isLeaderOf_(s, 'Youth Education', 'YDC'); });
+    const book = ((await readJSON('mbook:' + campus, { mins: {} })).mins || {})[key], m = (book && book.m) || {}, quarters = [];
+    Object.keys(m).filter(function (q) { return /^\d{4}-Q[1-4]$/.test(q); }).sort().forEach(function (q) {
+      const y = Number(q.slice(0, 4)), n = Number(q.slice(6)), qa = y + '-' + String((n - 1) * 3 + 1).padStart(2, '0') + '-01';
+      const qEnd = n === 4 ? y + '-12-31' : addDays_(y + '-' + String(n * 3 + 1).padStart(2, '0') + '-01', -1);
+      if (qa > R.to || qEnd < R.from) return;
+      const v = (m[q] && m[q].v) || {};
+      quarters.push({ q: q, students: v.students == null ? null : Number(v.students), passed: v.passed == null ? null : Number(v.passed), failed: v.failed == null ? null : Number(v.failed) });
+    });
+    return { tool: tools[key] || null, locations: locations, classes: classes, sex: sex, teachers: Object.keys(teachers).length, team: { total: team.length, sex: mf(team) },
+      levels: Object.keys(levels).map(Number).sort(function (a, b) { return a - b; }).map(function (lv) { return { level: lv, n: levels[lv] }; }), quarters: quarters };
+  });
+  /* YAP — young people on the pathway to staff */
+  await safe('yap', async function () {
+    const yap = staffNow.filter(function (s) { return cleanStaffType_(s.staffType) === 'yap'; });
+    const khmerAll = staffNow.filter(function (s) { return cleanCountry_(s.country) === 'Cambodia'; });
+    const depts = {};
+    yap.forEach(function (s) { const d = s.gpHome ? 'YWAM GP' : (deptOf_(s) || '—'); depts[d] = (depts[d] || 0) + 1; });
+    return { total: yap.length, sex: mf(yap), from: kh(yap),
+      joined: yap.filter(function (s) { return inR(pnpDay_(s.created)); }).length,
+      left: staffAll.filter(function (s) { return cleanStaffType_(s.staffType) === 'yap' && s.archived && inR(String(s.archived.at || '').slice(0, 10)); }).length,
+      depts: Object.keys(depts).sort().map(function (d) { return { dept: d, n: depts[d] }; }),
+      khmerStaff: khmerAll.length, unsetType: staffNow.filter(function (s) { return !cleanStaffType_(s.staffType); }).length, allStaff: staffNow.length,
+      list: yap.slice(0, 200).map(function (s) { return { name: s.name || '', dept: s.gpHome ? 'YWAM GP' : (deptOf_(s) || ''), ministry: s.gpHome ? '' : (s.ministry || ''), sex: cleanSex_(s.sex) }; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }) };
+  });
+  const doc = govDoc_(await readJSON('govReport:' + campus, {}));
+  const notes = doc.notes[R.from + '_' + R.to] || {};
+  out.notes = {}; GOV_PARTS.forEach(function (p) { out.notes[p] = govPartOut_(notes[p]); });
+  return out;
+}
+/* one typed field of one program for one period */
+async function govReportSet(username, pin, campus, from, to, part, field, value) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const R = govRange_(from, to); if (!R) return { ok: false, err: 'bad_range' };
+  if (GOV_PARTS.indexOf(part) === -1) return { ok: false, err: 'bad_part' };
+  if (!Object.prototype.hasOwnProperty.call(GOV_FIELDS, field)) return { ok: false, err: 'bad_field' };
+  let v = String(value == null ? '' : value).replace(/\r/g, '').slice(0, GOV_FIELDS[field]);
+  if (field === 'budget' || field === 'actual') { v = v.replace(/[^0-9.]/g, ''); if (v && isNaN(Number(v))) return { ok: false, err: 'bad_number' }; }
+  const key = R.from + '_' + R.to, at = new Date().toISOString();
+  let after = null;
+  const res = await mutateKey_('govReport:' + A.campus, {}, function (doc) {
+    govDoc_(doc);
+    const n = doc.notes[key] = doc.notes[key] && typeof doc.notes[key] === 'object' ? doc.notes[key] : {};
+    const pt = n[part] = n[part] && typeof n[part] === 'object' ? n[part] : {};
+    if (v.trim()) pt[field] = v; else delete pt[field];
+    pt.byName = A.s.name || ''; pt.at = at;
+    after = govPartOut_(pt);
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  return { ok: true, part: part, note: after };
+}
+/* the office's year: ticks on each month's items, the letters & MOUs, the documents' list (one call when the page opens) */
+async function aoGet(username, pin, campus) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const doc = govDoc_(await readJSON('govReport:' + A.campus, {}));
+  const ticks = {};
+  Object.keys(doc.ticks).forEach(function (ym) { const t = doc.ticks[ym]; if (!/^\d{4}-\d{2}$/.test(ym) || !t || typeof t !== 'object') return; ticks[ym] = {};
+    Object.keys(t).forEach(function (id) { ticks[ym][id] = { byName: (t[id] && t[id].byName) || '', at: (t[id] && t[id].at) || '' }; }); });
+  const letters = {};
+  GOV_PARTS.forEach(function (p) { letters[p] = {}; GOV_STEPS.forEach(function (st) { const x = doc.letters[p] && doc.letters[p][st]; letters[p][st] = x ? { date: x.date || '', expires: x.expires || '', note: x.note || '', byName: x.byName || '', at: x.at || '' } : null; }); });
+  const docs = ((await readJSON('adminDocs:' + A.campus, { docs: [] })).docs || []).filter(function (d) { return d && d.id; });
+  return { ok: true, campus: A.campus, today: baseToday_(), ticks: ticks, letters: letters, docs: docs.map(aoDocOut_), canAdmin: !!A.s.isAdmin };
+}
+async function aoTick(username, pin, campus, ym, itemId, on) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  ym = String(ym || ''); itemId = String(itemId || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym) || !/^[a-z0-9_]{1,40}$/.test(itemId)) return { ok: false, err: 'bad_item' };
+  const at = new Date().toISOString();
+  const res = await mutateKey_('govReport:' + A.campus, {}, function (doc) {
+    govDoc_(doc);
+    const t = doc.ticks[ym] = doc.ticks[ym] && typeof doc.ticks[ym] === 'object' ? doc.ticks[ym] : {};
+    if (on) t[itemId] = { by: A.s.id, byName: A.s.name || '', at: at }; else delete t[itemId];
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  return { ok: true, ym: ym, id: itemId, tick: on ? { byName: A.s.name || '', at: at } : null };
+}
+async function aoLetter(username, pin, campus, prog, step, rec) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  if (GOV_PARTS.indexOf(prog) === -1 || GOV_STEPS.indexOf(step) === -1) return { ok: false, err: 'bad_item' };
+  rec = rec && typeof rec === 'object' ? rec : null;
+  const date = rec ? isoDate_(rec.date) : '', expires = rec ? isoDate_(rec.expires) : '';
+  if (rec && rec.date && !date) return { ok: false, err: 'bad_date' };
+  if (rec && rec.expires && !expires) return { ok: false, err: 'bad_date' };
+  const at = new Date().toISOString(), val = rec && (date || expires || String(rec.note || '').trim()) ? { date: date, expires: expires, note: str_(rec.note, AO_MAX.note) || '', by: A.s.id, byName: A.s.name || '', at: at } : null;
+  const res = await mutateKey_('govReport:' + A.campus, {}, function (doc) {
+    govDoc_(doc);
+    const p = doc.letters[prog] = doc.letters[prog] && typeof doc.letters[prog] === 'object' ? doc.letters[prog] : {};
+    if (val) p[step] = val; else delete p[step];
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  return { ok: true, prog: prog, step: step, letter: val ? { date: val.date, expires: val.expires, note: val.note, byName: val.byName, at: val.at } : null };
+}
+function aoDocOut_(d) {
+  return { id: d.id, name: d.name || '', prog: d.prog || 'general', kind: d.kind || 'other', date: d.date || '', expires: d.expires || '', note: d.note || '',
+    file: d.file ? { id: d.file.id, name: d.file.name || '', mime: d.file.mime || '', size: d.file.size || 0 } : null, byName: d.byName || '', at: d.at || '' };
+}
+/* add or change a document — its details, and a file with it (PDF, an image, Word, Excel; ~4 MB) */
+async function aoDocSave(username, pin, campus, rec, file) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const name = String(str_(rec.name, AO_MAX.name) || '').trim();
+  if (!name) return { ok: false, err: 'no_name' };
+  const prog = AO_PROGS.indexOf(rec.prog) > -1 ? rec.prog : 'general', kind = AO_KINDS.indexOf(rec.kind) > -1 ? rec.kind : 'other';
+  const date = isoDate_(rec.date), expires = isoDate_(rec.expires);
+  let meta = null;
+  if (file && file.data) {
+    const data = String(file.data).replace(/^data:[^,]*,/, '');
+    if (data.length > HR_FILE_MAX_B64) return { ok: false, err: 'too_big' };
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(data.slice(0, 2000))) return { ok: false, err: 'bad_file' };
+    const mime = str_(file.mime, 100) || 'application/octet-stream';
+    if (!/^(application\/pdf|image\/(png|jpeg|webp|gif)|application\/(msword|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.ms-excel)|text\/plain|text\/csv)$/.test(mime)) return { ok: false, err: 'bad_type' };
+    meta = { id: 'af' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex'), name: str_(file.name, 160) || name, mime: mime, size: Math.round(data.length * 3 / 4) };
+    await writeJSON('admfile:' + meta.id, { name: meta.name, mime: mime, data: data, campus: A.campus });
+  }
+  const at = new Date().toISOString();
+  let saved = null, dropFile = null;
+  const res = await mutateKey_('adminDocs:' + A.campus, { docs: [] }, function (doc) {
+    if (!Array.isArray(doc.docs)) doc.docs = [];
+    let d = rec.id ? doc.docs.filter(function (x) { return x && x.id === rec.id; })[0] : null;
+    if (rec.id && !d) return { abort: true, ok: false, err: 'not_found' };
+    if (!d) { if (doc.docs.length >= AO_MAX.docs) return { abort: true, ok: false, err: 'too_many' }; d = { id: 'ad' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'), created: at }; doc.docs.unshift(d); }
+    d.name = name; d.prog = prog; d.kind = kind; d.date = date; d.expires = expires; d.note = str_(rec.note, AO_MAX.note) || '';
+    if (meta) { if (d.file && d.file.id) dropFile = d.file.id; d.file = meta; }
+    d.by = A.s.id; d.byName = A.s.name || ''; d.at = at;
+    saved = aoDocOut_(d);
+    return { ok: true };
+  });
+  if (res && res.ok === false) { if (meta) await store().delete('admfile:' + meta.id).catch(function () {}); return res; }
+  if (dropFile) await store().delete('admfile:' + dropFile).catch(function () {});
+  return { ok: true, doc: saved };
+}
+async function aoDocDelete(username, pin, campus, id) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  let gone = null;
+  const res = await mutateKey_('adminDocs:' + A.campus, { docs: [] }, function (doc) {
+    if (!Array.isArray(doc.docs)) doc.docs = [];
+    const i = doc.docs.findIndex(function (x) { return x && x.id === id; });
+    if (i < 0) return { abort: true, ok: false, err: 'not_found' };
+    gone = doc.docs[i]; doc.docs.splice(i, 1);
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  if (gone && gone.file && gone.file.id) await store().delete('admfile:' + gone.file.id).catch(function () {});
+  return { ok: true, id: id };
+}
+async function aoDocFile(username, pin, campus, id) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const d = ((await readJSON('adminDocs:' + A.campus, { docs: [] })).docs || []).filter(function (x) { return x && x.id === id; })[0];
+  if (!d || !d.file) return { ok: false, err: 'not_found' };
+  const f = await readJSON('admfile:' + d.file.id, null);
+  if (!f || !f.data) return { ok: false, err: 'not_found' };
+  return { ok: true, name: f.name || d.file.name, mime: f.mime || d.file.mime, data: f.data };
+}
+
+/* The staff list for the government (the MOU with the Government, Article 15: each expatriate and local staff member's full
+   name, nationality, passport or ID, position, contract and work permit, family with them and address in Cambodia; the
+   project agreements' reports: how many expatriate and national staff on each program). Everyone active on the campus, each
+   with what the app already holds (kind of staff, ministry, phone, contract from HR) and the office's own record of the rest,
+   kept apart from the staff record in `adminStaff:<campus>` — read only through govAuth_. */
+const AO_PROJ = ['svi', 'ylt', 'ydc', 'yap', 'base'];
+const AO_SR_MINS = ['Community Service|Sry Noi', 'Community Service|LTN', 'Community Service|Ponlork School'];
+function aoKind_(s) {
+  if (AO_SR_MINS.indexOf((s.dept || '') + '|' + (s.ministry || '')) > -1) return 'srmin';
+  const t = cleanStaffType_(s.staffType);
+  return t || 'unset';
+}
+function aoAutoProj_(s) {
+  if (cleanStaffType_(s.staffType) === 'yap') return 'yap';
+  if (s.dept === 'Leadership Development') return 'ylt';
+  if (s.ministry === 'YDC') return 'ydc';
+  if (s.ministry === 'Outreach Teams' || s.ministry === 'Evangelism' || s.ministry === 'Community Night') return 'svi';
+  return 'base';
+}
+function aoStaffRec_(r) {
+  r = r && typeof r === 'object' ? r : {};
+  return { project: AO_PROJ.indexOf(r.project) > -1 ? r.project : '', position: r.position || '', passport: r.passport || '', permit: r.permit || '',
+    visa: r.visa || '', start: r.start || '', family: r.family || '', address: r.address || '', note: r.note || '', byName: r.byName || '', at: r.at || '' };
+}
+function aoCaps_(c) {
+  const out = {}; c = c && typeof c === 'object' ? c : {};
+  AO_PROJ.forEach(function (k) { const x = c[k] || {}; out[k] = { expat: Math.max(0, Math.min(999, Math.round(Number(x.expat) || 0))), local: Math.max(0, Math.min(999, Math.round(Number(x.local) || 0))) }; });
+  return out;
+}
+async function aoStaff(username, pin, campus) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const doc = await readJSON('adminStaff:' + A.campus, { people: {}, caps: {} });
+  const recs = doc.people && typeof doc.people === 'object' ? doc.people : {};
+  const people = (await getStaff_()).filter(function (s) { return s && s.campus === A.campus && s.active !== false && !s.archived && !isApplicant_(s); }).map(function (s) {
+    const list = contractsOf_(s).filter(contractInForce_), cur = list[list.length - 1], st = contractState_(s);
+    const country = cleanCountry_(s.country || '');
+    return { id: s.id, name: s.name || '', sex: cleanSex_(s.sex), country: country, khmer: country ? country === 'Cambodia' : null,
+      kind: aoKind_(s), dept: s.gpHome ? 'YWAM GP' : (s.dept || ''), ministry: s.gpHome ? '' : (s.ministry || ''), title: orgTitle_(s) || s.role || '',
+      phone: str_(s.phone, 40) || '', email: str_(s.email, 120) || '',
+      contract: { state: st.state, ends: st.ends, soon: !!st.soon, first: list.length ? list[0].signed : '', signed: cur ? cur.signed : '', years: cur ? cur.years : 0, digital: !!(cur && cur.digital) },
+      auto: aoAutoProj_(s), rec: aoStaffRec_(recs[s.id]) };
+  }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  return { ok: true, campus: A.campus, today: pnpDay_(), people: people, caps: aoCaps_(doc.caps) };
+}
+async function aoStaffSet(username, pin, campus, staffId, rec) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const s = (await getStaff_()).filter(function (x) { return x && x.id === staffId; })[0];
+  if (!s || s.campus !== A.campus || isApplicant_(s)) return { ok: false, err: 'not_found' };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const out = { project: AO_PROJ.indexOf(rec.project) > -1 ? rec.project : '', position: str_(rec.position, 80) || '', passport: str_(rec.passport, 40) || '',
+    permit: isoDate_(rec.permit), visa: isoDate_(rec.visa), start: isoDate_(rec.start), family: str_(rec.family, 300) || '', address: str_(rec.address, 300) || '',
+    note: str_(rec.note, 500) || '', by: A.s.id, byName: A.s.name || '', at: new Date().toISOString() };
+  const res = await mutateKey_('adminStaff:' + A.campus, { people: {}, caps: {} }, function (doc) {
+    if (!doc.people || typeof doc.people !== 'object' || Array.isArray(doc.people)) doc.people = {};
+    doc.people[staffId] = out;
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  return { ok: true, id: staffId, rec: aoStaffRec_(out) };
+}
+async function aoCapsSet(username, pin, campus, caps) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const out = aoCaps_(caps);
+  const res = await mutateKey_('adminStaff:' + A.campus, { people: {}, caps: {} }, function (doc) { doc.caps = out; return { ok: true }; });
+  if (res && res.ok === false) return res;
+  return { ok: true, caps: out };
+}
+
 const HANDLERS = {
+  govReport: function (a) { return govReport(a[0], a[1], a[2], a[3], a[4]); },
+  govReportSet: function (a) { return govReportSet(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
+  aoGet: function (a) { return aoGet(a[0], a[1], a[2]); },
+  aoTick: function (a) { return aoTick(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  aoLetter: function (a) { return aoLetter(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  aoDocSave: function (a) { return aoDocSave(a[0], a[1], a[2], a[3], a[4]); },
+  aoDocDelete: function (a) { return aoDocDelete(a[0], a[1], a[2], a[3]); },
+  aoDocFile: function (a) { return aoDocFile(a[0], a[1], a[2], a[3]); },
+  aoStaff: function (a) { return aoStaff(a[0], a[1], a[2]); },
+  aoStaffSet: function (a) { return aoStaffSet(a[0], a[1], a[2], a[3], a[4]); },
+  aoCapsSet: function (a) { return aoCapsSet(a[0], a[1], a[2], a[3]); },
   getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
   votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
   votdReact: function (a) { return votdReact(a[0], a[1], a[2], a[3]); },
