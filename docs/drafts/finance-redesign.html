@@ -750,6 +750,7 @@ body.sheetOn .sheet{ transform:none; visibility:visible; transition:transform .2
 .lkAdvTop{ display:flex; justify-content:space-between; gap:8px; font-weight:700; }
 .lkAdv .dsub{ display:block; font-size:12px; color:var(--muted); }
 .lkFrom{ font-size:12px; color:var(--muted); margin-top:12px; }
+.lkSupList{ list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:3px; font-size:13.5px; }
 .lkSample{ font-size:12px; color:var(--amberDeep); font-weight:600; margin:4px 0 0; }
 @media (max-width:520px){ .lkRow{ grid-template-columns:minmax(0,1fr); gap:6px; } .lkTiles{ grid-template-columns:repeat(3,minmax(0,1fr)); } .lkTile b{ font-size:17px; } }
 </style>
@@ -3344,20 +3345,42 @@ function render(){ if(window.GP_FIN_APP) setTimeout(function(){ finStick_(); fin
   document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===S.tab); });
 }
 
-/* ==================== LINK — names in the finance data → staff accounts (a demo, 16 Dec 2026) ====================
-   Two kinds of name reach someone's own page: a line on the staff debt report (DEBT.people, linked in
-   DEBT_LINKS by the spelling on the report) and the person an advance was given to (ADVANCES[].who, linked in
-   ADV_LINKS by the name as typed). A link is remembered by the name, so next month's report and the next
-   advance to that name link themselves. Nothing here changes an amount. "What they'll see" is how their
-   My finances page would read. Not in Impact yet: body.app hides the tab. */
+/* ==================== LINK — names in the finance data → staff accounts (a demo, Dec 2026) ====================
+   Three kinds of name reach someone's own page, each linked by the name as it's written, so the next report or
+   advance with that name links itself:
+   · a line on the staff debt report (DEBT.people → DEBT_LINKS),
+   · the person an advance was given to (ADVANCES[].who → ADV_LINKS),
+   · a staff member on the staff support report (SUPPORT[].people[].n → SUP_LINKS) — who gave toward their support,
+     sent to them a few days before it is paid out on the 15th (some partly on the 28th), names only.
+   Nothing here changes an amount. "What they'll see" is how their My finances page would read.
+   Not in Impact yet: body.app hides the tab. Every section folds like Input's (details.inCard.fold, data-fold). */
 var LINK_SAMPLE_ADV=[   /* shown only while no advance has been recorded, so the demo has something to link */
   { id:'lks1', kind:'cash', who:'Sample Person B', date:'2026-11-14', fund:'', amt:100, memo:'Kitchen groceries for the week', settled:null },
   { id:'lks2', kind:'aba', to:'YDC joint ABA', who:'Sample Person E', date:'2026-11-05', fund:'', amt:250, memo:'Books and supplies for term 1', settled:null },
   { id:'lks3', kind:'cash', who:'Sample Person D', date:'2026-10-20', fund:'', amt:300, memo:'DTS outreach transport', settled:{ date:'2026-10-30', spent:280, returned:20 } },
   { id:'lks4', kind:'cash', who:'Sample Person B', date:'2026-10-06', fund:'', amt:80, memo:'Cleaning supplies', settled:{ date:'2026-10-13', spent:92.5, returned:0 } },
   { id:'lks5', kind:'cash', who:'Visiting speaker', date:'2026-11-19', fund:'', amt:50, memo:'Tuk-tuk fares', settled:null } ];
+var SUPPORT=[];   /* { id, send:'YYYY-MM-DD' (the day it's paid out), file, people:[{ n, sup:[names] }], at } — newest first */
+var SUP_LINKS={}; /* a staff name as the support report writes it → staff id, or 'none' */
+var SUP_SAMPLE_TXT='Staff: Sample Person A\nSample Supporter Family Lee\t50.00\nSample Church Riverside\t120.00\nSample Supporter T. Okafor\t25.00\nTotal\t195.00\n'+
+  'Staff: Sample Person B\nSample Supporter M. Jensen\t40.00\nSample Church Hope Fellowship\t200.00\nTotal\t240.00\n'+
+  'Staff: Sample Person E\nSample Supporter R. Nakamura\t30.00\nSample Supporter Family Silva\t60.00\nSample Supporter J. Brown\t15.00\nTotal\t105.00\n'+
+  'Staff: Sample Person P\nSample Supporter A. Moreau\t100.00\nTotal\t100.00\n';
+var LINK_SAMPLE_SUP=[   /* shown only while no support report has been uploaded */
+  { id:'lkss1', send:'2026-12-15', file:'Sample support report.pdf', people:[
+    { n:'Sample Person A', sup:['Sample Supporter Family Lee','Sample Church Riverside','Sample Supporter T. Okafor'] },
+    { n:'Sample Person B', sup:['Sample Supporter M. Jensen','Sample Church Hope Fellowship'] },
+    { n:'Sample Person E', sup:['Sample Supporter R. Nakamura','Sample Supporter Family Silva'] },
+    { n:'Sample Person P', sup:['Sample Supporter A. Moreau'] } ] },
+  { id:'lkss2', send:'2026-11-28', file:'Sample support report (28th).pdf', people:[
+    { n:'Sample Person E', sup:['Sample Supporter J. Brown'] } ] } ];
 function lkAdvs_(){ return ADVANCES.length || window.GP_FIN_APP ? ADVANCES : LINK_SAMPLE_ADV; }
-function lkAuto_(name){ var n=String(name||'').toLowerCase().replace(/\s+/g,' ').trim(), hit=SAMPLE_STAFF.filter(function(x){ return x.name.toLowerCase()===n; })[0];
+function lkSups_(){ return SUPPORT.length || window.GP_FIN_APP ? SUPPORT : LINK_SAMPLE_SUP; }
+function lkMaps_(){ return [DEBT_LINKS, ADV_LINKS, SUP_LINKS]; }
+/* a suggestion: the same name linked in one of the other lists, else a staff member with that exact name (or a couple's first) */
+function lkAuto_(name){ var raw=String(name||'').trim(), n=raw.toLowerCase().replace(/\s+/g,' '), i, m;
+  for(i=0;i<3;i++){ m=lkMaps_()[i]; if(m[raw] && m[raw]!=='none' && staffById_(m[raw])) return m[raw]; }
+  var hit=SAMPLE_STAFF.filter(function(x){ return x.name.toLowerCase()===n; })[0];
   if(!hit && /&| and /i.test(n)){ var first=n.split(/&| and /i)[0].trim(); hit=SAMPLE_STAFF.filter(function(x){ return x.name.toLowerCase()===first; })[0]; }
   return hit ? hit.id : ''; }
 /* where a name stands: { id, how: 'set' | 'sug' | 'off' | 'need' } */
@@ -3365,61 +3388,125 @@ function lkOf_(map, name){ var v=map[name]; if(v==='none') return { id:'', how:'
   var a=lkAuto_(name); return a ? { id:a, how:'sug' } : { id:'', how:'need' }; }
 function lkAdvNames_(){ var m={}, L=lkAdvs_(); L.forEach(function(a){ var k=String(a.who||'').trim(); if(!k) return; var r=m[k]||(m[k]={ name:k, n:0, out:0, all:0 }); r.n++; r.all+=a.amt; if(!a.settled) r.out+=a.amt; });
   return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a,b){ return b.out-a.out || a.name.localeCompare(b.name); }); }
+function lkSupNames_(){ var m={}; lkSups_().forEach(function(R){ R.people.forEach(function(pp){ var k=String(pp.n||'').trim(); if(!k) return; var r=m[k]||(m[k]={ name:k, n:0, last:'', sup:0 });
+    if(R.send>r.last){ r.last=R.send; r.sup=pp.sup.length; } r.n++; }); });
+  return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a,b){ return a.name.localeCompare(b.name); }); }
 function lkSelHtml_(attr, name, st){ return '<select '+attr+'="'+encodeURIComponent(name)+'" aria-label="Staff account for '+esc(name)+'">'+
   '<option value="">'+(st.how==='sug' ? '— Use the suggested link —' : '— Not linked yet —')+'</option>'+
   SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(st.id===x.id && st.how==='set'?' selected':'')+'>'+esc(x.name)+' · '+esc(x.dept)+'</option>'; }).join('')+
   '<option value="none"'+(st.how==='off'?' selected':'')+'>Not on staff — don’t show it to anyone</option></select>'; }
 function lkStateHtml_(st){ var s2=staffById_(st.id);
   if(st.how==='set') return '<span class="lkState ok">🔗 Shows on '+esc(s2.name)+'’s page · <button class="lkGo" data-lkgo="'+st.id+'">See it</button></span>';
-  if(st.how==='sug') return '<span class="lkState sug">✨ Suggested: '+esc(s2.name)+' (same name) · <button class="lkGo" data-lkok="1">Keep it</button></span>';
+  if(st.how==='sug') return '<span class="lkState sug">✨ Suggested: '+esc(s2.name)+' · <button class="lkGo" data-lkok="1">Keep it</button></span>';
   if(st.how==='off') return '<span class="lkState off">Not on staff — nobody sees it</span>';
   return '<span class="lkState need">⚠️ Not linked — nobody sees this yet</span>'; }
 function lkShow_(st){ var f=S.lkF||'all'; return f==='all' || (f==='need' ? st.how==='need' || st.how==='sug' : st.how==='set' || st.how==='off'); }
+function lkCount_(L){ var set=0, sug=0, need=0; L.forEach(function(st){ if(st.how==='sug') sug++; else if(st.how==='need') need++; else set++; });
+  return set+' linked'+(sug?' · '+sug+' to check':'')+(need?' · <b style="color:var(--amberDeep)">'+need+' not linked</b>':''); }
+function lkFold_(k, icon, title, sub, body){ var open=S.foldOpen && S.foldOpen[k];
+  return '<details class="inCard fold" id="'+k+'" data-fold="'+k+'"'+(open?' open':'')+'><summary class="foldHead"><span><b>'+icon+' '+title+'</b><span class="dsub">'+sub+'</span></span><span class="chev">▾</span></summary>'+body+'</details>'; }
+function lkRowsHtml_(L, attr, nameOf, subOf){ var rows=L.filter(function(x){ return lkShow_(x.st); });
+  return rows.length ? rows.map(function(x){ var nm=nameOf(x);
+    return '<div class="lkRow'+(x.st.how==='need'?' need':'')+'"><div class="lkN">'+esc(nm)+'<span>'+subOf(x)+'</span></div><div>'+lkSelHtml_(attr, nm, x.st)+lkStateHtml_(x.st)+'</div></div>'; }).join('')
+    : '<p class="hint">'+(L.length?'Nothing here for this filter.':'Nothing yet.')+'</p>'; }
 function linkHtml_(){
   var debt=DEBT.people.map(function(p){ return { p:p, st:lkOf_(DEBT_LINKS, p.n) }; }),
       adv=lkAdvNames_().map(function(r){ return { r:r, st:lkOf_(ADV_LINKS, r.name) }; }),
-      all=debt.map(function(x){ return x.st; }).concat(adv.map(function(x){ return x.st; })),
+      sup=lkSupNames_().map(function(r){ return { r:r, st:lkOf_(SUP_LINKS, r.name) }; }),
+      all=[].concat(debt, adv, sup).map(function(x){ return x.st; }),
       done=all.filter(function(st){ return st.how==='set' || st.how==='off'; }).length,
-      sug=all.filter(function(st){ return st.how==='sug'; }).length, need=all.filter(function(st){ return st.how==='need'; }).length,
-      f=S.lkF||'all', sample=!ADVANCES.length && !window.GP_FIN_APP;
+      sug=all.filter(function(st){ return st.how==='sug'; }).length, need=all.filter(function(st){ return st.how==='need'; }).length, f=S.lkF||'all';
   var h='<section class="sec"><div class="secHead"><h2>🔗 Link</h2></div>'+
-    '<p class="hint">Link each name in the finance data to the staff member it belongs to. Once linked, it shows on their own <b>My finances</b> page in the app — what they owe on the staff debt report, and the advances they are holding and what each is for. A link is kept by the name, so next month’s report and the next advance to that name link themselves. Nothing here changes an amount.</p>'+
+    '<p class="hint">Link each name in the finance data to the staff member it belongs to. Once linked, it shows on their own <b>My finances</b> page in the app: what they owe, the advances they hold, and who supported them. A link is kept by the name, so the next report with that name links itself. Nothing here changes an amount.</p>'+
     '<div class="lkTiles"><div class="lkTile"><b>'+done+'</b><span>linked</span></div><div class="lkTile'+(sug?' warn':'')+'"><b>'+sug+'</b><span>suggested — check them</span></div><div class="lkTile'+(need?' warn':'')+'"><b>'+need+'</b><span>not linked</span></div></div>'+
     '<div class="lkChips" role="group" aria-label="Show">'+[['all','All names'],['need','To check'],['done','Linked']].map(function(c){ return '<button class="lkChip'+(f===c[0]?' on':'')+'" data-lkf="'+c[0]+'" aria-pressed="'+(f===c[0])+'">'+c[1]+'</button>'; }).join('')+
     (sug ? '<button class="lkChip" data-lkok="all">✓ Keep all '+sug+' suggested</button>' : '')+'</div></section>';
-  var dRows=debt.filter(function(x){ return lkShow_(x.st); });
-  h+='<section class="sec"><div class="secHead"><h2>📋 Staff debt</h2><span class="dsub">'+debt.length+' names · report as of '+date(DEBT.asOf)+'</span></div>'+
-    '<p class="hint">From the A/R report entered on Input. A couple on one line (“J & K”) shows on the page of whoever it is linked to.</p>'+
-    (dRows.length ? dRows.map(function(x){ var p=x.p;
-      return '<div class="lkRow'+(x.st.how==='need'?' need':'')+'"><div class="lkN">'+esc(p.n)+'<span>'+esc(p.d||'')+' · owes '+money(p.tot,true)+(p.old?' · <b class="late" style="color:var(--bad)">'+money(p.old,true)+' 2+ months</b>':'')+'</span></div>'+
-        '<div>'+lkSelHtml_('data-lkdebt', p.n, x.st)+lkStateHtml_(x.st)+'</div></div>'; }).join('') : '<p class="hint">Nothing here for this filter.</p>')+'</section>';
-  var aRows=adv.filter(function(x){ return lkShow_(x.st); });
-  h+='<section class="sec"><div class="secHead"><h2>💵 Advances</h2><span class="dsub">'+adv.length+' names</span></div>'+
-    '<p class="hint">Everyone an advance was given to on Input → Advances, by the name typed in “Who is responsible for it”. Linked, they see each advance: how much, cash or ABA, the day, what it’s for, and once settled what was spent and returned.</p>'+
-    (sample ? '<p class="lkSample">These are sample advances so you can try it — record real ones on Input → Advances.</p>' : '')+
-    (aRows.length ? aRows.map(function(x){ var r=x.r;
-      return '<div class="lkRow'+(x.st.how==='need'?' need':'')+'"><div class="lkN">'+esc(r.name)+'<span>'+r.n+' advance'+(r.n===1?'':'s')+(r.out ? ' · <b>'+money(r.out,true)+' out now</b>' : ' · all settled')+'</span></div>'+
-        '<div>'+lkSelHtml_('data-lkadv', r.name, x.st)+lkStateHtml_(x.st)+'</div></div>'; }).join('') : '<p class="hint">'+(adv.length?'Nothing here for this filter.':'No advances recorded yet.')+'</p>')+'</section>';
+  h+=lkFold_('lkDebt','💳','Staff debt', debt.length+' names · '+lkCount_(debt.map(function(x){ return x.st; })),
+    '<p class="inLast">From the A/R report on Input, as of '+date(DEBT.asOf)+'. A couple on one line (“J & K”) shows on the page of whoever it’s linked to.</p>'+
+    lkRowsHtml_(debt, 'data-lkdebt', function(x){ return x.p.n; }, function(x){ var p=x.p; return esc(p.d||'')+' · owes '+money(p.tot,true)+(p.old?' · <b style="color:var(--bad)">'+money(p.old,true)+' 2+ months</b>':''); }));
+  h+=lkFold_('lkAdv','🤝','Advances', adv.length+' names · '+lkCount_(adv.map(function(x){ return x.st; })),
+    '<p class="inLast">By the name typed in “Who is responsible for it” on Input → Advances. Linked, they see each advance: how much, cash or ABA, the day, what it’s for, and once settled what was spent and returned.</p>'+
+    (!ADVANCES.length && !window.GP_FIN_APP ? '<p class="lkSample">Sample advances so you can try it — record real ones on Input → Advances.</p>' : '')+
+    lkRowsHtml_(adv, 'data-lkadv', function(x){ return x.r.name; }, function(x){ var r=x.r; return r.n+' advance'+(r.n===1?'':'s')+(r.out ? ' · <b>'+money(r.out,true)+' out now</b>' : ' · all settled'); }));
+  h+=supFoldHtml_(sup);
   h+=lkPreviewHtml_();
   return h; }
+/* ---- Staff support: the report of who gave toward each person's support ---- */
+function nextPayDay_(d){ var t=d||reportDay_(), y=+t.slice(0,4), m=+t.slice(5,7), day=+t.slice(8,10);
+  if(day>15){ m++; if(m>12){ m=1; y++; } } return y+'-'+String(m).padStart(2,'0')+'-15'; }
+function supGiftMonth_(send){ var y=+send.slice(0,4), m=+send.slice(5,7)-1; if(m<1){ m=12; y--; } return new Date(y, m-1, 1).toLocaleDateString('en-GB',{ month:'long', year:'numeric' }); }
+function supFoldHtml_(sup){ var U=S.supUp, L=lkSups_(), sample=!SUPPORT.length && !window.GP_FIN_APP;
+  var b='<p class="inLast">The report of who gave toward each person’s support last month. It’s given to them a few days before it’s sent out on the 15th (for some, part on the 28th), so they can check the names. They see the names only — never amounts.</p>';
+  if(!U) b+='<label class="inDrop" for="supFile">📎 <span><b>Upload a staff support report</b><br><small>The PDF from the office — or a .csv, or paste its text below</small></span></label>'+
+    '<input type="file" id="supFile" accept=".pdf,.csv,.txt,application/pdf,text/csv" hidden>'+
+    '<details class="inHist" style="margin-top:10px"><summary>Paste the report’s text instead</summary><textarea id="supPaste" rows="6" style="width:100%;margin-top:8px;font:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)" placeholder="Staff: Name&#10;Supporter name   50.00&#10;…"></textarea>'+
+    '<div class="inBtns"><button class="btn ghost" id="supRead">Read it</button><button class="btn ghost" id="supSampleTxt">Use a sample report</button></div></details>';
+  else { var tot=U.people.reduce(function(s2,pp){ return s2+pp.sup.length; },0);
+    b+='<div class="upSum"><b>'+esc(U.file)+'</b> · '+U.people.length+' staff · '+tot+' supporters</div>'+
+      '<label class="f" for="supSend">Sent out on</label><input type="date" id="supSend" value="'+esc(U.send)+'" style="font:inherit;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)">'+
+      '<div class="lkChips">'+[[nextPayDay_(),'The 15th'],[nextPayDay_().slice(0,8)+'28','The 28th']].map(function(c){ return '<button class="lkChip'+(U.send===c[0]?' on':'')+'" data-supday="'+c[0]+'">'+c[1]+' · '+date(c[0])+'</button>'; }).join('')+'</div>'+
+      '<p class="hint" style="margin-top:6px">Gifts from '+supGiftMonth_(U.send)+'. Each person sees their names from today until it’s sent.</p>'+
+      U.people.map(function(pp){ var st=lkOf_(SUP_LINKS, pp.n);
+        return '<div class="lkRow'+(st.how==='need'?' need':'')+'"><div class="lkN">'+esc(pp.n)+'<span>'+pp.sup.map(esc).join(' · ')+'</span></div><div>'+lkSelHtml_('data-lksup', pp.n, st)+lkStateHtml_(st)+'</div></div>'; }).join('')+
+      (U.people.length ? '' : '<p class="inErr">⚠️ No staff names found in it. Each person’s list should start with their name on a line of its own (or “Staff: name”), then one supporter a line.</p>')+
+      '<div class="inBtns"><button class="btn" id="supSave"'+(U.people.length?'':' disabled')+'>Save — show it to them</button><button class="btn ghost" id="supCancel">Cancel</button></div>'; }
+  if(S.supErr) b+='<p class="inErr" role="alert">⚠️ '+esc(S.supErr)+'</p>';
+  b+=(sample ? '<p class="lkSample" style="margin-top:12px">Sample reports so you can try it — upload a real one above.</p>' : '')+
+    '<div class="dListHead">Staff on the reports</div>'+
+    lkRowsHtml_(sup, 'data-lksup', function(x){ return x.r.name; }, function(x){ var r=x.r; return r.sup+' supporter'+(r.sup===1?'':'s')+' · sent '+date(r.last); });
+  if(L.length) b+='<div class="dListHead">Reports</div><ul class="dList">'+L.map(function(R){ var n=R.people.reduce(function(s2,pp){ return s2+pp.sup.length; },0);
+    return '<li><div><div class="dn">Sent '+date(R.send)+'</div><div class="dd">Gifts from '+supGiftMonth_(R.send)+' · '+R.people.length+' staff · '+n+' supporters · '+esc(R.file||'')+'</div></div>'+
+      (SUPPORT.indexOf(R)>=0 ? '<button class="lkGo" data-supdel="'+R.id+'">Remove</button>' : '<span></span>')+'</li>'; }).join('')+'</ul>';
+  return lkFold_('lkSup','💌','Staff support', L.length ? 'Next sent '+date(L.map(function(R){ return R.send; }).sort().reverse()[0])+' · '+lkCount_(sup.map(function(x){ return x.st; })) : 'No report yet', b); }
+/* read a support report: rows of cells → [{ n, sup:[names] }].
+   Two shapes: a table with Staff and Supporter (or Donor) columns, or a list where each person's name stands on a
+   line of its own (or "Staff: name") followed by their supporters, one a line, each usually with an amount. */
+function supParse_(rows){
+  var isNum=function(c){ return /^[-(]?[$៛]?\s?[\d,]+(\.\d+)?\)?$/.test(String(c).trim()); },
+      isDate=function(c){ return /^\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}$/.test(String(c).trim()); },
+      HEAD=/^(donor|donors|supporter|supporters|name|names|amount|amounts|date|gift|gifts|memo|description|staff|missionary|received|total)$/i,
+      out=[], by={}, cur=null, cols=null;
+  function block(n){ n=String(n).replace(/^(staff|missionary|for|recipient|worker)\s*[:\-–]\s*/i,'').replace(/\s+[-–—]\s+.*$/,'').trim(); if(!n) return null;
+    if(!by[n]){ by[n]={ n:n, sup:[] }; out.push(by[n]); } return by[n]; }
+  function add(B, name){ name=String(name).replace(/\s+/g,' ').trim(); if(!B || !name || /^total/i.test(name)) return; if(B.sup.indexOf(name)<0) B.sup.push(name); }
+  rows.forEach(function(r){ var cells=r.map(function(c){ return String(c==null?'':c).trim(); }).filter(Boolean); if(!cells.length) return;
+    var low=cells.map(function(c){ return c.toLowerCase(); });
+    if(!cols){ var si=low.findIndex(function(c){ return /^(staff|missionary|recipient|worker)( name)?$/.test(c); }), di=low.findIndex(function(c){ return /^(supporter|donor|giver|from)( name)?s?$/.test(c); });
+      if(si>=0 && di>=0){ cols={ s:si, d:di }; return; } }
+    if(cols){ var raw=r.map(function(c){ return String(c==null?'':c).trim(); }); if(raw[cols.s]) cur=block(raw[cols.s]); add(cur, raw[cols.d]); return; }
+    if(/^total/i.test(cells[0]) || cells.every(function(c){ return HEAD.test(c); })) return;
+    var texts=cells.filter(function(c){ return !isNum(c) && !isDate(c); }), nums=cells.length-texts.length;
+    if(!texts.length) return;
+    if(/^(staff|missionary|for|recipient|worker)\s*[:\-–]/i.test(texts[0]) || !nums) { cur=block(texts.join(' ')); return; }
+    add(cur, texts.join(' ')); });
+  return out.filter(function(B){ return B.sup.length; }); }
+function supRowsFromText_(t){ return String(t||'').split(/\r?\n/).map(function(line){ return /\t|,/.test(line) ? line.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function(c){ return c.replace(/^"|"$/g,''); }) : line.split(/\s{2,}/); }); }
+function supStart_(rows, file){ var pp=supParse_(rows); S.supErr=pp.length?'':'Couldn’t find any staff names with supporters in that file.'; S.supUp={ file:file, send:nextPayDay_(), people:pp };
+  (S.foldOpen=S.foldOpen||{}).lkSup=true; render(); }
+function supReadFile_(f){ S.supErr='';
+  if(/\.pdf$/i.test(f.name) || f.type==='application/pdf'){ var rd=new FileReader(); rd.onload=function(){ pdfRows_(rd.result).then(function(rows){ supStart_(rows.map(function(r){ return r.map(function(it){ return it.s; }); }), f.name); }).catch(function(){ S.supErr='Couldn’t read that PDF.'; render(); }); }; rd.readAsArrayBuffer(f); return; }
+  var rt=new FileReader(); rt.onload=function(){ supStart_(supRowsFromText_(rt.result), f.name); }; rt.readAsText(f); }
 /* every staff member something is linked to (set or suggested), for the preview picker */
 function lkPeople_(){ var m={};
   DEBT.people.forEach(function(p){ var st=lkOf_(DEBT_LINKS, p.n); if(st.id) m[st.id]=1; });
   lkAdvNames_().forEach(function(r){ var st=lkOf_(ADV_LINKS, r.name); if(st.id) m[st.id]=1; });
+  lkSupNames_().forEach(function(r){ var st=lkOf_(SUP_LINKS, r.name); if(st.id) m[st.id]=1; });
   return m; }
 function lkPreviewHtml_(){
   var has=lkPeople_(), who=S.lkWho && staffById_(S.lkWho) ? S.lkWho : (Object.keys(has)[0]||(SAMPLE_STAFF[0]&&SAMPLE_STAFF[0].id)||''), st=staffById_(who);
-  var h='<section class="sec" id="lkPreview"><div class="secHead"><h2>👤 What they’ll see</h2></div>'+
-    '<p class="hint">Pick someone to see their own page as the links stand now. Suggested links count here too, until you change them.</p>'+
+  var h='<p class="inLast">Pick someone to see their own page as the links stand now. Suggested links count here too, until you change them.</p>'+
     '<select class="bigSel" id="lkWho" aria-label="See the page of">'+SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(x.id===who?' selected':'')+'>'+esc(x.name)+(has[x.id]?' · 🔗':'')+'</option>'; }).join('')+'</select>';
-  if(!st) return h+'</section>';
+  if(!st) return lkFold_('lkPreview','👤','What they’ll see','Their own My finances page', h);
   var dNames=DEBT.people.filter(function(p){ return lkOf_(DEBT_LINKS, p.n).id===who; }),
       b=[0,0,0,0,0]; dNames.forEach(function(p){ p.b.forEach(function(v,i){ b[i]+=v; }); });
   var owe=b.reduce(function(s2,v){ return s2+v; },0), old=b[2]+b[3]+b[4],
       advNames=lkAdvNames_().filter(function(r){ return lkOf_(ADV_LINKS, r.name).id===who; }).map(function(r){ return r.name; }),
       advs=lkAdvs_().filter(function(a){ return advNames.indexOf(String(a.who||'').trim())>=0; }).sort(function(a,c){ return String(c.date).localeCompare(String(a.date)); }),
       out=advs.filter(function(a){ return !a.settled; }), done=advs.filter(function(a){ return a.settled; }),
-      outTot=out.reduce(function(s2,a){ return s2+a.amt; },0), ref=reportDay_();
+      outTot=out.reduce(function(s2,a){ return s2+a.amt; },0), ref=reportDay_(),
+      supNames=lkSupNames_().filter(function(r){ return lkOf_(SUP_LINKS, r.name).id===who; }).map(function(r){ return r.name; }),
+      sups=lkSups_().map(function(R){ var L=[]; R.people.forEach(function(pp){ if(supNames.indexOf(String(pp.n).trim())>=0) pp.sup.forEach(function(x){ if(L.indexOf(x)<0) L.push(x); }); }); return { R:R, L:L }; })
+        .filter(function(x){ return x.L.length; }).sort(function(a,c){ return c.R.send.localeCompare(a.R.send); });
   h+='<div class="lkPhone" aria-label="'+esc(st.name)+'’s My finances page"><div class="lkPhoneHead">💰 My finances<span>'+esc(st.name)+'</span></div>';
   h+='<div class="lkCard"><h3>You owe the base</h3>'+(dNames.length ?
       '<div class="lkBig'+(owe?'':' zero')+'">'+money(owe,true)+'</div><div class="dsub">As of '+date(DEBT.asOf)+(old?' · <b style="color:var(--bad)">'+money(old,true)+' is 2 months or older</b>':'')+'</div>'+
@@ -3437,22 +3524,41 @@ function lkPreviewHtml_(){
           '<span class="dsub">'+advKindTag_(a)+' · '+date(a.date)+' → settled '+date(s3.date)+'</span>'+
           '<span class="dsub">Spent '+money(sp,true)+(rt?' · returned '+money(rt,true):'')+(sp>a.amt?' · '+money(sp-a.amt,true)+' over, sorted by the office':'')+'</span></div>'; }).join('')+'</details>' : '')
     : '<div class="dsub">No advances linked to you.</div>')+'</div>';
-  var from=dNames.map(function(p){ return '“'+esc(p.n)+'” on the staff debt report'; }).concat(advNames.map(function(n){ return '“'+esc(n)+'” on advances'; }));
-  h+='<p class="lkFrom">'+(from.length ? 'Linked from: '+from.join(' · ') : 'Nothing is linked to '+esc(st.name)+' yet.')+'</p></div></section>';
-  return h; }
+  h+='<div class="lkCard"><h3>Your supporters</h3>'+(sups.length ? sups.slice(0,1).concat(sups.slice(1).filter(function(x){ return x.R.send.slice(0,7)===sups[0].R.send.slice(0,7); })).map(function(x){ var future=x.R.send>=ref;
+        return '<div class="lkAdv"><div class="lkAdvTop"><span>'+(future?'Coming '+date(x.R.send):'Sent '+date(x.R.send))+'</span><span>'+x.L.length+' supporter'+(x.L.length===1?'':'s')+'</span></div>'+
+          '<span class="dsub">Gave in '+supGiftMonth_(x.R.send)+'</span><ul class="lkSupList">'+x.L.map(function(n){ return '<li>💌 '+esc(n)+'</li>'; }).join('')+'</ul></div>'; }).join('')+
+      '<p class="hint" style="margin:8px 0 0">Check the names — if someone you expected is missing, tell the finance office before it’s sent.</p>'+
+      (sups.length>1 ? '<details style="margin-top:8px"><summary class="dsub" style="cursor:pointer">Earlier months</summary>'+sups.filter(function(x){ return x.R.send.slice(0,7)!==sups[0].R.send.slice(0,7); }).map(function(x){
+        return '<div class="lkAdv"><div class="lkAdvTop"><span>Sent '+date(x.R.send)+'</span><span>'+x.L.length+'</span></div><span class="dsub">'+x.L.map(esc).join(' · ')+'</span></div>'; }).join('')+'</details>' : '')
+    : '<div class="dsub">No support report linked to you yet.</div>')+'</div>';
+  var from=dNames.map(function(p){ return '“'+esc(p.n)+'” on the staff debt report'; }).concat(advNames.map(function(n){ return '“'+esc(n)+'” on advances'; }), supNames.map(function(n){ return '“'+esc(n)+'” on the support report'; }));
+  h+='<p class="lkFrom">'+(from.length ? 'Linked from: '+from.join(' · ') : 'Nothing is linked to '+esc(st.name)+' yet.')+'</p></div>';
+  return lkFold_('lkPreview','👤','What they’ll see', esc(st.name)+'’s My finances page', h); }
 document.addEventListener('change', function(e){ var t=e.target, d=t.dataset||{};
-  if(d.lkdebt!=null || d.lkadv!=null){ var debtSide=d.lkdebt!=null, name=decodeURIComponent(debtSide?d.lkdebt:d.lkadv), map=debtSide?DEBT_LINKS:ADV_LINKS, v=t.value, s2=staffById_(v);
+  if(d.lkdebt!=null || d.lkadv!=null || d.lksup!=null){ var key=d.lkdebt!=null?'lkdebt':d.lkadv!=null?'lkadv':'lksup', name=decodeURIComponent(d[key]),
+      map={ lkdebt:DEBT_LINKS, lkadv:ADV_LINKS, lksup:SUP_LINKS }[key], v=t.value, s2=staffById_(v);
     snap_('Linked “'+name+'”'); if(v) map[name]=v; else delete map[name]; keep_();
     if(s2) S.lkWho=v; render(); toast(v==='none' ? '“'+name+'” — not on staff' : s2 ? '“'+name+'” now shows on '+s2.name+'’s page' : 'Back to the suggestion for “'+name+'”'); return; }
-  if(t.id==='lkWho'){ S.lkWho=t.value; render(); } });
-document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('[data-lkf],[data-lkgo],[data-lkok]'); if(!b) return;
+  if(t.id==='lkWho'){ S.lkWho=t.value; render(); return; }
+  if(t.id==='supFile' && t.files[0]){ supReadFile_(t.files[0]); return; }
+  if(t.id==='supSend' && S.supUp && t.value){ S.supUp.send=t.value; render(); } });
+document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('[data-lkf],[data-lkgo],[data-lkok],[data-supday],[data-supdel],#supRead,#supSampleTxt,#supSave,#supCancel'); if(!b) return;
   if(b.dataset.lkf){ S.lkF=b.dataset.lkf; render(); return; }
-  if(b.dataset.lkgo){ S.lkWho=b.dataset.lkgo; render(); var pv=document.getElementById('lkPreview'); if(pv) pv.scrollIntoView({ block:'start', behavior:'smooth' }); return; }
+  if(b.dataset.lkgo){ S.lkWho=b.dataset.lkgo; (S.foldOpen=S.foldOpen||{}).lkPreview=true; render(); var pv=document.getElementById('lkPreview'); if(pv) pv.scrollIntoView({ block:'start', behavior:'smooth' }); return; }
+  if(b.dataset.supday){ if(S.supUp){ S.supUp.send=b.dataset.supday; render(); } return; }
+  if(b.dataset.supdel){ var R=SUPPORT.filter(function(x){ return x.id===b.dataset.supdel; })[0]; if(!R) return; snap_('Removed the support report sent '+date(R.send)); SUPPORT=SUPPORT.filter(function(x){ return x!==R; }); keep_(); render(); toast('Removed — Undo is on Input'); return; }
+  if(b.id==='supRead'){ var ta=document.getElementById('supPaste'); if(!ta || !ta.value.trim()) return; supStart_(supRowsFromText_(ta.value), 'Pasted report'); return; }
+  if(b.id==='supSampleTxt'){ supStart_(supRowsFromText_(SUP_SAMPLE_TXT), 'Sample support report'); return; }
+  if(b.id==='supCancel'){ S.supUp=null; S.supErr=''; render(); return; }
+  if(b.id==='supSave'){ var U=S.supUp; if(!U || !U.people.length) return; snap_('Uploaded the support report sent '+date(U.send));
+    SUPPORT=SUPPORT.filter(function(x){ return x.send!==U.send; }); SUPPORT.unshift({ id:'sp'+Date.now().toString(36), send:U.send, file:U.file, people:U.people, at:Date.now() });
+    SUPPORT.sort(function(a,c){ return c.send.localeCompare(a.send); }); S.supUp=null; keep_(); render(); toast('Saved — '+U.people.length+' staff can see their supporters'); return; }
   if(b.dataset.lkok){ var one=b.dataset.lkok!=='all', row=b.closest('.lkRow'), sel=row && row.querySelector('select'), n=0;
     snap_('Kept the suggested links');
-    if(one && sel){ var dd=sel.dataset, nm=decodeURIComponent(dd.lkdebt!=null?dd.lkdebt:dd.lkadv), mp=dd.lkdebt!=null?DEBT_LINKS:ADV_LINKS, st=lkOf_(mp, nm); if(st.how==='sug'){ mp[nm]=st.id; n=1; } }
+    if(one && sel){ var dd=sel.dataset, k2=dd.lkdebt!=null?'lkdebt':dd.lkadv!=null?'lkadv':'lksup', nm=decodeURIComponent(dd[k2]), mp={ lkdebt:DEBT_LINKS, lkadv:ADV_LINKS, lksup:SUP_LINKS }[k2], st=lkOf_(mp, nm); if(st.how==='sug'){ mp[nm]=st.id; n=1; } }
     else { DEBT.people.forEach(function(p){ var st=lkOf_(DEBT_LINKS, p.n); if(st.how==='sug'){ DEBT_LINKS[p.n]=st.id; n++; } });
-      lkAdvNames_().forEach(function(r){ var st=lkOf_(ADV_LINKS, r.name); if(st.how==='sug'){ ADV_LINKS[r.name]=st.id; n++; } }); }
+      lkAdvNames_().forEach(function(r){ var st=lkOf_(ADV_LINKS, r.name); if(st.how==='sug'){ ADV_LINKS[r.name]=st.id; n++; } });
+      lkSupNames_().forEach(function(r){ var st=lkOf_(SUP_LINKS, r.name); if(st.how==='sug'){ SUP_LINKS[r.name]=st.id; n++; } }); }
     keep_(); render(); toast(n===1 ? 'Link kept' : n+' links kept'); } });
 
 /* ---- details sheets ---- */
@@ -3845,7 +3951,7 @@ document.getElementById('themeBtn').onclick=function(){
 var KEEP_KEY='gp-fin-draft-v1';
 var FUND_RENAMES={ 'Office':'Office/General' };   /* old fund name → new, for anything already saved */
 function stateObj_(){ return { bal:BAL_DAYS, alloc:ALLOC.map(function(g){ return { id:g.id, prev:g.prev, items:g.items }; }), struct:catStruct_(), deletedFunds:DELETED_FUNDS, manualAllocs:MANUAL_ALLOCS,
-  allocAsOf:ALLOC_ASOF, allocPrevAsOf:ALLOC_PREV_ASOF, debt:{ asOf:DEBT.asOf, people:DEBT.people, file:DEBT.file, src:DEBT.src }, links:DEBT_LINKS, advLinks:ADV_LINKS, incTypes:INC_TYPES, incRules:INC_RULES, published:PUBLISHED, dayDone:DAY_DONE, expTypes:EXP_TYPES, expRules:EXP_RULES, expenses:EXPENSES, expMap:EXP_MAP, transfers:TRANSFERS, toolXfers:TOOL_XFERS, incomes:INCOMES, advances:ADVANCES, incMap:INC_MAP, alHist:ALLOC_HIST, debtHist:DEBT_HIST, alSaved:!!S.alSaved }; }
+  allocAsOf:ALLOC_ASOF, allocPrevAsOf:ALLOC_PREV_ASOF, debt:{ asOf:DEBT.asOf, people:DEBT.people, file:DEBT.file, src:DEBT.src }, links:DEBT_LINKS, advLinks:ADV_LINKS, supLinks:SUP_LINKS, support:SUPPORT, incTypes:INC_TYPES, incRules:INC_RULES, published:PUBLISHED, dayDone:DAY_DONE, expTypes:EXP_TYPES, expRules:EXP_RULES, expenses:EXPENSES, expMap:EXP_MAP, transfers:TRANSFERS, toolXfers:TOOL_XFERS, incomes:INCOMES, advances:ADVANCES, incMap:INC_MAP, alHist:ALLOC_HIST, debtHist:DEBT_HIST, alSaved:!!S.alSaved }; }
 function keep_(){ var u=typeof UNDO!=='undefined' && UNDO[UNDO.length-1]; if(u && u.open){ u.after=JSON.parse(JSON.stringify(stateObj_())); delete u.open; undoSave_(); }
   if(APP){ finSaveSoon_(); return; }
   try { localStorage.setItem(KEEP_KEY, JSON.stringify(stateObj_())); } catch(e){} }
@@ -3855,7 +3961,7 @@ var PRISTINE=JSON.parse(JSON.stringify({ alloc:ALLOC, allocAsOf:ALLOC_ASOF, allo
 function resetState_(){ var P=JSON.parse(JSON.stringify(PRISTINE));
   ALLOC.length=0; P.alloc.forEach(function(g){ g.amt=g.items.reduce(function(s2,it){ return s2+it[1]; },0); ALLOC.push(g); }); DELETED_FUNDS=[]; MANUAL_ALLOCS=[];
   ALLOC_ASOF=P.allocAsOf; ALLOC_PREV_ASOF=P.allocPrevAsOf; DEBT.asOf=P.debt.asOf; DEBT.people=P.debt.people; DEBT.file=P.debt.file; DEBT.src=P.debt.src;
-  INC_TYPES=P.incTypes; INC_RULES=P.incRules; EXP_TYPES=P.expTypes; EXP_RULES=P.expRules; EXPENSES=[]; EXP_MAP={}; BAL_DAYS=[]; TRANSFERS=[]; TOOL_XFERS=[]; ADVANCES=[]; PUBLISHED={}; DAY_DONE={}; INCOMES=[]; INC_MAP={}; ALLOC_HIST=[]; DEBT_HIST=[]; DEBT_LINKS={}; ADV_LINKS={}; S.alSaved=false; }
+  INC_TYPES=P.incTypes; INC_RULES=P.incRules; EXP_TYPES=P.expTypes; EXP_RULES=P.expRules; EXPENSES=[]; EXP_MAP={}; BAL_DAYS=[]; TRANSFERS=[]; TOOL_XFERS=[]; ADVANCES=[]; PUBLISHED={}; DAY_DONE={}; INCOMES=[]; INC_MAP={}; ALLOC_HIST=[]; DEBT_HIST=[]; DEBT_LINKS={}; ADV_LINKS={}; SUP_LINKS={}; SUPPORT=[]; S.alSaved=false; }
 function loadState_(k){ if(!k) return;
   if(Array.isArray(k.struct) && k.struct.length){ var was={}, wasPrev={}; ALLOC.forEach(function(g){ wasPrev[g.id]=g.prev; g.items.forEach(function(it){ was[g.id+'|'+it[0]]=it[1]; }); });
     ALLOC.length=0; k.struct.forEach(function(c){ var g={ id:c.id, name:c.name, eg:c.eg||'', c:c.c, dark:!!c.dark, single:!!c.single, note:c.note||'', prev:wasPrev[c.id]||0,
@@ -3893,6 +3999,8 @@ function loadState_(k){ if(!k) return;
   else if(k.debt && k.debt.asOf) DEBT.asOf=k.debt.asOf;
   if(k.links) DEBT_LINKS=k.links;
   if(k.advLinks) ADV_LINKS=k.advLinks;
+  if(k.supLinks) SUP_LINKS=k.supLinks;
+  if(Array.isArray(k.support)) SUPPORT=k.support;
   /* advances used to put their spend in as an expense — take those back out (they never touch the funds now) */
   var advExp=EXPENSES.filter(function(x){ return x.src==='advance'; });
   if(advExp.length){ advExp.forEach(function(x){ flApply_('exp', x, -1); }); EXPENSES=EXPENSES.filter(function(x){ return x.src!=='advance'; });
