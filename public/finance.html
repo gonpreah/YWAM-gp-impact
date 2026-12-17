@@ -770,6 +770,16 @@ body.sheetOn .sheet{ transform:none; visibility:visible; transition:transform .2
 .lkNdAdd{ display:flex; gap:6px; }
 .lkNdAdd input{ flex:1; min-width:0; font:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--ink); }
 .lkNdAdd .btn{ padding:8px 12px; }
+.lkNdImpBtns{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.lkNdImp{ border:1px solid var(--line); border-radius:12px; padding:10px; margin:6px 0 10px; background:var(--surface2); }
+.lkNdImp textarea{ width:100%; box-sizing:border-box; font:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--ink); margin-top:8px; }
+.lkNdImpRow{ border-top:1px solid var(--line); padding:8px 0; }
+.lkNdImpRow.off{ opacity:.55; }
+.lkErr{ color:var(--bad); font-size:13px; margin:8px 0 0; }
+.lkWarn{ color:var(--amberDeep); font-weight:700; }
+.lkNdImpOn{ display:flex; align-items:center; gap:8px; }
+.lkNdImpRow select{ margin-top:6px; width:100%; font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--ink); }
+
 .lkSupRows li{ display:flex; justify-content:space-between; gap:10px; }
 .lkSupRows li b{ font-variant-numeric:tabular-nums; white-space:nowrap; }
 .lkSupTot{ border-top:1px solid var(--line); padding-top:5px; margin-top:3px; font-weight:700; }
@@ -3459,6 +3469,7 @@ function lkNamesHtml_(){
       n=rows.reduce(function(t,r){ return t+r.names.length; },0), sug=rows.reduce(function(t,r){ return t+r.names.filter(function(x){ return x.how==='sug'; }).length; },0);
   var b='<p class="inLast">Every way a person’s name is written — on the staff debt report, the support report, an advance — linked to them. Add another spelling here once (a nickname, the Khmer spelling, a couple “A & B”, a shortened name) and every report that writes it that way links itself.</p>'+
     '<input type="search" id="lkNameQ" placeholder="🔎 Find a person or a name" value="'+esc(S.lkNameQ||'')+'" style="width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:6px">'+
+    (S.ndImp ? ndImpHtml_() : '<div class="lkNdImpBtns" style="margin-bottom:8px"><button class="btn ghost" id="lkNdImpOpen">📥 Import names</button>'+(sug?'<button class="btn ghost" id="lkNdSugAll">✨ Keep all '+sug+' suggested</button>':'')+'</div>')+
     '<p class="dsub" style="margin:0 0 6px">'+LK_SRC.debt+' staff debt · '+LK_SRC.adv+' advances · '+LK_SRC.sup+' staff support · '+LK_SRC.typed+' added here · ✨ suggested (same name)</p>';
   b+=rows.map(function(r){ var x=r.s, hay=lkNorm_(x.name+' '+x.dept+' '+r.names.map(function(y){ return y.name; }).join(' '));
     return '<div class="lkNd" data-lkperson="'+x.id+'" data-lkhay="'+esc(hay)+'"'+(q && hay.indexOf(q)<0?' hidden':'')+'>'+
@@ -3486,6 +3497,90 @@ document.addEventListener('click', function(e){ var b=e.target.closest && e.targ
 document.addEventListener('keydown', function(e){ var t=e.target; if(e.key==='Enter' && t.dataset && t.dataset.lkaliasin){ e.preventDefault(); lkAliasAdd_(t.dataset.lkaliasin, t.value); } });
 document.addEventListener('input', function(e){ if(e.target.id!=='lkNameQ') return; S.lkNameQ=e.target.value; var q=lkNorm_(S.lkNameQ);
   document.querySelectorAll('[data-lkperson]').forEach(function(el){ el.hidden=!!q && (el.getAttribute('data-lkhay')||'').indexOf(q)<0; }); });
+/* Bringing names into the database in one go: a spreadsheet (.xlsx / .csv) or pasted rows, one person a row — their name in any
+   cell, every other cell another way it is written. The person is found by their name (any case, words in any order) or a
+   spelling already here; a row that matches nobody asks who it is. Nothing is added until "Add n names". */
+function ndWho_(c){ var n=lkNorm_(c); if(!n) return ''; var w=n.split(' ').sort().join(' ');
+  var hit=SAMPLE_STAFF.filter(function(x){ var k=lkNorm_(x.name); return k===n || k.split(' ').sort().join(' ')===w; })[0];
+  return hit ? hit.id : lkAliasOf_(c); }
+function ndImpParse_(rows){ var out=[];
+  (rows||[]).forEach(function(r){ var cells=(r||[]).map(function(c){ return String(c==null?'':c).replace(/\s+/g,' ').trim(); }).filter(Boolean), idx=-1, id='';
+    if(!cells.length) return;
+    cells.some(function(c,i){ var w=ndWho_(c); if(w){ idx=i; id=w; return true; } });
+    if(idx<0 && !out.length && /^(staff|name|person|full name|staff name)\b/i.test(cells[0])) return;   /* the headings */
+    var seen={}, names=(idx<0 ? cells : cells.filter(function(c,i){ return i!==idx; })).filter(function(c){ var k=lkNorm_(c); if(!k || seen[k]) return false; seen[k]=1; return true; });
+    if(!names.length) return;
+    out.push({ label: idx<0 ? cells[0] : cells[idx], id:id, auto:!!id, names:names, on:true }); });
+  return out; }
+/* a name in a row: new, already theirs, or someone else's now (it moves) */
+function ndNameState_(id, nm){ var s2=staffById_(id), k=lkNorm_(nm); if(!s2) return 'new';
+  if(lkNorm_(s2.name)===k || (NAME_ALIASES[id]||[]).some(function(a){ return lkNorm_(a)===k; })) return 'have';
+  var o=lkAliasOf_(nm); return o && o!==id ? 'move' : 'new'; }
+function ndImpCount_(rows){ return rows.reduce(function(t,r){ return t+(r.on && r.id ? r.names.filter(function(nm){ return ndNameState_(r.id, nm)!=='have'; }).length : 0); },0); }
+var ND_SAMPLE='Staff name,Other spelling,Other spelling\nSample Person A,Person A,S. Person A\nPerson E Sample,Sample E,Sample Person E & Sample Person H\nSample Person F,Sample F\n';
+function ndImpHtml_(){ var I=S.ndImp; if(!I) return '';
+  var b='<div class="lkNdImp" id="lkNdImp">';
+  if(!I.rows){
+    b+='<p class="dsub" style="margin:0 0 6px">One person a row: their name, then every other way it’s written, each in its own column. Any order is fine — the app finds the person.</p>'+
+      '<label class="inDrop" for="lkNdImpFile">📎 <span><b>Attach a spreadsheet</b><br><small>Excel (.xlsx) or CSV</small></span></label>'+
+      '<input type="file" id="lkNdImpFile" accept=".xlsx,.csv,.tsv,.txt,text/csv" hidden>'+
+      '<textarea id="lkNdImpTxt" rows="5" placeholder="…or paste rows from a sheet here&#10;Sample Person A, Person A, S. Person A">'+esc(I.txt||'')+'</textarea>'+
+      (I.err ? '<p class="lkErr">'+esc(I.err)+'</p>' : '')+
+      '<div class="lkNdImpBtns"><button class="btn" id="lkNdImpCheck">Check it</button>'+
+      '<button class="btn ghost" id="lkNdTpl">⬇ A sheet to fill in</button>'+
+      (window.GP_FIN_APP ? '' : '<button class="btn ghost" id="lkNdImpSample">Try a sample</button>')+
+      '<button class="btn ghost" id="lkNdImpX">Cancel</button></div>';
+  } else {
+    var n=ndImpCount_(I.rows), lost=I.rows.filter(function(r){ return r.on && !r.id; }).length;
+    b+='<p class="dsub" style="margin:0 0 6px">'+I.rows.length+' row'+(I.rows.length===1?'':'s')+(I.file?' from '+esc(I.file):'')+'. Untick a row to leave it out.</p>'+
+      I.rows.map(function(r,i){ var s2=staffById_(r.id);
+        return '<div class="lkNdImpRow'+(r.on?'':' off')+'"><label class="lkNdImpOn"><input type="checkbox" data-ndimpon="'+i+'"'+(r.on?' checked':'')+'> '+
+          (r.auto && s2 ? '<b>'+esc(s2.name)+'</b>' : '<span class="lkWarn">Who is “'+esc(r.label)+'”?</span>')+'</label>'+
+          (!r.auto ? '<select data-ndimpwho="'+i+'" aria-label="Who is '+esc(r.label)+'"><option value="">Pick the person…</option>'+SAMPLE_STAFF.map(function(x){ return '<option value="'+x.id+'"'+(r.id===x.id?' selected':'')+'>'+esc(x.name)+' · '+esc(x.dept)+'</option>'; }).join('')+'</select>' : '')+
+          '<div class="lkNdChips">'+r.names.map(function(nm){ var st=r.id ? ndNameState_(r.id, nm) : 'new';
+            return '<span class="lkNdChip'+(st==='have'?' sug':'')+'">'+esc(nm)+(st==='have'?' · already here':st==='move'?' · moves from '+esc((staffById_(lkAliasOf_(nm))||{}).name||''):'')+'</span>'; }).join('')+'</div></div>'; }).join('')+
+      (lost ? '<p class="lkErr">'+lost+' row'+(lost===1?'':'s')+' still need'+(lost===1?'s':'')+' a person — pick one or untick it.</p>' : '')+
+      '<div class="lkNdImpBtns"><button class="btn" id="lkNdImpGo"'+(n?'':' disabled')+'>Add '+n+' name'+(n===1?'':'s')+'</button>'+
+      '<button class="btn ghost" id="lkNdImpBack">← Back</button><button class="btn ghost" id="lkNdImpX">Cancel</button></div>';
+  }
+  return b+'</div>'; }
+function ndImpStart_(rows, file){ var I=S.ndImp||(S.ndImp={}), p=ndImpParse_(rows);
+  if(!p.length){ I.err='Couldn’t find any names in that.'; I.rows=null; } else { I.err=''; I.rows=p; I.file=file||''; }
+  (S.foldOpen=S.foldOpen||{}).lkNames=true; render(); }
+function ndImpGo_(){ var I=S.ndImp; if(!I || !I.rows) return; var n=ndImpCount_(I.rows); if(!n) return;
+  snap_('Brought '+n+' name'+(n===1?'':'s')+' into the name database');
+  I.rows.forEach(function(r){ if(!r.on || !r.id) return;
+    r.names.forEach(function(nm){ if(ndNameState_(r.id, nm)==='have') return; var k=lkNorm_(nm);
+      Object.keys(NAME_ALIASES).forEach(function(o){ NAME_ALIASES[o]=(NAME_ALIASES[o]||[]).filter(function(a){ return lkNorm_(a)!==k; }); if(!NAME_ALIASES[o].length) delete NAME_ALIASES[o]; });
+      (NAME_ALIASES[r.id]=NAME_ALIASES[r.id]||[]).push(nm);
+      lkMaps_().forEach(function(m){ Object.keys(m).forEach(function(x){ if(lkNorm_(x)===k && m[x]!==r.id) delete m[x]; }); }); }); });
+  S.ndImp=null; keep_(); (S.foldOpen=S.foldOpen||{}).lkNames=true; render(); toast(n+' name'+(n===1?'':'s')+' added to the name database'); }
+/* every ✨ suggestion kept at once */
+function ndSugAll_(){ var add=[]; SAMPLE_STAFF.forEach(function(x){ lkNamesFor_(x.id).forEach(function(y){ if(y.how==='sug') add.push([x.id, y.name]); }); });
+  if(!add.length) return; snap_('Kept '+add.length+' suggested name'+(add.length===1?'':'s'));
+  add.forEach(function(p){ (NAME_ALIASES[p[0]]=NAME_ALIASES[p[0]]||[]).push(p[1]); });
+  keep_(); render(); toast(add.length+' suggested name'+(add.length===1?'':'s')+' kept'); }
+function ndTemplate_(){ var q=function(v){ v=String(v||''); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  var rows=[['Staff name','Other spelling','Other spelling','Other spelling']].concat(SAMPLE_STAFF.map(function(x){ return [x.name].concat(lkNamesFor_(x.id).map(function(y){ return y.name; }).filter(function(nm){ return lkNorm_(nm)!==lkNorm_(x.name); })); }));
+  var blob=new Blob([rows.map(function(r){ return r.map(q).join(','); }).join('\n')+'\n'], { type:'text/csv' }), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='name-database.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+document.addEventListener('click', function(e){ var t=e.target, id=t && t.id; if(!id) { var b=t.closest && t.closest('#lkNdImpOpen,#lkNdSugAll'); if(!b) return; id=b.id; }
+  if(id==='lkNdImpOpen'){ S.ndImp=S.ndImp||{ txt:'' }; render(); setTimeout(function(){ var x=document.getElementById('lkNdImpTxt'); if(x) x.focus(); }, 30); }
+  else if(id==='lkNdSugAll') ndSugAll_();
+  else if(id==='lkNdImpX'){ S.ndImp=null; render(); }
+  else if(id==='lkNdImpBack'){ S.ndImp.rows=null; render(); }
+  else if(id==='lkNdImpSample'){ S.ndImp.txt=ND_SAMPLE; render(); }
+  else if(id==='lkNdTpl') ndTemplate_();
+  else if(id==='lkNdImpCheck'){ var tx=(S.ndImp.txt||'').trim(); if(!tx){ S.ndImp.err='Paste some rows, or attach a spreadsheet.'; render(); return; } ndImpStart_(tx.indexOf('\t')>=0 ? tx.split(/\r?\n/).map(function(l){ return l.split('\t'); }) : csvRows_(tx), ''); }
+  else if(id==='lkNdImpGo') ndImpGo_(); });
+document.addEventListener('input', function(e){ if(e.target.id==='lkNdImpTxt' && S.ndImp) S.ndImp.txt=e.target.value; });
+document.addEventListener('change', function(e){ var t=e.target;
+  if(t.id==='lkNdImpFile' && t.files[0]){ var f=t.files[0];
+    f.arrayBuffer().then(function(buf){ return /\.(csv|tsv|txt)$/i.test(f.name) ? csvRows_(new TextDecoder().decode(buf)) : xlsxRows_(buf); })
+     .then(function(rows){ ndImpStart_(rows, f.name); })
+     .catch(function(){ S.ndImp.err='Couldn’t read that file — attach an Excel (.xlsx) or CSV file.'; render(); }); return; }
+  if(t.dataset && t.dataset.ndimpon!=null){ S.ndImp.rows[+t.dataset.ndimpon].on=t.checked; render(); }
+  else if(t.dataset && t.dataset.ndimpwho!=null){ S.ndImp.rows[+t.dataset.ndimpwho].id=t.value; render(); } });
 function linkHtml_(){
   var debt=DEBT.people.map(function(p){ return { p:p, st:lkOf_(DEBT_LINKS, p.n) }; }),
       adv=lkAdvNames_().map(function(r){ return { r:r, st:lkOf_(ADV_LINKS, r.name) }; }),
