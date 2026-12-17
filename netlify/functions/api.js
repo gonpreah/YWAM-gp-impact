@@ -19170,7 +19170,8 @@ async function teamBdaySet(username, pin, candidateId, key, md) {
 }
 /* ---- reading the passports ---- */
 const BDAY_SCHEMA = { type: 'object', additionalProperties: false, required: ['people'], properties: { people: { type: 'array', items: {
-  type: 'object', additionalProperties: false, required: ['name', 'dob'], properties: { name: { type: 'string' }, dob: { type: 'string' } } } } } };
+  type: 'object', additionalProperties: false, required: ['name', 'dob', 'passport', 'nationality', 'sex'], properties: { name: { type: 'string' }, dob: { type: 'string' },
+    passport: { type: 'string' }, nationality: { type: 'string' }, sex: { type: 'string' } } } } } };
 async function bdayAsk_(doc, names) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ timeout: 90000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
@@ -19182,7 +19183,7 @@ async function bdayAsk_(doc, names) {
       model: COACH_MODEL, max_tokens: 1500,
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
       output_config: { effort: 'low', format: { type: 'json_schema', schema: BDAY_SCHEMA } },
-      system: 'You read passport copies for a mission base that wants to celebrate team members\' birthdays. For each passport data page in the file, give the holder\'s full name (given names then surname, as printed) and date of birth as YYYY-MM-DD. Read the date from the printed field or the machine-readable lines. Leave out a page that is not a passport data page, and give an empty dob when you cannot read it with confidence. Nothing else.',
+      system: 'You read passport copies for a mission base that wants to celebrate team members\' birthdays. For each passport data page in the file, give the holder\'s full name (given names then surname, as printed), date of birth as YYYY-MM-DD, the passport number, the nationality as a country name in English (e.g. United States, India) and the sex as M or F — for the team\'s visa invitation letter. Read the date from the printed field or the machine-readable lines. Leave out a page that is not a passport data page, and give an empty field when you cannot read it with confidence. Nothing else.',
       messages: [{ role: 'user', content: [media, { type: 'text', text: 'The team members are: ' + names.join('; ') + '. Read the passport(s) in this file.' }] }]
     });
     if (res.stop_reason === 'refusal') return { err: 'refused' };
@@ -19213,7 +19214,9 @@ async function bdayReadTeam_(candId, again) {
       const r = await bdayAsk_(blob, names);
       if (r.err) { err = r.err; continue; }   // not marked read: the next run tries it again
       readIds.push(d.id);
-      r.people.forEach(function (p) { const md = bdayMd_(p && p.dob), nm = String((p && p.name) || '').trim().slice(0, 120); if (md && nm) found.push({ name: nm, md: md }); });
+      r.people.forEach(function (p) { const md = bdayMd_(p && p.dob), nm = String((p && p.name) || '').trim().slice(0, 120);
+        const pp = invPassport_(p && p.passport), nat = cleanCountry_(p && p.nationality), sx = invSex_(p && p.sex);
+        if (nm && (md || pp)) found.push({ name: nm, md: md, passport: pp, nationality: nat, sex: sx }); });
     }
   };
   await Promise.all([worker(), worker(), worker()]);
@@ -19224,13 +19227,17 @@ async function bdayReadTeam_(candId, again) {
     const b = Object.assign({}, c.portal.bdays || {}), ppl = teamPhotoPeople_(c), now = new Date().toISOString();
     const was = c.portal.bdayRead || {}, unmatched = (again ? [] : (was.unmatched || [])).slice();
     matched = 0;
+    const pi = Object.assign({}, c.portal.ppInfo || {});
     found.forEach(function (f) {
       const p = bdayMatch_(ppl, f.name);
-      if (!p) { if (!unmatched.some(function (u) { return u.name === f.name && u.md === f.md; })) unmatched.push(f); return; }
+      if (!p) { if (f.md && !unmatched.some(function (u) { return u.name === f.name && u.md === f.md; })) unmatched.push({ name: f.name, md: f.md }); return; }
+      /* the passport's number, nationality and sex, for the visa invitation letter — what staff typed stands */
+      if (f.passport && !(pi[p.key] && pi[p.key].src === 'typed')) pi[p.key] = { passport: f.passport, nationality: f.nationality, sex: f.sex, src: 'passport', at: now };
+      if (!f.md) return;
       if (b[p.key] && b[p.key].src === 'typed') return;   // what someone said stands
       b[p.key] = { md: f.md, src: 'passport', at: now }; matched++;
     });
-    c.portal.bdays = b;
+    c.portal.bdays = b; c.portal.ppInfo = pi;
     c.portal.bdayRead = { at: now, docs: (again ? [] : (was.docs || [])).concat(readIds).filter(function (x, k, a) { return a.indexOf(x) === k; }),
       found: (again ? 0 : (was.found || 0)) + matched, unmatched: unmatched.slice(-40), err: err };
     return { ok: true };
@@ -27902,15 +27909,18 @@ async function govReport(username, pin, campus, from, to) {
     const trips = (await getTeamTrips_()).filter(function (t) {
       return t && t.campus === campus && !t.deleted && t.status !== 'cancelled' && isoDate_(t.from) && isoDate_(t.to) && t.from <= R.to && t.to >= R.from && !(t.candidateId && pend[t.candidateId]);
     }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
-    let people = 0, men = 0, women = 0, hours = 0, gospel = 0, salv = 0;
+    let people = 0, men = 0, women = 0, hours = 0, gospel = 0, salv = 0, kids = 0, boys = 0, girls = 0, served = 0;
+    const kidsOf = function (m) { const b = Number(m[KIDS_BOYS]) || 0, g = Number(m[KIDS_GIRLS]) || 0; return Math.max(Number(m[KIDS_TOTAL]) || 0, b + g); };
     trips.forEach(function (t) {
       const n = Number(t.size) || 0; people += n; men += Number(t.males) || 0; women += Number(t.females) || 0;
+      const mm = t.metrics || {}; kids += kidsOf(mm); boys += Number(mm[KIDS_BOYS]) || 0; girls += Number(mm[KIDS_GIRLS]) || 0; served += Number(mm['People Served']) || 0;
       if (t.country) seen[t.country] = 1;
       const hh = tripServiceHours_(t); if (hh && n) hours += hh * n;
       const m = t.metrics || {}; gospel += Number(m['People Heard the Gospel']) || 0; salv += Number(m.Salvations) || 0;
     });
     return { teams: trips.length, people: people, men: men, women: women, countries: Object.keys(seen).sort(), hours: hours, gospel: gospel, salvations: salv,
-      list: trips.slice(0, 120).map(function (t) { return { name: t.name || '', country: t.country || '', from: t.from, to: t.to, size: Number(t.size) || 0, males: Number(t.males) || 0, females: Number(t.females) || 0 }; }) };
+      kids: kids, boys: boys, girls: girls, served: served,
+      list: trips.slice(0, 120).map(function (t) { return { name: t.name || '', country: t.country || '', from: t.from, to: t.to, size: Number(t.size) || 0, males: Number(t.males) || 0, females: Number(t.females) || 0, kids: kidsOf(t.metrics || {}), served: Number((t.metrics || {})['People Served']) || 0 }; }) };
   });
   /* YLT — the training schools */
   await safe('ylt', async function () {
@@ -28175,6 +28185,135 @@ async function aoCapsSet(username, pin, campus, caps) {
   return { ok: true, caps: out };
 }
 
+/* ---- Invitation letters for the teams' e-visas (Dec 2026, Andrew) ----
+   From each team application: the days they are in Cambodia, their people, and each one's sex, nationality and passport
+   number (read from the passports they upload, or typed). The letter is drawn on the page on the letterhead the office
+   uploads (kept in `aoLetterhead:<campus>`, never in the code), printed, stamped, scanned, and the stamped copy goes on the
+   team's record as their letter of invitation — which opens their e-visa steps in the portal. */
+const INV_HARD = ['India', 'Pakistan', 'Bangladesh', 'Sri Lanka', 'Nepal', 'Nigeria', 'Ghana', 'Cameroon', 'Iran', 'Iraq', 'Afghanistan', 'Syria', 'Sudan', 'Algeria', 'Saudi Arabia', 'Somalia', 'Yemen'];
+function invPassport_(v) { const x = String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, ''); return x.length >= 5 && x.length <= 15 ? x : ''; }
+function invSex_(v) { const x = String(v || '').trim().toUpperCase(); return x === 'M' || x === 'MALE' ? 'M' : x === 'F' || x === 'FEMALE' ? 'F' : ''; }
+function invDates_(c) {
+  const a = teamAnswers_(c), it = Array.isArray(a.itinerary) ? a.itinerary : [];
+  const froms = it.map(function (r) { return r && isoDate_(r.from); }).filter(Boolean).sort(), tos = it.map(function (r) { return r && isoDate_(r.to); }).filter(Boolean).sort();
+  return { from: froms[0] || isoDate_(a.arrivalKh) || isoDate_(a.arrival) || '', to: tos[tos.length - 1] || teamLeaves_(c) };
+}
+function invTeamOut_(c) {
+  const L = (c.portal && c.portal.invLetter) || {}, P = L.people || {}, PI = (c.portal && c.portal.ppInfo) || {}, a = teamAnswers_(c), d = invDates_(c);
+  const people = teamPhotoPeople_(c).map(function (p) {
+    const t = P[p.key] || {}, r = PI[p.key] || {};
+    const sexAuto = r.sex || (p.sex === 'male' ? 'M' : p.sex === 'female' ? 'F' : '');
+    const nat = t.nationality || r.nationality || '';
+    return { key: p.key, name: t.name || p.name, role: p.role, include: t.include !== false, sex: t.sex || sexAuto, nationality: nat, passport: t.passport || r.passport || '',
+      position: t.position || (p.role === 'leader' || p.role === 'co' ? 'SVI Team Leader' : 'SVI Project Intern'), fromPassport: !!(r.passport && !t.passport), hard: INV_HARD.indexOf(nat) > -1 };
+  });
+  const letterDoc = docsOf_(c).filter(function (x) { return x && x.kind === 'invitation'; }).slice(-1)[0];
+  return { id: c.id, name: (a.teamName || c.name || '').slice(0, 120), org: str_(a.org || a.sendingBase || a.church, 120) || '', from: L.from || d.from, to: L.to || d.to,
+    autoFrom: d.from, autoTo: d.to, date: L.date || '', purpose: L.purpose || '', people: people, stage: c.stage || '', archived: !!c.archived,
+    passports: docsOf_(c).filter(function (x) { return x && x.kind === 'passports'; }).length, read: !!(c.portal && c.portal.bdayRead && c.portal.bdayRead.at),
+    extraDocs: !!(c.portal && c.portal.visa && c.portal.visa.extraDocs), made: L.made || null, letter: letterDoc ? { id: letterDoc.id, name: letterDoc.name, added: letterDoc.added } : null };
+}
+async function aoInvTeams(username, pin, campus) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const today = baseToday_(), back = addDays_(today, -60);
+  const teams = (await getCandidates_()).filter(function (c) { return c && c.type === 'team' && c.campus === A.campus && !c.deleted && !(c.archived && !c.archived.left); })
+    .map(invTeamOut_).filter(function (t) { return !t.to || t.to >= back; })
+    .sort(function (x, y) { return (x.from || '9') < (y.from || '9') ? -1 : 1; });
+  const lh = await readJSON('aoLetterhead:' + A.campus, null);
+  return { ok: true, campus: A.campus, today: today, teams: teams, hard: INV_HARD, settings: aoInvSet_(lh), letterhead: !!(lh && lh.data) };
+}
+function aoInvSet_(lh) {
+  const s = (lh && lh.settings) || {};
+  return { signer: s.signer || '', signerTitle: s.signerTitle || 'University of the Nations', address: s.address || '', contact: s.contact || '', approved: s.approved || '' };
+}
+async function aoInvSave(username, pin, campus, candId, rec) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  rec = rec && typeof rec === 'object' ? rec : {};
+  let out = null;
+  const res = await mutateKey_('candidates', [], function (rows) {
+    const c = rows.find(function (x) { return x && x.id === candId; });
+    if (!c || c.type !== 'team' || c.campus !== A.campus) return { abort: true, ok: false, err: 'not_found' };
+    c.portal = c.portal || {};
+    const keys = teamPhotoPeople_(c).map(function (p) { return p.key; }), ppl = {};
+    const src = rec.people && typeof rec.people === 'object' ? rec.people : {};
+    keys.forEach(function (k) { const x = src[k]; if (!x || typeof x !== 'object') return;
+      ppl[k] = { include: x.include !== false, name: str_(x.name, 120) || '', sex: invSex_(x.sex), nationality: cleanCountry_(x.nationality), passport: invPassport_(x.passport), position: str_(x.position, 60) || '' }; });
+    const L = Object.assign({}, c.portal.invLetter || {});
+    L.from = isoDate_(rec.from); L.to = isoDate_(rec.to); L.date = isoDate_(rec.date); L.purpose = str_(rec.purpose, 600) || ''; L.people = ppl;
+    if (rec.made) L.made = { at: new Date().toISOString(), by: A.s.id, byName: A.s.name || '' };
+    L.at = new Date().toISOString(); L.by = A.s.id;
+    c.portal.invLetter = L;
+    out = invTeamOut_(c);
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  return { ok: true, team: out };
+}
+async function aoInvSettings(username, pin, campus, settings, letterhead) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const cur = (await readJSON('aoLetterhead:' + A.campus, null)) || {};
+  const st = settings && typeof settings === 'object' ? settings : {};
+  const next = { settings: { signer: str_(st.signer, 80) || '', signerTitle: str_(st.signerTitle, 80) || '', address: str_(st.address, 200) || '', contact: str_(st.contact, 200) || '', approved: str_(st.approved, 60) || '' },
+    data: cur.data || '', mime: cur.mime || '', at: cur.at || '' };
+  if (letterhead === null) { next.data = ''; next.mime = ''; }
+  else if (letterhead && letterhead.data) {
+    const data = String(letterhead.data).replace(/^data:[^,]*,/, '');
+    if (!/^image\/(png|jpeg)$/.test(String(letterhead.mime || ''))) return { ok: false, err: 'bad_type' };
+    if (data.length > 3000000) return { ok: false, err: 'too_big' };
+    next.data = data; next.mime = letterhead.mime; next.at = new Date().toISOString();
+  }
+  await writeJSON('aoLetterhead:' + A.campus, next);
+  return { ok: true, settings: aoInvSet_(next), letterhead: !!next.data };
+}
+async function aoInvLetterhead(username, pin, campus) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const lh = await readJSON('aoLetterhead:' + A.campus, null);
+  if (!lh || !lh.data) return { ok: false, err: 'not_found' };
+  return { ok: true, mime: lh.mime, data: lh.data };
+}
+/* read the team's passports again for the numbers (in the background) */
+async function aoInvRead(username, pin, campus, candId) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const c = (await getCandidates_()).find(function (x) { return x && x.id === candId; });
+  if (!c || c.type !== 'team' || c.campus !== A.campus) return { ok: false, err: 'not_found' };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  if (!docsOf_(c).some(function (d) { return d && d.kind === 'passports'; })) return { ok: false, err: 'no_passports' };
+  return { ok: true, queued: await bdayQueue_(c.id, true) };
+}
+/* the stamped, scanned letter goes on the team's record as their letter of invitation */
+async function aoInvUpload(username, pin, campus, candId, name, mime, base64) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  mime = str_(mime, 80);
+  if (HR_FILE_MIME.indexOf(mime) === -1) return { ok: false, err: 'bad_type' };
+  if (typeof base64 !== 'string' || !base64) return { ok: false, err: 'bad_file' };
+  base64 = base64.replace(/^data:[^,]*,/, '');
+  if (base64.length > HR_FILE_MAX_B64) return { ok: false, err: 'too_large' };
+  const meta = { id: 'pd' + pinSalt_(), kind: 'invitation', name: str_(name, 160) || 'Letter of invitation', mime: mime, size: Math.floor(base64.length * 3 / 4), added: new Date().toISOString(), by: A.s.id };
+  let out = null;
+  const res = await mutateKey_('candidates', [], function (rows) {
+    const c = rows.find(function (x) { return x && x.id === candId; });
+    if (!c || c.type !== 'team' || c.campus !== A.campus) return { abort: true, ok: false, err: 'not_found' };
+    const list = docsOf_(c); if (list.length >= PORTAL_DOCS_MAX) return { abort: true, ok: false, err: 'too_many' };
+    c.portal = c.portal || {}; c.portal.docs = list.concat([meta]);
+    c.log = (Array.isArray(c.log) ? c.log : []).concat([{ at: meta.added, by: A.s.id, kind: 'note', text: 'Letter of invitation uploaded (stamped) by ' + (A.s.name || 'the admin office') }]).slice(-CAND_LOG_MAX);
+    c.updated = meta.added; c.updatedBy = A.s.id;
+    teamAutoStage_(c, A.s.id);
+    out = invTeamOut_(c);
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  await writeJSON('pdoc:' + meta.id, { id: meta.id, candidateId: candId, kind: 'invitation', name: meta.name, mime: mime, data: base64, added: meta.added, by: A.s.id });
+  return { ok: true, team: out };
+}
+async function aoInvDoc(username, pin, campus, candId, docId) {
+  const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
+  const c = (await getCandidates_()).find(function (x) { return x && x.id === candId; });
+  if (!c || c.type !== 'team' || c.campus !== A.campus || !docsOf_(c).some(function (d) { return d && d.id === docId && d.kind === 'invitation'; })) return { ok: false, err: 'not_found' };
+  const blob = await readJSON('pdoc:' + docId, null);
+  if (!blob || !blob.data) return { ok: false, err: 'not_found' };
+  return { ok: true, name: blob.name, mime: blob.mime, data: blob.data };
+}
+
 const HANDLERS = {
   govReport: function (a) { return govReport(a[0], a[1], a[2], a[3], a[4]); },
   govReportSet: function (a) { return govReportSet(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
@@ -28187,6 +28326,13 @@ const HANDLERS = {
   aoStaff: function (a) { return aoStaff(a[0], a[1], a[2]); },
   aoStaffSet: function (a) { return aoStaffSet(a[0], a[1], a[2], a[3], a[4]); },
   aoCapsSet: function (a) { return aoCapsSet(a[0], a[1], a[2], a[3]); },
+  aoInvTeams: function (a) { return aoInvTeams(a[0], a[1], a[2]); },
+  aoInvSave: function (a) { return aoInvSave(a[0], a[1], a[2], a[3], a[4]); },
+  aoInvSettings: function (a) { return aoInvSettings(a[0], a[1], a[2], a[3], a[4]); },
+  aoInvLetterhead: function (a) { return aoInvLetterhead(a[0], a[1], a[2]); },
+  aoInvRead: function (a) { return aoInvRead(a[0], a[1], a[2], a[3]); },
+  aoInvUpload: function (a) { return aoInvUpload(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
+  aoInvDoc: function (a) { return aoInvDoc(a[0], a[1], a[2], a[3], a[4]); },
   getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
   votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
   votdReact: function (a) { return votdReact(a[0], a[1], a[2], a[3]); },
