@@ -3723,8 +3723,7 @@ function lkPreviewHtml_(){
       '<div class="lkBuckets">'+DEBT_COLS.map(function(c,i){ return '<div'+(i>=DEBT_OLD_FROM && b[i]?' class="late"':'')+'><b>'+money(b[i])+'</b>'+esc(c)+'</div>'; }).join('')+'</div>'+
       '<p class="hint" style="margin:10px 0 0">Pay with ABA or in cash at the office. This updates when the office enters the next report.</p>'
     : '<div class="lkBig zero">$0</div><div class="dsub">Nothing on the staff debt report as of '+date(DEBT.asOf)+'.</div>')+'</div>';
-  var advH='<div class="lkCard lkBaseMoney"><h3>🏦 Base money you’re holding</h3>'+
-    '<p class="lkBaseNote">Advances are the <b>base’s money</b>, given to you to spend for the base — not your support and not yours to keep. Spend it only on what it was given for, then hand in the receipts and any cash left.</p>'+(advs.length ?
+  var advH='<div class="lkCard lkBaseMoney"><h3>🏦 Base money you’re holding</h3>'+(advs.length ?
       (out.length ? '<div class="lkBig">'+money(outTot,true)+'</div><div class="dsub">Base money with you now · '+out.length+' advance'+(out.length===1?'':'s')+'</div>' : '<div class="dsub">You’re not holding any base money now.</div>')+
       out.map(function(a){ var f=fundOf_(a.fund), days=Math.max(0, Math.round((Date.parse(ref)-Date.parse(a.date))/864e5));
         return '<div class="lkAdv"><div class="lkAdvTop"><span>'+esc(a.memo||'Advance')+'</span><span>'+money(a.amt,true)+'</span></div>'+
