@@ -372,6 +372,54 @@ mem.oneOnOnes.push({ id: 'ooU', fromId: 'st4', toId: 'st5', menteeId: 'st4', not
   await km.ctx.close();
 }
 
+/* ---------- two who mentor each other: the button tapped says which of the two it is (Dec 2026, Uriah: "my wife is clicking
+   on her results, but not getting them") ---------- */
+{
+  mem.staff = [mk({ id: 'st4', name: 'Uriah Lyford', username: 'uriah', email: 'u@e.com', mentorId: 'st5', mentorStatus: 'approved' }),
+    mk({ id: 'st5', name: 'Naomie Lee', username: 'naomie', email: 'n@e.com', mentorId: 'st4', mentorStatus: 'approved' })];
+  /* her last check-in was made when the questions had other names: it must not block today's */
+  mem.oneOnOnes = [{ id: 'old1', fromId: 'st5', toId: 'st4', menteeId: 'st5', status: 'held', heldOn: '2026-10-01', created: '2026-09-30T02:00:00.000Z', updated: '', decidedAt: '',
+    prep: { areas: { money: 3, language: 3, physical: 3, emotional: 3, relational: 3, spiritual: 3, oldarea: 2 }, values: { faithful: 4, innovative: 4, generous: 4, humble: 4, tenacious: 4, oldvalue: 5 }, helpWith: '', workingOn: '', other: '' } }];
+  const u = await open('uriah');
+  await u.page.evaluate(() => { S.view = 'mentor'; S.mentee = null; render(); }); await u.page.waitForTimeout(400);
+  await u.page.click('#mentee-st5 [data-request121]'); await u.page.waitForTimeout(300);
+  ok('asking from "You mentor": the mentor’s ask, no check-in of his own', !!(await u.page.$('#ooAsk')) && !(await u.page.$('#ooSend')));
+  await u.page.click('#ooAsk'); await u.page.waitForTimeout(600);
+  const asked = rows().find(o => o.status === 'pending');
+  ok('… and SHE is the one being mentored in it (it used to make the asker the mentee)', !!asked && asked.menteeId === 'st5' && asked.fromId === 'st4', JSON.stringify(asked));
+  await u.ctx.close();
+  const tomorrow = new Date(Date.now() + 86400000 + 7 * 3600e3).toISOString().slice(0, 10);
+  const n = await open('naomie');
+  await n.page.evaluate(id => { ooGo_(id); }, asked.id); await n.page.waitForTimeout(300);
+  await n.page.fill('[data-oodate]', tomorrow); await n.page.fill('[data-ootime]', '09:00');
+  await n.page.click('[data-ooset]'); await n.page.waitForTimeout(800);
+  ok('she sets the time and gets her check-in, started from her last answers', !!(await n.page.$('#ooSavePrep')) && (await n.page.$$('.ooScale button.on')).length === 11);
+  await n.page.click('[data-ooarea="money|5"]');
+  await n.page.reload({ waitUntil: 'load' }); await n.page.waitForSelector('nav.bottom button'); await n.page.waitForTimeout(700);
+  await n.page.evaluate(id => { ooGo_(id); }, asked.id); await n.page.waitForTimeout(300);
+  ok('the app reloading half way keeps what she tapped', await n.page.$eval('[data-ooarea="money|5"]', b => b.classList.contains('on')));
+  await n.page.click('#ooSavePrep'); await n.page.waitForTimeout(700);
+  const saved = (rows().find(o => o.id === asked.id) || {}).prep;
+  ok('Save my check-in saves — answers to questions that are gone don’t block it', !!saved && saved.areas.money === 5 && Object.keys(saved.areas).length === 6 && Object.keys(saved.values).length === 5 && /Your check-in is in/.test(await main(n.page)), JSON.stringify(saved));
+  await n.ctx.close();
+  /* one left out says which */
+  mem.oneOnOnes = [{ id: 'ooQ', fromId: 'st4', toId: 'st5', menteeId: 'st5', note: '', status: 'accepted', when: '', created: nowIso, updated: nowIso, decidedAt: nowIso }];
+  const q = await open('naomie');
+  await q.page.evaluate(() => { ooGo_('ooQ'); }); await q.page.waitForTimeout(300);
+  for (const a of ['money', 'language', 'physical', 'emotional', 'relational']) await q.page.click('[data-ooarea="' + a + '|4"]');
+  for (const v of ['faithful', 'innovative', 'generous', 'humble', 'tenacious']) await q.page.click('[data-ooval="' + v + '|4"]');
+  await q.page.click('#ooSavePrep'); await q.page.waitForTimeout(400);
+  ok('one left to rate: it is marked, and nothing is saved', (await q.page.$$('.ooQ.ooMissing')).length === 1 && /Spiritual/.test(await q.page.$eval('.ooQ.ooMissing', e => e.innerText)) && !rows()[0].prep);
+  /* the mentor's sheet gets her check-in by itself */
+  const w = await open('uriah');
+  await w.page.evaluate(() => { localStorage.setItem('gp-oo-watch-test', '1'); S.ooWatchMs = 500; ooGo_('ooQ'); }); await w.page.waitForTimeout(300);
+  ok('the mentor is waiting for her check-in', /answered the check-in yet/.test(await main(w.page)));
+  await q.page.click('[data-ooarea="spiritual|4"]'); await q.page.click('#ooSavePrep'); await q.page.waitForTimeout(600);
+  await w.page.waitForTimeout(1800);
+  ok('… and it arrives on his open sheet without closing the app', /answered the check-in/.test(await main(w.page)) && !/answered the check-in yet/.test(await main(w.page)));
+  await q.ctx.close(); await w.ctx.close();
+}
+
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 await browser.close(); srv.close();

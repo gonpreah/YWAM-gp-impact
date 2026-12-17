@@ -291,8 +291,8 @@ var REQUEST_TIMEOUT_MS = 20000;
    same if they join staff one day — but every call goes through one door,
    studentCall, which knows only these; anything else answers "no" right here.
    What they save lives in their own place on the server, apart from staff data. */
-var STUDENT_FNS_C={ evMyRef:1, getMyBoot:1, saveGoals:1, saveDaily:1, saveMyHabits:1, saveMyPersonality:1, saveMyGStrengths:1, libSaveReads:1, getMySchedules:1, getDuty:1, studentSetMentor:1, stuOutSave:1, stuOutMoment:1, stuOutBoard:1, stuOutCheer:1 };
-var STUDENT_VIEWS=['week','sched','library','ptest','ptype','gtest','gstr','stushare','stuteam','khmer'];
+var STUDENT_FNS_C={ evMyRef:1, getMyBoot:1, saveGoals:1, saveDaily:1, saveMyHabits:1, saveMyPersonality:1, saveMyGStrengths:1, libSaveReads:1, getMySchedules:1, getDuty:1, studentSetMentor:1, stuOutSave:1, stuOutMoment:1, stuOutBoard:1, stuOutCheer:1, stuWheelSave:1 };
+var STUDENT_VIEWS=['week','sched','library','ptest','ptype','gtest','gstr','stushare','stuteam','khmer','stuwheel'];
 function gpStudentArgs_(fn, args){ args=args||[]; return [args[0], args[1], fn, args.slice(2)]; }
 function run(fn, args, onOk, onErr){
   if(S.stuPreview && fn!=='studentAdminView' && fn!=='schoolAppView'){   // an admin looking at a student's app: nothing goes out, nothing is saved (but the view itself, live — ↻ and See it as)
@@ -952,6 +952,7 @@ function applyBoot(d, fromCache){
   S.leadScore = d.leadScore || null;
   S.myScore = d.myScore || null;   // a leader's own role scorecard (beta part myscore, 60-homew.js)
   S.dirScore = d.dirScore || null;
+  S.stuWheel = d.wheel || null;   // a student's two wheels of life (64-stuapp.js)
   S.stuOut = d.stuOut || null;   // a student's own outreach numbers (64-stuapp.js)
   S.outreachTeams = d.outreachTeams || null;   // a student's DTS outreach team and its strengths (63-dtscoach.js)   // the Campus Directors' scorecard: only what the app counts (60-homew.js)   // Campus Leadership: the meeting's scorecard, for My Home's Scorecard widget (60-homew.js)
   S.votd = d.votd || null;
@@ -1166,7 +1167,7 @@ function render(){
   if(gpTasksApp_()){ gpTaRender_(hb, nav); return; }
   if(S.teamApp){ teamAppRender_(hb, nav); return; }   // a short-term team's own view (43-teamapp.js)
   var notifN = (S.guest || S.student) ? 0 : visibleNotifItems_().length;
-  if(S.student && (STUDENT_VIEWS.indexOf(S.view)===-1 || (S.view==='sched' && !sOn_('sched')) || (S.view==='library' && !sOn_('library')) || (S.view==='stushare' && !sOn_('share')) || (S.view==='khmer' && !sOn_('khmer')))) S.view='week';
+  if(S.student && (STUDENT_VIEWS.indexOf(S.view)===-1 || (S.view==='sched' && !sOn_('sched')) || (S.view==='library' && !sOn_('library')) || (S.view==='stushare' && !sOn_('share')) || (S.view==='khmer' && !sOn_('khmer')) || (S.view==='stuwheel' && !sOn_('wheel')))) S.view='week';
   if(S.board){ if(BOARD_VIEWS.indexOf(S.view)===-1) S.view='bdover'; }
   else if(S.guest && GUEST_VIEWS.indexOf(S.view)===-1) S.view='week';
   hb.innerHTML = ((S.guest || S.student || S.board || S.stuPreview) ? '' : gpFindBtnHtml_())+'<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'+ ((S.guest || S.student) ? '' :
@@ -1243,6 +1244,7 @@ function render(){
   else if(S.view==='khmer') m.innerHTML=khmerHtml_();
   else if(S.view==='stushare') m.innerHTML=stuShareHtml_();   // the student app's Share tab (64-stuapp.js)
   else if(S.view==='stuteam') m.innerHTML=stuTeamHtml_();
+  else if(S.view==='stuwheel') m.innerHTML=stuWheelHtml_();   // my two wheels of life (64-stuapp.js)
   else if(S.view==='p360') m.innerHTML=p360Html_();
   else if(S.view==='shunt') m.innerHTML=shPageHtml_();
   else if(S.view==='dtscoach') m.innerHTML=dtcHtml_();   // DTS outreach teams and their strengths (63-dtscoach.js)   // the staff scavenger hunt (end of 43-teamapp.js)

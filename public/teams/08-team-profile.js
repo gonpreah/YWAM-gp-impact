@@ -437,9 +437,9 @@ function ooTimePickHtml_(id, accept, cur){
     '<input type="time" data-ootime="'+esc(id)+'" value="'+esc(tm)+'" step="900" aria-label="'+esc(t('Time'))+'">'+
     '<button class="btn small" data-ooset="'+esc(id)+'"'+(accept?' data-ooaccept="1"':'')+'>'+esc(accept ? t('Set the time') : t('Save the time'))+'</button></div>';
 }
-function ooRelHtml_(o, otherId, name){
+function ooRelHtml_(o, otherId, name, as){
   var first=String(name||'').split(' ')[0], h='<div class="ooRel">';
-  if(!o) return h+'<button class="btn ghost small mentorAct" data-request121="'+esc(otherId)+'">☕ '+esc(gpT('Ask {name} for a 1-on-1',{name:first}))+'</button></div>';
+  if(!o) return h+'<button class="btn ghost small mentorAct" data-request121="'+esc(otherId)+'" data-ooas="'+esc(as||'')+'">☕ '+esc(gpT('Ask {name} for a 1-on-1',{name:first}))+'</button></div>';
   if(o.status==='pending' && o.mine && ooSuggested_(o))
     return h+'<div class="ooLine">⏳ '+esc(gpT('You asked {name} for a 1-on-1 on {when} — waiting for them to say yes.',{name:first, when:ooWhenNice_(o.when)}))+'</div>'+
       '<button class="linkbtn inline" data-ooopen="'+esc(o.id)+'">'+esc(t('Open the 1-on-1'))+' ›</button></div>';
@@ -742,7 +742,7 @@ function mentorHtml(){
       var o=ooRelRow_(p.id, p.id);
       h+='<div class="mentorRow'+(o && o.status==='pending' && !o.mine ? ' ooWaiting' : '')+'" id="mentee-'+esc(p.id)+'"><button class="mentorRowMain" data-mentee="'+esc(p.id)+'">'+avatarHtml(p,'sm')+
         '<span class="mentorRowTxt"><span class="mentorName">'+esc(p.name)+'</span><span class="mentorMeta">'+esc(t(p.ministry||p.dept||''))+'</span>'+ooMonthHtml_(p.id)+ooTheirsLineHtml_(p.id)+'</span><span class="ooChev">›</span></button>'+
-        ooRelHtml_(o, p.id, p.name)+'</div>';
+        ooRelHtml_(o, p.id, p.name, 'mentor')+'</div>';
     });
     h+='</div>';
   } else h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nobody has chosen you as their mentor yet.'))+'</p></div>';
@@ -757,7 +757,7 @@ function mentorHtml(){
     h+='<div class="card'+(myO && myO.status==='pending' && !myO.mine ? ' ooWaiting' : '')+'" id="myMentorCard"><div class="mentorBlock" style="padding-bottom:6px">'+avatarHtml(mm||{name:mName},'sm')+
       '<div style="flex:1"><div class="mentorName">'+esc(mName)+'</div><div class="mentorMeta">'+esc(t(mm?(mm.ministry||mm.dept||''):''))+'</div>'+ooMonthHtml_(S.me.id)+'</div></div>'+
       (S.me.mentorStatus && S.me.mentorStatus!=='approved' ? '<p class="sub" style="margin:0 0 8px">⏳ '+esc(gpT('Waiting for {name} to accept being your mentor.',{name:mFirst}))+'</p>'
-        : ooRelHtml_(myO, S.me.mentorId, mName));
+        : ooRelHtml_(myO, S.me.mentorId, mName, 'mentee'));
     if(mine.length) h+='<div class="mentorLabel" style="margin-top:12px">'+esc(gpT('Your 1-on-1s with {name}',{name:mFirst}))+'</div>'+mine.slice(0,5).map(ooHistRowHtml_).join('');
     h+='</div>';
   } else h+='<div class="card"><p class="sub" style="margin:0 0 8px">'+esc(t('No mentor set yet. Choose one in your profile — they’ll see your private check-ins and meet with you.'))+'</p><button class="btn ghost" style="margin:0" id="mentorPickProfile">'+esc(t('Choose a mentor'))+'</button></div>';

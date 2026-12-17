@@ -246,11 +246,12 @@ async function open(user, beta) {
   ok('… nothing wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   /* stars: up to three of my numbers go on the leadership team's scorecard */
   await page.click('[data-msstar="app:staff:intl"]'); await page.waitForTimeout(400);
-  ok('… a number with no goal isn’t starred: the goals open instead, and nothing is saved', !!(await page.$('#msGoalsForm')) && !((mem['myScore:siemreap'] || {}).people || {}).cla);
-  await page.fill('[data-msgoal="app:staff:intl"]', '1'); await page.click('#msGoalsSave'); await page.waitForTimeout(500);
+  ok('… a number with no goal isn’t starred yet: its goal is asked right under it, last week’s figure filled in, and nothing is saved', !!(await page.$('[data-msrow="app:staff:intl"] + #msStarGoal #msStarGoalIn')) && !(await page.$('#msGoalsForm')) && !((mem['myScore:siemreap'] || {}).people || {}).cla);
+  await page.fill('#msStarGoalIn', ''); await page.click('#msStarGo'); await page.waitForTimeout(300);
+  ok('… with no goal typed it still isn’t saved', !!(await page.$('#msStarGoal')) && !((mem['myScore:siemreap'] || {}).people || {}).cla);
+  await page.fill('#msStarGoalIn', '1'); await page.click('#msStarGo'); await page.waitForTimeout(700);
   ok('… a goal of my own turns its weeks green or red', /≥ 1/.test(await page.textContent('[data-msrow="app:staff:intl"] .msVal')) && (await page.$$('[data-msrow="app:staff:intl"] .msStrip i.on, [data-msrow="app:staff:intl"] .msStrip i.off')).length >= 1, await page.textContent('[data-msrow="app:staff:intl"]'));
-  await page.click('[data-msstar="app:staff:intl"]'); await page.waitForTimeout(500);
-  ok('… then a star on it is kept, and it leads the list', (await page.$eval('#msCard [data-msrow]', (e) => e.getAttribute('data-msrow'))) === 'app:staff:intl' && !!(await page.$('[data-msstar="app:staff:intl"][aria-pressed="true"]')) && /1 of 3/.test(await page.textContent('#msStarN')) && (mem['myScore:siemreap'].people.cla.stars || []).join() === 'app:staff:intl', mem['myScore:siemreap']);
+  ok('… and in the same tap the star is kept, and it leads the list', !(await page.$('#msStarGoal')) && (await page.$eval('#msCard [data-msrow]', (e) => e.getAttribute('data-msrow'))) === 'app:staff:intl' && !!(await page.$('[data-msstar="app:staff:intl"][aria-pressed="true"]')) && /1 of 3/.test(await page.textContent('#msStarN')) && (mem['myScore:siemreap'].people.cla.stars || []).join() === 'app:staff:intl', mem['myScore:siemreap']);
   ok('… the day of the meeting (and the day before) My Home says what of mine is off track', await page.evaluate(() => { const keep = S.myScore.meetDay, d = new Date(todayStr() + 'T12:00:00').getDay(); const out = [];
     S.myScore.meetDay = d; out.push(/data-msprep="today"/.test(msPrepHtml_()) && /data-msprepoff/.test(msPrepHtml_()) && /International staff/.test(msPrepHtml_()));
     S.myScore.meetDay = (d + 1) % 7; out.push(/data-msprep="tomorrow"/.test(msPrepHtml_()));

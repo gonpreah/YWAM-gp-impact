@@ -36,6 +36,8 @@ mem.staff = [
   mk({ id: 'i1', name: 'Ian Abroad', username: 'i1', country: 'Germany' }),
   mk({ id: 'k1', name: 'Kim Khmer', username: 'k1' }),
   mk({ id: 'mem', name: 'Mo Member', username: 'mem', dept: 'Skills Training', ministry: 'Technical' }),
+  mk({ id: 'led', name: 'Lena Leader', username: 'led', leads: ['Youth Education|Sports'] }),
+  mk({ id: 'gph', name: 'Gia Gp', username: 'gph', dept: '', ministry: '', gpHome: true, gpRoles: ['campuses'] }),
   mk({ id: 'adm', name: 'Ada Admin', username: 'adm', dept: 'Skills Training', ministry: 'Technical', isAdmin: true })
 ];
 mem.metricOverrides = [{ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', hidden: [], custom: [], goals: { 'Games Played': { goal: 5, dir: 'gte' } } },
@@ -53,7 +55,7 @@ const row = (M, k) => (M.rows || []).find((r) => r.key === k);
 /* 1. each leader's own scorecard, on their boot */
 const D = (await call('getMyBoot', 'dd', '1234')).myScore;
 ok('a department’s director gets their department’s scorecard', D && D.role.kind === 'dept' && D.role.dept === 'Youth Education' && D.weeks.length === 13, D && D.role);
-ok('… its people, counted', row(D, 'dept:Youth Education:staff') && row(D, 'dept:Youth Education:staff').vals[D.weeks[0]] === 2, row(D, 'dept:Youth Education:staff'));
+ok('… its people, counted', row(D, 'dept:Youth Education:staff') && row(D, 'dept:Youth Education:staff').vals[D.weeks[0]] === 3, row(D, 'dept:Youth Education:staff'));
 ok('… 1-on-1s held with its people last week, and who used the app', row(D, 'dept:Youth Education:oo').vals[LK] === 1 && row(D, 'dept:Youth Education:app').vals[LK] === 2, [row(D, 'dept:Youth Education:oo'), LK]);
 const G = row(D, 'metric:Youth Education|Sports|Games Played');
 ok('… each number its ministries gave a goal, with the ministry’s goal and last week’s figure', G && G.fixed && G.goal === 5 && G.vals[LK] === 7, G);
@@ -63,12 +65,32 @@ ok('the International Campus Director gets only the international staff’s numb
 ok('… staff from abroad, this week', row(I, 'app:staff:intl').vals[I.weeks[0]] === 2, row(I, 'app:staff:intl'));
 const Nn = (await call('getMyBoot', 'ncd', '1234')).myScore;
 ok('the National Campus Director gets the Cambodian staff’s numbers and the campus’s — the two directors share none', Nn && Nn.rows.map((r) => r.key).join() === 'app:staff:nat,app:oo:nat,app:debt:nat,app:checkin,app:app,app:goals,app:leaders' && !Nn.rows.some((r) => I.rows.some((x) => x.key === r.key)), Nn && Nn.rows.map((r) => r.key));
-ok('someone outside Campus Leadership has none', (await call('getMyBoot', 'mem', '1234')).myScore == null && (await call('getMyBoot', 'adm', '1234')).myScore == null);
+/* everyone has a scorecard for their role (Dec 2026, Uriah: "right scorecards for every person") */
+const Me = (await call('getMyBoot', 'mem', '1234')).myScore;
+ok('someone in a ministry gets that ministry’s numbers (its goal with it) and their own week', Me && Me.role.kind === 'min' && Me.canStar === false && row(Me, 'metric:Skills Training|Technical|Projects Completed').fixed === true && ['app', 'goals', 'tasks', 'habits'].every((k) => !!row(Me, 'me:' + k)), Me && Me.rows.map((r) => r.key));
+ok('… no people counts for a ministry they don’t lead, and no other ministry’s numbers', !Me.rows.some((r) => r.kind === 'min' || /Sports|dept:|app:/.test(r.key)), Me.rows.map((r) => r.key));
+const Le = (await call('getMyBoot', 'led', '1234')).myScore;
+ok('a ministry’s leader also gets its people, counted — never the check-in', Le && Le.role.kind === 'min' && row(Le, 'min:Youth Education|Sports:staff').vals[Le.weeks[0]] === 3 && row(Le, 'min:Youth Education|Sports:oo').vals[LK] === 1 && row(Le, 'min:Youth Education|Sports:app').vals[LK] === 2 && !Le.rows.some((r) => /checkin/.test(r.key)), Le && Le.rows.map((r) => r.key));
+ok('… and the ministry’s number with last week’s figure', row(Le, 'metric:Youth Education|Sports|Games Played').vals[LK] === 7);
+const Gp = (await call('getMyBoot', 'gph', '1234')).myScore;
+ok('someone whose job is YWAM GP reads the campus’s numbers, and stars none', Gp && Gp.role.kind === 'cd' && Gp.role.view === true && Gp.canStar === false && !!row(Gp, 'app:staff:nat'), Gp && Gp.role);
+const MeS = await call('myScoreSave', 'mem', '1234', { stars: ['me:app'] });
+ok('only leadership stars: a ministry member’s star is refused', MeS.ok === false && MeS.err === 'not_authorized', MeS);
+const MeG = await call('myScoreSave', 'mem', '1234', { goals: { 'me:tasks': { goal: 5, dir: 'gte' }, 'metric:Skills Training|Technical|Projects Completed': { goal: 99 } } });
+ok('… but a goal of their own for their own week is kept (the ministry’s goal stays the ministry’s)', MeG.ok && row(MeG.myScore, 'me:tasks').goal === 5 && row(MeG.myScore, 'metric:Skills Training|Technical|Projects Completed').goal === 2, MeG.myScore && MeG.myScore.rows.map((r) => [r.key, r.goal]));
+ok('a member’s own week never names anyone else', !/Ian|Kim|Ivy|Dara|Lena/.test(JSON.stringify(Me)));
+const Ad = (await call('getMyBoot', 'adm', '1234')).myScore;
+ok('an admin outside Campus Leadership runs the meeting too: the whole campus’s numbers are theirs to star', Ad && Ad.role.kind === 'cd' && Ad.role.admin === true && !!row(Ad, 'app:staff:intl') && !!row(Ad, 'app:checkin'), Ad && Ad.role);
 ok('nothing in it names a person', !/Ian|Kim|Ivy|Dara|tok_/.test(JSON.stringify([D, I])));
 
 /* 2. in beta: only once it is opened (or for a tester) */
-const B0 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo'] });
-ok('starring is refused while the part is in beta and the person is no tester', B0.ok === false && B0.err === 'beta', B0);
+/* the stars are for every leader, whatever the Beta page says: without them no number reaches the meeting */
+const B0 = await call('myScoreSave', 'dd', '1234', { stars: [] });
+const Bb = (await call('getMyBoot', 'dd', '1234')).beta, Bm = (await call('getMyBoot', 'mem', '1234')).beta;
+ok('a leader who is no beta tester can star while the part is still in beta', B0.ok === true && Bb.tester === false && Bb.open.myscore === true, [B0.err, Bb]);
+ok('… everyone has a scorecard, so it is open to a member too; no other beta part is opened', Bm.open.myscore === true && Object.keys(Bb.open).join() === 'myscore' && Object.keys(Bm.open).join() === 'myscore', [Bm.open, Bb.open]);
+mem.beta = { off: { myscore: true } };
+ok('… and a part deleted from the Beta page is off for leaders too', (await call('myScoreSave', 'dd', '1234', { stars: [] })).err === 'beta' && !(await call('getMyBoot', 'dd', '1234')).beta.open.myscore);
 mem.beta = { open: { myscore: { at: today, by: 'adm' } } };
 const S4 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo', 'dept:Youth Education:app', 'dept:Youth Education:goals', 'dept:Youth Education:staff'] });
 ok('four stars are refused: three at most', S4.ok === false && S4.err === 'too_many_stars' && S4.max === 3, S4);
@@ -79,7 +101,8 @@ const S2 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Educati
 ok('stars are kept only for my own numbers', S2.ok && S2.myScore.stars.join() === 'dept:Youth Education:oo,metric:Youth Education|Sports|Games Played' && row(S2.myScore, 'dept:Youth Education:oo').star === true, S2.myScore && S2.myScore.stars);
 const Gs = await call('myScoreSave', 'dd', '1234', { goals: { 'dept:Youth Education:oo': { goal: 1, dir: 'gte' }, 'metric:Youth Education|Sports|Games Played': { goal: 99 }, 'dept:Skills Training:oo': { goal: 3 } } });
 ok('a goal of my own for the app’s numbers; a ministry’s goal stays the ministry’s; the stars stay', Gs.ok && row(Gs.myScore, 'dept:Youth Education:oo').goal === 1 && row(Gs.myScore, 'metric:Youth Education|Sports|Games Played').goal === 5 && Gs.myScore.stars.length === 2 && !mem['myScore:siemreap'].people.dd.goals['dept:Skills Training:oo'], Gs.myScore && Gs.myScore.rows.slice(0, 2));
-ok('nobody outside Campus Leadership can save one', (await call('myScoreSave', 'mem', '1234', { stars: [] })).err === 'not_authorized' && (await call('myScoreSave', 'adm', '1234', { stars: [] })).err === 'not_authorized');
+ok('nobody outside Campus Leadership can save one (but an admin)', (await call('myScoreSave', 'mem', '1234', { stars: [] })).err === 'not_authorized' && (await call('myScoreSave', 'adm', '1234', { stars: [] })).ok === true);
+ok('a save answers with the team’s scorecard too, so the page follows at once', Array.isArray(Gs.leadScore && Gs.leadScore.score) && Gs.leadScore.score.some((m) => m.star && m.key === 'dept:Youth Education:oo'), Gs.leadScore && Gs.leadScore.score.map((m) => m.key));
 
 /* 3. the stars are rows of the leadership meeting's scorecard */
 mem['leadMeet:siemreap'] = { score: [{ id: 'sc_1', name: '1-on-1s', src: 'app', app: 'oo:intl', goal: 3, dir: 'gte', vals: {} }] };

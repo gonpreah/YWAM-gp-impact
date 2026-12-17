@@ -541,7 +541,7 @@ function bindAway(){
     var ovi=document.querySelector('[data-ovinput]');
     if(ovi) ovi.onclick=function(){ var min=ovi.getAttribute('data-ovinput'); gpTap(); S.ovInputOpen[min]=!S.ovInputOpen[min]; render(); };
     var gtd=document.getElementById('goTeamsDb');
-    if(gtd) gtd.onclick=function(){ gpTap(); S.view='teamsdb'; render(); };
+    if(gtd) gtd.onclick=function(){ gpTap(); if(document.querySelector('[data-mmtab="teamsdb"]')){ S.mmTab='teamsdb'; S.mmTabTouched=true; mmTabKeep_('teamsdb'); window.scrollTo(0,0); } else S.view='teamsdb'; render(); };
     var gse=document.getElementById('goSchedEdit');
     if(gse) gse.onclick=function(){ gpTap(); schedOpen_(gse.getAttribute('data-schedkind-edit'), true, 'ministry'); };
     var gho=document.getElementById('goHosp');
@@ -586,7 +586,8 @@ function bindAway(){
   if(typeof bindHf_==='function') bindHf_();
   if(typeof bindYf_==='function') bindYf_();   // YDC's finances (53-ydcfin.js)   // Hospitality's finances (52-hospfin.js)
   bindSrq_();   // SR Ministries' quarter book (38-srmin.js)
-  bindMbook_();   // Train's and the Cafe's numbers month by month (41-mbook.js)
+  bindMbook_();
+  if(typeof bindOps_==='function') bindOps_();   // Kitchen, Hospitality, Technical (65-ops.js)   // Train's and the Cafe's numbers month by month (41-mbook.js)
   bindCafeEv_();   // the Cafe's events: I'll join / not this time, and the cafe's planner (50-cafeev.js)
   bindOutreach_(); bindOrTeamCards_();
   if(typeof bindEvHub_==='function') bindEvHub_();   // Evangelism's week (49-evhub.js)   // Outreach Teams' schedules and the ministries directory (36-outreach.js)
@@ -1890,7 +1891,7 @@ function bind(){
   document.querySelectorAll('[data-oobegin]').forEach(function(b){ b.onclick=function(){ gpTap(); ooGo_(b.getAttribute('data-oobegin'), null, true); }; });
   var mpp=document.getElementById('mentorPickProfile'); if(mpp) mpp.onclick=function(){ S.view='profile'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-request121]').forEach(function(b){
-    b.onclick=function(){ gpTap(); ooGo_(null, b.getAttribute('data-request121')); };
+    b.onclick=function(){ gpTap(); ooGo_(null, b.getAttribute('data-request121'), false, b.getAttribute('data-ooas')); };
   });
   document.querySelectorAll('[data-ooopen]').forEach(function(b){
     b.onclick=function(){ gpTap(); ooGo_(b.getAttribute('data-ooopen')); };
@@ -2035,7 +2036,7 @@ function refreshAll(){
    ?fresh). If the page itself came from the offline copy (the worker leaves a
    note in the gp-meta cache), the first pull that reaches the server reloads. */
 /* the page and its code (teams/*) — a change to any of them is a new version */
-var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/12-tasks.js','teams/13-calendar.js','teams/15-khmer.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/48-call.js','teams/51-churches.js','teams/50-cafeev.js','teams/49-evhub.js','teams/45-coach.js','teams/44-localout.js','teams/52-hospfin.js','teams/53-ydcfin.js','teams/54-lifegame.js','teams/55-uofn.js','teams/56-home.js','teams/57-taskwins.js','teams/58-vision.js','teams/59-beta.js','teams/60-homew.js','teams/61-featureuse.js','teams/62-students.js','teams/63-dtscoach.js','teams/64-stuapp.js','socials.js'];
+var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/66-cafeday.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/12-tasks.js','teams/13-calendar.js','teams/15-khmer.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/48-call.js','teams/51-churches.js','teams/50-cafeev.js','teams/49-evhub.js','teams/45-coach.js','teams/44-localout.js','teams/52-hospfin.js','teams/53-ydcfin.js','teams/54-lifegame.js','teams/55-uofn.js','teams/56-home.js','teams/57-taskwins.js','teams/58-vision.js','teams/59-beta.js','teams/60-homew.js','teams/61-featureuse.js','teams/62-students.js','teams/63-dtscoach.js','teams/64-stuapp.js','teams/65-ops.js','socials.js'];
 if(gpTasksApp_()) GP_VER_FILES=['tasks.html'].concat(GP_VER_FILES.slice(1));   // the tasks app's page is tasks.html
 /* On the site the page names every file by its contents (scripts/stamp-assets.mjs: file?v=<hash>), so a change to any of
    them is a change to the page itself — one HEAD, not one a file (Dec 2026, Netlify's bill: ~55 requests every open). */
@@ -2158,17 +2159,29 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
      halfway up with the page showing under it (Dec 2026, Uriah: "fix this permanently across the whole app"). What the phone
      really shows is the visual viewport, so --vvShift is how far below the page's frame the screen's bottom is, and those
      things are moved down by it (teams.css) — and the page is nudged so WebKit sets its frame right. */
-  var shiftWas = 0, shiftRaf = 0;
-  function vvShift(){
+  /* Never while the page is being dragged or is still moving (Dec 2026, Uriah: "it shakes when you pull it all the way up
+     from the bottom"): during iPhone's bounce past the bottom the screen's bottom reads below the frame for a moment, and
+     moving the bar and nudging the page then fought the bounce. A frame really left short stays short once all is still. */
+  var shiftWas = 0, shiftRaf = 0, shiftT = 0, movedAt = 0, touching = false, STILL_MS = 260;
+  function vvMeasure(){ return document.body.classList.contains('kbOpen') ? 0 : Math.max(0, Math.round(vv.offsetTop + vv.height - window.innerHeight)); }
+  function vvShift(force){
     shiftRaf = 0;
-    var sh = document.body.classList.contains('kbOpen') ? 0 : Math.max(0, Math.round(vv.offsetTop + vv.height - window.innerHeight));
+    var sh = vvMeasure();
     if(sh < 8) sh = 0;
-    if(sh !== shiftWas){ shiftWas = sh; document.documentElement.style.setProperty('--vvShift', sh + 'px'); if(sh) settleSoon(); }
+    if(sh === shiftWas) return;
+    if(sh && force !== true && (touching || Date.now() - movedAt < STILL_MS)){ vvShiftLater(); return; }
+    shiftWas = sh; document.documentElement.style.setProperty('--vvShift', sh + 'px'); if(sh) settleSoon();
   }
+  function vvShiftLater(){ clearTimeout(shiftT); shiftT = setTimeout(function(){ if(touching || Date.now() - movedAt < STILL_MS) vvShiftLater(); else vvShift(); }, STILL_MS); }
   function vvShiftSoon(){ if(!shiftRaf) shiftRaf = requestAnimationFrame(vvShift); }
-  window.gpVvShift_ = vvShift;
-  vv.addEventListener('resize', vvShiftSoon); vv.addEventListener('scroll', vvShiftSoon);
-  window.addEventListener('resize', vvShiftSoon); window.addEventListener('scroll', vvShiftSoon, { passive:true });
+  function vvMoved(){ movedAt = Date.now(); vvShiftSoon(); }
+  document.addEventListener('touchstart', function(){ touching = true; }, { passive:true, capture:true });
+  function touchOff(e){ if(!e.touches || !e.touches.length){ touching = false; movedAt = Date.now(); } }
+  document.addEventListener('touchend', touchOff, { passive:true, capture:true });
+  document.addEventListener('touchcancel', touchOff, { passive:true, capture:true });
+  window.gpVvShift_ = function(){ vvShift(true); };
+  vv.addEventListener('resize', vvShiftSoon); vv.addEventListener('scroll', vvMoved);
+  window.addEventListener('resize', vvShiftSoon); window.addEventListener('scroll', vvMoved, { passive:true });
   document.addEventListener('focusout', function(){ setTimeout(vvShiftSoon, 400); setTimeout(vvShiftSoon, 1000); });
   window.addEventListener('focus', function(){ setTimeout(vvShiftSoon, 60); setTimeout(vvShiftSoon, 600); });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(vvShiftSoon, 120); });

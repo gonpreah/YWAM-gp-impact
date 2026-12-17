@@ -625,8 +625,20 @@ function ssSpin_(){
     show(names[i++ % names.length]); _ss.timer=setTimeout(step, 75);
   };
   step();
-  run('secretSantaDraw',[S.auth.user,S.auth.pin],function(d){
-    if(d && d.ok && d.to) got=d;
-    else failed=(d && d.err==='closed') ? t('Secret Santa isn’t open right now.') : (d && d.err==='not_yet') ? gpT('The draw opens {date}.',{date:ssStartText_()}) : t('Could not draw — try again.');
-  },function(){ failed=t('Could not draw — try again.'); });
+  /* the reel keeps turning while the draw is asked for again (Dec 2026, Uriah: "it doesn't pick people's names sometimes"): when
+     everyone spins at once the server can be busy, and a phone's signal can drop. Asking twice is safe — a draw already made
+     answers the same person. */
+  var tries=0, again=function(){ if(!_ss.open || tries>=SS_DRAW_TRIES){ failed=t('Could not draw — try again.'); return; } setTimeout(ask, 500+tries*500); };
+  var ask=function(){
+    tries++;
+    run('secretSantaDraw',[S.auth.user,S.auth.pin],function(d){
+      if(d && d.ok && d.to && d.to.name) got=d;
+      else if(d && d.err==='closed') failed=t('Secret Santa isn’t open right now.');
+      else if(d && d.err==='not_yet') failed=gpT('The draw opens {date}.',{date:ssStartText_()});
+      else if(d && (d.err==='not_here' || d.err==='alone' || d.err==='auth' || d.err==='locked')) failed=t('Could not draw — try again.');
+      else again();
+    },again);
+  };
+  ask();
 }
+var SS_DRAW_TRIES=5;

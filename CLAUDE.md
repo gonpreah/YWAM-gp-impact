@@ -1112,6 +1112,22 @@ inside and outside ministries."
   `#orEvBar` says how many in the next 7 days with **📣 Evangelism only** (`#orEvOnly`, `S.or.evOnly`, filtering `orCalDayItems_`).
   Khmer §255.
 
+## Evangelism's Dashboard (end of teams/49-evhub.js, Dec 2026, Andrew) — live, not beta
+"Go with that, and remove the win thing … for the scoreboard, tracking evangelisms led, salvations, healings, people joined Community
+Night — but I'm not sure yet, I gotta meet with Yang about that." (This replaces the tabs and the top of This week described above.)
+- **Tabs**: **Dashboard** (`evhub`) · **Calendar** (`orsched`: `evCalHtml_` — `#evCalSeg`, `[data-evcal="teams|local"]`, `S.evCal` — the
+  teams' schedule or the local outreach calendar, one tap apart; local outreach left Evangelism's tabs and tools) · Our tools · Our plan.
+- **Dashboard top**: My Home's card (`evDashHeroHtml_`, `#evHero`): this week's outreaches led, salvations, healings and Community Night
+  guests (`[data-evw="led|salv|heal|cn"]`) and buttons (`[data-evgo="log|qr|plan|rota|ask"]`: Log → the Calendar's local outreach Results
+  with ＋ Log an outreach open; My QR → the invite QR sheet; Plan → ＋ New outreach; CN rota; Ask → #evAsk), then **This quarter so far**
+  (`evQuarterHtml_`, `#evQuarter`, `[data-evq]`, calendar quarter) — no goals yet (to be set once Andrew and Yang decide). The figures
+  (`evNums_`) are the local outreach calendar's "How did it go?" and logged outreaches (`loNumRows_`, S.lo) and Community Night's came +
+  door guests (S.cni), each loaded once when the Dashboard opens (`evLoadNums_`). Below: teams here and coming, this week's visits,
+  ministries to ask, transport, and the role (folded) at the foot.
+- **No tap counters and no win strip** on Evangelism (the shared Today pane is gone from it).
+- **Healings** (`heal`) is one of the shared outreach numbers now (`LO_NUMS` in api.js and 44-localout.js).
+- Words inline {en, km} (`EV_TX`). tests/test-ev-hub.mjs, test-localout.mjs.
+
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
 schools and colleges … English corners … game nights … use our base as a ministry hub."
@@ -1578,6 +1594,27 @@ group is a **team moment**; the **whole school** sees everyone's numbers; the on
   `[data-dtcout]`). Not built: leaders logging a team moment, a push when someone cheers you, the numbers on a staff dashboard.
 - tests/test-student-outreach.mjs (server and pages; `SO_SHOTS=<folder>` saves pictures), test-student-app-ui.mjs. Words inline {en, km}
   (`SA_TX`, `SO_YES`), Khmer a draft.
+
+## My two wheels of life, and coaching a DTS outreach team (end of teams/64-stuapp.js, 63-dtscoach.js; Dec 2026, Uriah)
+"A good coaching view for all of the strengths and Myers-Briggs in the teams … put in the Wheel of Life … where they're strong, in the
+areas of their internal and external wheels of life." Live (students aren't beta testers).
+- **The student app**: one card on My Home and on Team (`stuWheelCardHtml_`, `#swGo`) → view `stuwheel` (`stuWheelHtml_`, `#swPage`).
+  From the "Called" course, Day 4: the **outer** wheel (`SW_OUT`, where a coach helps) and the **inner** one (`SW_IN`, where a
+  counselor or pastor helps), nine parts each, 1–10 — the public app's own parts and questions. The form (`#swForm`: Outer | Inner
+  `[data-swtab]`, a row a part `[data-swrow="o|faith"]` with ten taps `[data-swv]`, painted with no redraw; last time's score dashed),
+  **who can see it** — 🔒 Only me / 🤝 My leaders too (`[data-swshare]`, must be chosen the first time) — `#swSave`. The result
+  (`#swResult`): both wheels drawn (last time as a line), Start with your lowest (`#swLow`), Where you are strong (`#swStrong`), every
+  part with ▲/▼, who sees it with a button to change (`#swShareFlip`), Check again.
+- **Server**: `stuWheelSave` through studentCall (feature `wheel`, Admin → User view): `{o, i, share}` — all eighteen parts or
+  `incomplete`, `need_share` until chosen; `{share}` alone changes who sees. `stu:<id>.wheel` = {checks [{d, o, i}] (12, one a day),
+  share}; the boot's `wheel`. `STU_WHEEL` = the page's ids (test-compared). **Private unless shared**: classmates and teammates never
+  get it (a student's copy of their team has no wheel); `studentAdminView` shows it only when shared (`hidden` otherwise).
+- **The coach view** (☰ → Outreach teams; `dtsCoach` now sends each student's `wheel` {d, o, i, was} when shared, else `wheelDone`):
+  the mix adds the four letter pairs with what the lean means (`dtcPairsHtml_`, `[data-dtcpair]`, folded) and who is who
+  (`[data-dtcwho]`); **🎡 Wheels of life** (`dtcWheelHtml_`, `[data-dtcwheel]`): who shared, where to start as a team and the average
+  a part, lowest first, once three have shared; under each person how to coach them by their type (`[data-dtctipfor]`, our words,
+  `c_minds`…) and their lowest and strongest parts (`[data-dtcpw]`); who still has tests to take (`[data-dtctodo]`).
+- tests/test-dts-coach.mjs (`DTC_SHOTS=<folder>`). Words inline {en, km} (`SW_TX`, `DTC_TX`), Khmer a draft.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
@@ -2753,7 +2790,7 @@ before changing a rule, and change it in the same commit.**
   (`getMyFinance` → `fromFin` = `mfFromOffice_`, both campuses' documents, read only): **💌 Your support** a month at a time
   (`mfFinSupHtml_`, `#mfFinSup`, ‹ › and month chips `[data-mfsupm]`, both payouts of a month together, who gave what) and,
   only while they hold one, **🏦 Base money you're holding** (`mfHeldHtml_`, `#mfHeld`: advances not settled). Only their own;
-  nothing reaches anyone else. tests/test-my-finance.mjs, test-fin2.mjs. Khmer §282.
+  nothing reaches anyone else. tests/test-my-finance.mjs, test-fin2.mjs. Khmer §285.
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 
@@ -3055,7 +3092,30 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   - **Stars follow when the meeting opens**: `meetOut_` sends `starRocks` (the campus's starred rocks that aren't leadership's own) and
     `rocksStarsFromMeet_` (28-rocks.js) lays them over `S.rocks` — a star made on another phone shows, one taken off goes.
   - **The quarter's end**: in its last three weeks the card asks whether the starred numbers are still right (`#msQEnd`, `rkWeeksLeft_`).
-- tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`).
+- **Every leader can star, and where the numbers show** (Dec 2026, Uriah: "you can't star them yet … I don't know how to star them to get
+  to … the leadership EOS meeting"). What was wrong: the only place to tap a star was My Home's Scorecard widget page (beta part `home`),
+  and the part was admins-only, so directors had no star and an admin outside Campus Leadership no numbers. Now: `myscore` is on for
+  every leader whatever the Beta page says (`BETA_LEADERS` / `betaLeader_` in api.js: `betaOk_` and the boot's `beta.open`; deleting the
+  part on the Beta page still switches it off); an admin who isn't in Campus Leadership has the whole campus's numbers (`myRole_` →
+  `{kind:'cd', groups both, admin:true}`; My Home keeps their own ministry's widget, `msHome_`); **the meeting's Scorecard page carries
+  my own numbers to star** (`#lmMyStars` = `msCardHtml_()` under the team's rows, bound from `bindMeeting_`); a ☆ on a number with no
+  goal asks the goal right under it, last week's figure filled in (`S.msGoalFor`, `#msStarGoal`, `#msStarGoalIn`, `#msStarDir`,
+  `#msStarGo`, `#msStarNo`) and saves goal and star in one call; `myScoreSave` answers `leadScore` too and the page reloads the meeting,
+  so the team's row shows at once; without the tiles the Overview has one card of the team's starred numbers (`lwStarLineHtml_`,
+  `#lwStarLine` → the meeting's Scorecard). So for every leader the meeting's scorecard is now only the stars.
+- **A scorecard for every role** (Dec 2026, Uriah: "right scorecards for every person"): `myRole_` answers for everyone on staff, and
+  `BETA_LEADERS` therefore opens `myscore` to all. `cd` — a Campus Director, an admin outside Campus Leadership, and, read only (`view`),
+  someone whose job is YWAM GP; `dept` — a department's director: its people, and every number its ministries have a figure for in the
+  thirteen weeks (the ministry's goal where it set one — `fixed` — else a goal of the director's own; ≤ `MY_METRIC_MAX` a ministry);
+  `min` — everyone in a ministry (main, and those they lead, ≤ `MY_MIN_MAX`): that ministry's numbers, their own week (`MY_ME_KINDS`:
+  days they opened the app, weekly goals %, tasks finished, days a habit was ticked — `myMeVals_`, sent only to them) and, for a ministry
+  they LEAD, its people (`MY_MIN_KINDS`: staff, 1-on-1s held, used the app, set goals — `myMinVals_`; never the check-in, which in a
+  small ministry would say who answered); `me` — no ministry yet: their own week. **Only cd and dept star** (`myLeader_`; the boot's
+  `myScore.canStar`; `myScoreSave` stars and `rockStar` answer `not_authorized` to the rest; `myStarRows_` reads leaders only); anyone
+  may set a goal of their own on a row that isn't the ministry's. Page: `msCanStar_()` hides the ☆, the star count, the rock stars
+  and the meeting prep; the live My Home has one folded line under the quarter's rocks (`msHomeFoldHtml_`, `details#msHomeFold`,
+  `S.msFoldOpen`) that opens to `msCardHtml_()`; the beta Scorecard widget shows it for everyone.
+- tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`). test-lead-meeting-ui.mjs (its last section: a non-tester leader stars on the meeting's page).
 
 ## Campus Leadership's tabs as tiles — in beta, part `leadtiles` (end of teams/06-numbers-contract.js, Dec 2026, Uriah)
 "Can't all the tabs be put into tiles on the overview page as ministry page with expansions when you click them." While the part is on
@@ -3181,6 +3241,7 @@ Andrew made (one line or number a screen, swipe or tap on, a progress bar), now 
   tap — iPhones allow sound only that way — as `window._gpRecapAudio`; closing stops it, `recapAudioStop_`), and recap.html plays the song
   through it as soon as it loads (`songAuto_`; its own `#song` only when opened on its own). Where a browser still says no, the first touch
   starts it ("· touch for sound").
+- **Both campuses, with the split** (Dec 2026, Andrew: "we are YWAM GP Siem Reap and Poipet combined … show below the amount between the 2 campuses"): the story's figures are YWAM GP's, and under salvations, heard the gospel, healings, the community schools' children, the training schools, teams, cups and check-ins a line says "Siem Reap n · Poipet m" (`splitOf_` runs `yearOf_` on each campus's rows — `campD_`; the SR Ministries' book counts for Siem Reap, the Cafe's till report by campus; YDC's and GP Media's quarter books are kept by campus — getRecap's `qbookBy` — so they split too). **Each ministry's story** shows the same under its figures ("All in Siem Reap" when only one campus has it), and a **campus picker** (`#campSel`: YWAM GP · Siem Reap · Poipet, `camp_`) turns the whole story and the ministry list to one campus (no split line then; "Ready, YWAM Poipet?").
 - tests/test-recap.mjs. Khmer §280 (the story's own words are English for now).
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
@@ -3798,7 +3859,7 @@ tests/test-bottom-bar.mjs §3.
 permanently across the whole app"): after a keyboard, share sheet, prompt or picker, WebKit can keep `innerHeight` smaller than the
 screen. `gpKeyboardWatch` (11-bind-boot.js) sets `--vvShift` = how far the visual viewport's bottom is below the page's frame (0 under
 8px or while typing) and nudges the page; teams.css moves everything fixed to the bottom by it with the `translate` property (the tab
-bar, the round ＋, undo, toasts, every bottom sheet; never the iPad rail). A new bottom-fixed thing goes in that list.
+bar, the round ＋, undo, toasts, every bottom sheet; never the iPad rail). A new bottom-fixed thing goes in that list. **Only once the page is still** (Dec 2026, Uriah: "it shakes when you pull it all the way up from the bottom"): during the bounce past the bottom the reading is short for a moment, so a nonzero shift waits until no finger is down and nothing has scrolled for `STILL_MS` (260 ms) — tests/test-bottom-bar.mjs §1b.
 
 ## My Home — the layout (reorganised Oct 2026)
 **Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling")** — this replaces the notes
@@ -5395,6 +5456,15 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   per year and campus, `out` (taken out — whoever they had is free again, and whoever had THEM draws again: `redraw[giverId]`, shown as
   "Your person won't be here for Christmas — tap to draw again" / `#ssRedraw`) and `in` (someone not campus staff or YAP let in). A leader who
   isn't in the pool themself still gets the button to manage it (`me: false`). The slot machine spins only the names in the draw (`pool`).
+- **A draw is kept, and the reel always lands** (Dec 2026, Uriah: "the clicky thing doesn't pick people's names sometimes"): everyone
+  spins in the same minute, and two draws written a few milliseconds apart could both pass `mutateKey_`'s read-back check — one was
+  then written over (a name shown and not kept, or "Could not draw"), or two people drew the same person. A draw (and
+  `secretSantaPeople`) now first takes the campus's lock, `ssLock:<year>:<campus>`, written with `onlyIfNew` (`ssLocked_` /
+  `ssLockTake_`: waits up to `SS_LOCK_WAIT_MS` 6.5 s, then `busy`; a lock older than `SS_LOCK_STALE_MS` 8 s is taken over; a store
+  without such writes goes on as before). The page keeps the reel turning and asks again on `busy` or a lost connection
+  (`SS_DRAW_TRIES` 5; asking twice is safe — a draw made answers the same person). **The person I drew left the base**: the pick
+  no longer counts (`ssGlance_`: `mine` null, `redraw`), and the next draw gives someone who is here — it used to land on a blank
+  name. tests/test-secret-santa-rush.mjs (thirty at once on a slow store; fails on the old code).
 - tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
   tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 
@@ -5512,6 +5582,49 @@ numbers fill themselves in from using it (like Teams and Hospitality). Two so fa
   someone typed by hand is never overwritten by an empty tool week.
 - YDC's school tool is built (see "The school tool" below); the community schools join it with one line in `SCHOOL_TOOL`.
 
+## Operations: Kitchen, Hospitality and Technical, simpler (teams/65-ops.js; api.js "Operations", Dec 2026, Andrew) — for everyone (Andrew: "no need to put it in beta")
+"Make it as automated as we can … as long as they're doing their jobs and as long as they're using the app for their ministries, it'll
+automatically track everything … simplify it, very simple, easy to use … reduce the amount of tabs … finance … the last part."
+- **Fewer tabs** (`opsOn_(sel)` → `opsTabs_`, mmTabsFor_): Kitchen **Today · Kitchen Finance**; Hospitality **Today · Finance**; Technical
+  **Projects · Maintenance** (`opsproj` keeps its own label; `opsmaint` in `MM_TOP_X`). No Scorecard, no Our tools: the cooking / morning
+  chores schedule (`schedMinistryHtml_`, `#goSchedEdit`) and SR Hospitality (`#goHosp`) are buttons on Today. Leaders keep Our plan.
+- **Kitchen** (`opsHomeHtml_`): **meals prepared from the calendar, not from people** — breakfast, lunch and dinner Monday to Friday, dinner
+  on Sunday (`OPS_MEALS`, the base's own week; Saturday is the Sabbath), none on a national holiday (`holidaySet_` after
+  `refreshHolidays_`; `opsMeals_`: `n`, `byMonth`, `off` = holiday days left out, `today`). **New dishes**: one line and Add
+  (`[data-opsopen="dish"]`, `#opsName_dish`, `[data-opsadd]`, `[data-opsdish]`).
+- **Hospitality's My Ministry is a Dashboard** (Dec 2026, Andrew: "I don't love how it looks … the today thing throws me off … add a
+  dashboard … have all the information … a button that says SR booking … dashboard, our tools, our plan, finance at the end … make that
+  the style of the dashboard that we have in my home"): tabs **Dashboard · Our tools · Our plan (the Scorecard, as it is) · Finance**
+  (`opsdash` keeps its own label; `opsEndTabs_` puts `hfin` after Our plan in the shell). The Dashboard (`opsHospDashHtml_`,
+  `#opsHero`, My Home's dark `.hero` card): tonight's beds as widgets (`#opsWidgets`, `[data-opsw="filled|free|arr|lv"]`, from
+  `S.hosp` — getHospitality, asked once when the tab opens), the buttons used every day (`#opsQa`: **SR Booking** `#goHosp`,
+  Requests with the count waiting, Bed board, Morning chores, ＋ Event), the year at its foot (`#opsYearStats`: beds made, birthdays,
+  events); under it SR Booking's own Needs you, the next 7 days and staff away (`hospAttnHtml_(H, {noChanges, noBdays})`, rows open
+  SR Booking where the job is done), birthdays in the next 30 days, and folded: where the beds made come from (with the box for
+  others before bookings) and the year's events. Our tools: **SR Booking** (the booking system's way in, renamed on My Ministry)
+  and the morning chores. Kitchen keeps Today; the other ministries are to be gone through one at a time.
+- **Hospitality**: **beds made** (`opsBeds_`) = every booking that isn't staff (`OPS_BED_CATS`), its beds in the month it arrives (not one
+  still to come) + an estimate for before the booking system: each team in the Teams Database with no booking (its `size`), each
+  training school's highest Students Enrolled of the year (only for a year with no student booking), and a number typed in
+  (`bedsExtra[year]`, `#opsExtra`); the breakdown says which is which (`[data-opsbeds]`). **Birthdays celebrated** (`opsBirthdays_`):
+  active staff of the campus whose birthday has come this year, and teams' people whose birthday fell in their stay (`bdaysInStay_`);
+  the next 30 days listed (`#opsBdays`). **Events hosted**: one line, the day, how many came.
+- **Technical** (`opsProjHtml_`): a goal for the year (`#opsGoalIn`, `goals[year]`, the team or Campus Leadership); projects — the team's,
+  Campus Leadership's (`from:'lead'`) — each also made a GP Task in Technical's list (so it is in their tasks, "Campus Leadership" as who
+  asked), and every open task of that list (`[data-opsproj="t:<id>"]`, requests included); **✓ Finish** (`#opsFinForm`): hours, the day,
+  📷 a photo (`huntShrink_`, ≤700 KB, `opsPh:<campus>:<id>`, `opsPhoto`) → the project done and its task ticked (`taskDone` makes the
+  project for a task); "Not finished after all" opens both again. Done this year = projects + Technical tasks ticked in GP Tasks
+  (counted once). **Maintenance** (`opsMaintHtml_`): checks with how often (`OPS_EVERY` 7 … 365 days), due when that has passed since
+  the last tick (`#opsLate` / `#opsNext`), ✓ Done (`[data-opscheck]`), **Add the usual checks** (`OPS_COMMON`: ACs, lights, water filter,
+  fire extinguishers, generator, pump, roof).
+- **Server**: blob `ops:<campus>` = {dishes, events, bedsExtra, projects, goals, maint} (`mutateKey_`, `opsDoc_`). `opsGet(user, pin,
+  dept, ministry, year)`, `opsSave(…, op, x, year)` (ops by ministry: dish/dishDel; event/eventDel/bedsExtra; project/projectDel/
+  projectDone/projectOpen/taskDone/goal/maint/maintDel/maintCheck; `bad_op`, `no_name`, `bad_date` — not ahead of today, `bad_year`,
+  `bad_photo`), `opsPhoto`. Who (`opsAuth_`): `canLogFor_` the ministry writes; Campus Leadership (`canLead_`) reads, adds projects
+  and sets the goal. **getRecap sends `ops`** (`opsRecap_`: meals for each campus with a kitchen
+  team, dishes, beds, birthdays, events, projects, hours, checks), so Our year shows them. The old ST_AUTO weekly rows are unchanged.
+- tests/test-ops.mjs (server), tests/test-ops-ui.mjs. Words inline {en, km} (`OPS_TX`), Khmer a draft. sw.js SHELL v77.
+
 ## Hospitality's finances (teams/52-hospfin.js; api.js "Hospitality Finance", Dec 2026, Uriah)
 "A finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no budget."
 - **A top tab, 💰 Finance** (`hfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Skills Training › Hospitality, for `hfCanClient_()`
@@ -5613,6 +5726,51 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   Friday cups and income** takes the score before (`cafeScbSnap_`) and after, and pops up "⚽ GOAL!" — or "🏆 You beat the goal!"
   when one is beaten for the first time — with confetti, the home numbers counting up, what the week added and how many more to go
   (`cafeScbCelebrate_`, `#scbPop`, `#scbPopDone` "Let's go!"); without goals set, confetti on the card. Khmer §174.
+
+## The Cafe: count the drawer, no till (Dec 2026, Andrew)
+"Before you open, you count the cash … put the amount before you click open, and then at the end, you count how much cash and enter the
+amount" — then "the till on the app won't need to … we do it on the POS system, so get rid of the till function".
+- **The drawer is counted twice**: "Open the cafe" asks **Count the cash in the drawer** (`#cafeStartCash`) and "We're open" waits for it
+  ("Count the cash in the drawer first"); `cafeOpen(…, done, cash)` keeps `opened.cash`. Closing asks again (`#cafeCash`, required on the
+  page, with "You started today with $X" `#cafeCashStart`); after closing, `#cafeCashDay` says "Started with $A · closed with $B · $C more
+  cash in the drawer". `cafeCash_` holds both (`bad_cash`). The open status line says "started with $A cash".
+- **No Till**: not a tab or a tool, no Go to the till, no Customers / Takings tiles, and Set up has no till choice and no menu (the saved
+  menu is kept). The gospel conversations / salvations counters (`#cafeCounters`, `cafeCountersHtml_`) and the expenses
+  (`#cafeExpenses`, `cafeExpensesHtml_`) are on Today. The week's cups and income are still typed on Friday from the POS. The server's
+  sale / HangPopok handlers are left in place, unused.
+- tests/test-ministry-tools.mjs, test-ministry-tools-ui.mjs. Khmer §282.
+
+## The Cafe's day, one step at a time, and its Dashboard (teams/66-cafeday.js, Dec 2026, Andrew) — live, not beta
+"A button that says start my day … go through all the checklists … counting the cash … close for today … at the end of the week … how
+many cups … hot, iced … top favourites … make it fun to use" — and the Dashboard "a whole system … like hospitality … plan an event … set
+the quarter's goals". (This replaces what the Cafe sections above say about Today where they differ.) Ministry pages change live from now
+on, not in beta (Andrew: "the edits I'm making in the ministries aren't really being used right now").
+- **No till** (#412): sales are rung up on the POS (HangPopok); the app never sells. The counters (gospel conversations, salvations) and
+  expenses are on Today.
+- **Today** (`cafeTodayHtml_` → `cafeDayHtml_`): not open → ☀️ **Start my day** (`#cafeStartDay`); open → the counters, expenses, events
+  hosted today and 🌙 **Close for the day** (`#cafeCloseDay`); closed → "Well done today!" (`#cfClosed`, cash before → after, POS sales,
+  expenses) and `#cafeCashDay`. No win strip / streak on the Cafe (`todayStripHtml_` skips it in 06-numbers-contract.js).
+- **The walk-through** (`S.cf`, `cfSteps_`, `cfSlideHtml_`, `#cfWrap[data-cfkind][data-cfstep]`, a slide each, Step n of m, Back /
+  Done ✓ `#cfNext`): opening — each job of the opening list, then the cash (`#cafeStartCash` → **Open for the day** `#cafeOpenBtn` →
+  `cafeOpen` with the jobs ticked). Closing — each closing job, the cash (`#cafeCash`, "you started with …"), what the POS says
+  (`#cafePosSales` → `cafePos`), any expenses, and Friday to Sunday while the week isn't in (`cfWeekDue_`) the cups by kind
+  (`#cfHot` / `#cfIced` / `#cfBlended`), the favourites (`#cfTop`) and the week's income (`#cfIncome`, filled with the days' POS totals)
+  → `cafeWeekCups {kinds, top, income}`; then **Close for today** (`#cafeCloseBtn`) → `cafeClose`. Confetti on both. Words inline {en, km}
+  (`CF_TX`).
+- **Server**: `cafeWeekCups` takes `kinds` {hot, iced, blended} (`CAFE_CUP_KINDS`; cups = their sum when not given) and `top` (≤200), kept
+  on `cafe:<campus>.weeks[Monday]`. `cafeEventPlan` takes `lead` (a staff id of the campus), `helpers` (≤12, never the lead) and `partner`
+  (a ministry or church, ≤80); `cevOut_` sends them.
+- **The Dashboard** (`cafeDashHtml_`): My Home's card (`cafeDashHeroHtml_`, `#cafeHero`: today open / closed, this week's cups, income,
+  gospel, salvations — `[data-cfw]` — and buttons `[data-cfgo="day|event|goals|exp|rota"]`), then **Our events** (`cevPlanHtml_`, moved
+  from Today; the form asks who leads it `#cevLead`, who helps `[data-cevhelp]`, the partner ministry `#cevPartner`), then the scoreboard
+  and numbers as before, and on this quarter **🪨 This quarter's rocks** (`cafeRocksHtml_`, `#cafeRocks`: the cafe's rocks with %, "n of m
+  on track", Open our rocks / Add a rock `#cafeRocksGo` → Our plan for its leaders) with one line on scoreboard vs rocks.
+- **The plan, per ministry** (Andrew: "each ministry we want to try to track using the EOS system but it will be different to each
+  ministry"): the Scoreboard is the quarter's numbers to beat, Rocks the 3–4 big things to get done; each ministry's page shows them in the
+  way that fits it — Andrew goes through the ministries one by one; don't change "Our plan" for every ministry at once.
+- **Outreach Teams' Teams Database is a tab** (`teamsdb` in MM_TOP_X / MM_SHELL_KEYS: Today · Database · Our tools…; the pane is
+  `teamsMinistryHtml_`); Today keeps a small `#goTeamsDb`, which switches to the tab.
+- tests/test-ministry-tools.mjs, test-ministry-tools-ui.mjs, test-cafe-events.mjs, test-outreach-teams.mjs. Khmer §283. sw.js SHELL v78.
 
 ## The Cafe's events, and who will join (teams/50-cafeev.js, Dec 2026, Andrew)
 "When the cafe is hosting an event, it will show up in the teams gp app that they are hosting an event and whether or not they will
@@ -6667,6 +6825,15 @@ also carries `menteeId`, the mentee's `prep`, and once it happened `heldOn`, `no
   month: 3 held with 2 of 4 people" (`ooTheirsLineHtml_`, `[data-ootheirs]`); the mentee's page lists each first name with
   ●○ of 2 (`ooTheirsListHtml_`, `#ooTheirs`, `[data-ootheirsrow]`). Nothing for a mentee who mentors nobody. Counts and
   first names only, to that mentee's own approved mentor — never a check-in, a note or a follow-up. Khmer §146.
+- **The check-in saves, whoever asked** (Dec 2026, Uriah: "my wife is clicking on her results, but not getting them"). Four causes,
+  each fixed: (1) **two people who mentor each other** — `requestOneOnOne` always made the asker the mentee, while the page drew the
+  mentor's ask; the button tapped now says which it is (`data-ooas` → `ooGo_(…, as)` → `S.ooAs` → `ooNewAsMentor_`, and the call's 7th
+  argument `as` 'mentor' | 'mentee', used only when both mentor each other). (2) The form starts from the last check-in, and answers to
+  questions that no longer exist were counted, so "rate each one first" never cleared: only today's ids are counted and sent (`pick`),
+  and what is still to rate is named, outlined (`.ooQ.ooMissing`) and scrolled to. (3) What is tapped or typed is kept on the phone
+  (`gp-oo-drafts`, a week, `ooDraftKeep_` / `ooDraftDrop_`), so a reload for a new version loses nothing. (4) The other person's side
+  arrives by itself: while an open 1-on-1's sheet is in front, `getMyOneOnOnes` is asked every `OO_WATCH_MS` (20 s) and when the app comes
+  back (`ooWatch_`; never while typing; not under a test browser unless `gp-oo-watch-test`). A refused save says why (`ooWhy`).
 - **Two a month** (`OO_PER_MONTH`), counted by `heldOn`: ●○ dots on My Home's Mentorship
   card (each mentee, and your own), on the Mentor page and on a mentee's page (which also
   lists their 1-on-1s). The monthly health question "2 one-on-ones?" shows the count.

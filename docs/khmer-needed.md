@@ -10773,7 +10773,30 @@ The quarterly book on YDC's and GP Media's My Ministry: tab label, the boxes' na
 - Interactions → អន្តរកម្ម
 - Posts → ការបង្ហោះ
 
-## 282. My finances: support from the finance office by month, and base money held (34-myfinance.js, Dec 2026)
+## 282. The Cafe: count the cash before opening and at closing (04-ministry-strengths.js, Dec 2026)
+
+- Count the cash in the drawer ($) → រាប់សាច់ប្រាក់ក្នុងថត ($)
+- Count it before you open. At closing you count it again. → រាប់វាមុនពេលបើក។ ពេលបិទ អ្នករាប់វាម្ដងទៀត។
+- started with {amount} cash → ចាប់ផ្ដើមដោយសាច់ប្រាក់ {amount}
+- Started with {a} · closed with {b} · {c} more cash in the drawer → ចាប់ផ្ដើម {a} · បិទ {b} · សាច់ប្រាក់ក្នុងថតកើនឡើង {c}
+- Count the cash in the drawer now ($) → រាប់សាច់ប្រាក់ក្នុងថតឥឡូវនេះ ($)
+- You started today with {amount}. → ថ្ងៃនេះអ្នកចាប់ផ្ដើមដោយ {amount}។
+- Count the cash in the drawer first → សូមរាប់សាច់ប្រាក់ក្នុងថតជាមុនសិន
+- Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income come from the POS and are typed once a week, on Friday. → ការបើកហាងកាហ្វេ រាប់ថ្ងៃនោះថាបានបើក។ ការសន្ទនា ការទទួលសេចក្ដីសង្គ្រោះ កម្មវិធី និងការចំណាយ បំពេញលេខរបស់សប្តាហ៍នេះដោយខ្លួនឯង; ចំនួនកែវដែលបានលក់ និងចំណូល មកពីម៉ាស៊ីន POS ហើយវាយបញ្ចូលម្ដងក្នុងមួយសប្តាហ៍ នៅថ្ងៃសុក្រ។
+
+## 283. The Cafe's day step by step, its Dashboard, and an event's people (66-cafeday.js, 50-cafeev.js, Dec 2026)
+
+The walk-through's own words are {en, km} in CF_TX (66-cafeday.js), a draft. Through t():
+- Scoreboard and numbers → តារាងពិន្ទុ និងលេខ
+- Not decided yet → មិនទាន់សម្រេច
+- Who is helping? → តើនរណាជួយ?
+- Partnering with a ministry? (optional) → ធ្វើការជាមួយកិច្ចការបម្រើណាមួយទេ? (ស្រេចចិត្ត)
+- e.g. Evangelism, YDC, a local church → ឧ. ការផ្សាយដំណឹងល្អ YDC ព្រះវិហារក្នុងតំបន់
+
+## 284. Evangelism's Dashboard (49-evhub.js, Dec 2026)
+
+Its words are {en, km} in EV_TX (49-evhub.js), a draft; "Healings" (the shared outreach numbers) uses the existing entry.
+## 285. My finances: support from the finance office by month, and base money held (34-myfinance.js, Dec 2026)
 The finance office's support report and advances, as linked in the finance tool's Link tab, on each person's My finances
 Overview. "Base money" is the base's money an advance puts in someone's hands — not their support. Drafts, unreviewed.
 - "Your support", "Month before" / "Month after" (arrow labels), "Support received in {month}", "{n} supporters"

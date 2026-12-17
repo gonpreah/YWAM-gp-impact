@@ -89,6 +89,53 @@ const op = await call('evOpen', [qr.ref, false, '']);
 ok('… whose page says it was shared by them', op.ok && op.from && op.from.name === 'Sokha', JSON.stringify(op.from));
 ok('… and Poipet’s page has the JESUS film built in', (op.links || []).some(l => l.id === 'l_jesus' && /youtu\.be\/cw59NPLVTPY/.test(l.url)), JSON.stringify(op.links));
 
+/* ---------- my two wheels of life (Dec 2026) ---------- */
+{
+  const src = fs.readFileSync(REPO + '/public/teams/64-stuapp.js', 'utf8');
+  const ids = (name) => { const m = src.match(new RegExp('var ' + name + '=\\[\\n([\\s\\S]*?)\\];')); return [...m[1].matchAll(/^\s*\['([a-z]+)'/gm)].map(x => x[1]); };
+  const apiSrc = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8');
+  const srvIds = (k) => apiSrc.match(new RegExp("STU_WHEEL = \\{[\\s\\S]*?" + k + ": \\[([^\\]]*)\\]"))[1].split(',').map(x => x.trim().replace(/'/g, ''));
+  ok('the page and the server name the same eighteen parts', ids('SW_OUT').join() === srvIds('o').join() && ids('SW_IN').join() === srvIds('i').join() && ids('SW_OUT').length === 9 && ids('SW_IN').length === 9, ids('SW_OUT').join() + ' / ' + srvIds('o').join());
+  const O = ids('SW_OUT'), I = ids('SW_IN'), side = (L, f) => Object.fromEntries(L.map((id, n) => [id, f(n)]));
+  const dTok = ['dara@example.org', j2.token];
+  let w = await call('studentCall', [...dTok, 'stuWheelSave', [{ o: side(O, n => n + 1), i: { joy: 5 }, share: false }]]);
+  ok('a wheel with parts missing is not saved', !w.ok && w.err === 'incomplete', JSON.stringify(w));
+  w = await call('studentCall', [...dTok, 'stuWheelSave', [{ o: side(O, n => n + 1), i: side(I, n => 9 - n) }]]);
+  ok('… nor one whose owner has not said who may see it', !w.ok && w.err === 'need_share', JSON.stringify(w));
+  w = await call('studentCall', [...dTok, 'stuWheelSave', [{ o: side(O, n => n + 1), i: side(I, n => 9 - n + 40), share: false }]]);
+  ok('… and a score outside 1–10 is not a score', !w.ok && w.err === 'incomplete', JSON.stringify(w));
+  w = await call('studentCall', [...dTok, 'stuWheelSave', [{ o: side(O, n => n + 1), i: side(I, n => 9 - n), share: false }]]);
+  ok('a student saves both wheels, for themselves alone', w.ok && w.wheel.checks.length === 1 && w.wheel.share === false && w.wheel.checks[0].o.faith === 1 && w.wheel.checks[0].i.joy === 9, JSON.stringify(w).slice(0, 200));
+  w = await call('studentCall', [...dTok, 'stuWheelSave', [{ o: side(O, () => 6), i: side(I, () => 4) }]]);
+  ok('… checking again the same day replaces that day’s', w.ok && w.wheel.checks.length === 1 && w.wheel.checks[0].o.faith === 6);
+  let cc = await call('dtsCoach', ['tola', '1234', 'poipet']);
+  const dP = cc.teams[0].people.find(p => p.name.indexOf('Dara') === 0);
+  ok('private: the coach is told it was done, never the scores', dP.wheel === null && dP.wheelDone === true && !/"faith"/.test(JSON.stringify(cc)), JSON.stringify(dP));
+  let av = await call('studentAdminView', ['ada', '1234', dara.id]);
+  ok('… and a staff look at their app shows no wheel', av.ok && av.boot.wheel && av.boot.wheel.hidden === true && av.boot.wheel.checks.length === 0, JSON.stringify(av.boot && av.boot.wheel));
+  w = await call('studentCall', [...dTok, 'stuWheelSave', [{ share: true }]]);
+  ok('the student lets their leaders see', w.ok && w.wheel.share === true && w.wheel.checks.length === 1);
+  cc = await call('dtsCoach', ['tola', '1234', 'poipet']);
+  const dP2 = cc.teams[0].people.find(p => p.name.indexOf('Dara') === 0);
+  ok('… and their team’s leader now gets the last check', !!dP2.wheel && dP2.wheel.o.faith === 6 && dP2.wheel.i.hope === 4 && Object.keys(dP2.wheel.o).length === 9);
+  ok('… a leader’s row carries no wheel', cc.teams[0].people[0].role === 'leader' && cc.teams[0].people[0].wheel === undefined);
+  const sb2 = await call('studentCall', ['sokha@example.org', j1.token, 'getMyBoot', []]);
+  ok('a teammate’s copy of the team never has anyone’s wheel', sb2.ok && !/wheel/.test(JSON.stringify(sb2.outreachTeams)) && !/wheel/.test(JSON.stringify(sb2.classmates || null)), JSON.stringify(sb2.outreachTeams).slice(0, 120));
+  ok('… and their own boot has their own (empty) wheels', sb2.wheel && sb2.wheel.checks.length === 0 && sb2.wheel.share === null);
+  w = await call('stuWheelSave', ['tola', '1234', { share: true }]);
+  ok('there is no door to it but the student’s own', !w.ok, JSON.stringify(w).slice(0, 80));
+  /* a third student joins and shares, so the team's average can show */
+  who = { email: 'vanna@example.org', sub: '103', name: 'Vanna G' };
+  const j3 = await call('schoolAppJoin', [link.token, vanna.id, 'h.p.s']);
+  w = await call('studentCall', ['vanna@example.org', j3.token, 'stuWheelSave', [{ o: side(O, () => 8), i: side(I, n => n === 1 ? 2 : 7), share: true }]]);
+  ok('a third student joins and shares theirs', j3.ok && w.ok);
+  await call('adminViewAccess', ['ada', '1234', 'student', ['wheel']]);
+  w = await call('studentCall', [...dTok, 'stuWheelSave', [{ share: false }]]);
+  const b3 = await call('studentCall', [...dTok, 'getMyBoot', []]);
+  ok('switched off in Admin → User view: refused, and not in the boot', !w.ok && w.err === 'off' && b3.wheel === null, JSON.stringify(w));
+  await call('adminViewAccess', ['ada', '1234', 'student', []]);
+}
+
 /* ---------- the pages ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer(async (req, res) => {
@@ -156,6 +203,49 @@ try {
     ok('the good news in four steps: an opening, four steps, a prayer and next steps, Khmer and English', seen.join() === '0,1,2,3,4,5,6' && /Jesus is the way|God loves you/.test(await page.content()));
     if (SHOTS) { await page.click('#next'); await page.click('#next'); await page.waitForTimeout(200); await page.screenshot({ path: SHOTS + '/gospel.png' }); }
     if (SHOTS) await page.screenshot({ path: SHOTS + '/go.png', fullPage: true });
+    await ctx.close();
+  }
+  {
+    /* my two wheels of life: the student fills them in, then their leader's coach view */
+    const { ctx, page } = await open({ fn: (a) => localStorage.setItem('gp-student', JSON.stringify(a)), arg: { user: j1.user, pin: j1.token } }, '/teams.html?student=1');
+    ok('My Home has one card to my two wheels of life', !!(await page.$('#swGo')));
+    await page.click('#swGo'); await page.waitForSelector('#swForm', { timeout: 5000 });
+    ok('… which opens on the outer wheel: nine parts, ten taps each', (await page.$$('[data-swrow]')).length === 9 && (await page.$$('[data-swrow="o|faith"] [data-swv]')).length === 10);
+    const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    ok('… and fits the phone', fits);
+    const tapAll = async (w, f) => { const rows = await page.$$eval('[data-swrow]', L => L.map(x => x.getAttribute('data-swrow'))); let n = 0; for (const k of rows) { await page.click('[data-swrow="' + k + '"] [data-swv="' + f(n++) + '"]'); } };
+    await tapAll('o', n => n < 8 ? 7 : 0 + 7);
+    await page.evaluate(() => { delete SW.form.o.home; render(); });
+    await page.click('[data-swtab="i"]'); await page.waitForTimeout(150);
+    await tapAll('i', n => n === 1 ? 3 : 8);
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/wheel-form.png', fullPage: true });
+    await page.click('#swSave'); await page.waitForTimeout(250);
+    ok('a part left out is asked for, on its own wheel', /1 still to score/.test(await page.$eval('#swErr', e => e.innerText)) && !!(await page.$('[data-swrow="o|home"].swMissing')));
+    await page.click('[data-swrow="o|home"] [data-swv="2"]');
+    await page.click('[data-swtab="i"]'); await page.waitForTimeout(150);
+    await page.click('#swSave'); await page.waitForTimeout(250);
+    ok('… and who may see it must be chosen', /Choose who can see/.test(await page.$eval('#swErr', e => e.innerText)));
+    await page.click('[data-swshare="1"]'); await page.click('#swSave'); await page.waitForSelector('#swResult', { timeout: 8000 });
+    const low = await page.$eval('#swLow', e => e.innerText), strong = await page.$eval('#swStrong', e => e.innerText);
+    ok('saved: both wheels drawn, the lowest parts first to start with', (await page.$$('#swResult .swSvg')).length === 2 && /My home/.test(low) && /Peace/.test(low), low.replace(/\n/g, ' ').slice(0, 160));
+    ok('… and where they are strong', /8/.test(strong) && !/My home/.test(strong));
+    ok('… with who can see it, and a way to change that', /leaders can see/.test(await page.$eval('#swShareLine', e => e.innerText)) && !!(await page.$('#swShareFlip')));
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/wheel-result.png', fullPage: true });
+    await page.evaluate(() => { LANG = 'km'; render(); }); await page.waitForTimeout(200);
+    ok('… in Khmer too', /[\u1780-\u17FF]/.test(await page.$eval('#swLow', e => e.innerText)) && !/Start with your lowest/.test(await page.$eval('#swPage', e => e.innerText)));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ fn: (x) => localStorage.setItem('gp-staff', JSON.stringify({ user: x, pin: '1234' })), arg: 'tola' });
+    await page.evaluate(() => { S.view = 'dtscoach'; S.dtc = null; render(); }); await page.waitForSelector('[data-dtcteam]', { timeout: 8000 });
+    ok('the coach view: the four letter pairs, and who is who', (await page.$$('[data-dtcpair]')).length === 4 && (await page.$$('[data-dtcwho]')).length >= 2);
+    ok('… how to coach each person by their type', (await page.$$('[data-dtctipfor]')).length === 3);
+    const wt = await page.$eval('[data-dtcwheel]', e => e.innerText);
+    ok('… the team’s wheels: who shared, and where to start as a team', /3 of 3 students have shared/.test(wt) && /Where to start as a team/.test(wt) && /Peace/.test(wt), wt.replace(/\n/g, ' ').slice(0, 220));
+    ok('… the team’s average for all eighteen parts', (await page.$$('[data-dtcwavg]')).length === 18);
+    ok('… and each student’s lowest and strongest parts', (await page.$$('[data-dtcpw="shared"]')).length === 3 && /My home/.test(await page.$eval('#dtcPage', e => e.innerText)));
+    ok('… fitting the phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/coach-wheels.png', fullPage: true });
     await ctx.close();
   }
   ok('no script errors', errors.length === 0, errors.slice(0, 3).join(' | '));
