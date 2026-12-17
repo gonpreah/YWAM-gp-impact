@@ -21,6 +21,7 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "My two wheels of life": "កង់ជីវិតទាំងពីររបស់ខ្ញុំ",
   "One left to rate: {name}": "នៅសល់មួយទៀតដែលត្រូវដាក់ពិន្ទុ៖ {name}",
   "{n} left to rate — the first is {name}": "នៅសល់ {n} ទៀតដែលត្រូវដាក់ពិន្ទុ — ទីមួយគឺ {name}",
   "This 1-on-1 is already marked as done, so its check-in can’t change.": "ការជួបមួយទល់មួយនេះត្រូវបានកត់ថាបានធ្វើរួចហើយ ដូច្នេះមិនអាចកែចម្លើយបានទេ។",

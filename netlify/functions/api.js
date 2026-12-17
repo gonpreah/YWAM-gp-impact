@@ -16643,7 +16643,7 @@ const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfD
    staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
 const VIEW_FEATURES = {
   team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests', 'hunt', 'churches'],
-  student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme', 'class', 'share', 'khmer']
+  student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme', 'class', 'share', 'khmer', 'wheel']
 };
 async function viewAccess_() {
   const d = await readJSON('viewAccess', {}), out = {};
@@ -17630,23 +17630,25 @@ async function dtsTeamPeople_(t, cById, byId) {
   for (const id of Object.keys(lead)) { const r = byId[id]; if (!r || r.active === false) continue; const av = sharedAvatar_(r);
     people.push({ name: r.name || '', role: 'leader', staffId: r.id, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(r), gifts: sharedApest_(r) }); }
   for (const id of Object.keys(ids)) { const c = cById[id]; if (!c) continue; const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {}, rec = stuRec_(d), av = sharedAvatar_(rec);
-    people.push({ name: (acct && acct.name) || c.name || '', role: 'student', acct: acct ? acct.id : '', joined: !!acct, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(rec) }); }
+    people.push({ name: (acct && acct.name) || c.name || '', role: 'student', acct: acct ? acct.id : '', joined: !!acct, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(rec),
+      wheel: stuWheelShared_(d), wheelDone: stuWheelOut_(d).checks.length > 0 }); }
   return people;
 }
-function dtsTeamOut_(t, people, meId) {
+function dtsTeamOut_(t, people, meId, coach) {
   const ph = function (p) { p = p || {}; return { place: p.place || '', from: p.from || '', to: p.to || '', stops: p.stops || [] }; };
   return { id: t.id, name: t.name, schoolId: t.schoolId, short: ph(t.short), long: ph(t.long),
-    people: people.map(function (p) { return { name: p.name, role: p.role, joined: p.role === 'leader' ? true : p.joined, me: !!meId && (p.acct === meId || p.staffId === meId), type: p.type, sex: p.sex, top: p.top, gifts: p.gifts || null }; })
+    people: people.map(function (p) { return { name: p.name, role: p.role, joined: p.role === 'leader' ? true : p.joined, me: !!meId && (p.acct === meId || p.staffId === meId), type: p.type, sex: p.sex, top: p.top, gifts: p.gifts || null,
+      wheel: coach && p.role === 'student' ? (p.wheel || null) : undefined, wheelDone: coach && p.role === 'student' ? !!p.wheelDone : undefined }; })
       .sort(function (a, b) { return (a.role === 'leader' ? 0 : 1) - (b.role === 'leader' ? 0 : 1) || a.name.localeCompare(b.name); }) };
 }
-async function dtsCoachTeams_(campus, filter, meId) {
+async function dtsCoachTeams_(campus, filter, meId, coach) {
   const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), today = baseToday_();
   const schools = dtsSortSchools_(db.schools.slice()).filter(function (sc) { return !sc.to || sc.to >= addDays_(today, -120); });
   const live = {}; schools.forEach(function (sc) { live[sc.id] = 1; });
   const cands = await getCandidates_(), cById = {}; cands.forEach(function (c) { if (c) cById[c.id] = c; });
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
   const out = [];
-  for (const t of (db.teams || [])) { if (!t || !live[t.schoolId] || (filter && !filter(t))) continue; out.push(dtsTeamOut_(t, await dtsTeamPeople_(t, cById, byId), meId)); }
+  for (const t of (db.teams || [])) { if (!t || !live[t.schoolId] || (filter && !filter(t))) continue; out.push(dtsTeamOut_(t, await dtsTeamPeople_(t, cById, byId), meId, coach)); }
   return { schools: schools.map(function (sc) { return { id: sc.id, label: dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '' }; }), teams: out };
 }
 function dtsLeadsTeam_(t, id) { return ['short', 'long'].some(function (k) { return ((t[k] || {}).leaders || []).indexOf(id) > -1; }); }
@@ -17656,7 +17658,7 @@ async function dtsCoach(username, pin, campus) {
   if (DTS_COACH_CAMPUSES.indexOf(campus) === -1) return { ok: false, err: 'not_here' };
   const min = dtsMin_(campus); if (!min) return { ok: false, err: 'no_dts' };
   const all = s.isAdmin || (s.campus === campus && (canLogFor_(s, campus, DTS_DEPT, min) || dtsTeam_(s)));
-  const r = await dtsCoachTeams_(campus, all ? null : function (t) { return dtsLeadsTeam_(t, s.id); }, s.id);
+  const r = await dtsCoachTeams_(campus, all ? null : function (t) { return dtsLeadsTeam_(t, s.id); }, s.id, true);   // with the wheels of life each student chose to show their leaders
   if (!all && !r.teams.length) return { ok: false, err: 'not_authorized' };
   const out = await soTeamTotals_(campus); r.teams.forEach(function (t) { t.out = out[t.id] || null; });   // what the team has counted (read only)
   return Object.assign({ ok: true, campus: campus, all: all }, r);
@@ -17710,7 +17712,7 @@ async function stuClassOf_(g, meId, cands) {
    linked to that profile (portalJoin). */
 const STU_LD_DEPT = 'Leadership Development';
 const STUDENT_FNS = { evMyRef: 1, getMyBoot: 1, saveGoals: 1, saveDaily: 1, saveMyHabits: 1, saveMyPersonality: 1, saveMyGStrengths: 1, libSaveReads: 1, getMySchedules: 1, getDuty: 1, studentSetMentor: 1,
-  stuOutSave: 1, stuOutMoment: 1, stuOutBoard: 1, stuOutCheer: 1 };
+  stuOutSave: 1, stuOutMoment: 1, stuOutBoard: 1, stuOutCheer: 1, stuWheelSave: 1 };
 async function studentAuth_(username, pin) {
   const s = await verifyStaff_(username, pin, true);
   if (!s) return { out: { ok: false, err: 'auth' } };
@@ -17745,11 +17747,39 @@ async function stuIndexSet_(studentId, entry) {
   await writeJSON('stuIndex', ix);
 }
 /* what a student's app opens with — also what an admin's "see their app" shows */
+/* ---- My two wheels of life, in the student app (Dec 2026, Uriah: "put in the Wheel of Life … where they're strong, in the areas
+   of their internal and external wheels of life, how they're doing"). From his "Called" course, Day 4: the OUTER wheel (where a
+   coach helps) and the INNER one (where a counselor helps), nine parts each, 1 (really hard) to 10 (thriving). Kept on the
+   student's own blob: d.wheel = {checks: [{d, o, i}] (the last 12, one a day), share: true | false}. The student decides, the first
+   time they save, whether their DTS staff and outreach team leaders may see it — nobody sees it otherwise: not classmates, not
+   their team, and a staff look at their app (studentAdminView) only when they said yes. The ids are the page's (SW_OUT / SW_IN in
+   64-stuapp.js, test-compared). */
+const STU_WHEEL = { o: ['faith', 'family', 'friends', 'health', 'money', 'work', 'learn', 'rest', 'home'],
+  i: ['joy', 'peace', 'focus', 'identity', 'secure', 'self', 'healing', 'forgive', 'hope'] };
+const STU_WHEEL_KEEP = 12;
+function stuWheelSide_(x, ids) {
+  const o = {}; x = x && typeof x === 'object' ? x : {};
+  ids.forEach(function (id) { const n = Math.round(Number(x[id])); if (n >= 1 && n <= 10) o[id] = n; });
+  return o;
+}
+function stuWheelOut_(d) {
+  const w = d && d.wheel && typeof d.wheel === 'object' ? d.wheel : {};
+  const checks = (Array.isArray(w.checks) ? w.checks : []).filter(function (c) { return c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.d || '')); })
+    .map(function (c) { return { d: c.d, o: stuWheelSide_(c.o, STU_WHEEL.o), i: stuWheelSide_(c.i, STU_WHEEL.i) }; })
+    .sort(function (a, b) { return a.d < b.d ? -1 : 1; }).slice(-STU_WHEEL_KEEP);
+  return { checks: checks, share: w.share === true ? true : w.share === false ? false : null };
+}
+/* what a coach is sent: the last check and the one before it — only when the student said their leaders may see */
+function stuWheelShared_(d) {
+  const w = stuWheelOut_(d), n = w.checks.length;
+  if (w.share !== true || !n) return null;
+  return { d: w.checks[n - 1].d, o: w.checks[n - 1].o, i: w.checks[n - 1].i, was: n > 1 ? w.checks[n - 2] : null };
+}
 function stuRec_(d) { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; }
 const STU_FN_FEATURE = { saveGoals: 'goals', saveDaily: 'habits', saveMyHabits: 'habits', saveMyPersonality: 'aboutme', saveMyGStrengths: 'aboutme',
   libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor',
-  stuOutSave: 'share', stuOutMoment: 'share', stuOutBoard: 'share', stuOutCheer: 'share' };
-async function stuBootOut_(s, cand, d) {
+  stuOutSave: 'share', stuOutMoment: 'share', stuOutBoard: 'share', stuOutCheer: 'share', stuWheelSave: 'wheel' };
+async function stuBootOut_(s, cand, d, view) {
   const mentors = await stuMentors_(), me = stuMe_(s, cand, d);
   return { ok: true, student: true, staff: me,
     profile: { email: s.email || '', mentorStatus: d.mentorStatus || '', sex: cleanSex_(d.sex), personality: ownPersonality_(stuRec_(d)), gstrengths: ownGStrengths_(stuRec_(d)) },
@@ -17759,6 +17789,7 @@ async function stuBootOut_(s, cand, d) {
     classmates: viewOn_(await viewAccess_(), 'student', 'class') ? await stuClassmates_(cand, s.id) : null,   // my class and their strengths (Dec 2026)
     outreachTeams: await stuOutreach_(cand, s.id),   // my DTS outreach team and its strengths (Poipet, Dec 2026)
     stuOut: viewOn_(await viewAccess_(), 'student', 'share') ? soMine_(await readJSON(soKey_(cand.campus || s.campus), {}), s.id) : null,   // my own outreach numbers (Dec 2026)
+    wheel: !viewOn_(await viewAccess_(), 'student', 'wheel') ? null : view ? (stuWheelOut_(d).share === true ? stuWheelOut_(d) : { checks: [], share: stuWheelOut_(d).share, hidden: true }) : stuWheelOut_(d),   // my two wheels of life
     access: { off: (await viewAccess_()).student.off } };
 }
 /* ==================== The students' outreach numbers (Dec 2026, Uriah) ====================
@@ -17953,6 +17984,19 @@ async function studentCall(username, pin, fn, args) {
     return stuBootOut_(s, cand, d);
   }
   if (/^stuOut/.test(fn)) return stuOutCall_(s, cand, campus, fn, args);   // my outreach numbers, team moments, the board
+  if (fn === 'stuWheelSave') {   // my two wheels of life: a check (both wheels, every part), and who may see it
+    const x = args[0] && typeof args[0] === 'object' ? args[0] : {}, w = stuWheelOut_(d);
+    if (x.share === true || x.share === false) w.share = x.share;
+    if (x.o !== undefined || x.i !== undefined) {
+      const o = stuWheelSide_(x.o, STU_WHEEL.o), i = stuWheelSide_(x.i, STU_WHEEL.i);
+      if (Object.keys(o).length < STU_WHEEL.o.length || Object.keys(i).length < STU_WHEEL.i.length) return { ok: false, err: 'incomplete' };
+      if (w.share === null) return { ok: false, err: 'need_share' };
+      const today = baseToday_();
+      w.checks = w.checks.filter(function (c) { return c.d !== today; }).concat([{ d: today, o: o, i: i }]).slice(-STU_WHEEL_KEEP);
+    } else if (x.share !== true && x.share !== false) return { ok: false, err: 'empty' };
+    d.wheel = { checks: w.checks, share: w.share }; await save();
+    return { ok: true, wheel: stuWheelOut_(d) };
+  }
   if (fn === 'evMyRef') return evMyOut_(Object.assign({}, s, { campus: campus }), null);   // their own invite QR, for outreach (47-invite.js)
   if (fn === 'getMySchedules') return stuSchedules_(campus);
   if (fn === 'getDuty') {   // a published week, to read — never the editor
@@ -18206,7 +18250,7 @@ async function studentAdminView(username, pin, candId) {
   if (!c || !(hrCandOk_(s, c) || byStaff)) return { ok: false, err: 'not_found' };
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
   const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {};
-  return { ok: true, student: stuAdminRow_(c, acct, d, byId), boot: acct ? await stuBootOut_(acct, c, d) : null };
+  return { ok: true, student: stuAdminRow_(c, acct, d, byId), boot: acct ? await stuBootOut_(acct, c, d, true) : null };
 }
 /* Taking someone out of the student app (Dec 2026, Uriah: "staff joined [a school's link] … now they're logged out of their staff
    accounts because they hadn't connected their Gmail … I need to log them out of the student portal to log them back into their

@@ -1293,6 +1293,7 @@ function studentHomeHtml_(){
   if(sOn_('habits')) h+=habitsCardHtml();
   if(sOn_('mentor')) h+=studentMentorCardHtml_();
   /* Dec 2026: sharing Jesus (the QR, the good news, the film) is the Share tab; my tests, my class and my outreach team the Team tab (64-stuapp.js) */
+  if(typeof stuWheelCardHtml_==='function') h+=stuWheelCardHtml_();   // my two wheels of life (64-stuapp.js)
   if(sOn_('share') && typeof stuShareHtml_==='function') h+='<button type="button" class="card saHomeGo" data-tab="stushare"><span class="saToolIc">📣</span><span><b>'+esc(sa_('shareTitle'))+'</b><small>'+esc(sa_('gospel'))+' · '+esc(sa_('film'))+' · '+esc(sa_('qr'))+'</small></span><span class="signDueGo">→</span></button>';
   return h;
 }

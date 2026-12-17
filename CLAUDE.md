@@ -1579,6 +1579,27 @@ group is a **team moment**; the **whole school** sees everyone's numbers; the on
 - tests/test-student-outreach.mjs (server and pages; `SO_SHOTS=<folder>` saves pictures), test-student-app-ui.mjs. Words inline {en, km}
   (`SA_TX`, `SO_YES`), Khmer a draft.
 
+## My two wheels of life, and coaching a DTS outreach team (end of teams/64-stuapp.js, 63-dtscoach.js; Dec 2026, Uriah)
+"A good coaching view for all of the strengths and Myers-Briggs in the teams … put in the Wheel of Life … where they're strong, in the
+areas of their internal and external wheels of life." Live (students aren't beta testers).
+- **The student app**: one card on My Home and on Team (`stuWheelCardHtml_`, `#swGo`) → view `stuwheel` (`stuWheelHtml_`, `#swPage`).
+  From the "Called" course, Day 4: the **outer** wheel (`SW_OUT`, where a coach helps) and the **inner** one (`SW_IN`, where a
+  counselor or pastor helps), nine parts each, 1–10 — the public app's own parts and questions. The form (`#swForm`: Outer | Inner
+  `[data-swtab]`, a row a part `[data-swrow="o|faith"]` with ten taps `[data-swv]`, painted with no redraw; last time's score dashed),
+  **who can see it** — 🔒 Only me / 🤝 My leaders too (`[data-swshare]`, must be chosen the first time) — `#swSave`. The result
+  (`#swResult`): both wheels drawn (last time as a line), Start with your lowest (`#swLow`), Where you are strong (`#swStrong`), every
+  part with ▲/▼, who sees it with a button to change (`#swShareFlip`), Check again.
+- **Server**: `stuWheelSave` through studentCall (feature `wheel`, Admin → User view): `{o, i, share}` — all eighteen parts or
+  `incomplete`, `need_share` until chosen; `{share}` alone changes who sees. `stu:<id>.wheel` = {checks [{d, o, i}] (12, one a day),
+  share}; the boot's `wheel`. `STU_WHEEL` = the page's ids (test-compared). **Private unless shared**: classmates and teammates never
+  get it (a student's copy of their team has no wheel); `studentAdminView` shows it only when shared (`hidden` otherwise).
+- **The coach view** (☰ → Outreach teams; `dtsCoach` now sends each student's `wheel` {d, o, i, was} when shared, else `wheelDone`):
+  the mix adds the four letter pairs with what the lean means (`dtcPairsHtml_`, `[data-dtcpair]`, folded) and who is who
+  (`[data-dtcwho]`); **🎡 Wheels of life** (`dtcWheelHtml_`, `[data-dtcwheel]`): who shared, where to start as a team and the average
+  a part, lowest first, once three have shared; under each person how to coach them by their type (`[data-dtctipfor]`, our words,
+  `c_minds`…) and their lowest and strongest parts (`[data-dtcpw]`); who still has tests to take (`[data-dtctodo]`).
+- tests/test-dts-coach.mjs (`DTC_SHOTS=<folder>`). Words inline {en, km} (`SW_TX`, `DTC_TX`), Khmer a draft.
+
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
 like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan

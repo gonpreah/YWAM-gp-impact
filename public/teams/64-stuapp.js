@@ -254,6 +254,7 @@ function stuTeamHtml_(){
   if(seg==='board' && !sOn_('share')) seg=hasOut ? 'out' : 'class';
   var h='<h2>👥 '+esc(sa_('team'))+'</h2><p class="sub" style="margin:-4px 0 10px">'+esc(sa_('teamSub'))+'</p>';
   if(sOn_('aboutme')) h+=aboutMeHtml_();
+  h+=stuWheelCardHtml_();   // my two wheels of life
   h+='<div class="ctSeg saSeg" id="saSeg"><button type="button" class="ctTab'+(seg==='class'?' on':'')+'" data-saseg="class">🎓 '+esc(sa_('segClass'))+'</button>'+
     '<button type="button" class="ctTab'+(seg==='out'?' on':'')+'" data-saseg="out">🧭 '+esc(sa_('segOut'))+'</button>'+
     (sOn_('share') ? '<button type="button" class="ctTab'+(seg==='board'?' on':'')+'" data-saseg="board">🏆 '+esc(sa_('segBoard'))+'</button>' : '')+'</div>';
@@ -266,7 +267,7 @@ function bindStuTeam_(){
   document.querySelectorAll('[data-saseg]').forEach(function(b){ b.onclick=function(){ gpTap(); SA.seg=b.getAttribute('data-saseg'); render(); }; });
   bindSoBoard_();
 }
-function bindStuApp_(){ if(!S.student) return; if(S.view==='stushare') bindStuShare_(); if(S.view==='stuteam') bindStuTeam_(); }
+function bindStuApp_(){ if(!S.student) return; if(S.view==='stushare') bindStuShare_(); if(S.view==='stuteam') bindStuTeam_(); if(S.view==='stuwheel') bindStuWheel_(); }
 
 /* ==================== My outreach numbers, team moments and the scoreboard (Dec 2026, Uriah) ====================
    "A daily counter and then weekly totals … how many people did they pray for … see get healed … share the gospel with …
@@ -480,4 +481,186 @@ function bindSoBoard_(){
     run('stuOutCheer',[S.auth.user,S.auth.pin,p[0],p[1]],function(d){ if(d && d.ok){ soBoardTake_(d); if(!wasOn) showMsg(sa_(p[1]==='pray' ? 'bPrayedMsg' : 'bCheerMsg')); } render(); }, function(){ render(); }); }; });
   bd.querySelectorAll('[data-somomx]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(sa_('mRemoveAsk'))) return;
     run('stuOutMoment',[S.auth.user,S.auth.pin,null,b.getAttribute('data-somomx')],function(d){ soBoardTake_(d); render(); }, function(){ render(); }); }; });
+}
+
+
+/* ==================== My two wheels of life (Dec 2026, Uriah) ====================
+   "Put in the Wheel of Life … where they're able to measure … where they're strong, in the areas of their internal and external
+   wheels of life, how they're doing." From his "Called" course, Day 4 (Mark 12:30): the OUTER wheel — life you can see, where a
+   coach helps — and the INNER one — the heart, where a counselor or pastor helps. Nine parts each, 1 (really hard) to 10 (thriving).
+   - My Home and the Team tab have one card to it (`stuWheelCardHtml_`, `#swGo`); the page is view `stuwheel` (`stuWheelHtml_`,
+     `#swPage`): the form (`#swForm`: Outer | Inner `[data-swtab]`, a row a part `[data-swrow="o|faith"]` with ten taps
+     `[data-swv]`, "n of 18", who may see it `[data-swshare]`, `#swSave`) and the result (`#swResult`: both wheels drawn, where I'm
+     strong `#swStrong`, where to start `#swLow`, every part as a bar with the change since last time, `#swAgain`, `#swShareLine`).
+   - A tap paints with no redraw; the check is sent whole (studentCall stuWheelSave); one a day, the last twelve kept.
+   - Private unless the student says their leaders may see: then the DTS staff and their outreach team's leaders see the last
+     check in ☰ → Outreach teams (63-dtscoach.js). Classmates and teammates never do.
+   The ids are the server's (STU_WHEEL in api.js, test-compared). Words inline {en, km}; the Khmer is a draft. */
+/* [id, icon, name, the question to score it by] */
+var SW_OUT=[
+  ['faith','🙏',{en:'Faith',km:'ជំនឿ'},{en:'How close and alive is your walk with God?',km:'តើការដើរជាមួយព្រះរបស់អ្នកជិតស្និទ្ធ និងរស់រវើកយ៉ាងណា?'}],
+  ['family','🏠',{en:'Family & marriage',km:'គ្រួសារ និងអាពាហ៍ពិពាហ៍'},{en:'How are things with the people closest to you at home?',km:'តើទំនាក់ទំនងជាមួយមនុស្សជិតស្និទ្ធបំផុតនៅផ្ទះរបស់អ្នក យ៉ាងដូចម្តេចដែរ?'}],
+  ['friends','🤝',{en:'Friends & community',km:'មិត្តភក្តិ និងសហគមន៍'},{en:'Do you have friends who really know you?',km:'តើអ្នកមានមិត្តភក្តិដែលស្គាល់អ្នកពិតប្រាកដទេ?'}],
+  ['health','💪',{en:'Health & body',km:'សុខភាព និងរាងកាយ'},{en:'Sleep, food, exercise — how is your body doing?',km:'ការគេង អាហារ ការហាត់ប្រាណ — តើរាងកាយរបស់អ្នកយ៉ាងដូចម្តេចដែរ?'}],
+  ['money','💵',{en:'Money',km:'ប្រាក់កាស'},{en:'Do you spend, save and give wisely?',km:'តើអ្នកចំណាយ សន្សំ និងថ្វាយដោយប្រាជ្ញាទេ?'}],
+  ['work','💼',{en:'Work & ministry',km:'ការងារ និងការបម្រើ'},{en:'Does your work or ministry fit how God made you?',km:'តើការងារ ឬការបម្រើរបស់អ្នក សមនឹងរបៀបដែលព្រះបានបង្កើតអ្នកទេ?'}],
+  ['learn','📚',{en:'Learning',km:'ការរៀនសូត្រ'},{en:'Are you growing — a skill, a language, your studies?',km:'តើអ្នកកំពុងលូតលាស់ទេ — ជំនាញ ភាសា ការសិក្សារបស់អ្នក?'}],
+  ['rest','🎉',{en:'Rest & fun',km:'ការសម្រាក និងការកម្សាន្ត'},{en:'Do you rest, keep a sabbath and have fun?',km:'តើអ្នកសម្រាក រក្សាថ្ងៃឈប់សម្រាក និងមានការកម្សាន្តទេ?'}],
+  ['home','🏡',{en:'My home',km:'ផ្ទះរបស់ខ្ញុំ'},{en:'Is where you live a place you can rest?',km:'តើកន្លែងដែលអ្នករស់នៅ ជាកន្លែងដែលអ្នកអាចសម្រាកបានទេ?'}]];
+var SW_IN=[
+  ['joy','😊',{en:'Joy',km:'អំណរ'},{en:'Is there joy in your days, even when it’s hard?',km:'តើមានអំណរក្នុងថ្ងៃរបស់អ្នកទេ ទោះបីពេលពិបាកក៏ដោយ?'}],
+  ['peace','🕊️',{en:'Peace',km:'សេចក្តីសុខសាន្ត'},{en:'Is your heart mostly at peace, or anxious?',km:'តើចិត្តរបស់អ្នកភាគច្រើនមានសេចក្តីសុខសាន្ត ឬព្រួយបារម្ភ?'}],
+  ['focus','🎯',{en:'Focus',km:'ផ្ដោតអារម្មណ៍'},{en:'Can you keep your mind on what matters?',km:'តើអ្នកអាចផ្តោតគំនិតលើអ្វីដែលសំខាន់បានទេ?'}],
+  ['identity','💛',{en:'Identity',km:'អត្តសញ្ញាណ'},{en:'Do you know you’re God’s child, loved before you do anything?',km:'តើអ្នកដឹងថាអ្នកជាកូនរបស់ព្រះ ដែលទ្រង់ស្រឡាញ់មុនពេលអ្នកធ្វើអ្វីទាំងអស់ទេ?'}],
+  ['secure','⚓',{en:'Secure attachment',km:'ការភ្ជាប់ចិត្តដែលមានសុវត្ថិភាព'},{en:'Can you trust people, and let them close?',km:'តើអ្នកអាចទុកចិត្តមនុស្ស ហើយឲ្យពួកគេនៅជិតបានទេ?'}],
+  ['self','⭕',{en:'Being yourself with others',km:'នៅតែជាខ្លួនឯង ពេលនៅជាមួយអ្នកដទៃ'},{en:'Can you stay close to people and still be yourself — and say no?',km:'តើអ្នកអាចនៅជិតមនុស្ស ហើយនៅតែជាខ្លួនឯង — និងហ៊ានបដិសេធបានទេ?'}],
+  ['healing','🩹',{en:'Healing',km:'ការជាសះស្បើយ'},{en:'Are old hurts healing, or still pulling you back?',km:'តើរបួសចិត្តចាស់ៗកំពុងជាសះស្បើយ ឬនៅតែទាញអ្នកថយក្រោយ?'}],
+  ['forgive','🤲',{en:'Forgiveness',km:'ការអភ័យទោស'},{en:'Have you forgiven the people who hurt you — and yourself?',km:'តើអ្នកបានអភ័យទោសដល់មនុស្សដែលធ្វើឲ្យអ្នកឈឺចាប់ — និងខ្លួនឯងហើយឬនៅ?'}],
+  ['hope','🌅',{en:'Hope',km:'សេចក្តីសង្ឃឹម'},{en:'Do you look ahead with hope?',km:'តើអ្នកមើលទៅអនាគតដោយសេចក្តីសង្ឃឹមទេ?'}]];
+var SW_TX = {
+  title:{en:'My two wheels of life',km:'កង់ជីវិតទាំងពីររបស់ខ្ញុំ'},
+  sub:{en:'God wants all of you — heart, soul, mind and strength (Mark 12:30). Score each part from 1 (really hard) to 10 (thriving). Be honest: the shape matters more than the total.',km:'ព្រះចង់បានអ្នកទាំងមូល — ចិត្ត ព្រលឹង គំនិត និងកម្លាំង (ម៉ាកុស ១២:៣០)។ ដាក់ពិន្ទុផ្នែកនីមួយៗពី ១ (ពិបាកខ្លាំង) ដល់ ១០ (រីកចម្រើន)។ សូមស្មោះត្រង់៖ រូបរាងរបស់កង់សំខាន់ជាងពិន្ទុសរុប។'},
+  outer:{en:'Outer wheel',km:'កង់ខាងក្រៅ'}, inner:{en:'Inner wheel',km:'កង់ខាងក្នុង'},
+  outerSub:{en:'The life people can see. This is where a coach helps: a goal, practice, the next step.',km:'ជីវិតដែលអ្នកដទៃមើលឃើញ។ នេះជាកន្លែងដែលអ្នកបង្វឹកជួយ៖ គោលដៅ ការអនុវត្ត និងជំហានបន្ទាប់។'},
+  innerSub:{en:'The life of your heart. This is where a counselor or pastor helps: understanding and healing what is inside.',km:'ជីវិតក្នុងចិត្តរបស់អ្នក។ នេះជាកន្លែងដែលអ្នកប្រឹក្សា ឬគ្រូគង្វាលជួយ៖ ការយល់ និងការព្យាបាលអ្វីដែលនៅខាងក្នុង។'},
+  cardNew:{en:'Measure how you are doing, outside and inside — 18 quick taps.',km:'វាស់ថាអ្នកកំពុងយ៉ាងណា ទាំងខាងក្រៅ និងខាងក្នុង — ចុច ១៨ ដងយ៉ាងរហ័ស។'},
+  cardHas:{en:'Outer {o} · Inner {i} · lowest: {low}',km:'ខាងក្រៅ {o} · ខាងក្នុង {i} · ទាបបំផុត៖ {low}'},
+  cardDue:{en:'A month has passed — check again and see what changed.',km:'មួយខែបានកន្លងផុត — ពិនិត្យម្តងទៀត ហើយមើលថាមានអ្វីផ្លាស់ប្តូរ។'},
+  back:{en:'Back',km:'ត្រឡប់'}, done:{en:'{n} of 18 scored',km:'បានដាក់ពិន្ទុ {n} ក្នុងចំណោម ១៨'},
+  low1:{en:'1 = really hard',km:'១ = ពិបាកខ្លាំង'}, hi10:{en:'10 = thriving',km:'១០ = រីកចម្រើន'},
+  next:{en:'Next: the inner wheel →',km:'បន្ទាប់៖ កង់ខាងក្នុង →'},
+  who:{en:'Who can see your wheels?',km:'តើនរណាអាចមើលកង់របស់អ្នក?'},
+  whoMe:{en:'🔒 Only me',km:'🔒 តែខ្ញុំប៉ុណ្ណោះ'}, whoLead:{en:'🤝 My leaders too',km:'🤝 អ្នកដឹកនាំរបស់ខ្ញុំផង'},
+  whoHint:{en:'“My leaders” are the DTS staff and your outreach team’s leaders, so they can walk with you. Your classmates and your team never see it. You can change this any time.',km:'«អ្នកដឹកនាំរបស់ខ្ញុំ» គឺបុគ្គលិក DTS និងអ្នកដឹកនាំក្រុមចេញផ្សាយរបស់អ្នក ដើម្បីឲ្យពួកគេដើរជាមួយអ្នក។ មិត្តរួមថ្នាក់ និងក្រុមរបស់អ្នកមិនដែលឃើញវាទេ។ អ្នកអាចប្តូរវាបានគ្រប់ពេល។'},
+  save:{en:'Save my wheels',km:'រក្សាទុកកង់របស់ខ្ញុំ'}, saving:{en:'Saving…',km:'កំពុងរក្សាទុក…'}, cancel:{en:'Cancel',km:'បោះបង់'},
+  needAll:{en:'{n} still to score — they are outlined.',km:'នៅសល់ {n} ដែលត្រូវដាក់ពិន្ទុ — វាត្រូវបានគូសបញ្ជាក់។'},
+  needShare:{en:'Choose who can see your wheels first.',km:'សូមជ្រើសរើសជាមុនថានរណាអាចមើលកង់របស់អ្នក។'},
+  saved:{en:'Saved. Start with your lowest part.',km:'បានរក្សាទុក។ ចាប់ផ្តើមពីផ្នែកទាបបំផុតរបស់អ្នក។'},
+  fail:{en:'Could not save. Try again in a moment.',km:'មិនអាចរក្សាទុកបាន។ សូមសាកម្តងទៀតបន្តិចក្រោយ។'},
+  strong:{en:'💪 Where you are strong',km:'💪 កន្លែងដែលអ្នកខ្លាំង'}, strongSub:{en:'Thank God for these — and use them to help someone else.',km:'សូមអរព្រះគុណព្រះសម្រាប់ចំណុចទាំងនេះ — ហើយប្រើវាដើម្បីជួយអ្នកដទៃ។'},
+  low:{en:'🌱 Start with your lowest',km:'🌱 ចាប់ផ្តើមពីផ្នែកទាបបំផុត'}, lowSub:{en:'A wheel rolls badly where it is flat. Pick one of these, pray about it, and talk with someone this week.',km:'កង់វិលមិនល្អនៅកន្លែងដែលវាសំប៉ែត។ ជ្រើសរើសមួយក្នុងចំណោមនេះ អធិស្ឋានអំពីវា ហើយនិយាយជាមួយនរណាម្នាក់ក្នុងសប្តាហ៍នេះ។'},
+  tipO:{en:'Outer: ask your mentor or leader to help you set one small goal.',km:'ខាងក្រៅ៖ សុំឲ្យអ្នកណែនាំ ឬអ្នកដឹកនាំជួយអ្នកកំណត់គោលដៅតូចមួយ។'},
+  tipI:{en:'Inner: this needs a safe person, not a plan. Talk with your mentor, a leader or a counselor.',km:'ខាងក្នុង៖ នេះត្រូវការមនុស្សដែលអ្នកទុកចិត្ត មិនមែនផែនការទេ។ សូមនិយាយជាមួយអ្នកណែនាំ អ្នកដឹកនាំ ឬអ្នកប្រឹក្សា។'},
+  all:{en:'Every part',km:'គ្រប់ផ្នែក'}, avg:{en:'average {n}',km:'មធ្យម {n}'},
+  again:{en:'Check again',km:'ពិនិត្យម្តងទៀត'}, checked:{en:'Checked {d} · {n} checks so far. Once a month is a good rhythm.',km:'បានពិនិត្យ {d} · {n} ដងមកហើយ។ ម្តងក្នុងមួយខែជាចង្វាក់ល្អ។'},
+  checked1:{en:'Checked {d}. Once a month is a good rhythm.',km:'បានពិនិត្យ {d}។ ម្តងក្នុងមួយខែជាចង្វាក់ល្អ។'},
+  line:{en:'The line is last time.',km:'បន្ទាត់គឺលើកមុន។'},
+  seeLead:{en:'🤝 Your leaders can see your wheels.',km:'🤝 អ្នកដឹកនាំរបស់អ្នកអាចមើលកង់របស់អ្នក។'}, seeMe:{en:'🔒 Only you can see your wheels.',km:'🔒 មានតែអ្នកប៉ុណ្ណោះដែលអាចមើលកង់របស់អ្នក។'},
+  makeMe:{en:'Make it only me',km:'ឲ្យតែខ្ញុំមើល'}, makeLead:{en:'Let my leaders see',km:'ឲ្យអ្នកដឹកនាំរបស់ខ្ញុំមើល'},
+  hidden:{en:'This student keeps their wheels of life private.',km:'សិស្សនេះរក្សាកង់ជីវិតរបស់ពួកគេជាឯកជន។'}
+};
+function sw_(k, v){ var x=SW_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+function swLx_(o){ return (typeof LANG!=='undefined' && LANG==='km' && o.km) ? o.km : o.en; }
+var SW={ tab:'o', form:null, busy:false, miss:false };
+function swData_(){ var w=S.stuWheel; return w && typeof w==='object' ? w : { checks:[], share:null }; }
+function swLast_(){ var c=swData_().checks||[]; return c[c.length-1]||null; }
+function swPrev_(){ var c=swData_().checks||[]; return c.length>1 ? c[c.length-2] : null; }
+function swList_(w){ return w==='o' ? SW_OUT : SW_IN; }
+function swSpoke_(w, id){ return swList_(w).filter(function(s){ return s[0]===id; })[0] || null; }
+function swAvg_(side){ var v=Object.keys(side||{}).map(function(k){ return side[k]; }); if(!v.length) return 0; return Math.round(v.reduce(function(a,b){ return a+b; },0)/v.length*10)/10; }
+/* every part of a check, lowest first (the outer wheel first on a tie) — also used by the coach view */
+function swRank_(c){ var out=[]; if(!c) return out;
+  ['o','i'].forEach(function(w){ swList_(w).forEach(function(s, n){ var v=(c[w]||{})[s[0]]; if(v) out.push({ w:w, id:s[0], v:v, n:(w==='o'?0:20)+n }); }); });
+  return out.sort(function(a,b){ return a.v-b.v || a.n-b.n; }); }
+function swName_(r){ var s=swSpoke_(r.w, r.id); return s ? s[1]+' '+swLx_(s[2]) : r.id; }
+function swTone_(v){ return v>=8 ? 'hi' : v>=5 ? 'mid' : 'lo'; }
+function swDay_(iso){ return typeof shortDay_==='function' ? shortDay_(new Date(iso+'T00:00:00')) : iso; }
+/* a wheel drawn: nine spokes, the scores now (filled) and last time (a line) */
+function swSvg_(w, now, before){
+  var L=swList_(w), R=104, cx=150, cy=150, n=L.length, pt=function(i, v){ var a=-Math.PI/2+i*2*Math.PI/n, r=R*v/10; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; };
+  var poly=function(vals){ return L.map(function(s, i){ return pt(i, Math.max(0.4, vals[s[0]]||0)).map(function(x){ return x.toFixed(1); }).join(','); }).join(' '); };
+  var h='<svg class="swSvg" viewBox="0 0 300 300" role="img" aria-label="'+esc(sw_(w==='o'?'outer':'inner'))+'">';
+  [2.5,5,7.5,10].forEach(function(v){ h+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(R*v/10)+'" class="swRing"/>'; });
+  L.forEach(function(s, i){ var p=pt(i,10), q=pt(i,12.2); h+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" class="swSpokeLn"/><text x="'+q[0].toFixed(1)+'" y="'+(q[1]+7).toFixed(1)+'" text-anchor="middle" class="swIc">'+s[1]+'</text>'; });
+  if(before && Object.keys(before).length) h+='<polygon points="'+poly(before)+'" class="swBefore"/>';
+  if(now && Object.keys(now).length) h+='<polygon points="'+poly(now)+'" class="swNow"/>';
+  return h+'</svg>';
+}
+function swBarsHtml_(w, c, was){
+  var side=(c && c[w])||{}, old=(was && was[w])||{};
+  return swList_(w).slice().sort(function(a,b){ return (side[a[0]]||0)-(side[b[0]]||0); }).map(function(s){ var v=side[s[0]]||0, d=old[s[0]] ? v-old[s[0]] : 0;
+    return '<div class="swBar" data-swbar="'+w+'|'+s[0]+'"><span class="swBarName">'+s[1]+' '+esc(swLx_(s[2]))+'</span><span class="swTrack"><i class="'+swTone_(v)+'" style="width:'+(v*10)+'%"></i></span><b>'+v+'</b>'+
+      '<span class="swD'+(d>0?' up':d<0?' down':'')+'">'+(d>0 ? '▲'+d : d<0 ? '▼'+(-d) : '')+'</span></div>'; }).join('');
+}
+function swDue_(){ var c=swLast_(); if(!c) return false; var t0=new Date(c.d+'T00:00:00').getTime(); return (Date.now()-t0) > 30*86400000; }
+/* the one card on My Home and on the Team tab */
+function stuWheelCardHtml_(){
+  if(typeof sOn_==='function' && !sOn_('wheel')) return '';
+  var W=swData_(), c=swLast_(), sub;
+  if(W.hidden) sub=sw_('hidden');
+  else if(!c) sub=sw_('cardNew');
+  else if(swDue_()) sub=sw_('cardDue');
+  else { var r=swRank_(c)[0]; sub=sw_('cardHas',{ o:swAvg_(c.o), i:swAvg_(c.i), low:r ? swName_(r)+' '+r.v : '' }); }
+  return '<button type="button" class="card saHomeGo swGo" id="swGo" data-tab="stuwheel"><span class="saToolIc">🎡</span><span><b>'+esc(sw_('title'))+'</b><small>'+esc(sub)+'</small></span><span class="signDueGo">→</span></button>';
+}
+function swFormStart_(){ var c=swLast_(), W=swData_(); SW.form={ o:Object.assign({}, c ? c.o : {}), i:Object.assign({}, c ? c.i : {}), share:W.share, fresh:{} }; SW.tab='o'; SW.miss=false;
+  /* a new check starts empty to look at, with last time's score marked faintly, so each part is scored afresh */
+  SW.form.was={ o:SW.form.o, i:SW.form.i }; SW.form.o={}; SW.form.i={}; }
+function swCount_(){ var f=SW.form||{ o:{}, i:{} }; return Object.keys(f.o).length+Object.keys(f.i).length; }
+function swFormHtml_(){
+  var f=SW.form, w=SW.tab, L=swList_(w), vals=f[w], was=(f.was||{})[w]||{};
+  var h='<div id="swForm"><div class="ctSeg saSeg swSeg"><button type="button" class="ctTab'+(w==='o'?' on':'')+'" data-swtab="o">'+esc(sw_('outer'))+' <small data-swn="o">'+Object.keys(f.o).length+'/9</small></button>'+
+    '<button type="button" class="ctTab'+(w==='i'?' on':'')+'" data-swtab="i">'+esc(sw_('inner'))+' <small data-swn="i">'+Object.keys(f.i).length+'/9</small></button></div>'+
+    '<p class="sub" style="margin:10px 0 6px">'+esc(sw_(w==='o'?'outerSub':'innerSub'))+'</p><div class="swKey"><span>'+esc(sw_('low1'))+'</span><span>'+esc(sw_('hi10'))+'</span></div>';
+  h+=L.map(function(s){ var v=vals[s[0]]||0, miss=SW.miss && !v;
+    var btns=''; for(var n=1;n<=10;n++) btns+='<button type="button" class="swB'+(v===n?' on':'')+(was[s[0]]===n && !v?' was':'')+'" data-swv="'+n+'" aria-pressed="'+(v===n)+'">'+n+'</button>';
+    return '<div class="card swRow'+(miss?' swMissing':'')+'" data-swrow="'+w+'|'+s[0]+'"><b>'+s[1]+' '+esc(swLx_(s[2]))+'</b><div class="pmeta">'+esc(swLx_(s[3]))+'</div><div class="swBtns" role="group" aria-label="'+esc(swLx_(s[2]))+'">'+btns+'</div></div>'; }).join('');
+  if(w==='o') h+='<button class="btn" id="swNext" type="button">'+esc(sw_('next'))+'</button>';
+  else {
+    h+='<div class="card swWho" id="swWho"><b>'+esc(sw_('who'))+'</b><div class="swWhoBtns"><button type="button" class="btn ghost'+(f.share===false?' on':'')+'" data-swshare="0" aria-pressed="'+(f.share===false)+'">'+esc(sw_('whoMe'))+'</button>'+
+      '<button type="button" class="btn ghost'+(f.share===true?' on':'')+'" data-swshare="1" aria-pressed="'+(f.share===true)+'">'+esc(sw_('whoLead'))+'</button></div><p class="hint" style="margin:8px 0 0">'+esc(sw_('whoHint'))+'</p></div>'+
+      '<button class="btn" id="swSave" type="button"'+(SW.busy?' disabled':'')+'>'+esc(SW.busy ? sw_('saving') : sw_('save'))+'</button>';
+  }
+  h+='<p class="hint" id="swProg" style="text-align:center">'+esc(sw_('done',{n:swCount_()}))+'</p><p class="hint swErr" id="swErr" role="status"></p>';
+  if(swLast_()) h+='<button class="btn ghost small" id="swCancel" type="button">'+esc(sw_('cancel'))+'</button>';
+  return h+'</div>';
+}
+function swResultHtml_(){
+  var W=swData_(), c=swLast_(), was=swPrev_(), R=swRank_(c), low=R.slice(0,3), strong=R.slice().reverse().slice(0,3);
+  var item=function(r){ var o=was && (was[r.w]||{})[r.id], d=o ? r.v-o : 0;
+    return '<div class="swItem '+swTone_(r.v)+'" data-switem="'+r.w+'|'+r.id+'"><span>'+esc(swName_(r))+' <small>'+esc(sw_(r.w==='o'?'outer':'inner'))+'</small></span><b>'+r.v+'<small>/10</small></b>'+(d ? '<span class="swD '+(d>0?'up':'down')+'">'+(d>0?'▲'+d:'▼'+(-d))+'</span>' : '')+'</div>'; };
+  var h='<div id="swResult"><div class="swWheels">'+['o','i'].map(function(w){ return '<div class="card swWheel" data-swwheel="'+w+'"><b>'+esc(sw_(w==='o'?'outer':'inner'))+'</b><div class="pmeta">'+esc(sw_('avg',{n:swAvg_(c[w])}))+'</div>'+swSvg_(w, c[w], was ? was[w] : null)+'</div>'; }).join('')+'</div>'+
+    (was ? '<p class="hint" style="text-align:center;margin-top:-4px">'+esc(sw_('line'))+'</p>' : '');
+  h+='<div class="card" id="swLow"><b>'+esc(sw_('low'))+'</b><p class="pmeta" style="margin:2px 0 8px">'+esc(sw_('lowSub'))+'</p>'+low.map(item).join('')+
+    (low.some(function(r){ return r.w==='o'; }) ? '<p class="hint" style="margin:8px 0 0">'+esc(sw_('tipO'))+'</p>' : '')+
+    (low.some(function(r){ return r.w==='i'; }) ? '<p class="hint" style="margin:6px 0 0">'+esc(sw_('tipI'))+'</p>' : '')+'</div>';
+  h+='<div class="card" id="swStrong"><b>'+esc(sw_('strong'))+'</b><p class="pmeta" style="margin:2px 0 8px">'+esc(sw_('strongSub'))+'</p>'+strong.map(item).join('')+'</div>';
+  h+='<details class="card swAll" id="swAll"><summary><b>'+esc(sw_('all'))+'</b></summary><div class="dtcSec">'+esc(sw_('outer'))+'</div>'+swBarsHtml_('o', c, was)+'<div class="dtcSec">'+esc(sw_('inner'))+'</div>'+swBarsHtml_('i', c, was)+'</details>';
+  h+='<div class="card swShareLine" id="swShareLine"><span>'+esc(sw_(W.share===true ? 'seeLead' : 'seeMe'))+'</span><button class="btn ghost small" type="button" id="swShareFlip" data-swflip="'+(W.share===true?'0':'1')+'">'+esc(sw_(W.share===true ? 'makeMe' : 'makeLead'))+'</button></div>';
+  h+='<button class="btn" id="swAgain" type="button">'+esc(sw_('again'))+'</button><p class="hint" style="text-align:center">'+esc(sw_((W.checks||[]).length>1 ? 'checked' : 'checked1',{ d:swDay_(c.d), n:(W.checks||[]).length }))+'</p>';
+  return h+'</div>';
+}
+function stuWheelHtml_(){
+  var W=swData_(), h='<button class="btn ghost small" data-tab="stuteam" style="margin:0 0 8px">← '+esc(sw_('back'))+'</button><h2>🎡 '+esc(sw_('title'))+'</h2><p class="sub" style="margin:-4px 0 10px">'+esc(sw_('sub'))+'</p>';
+  if(W.hidden) return '<div id="swPage">'+h+'<div class="card"><p class="sub" style="margin:0" id="swHidden">'+esc(sw_('hidden'))+'</p></div></div>';
+  if(!swLast_() && !SW.form) swFormStart_();
+  return '<div id="swPage">'+h+(SW.form ? swFormHtml_() : swResultHtml_())+'</div>';
+}
+function swSend_(payload, onOk){
+  if(S.stuPreview){ showMsg(t('Just a preview — nothing is saved.')); return; }
+  if(SW.busy) return; SW.busy=true;
+  var fail=function(k){ SW.busy=false; render(); var e=document.getElementById('swErr'); if(e) e.textContent=sw_(k||'fail'); else showMsg(sw_(k||'fail')); };
+  run('stuWheelSave',[S.auth.user, S.auth.pin, payload], function(d){ if(d && d.ok && d.wheel){ SW.busy=false; S.stuWheel=d.wheel; onOk(); } else fail(d && d.err==='need_share' ? 'needShare' : 'fail'); }, function(){ fail('fail'); });
+}
+function bindStuWheel_(){
+  var pg=document.getElementById('swPage'); if(!pg) return;
+  var err=function(s){ var e=document.getElementById('swErr'); if(e) e.textContent=s||''; };
+  pg.querySelectorAll('[data-swtab]').forEach(function(b){ b.onclick=function(){ gpTap(); SW.tab=b.getAttribute('data-swtab'); render(); window.scrollTo(0,0); }; });
+  pg.querySelectorAll('[data-swrow]').forEach(function(row){ var k=row.getAttribute('data-swrow').split('|');
+    row.querySelectorAll('[data-swv]').forEach(function(b){ b.onclick=function(){ gpTap(); var v=+b.getAttribute('data-swv'); SW.form[k[0]][k[1]]=v;
+      /* painted in place: a redraw would move the page under the finger */
+      row.querySelectorAll('[data-swv]').forEach(function(x){ var on=x===b; x.classList.toggle('on', on); x.classList.remove('was'); x.setAttribute('aria-pressed', String(on)); });
+      row.classList.remove('swMissing');
+      var n=pg.querySelector('[data-swn="'+k[0]+'"]'); if(n) n.textContent=Object.keys(SW.form[k[0]]).length+'/9';
+      var p=document.getElementById('swProg'); if(p) p.textContent=sw_('done',{n:swCount_()}); err(''); }; }); });
+  var nx=document.getElementById('swNext'); if(nx) nx.onclick=function(){ gpTap(); SW.tab='i'; render(); window.scrollTo(0,0); };
+  pg.querySelectorAll('[data-swshare]').forEach(function(b){ b.onclick=function(){ gpTap(); SW.form.share=b.getAttribute('data-swshare')==='1';
+    pg.querySelectorAll('[data-swshare]').forEach(function(x){ var on=x===b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); err(''); }; });
+  var sv=document.getElementById('swSave'); if(sv) sv.onclick=function(){ gpTap(); var f=SW.form, left=18-swCount_();
+    if(left>0){ SW.miss=true; if(Object.keys(f.o).length<9) SW.tab='o'; render(); err(sw_('needAll',{n:left})); var m=document.querySelector('.swMissing'); if(m && m.scrollIntoView) m.scrollIntoView({ block:'center' }); return; }
+    if(f.share!==true && f.share!==false){ err(sw_('needShare')); var w=document.getElementById('swWho'); if(w){ w.classList.add('swMissing'); if(w.scrollIntoView) w.scrollIntoView({ block:'center' }); } return; }
+    swSend_({ o:f.o, i:f.i, share:f.share }, function(){ SW.form=null; render(); window.scrollTo(0,0); showMsg(sw_('saved')); if(typeof gpConfetti==='function') gpConfetti(); }); };
+  var cn=document.getElementById('swCancel'); if(cn) cn.onclick=function(){ gpTap(); SW.form=null; render(); window.scrollTo(0,0); };
+  var ag=document.getElementById('swAgain'); if(ag) ag.onclick=function(){ gpTap(); swFormStart_(); render(); window.scrollTo(0,0); };
+  var fl=document.getElementById('swShareFlip'); if(fl) fl.onclick=function(){ gpTap(); swSend_({ share:fl.getAttribute('data-swflip')==='1' }, function(){ render(); }); };
 }
