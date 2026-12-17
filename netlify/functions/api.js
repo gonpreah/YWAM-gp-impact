@@ -4014,6 +4014,7 @@ async function getFinance(username, pin, campus) {
    Leadership on that campus reads (finCanView_). Kept apart from 'finance:<campus>' (the old
    Reports / QuickBooks tool), which stays as it was. */
 const FIN2_KEYS = ['bal', 'alloc', 'struct', 'deletedFunds', 'manualAllocs', 'allocAsOf', 'allocPrevAsOf', 'debt', 'links',
+  'advLinks', 'supLinks', 'aliases', 'support',
   'incTypes', 'incRules', 'expTypes', 'expRules', 'expenses', 'expMap', 'transfers', 'toolXfers', 'incomes', 'advances',
   'incMap', 'alHist', 'debtHist', 'alSaved', 'published', 'dayDone'];
 const FIN2_MAX = 3000000;   // characters of JSON — years of entries; a PDF never goes in it
@@ -7442,6 +7443,55 @@ function mfReportOut_(r) {
   return { id: r.id, staffId: r.staffId, name: r.name || '', amount: r.amount, date: r.date, how: r.how, ref: r.ref || '', at: r.at,
     done: r.done ? { at: r.done.at, byName: r.done.byName || '' } : null };
 }
+/* What the finance office's tool links to a person (its Link tab, Dec 2026): a name on the staff support report or an
+   advance's "who" counts as that person when the office linked it (supLinks / advLinks, 'none' = not on staff), when it is
+   one of the spellings kept for them in the Name database (aliases), when another list links the same spelling to them, or
+   when it is their name exactly (a couple "A & B": the first). The same rule as the page's lkOf_, without the office's
+   say-so on that last one — as its preview shows. Read from both campuses' documents; nothing is written. */
+function finLkNorm_(v) { return String(v == null ? '' : v).toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function finLinkedTo_(name, map, st, ids, byName) {
+  const raw = String(name == null ? '' : name).trim(); if (!raw) return '';
+  const v = map && typeof map === 'object' ? map[raw] : null;
+  if (v === 'none') return '';
+  if (v && ids[v]) return v;
+  const k = finLkNorm_(raw), al = st.aliases && typeof st.aliases === 'object' ? st.aliases : {};
+  for (const id in al) { if (ids[id] && Array.isArray(al[id]) && al[id].some(function (a) { return finLkNorm_(a) === k; })) return id; }
+  for (const m of [st.links, st.advLinks, st.supLinks]) { const w = m && typeof m === 'object' ? m[raw] : null; if (w && w !== 'none' && ids[w]) return w; }
+  let hit = byName[raw.toLowerCase().replace(/\s+/g, ' ')];
+  if (!hit && /&| and /i.test(raw)) hit = byName[raw.split(/&| and /i)[0].trim().toLowerCase().replace(/\s+/g, ' ')];
+  return hit || '';
+}
+async function mfFromOffice_(rows, me) {
+  const ids = {}, byName = {};
+  rows.forEach(function (x) { if (x && x.active !== false && !x.archived && !isApplicant_(x)) { ids[x.id] = 1; const n = String(x.name || '').toLowerCase().replace(/\s+/g, ' ').trim(); if (n) byName[n] = byName[n] ? '' : x.id; } });
+  const months = {}, held = [];
+  for (const c of CAMPUS_IDS_) {
+    const d = await readJSON(fin2Key_(c), {}), st = d && d.state && typeof d.state === 'object' ? d.state : null;
+    if (!st) continue;
+    (Array.isArray(st.support) ? st.support : []).forEach(function (R) {
+      const send = String(R && R.send || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(send)) return;
+      (Array.isArray(R.people) ? R.people : []).forEach(function (pp) {
+        if (!pp || finLinkedTo_(pp.n, st.supLinks, st, ids, byName) !== me.id) return;
+        const L = months[send.slice(0, 7)] || (months[send.slice(0, 7)] = []);
+        (Array.isArray(pp.sup) ? pp.sup : []).forEach(function (x) {
+          const n = String(str_(typeof x === 'string' ? x : x && x.n, 120) || '').trim(); if (!n) return;
+          const a = x && typeof x === 'object' && isFinite(+x.a) && x.a !== null && x.a !== '' ? Math.round(+x.a * 100) / 100 : null;
+          const h = L.find(function (y) { return y.n === n; });
+          if (h) { if (a != null) h.a = Math.round(((h.a || 0) + a) * 100) / 100; } else L.push({ n: n, a: a });
+        });
+      });
+    });
+    (Array.isArray(st.advances) ? st.advances : []).forEach(function (a) {
+      if (!a || a.settled || finLinkedTo_(a.who, st.advLinks, st, ids, byName) !== me.id) return;
+      held.push({ memo: String(str_(a.memo, 160) || ''), amt: mfRound_(a.amt), date: String(str_(a.date, 10) || ''),
+        kind: a.kind === 'aba' ? 'aba' : 'cash', to: String(str_(a.to, 80) || '') });
+    });
+  }
+  const sup = Object.keys(months).sort().reverse().slice(0, 24).map(function (ym) {
+    return { ym: ym, sup: months[ym].sort(function (p, q) { return (q.a || 0) - (p.a || 0) || (p.n < q.n ? -1 : 1); }) }; });
+  held.sort(function (p, q) { return p.date < q.date ? 1 : -1; });
+  return { support: sup, held: held };
+}
 async function mfAnswer_(s) {
   const base = await supAnswer_(s);
   const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
@@ -7454,6 +7504,7 @@ async function mfAnswer_(s) {
     campus: me.campus } : null;
   return Object.assign(base, {
     owed: await mfOwed_(rows, me),
+    fromFin: await mfFromOffice_(rows, me),
     pay: mfPayOut_(bp.settings),
     myReports: reps.filter(function (r) { return r.staffId === me.id; }).slice(-20).reverse().map(mfReportOut_),
     office: office });

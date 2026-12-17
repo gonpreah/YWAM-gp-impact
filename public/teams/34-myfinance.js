@@ -91,10 +91,38 @@ function mfHomeHtml_(){
     '<span>'+esc((sm.goal ? gpT('{pct}% of your goal',{pct:sm.pct})+' · ' : '')+gpT('{n} giving',{n:sm.giving})+(sm.followUp ? ' · '+gpT('{n} to thank or follow up',{n:sm.followUp}) : ''))+'</span></button>';
   h+='</div>';
   if(O.total>0 && S.mf.pay) h+='<button class="btn" id="mfPayNow">🏦 '+esc(gpT('Pay the base {money}',{money:mfMoney_(O.total)}))+'</button>';
+  h+=mfFinSupHtml_()+mfHeldHtml_();   // from the finance office: support received by month, and base money held
   h+=mfNewsCardHtml_();   // my ministry's numbers this month, and an update for supporters
   /* the last six months of support at a glance */
   h+=mfMonthsStripHtml_(sup);
   return h;
+}
+/* Support the finance office sent, a month at a time (both payouts of a month together — the 15th and, for some, the 28th), from
+   its staff support report as linked in the finance tool's Link tab; and any advance the person is holding: the base's money. */
+S.mfSupM='';
+function mfFinSupHtml_(){
+  var L=(S.mf.fromFin && S.mf.fromFin.support)||[]; if(!L.length) return '';
+  var order=L.map(function(x){ return x.ym; }), i=Math.max(0, order.indexOf(S.mfSupM)), M=L[i], tot=0, anyA=false;
+  M.sup.forEach(function(x){ if(x.a!=null){ tot+=x.a; anyA=true; } });
+  return '<div class="card mfFinSup" id="mfFinSup"><div class="mfFsHead"><h3>💌 '+esc(t('Your support'))+'</h3>'+
+    '<span class="mfFsNav"><button class="mfFsArrow" data-mfsupm="'+(order[i+1]||'')+'"'+(order[i+1]?'':' disabled')+' aria-label="'+esc(t('Month before'))+'">‹</button>'+
+    '<button class="mfFsArrow" data-mfsupm="'+(order[i-1]||'')+'"'+(i>0?'':' disabled')+' aria-label="'+esc(t('Month after'))+'">›</button></span></div>'+
+    (order.length>1 ? '<div class="mfFsMonths">'+order.map(function(ym){ return '<button class="chip'+(ym===M.ym?' on':'')+'" data-mfsupm="'+ym+'" aria-pressed="'+(ym===M.ym)+'">'+esc(mfMonthName_(ym))+'</button>'; }).join('')+'</div>' : '')+
+    '<p class="sub" style="margin:8px 0 0">'+esc(gpT('Support received in {month}',{month:mfMonthName_(M.ym)}))+'</p>'+
+    '<div class="mfFsBig">'+esc(anyA ? mfMoney_(tot) : gpT('{n} supporters',{n:M.sup.length}))+'</div>'+
+    '<ul class="mfFsList">'+M.sup.map(function(x){ return '<li><span>💌 '+esc(x.n)+'</span><b>'+esc(x.a!=null ? mfMoney_(x.a) : '')+'</b></li>'; }).join('')+
+      (anyA && M.sup.length>1 ? '<li class="tot"><span>'+esc(t('Total'))+'</span><b>'+esc(mfMoney_(tot))+'</b></li>' : '')+'</ul>'+
+    '<p class="hint" style="margin:8px 0 0">'+esc(t('If someone you expected is missing, or an amount looks wrong, tell the finance office.'))+'</p></div>';
+}
+function mfHeldHtml_(){
+  var L=(S.mf.fromFin && S.mf.fromFin.held)||[]; if(!L.length) return '';
+  var tot=L.reduce(function(a,x){ return a+(Number(x.amt)||0); },0), today=todayStr();
+  return '<div class="card mfHeld" id="mfHeld"><h3>🏦 '+esc(t('Base money you’re holding'))+'</h3>'+
+    '<div class="mfFsBig">'+esc(mfMoney_(tot))+'</div><p class="sub" style="margin:0 0 6px">'+esc(gpT('Base money with you now · {n}',{n:L.length}))+'</p>'+
+    L.map(function(a){ var days=Math.max(0, Math.round((Date.parse(today)-Date.parse(a.date))/864e5));
+      return '<div class="mfHeldRow" data-mfheld><div class="mfHeldTop"><span>'+esc(a.memo||t('Advance'))+'</span><b>'+esc(mfMoney_(a.amt))+'</b></div>'+
+        '<span class="sub">'+(a.kind==='aba' ? '🏦 '+esc(t('ABA advance'))+(a.to?' · '+esc(a.to):'') : '💵 '+esc(t('Cash advance')))+' · '+esc(gpT('given {date} · {n} days out',{date:fmtDateNice_(a.date), n:days}))+'</span>'+
+        '<span class="sub">'+esc(t('Hand in the receipts and any cash left to the office.'))+'</span></div>'; }).join('')+'</div>';
 }
 function mfMonthsStripHtml_(sup){
   var cur=mfThisMonth_(), months=[]; for(var i=5;i>=0;i--) months.push(mfMonthAdd_(cur, -i));
@@ -262,6 +290,7 @@ function bindMyFinance_(){
   document.querySelectorAll('[data-mfgo]').forEach(function(b){ b.onclick=function(){ gpTap(); S.mfTab=b.getAttribute('data-mfgo'); render(); window.scrollTo(0,0); }; });
   document.querySelectorAll('[data-mfbar]').forEach(function(b){ b.onclick=function(){ S.mfMonth=b.getAttribute('data-mfbar'); S.mfTab='gave'; render(); window.scrollTo(0,0); }; });
   on('mfPayNow', function(){ S.mfTab='base'; render(); window.scrollTo(0,0); });
+  document.querySelectorAll('[data-mfsupm]').forEach(function(b){ b.onclick=function(){ if(b.disabled || !b.getAttribute('data-mfsupm')) return; S.mfSupM=b.getAttribute('data-mfsupm'); render(); }; });
   on('mfPrevM', function(){ S.mfMonth=mfMonthAdd_(mfMonth_(), -1); S.mfLineEdit=null; render(); });
   on('mfNextM', function(){ var n=mfMonthAdd_(mfMonth_(), 1); if(n<=mfThisMonth_()){ S.mfMonth=n; S.mfLineEdit=null; render(); } });
   on('mfThisM', function(){ S.mfMonth=''; render(); });

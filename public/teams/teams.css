@@ -7606,3 +7606,20 @@ body.recapOn{ overflow:hidden; }
 .ooSc.tone-hi { border-left-color:var(--good); } .ooSc.tone-mid { border-left-color:var(--amber); } .ooSc.tone-lo { border-left-color:var(--bad); }
 .ooScPeople { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .ooScPeople span { font-size:12px; padding:3px 8px; border-radius:999px; background:var(--surface2); color:var(--ink); border-left:3px solid var(--line); }
 .ooScPeople .tone-hi { border-left-color:var(--good); } .ooScPeople .tone-mid { border-left-color:var(--amber); } .ooScPeople .tone-lo { border-left-color:var(--bad); }
+/* My finances: support from the finance office by month, and base money held (Dec 2026) */
+.mfFsHead { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.mfFsHead h3 { margin:0; }
+.mfFsNav { display:flex; gap:6px; }
+.mfFsArrow { width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-size:18px; cursor:pointer; }
+.mfFsArrow:disabled { opacity:.35; cursor:default; }
+.mfFsMonths { display:flex; gap:6px; overflow-x:auto; margin-top:10px; padding-bottom:2px; }
+.mfFsMonths .chip { white-space:nowrap; }
+.mfFsBig { font-size:28px; font-weight:800; margin:2px 0 4px; }
+.mfFsList { list-style:none; margin:6px 0 0; padding:0; }
+.mfFsList li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--border); overflow-wrap:anywhere; }
+.mfFsList li.tot { font-weight:800; }
+.mfHeld { border-left:4px solid var(--amberDeep); }
+.mfHeld h3 { margin:0; }
+.mfHeldRow { display:grid; gap:2px; padding:8px 0; border-top:1px solid var(--border); }
+.mfHeldTop { display:flex; justify-content:space-between; gap:10px; font-weight:700; }
+.mfFsMonths .chip.on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }

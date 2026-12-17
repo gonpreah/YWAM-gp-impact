@@ -31,7 +31,7 @@ body{ font-family:'Kantumruy Pro','Hanken Grotesk',system-ui,sans-serif; font-si
 button{ font:inherit; color:inherit; }
 /* in Impact (window.GP_FIN_APP, public/finance.html — built from this file): no draft bar, no header of its
    own; inside My Ministry (?embed=1) no tab row either (the app shows Dashboard · Input · Tasks · OKRs) */
-body.app .draftBar, body.app header.app, body.app .mmHead, body.app .tab[data-tab="tasks"], body.app .tab[data-tab="okrs"], body.app .tab[data-tab="link"], body.ro .tab[data-tab="link"]{ display:none; }   /* Link: a demo of linking names to staff accounts (16 Dec 2026), not in Impact yet */   /* Ministries: in the demo only for now (25 Nov 2026) */
+body.app .draftBar, body.app header.app, body.app .mmHead, body.app .tab[data-tab="tasks"], body.app .tab[data-tab="okrs"], body.ro .tab[data-tab="link"]{ display:none; }   /* Link: the office links report names to staff accounts (Dec 2026) — not for read-only viewers */   /* Ministries: in the demo only for now (25 Nov 2026) */
 body.embed nav.tabs{ display:none; }
 /* inside My Ministry the frame is as tall as the page, so the app scrolls the two as one. The app says
    which part of the frame is on screen (--vt: its top, --vh: its height), and what floated over the

@@ -10772,3 +10772,11 @@ The quarterly book on YDC's and GP Media's My Ministry: tab label, the boxes' na
 - Views (Facebook + Instagram) → ការមើល (Facebook + Instagram)
 - Interactions → អន្តរកម្ម
 - Posts → ការបង្ហោះ
+
+## 282. My finances: support from the finance office by month, and base money held (34-myfinance.js, Dec 2026)
+The finance office's support report and advances, as linked in the finance tool's Link tab, on each person's My finances
+Overview. "Base money" is the base's money an advance puts in someone's hands — not their support. Drafts, unreviewed.
+- "Your support", "Month before" / "Month after" (arrow labels), "Support received in {month}", "{n} supporters"
+- "If someone you expected is missing, or an amount looks wrong, tell the finance office."
+- "Base money you’re holding", "Base money with you now · {n}" (n = how many advances), "Advance", "ABA advance"
+- "given {date} · {n} days out", "Hand in the receipts and any cash left to the office."
