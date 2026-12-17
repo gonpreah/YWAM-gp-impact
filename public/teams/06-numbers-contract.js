@@ -1069,7 +1069,7 @@ function myMinistryHtml(){
       var pane;
       if(lwt==='week') pane=lwHtml_();
       // the base's finances: the finance tool's Dashboard (public/finance.html, teams/09-finance.js)
-      else if(lwt==='money') pane='<div class="campusSeg fin2LeadSeg" style="max-width:none">'+[['dash',t('Dashboard')],['mins',t('Ministries')]].map(function(x){ return '<button class="campusBtn'+((S.finLeadView||'dash')===x[0]?' on':'')+'" data-finlead="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+fin2FrameHtml_(S.finLeadView==='mins' ? 'mins' : 'dash')+fin2DemoLinkHtml_();   // the finance tool, read-only for leadership: its Dashboard or Ministries
+      else if(lwt==='money') pane='<div class="campusSeg fin2LeadSeg" style="max-width:none">'+[['dash',t('Dashboard')],['mins',t('Ministries')]].map(function(x){ return '<button class="campusBtn'+((S.finLeadView||'dash')===x[0]?' on':'')+'" data-finlead="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+fin2FrameHtml_(S.finLeadView==='mins' ? 'mins' : 'dash');   // the finance tool, read-only for leadership: its Dashboard or Ministries
       else if(lwt==='sdev') pane=rotaHtml_('sd', true);   // the Friday staff development plan for the quarter (teams/40-rota.js)
       else if(lwt==='cnrota') pane=rotaHtml_('cn', true);
       else if(lwt==='struct') pane=sbLeadHtml_();   // the quarter's structure as a whiteboard tree (teams/23-structure.js)
@@ -1133,7 +1133,7 @@ function myMinistryHtml(){
       esc(t('Teams are entered one at a time, once their visit is over — not week by week. Each team counts in the week it leaves, and the Base dashboard picks it up from there.'))+'</p>'+
       '<button class="btn" id="goTeamsDb" style="margin-top:0">🗂️ '+esc(t('Open the Teams Database'))+'</button></div>'+orTodayHtml_();   // the teams still needing a schedule (teams/36-outreach.js)
   }
-  else if(cur==='fdash' || cur==='finput' || cur==='fmins') pane=fin2FrameHtml_(cur==='finput' ? 'input' : cur==='fmins' ? 'mins' : 'dash')+fin2DemoLinkHtml_();
+  else if(cur==='fdash' || cur==='finput' || cur==='fmins') pane=fin2FrameHtml_(cur==='finput' ? 'input' : cur==='fmins' ? 'mins' : 'dash');
   else if(cur==='socials') pane=socHtml_(sel);
   else if(cur!=='numbers' && top!=='plan') pane=cafeHtml_(true);   // the Cafe runs its day here — open, sell, close, the rota — and its numbers fill themselves in
   var numbersPane=function(){
