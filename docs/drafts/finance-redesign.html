@@ -3734,7 +3734,7 @@ function lkPreviewHtml_(){
           '<span class="dsub">'+advKindTag_(a)+' · '+date(a.date)+' → settled '+date(s3.date)+'</span>'+
           '<span class="dsub">Spent '+money(sp,true)+(rt?' · returned '+money(rt,true):'')+(sp>a.amt?' · '+money(sp-a.amt,true)+' over, sorted by the office':'')+'</span></div>'; }).join('')+'</details>' : '')
     : '<div class="dsub">No advances linked to you.</div>')+'</div>';
-  h+=supCardHtml_(sups)+advH;
+  h+=supCardHtml_(sups)+(out.length ? advH : '');   /* only while they are holding base money */
   var from=dNames.map(function(p){ return '“'+esc(p.n)+'” on the staff debt report'; }).concat(advNames.map(function(n){ return '“'+esc(n)+'” on advances'; }), supNames.map(function(n){ return '“'+esc(n)+'” on the support report'; }));
   h+='<p class="lkFrom">'+(from.length ? 'Linked from: '+from.join(' · ') : 'Nothing is linked to '+esc(st.name)+' yet.')+'</p></div>';
   return lkFold_('lkPreview','👤','What they’ll see', esc(st.name)+'’s My finances page', h); }
