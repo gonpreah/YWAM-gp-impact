@@ -751,12 +751,25 @@ body.sheetOn .sheet{ transform:none; visibility:visible; transition:transform .2
 .lkAdv .dsub{ display:block; font-size:12px; color:var(--muted); }
 .lkFrom{ font-size:12px; color:var(--muted); margin-top:12px; }
 .lkSupList{ list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:3px; font-size:13.5px; }
+.lkSupHead{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.lkSupHead h3{ margin:0; }
+.lkSupNav{ display:flex; gap:4px; }
+.lkSupArrow{ border:1px solid var(--line); background:var(--surface2); color:var(--ink); border-radius:999px; width:32px; height:32px; font:inherit; font-size:18px; line-height:1; cursor:pointer; }
+.lkSupArrow:disabled{ opacity:.35; cursor:default; }
+.lkSupMonths{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.lkSupMonths .lkChip{ padding:4px 10px; font-size:12.5px; }
+.lkNd{ border-top:1px solid var(--line); padding:10px 0; }
+.lkNdHead{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.lkNdChips{ display:flex; flex-wrap:wrap; gap:6px; margin:7px 0; }
+.lkNdChip{ display:inline-flex; align-items:center; gap:4px; font-size:13px; background:var(--accentSoft); border-radius:999px; padding:4px 6px 4px 10px; overflow-wrap:anywhere; }
+.lkNdChip.sug{ background:var(--surface2); }
+.lkNdX{ border:0; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; padding:0 4px; }
+.lkNdAdd{ display:flex; gap:6px; }
+.lkNdAdd input{ flex:1; min-width:0; font:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--ink); }
+.lkNdAdd .btn{ padding:8px 12px; }
 .lkSupRows li{ display:flex; justify-content:space-between; gap:10px; }
 .lkSupRows li b{ font-variant-numeric:tabular-nums; white-space:nowrap; }
 .lkSupTot{ border-top:1px solid var(--line); padding-top:5px; margin-top:3px; font-weight:700; }
-.lkSends{ display:flex; flex-direction:column; gap:2px; margin-top:8px; font-size:13px; }
-.lkSends div{ display:flex; justify-content:space-between; gap:10px; color:var(--muted); }
-.lkSends b{ color:var(--ink); font-variant-numeric:tabular-nums; }
 .lkSample{ font-size:12px; color:var(--amberDeep); font-weight:600; margin:4px 0 0; }
 @media (max-width:520px){ .lkRow{ grid-template-columns:minmax(0,1fr); gap:6px; } .lkTiles{ grid-template-columns:repeat(3,minmax(0,1fr)); } .lkTile b{ font-size:17px; } }
 </style>
@@ -3397,6 +3410,7 @@ function lkAuto_(name){ var raw=String(name||'').trim(), n=raw.toLowerCase().rep
   return hit ? hit.id : ''; }
 /* where a name stands: { id, how: 'set' | 'sug' | 'off' | 'need' } */
 function lkOf_(map, name){ var v=map[name]; if(v==='none') return { id:'', how:'off' }; if(v && staffById_(v)) return { id:v, how:'set' };
+  var al=lkAliasOf_(name); if(al) return { id:al, how:'set' };
   var a=lkAuto_(name); return a ? { id:a, how:'sug' } : { id:'', how:'need' }; }
 function lkAdvNames_(){ var m={}, L=lkAdvs_(); L.forEach(function(a){ var k=String(a.who||'').trim(); if(!k) return; var r=m[k]||(m[k]={ name:k, n:0, out:0, all:0 }); r.n++; r.all+=a.amt; if(!a.settled) r.out+=a.amt; });
   return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a,b){ return b.out-a.out || a.name.localeCompare(b.name); }); }
@@ -3421,6 +3435,54 @@ function lkRowsHtml_(L, attr, nameOf, subOf){ var rows=L.filter(function(x){ ret
   return rows.length ? rows.map(function(x){ var nm=nameOf(x);
     return '<div class="lkRow'+(x.st.how==='need'?' need':'')+'"><div class="lkN">'+esc(nm)+'<span>'+subOf(x)+'</span></div><div>'+lkSelHtml_(attr, nm, x.st)+lkStateHtml_(x.st)+'</div></div>'; }).join('')
     : '<p class="hint">'+(L.length?'Nothing here for this filter.':'Nothing yet.')+'</p>'; }
+/* ---- 📇 Name database: every way a person's name is written, linked to them ----
+   NAME_ALIASES = { staffId: ['spelling', …] } typed by the office. A name in any report that matches one (any case, spaces and
+   dots ignored) is that person — a deliberate link, like picking them in a list. The database also shows every name already
+   linked to someone in Staff debt, Advances and Staff support, so one place says who is who. */
+var NAME_ALIASES={};
+function lkNorm_(s){ return String(s||'').toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim(); }
+function lkAliasOf_(name){ var n=lkNorm_(name); if(!n) return ''; for(var id in NAME_ALIASES){ if((NAME_ALIASES[id]||[]).some(function(a){ return lkNorm_(a)===n; }) && staffById_(id)) return id; } return ''; }
+/* every name that reaches this person, with where it is used */
+function lkNamesFor_(id){ var by={};
+  function put(name, src, how){ var k=lkNorm_(name); if(!k) return; var r=by[k]||(by[k]={ name:name, src:{}, how:how }); r.src[src]=1; if(how==='set' || how==='alias') r.how=r.how==='alias'?'alias':how; }
+  (NAME_ALIASES[id]||[]).forEach(function(a){ put(a, 'typed', 'alias'); });
+  DEBT.people.forEach(function(p){ var st=lkOf_(DEBT_LINKS, p.n); if(st.id===id) put(p.n, 'debt', st.how); });
+  lkAdvNames_().forEach(function(r){ var st=lkOf_(ADV_LINKS, r.name); if(st.id===id) put(r.name, 'adv', st.how); });
+  lkSupNames_().forEach(function(r){ var st=lkOf_(SUP_LINKS, r.name); if(st.id===id) put(r.name, 'sup', st.how); });
+  return Object.keys(by).map(function(k){ return by[k]; }); }
+var LK_SRC={ debt:'💳', adv:'🤝', sup:'💌', typed:'✍️' };
+function lkNamesHtml_(){
+  var q=lkNorm_(S.lkNameQ||''), rows=SAMPLE_STAFF.map(function(x){ return { s:x, names:lkNamesFor_(x.id) }; }),
+      n=rows.reduce(function(t,r){ return t+r.names.length; },0), sug=rows.reduce(function(t,r){ return t+r.names.filter(function(x){ return x.how==='sug'; }).length; },0);
+  var b='<p class="inLast">Every way a person’s name is written — on the staff debt report, the support report, an advance — linked to them. Add another spelling here once (a nickname, the Khmer spelling, a couple “A & B”, a shortened name) and every report that writes it that way links itself.</p>'+
+    '<input type="search" id="lkNameQ" placeholder="🔎 Find a person or a name" value="'+esc(S.lkNameQ||'')+'" style="width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:6px">'+
+    '<p class="dsub" style="margin:0 0 6px">'+LK_SRC.debt+' staff debt · '+LK_SRC.adv+' advances · '+LK_SRC.sup+' staff support · '+LK_SRC.typed+' added here · ✨ suggested (same name)</p>';
+  b+=rows.map(function(r){ var x=r.s, hay=lkNorm_(x.name+' '+x.dept+' '+r.names.map(function(y){ return y.name; }).join(' '));
+    return '<div class="lkNd" data-lkperson="'+x.id+'" data-lkhay="'+esc(hay)+'"'+(q && hay.indexOf(q)<0?' hidden':'')+'>'+
+      '<div class="lkNdHead"><b>'+esc(x.name)+'</b><span class="dsub">'+esc(x.dept)+' · '+r.names.length+' name'+(r.names.length===1?'':'s')+'</span></div>'+
+      '<div class="lkNdChips">'+(r.names.length ? r.names.map(function(y){ var srcs=Object.keys(y.src).map(function(k){ return LK_SRC[k]; }).join('');
+          var rm = y.how==='alias' ? '<button class="lkNdX" data-lkaliasrm="'+x.id+'|'+encodeURIComponent(y.name)+'" aria-label="Remove '+esc(y.name)+'">×</button>'
+                 : y.how==='set' ? '<button class="lkNdX" data-lkunlink="'+x.id+'|'+encodeURIComponent(y.name)+'" aria-label="Unlink '+esc(y.name)+'">×</button>' : '';
+          return '<span class="lkNdChip'+(y.how==='sug'?' sug':'')+'">'+srcs+' '+esc(y.name)+(y.how==='sug'?' ✨':'')+rm+'</span>'; }).join('')
+        : '<span class="dsub">No names linked yet</span>')+'</div>'+
+      '<div class="lkNdAdd"><input type="text" data-lkaliasin="'+x.id+'" maxlength="80" placeholder="Another way their name is written"><button class="btn ghost" data-lkaliasadd="'+x.id+'">＋ Add</button></div></div>'; }).join('');
+  return lkFold_('lkNames','📇','Name database', SAMPLE_STAFF.length+' people · '+n+' names'+(sug?' · '+sug+' suggested':''), b); }
+function lkAliasAdd_(id, raw){ var name=String(raw||'').replace(/\s+/g,' ').trim(), s2=staffById_(id); if(!name || !s2) return;
+  var k=lkNorm_(name), was=lkAliasOf_(name); if(was===id){ toast('“'+name+'” is already '+s2.name); return; }
+  snap_('Added “'+name+'” to '+s2.name+'’s names');
+  Object.keys(NAME_ALIASES).forEach(function(o){ NAME_ALIASES[o]=(NAME_ALIASES[o]||[]).filter(function(a){ return lkNorm_(a)!==k; }); if(!NAME_ALIASES[o].length) delete NAME_ALIASES[o]; });
+  (NAME_ALIASES[id]=NAME_ALIASES[id]||[]).push(name);
+  lkMaps_().forEach(function(m){ Object.keys(m).forEach(function(nm){ if(lkNorm_(nm)===k && m[nm]!==id) delete m[nm]; }); });   /* the typed spelling wins over an older pick */
+  keep_(); (S.foldOpen=S.foldOpen||{}).lkNames=true; render(); toast(was ? '“'+name+'” moved to '+s2.name : '“'+name+'” now links to '+s2.name); }
+document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('[data-lkaliasadd],[data-lkaliasrm],[data-lkunlink]'); if(!b) return;
+  if(b.dataset.lkaliasadd){ var id=b.dataset.lkaliasadd, inp=document.querySelector('[data-lkaliasin="'+id+'"]'); lkAliasAdd_(id, inp && inp.value); return; }
+  var pp=(b.dataset.lkaliasrm||b.dataset.lkunlink).split('|'), id2=pp[0], nm=decodeURIComponent(pp.slice(1).join('|')), s2=staffById_(id2);
+  if(b.dataset.lkaliasrm){ snap_('Took “'+nm+'” off '+(s2?s2.name:'')); NAME_ALIASES[id2]=(NAME_ALIASES[id2]||[]).filter(function(a){ return a!==nm; }); if(!NAME_ALIASES[id2].length) delete NAME_ALIASES[id2]; }
+  else { snap_('Unlinked “'+nm+'”'); lkMaps_().forEach(function(m){ if(m[nm]===id2) delete m[nm]; }); }
+  keep_(); render(); toast('“'+nm+'” is no longer linked to '+(s2?s2.name:'them')); });
+document.addEventListener('keydown', function(e){ var t=e.target; if(e.key==='Enter' && t.dataset && t.dataset.lkaliasin){ e.preventDefault(); lkAliasAdd_(t.dataset.lkaliasin, t.value); } });
+document.addEventListener('input', function(e){ if(e.target.id!=='lkNameQ') return; S.lkNameQ=e.target.value; var q=lkNorm_(S.lkNameQ);
+  document.querySelectorAll('[data-lkperson]').forEach(function(el){ el.hidden=!!q && (el.getAttribute('data-lkhay')||'').indexOf(q)<0; }); });
 function linkHtml_(){
   var debt=DEBT.people.map(function(p){ return { p:p, st:lkOf_(DEBT_LINKS, p.n) }; }),
       adv=lkAdvNames_().map(function(r){ return { r:r, st:lkOf_(ADV_LINKS, r.name) }; }),
@@ -3430,7 +3492,7 @@ function linkHtml_(){
       sug=all.filter(function(st){ return st.how==='sug'; }).length, need=all.filter(function(st){ return st.how==='need'; }).length, f=S.lkF||'all';
   var h='<section class="sec"><div class="secHead"><h2>🔗 Link</h2></div>'+
     '<p class="hint">Link each name in the finance data to the staff member it belongs to. Once linked, it shows on their own <b>My finances</b> page in the app: what they owe, the advances they hold, and who supported them. A link is kept by the name, so the next report with that name links itself. Nothing here changes an amount.</p>'+
-    '<div class="lkTiles"><div class="lkTile"><b>'+done+'</b><span>linked</span></div><div class="lkTile'+(sug?' warn':'')+'"><b>'+sug+'</b><span>suggested — check them</span></div><div class="lkTile'+(need?' warn':'')+'"><b>'+need+'</b><span>not linked</span></div></div>'+
+    '</section>'+lkNamesHtml_()+'<section class="sec" style="border-top:0">'+'<div class="lkTiles"><div class="lkTile"><b>'+done+'</b><span>linked</span></div><div class="lkTile'+(sug?' warn':'')+'"><b>'+sug+'</b><span>suggested — check them</span></div><div class="lkTile'+(need?' warn':'')+'"><b>'+need+'</b><span>not linked</span></div></div>'+
     '<div class="lkChips" role="group" aria-label="Show">'+[['all','All names'],['need','To check'],['done','Linked']].map(function(c){ return '<button class="lkChip'+(f===c[0]?' on':'')+'" data-lkf="'+c[0]+'" aria-pressed="'+(f===c[0])+'">'+c[1]+'</button>'; }).join('')+
     (sug ? '<button class="lkChip" data-lkok="all">✓ Keep all '+sug+' suggested</button>' : '')+'</div></section>';
   h+=lkFold_('lkDebt','💳','Staff debt', debt.length+' names · '+lkCount_(debt.map(function(x){ return x.st; })),
@@ -3506,29 +3568,29 @@ function lkPeople_(){ var m={};
   lkAdvNames_().forEach(function(r){ var st=lkOf_(ADV_LINKS, r.name); if(st.id) m[st.id]=1; });
   lkSupNames_().forEach(function(r){ var st=lkOf_(SUP_LINKS, r.name); if(st.id) m[st.id]=1; });
   return m; }
-/* "Your support this month" on someone's page: the latest payout month (the 15th and, for some, the 28th), its total and who gave what. */
+/* "Your support" on someone's page: one month at a time (both payouts of a month together — the 15th and, for some, the 28th),
+   its total and who gave what. Chips and ‹ › go to any month that has a report. */
 function supMonthOf_(rows){ var by={}; rows.forEach(function(x){ var it=by[x.n]||(by[x.n]={ n:x.n, a:null }); if(x.a!=null) it.a=(it.a||0)+x.a; });
   return Object.keys(by).map(function(k){ return by[k]; }).sort(function(p,q){ return (q.a||0)-(p.a||0) || p.n.localeCompare(q.n); }); }
-function supMonthLbl_(ym){ return new Date(+ym.slice(0,4), +ym.slice(5,7)-1, 1).toLocaleDateString('en-GB',{ month:'long', year:'numeric' }); }
-function supCardHtml_(sups, ref){
-  if(!sups.length) return '<div class="lkCard"><h3>Your support this month</h3><div class="dsub">No support report linked to you yet.</div></div>';
+function supMonthLbl_(ym, short){ return new Date(+ym.slice(0,4), +ym.slice(5,7)-1, 1).toLocaleDateString('en-GB', short ? { month:'short', year:'2-digit' } : { month:'long', year:'numeric' }); }
+function supCardHtml_(sups){
+  if(!sups.length) return '<div class="lkCard"><h3>Your support</h3><div class="dsub">No support report linked to you yet.</div></div>';
   var months={}, order=[]; sups.forEach(function(x){ var ym=x.R.send.slice(0,7); if(!months[ym]){ months[ym]=[]; order.push(ym); } months[ym].push(x); });
-  order.sort().reverse();
-  function monthHtml(ym, big){ var parts=months[ym].slice().sort(function(a,c){ return a.R.send.localeCompare(c.R.send); }),
-      all=[]; parts.forEach(function(x){ all=all.concat(x.L); }); var L=supMonthOf_(all), tot=supTot_(all), future=parts.some(function(x){ return x.R.send>=ref; });
-    var h=(big ? '<div class="lkBig">'+(tot!=null?money(tot,true):L.length+' supporter'+(L.length===1?'':'s'))+'</div>'+
-        '<div class="dsub">'+(future?'Coming':'Sent')+' in '+supMonthLbl_(ym)+' · from gifts in '+supGiftMonth_(parts[0].R.send)+'</div>' : '');
-    if(parts.length>1) h+='<div class="lkSends">'+parts.map(function(x){ var t=supTot_(x.L);
-        return '<div><span>'+(x.R.send>=ref?'Coming ':'Sent ')+date(x.R.send)+'</span><b>'+(t!=null?money(t,true):x.L.length+' supporter'+(x.L.length===1?'':'s'))+'</b></div>'; }).join('')+'</div>';
-    else h+='<div class="dsub" style="margin-top:2px">'+(parts[0].R.send>=ref?'Coming ':'Sent ')+date(parts[0].R.send)+'</div>';
-    h+='<ul class="lkSupList lkSupRows">'+L.map(function(it){ return '<li><span>💌 '+esc(it.n)+'</span><b>'+(it.a!=null?money(it.a,true):'')+'</b></li>'; }).join('')+
-      (tot!=null && L.length>1 ? '<li class="lkSupTot"><span>Total</span><b>'+money(tot,true)+'</b></li>' : '')+'</ul>';
-    return h; }
-  var h='<div class="lkCard"><h3>Your support this month</h3>'+monthHtml(order[0], true)+
-    '<p class="hint" style="margin:8px 0 0">Check it — if someone you expected is missing, or an amount looks wrong, tell the finance office before it’s sent.</p>';
-  if(order.length>1) h+='<details style="margin-top:8px"><summary class="dsub" style="cursor:pointer">Earlier months</summary>'+order.slice(1).map(function(ym){ var all=[]; months[ym].forEach(function(x){ all=all.concat(x.L); }); var t=supTot_(all);
-      return '<div class="lkAdv"><div class="lkAdvTop"><span>'+supMonthLbl_(ym)+'</span><span>'+(t!=null?money(t,true):'')+'</span></div>'+monthHtml(ym, false)+'</div>'; }).join('')+'</details>';
-  return h+'</div>'; }
+  order.sort();
+  var ym=order.indexOf(S.lkSupM)>=0 ? S.lkSupM : order[order.length-1], i=order.indexOf(ym), all=[];
+  months[ym].forEach(function(x){ all=all.concat(x.L); });
+  var L=supMonthOf_(all), tot=supTot_(all);
+  var h='<div class="lkCard"><div class="lkSupHead"><h3>Your support</h3>'+
+    '<div class="lkSupNav"><button class="lkSupArrow" data-lksupm="'+(order[i-1]||'')+'"'+(i>0?'':' disabled')+' aria-label="Month before">‹</button>'+
+    '<button class="lkSupArrow" data-lksupm="'+(order[i+1]||'')+'"'+(i<order.length-1?'':' disabled')+' aria-label="Month after">›</button></div></div>'+
+    (order.length>1 ? '<div class="lkSupMonths">'+order.slice().reverse().map(function(m){ return '<button class="lkChip'+(m===ym?' on':'')+'" data-lksupm="'+m+'" aria-pressed="'+(m===ym)+'">'+supMonthLbl_(m, true)+'</button>'; }).join('')+'</div>' : '')+
+    '<div class="dsub" style="margin-top:8px">Support received in <b style="color:var(--ink)">'+supMonthLbl_(ym)+'</b></div>'+
+    '<div class="lkBig">'+(tot!=null?money(tot,true):L.length+' supporter'+(L.length===1?'':'s'))+'</div>'+
+    '<ul class="lkSupList lkSupRows">'+L.map(function(it){ return '<li><span>💌 '+esc(it.n)+'</span><b>'+(it.a!=null?money(it.a,true):'')+'</b></li>'; }).join('')+
+      (tot!=null && L.length>1 ? '<li class="lkSupTot"><span>Total</span><b>'+money(tot,true)+'</b></li>' : '')+'</ul>'+
+    '<p class="hint" style="margin:8px 0 0">If someone you expected is missing, or an amount looks wrong, tell the finance office.</p></div>';
+  return h; }
+document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('[data-lksupm]'); if(!b || !b.dataset.lksupm || b.disabled) return; S.lkSupM=b.dataset.lksupm; render(); });
 function lkPreviewHtml_(){
   var has=lkPeople_(), who=S.lkWho && staffById_(S.lkWho) ? S.lkWho : (Object.keys(has)[0]||(SAMPLE_STAFF[0]&&SAMPLE_STAFF[0].id)||''), st=staffById_(who);
   var h='<p class="inLast">Pick someone to see their own page as the links stand now. Suggested links count here too, until you change them.</p>'+
@@ -3561,7 +3623,7 @@ function lkPreviewHtml_(){
           '<span class="dsub">'+advKindTag_(a)+' · '+date(a.date)+' → settled '+date(s3.date)+'</span>'+
           '<span class="dsub">Spent '+money(sp,true)+(rt?' · returned '+money(rt,true):'')+(sp>a.amt?' · '+money(sp-a.amt,true)+' over, sorted by the office':'')+'</span></div>'; }).join('')+'</details>' : '')
     : '<div class="dsub">No advances linked to you.</div>')+'</div>';
-  h+=supCardHtml_(sups, ref);
+  h+=supCardHtml_(sups);
   var from=dNames.map(function(p){ return '“'+esc(p.n)+'” on the staff debt report'; }).concat(advNames.map(function(n){ return '“'+esc(n)+'” on advances'; }), supNames.map(function(n){ return '“'+esc(n)+'” on the support report'; }));
   h+='<p class="lkFrom">'+(from.length ? 'Linked from: '+from.join(' · ') : 'Nothing is linked to '+esc(st.name)+' yet.')+'</p></div>';
   return lkFold_('lkPreview','👤','What they’ll see', esc(st.name)+'’s My finances page', h); }
@@ -3982,7 +4044,7 @@ document.getElementById('themeBtn').onclick=function(){
 var KEEP_KEY='gp-fin-draft-v1';
 var FUND_RENAMES={ 'Office':'Office/General' };   /* old fund name → new, for anything already saved */
 function stateObj_(){ return { bal:BAL_DAYS, alloc:ALLOC.map(function(g){ return { id:g.id, prev:g.prev, items:g.items }; }), struct:catStruct_(), deletedFunds:DELETED_FUNDS, manualAllocs:MANUAL_ALLOCS,
-  allocAsOf:ALLOC_ASOF, allocPrevAsOf:ALLOC_PREV_ASOF, debt:{ asOf:DEBT.asOf, people:DEBT.people, file:DEBT.file, src:DEBT.src }, links:DEBT_LINKS, advLinks:ADV_LINKS, supLinks:SUP_LINKS, support:SUPPORT, incTypes:INC_TYPES, incRules:INC_RULES, published:PUBLISHED, dayDone:DAY_DONE, expTypes:EXP_TYPES, expRules:EXP_RULES, expenses:EXPENSES, expMap:EXP_MAP, transfers:TRANSFERS, toolXfers:TOOL_XFERS, incomes:INCOMES, advances:ADVANCES, incMap:INC_MAP, alHist:ALLOC_HIST, debtHist:DEBT_HIST, alSaved:!!S.alSaved }; }
+  allocAsOf:ALLOC_ASOF, allocPrevAsOf:ALLOC_PREV_ASOF, debt:{ asOf:DEBT.asOf, people:DEBT.people, file:DEBT.file, src:DEBT.src }, links:DEBT_LINKS, advLinks:ADV_LINKS, supLinks:SUP_LINKS, aliases:NAME_ALIASES, support:SUPPORT, incTypes:INC_TYPES, incRules:INC_RULES, published:PUBLISHED, dayDone:DAY_DONE, expTypes:EXP_TYPES, expRules:EXP_RULES, expenses:EXPENSES, expMap:EXP_MAP, transfers:TRANSFERS, toolXfers:TOOL_XFERS, incomes:INCOMES, advances:ADVANCES, incMap:INC_MAP, alHist:ALLOC_HIST, debtHist:DEBT_HIST, alSaved:!!S.alSaved }; }
 function keep_(){ var u=typeof UNDO!=='undefined' && UNDO[UNDO.length-1]; if(u && u.open){ u.after=JSON.parse(JSON.stringify(stateObj_())); delete u.open; undoSave_(); }
   if(APP){ finSaveSoon_(); return; }
   try { localStorage.setItem(KEEP_KEY, JSON.stringify(stateObj_())); } catch(e){} }
@@ -3992,7 +4054,7 @@ var PRISTINE=JSON.parse(JSON.stringify({ alloc:ALLOC, allocAsOf:ALLOC_ASOF, allo
 function resetState_(){ var P=JSON.parse(JSON.stringify(PRISTINE));
   ALLOC.length=0; P.alloc.forEach(function(g){ g.amt=g.items.reduce(function(s2,it){ return s2+it[1]; },0); ALLOC.push(g); }); DELETED_FUNDS=[]; MANUAL_ALLOCS=[];
   ALLOC_ASOF=P.allocAsOf; ALLOC_PREV_ASOF=P.allocPrevAsOf; DEBT.asOf=P.debt.asOf; DEBT.people=P.debt.people; DEBT.file=P.debt.file; DEBT.src=P.debt.src;
-  INC_TYPES=P.incTypes; INC_RULES=P.incRules; EXP_TYPES=P.expTypes; EXP_RULES=P.expRules; EXPENSES=[]; EXP_MAP={}; BAL_DAYS=[]; TRANSFERS=[]; TOOL_XFERS=[]; ADVANCES=[]; PUBLISHED={}; DAY_DONE={}; INCOMES=[]; INC_MAP={}; ALLOC_HIST=[]; DEBT_HIST=[]; DEBT_LINKS={}; ADV_LINKS={}; SUP_LINKS={}; SUPPORT=[]; S.alSaved=false; }
+  INC_TYPES=P.incTypes; INC_RULES=P.incRules; EXP_TYPES=P.expTypes; EXP_RULES=P.expRules; EXPENSES=[]; EXP_MAP={}; BAL_DAYS=[]; TRANSFERS=[]; TOOL_XFERS=[]; ADVANCES=[]; PUBLISHED={}; DAY_DONE={}; INCOMES=[]; INC_MAP={}; ALLOC_HIST=[]; DEBT_HIST=[]; DEBT_LINKS={}; ADV_LINKS={}; SUP_LINKS={}; NAME_ALIASES={}; SUPPORT=[]; S.alSaved=false; }
 function loadState_(k){ if(!k) return;
   if(Array.isArray(k.struct) && k.struct.length){ var was={}, wasPrev={}; ALLOC.forEach(function(g){ wasPrev[g.id]=g.prev; g.items.forEach(function(it){ was[g.id+'|'+it[0]]=it[1]; }); });
     ALLOC.length=0; k.struct.forEach(function(c){ var g={ id:c.id, name:c.name, eg:c.eg||'', c:c.c, dark:!!c.dark, single:!!c.single, note:c.note||'', prev:wasPrev[c.id]||0,
@@ -4031,6 +4093,7 @@ function loadState_(k){ if(!k) return;
   if(k.links) DEBT_LINKS=k.links;
   if(k.advLinks) ADV_LINKS=k.advLinks;
   if(k.supLinks) SUP_LINKS=k.supLinks;
+  if(k.aliases && typeof k.aliases==='object') NAME_ALIASES=k.aliases;
   if(Array.isArray(k.support)) SUPPORT=k.support;
   /* advances used to put their spend in as an expense — take those back out (they never touch the funds now) */
   var advExp=EXPENSES.filter(function(x){ return x.src==='advance'; });
