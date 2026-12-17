@@ -175,11 +175,23 @@ const wait = page => page.waitForTimeout(150);
     Object.defineProperty(vv, 'height', { configurable: true, get: () => H + 60 });
     Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
     window.dispatchEvent(new Event('scroll'));
-    await new Promise(r => setTimeout(r, 800));
+    await new Promise(r => setTimeout(r, 1500));
     const stuck = sh();
-    delete vv.height; delete vv.offsetTop; window.gpVvShift_(); window.scrollTo = st;
-    return { during, nudges, bounced, nudges2, stuck };
+    delete vv.height; delete vv.offsetTop; window.gpVvShift_();
+    /* a spring back that sends no scroll events at all: the reading shrinks for half a second, then is gone */
+    await new Promise(r => setTimeout(r, 400));
+    const n3 = calls.length; let over = 90; const seen = [];
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => H + over });
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
+    window.dispatchEvent(new Event('resize'));
+    for(let i = 0; i < 9; i++){ await new Promise(r => setTimeout(r, 60)); over = Math.max(0, over - 10); seen.push(sh()); }
+    delete vv.height; delete vv.offsetTop;
+    await new Promise(r => setTimeout(r, 900));
+    const quiet = seen.every(x => x === '0px') && sh() === '0px', nudges3 = calls.length - n3;
+    window.gpVvShift_(); window.scrollTo = st;
+    return { during, nudges, bounced, nudges2, stuck, quiet, nudges3, seen };
   });
+  ok('a spring back with no scroll events moves nothing and nudges nothing either', b.quiet && b.nudges3 === 0, JSON.stringify(b));
   ok('a bounce past the bottom moves nothing and nudges nothing', b.during === '0px' && b.nudges === 0 && b.bounced === '0px' && b.nudges2 === 0, JSON.stringify(b));
   ok('a frame still short once the page is still is put right', b.stuck === '60px', JSON.stringify(b));
   await ctx.close();

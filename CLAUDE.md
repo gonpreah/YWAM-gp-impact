@@ -3846,7 +3846,7 @@ tests/test-bottom-bar.mjs §3.
 permanently across the whole app"): after a keyboard, share sheet, prompt or picker, WebKit can keep `innerHeight` smaller than the
 screen. `gpKeyboardWatch` (11-bind-boot.js) sets `--vvShift` = how far the visual viewport's bottom is below the page's frame (0 under
 8px or while typing) and nudges the page; teams.css moves everything fixed to the bottom by it with the `translate` property (the tab
-bar, the round ＋, undo, toasts, every bottom sheet; never the iPad rail). A new bottom-fixed thing goes in that list. **Only once the page is still** (Dec 2026, Uriah: "it shakes when you pull it all the way up from the bottom"): during the bounce past the bottom the reading is short for a moment, so a nonzero shift waits until no finger is down and nothing has scrolled for `STILL_MS` (260 ms) — tests/test-bottom-bar.mjs §1b.
+bar, the round ＋, undo, toasts, every bottom sheet; never the iPad rail). A new bottom-fixed thing goes in that list. **Only once the page is still** (Dec 2026, Uriah: "it shakes when you pull it all the way up from the bottom"): during the bounce past the bottom the reading is short for a moment, so a nonzero shift waits until no finger is down and nothing has scrolled for `STILL_MS` (260 ms), the page is inside its own scroll range (`overscrolled()`), and the same reading has held for `HOLD_MS` (600 ms) — iPhone doesn't always send scroll events while it springs back, so stillness alone still let the bar jump and the page be nudged mid-bounce — tests/test-bottom-bar.mjs §1b.
 
 ## My Home — the layout (reorganised Oct 2026)
 **Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling")** — this replaces the notes
