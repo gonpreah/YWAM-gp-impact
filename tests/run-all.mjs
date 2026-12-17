@@ -136,6 +136,7 @@ const BROWSER = [
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',
   'test-ops-ui.mjs',
+  'test-admin-office.mjs',
   'test-srq-ui.mjs',  // SR Ministries on My Ministry: three tabs, schools and age groups, a quarter entered, the dashboard, read-only for leadership, Khmer, 320px
   'test-hosp-fin-ui.mjs', 'test-ydc-fin-ui.mjs',   // Hospitality's finances on its page: the tab, the four parts, no budget, Khmer, 320px
   'test-kitchen-fin-ui.mjs', // Kitchen Finance on Culinary's page: the tab between Today and Our tools, the week picker, the budget, every kind of spending, the office's steps, Khmer, 320px

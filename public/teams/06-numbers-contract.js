@@ -1085,6 +1085,8 @@ function myMinistryHtml(){
     }
     return h+'<div class="mmPane">'+ph+orgCltCardHtml_(S.me.campus)+leadRocksDashHtml_()+leadSectionHtml_()+'</div></div>';
   }
+  /* the Admin ministry is its own page, not a ministry shell (Dec 2026, Uriah; teams/67-govreport.js) */
+  if(typeof isAdminMin_==='function' && isAdminMin_(sel) && aoCan_()) return h+'<div class="mmPane aoPane">'+aoHtml_(true)+'</div></div>';
   var schedH = (typeof dutyHtml==='function') ? schedMinistryHtml_(sel.dept, sel.min) : '';
   var tabs=mmTabsFor_(sel, mine, schedH), simple=mmSimple_(sel), top='', planKeys=[], tools=[], TOPX=mmTopX_(sel);
   if(simple){

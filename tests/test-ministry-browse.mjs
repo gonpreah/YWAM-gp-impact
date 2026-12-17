@@ -122,10 +122,10 @@ await new Promise(res => srv.listen(4416, res));
 
 // a staff member (not an admin) who serves in Sports and Admin (the Cafe until Dec 2026 — it has no Scorecard any more); the admin gets their own block below
 const BOOT_ADMIN = { id: 'st_staff', name: 'Dara', username: 'dara', campus: 'poipet', dept: 'Youth Education', ministry: 'Sports', role: '', photo: '', mentorId: '', isAdmin: false,
-  ministries: ['Skills Training|Admin'] };
+  ministries: ['Skills Training|HR'] };
 let bootAs = BOOT_ADMIN;
 const profileSaves = [];
-const CAFE_DATA = { ok: true, entries: { 'Requests Handled': { '34': 5 } }, prev: {}, daily: {} };
+const CAFE_DATA = { ok: true, entries: { 'Contracts Signed': { '34': 5 } }, prev: {}, daily: {} };
 const savedCalls = [];
 
 const b = await chromium.launch({ executablePath: CHROMIUM });
@@ -161,39 +161,39 @@ await p.waitForTimeout(700);
 await p.click('#mmSwitch'); await p.waitForTimeout(300);
 await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250);
 const chips = await p.$$eval('[data-mmpick]', b => b.map(x => x.getAttribute('data-mmpick')));
-ok('Switch ▾ lists only my ministries: the main one and Admin', JSON.stringify(chips) === '["Youth Education|Sports","Skills Training|Admin"]', JSON.stringify(chips));
+ok('Switch ▾ lists only my ministries: the main one and HR', JSON.stringify(chips) === '["Youth Education|Sports","Skills Training|HR"]', JSON.stringify(chips));
 ok('it opens on the main one, and says so', /Your main ministry/.test(await p.$eval('#mmBanner', e => e.textContent)) && !!(await p.$('.gtPickIt.on[data-mmpick="Youth Education|Sports"]')));
 
-await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); await p.click('[data-mmpick="Skills Training|Admin"]');
+await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); await p.click('[data-mmpick="Skills Training|HR"]');
 await p.waitForTimeout(600);
 ok('another of my ministries says it is one of mine', /One of your ministries/.test(await p.$eval('#mmBanner', e => e.textContent)));
 // the browsed ministry gets the same status card as your own: its strip, and one button that unfolds its weekly rows
 const browsedStrip = await p.$('#mmWeekCard .wkStrip');
 ok('the browsed ministry has a week strip too', !!browsedStrip);
 /* the boxes open on their own for a week with nothing in yet; tap only if they are folded */
-if (!/Hide the metric form/.test(await p.$eval('#kpiInputBtn[data-ovinput="Admin"]', b => b.textContent))) await p.click('#kpiInputBtn[data-ovinput="Admin"]');
+if (!/Hide the metric form/.test(await p.$eval('#kpiInputBtn[data-ovinput="HR"]', b => b.textContent))) await p.click('#kpiInputBtn[data-ovinput="HR"]');
 await p.waitForTimeout(400);
 
-const showsCafe = await p.evaluate(() => document.querySelector('#main').innerText.includes('Requests Handled'));
+const showsCafe = await p.evaluate(() => document.querySelector('#main').innerText.includes('Contracts Signed'));
 ok('picking a different ministry loads and shows its numbers', showsCafe);
 
-const input = await p.$('[data-ovweek="Admin"][data-ovmetric="Requests Handled"]');
+const input = await p.$('[data-ovweek="HR"][data-ovmetric="Contracts Signed"]');
 ok('the browsed ministry’s figures are editable, not read-only', !!input);
 if (input) {
   await input.fill('9');
-  await p.click('[data-ovsaveweek="Admin"]');
+  await p.click('[data-ovsaveweek="HR"]');
   await p.waitForTimeout(500);
 }
 ok('saving posted exactly one saveMinistryFor call', savedCalls.length === 1, JSON.stringify(savedCalls));
 if (savedCalls.length) {
   ok('and it named the browsed ministry’s OWN department, not my main one’s (dept-mixup regression)',
-    savedCalls[0][2] === 'Skills Training' && savedCalls[0][3] === 'Admin', JSON.stringify(savedCalls[0]));
+    savedCalls[0][2] === 'Skills Training' && savedCalls[0][3] === 'HR', JSON.stringify(savedCalls[0]));
 }
 
 // the profile: where you serve, to read — set by an admin or the quarter's structure (Nov 2026)
 await p.evaluate(() => { S.view = 'profile'; render(); });
 await p.waitForTimeout(300);
-ok('the profile shows the main ministry and the other ministries, to read', /Main ministry/.test(await p.$eval('#profPlace', e => e.textContent)) && /Admin/.test(await p.$eval('#profPlaceOthers', e => e.textContent)) && !(await p.$('#p_ministries')) && !(await p.$('#p_dept')) && !(await p.$('#p_campus')));
+ok('the profile shows the main ministry and the other ministries, to read', /Main ministry/.test(await p.$eval('#profPlace', e => e.textContent)) && /HR/.test(await p.$eval('#profPlaceOthers', e => e.textContent)) && !(await p.$('#p_ministries')) && !(await p.$('#p_dept')) && !(await p.$('#p_campus')));
 ok('… and says who changes it', /structure|admin/i.test(await p.$eval('#profPlaceHint', e => e.textContent)));
 await p.click('#saveProfBtn');
 await p.waitForTimeout(600);
@@ -223,7 +223,7 @@ const mins = await p.$$eval('[data-mmpick]', b => b.map(x => x.getAttribute('dat
 ok('typing narrows it to Admin', JSON.stringify(mins) === '["Skills Training|Admin"]', JSON.stringify(mins));
 await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); await p.click('[data-mmpick="Skills Training|Admin"]'); await p.waitForTimeout(600);
 ok('the banner says an admin can enter it', /As an admin you can see and enter/.test(await p.$eval('#mmBanner', e => e.textContent)));
-ok('and its numbers load', await p.evaluate(() => document.querySelector('#main').innerText.includes('Requests Handled') || !!document.querySelector('#mmWeekCard')));
+ok('and the Admin ministry opens as the Admin office (Dec 2026)', await p.evaluate(() => !!document.querySelector('.aoPane #aoPage')));
 await p.evaluate(() => { S.view = 'profile'; render(); }); await p.waitForTimeout(300);
 await p.click('#saveProfBtn'); await p.waitForTimeout(600);
 ok('saving the profile keeps the Admin menu (the admin flag is not lost with the public card)', await p.evaluate(() => S.me.isAdmin === true));
