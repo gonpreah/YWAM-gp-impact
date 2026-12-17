@@ -754,6 +754,12 @@ body.sheetOn .sheet{ transform:none; visibility:visible; transition:transform .2
 .lkAdv .dsub{ display:block; font-size:12px; color:var(--muted); }
 .lkFrom{ font-size:12px; color:var(--muted); margin-top:12px; }
 .lkSupList{ list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:3px; font-size:13.5px; }
+.lkSupRows li{ display:flex; justify-content:space-between; gap:10px; }
+.lkSupRows li b{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+.lkSupTot{ border-top:1px solid var(--line); padding-top:5px; margin-top:3px; font-weight:700; }
+.lkSends{ display:flex; flex-direction:column; gap:2px; margin-top:8px; font-size:13px; }
+.lkSends div{ display:flex; justify-content:space-between; gap:10px; color:var(--muted); }
+.lkSends b{ color:var(--ink); font-variant-numeric:tabular-nums; }
 .lkSample{ font-size:12px; color:var(--amberDeep); font-weight:600; margin:4px 0 0; }
 @media (max-width:520px){ .lkRow{ grid-template-columns:minmax(0,1fr); gap:6px; } .lkTiles{ grid-template-columns:repeat(3,minmax(0,1fr)); } .lkTile b{ font-size:17px; } }
 </style>
@@ -3369,14 +3375,20 @@ var SUP_SAMPLE_TXT='Staff: Sample Person A\nSample Supporter Family Lee\t50.00\n
   'Staff: Sample Person B\nSample Supporter M. Jensen\t40.00\nSample Church Hope Fellowship\t200.00\nTotal\t240.00\n'+
   'Staff: Sample Person E\nSample Supporter R. Nakamura\t30.00\nSample Supporter Family Silva\t60.00\nSample Supporter J. Brown\t15.00\nTotal\t105.00\n'+
   'Staff: Sample Person P\nSample Supporter A. Moreau\t100.00\nTotal\t100.00\n';
-var LINK_SAMPLE_SUP=[   /* shown only while no support report has been uploaded */
+var LINK_SAMPLE_SUP=[   /* shown only while no support report has been uploaded; a supporter is { n, a } (a = US$, or null) */
   { id:'lkss1', send:'2026-12-15', file:'Sample support report.pdf', people:[
-    { n:'Sample Person A', sup:['Sample Supporter Family Lee','Sample Church Riverside','Sample Supporter T. Okafor'] },
-    { n:'Sample Person B', sup:['Sample Supporter M. Jensen','Sample Church Hope Fellowship'] },
-    { n:'Sample Person E', sup:['Sample Supporter R. Nakamura','Sample Supporter Family Silva'] },
-    { n:'Sample Person P', sup:['Sample Supporter A. Moreau'] } ] },
-  { id:'lkss2', send:'2026-11-28', file:'Sample support report (28th).pdf', people:[
-    { n:'Sample Person E', sup:['Sample Supporter J. Brown'] } ] } ];
+    { n:'Sample Person A', sup:[{ n:'Sample Supporter Family Lee', a:50 },{ n:'Sample Church Riverside', a:120 },{ n:'Sample Supporter T. Okafor', a:25 }] },
+    { n:'Sample Person B', sup:[{ n:'Sample Supporter M. Jensen', a:40 },{ n:'Sample Church Hope Fellowship', a:200 }] },
+    { n:'Sample Person E', sup:[{ n:'Sample Supporter R. Nakamura', a:30 },{ n:'Sample Supporter Family Silva', a:60 }] },
+    { n:'Sample Person P', sup:[{ n:'Sample Supporter A. Moreau', a:100 }] } ] },
+  { id:'lkss2', send:'2026-12-28', file:'Sample support report (28th).pdf', people:[
+    { n:'Sample Person E', sup:[{ n:'Sample Supporter J. Brown', a:15 },{ n:'Sample Supporter Family Silva', a:20 }] } ] },
+  { id:'lkss3', send:'2026-11-15', file:'Sample support report (Nov).pdf', people:[
+    { n:'Sample Person E', sup:[{ n:'Sample Supporter R. Nakamura', a:30 },{ n:'Sample Supporter Family Silva', a:60 },{ n:'Sample Supporter J. Brown', a:15 }] },
+    { n:'Sample Person B', sup:[{ n:'Sample Supporter M. Jensen', a:40 }] } ] } ];
+/* a supporter as stored: a name alone (older) or { n, a } */
+function supIt_(x){ return typeof x==='string' ? { n:x, a:null } : { n:String((x&&x.n)||''), a:x && x.a!=null && isFinite(+x.a) ? +x.a : null }; }
+function supTot_(L){ var t=0, any=false; L.forEach(function(x){ var it=supIt_(x); if(it.a!=null){ t+=it.a; any=true; } }); return any ? t : null; }
 function lkAdvs_(){ return ADVANCES.length || window.GP_FIN_APP ? ADVANCES : LINK_SAMPLE_ADV; }
 function lkSups_(){ return SUPPORT.length || window.GP_FIN_APP ? SUPPORT : LINK_SAMPLE_SUP; }
 function lkMaps_(){ return [DEBT_LINKS, ADV_LINKS, SUP_LINKS]; }
@@ -3439,26 +3451,26 @@ function nextPayDay_(d){ var t=d||reportDay_(), y=+t.slice(0,4), m=+t.slice(5,7)
   if(day>15){ m++; if(m>12){ m=1; y++; } } return y+'-'+String(m).padStart(2,'0')+'-15'; }
 function supGiftMonth_(send){ var y=+send.slice(0,4), m=+send.slice(5,7)-1; if(m<1){ m=12; y--; } return new Date(y, m-1, 1).toLocaleDateString('en-GB',{ month:'long', year:'numeric' }); }
 function supFoldHtml_(sup){ var U=S.supUp, L=lkSups_(), sample=!SUPPORT.length && !window.GP_FIN_APP;
-  var b='<p class="inLast">The report of who gave toward each person’s support last month. It’s given to them a few days before it’s sent out on the 15th (for some, part on the 28th), so they can check the names. They see the names only — never amounts.</p>';
+  var b='<p class="inLast">The report of who gave toward each person’s support last month. It’s given to them a few days before it’s sent out on the 15th (for some, part on the 28th), so they can check them. On their page it reads as their support this month: the total, and who gave what.</p>';
   if(!U) b+='<label class="inDrop" for="supFile">📎 <span><b>Upload a staff support report</b><br><small>The PDF from the office — or a .csv, or paste its text below</small></span></label>'+
     '<input type="file" id="supFile" accept=".pdf,.csv,.txt,application/pdf,text/csv" hidden>'+
     '<details class="inHist" style="margin-top:10px"><summary>Paste the report’s text instead</summary><textarea id="supPaste" rows="6" style="width:100%;margin-top:8px;font:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)" placeholder="Staff: Name&#10;Supporter name   50.00&#10;…"></textarea>'+
     '<div class="inBtns"><button class="btn ghost" id="supRead">Read it</button><button class="btn ghost" id="supSampleTxt">Use a sample report</button></div></details>';
-  else { var tot=U.people.reduce(function(s2,pp){ return s2+pp.sup.length; },0);
-    b+='<div class="upSum"><b>'+esc(U.file)+'</b> · '+U.people.length+' staff · '+tot+' supporters</div>'+
+  else { var tot=U.people.reduce(function(s2,pp){ return s2+pp.sup.length; },0), usd=U.people.reduce(function(s2,pp){ return s2+(supTot_(pp.sup)||0); },0);
+    b+='<div class="upSum"><b>'+esc(U.file)+'</b> · '+U.people.length+' staff · '+tot+' supporters'+(usd?' · '+money(usd,true):'')+'</div>'+
       '<label class="f" for="supSend">Sent out on</label><input type="date" id="supSend" value="'+esc(U.send)+'" style="font:inherit;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)">'+
       '<div class="lkChips">'+[[nextPayDay_(),'The 15th'],[nextPayDay_().slice(0,8)+'28','The 28th']].map(function(c){ return '<button class="lkChip'+(U.send===c[0]?' on':'')+'" data-supday="'+c[0]+'">'+c[1]+' · '+date(c[0])+'</button>'; }).join('')+'</div>'+
       '<p class="hint" style="margin-top:6px">Gifts from '+supGiftMonth_(U.send)+'. Each person sees their names from today until it’s sent.</p>'+
       U.people.map(function(pp){ var st=lkOf_(SUP_LINKS, pp.n);
-        return '<div class="lkRow'+(st.how==='need'?' need':'')+'"><div class="lkN">'+esc(pp.n)+'<span>'+pp.sup.map(esc).join(' · ')+'</span></div><div>'+lkSelHtml_('data-lksup', pp.n, st)+lkStateHtml_(st)+'</div></div>'; }).join('')+
+        return '<div class="lkRow'+(st.how==='need'?' need':'')+'"><div class="lkN">'+esc(pp.n)+'<span>'+pp.sup.map(function(x){ var it=supIt_(x); return esc(it.n)+(it.a!=null?' '+money(it.a,true):''); }).join(' · ')+(supTot_(pp.sup)!=null?' · <b>'+money(supTot_(pp.sup),true)+'</b>':'')+'</span></div><div>'+lkSelHtml_('data-lksup', pp.n, st)+lkStateHtml_(st)+'</div></div>'; }).join('')+
       (U.people.length ? '' : '<p class="inErr">⚠️ No staff names found in it. Each person’s list should start with their name on a line of its own (or “Staff: name”), then one supporter a line.</p>')+
       '<div class="inBtns"><button class="btn" id="supSave"'+(U.people.length?'':' disabled')+'>Save — show it to them</button><button class="btn ghost" id="supCancel">Cancel</button></div>'; }
   if(S.supErr) b+='<p class="inErr" role="alert">⚠️ '+esc(S.supErr)+'</p>';
   b+=(sample ? '<p class="lkSample" style="margin-top:12px">Sample reports so you can try it — upload a real one above.</p>' : '')+
     '<div class="dListHead">Staff on the reports</div>'+
     lkRowsHtml_(sup, 'data-lksup', function(x){ return x.r.name; }, function(x){ var r=x.r; return r.sup+' supporter'+(r.sup===1?'':'s')+' · sent '+date(r.last); });
-  if(L.length) b+='<div class="dListHead">Reports</div><ul class="dList">'+L.map(function(R){ var n=R.people.reduce(function(s2,pp){ return s2+pp.sup.length; },0);
-    return '<li><div><div class="dn">Sent '+date(R.send)+'</div><div class="dd">Gifts from '+supGiftMonth_(R.send)+' · '+R.people.length+' staff · '+n+' supporters · '+esc(R.file||'')+'</div></div>'+
+  if(L.length) b+='<div class="dListHead">Reports</div><ul class="dList">'+L.map(function(R){ var n=R.people.reduce(function(s2,pp){ return s2+pp.sup.length; },0), usd=R.people.reduce(function(s2,pp){ return s2+(supTot_(pp.sup)||0); },0);
+    return '<li><div><div class="dn">Sent '+date(R.send)+'</div><div class="dd">Gifts from '+supGiftMonth_(R.send)+' · '+R.people.length+' staff · '+n+' supporters'+(usd?' · '+money(usd,true):'')+' · '+esc(R.file||'')+'</div></div>'+
       (SUPPORT.indexOf(R)>=0 ? '<button class="lkGo" data-supdel="'+R.id+'">Remove</button>' : '<span></span>')+'</li>'; }).join('')+'</ul>';
   return lkFold_('lkSup','💌','Staff support', L.length ? 'Next sent '+date(L.map(function(R){ return R.send; }).sort().reverse()[0])+' · '+lkCount_(sup.map(function(x){ return x.st; })) : 'No report yet', b); }
 /* read a support report: rows of cells → [{ n, sup:[names] }].
@@ -3471,17 +3483,19 @@ function supParse_(rows){
       out=[], by={}, cur=null, cols=null;
   function block(n){ n=String(n).replace(/^(staff|missionary|for|recipient|worker)\s*[:\-–]\s*/i,'').replace(/\s+[-–—]\s+.*$/,'').trim(); if(!n) return null;
     if(!by[n]){ by[n]={ n:n, sup:[] }; out.push(by[n]); } return by[n]; }
-  function add(B, name){ name=String(name).replace(/\s+/g,' ').trim(); if(!B || !name || /^total/i.test(name)) return; if(B.sup.indexOf(name)<0) B.sup.push(name); }
+  function amt(c){ var v=parseFloat(String(c||'').replace(/[^\d.\-]/g,'')); if(/^\(.*\)$/.test(String(c).trim())) v=-v; return isFinite(v) ? Math.round(v*100)/100 : null; }
+  function add(B, name, a){ name=String(name).replace(/\s+/g,' ').trim(); if(!B || !name || /^total/i.test(name)) return;
+    var hit=B.sup.filter(function(x){ return x.n===name; })[0]; if(hit){ if(a!=null) hit.a=(hit.a||0)+a; return; } B.sup.push({ n:name, a:a }); }
   rows.forEach(function(r){ var cells=r.map(function(c){ return String(c==null?'':c).trim(); }).filter(Boolean); if(!cells.length) return;
     var low=cells.map(function(c){ return c.toLowerCase(); });
     if(!cols){ var si=low.findIndex(function(c){ return /^(staff|missionary|recipient|worker)( name)?$/.test(c); }), di=low.findIndex(function(c){ return /^(supporter|donor|giver|from)( name)?s?$/.test(c); });
-      if(si>=0 && di>=0){ cols={ s:si, d:di }; return; } }
-    if(cols){ var raw=r.map(function(c){ return String(c==null?'':c).trim(); }); if(raw[cols.s]) cur=block(raw[cols.s]); add(cur, raw[cols.d]); return; }
+      if(si>=0 && di>=0){ cols={ s:si, d:di, a:low.findIndex(function(c){ return /^(amount|gift|total|us\$|\$|usd)( \(?us\$\)?)?$/.test(c); }) }; return; } }
+    if(cols){ var raw=r.map(function(c){ return String(c==null?'':c).trim(); }); if(raw[cols.s]) cur=block(raw[cols.s]); add(cur, raw[cols.d], cols.a>=0 && isNum(raw[cols.a]) ? amt(raw[cols.a]) : null); return; }
     if(/^total/i.test(cells[0]) || cells.every(function(c){ return HEAD.test(c); })) return;
     var texts=cells.filter(function(c){ return !isNum(c) && !isDate(c); }), nums=cells.length-texts.length;
     if(!texts.length) return;
     if(/^(staff|missionary|for|recipient|worker)\s*[:\-–]/i.test(texts[0]) || !nums) { cur=block(texts.join(' ')); return; }
-    add(cur, texts.join(' ')); });
+    var last=cells.filter(isNum).pop(); add(cur, texts.join(' '), last!=null ? amt(last) : null); });
   return out.filter(function(B){ return B.sup.length; }); }
 function supRowsFromText_(t){ return String(t||'').split(/\r?\n/).map(function(line){ return /\t|,/.test(line) ? line.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function(c){ return c.replace(/^"|"$/g,''); }) : line.split(/\s{2,}/); }); }
 function supStart_(rows, file){ var pp=supParse_(rows); S.supErr=pp.length?'':'Couldn’t find any staff names with supporters in that file.'; S.supUp={ file:file, send:nextPayDay_(), people:pp };
@@ -3495,6 +3509,29 @@ function lkPeople_(){ var m={};
   lkAdvNames_().forEach(function(r){ var st=lkOf_(ADV_LINKS, r.name); if(st.id) m[st.id]=1; });
   lkSupNames_().forEach(function(r){ var st=lkOf_(SUP_LINKS, r.name); if(st.id) m[st.id]=1; });
   return m; }
+/* "Your support this month" on someone's page: the latest payout month (the 15th and, for some, the 28th), its total and who gave what. */
+function supMonthOf_(rows){ var by={}; rows.forEach(function(x){ var it=by[x.n]||(by[x.n]={ n:x.n, a:null }); if(x.a!=null) it.a=(it.a||0)+x.a; });
+  return Object.keys(by).map(function(k){ return by[k]; }).sort(function(p,q){ return (q.a||0)-(p.a||0) || p.n.localeCompare(q.n); }); }
+function supMonthLbl_(ym){ return new Date(+ym.slice(0,4), +ym.slice(5,7)-1, 1).toLocaleDateString('en-GB',{ month:'long', year:'numeric' }); }
+function supCardHtml_(sups, ref){
+  if(!sups.length) return '<div class="lkCard"><h3>Your support this month</h3><div class="dsub">No support report linked to you yet.</div></div>';
+  var months={}, order=[]; sups.forEach(function(x){ var ym=x.R.send.slice(0,7); if(!months[ym]){ months[ym]=[]; order.push(ym); } months[ym].push(x); });
+  order.sort().reverse();
+  function monthHtml(ym, big){ var parts=months[ym].slice().sort(function(a,c){ return a.R.send.localeCompare(c.R.send); }),
+      all=[]; parts.forEach(function(x){ all=all.concat(x.L); }); var L=supMonthOf_(all), tot=supTot_(all), future=parts.some(function(x){ return x.R.send>=ref; });
+    var h=(big ? '<div class="lkBig">'+(tot!=null?money(tot,true):L.length+' supporter'+(L.length===1?'':'s'))+'</div>'+
+        '<div class="dsub">'+(future?'Coming':'Sent')+' in '+supMonthLbl_(ym)+' · from gifts in '+supGiftMonth_(parts[0].R.send)+'</div>' : '');
+    if(parts.length>1) h+='<div class="lkSends">'+parts.map(function(x){ var t=supTot_(x.L);
+        return '<div><span>'+(x.R.send>=ref?'Coming ':'Sent ')+date(x.R.send)+'</span><b>'+(t!=null?money(t,true):x.L.length+' supporter'+(x.L.length===1?'':'s'))+'</b></div>'; }).join('')+'</div>';
+    else h+='<div class="dsub" style="margin-top:2px">'+(parts[0].R.send>=ref?'Coming ':'Sent ')+date(parts[0].R.send)+'</div>';
+    h+='<ul class="lkSupList lkSupRows">'+L.map(function(it){ return '<li><span>💌 '+esc(it.n)+'</span><b>'+(it.a!=null?money(it.a,true):'')+'</b></li>'; }).join('')+
+      (tot!=null && L.length>1 ? '<li class="lkSupTot"><span>Total</span><b>'+money(tot,true)+'</b></li>' : '')+'</ul>';
+    return h; }
+  var h='<div class="lkCard"><h3>Your support this month</h3>'+monthHtml(order[0], true)+
+    '<p class="hint" style="margin:8px 0 0">Check it — if someone you expected is missing, or an amount looks wrong, tell the finance office before it’s sent.</p>';
+  if(order.length>1) h+='<details style="margin-top:8px"><summary class="dsub" style="cursor:pointer">Earlier months</summary>'+order.slice(1).map(function(ym){ var all=[]; months[ym].forEach(function(x){ all=all.concat(x.L); }); var t=supTot_(all);
+      return '<div class="lkAdv"><div class="lkAdvTop"><span>'+supMonthLbl_(ym)+'</span><span>'+(t!=null?money(t,true):'')+'</span></div>'+monthHtml(ym, false)+'</div>'; }).join('')+'</details>';
+  return h+'</div>'; }
 function lkPreviewHtml_(){
   var has=lkPeople_(), who=S.lkWho && staffById_(S.lkWho) ? S.lkWho : (Object.keys(has)[0]||(SAMPLE_STAFF[0]&&SAMPLE_STAFF[0].id)||''), st=staffById_(who);
   var h='<p class="inLast">Pick someone to see their own page as the links stand now. Suggested links count here too, until you change them.</p>'+
@@ -3508,7 +3545,7 @@ function lkPreviewHtml_(){
       out=advs.filter(function(a){ return !a.settled; }), done=advs.filter(function(a){ return a.settled; }),
       outTot=out.reduce(function(s2,a){ return s2+a.amt; },0), ref=reportDay_(),
       supNames=lkSupNames_().filter(function(r){ return lkOf_(SUP_LINKS, r.name).id===who; }).map(function(r){ return r.name; }),
-      sups=lkSups_().map(function(R){ var L=[]; R.people.forEach(function(pp){ if(supNames.indexOf(String(pp.n).trim())>=0) pp.sup.forEach(function(x){ if(L.indexOf(x)<0) L.push(x); }); }); return { R:R, L:L }; })
+      sups=lkSups_().map(function(R){ var L=[]; R.people.forEach(function(pp){ if(supNames.indexOf(String(pp.n).trim())>=0) pp.sup.forEach(function(x){ var it=supIt_(x); if(!it.n) return; var h0=L.filter(function(y){ return y.n===it.n; })[0]; if(h0){ if(it.a!=null) h0.a=(h0.a||0)+it.a; } else L.push(it); }); }); return { R:R, L:L }; })
         .filter(function(x){ return x.L.length; }).sort(function(a,c){ return c.R.send.localeCompare(a.R.send); });
   h+='<div class="lkPhone" aria-label="'+esc(st.name)+'’s My finances page"><div class="lkPhoneHead">💰 My finances<span>'+esc(st.name)+'</span></div>';
   h+='<div class="lkCard"><h3>You owe the base</h3>'+(dNames.length ?
@@ -3527,13 +3564,7 @@ function lkPreviewHtml_(){
           '<span class="dsub">'+advKindTag_(a)+' · '+date(a.date)+' → settled '+date(s3.date)+'</span>'+
           '<span class="dsub">Spent '+money(sp,true)+(rt?' · returned '+money(rt,true):'')+(sp>a.amt?' · '+money(sp-a.amt,true)+' over, sorted by the office':'')+'</span></div>'; }).join('')+'</details>' : '')
     : '<div class="dsub">No advances linked to you.</div>')+'</div>';
-  h+='<div class="lkCard"><h3>Your supporters</h3>'+(sups.length ? sups.slice(0,1).concat(sups.slice(1).filter(function(x){ return x.R.send.slice(0,7)===sups[0].R.send.slice(0,7); })).map(function(x){ var future=x.R.send>=ref;
-        return '<div class="lkAdv"><div class="lkAdvTop"><span>'+(future?'Coming '+date(x.R.send):'Sent '+date(x.R.send))+'</span><span>'+x.L.length+' supporter'+(x.L.length===1?'':'s')+'</span></div>'+
-          '<span class="dsub">Gave in '+supGiftMonth_(x.R.send)+'</span><ul class="lkSupList">'+x.L.map(function(n){ return '<li>💌 '+esc(n)+'</li>'; }).join('')+'</ul></div>'; }).join('')+
-      '<p class="hint" style="margin:8px 0 0">Check the names — if someone you expected is missing, tell the finance office before it’s sent.</p>'+
-      (sups.length>1 ? '<details style="margin-top:8px"><summary class="dsub" style="cursor:pointer">Earlier months</summary>'+sups.filter(function(x){ return x.R.send.slice(0,7)!==sups[0].R.send.slice(0,7); }).map(function(x){
-        return '<div class="lkAdv"><div class="lkAdvTop"><span>Sent '+date(x.R.send)+'</span><span>'+x.L.length+'</span></div><span class="dsub">'+x.L.map(esc).join(' · ')+'</span></div>'; }).join('')+'</details>' : '')
-    : '<div class="dsub">No support report linked to you yet.</div>')+'</div>';
+  h+=supCardHtml_(sups, ref);
   var from=dNames.map(function(p){ return '“'+esc(p.n)+'” on the staff debt report'; }).concat(advNames.map(function(n){ return '“'+esc(n)+'” on advances'; }), supNames.map(function(n){ return '“'+esc(n)+'” on the support report'; }));
   h+='<p class="lkFrom">'+(from.length ? 'Linked from: '+from.join(' · ') : 'Nothing is linked to '+esc(st.name)+' yet.')+'</p></div>';
   return lkFold_('lkPreview','👤','What they’ll see', esc(st.name)+'’s My finances page', h); }
