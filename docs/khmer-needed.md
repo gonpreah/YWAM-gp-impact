@@ -10796,3 +10796,10 @@ The walk-through's own words are {en, km} in CF_TX (66-cafeday.js), a draft. Thr
 ## 284. Evangelism's Dashboard (49-evhub.js, Dec 2026)
 
 Its words are {en, km} in EV_TX (49-evhub.js), a draft; "Healings" (the shared outreach numbers) uses the existing entry.
+## 285. My finances: support from the finance office by month, and base money held (34-myfinance.js, Dec 2026)
+The finance office's support report and advances, as linked in the finance tool's Link tab, on each person's My finances
+Overview. "Base money" is the base's money an advance puts in someone's hands — not their support. Drafts, unreviewed.
+- "Your support", "Month before" / "Month after" (arrow labels), "Support received in {month}", "{n} supporters"
+- "If someone you expected is missing, or an amount looks wrong, tell the finance office."
+- "Base money you’re holding", "Base money with you now · {n}" (n = how many advances), "Advance", "ABA advance"
+- "given {date} · {n} days out", "Hand in the receipts and any cash left to the office."

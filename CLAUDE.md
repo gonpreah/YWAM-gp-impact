@@ -2757,7 +2757,7 @@ before changing a rule, and change it in the same commit.**
   `fin2Clip_`; a tap closes it); the page is 800px wide from 780px; "✓ Saved" goes after 2½ s.
   tests/test-fin2-frame-ui.mjs (phone, 1440×900, 1024×768).
 - **Server** (api.js "The finance tool"): one document per campus, `fin2:<campus>` = {rev, state, at, by, byName};
-  `fin2Get` (finCanView_; the office also gets the campus staff, to link staff-debt names) and
+  `fin2Get` (finCanView_; the office also gets everyone on staff in the app, both campuses, this one first with `here` — never applicants, team members, students or accounts still waiting — to link names to (`fin2Staff_`)) and
   `fin2Save(user, pin, campus, state, rev)` (finCanEdit_; only the keys in `FIN2_KEYS`; ≤3 MB; a save from an
   older `rev` is refused with the newer copy, which the page then shows). A changed A/R Ageing report writes each
   department's Staff Debt ($) this week (`fin2DeptDebt_`), as The numbers used to — the department pulse reads it.
@@ -2778,6 +2778,19 @@ before changing a rule, and change it in the same commit.**
 - **A spend on an advance can be changed, deleted, and go over** (14 Dec 2026, Uriah: "if they make a mistake they can edit it … let advance expenses go over the amount advanced … own money … exchange rate"): Kitchen, Hospitality and YDC Finance share `advSpRowHtml_` / `advSpFormHtml_` / `advSpBind_` / `advSpOverHint_` (32-kitchen.js): each spend has Edit (`[data-<p>spedit="advId|id"]` → the form filled in, `S[p].open['adv:<id>']='e:<spendId>'`, `data-spid`) and Delete (two taps, `[data-<p>spdel]`); `advSpend` with an `id` changes that spend in place (`not_found` if it isn't there). Nothing caps the spends at the advance — over it, the card says that's fine and the office sorts it out. GPDTS already edited and deleted (tap a spend, `#dtsAdvEditHint_<id>`) and says the same when over. Khmer §274.
 - **The dashboards' advance tile says Cash and ABA apart** (12 Dec 2026): the Overview of Kitchen Finance ("Out on advances"), Hospitality's Finance and YDC's Finance shows the money still out with a line each for 💵 Cash and 🏦 ABA, the amount and how many (`kfAdvSplitHtml_` in 32-kitchen.js, `[data-advsplit="cash|aba"]`, `.kfAdvSplit`). Khmer §260.
 - **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
+- **🔗 Link** (Dec 2026, the office's tab after Input; not for read-only viewers — `body.ro`): names in the finance data linked to
+  staff accounts. **📇 Name database** on top — everyone on staff in the app, both campuses (`fin2Staff_`: never applicants,
+  team members, students or accounts still waiting), each with every spelling linked to them; spellings added by hand
+  (`aliases` {staffId: [names]}), imported from a sheet (.xlsx / .csv / pasted rows: the person in any cell, the rest their
+  spellings, `ndImpParse_`), ✨ Keep all suggested, a sheet to fill in. Then the staff debt names (`links`), advances' who
+  (`advLinks`), and **Staff support** — the supporters report uploaded (PDF / CSV / paste, `supParse_`; `support` =
+  [{send, file, people: [{n, sup: [{n, a}]}]}], the 15th and the 28th) and its names (`supLinks`) — and a preview of a
+  person's page. A name counts as a person when linked, kept as one of their spellings, linked in another list, or their name
+  exactly (a couple: the first) — `lkOf_` on the page, `finLinkedTo_` on the server. **My finances → Overview** shows it
+  (`getMyFinance` → `fromFin` = `mfFromOffice_`, both campuses' documents, read only): **💌 Your support** a month at a time
+  (`mfFinSupHtml_`, `#mfFinSup`, ‹ › and month chips `[data-mfsupm]`, both payouts of a month together, who gave what) and,
+  only while they hold one, **🏦 Base money you're holding** (`mfHeldHtml_`, `#mfHeld`: advances not settled). Only their own;
+  nothing reaches anyone else. tests/test-my-finance.mjs, test-fin2.mjs. Khmer §285.
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 
@@ -6260,7 +6273,7 @@ copy of anything.
   checks — `server tests` (seconds, no install) and `browser tests` (Playwright +
   Chromium) — on every PR and every push to `main`. Both are the ones to require in
   branch protection. A green CI is not permission to skip running the suite locally:
-  a merge here is a production deploy. The browser job has a 60-minute limit (Oct 2026:
+  a merge here is a production deploy. The browser job has a 90-minute limit (Dec 2026: main ran ~59 minutes and a PR was cut off at 60; Oct 2026:
   the suite passed 25 minutes and every run was cut off as "cancelled" — raise the limit
   again before the suite reaches it, a cancelled job is not a failed test).
 - **Netlify:** push to `main` → auto-deploy (GitHub integration on the `transcendent-crostata-c9b7f4`

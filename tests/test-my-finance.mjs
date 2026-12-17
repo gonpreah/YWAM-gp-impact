@@ -76,6 +76,33 @@ ok('… and the shared gifts and budget', r.support.received[ym].pa === 300 && r
 await call('supportShareStop', ['dara', '1234']);
 ok('… and once they stop sharing, only her own', (await call('getMyFinance', ['dara', '1234'])).owed.total === 10);
 
+console.log('=== support and advances from the finance tool (its Link tab) ===');
+{ const keep = mem['fin2:siemreap'], keepP = mem['fin2:poipet'];
+  mem['fin2:siemreap'] = { rev: 4, state: Object.assign({}, keep.state, {
+    supLinks: { 'K. Lim': 'st2', 'Ghost Name': 'none' }, advLinks: {}, aliases: { st3: ['Dara S.'] },
+    support: [
+      { id: 'r1', send: '2026-12-15', people: [{ n: 'K. Lim', sup: [{ n: 'Sample Church', a: 120 }, { n: 'Sample Family', a: 30 }] }, { n: 'Dara S.', sup: [{ n: 'Dara Giver', a: 40 }] }, { n: 'Ghost Name', sup: [{ n: 'X', a: 1 }] }] },
+      { id: 'r2', send: '2026-12-28', people: [{ n: 'K. Lim', sup: [{ n: 'Sample Family', a: 20 }] }] },
+      { id: 'r3', send: '2026-11-15', people: [{ n: 'Kanha Lim', sup: ['Old Giver'] }] }],
+    advances: [{ id: 'a1', who: 'Kanha Lim', amt: 100, date: '2026-12-01', memo: 'Groceries', kind: 'cash', settled: null },
+      { id: 'a2', who: 'Kanha Lim', amt: 50, date: '2026-11-01', memo: 'Done one', settled: { date: '2026-11-05', spent: 50 } },
+      { id: 'a3', who: 'Dara S.', amt: 70, date: '2026-12-02', memo: 'Tuk-tuk', kind: 'aba', to: 'Kitchen joint ABA', settled: null }] }) };
+  mem['fin2:poipet'] = { rev: 1, state: { support: [{ id: 'p1', send: '2026-12-15', people: [{ n: 'Kanha Lim', sup: [{ n: 'Poipet Giver', a: 5 }] }] }] } };
+  r = await call('getMyFinance', ['kanha', '1234']);
+  const F = r.fromFin || {}, dec = (F.support || []).find((x) => x.ym === '2026-12');
+  ok('getMyFinance: her support by month, both payouts of December together, a linked spelling counted, both campuses',
+    dec && dec.sup.find((x) => x.n === 'Sample Family').a === 50 && dec.sup.find((x) => x.n === 'Sample Church').a === 120 && dec.sup.some((x) => x.n === 'Poipet Giver'), JSON.stringify(F.support));
+  ok('… newest month first, an older report (her name as it is) too, names without amounts kept', F.support[0].ym === '2026-12' && F.support[1].ym === '2026-11' && F.support[1].sup[0].n === 'Old Giver' && F.support[1].sup[0].a === null);
+  ok('… only hers: not Dara\'s supporters, not a name marked not on staff', !/Dara Giver|"X"/.test(JSON.stringify(F)));
+  ok('the base money she holds: only advances not settled yet', F.held.length === 1 && F.held[0].amt === 100 && F.held[0].memo === 'Groceries');
+  r = await call('getMyFinance', ['dara', '1234']);
+  ok('a spelling kept in the Name database links Dara\'s support and her ABA advance', r.fromFin.support[0].sup[0].n === 'Dara Giver' && r.fromFin.held[0].kind === 'aba' && r.fromFin.held[0].to === 'Kitchen joint ABA');
+  r = await call('getMyFinance', ['ben', '1234']);
+  ok('someone with nothing linked gets nothing', r.fromFin.support.length === 0 && r.fromFin.held.length === 0);
+  ok('fin2Save keeps the Link tab\'s lists', await (async () => { const g = await call('fin2Get', ['ben', '1234', 'siemreap']); const st = Object.assign({}, g.state, { aliases: { st2: ['KL'] } });
+    const sv = await call('fin2Save', ['ben', '1234', 'siemreap', st, g.rev]); return sv.ok && mem['fin2:siemreap'].state.aliases.st2[0] === 'KL' && mem['fin2:siemreap'].state.support.length === 3; })());
+  mem['fin2:siemreap'] = keep; if (keepP) mem['fin2:poipet'] = keepP; else delete mem['fin2:poipet']; }
+
 console.log('=== how to pay: the finance office sets it ===');
 ok('someone not in the office cannot set it', (await call('basePaySave', ['kanha', '1234', { acct: '000 111 222' }])).err === 'not_authorized');
 ok('a link that is not https is refused', (await call('basePaySave', ['ben', '1234', { acct: '000 111 222', link: 'http://evil.example' }])).err === 'bad_link');
@@ -151,6 +178,21 @@ async function open(user, opts) {
   return { ctx, page };
 }
 const main = (page) => page.$eval('#main', (e) => e.innerText);
+{ const keep = mem['fin2:siemreap'];
+  mem['fin2:siemreap'] = { rev: 5, state: Object.assign({}, keep.state, { supLinks: { 'K. Lim': 'st2' },
+    support: [{ id: 'r1', send: '2026-12-15', people: [{ n: 'K. Lim', sup: [{ n: 'Sample Church', a: 120 }, { n: 'Sample Family', a: 30 }] }] },
+      { id: 'r3', send: '2026-11-15', people: [{ n: 'Kanha Lim', sup: [{ n: 'Old Giver', a: 25 }] }] }],
+    advances: [{ id: 'a1', who: 'Kanha Lim', amt: 100, date: '2026-12-01', memo: 'Groceries', kind: 'cash', settled: null }] }) };
+  const { ctx, page } = await open('kanha');
+  await page.click('#qaBar [data-qago="finance"]'); await page.waitForSelector('#mfFinSup', { timeout: 8000 });
+  let tx = await page.$eval('#mfFinSup', (e) => e.innerText);
+  ok('My finances: Your support from the finance office, the newest month, its total and who gave what', /Support received in Dec 2026/.test(tx) && /\$150/.test(tx) && /Sample Church/.test(tx));
+  await page.click('#mfFinSup [aria-label="Month before"]'); await page.waitForTimeout(200);
+  tx = await page.$eval('#mfFinSup', (e) => e.innerText);
+  ok('… ‹ goes to the month before', /Nov 2026/.test(tx) && /Old Giver/.test(tx) && /\$25/.test(tx));
+  ok('… and the base money she holds', /Base money you’re holding/.test(await page.$eval('#mfHeld', (e) => e.innerText)) && (await page.$$('#mfHeld [data-mfheld]')).length === 1);
+  await page.screenshot({ path: OUT + '/from-finance.png', fullPage: true });
+  await ctx.close(); mem['fin2:siemreap'] = keep; }
 {
   const { ctx, page } = await open('kanha');
   const first = await page.$eval('#qaBar .qaItem', (e) => e.getAttribute('data-qa')).catch(() => '');
@@ -160,6 +202,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
   ok('it opens My finances on the Overview: owed, this month\'s support, the budget, support raising', /My finances/.test(txt) && /Owed to the base\s*\$75/.test(txt) && /Support in/.test(txt) && /\$300/.test(txt) && /Support raising/.test(txt));
   ok('… with Pay the base and the months strip', !!(await page.$('#mfPayNow')) && (await page.$$('#mfStrip [data-mfbar]')).length === 6);
   await page.screenshot({ path: OUT + '/overview.png', fullPage: true });
+  ok('no support from the finance office and no advance → neither card shows', !(await page.$('#mfFinSup')) && !(await page.$('#mfHeld')));
   await page.click('[data-mftab="gave"]'); await page.waitForTimeout(300);
   ok('Who gave: the giving partners, not-yet first, with ✓ for what they pledged', /Aunt May/.test(await main(page)) && !!(await page.$('[data-mfgave="pb"]')) && !(await page.$('[data-mfgrow="pc"]')));
   await page.click('[data-mfgave="pb"]'); await page.waitForTimeout(800);
