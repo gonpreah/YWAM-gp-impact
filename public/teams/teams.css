@@ -7810,3 +7810,11 @@ body.recapOn{ overflow:hidden; }
 .dtcEdBar { position:sticky; bottom:calc(76px + env(safe-area-inset-bottom)); display:flex; gap:8px; align-items:center; justify-content:flex-end; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:8px 10px; margin-top:10px; box-shadow:var(--shadow); }
 .dtcEdBar .pmeta { margin-right:auto; }
 @media (min-width:900px){ .dtcEdBar { bottom:12px; } }
+
+/* My scorecard: a goal is a button (tap to change it), "auto" marks one the app worked out, − / + step it */
+.msGoalBtn { background:none; border:0; padding:2px 0; font:inherit; font-size:12px; color:var(--muted); cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
+.msGoalBtn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.msAuto { font-style:normal; font-size:10px; letter-spacing:.04em; text-transform:uppercase; border:1px solid var(--line); border-radius:999px; padding:0 5px; margin-left:2px; }
+.msStep { display:inline-flex; gap:4px; align-items:center; }
+.msStep input { width:76px; text-align:center; }
+.msStep .btn { min-width:38px; }

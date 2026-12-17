@@ -310,6 +310,8 @@ var MS_TX = {
   prepGood:{en:'Your starred numbers are on track and your starred rocks are up to date.',km:'លេខដែលអ្នកដាក់ផ្កាយត្រូវគោលដៅ ហើយថ្មធំដែលអ្នកដាក់ផ្កាយបានធ្វើបច្ចុប្បន្នភាពហើយ។'},
   prepNone:{en:'Star the numbers and rocks you want the team to track.',km:'ដាក់ផ្កាយលើលេខ និងថ្មធំដែលអ្នកចង់ឱ្យក្រុមតាមដាន។'},
   prepOpen:{en:'Open the meeting',km:'បើកកិច្ចប្រជុំ'}, prepScore:{en:'My scorecard',km:'តារាងពិន្ទុរបស់ខ្ញុំ'},
+  autoTag:{en:'auto',km:'ស្វ័យប្រវត្តិ'}, autoHow:{en:'Goals marked “auto” come from your last four weeks. Tap any goal to change it.',km:'គោលដៅដែលមានសញ្ញា «ស្វ័យប្រវត្តិ» មកពីបួនសប្តាហ៍ចុងក្រោយរបស់អ្នក។ ចុចលើគោលដៅណាមួយដើម្បីប្តូរ។'},
+  goalEdit:{en:'Change the goal',km:'ប្តូរគោលដៅ'}, goalIs:{en:'Goal each week:',km:'គោលដៅប្រចាំសប្តាហ៍៖'}, less:{en:'Less',km:'តិចជាង'}, more:{en:'More',km:'ច្រើនជាង'},
   starBy:{en:'starred by {who}',km:'ដាក់ផ្កាយដោយ {who}'},
   rocksStarred:{en:'Starred by each leader',km:'ដាក់ផ្កាយដោយអ្នកដឹកនាំម្នាក់ៗ'}, ownRock:{en:'Their own rock',km:'ថ្មធំផ្ទាល់ខ្លួន'}, rockShared:{en:'Shared with the leadership team',km:'ចែករំលែកជាមួយក្រុមដឹកនាំ'},
   rockStarsT:{en:'⭐ Share with the leadership team',km:'⭐ ចែករំលែកជាមួយក្រុមដឹកនាំ'},
@@ -348,11 +350,17 @@ function msRowHtml_(r){ var last=msLastKey_(), v=r.vals ? r.vals[last] : null, o
   return '<div class="msRow'+(msCanStar_() ? '' : ' noStar')+'" data-msrow="'+esc(r.key)+'">'+(!msCanStar_() ? '' : '<button class="msStar'+(r.star?' on':'')+'" data-msstar="'+esc(r.key)+'" aria-pressed="'+(!!r.star)+'" aria-label="'+esc(ms_(r.star?'starOn':'starOff'))+'" title="'+esc(ms_(r.star?'starOn':'starOff'))+'">'+(r.star?'★':'☆')+'</button>')+
     '<div class="msMain"><div class="msName">'+esc(msLabel_(r))+(w ? ' <small>'+esc(w)+'</small>' : '')+'</div>'+msStripHtml_(r)+'</div>'+
     '<div class="msVal"><b class="'+(o===true?'on':o===false?'off':'')+'">'+esc(msNum_(r, v))+(o===null ? '' : '<span class="msMark" aria-label="'+esc(o ? t('On track') : t('Off track'))+'">'+(o?' ✓':' ✗')+'</span>')+'</b>'+
-    '<small>'+(r.goal!=null ? (r.dir==='lte'?'≤ ':'≥ ')+esc(msNum_(r, r.goal)) : esc(ms_('noGoal')))+'</small></div></div>'+
-    (S.msGoalFor===r.key && r.goal==null && !r.fixed ? '<div class="msGoalRow msStarGoal" id="msStarGoal"><span class="msGoalName">'+esc(ms_('goalFor'))+'</span>'+
+    (function(){ var g=(r.goal!=null ? (r.dir==='lte'?'≤ ':'≥ ')+esc(msNum_(r, r.goal))+(r.auto ? ' <i class="msAuto">'+esc(ms_('autoTag'))+'</i>' : '') : esc(ms_('noGoal')));
+      return (r.fixed || msView_()) ? '<small>'+g+'</small>' : '<button class="msGoalBtn" data-msgoaledit="'+esc(r.key)+'" aria-label="'+esc(ms_('goalEdit')+': '+msLabel_(r))+'">'+g+' ✎</button>'; })()+'</div></div>'+
+    (S.msGoalFor===r.key && !r.fixed ? '<div class="msGoalRow msStarGoal" id="msStarGoal"><span class="msGoalName">'+esc(S.msGoalEdit ? ms_('goalIs') : ms_('goalFor'))+'</span>'+
       '<select id="msStarDir" aria-label="'+esc(msLabel_(r))+'"><option value="gte"'+(r.dir!=='lte'?' selected':'')+'>≥ '+esc(ms_('atLeast'))+'</option><option value="lte"'+(r.dir==='lte'?' selected':'')+'>≤ '+esc(ms_('atMost'))+'</option></select>'+
-      '<input type="text" inputmode="decimal" id="msStarGoalIn" value="'+esc(v==null?'':v)+'" aria-label="'+esc(ms_('goalFor'))+'">'+
-      '<button class="btn small" id="msStarGo">'+esc(ms_('starGo'))+'</button><button class="btn small ghost" id="msStarNo">'+esc(ms_('cancel'))+'</button></div>' : ''); }
+      '<span class="msStep"><button class="btn small ghost" id="msGoalLess" aria-label="'+esc(ms_('less'))+'">−</button>'+
+      '<input type="text" inputmode="decimal" id="msStarGoalIn" value="'+esc(r.goal!=null ? r.goal : (v==null?'':v))+'" aria-label="'+esc(ms_('goalFor'))+'">'+
+      '<button class="btn small ghost" id="msGoalMore" aria-label="'+esc(ms_('more'))+'">+</button></span>'+
+      '<button class="btn small" id="msStarGo">'+esc(S.msGoalEdit ? ms_('save') : ms_('starGo'))+'</button><button class="btn small ghost" id="msStarNo">'+esc(ms_('cancel'))+'</button></div>' : ''); }
+function msView_(){ return !!(S.myScore && S.myScore.role && S.myScore.role.view); }
+/* − and + move a goal by a step that fits its size: 1 up to 20, 5 up to 200, then 10, 100… */
+function msStepOf_(n){ n=Math.abs(Number(n)||0); if(n<20) return 1; if(n<200) return 5; return Math.pow(10, Math.max(1, String(Math.round(n)).length-2)); }
 function msGoalsFormHtml_(){ var rows=((S.myScore && S.myScore.rows) || []).filter(function(r){ return !r.fixed; }), anyFixed=((S.myScore && S.myScore.rows) || []).some(function(r){ return r.fixed; });
   return '<div class="msGoalsForm" id="msGoalsForm"><div class="hmSub" style="margin-top:0">'+esc(ms_('goalsT'))+'</div>'+rows.map(function(r){ var w=msWhere_(r);
       return '<div class="msGoalRow"><span class="msGoalName">'+esc(msLabel_(r))+(w ? ' <small>'+esc(w)+'</small>' : '')+'</span>'+
@@ -363,7 +371,8 @@ function msGoalsFormHtml_(){ var rows=((S.myScore && S.myScore.rows) || []).filt
 function msCardHtml_(){ var M=S.myScore, n=(M.stars||[]).length;
   return '<div class="card msCard" id="msCard"><div class="lmRowHead"><div class="goalCardTitle">📊 '+esc(ms_('title'))+' · '+esc(ms_('lastWk'))+(typeof betaTag_==='function' ? betaTag_('myscore') : '')+'</div>'+(msCanStar_() ? '<span class="hint" id="msStarN">'+esc(ms_('starred',{n:n, max:M.max||3}))+'</span>' : '')+'</div>'+
     '<p class="hint" style="margin:0 0 4px">'+esc(ms_('auto'))+' '+esc(msCanStar_() ? ms_('starHow',{max:M.max||3}) : (M.role && M.role.view) ? ms_('viewHow') : ms_('roleHow'))+'</p>'+msQuarterEndHtml_(n)+
-    (S.msGoalsOpen ? msGoalsFormHtml_() : msRows_().map(msRowHtml_).join('')+'<button class="linkbtn inline" id="msGoals" style="margin-top:8px">🎯 '+esc(ms_('setGoals'))+'</button>')+'</div>'; }
+    (S.msGoalsOpen ? msGoalsFormHtml_() : msRows_().map(msRowHtml_).join('')+
+      (((M.rows||[]).some(function(r){ return r.auto; }) && !msView_()) ? '<p class="hint" id="msAutoHow" style="margin:8px 0 0">'+esc(ms_('autoHow'))+'</p>' : '')+'<button class="linkbtn inline" id="msGoals" style="margin-top:8px">🎯 '+esc(ms_('setGoals'))+'</button>')+'</div>'; }
 /* in a quarter's last three weeks: the stars are worth a second look (starred rocks belong to a quarter; starred numbers stay) */
 function msQuarterEndHtml_(n){ if(!n || typeof rkWeeksLeft_!=='function') return ''; var left=rkWeeksLeft_(), q=rkQ_('now').q; if(left>3) return '';
   return '<p class="msQEnd" id="msQEnd">🗓️ '+esc(left<=0 ? ms_('qEndNow',{q:q}) : ms_('qEnd',{q:q, n:left}))+'</p>'; }
@@ -413,7 +422,7 @@ function bindMyScore_(){
   document.querySelectorAll('[data-msstar]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-msstar'), M=S.myScore, cur=(M.stars||[]).slice(), i=cur.indexOf(k); gpTap();
     if(i>-1) cur.splice(i,1); else { if(cur.length>=(M.max||3)){ showMsg(ms_('max',{max:M.max||3})); return; }
       var row=M.rows.filter(function(r){ return r.key===k; })[0];
-      if(row && row.goal==null){ if(row.fixed){ showMsg(ms_('needGoal')); return; } S.msGoalFor=k; S.msGoalsOpen=false; render();   // a goal first: asked right under the number
+      if(row && row.goal==null){ if(row.fixed){ showMsg(ms_('needGoal')); return; } S.msGoalFor=k; S.msGoalEdit=false; S.msGoalsOpen=false; render();   // a goal first: asked right under the number
         var gi=document.getElementById('msStarGoalIn'); if(gi){ try { gi.focus(); gi.select(); } catch(e){} } return; }
       cur.push(k); }
     M.stars=cur; M.rows.forEach(function(r){ r.star=cur.indexOf(r.key)>-1; }); render();   // shown at once; the server's answer follows
@@ -421,19 +430,26 @@ function bindMyScore_(){
   var pm=document.getElementById('msPrepMeet'); if(pm) pm.onclick=function(){ gpTap(); msOpenMeet_(); };
   var ps=document.getElementById('msPrepScore'); if(ps) ps.onclick=function(){ gpTap(); var w=document.querySelector('[data-hmw="score"]'); if(w) w.click(); };
   var fo=document.getElementById('msHomeFold'); if(fo) fo.addEventListener('toggle', function(){ S.msFoldOpen=fo.open; });
-  var sn=document.getElementById('msStarNo'); if(sn) sn.onclick=function(){ S.msGoalFor=null; render(); };
+  var sn=document.getElementById('msStarNo'); if(sn) sn.onclick=function(){ S.msGoalFor=null; S.msGoalEdit=false; render(); };
+  document.querySelectorAll('[data-msgoaledit]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-msgoaledit'); gpTap();
+    if(S.msGoalFor===k){ S.msGoalFor=null; S.msGoalEdit=false; } else { S.msGoalFor=k; S.msGoalEdit=true; S.msGoalsOpen=false; }
+    render(); var gi=document.getElementById('msStarGoalIn'); if(gi){ try { gi.focus(); gi.select(); } catch(e){} } }; });
+  [['msGoalLess',-1],['msGoalMore',1]].forEach(function(p){ var b=document.getElementById(p[0]); if(b) b.onclick=function(){ var inp=document.getElementById('msStarGoalIn'); if(!inp) return;
+    var n=Number(String(inp.value||'').replace(/[$,\s]/g,'')); if(isNaN(n)) n=0; var st=msStepOf_(n), nx=Math.round((n+p[1]*st)*100)/100; gpTap(); inp.value=String(nx); }; });
   var sg=document.getElementById('msStarGo'), sgo=function(){ var M=S.myScore, k=S.msGoalFor, inp=document.getElementById('msStarGoalIn'), sel=document.getElementById('msStarDir');
     var v=String((inp && inp.value)||'').replace(/[$,\s]/g,''); if(v==='' || isNaN(Number(v))){ showMsg(ms_('needGoal')); if(inp) inp.focus(); return; }
-    var goals={}; (M.rows||[]).forEach(function(r){ if(!r.fixed && r.goal!=null) goals[r.key]={ goal:r.goal, dir:r.dir }; });   // the server keeps exactly the goals sent
+    var goals={}; (M.rows||[]).forEach(function(r){ if(!r.fixed && !r.auto && r.goal!=null) goals[r.key]={ goal:r.goal, dir:r.dir }; });   // the server keeps exactly the goals sent; an auto goal stays auto
     goals[k]={ goal:Number(v), dir:sel ? sel.value : 'gte' };
-    var cur=(M.stars||[]).slice(); if(cur.indexOf(k)===-1) cur.push(k); gpTap();
-    msSave_({ goals:goals, stars:cur }, function(){ S.msGoalFor=null; }); };
+    var cur=(M.stars||[]).slice(), edit=!!S.msGoalEdit; if(!edit && cur.indexOf(k)===-1) cur.push(k); gpTap();
+    msSave_(edit ? { goals:goals } : { goals:goals, stars:cur }, function(){ S.msGoalFor=null; S.msGoalEdit=false; }); };
   if(sg){ sg.onclick=sgo; var si=document.getElementById('msStarGoalIn'); if(si) si.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); sgo(); } }; }
   var g=document.getElementById('msGoals'); if(g) g.onclick=function(){ gpTap(); S.msGoalsOpen=true; render(); };
   var gc=document.getElementById('msGoalsCancel'); if(gc) gc.onclick=function(){ S.msGoalsOpen=false; render(); };
   var gs=document.getElementById('msGoalsSave'); if(gs) gs.onclick=function(){ var goals={};
     document.querySelectorAll('[data-msgoal]').forEach(function(inp){ var k=inp.getAttribute('data-msgoal'), v=String(inp.value||'').replace(/[$,\s]/g,''), sel=document.querySelector('[data-msdir="'+k.replace(/"/g,'\\"')+'"]');
-      if(v!=='' && !isNaN(Number(v))) goals[k]={ goal:Number(v), dir:sel ? sel.value : 'gte' }; });
+      var row=(S.myScore.rows||[]).filter(function(r){ return r.key===k; })[0], dir=sel ? sel.value : 'gte';
+      if(row && row.auto && Number(v)===row.goal && dir===row.dir) return;   // untouched: it stays auto and keeps following the numbers
+      if(v!=='' && !isNaN(Number(v))) goals[k]={ goal:Number(v), dir:dir }; });
     msSave_({ goals:goals }, function(){ S.msGoalsOpen=false; }); };
   document.querySelectorAll('[data-msrock]').forEach(function(b){ b.onclick=function(){ if(S.msBusy) return; var id=b.getAttribute('data-msrock'), on=b.getAttribute('aria-pressed')!=='true'; gpTap(); S.msBusy=true;
     run('rockStar',[S.auth.user,S.auth.pin,id,on],function(d){ S.msBusy=false;

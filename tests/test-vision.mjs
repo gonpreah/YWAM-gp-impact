@@ -252,6 +252,12 @@ async function open(user, beta) {
   await page.fill('#msStarGoalIn', '1'); await page.click('#msStarGo'); await page.waitForTimeout(700);
   ok('… a goal of my own turns its weeks green or red', /≥ 1/.test(await page.textContent('[data-msrow="app:staff:intl"] .msVal')) && (await page.$$('[data-msrow="app:staff:intl"] .msStrip i.on, [data-msrow="app:staff:intl"] .msStrip i.off')).length >= 1, await page.textContent('[data-msrow="app:staff:intl"]'));
   ok('… and in the same tap the star is kept, and it leads the list', !(await page.$('#msStarGoal')) && (await page.$eval('#msCard [data-msrow]', (e) => e.getAttribute('data-msrow'))) === 'app:staff:intl' && !!(await page.$('[data-msstar="app:staff:intl"][aria-pressed="true"]')) && /1 of 3/.test(await page.textContent('#msStarN')) && (mem['myScore:siemreap'].people.cla.stars || []).join() === 'app:staff:intl', mem['myScore:siemreap']);
+  /* a goal is a button: tap it, − / +, Save — the star stays where it was */
+  await page.click('[data-msgoaledit="app:staff:intl"]'); await page.waitForSelector('#msStarGoalIn');
+  await page.click('#msGoalMore'); await page.click('#msGoalMore');
+  const typedGoal = await page.inputValue('#msStarGoalIn'); await page.click('#msStarGo'); await page.waitForTimeout(700);
+  ok('a tap on a goal opens it with − and +, and Save keeps the new goal and the star', typedGoal === '3' && mem['myScore:siemreap'].people.cla.goals['app:staff:intl'].goal === 3 && (mem['myScore:siemreap'].people.cla.stars || []).join() === 'app:staff:intl' && !(await page.$('#msStarGoal')), [typedGoal, mem['myScore:siemreap']]);
+  await page.click('[data-msgoaledit="app:staff:intl"]'); await page.waitForSelector('#msStarGoalIn'); await page.fill('#msStarGoalIn', '1'); await page.click('#msStarGo'); await page.waitForTimeout(700);
   ok('… the day of the meeting (and the day before) My Home says what of mine is off track', await page.evaluate(() => { const keep = S.myScore.meetDay, d = new Date(todayStr() + 'T12:00:00').getDay(); const out = [];
     S.myScore.meetDay = d; out.push(/data-msprep="today"/.test(msPrepHtml_()) && /data-msprepoff/.test(msPrepHtml_()) && /International staff/.test(msPrepHtml_()));
     S.myScore.meetDay = (d + 1) % 7; out.push(/data-msprep="tomorrow"/.test(msPrepHtml_()));

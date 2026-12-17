@@ -63,6 +63,10 @@ ok('… and no other department’s numbers', !D.rows.some((r) => /Skills Traini
 const I = (await call('getMyBoot', 'icd', '1234')).myScore;
 ok('the International Campus Director gets only the international staff’s numbers', I && I.role.kind === 'cd' && I.rows.map((r) => r.key).join() === 'app:staff:intl,app:oo:intl,app:debt:intl', I && I.rows.map((r) => r.key));
 ok('… staff from abroad, this week', row(I, 'app:staff:intl').vals[I.weeks[0]] === 2, row(I, 'app:staff:intl'));
+{ const r0 = row(I, 'app:staff:intl'), past = I.weeks.slice(1).map((k) => r0.vals[k]).filter((v) => v != null).slice(0, 4), want = past.length ? Math.round(past.reduce((x, y) => x + y, 0) / past.length) : null;
+  ok('a number nobody gave a goal has one worked out from its last four finished weeks, marked auto', want > 0 ? (r0.auto === true && r0.goal === want) : (r0.goal == null && !r0.auto), r0);
+  ok('… "at least 0" is no goal: a number with nothing in those weeks has none', I.rows.every((r) => !(r.auto && r.dir !== 'lte' && r.goal <= 0)), I.rows.map((r) => [r.key, r.goal, r.auto]));
+}
 const Nn = (await call('getMyBoot', 'ncd', '1234')).myScore;
 ok('the National Campus Director gets the Cambodian staff’s numbers and the campus’s — the two directors share none', Nn && Nn.rows.map((r) => r.key).join() === 'app:staff:nat,app:oo:nat,app:debt:nat,app:checkin,app:app,app:goals,app:leaders' && !Nn.rows.some((r) => I.rows.some((x) => x.key === r.key)), Nn && Nn.rows.map((r) => r.key));
 /* everyone has a scorecard for their role (Dec 2026, Uriah: "right scorecards for every person") */
@@ -106,6 +110,10 @@ ok('a save answers with the team’s scorecard too, so the page follows at once'
 
 /* 3. the stars are rows of the leadership meeting's scorecard */
 mem['leadMeet:siemreap'] = { score: [{ id: 'sc_1', name: '1-on-1s', src: 'app', app: 'oo:intl', goal: 3, dir: 'gte', vals: {} }] };
+{ const before = (await call('getMyBoot', 'icd', '1234')).myScore, r0 = before.rows.find((r) => r.key === 'app:staff:intl');
+  if (r0.auto) { const st = await call('myScoreSave', 'icd', '1234', { stars: ['app:staff:intl'] }), r1 = st.myScore && st.myScore.rows.find((r) => r.key === 'app:staff:intl');
+    ok('starring a number with an auto goal needs no typing: the goal is kept as mine', st.ok === true && r1.star === true && r1.auto === false && r1.goal === r0.goal, st);
+    await call('myScoreSave', 'icd', '1234', { goals: {}, stars: [] }); } }
 await call('myScoreSave', 'icd', '1234', { goals: { 'app:oo:intl': { goal: 3 }, 'app:staff:intl': { goal: 1 } }, stars: ['app:oo:intl', 'app:staff:intl'] });
 const Gx = await call('myScoreSave', 'icd', '1234', { goals: { 'app:oo:intl': { goal: 3 } } });
 ok('a goal taken away takes its star with it', Gx.ok && Gx.myScore.stars.join() === 'app:oo:intl', Gx.myScore && Gx.myScore.stars);

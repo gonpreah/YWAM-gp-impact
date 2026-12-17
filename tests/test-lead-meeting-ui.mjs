@@ -452,8 +452,9 @@ console.log('=== the tabs as tiles on the Overview (beta part leadtiles) ===');
   await g.page.click('#lwStarLine'); await g.page.waitForSelector('#lmMyStars #msCard [data-msstar]', { timeout: 8000 });
   ok('… it opens the meeting’s Scorecard, with my own numbers to star right there', !!(await g.page.$('#lmScoreNone')) && (await g.page.$$('#lmMyStars [data-msrow]')).length >= 3);
   const key = await g.page.$eval('#lmMyStars [data-msstar]', (e) => e.getAttribute('data-msstar'));
-  await g.page.click('#lmMyStars [data-msstar]'); await g.page.waitForSelector('#msStarGoalIn', { timeout: 4000 });
-  await g.page.fill('#msStarGoalIn', '1'); await g.page.click('#msStarGo');
+  /* a number with figures has a goal the app worked out, so one tap stars it; one with none still asks for a goal */
+  await g.page.click('#lmMyStars [data-msstar]');
+  if (await g.page.waitForSelector('#msStarGoalIn', { timeout: 1500 }).catch(() => null)) { await g.page.fill('#msStarGoalIn', '1'); await g.page.click('#msStarGo'); }
   await g.page.waitForSelector('#lmScore .lmScoreRow.star', { timeout: 8000 });
   ok('… a tap on ☆, a goal, and the number is on the team’s scorecard at once', !(await g.page.$('#lmScoreNone')) && /starred by/.test(await txt(g.page, '#lmScore .lmScoreRow.star')) && !!(await g.page.$('#lmMyStars [data-msstar="' + key + '"][aria-pressed="true"]')) && ((mem['myScore:siemreap'].people.st_d || {}).stars || []).join() === key, mem['myScore:siemreap']);
   ok('… nothing wider than the phone', await g.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

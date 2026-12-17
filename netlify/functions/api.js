@@ -13092,11 +13092,24 @@ async function myScoreBuild_(campus, list, weeks) {
         else { const k = r.dept + '|' + r.ministry + '|' + r.metric + '|' + w.key; v = idx && k in idx ? idx[k] : null; }
         vals[w.key] = v;
       });
-      const goal = r.fixed ? r.goal : (own ? finiteNum_(own.goal, -1e9, 1e9) : null);
-      return { key: r.key, kind: r.kind, app: r.app, dept: r.dept, what: r.what, ministry: r.ministry, metric: r.metric, name: r.name, fixed: !!r.fixed,
+      let goal = r.fixed ? r.goal : (own ? finiteNum_(own.goal, -1e9, 1e9) : null), auto = false;
+      /* no goal set: one from the numbers as they stand, to adjust from */
+      if (goal == null && !r.fixed) { const g = myAutoGoal_(weeks, vals, r.dir); if (g != null) { goal = g; auto = true; } }
+      return { key: r.key, kind: r.kind, app: r.app, dept: r.dept, what: r.what, ministry: r.ministry, metric: r.metric, name: r.name, fixed: !!r.fixed, auto: auto,
         goal: goal == null ? null : goal, dir: r.fixed ? r.dir : (own && (own.dir === 'lte' || own.dir === 'gte') ? own.dir : r.dir), star: stars.indexOf(r.key) > -1, vals: vals };
     }) };
   });
+}
+/* A goal nobody has typed yet: the average of the last MY_AUTO_WEEKS finished weeks that have a figure (this week, still
+   going, is left out). Whole numbers; "at least 0" says nothing, so no goal then. It follows the numbers until the person
+   changes it or stars the number, which keeps it as their own. */
+const MY_AUTO_WEEKS = 4;
+function myAutoGoal_(weeks, vals, dir) {
+  const got = [];
+  for (let i = 1; i < weeks.length && got.length < MY_AUTO_WEEKS; i++) { const v = vals[weeks[i].key]; if (v != null && isFinite(Number(v))) got.push(Number(v)); }
+  if (!got.length) return null;
+  const g = Math.round(got.reduce(function (a, b) { return a + b; }, 0) / got.length);
+  return (dir !== 'lte' && g <= 0) ? null : g;
 }
 async function myScoreGlance_(s) {
   const role = myRole_(s); if (!role) return null;
@@ -13148,6 +13161,8 @@ async function myScoreSave(username, pin, x) {
     if (goals) me.goals = goals;
     /* a number on the team's scorecard needs a goal, or the meeting can't say on track or off track */
     const gl = (me.goals && typeof me.goals === 'object') ? me.goals : {}, hasGoal = function (k) { return by[k] && (by[k].fixed ? by[k].goal != null : !!gl[k]); };
+    /* starring a number whose goal the app worked out keeps that goal as theirs */
+    if (stars) { stars.forEach(function (k) { if (!hasGoal(k) && by[k] && by[k].auto && by[k].goal != null) gl[k] = { goal: by[k].goal, dir: by[k].dir }; }); me.goals = gl; }
     if (stars) { const bare = stars.filter(function (k) { return !hasGoal(k); }); if (bare.length) return { abort: true, ok: false, err: 'need_goal', keys: bare }; me.stars = stars; }
     else if (goals && Array.isArray(me.stars)) me.stars = me.stars.filter(hasGoal);   // a goal taken away takes its star with it
     me.at = new Date().toISOString();

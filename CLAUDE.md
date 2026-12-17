@@ -3102,6 +3102,13 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   may set a goal of their own on a row that isn't the ministry's. Page: `msCanStar_()` hides the ☆, the star count, the rock stars
   and the meeting prep; the live My Home has one folded line under the quarter's rocks (`msHomeFoldHtml_`, `details#msHomeFold`,
   `S.msFoldOpen`) that opens to `msCardHtml_()`; the beta Scorecard widget shows it for everyone.
+- **A goal for every number, worked out, then adjusted** (Dec 2026, Uriah: "automatically input the scorecard based on current numbers and
+  then let me adjust simply from there"): a row with no goal of its own (and no ministry goal) gets one from `myAutoGoal_` — the average of
+  the last `MY_AUTO_WEEKS` (4) finished weeks with a figure, a whole number; never "at least 0" — sent as `goal` with `auto: true`, worked
+  out on every read (nothing stored, so it follows the numbers). Starring such a number keeps that goal as theirs (`myScoreSave`), so no
+  goal is asked first. On the page the goal under each figure is a button (`[data-msgoaledit]`, "≥ 12 auto ✎"): it opens the goal row
+  under the number (`#msStarGoal`, `S.msGoalEdit`) with − / + (`#msGoalLess` / `#msGoalMore`, step by size — `msStepOf_`), the box and
+  Save; `#msAutoHow` says what "auto" means. Saves never send an untouched auto goal, so it stays auto.
 - tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`). test-lead-meeting-ui.mjs (its last section: a non-tester leader stars on the meeting's page).
 
 ## Campus Leadership's tabs as tiles — in beta, part `leadtiles` (end of teams/06-numbers-contract.js, Dec 2026, Uriah)
