@@ -272,6 +272,11 @@ ok('only real campuses', !r.ok && r.err === 'bad_campus');
   const R = r.settings && r.settings.yearReports && r.settings.yearReports[String(Y)];
   ok('kept for the year: dates, cups, profit, each kind (an unnamed kind dropped), who entered it', r.ok && R.cups === 1200 && R.profit === 2500.5 && R.kinds.length === 3 && R.kinds[1].cups === 250 && R.from === Y + '-01-01' && R.byName === 'Vanna', JSON.stringify(R));
   ok('… and nothing is added into the weekly numbers', JSON.stringify(entries().filter(e => e.ministry === 'Cafe')) === before);
+  r = await call('cafeYearReport', ['vanna', '1234', Y, { bank: { open: '2211.89', spentAba: 4211.79, spentCash: '1792.78', leftAba: 2054.29, leftCash: '', bogus: 5 } }]);
+  { const B = r.ok && r.settings.yearReports[String(Y)].bank;
+    ok('the bank report alone can be kept: only the boxes filled in, nothing else', !!B && B.open === 2211.89 && B.spentCash === 1792.78 && B.leftAba === 2054.29 && !('leftCash' in B) && !('bogus' in B), JSON.stringify(B)); }
+  r = await call('cafeYearReport', ['vanna', '1234', Y, { bank: { open: 'a lot' } }]);
+  ok('… a bank figure that isn’t a number is refused', r.err === 'bad_number');
   r = await call('cafeYearReport', ['vanna', '1234', Y, { cups: 'lots' }]);
   ok('… a number that isn’t one is refused', r.err === 'bad_number');
   r = await call('cafeYearReport', ['vanna', '1234', Y, null]);

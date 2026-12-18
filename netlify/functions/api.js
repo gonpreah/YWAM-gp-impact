@@ -21845,6 +21845,7 @@ async function cafeWeekCups(username, pin, date, x) {
    kind (Ice, Hot, Blended…) — kept as settings.yearReports[year] on cafe:<campus> = {from, to, cups, profit, kinds:[{name, cups}], note,
    by, byName, at}. The cafe team writes it (null takes it away). It is the year's figure from the till, kept beside the weeks the app
    counted — never added into the weekly entries, so nothing is counted twice; the Cafe's Dashboard (Year) and the year's recap read it. */
+const CAFE_BANK_KEYS = ['open', 'spentAba', 'spentCash', 'leftAba', 'leftCash'];
 async function cafeYearReport(username, pin, year, rec) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
@@ -21859,9 +21860,16 @@ async function cafeYearReport(username, pin, year, rec) {
     if ((!blank(r.cups) && cups == null) || (!blank(r.profit) && profit == null)) return { ok: false, err: 'bad_number' };
     const from = isoDate_(r.from), to = isoDate_(r.to);
     const kinds = (Array.isArray(r.kinds) ? r.kinds : []).map(function (k) { const n = finiteNum_(k && k.cups, 0, 1e7), name = String(str_(k && k.name, 40) || '').trim(); return name && n != null ? { name: name, cups: Math.round(n) } : null; }).filter(Boolean).slice(0, 8);
-    if (cups == null && profit == null && !kinds.length) return { ok: false, err: 'bad_number' };
+    /* the bank report for the year (Dec 2026, Andrew): what the Cafe started with in ABA, what it spent from ABA and in cash, and what is
+       left in ABA and in cash — money left over, never income; kept as `bank`, only the boxes filled in */
+    const B = r.bank && typeof r.bank === 'object' ? r.bank : {}, bank = {};
+    let bankBad = false;
+    CAFE_BANK_KEYS.forEach(function (k) { if (blank(B[k])) return; const n = finiteNum_(B[k], -1e8, 1e8); if (n == null) bankBad = true; else bank[k] = Math.round(n * 100) / 100; });
+    if (bankBad) return { ok: false, err: 'bad_number' };
+    const hasBank = Object.keys(bank).length > 0;
+    if (cups == null && profit == null && !kinds.length && !hasBank) return { ok: false, err: 'bad_number' };
     row = { from: from && from.slice(0, 4) === String(y) ? from : '', to: to && to.slice(0, 4) === String(y) && (!from || to >= from) ? to : '',
-      cups: cups == null ? null : Math.round(cups), profit: profit == null ? null : Math.round(profit * 100) / 100, kinds: kinds,
+      cups: cups == null ? null : Math.round(cups), profit: profit == null ? null : Math.round(profit * 100) / 100, kinds: kinds, bank: hasBank ? bank : null,
       note: String(str_(r.note, 400) || '').trim(), by: s.id, byName: s.name || '', at: new Date().toISOString() };
   }
   await mutateKey_('cafe:' + s.campus, {}, function (st) {
