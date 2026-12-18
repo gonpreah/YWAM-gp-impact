@@ -212,7 +212,7 @@ ok('record-khmer-vocab --dry-run counts the words and calls nothing', /km: \d{3,
 out = ''; try { execFileSync(process.execPath, [TMP + '/scripts/record-khmer-vocab.mjs'], { encoding: 'utf8', env: { PATH: process.env.PATH }, stdio: 'pipe' }); } catch (e) { out = String(e.stderr); }
 ok('… and without the key it stops and says so', /AZURE_SPEECH_KEY/.test(out));
 { // Gemini's static after the last word is cut off; speech is left alone
-  const { gemTrimTail } = await import(REPO + '/netlify/functions/library-audio-lib.js');
+  const { gemTrimTail } = await import(TMP + '/library-audio-lib.js');
   const R = 24000, word = Buffer.alloc(R * 2), hiss = Buffer.alloc(Math.round(R * 0.2) * 2), sss = Buffer.alloc(Math.round(R * 0.2) * 2);
   for (let i = 0; i < R; i++) word.writeInt16LE(Math.round(9000 * Math.sin(i * 0.05) * Math.min(1, (R - i) / (R * 0.3))), i * 2);
   let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff * 2 - 1; };
