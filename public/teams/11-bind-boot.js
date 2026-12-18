@@ -558,6 +558,17 @@ function bindAway(){
   document.querySelectorAll('[data-prlib]').forEach(function(b){ b.onclick=function(){ gpTap(); var v=b.getAttribute('data-prlib').split('|');
     S.view='library'; S.libBook=v[0]; S.libStep=null; S.libDone=null; if(S.ln){ S.ln.open=v[1]||''; delete S.ln.cache[v[0]]; } libLoad_(); render(); window.scrollTo(0,0); }; });
   if(S.view==='ministry'){ bindLw_(); bindCafe_(); bindLeadTools_(); bindFinance_(); bindDts_(); bindSchool_(); }
+  else _dtsHere=false;   // left GPDTS's page: coming back asks for the board again (16-dts.js)
+  /* Kitchen, Hospitality and YDC Finance keep their answer for the visit; an advance the Finances office added or settled
+     in the finance tool (another page) only showed after the app was opened again (Dec 2026). Leaving the ministry drops
+     the kept answer, so coming back asks again (the week or month picked stays). */
+  var finKey=S.view==='ministry' ? (S.mmBrowseDept||'')+'|'+(S.mmBrowseMinistry||'') : '';
+  if(finKey!==_finSeenKey){
+    var dropped=false;
+    [S.kf, S.hf, S.yf].forEach(function(o){ if(o && o.data && !o.loading && !o.busy){ o.data=null; o.err=''; dropped=true; } });
+    if(dropped && _finSeenKey) setTimeout(render,0);
+    _finSeenKey=finKey;
+  }
   bindIcp_();   // Intercession: its My Ministry tabs, the page for everyone, the fast (25-intercession.js)
   bindWorship_();   // the Worship rota: My Ministry's tabs, ☰ → Worship rota, My Home's line (26-worship.js)
   bindWorshipHub_();   // places Worship Hub over its slot on My Ministry → GP Music, or hides it elsewhere (teams/35-worshiphub.js)
@@ -1194,6 +1205,7 @@ function gpLabelFix_(){
     l.htmlFor=n.id;
   }
 }
+var _finSeenKey=null;   // the ministry the finance pages last drew for (bind)
 function bind(){
   try{ gpLabelFix_(); }catch(e){}
   /* a team's link and a team's own view (43-teamapp.js): their few buttons, and nothing of the staff app's loaders */

@@ -133,8 +133,24 @@ const API='/.netlify/functions/api';
 function auth_(){ try{ const a=JSON.parse(localStorage.getItem('gp-staff')||'null'); if(a && a.user) return a; }catch(e){} return null; }
 async function call_(fn,args){ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fn,args})}); if(!r.ok) throw new Error('http '+r.status); return r.json(); }
 const CNAME={poipet:'Poipet',siemreap:'Siem Reap'};
+/* each campus's own figures, typed from its report in the Admin office (Dec 2026, Andrew — Poipet's report): laid over the app's rows
+   as one more week of a level, so a figure counts as the larger of the two, never both. A school's students go on that campus's own
+   school (Poipet's YDC, GP Education, its DTS); Siem Reap's schools have their own books. */
+const REP_CS={ poipet:'Community Service|GP Education' }, REP_LD={ poipet:'Leadership Development|DTS', siemreap:'Leadership Development|GPDTS' };
+function withRep_(D){
+  const rep=(D.recap && D.recap.rep)||{}, E0=D.entries||{}; if(!Object.keys(rep).length) return E0;
+  const E={}; Object.keys(E0).forEach(c=>{ E[c]=Object.assign({}, E0[c]); });
+  const lvl=(w)=>{ let mx=0; for(const k in (w||{})){ const v=Number(w[k]); if(!isNaN(v)) mx=Math.max(mx,v); } return mx; };
+  const put=(c,key,v)=>{ if(!(v>0)) return; E[c]=E[c]||{}; const w=Object.assign({}, E[c][key]||{}); if(v>lvl(w)) w.rep=v; E[c][key]=w; };
+  Object.keys(rep).forEach(c=>{ const r=rep[c]||{};
+    if(r.ydc){ put(c,'Youth Education|YDC|Youth Enrolled', Number(r.ydc.students)||0); if(REP_CS[c]) put(c, REP_CS[c]+'|Students Enrolled', Number(r.ydc.csStudents)||0); }
+    if(r.ylt && REP_LD[c]){ const want=Number(r.ylt.students)||0, key=REP_LD[c]+'|Students Enrolled';
+      let others=0; Object.keys(E[c]||{}).forEach(k=>{ const p=k.split('|'); if(p.length>=3 && p[0]==='Leadership Development' && p.slice(2).join('|')==='Students Enrolled' && k!==key && LD_SCHOOL_MINISTRIES.indexOf(p[1])>-1) others+=lvl(E[c][k]); });
+      put(c, key, want-others); } });
+  return E;
+}
 function yearOf_(D){
-  const E=D.entries||{}, camps=Object.keys(E);
+  const E=withRep_(D), camps=Object.keys(E);
   /* the year's figure for one ministry's metric on one campus: its own rule, a level as its highest week */
   const val=(c,key,metric)=>{ const w=(E[c]||{})[key]; if(!w) return null; const m=modeOf(metric);
     if(m==='latest'){ let mx=null; for(const k in w){ const v=Number(w[k]); if(!isNaN(v)) mx=mx==null?v:Math.max(mx,v); } return mx; }
@@ -180,7 +196,9 @@ function yearOf_(D){
   const mViews=(md.fbViews||0)+(md.igViews||0), mPosts=(md.fbPosts||0)+(md.igPosts||0), mInter=(md.fbInter||0)+(md.igInter||0);
   const yRate=yq.passed!=null && (yq.failed!=null || yq.students) ? Math.round(yq.passed/(yq.failed!=null ? yq.passed+yq.failed : yq.students)*100) : null;
   const ops=(D.recap && D.recap.ops)||{};   // Kitchen, Hospitality and Technical, counted by the app (api.js opsRecap_)
-  return {staff:staff.length, nations:nations.size, perC, qb, mViews, mPosts, mInter, yq, yRate, ops, salv:salvAll, heard, heal, church, rank, ldStu, ldGrad, csKids, ydc, teams, vols, hours, nights,
+  const rp=(D.recap && D.recap.rep)||{}, rpSum=(part,k)=>Object.keys(rp).reduce((a,c)=>a+(Number(((rp[c]||{})[part]||{})[k])||0),0);
+  const yap=rpSum('yap','students'), yapF=rpSum('yap','female'), ydcFollow=rpSum('ydc','followers');
+  return {yap, yapF, ydcFollow, staff:staff.length, nations:nations.size, perC, qb, mViews, mPosts, mInter, yq, yRate, ops, salv:salvAll, heard, heal, church, rank, ldStu, ldGrad, csKids, ydc, teams, vols, hours, nights,
     checks:sv.length, health:hn?hs/hn:null, cups, cafeRep, cafeC, cafeGospel:sum(rows((m,min)=>min==='Cafe' && m==='Gospel Conversations')), cafeSalv:sum(rows((m,min)=>min==='Cafe' && /^Salvations/.test(m))),
     rows, val, E, camps, srq};
 }
@@ -189,7 +207,7 @@ function yearOf_(D){
 function campD_(D, c){
   const X=D.recap||{}, cafe=X.cafe||{};
   return { entries:{ [c]:(D.entries||{})[c]||{} }, roster:(D.roster||[]).filter(p=>p && p.campus===c), survey:(D.survey||[]).filter(r=>r && r.campus===c),
-    recap:{ srq:c==='siemreap' ? (X.srq||{}) : {}, cafe:cafe[c] ? { [c]:cafe[c] } : {}, qbook:(X.qbookBy||{})[c]||{}, ops:((X.ops||{}).by||{})[c]||{} } };
+    recap:{ srq:c==='siemreap' ? (X.srq||{}) : {}, cafe:cafe[c] ? { [c]:cafe[c] } : {}, qbook:(X.qbookBy||{})[c]||{}, ops:((X.ops||{}).by||{})[c]||{}, rep:(X.rep||{})[c] ? { [c]:X.rep[c] } : {} } };
 }
 function splitOf_(D){ const out={}; ['siemreap','poipet'].forEach(c=>{ try{ out[c]=yearOf_(campD_(D, c)); }catch(e){} }); return out; }
 let SPLIT={};
@@ -211,8 +229,9 @@ function baseStory_(Y, camp){
   if(Y.rank.length>1){ S.push({k:'line',glow:'dusk',sh:'streaks',c:'coral',l:'Every ministry played its part',sm:'But one led the way. Cue the countdown.'});
     S.push({k:'rank',glow:'aurora',sh:'corners',c:'lime',l:'Salvations by ministry',items:Y.rank.map(x=>[x[0]==='Worship'?'GP Music':x[0],F(x[1])])}); }
   if(Y.nights) S.push({k:'song',glow:'dusk',sh:'halo',c:'gold',sm:'The song of our year',title:'Praise',by:'Alive City · One Common',l:F(Y.nights)+' worship nights'});
-  if(Y.csKids) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.csKids),l:'children in our community schools',sm:Y.ydc?F(Y.ydc)+' youth at YDC'+(Y.yRate!=null?' · '+Y.yRate+'% passed':''):'',sp:SP('csKids')});
+  if(Y.csKids) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.csKids),l:'children in our community schools',sm:Y.ydc?F(Y.ydc)+' youth at YDC'+(Y.yRate!=null?' · '+Y.yRate+'% passed':'')+(Y.ydcFollow?' · '+F(Y.ydcFollow)+' follow YDC online':''):'',sp:SP('csKids')});
   else if(Y.ydc) S.push({k:'line',glow:'sea',sh:'wave',c:'mint',big:F(Y.ydc),l:'youth learning English at YDC',sm:Y.yRate!=null?Y.yRate+'% passed':'',sp:SP('ydc')});
+  if(Y.yap) S.push({k:'line',glow:'dusk',sh:'halo',c:'coral',big:F(Y.yap),l:'young people given a home and helped through school',sm:'Youth Assistance Project'+(Y.yapF?' · '+F(Y.yapF)+' of them girls':''),sp:SP('yap')});
   if(Y.mViews) S.push({k:'line',glow:'aurora',sh:'streaks',c:'lav',big:Y.mViews>=1e6?(Math.round(Y.mViews/1e5)/10)+'M':F(Y.mViews),l:'views on Facebook and Instagram',sm:[Y.mPosts?F(Y.mPosts)+' posts':'',Y.mInter?F(Y.mInter)+' interactions':''].filter(Boolean).join(' · '),sp:SP('mViews')});
   if(Y.ldStu) S.push({k:'line',glow:'ember',c:'coral',big:F(Y.ldStu),l:'students in our training schools',sm:Y.ldGrad?F(Y.ldGrad)+' graduated and were sent out':'',sp:SP('ldStu')});
   if(Y.teams) S.push({k:'line',glow:'heat',sh:'ripple',c:'lav',big:F(Y.teams),l:'outreach teams came to serve',sm:[Y.vols?F(Y.vols)+' volunteers':'',Y.hours?F(Y.hours)+' hours serving our neighbours':''].filter(Boolean).join(' · '),sp:SP('teams')});

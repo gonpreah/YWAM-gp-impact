@@ -246,6 +246,12 @@ await page.fill('[data-govf="ylt|challenges"]', 'Students not finishing the term
 await page.click('#govRange');
 await page.waitForFunction(() => S.gov.data.notes.ylt.challenges);
 ok('typing challenges saves on leaving the box', mem['govReport:siemreap'].notes['2026-10-01_2026-12-31'].ylt.challenges === 'Students not finishing the term.');
+/* the campus's own figures, typed from its report (Dec 2026, Andrew — Poipet's report into the recap) */
+await page.click('#govNums_yap summary');
+await page.fill('[data-govf="yap|n:students"]', '16');
+await page.click('#govRange');
+await page.waitForFunction(() => S.gov.data.notes.yap.nums && S.gov.data.notes.yap.nums.students === 16);
+ok('📋 From the campus’s own report: a figure typed saves as a number for the period', mem['govReport:siemreap'].notes['2026-10-01_2026-12-31'].yap.nums.students === 16);
 await page.click('[data-govper="y"]');
 await page.waitForFunction(() => S.gov.data && S.gov.data.from === '2026-01-01');
 ok('the year’s (annual) report', /Year 2026/.test(await txt(page, '#govRange')) && /Hope Team/.test(await page.innerHTML('#govSec_svi')));

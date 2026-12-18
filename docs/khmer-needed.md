@@ -10803,3 +10803,9 @@ Overview. "Base money" is the base's money an advance puts in someone's hands �
 - "If someone you expected is missing, or an amount looks wrong, tell the finance office."
 - "Base money you’re holding", "Base money with you now · {n}" (n = how many advances), "Advance", "ABA advance"
 - "given {date} · {n} days out", "Hand in the receipts and any cash left to the office."
+
+## 286. GPDTS: what is spent from an advance is an expense at once (16-dts.js, Dec 2026)
+A spend logged on an advance shows in Expenses straight away, marked as from the advance. Drafts, unreviewed.
+- "From an advance" (a tag under the expense), "With the advance" (in the "receipt given to the office" column)
+- "Counted as spent in Expenses and the Budget as soon as it is logged."
+- "Pick its line on Advances" (a button)

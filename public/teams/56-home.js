@@ -26,7 +26,7 @@ var HM_TX = {
   useIt:{en:'Make it a rock',km:'ធ្វើវាជាថ្មធំ'},
   wT:{en:'🗓 This week',km:'🗓 សប្តាហ៍នេះ'},
   wTasks:{en:'Due this week',km:'ដល់ពេលកំណត់សប្តាហ៍នេះ'},
-  dT:{en:'✅ Today',km:'✅ ថ្ងៃនេះ'},
+  dT:{en:'Today',km:'ថ្ងៃនេះ'},   /* the Tasks page's own tick-in-a-circle beside it, not the green ✅ (Dec 2026, Andrew) */
   dNone:{en:'Nothing due today.',km:'គ្មានអ្វីដល់ពេលកំណត់ថ្ងៃនេះទេ។'},
   dAdd:{en:'Add a task for today…',km:'បន្ថែមកិច្ចការសម្រាប់ថ្ងៃនេះ…'},
   late:{en:'overdue',km:'ហួសពេល'},
@@ -104,7 +104,7 @@ function hmWeekHtml_(){ var today=todayStr(), end=hmWeekEnd_(), list=hmTodo_().f
   if(list.length) h+='<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+list.map(hmTaskRow_).join('')+'</div>';
   return h; }
 function hmTodayHtml_(){ var today=todayStr(), list=hmTodo_().filter(function(x){ return x.due && x.due<=today; });
-  var h='<div class="card hmCard" id="hmToday"><div class="hmHead"><b>'+esc(hm_('dT'))+'</b><button class="linkbtn inline" id="hmAllTasks">'+esc(hm_('allTasks'))+'</button></div>';
+  var h='<div class="card hmCard" id="hmToday"><div class="hmHead"><b>'+(typeof gptIc_==='function' ? gptIc_('tasks','hmTaskIc')+' ' : '')+esc(hm_('dT'))+'</b><button class="linkbtn inline" id="hmAllTasks">'+esc(hm_('allTasks'))+'</button></div>';
   h+=list.length ? list.map(hmTaskRow_).join('') : '<p class="sub hmHint" id="hmNoneToday">'+esc(hm_('dNone'))+'</p>';
   if(hmInboxId_()) h+='<div class="hmAdd"><input id="hmAddIn" maxlength="200" placeholder="'+esc(hm_('dAdd'))+'" value="'+esc(S.hmAdd||'')+'"><button class="btn small" id="hmAddBtn" aria-label="'+esc(t('Add'))+'">＋</button></div>';
   return h+'</div>'; }

@@ -2842,6 +2842,12 @@ before changing a rule, and change it in the same commit.**
   with the same build. tests/test-fin2-frame-ui.mjs.
 - **Bulk import: a line's category changes that line only** (7 Dec 2026); Done then asks — all of its group, all with its QuickBooks class (remembered for next time only then), pick which ones, or just this one (`#bulkSame`).
 - **Cash advances and ABA advances** (11 Dec 2026, Uriah: "sometimes we will send money to joint ABAs … the kitchen joint ABA"): an advance has `kind` 'cash' (default) or 'aba' with `to` = the joint ABA's name (Input → Advances: `[data-advkind]`, `#advTo` with the names used before as `[data-advto]` chips; "Out now" in `[data-advgroup="cash|aba"]`; the history report's `[data-advkindf]`). `kfAdvOut_` / `dtsFinAdvances_` pass `kind` and `to`; Kitchen Finance → Advances groups them (`[data-kfadvgroup]`, "$300 ABA advance", "sent to …"), GPDTS's card says which. Khmer §256.
+- **An advance added or settled in the finance tool shows when you come back** (18 Dec 2026, Uriah: "the advances to DTS have not been
+  updating when i settled them and when i added a new one"): GPDTS's board, Kitchen, Hospitality and YDC Finance were each asked once a
+  visit. Now GPDTS asks again each time its page is come back to (`_dtsHere` / `dtsFreshen_` in 16-dts.js; bind() marks leaving) and when
+  the app comes back to the front on it, and leaving a ministry drops the other three's kept answer (`_finSeenKey` in 11-bind-boot.js).
+  tests/test-dts-advances-ui.mjs, test-kitchen-fin-ui.mjs.
+- **A spend logged on a DTS advance is an expense at once** (18 Dec 2026, Uriah: "when i've logged an expense it should then go into the expenses"): `dtsFinAll_` (16-dts.js) adds each spend of an advance not yet settled (`converted`) as a lecture expense (`adv`, `spendId`), so Expenses (🤝 From an advance, "With the advance", a tap `[data-dtsadvgo]` opens it on Advances), the Budget and the Overview count it straight away; once the office settles it the server's real expense takes its place. Nothing new is stored. Khmer §286.
 - **A spend on an advance can be changed, deleted, and go over** (14 Dec 2026, Uriah: "if they make a mistake they can edit it … let advance expenses go over the amount advanced … own money … exchange rate"): Kitchen, Hospitality and YDC Finance share `advSpRowHtml_` / `advSpFormHtml_` / `advSpBind_` / `advSpOverHint_` (32-kitchen.js): each spend has Edit (`[data-<p>spedit="advId|id"]` → the form filled in, `S[p].open['adv:<id>']='e:<spendId>'`, `data-spid`) and Delete (two taps, `[data-<p>spdel]`); `advSpend` with an `id` changes that spend in place (`not_found` if it isn't there). Nothing caps the spends at the advance — over it, the card says that's fine and the office sorts it out. GPDTS already edited and deleted (tap a spend, `#dtsAdvEditHint_<id>`) and says the same when over. Khmer §274.
 - **The dashboards' advance tile says Cash and ABA apart** (12 Dec 2026): the Overview of Kitchen Finance ("Out on advances"), Hospitality's Finance and YDC's Finance shows the money still out with a line each for 💵 Cash and 🏦 ABA, the amount and how many (`kfAdvSplitHtml_` in 32-kitchen.js, `[data-advsplit="cash|aba"]`, `.kfAdvSplit`). Khmer §260.
 - **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
@@ -8292,6 +8298,16 @@ the tax certificate. The documents themselves are uploaded in the app, never com
   phone with pdf.js — or a picture; signer, title, address, contact, the date SVI was approved) → `aoInvSettings`, kept in
   `aoLetterhead:<campus>`, **never in the code**. Same gate (`govAuth_`).
 - **Reports** also have **Jan – Jun** and **Jul – Dec** (`h1` / `h2`), and SVI counts children (boys / girls) and people served, each team too.
+- **📋 From the campus's own report** (Dec 2026, Andrew: Poipet's report "into the annual report and the impact app recap"): each program on
+  Reports has a fold of numbers typed from the campus's report for that period (`govNumsHtml_`, `#govNums_<part>`, `[data-govf="part|n:key"]`;
+  `GOV_NUMS` / `GOV_NUMS_C`: SVI teams, people, male, female; YLT students; YDC classes, students, community school classes / students,
+  enrolled across the year, Facebook followers; YAP students; each with a year target) → `govReportSet(…, part, 'n:key', value)` (whole numbers,
+  '' takes it away; kept as `notes[period][part].nums`). A typed target or figure moves the program's goal bar. **Our year reads them**
+  (`govRecapNums_` → getRecap's `rep`; a level from the period that ends last, a whole-year entry first; SVI's counts added up over halves or
+  quarters): recap.html's `withRep_` lays them over the app's rows as one more week of a level — YDC students on YDC's Youth Enrolled, a
+  community school's on Poipet's GP Education (`REP_CS`), YLT students on the campus's DTS / GPDTS (`REP_LD`, less its other schools) — so
+  a figure counts as the larger of the two, never both; YAP students get their own screen, YDC's followers a line. SVI's figures are kept for
+  the report only (teams can stay on both campuses' lists). tests/test-recap.mjs, test-admin-office.mjs.
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
 ## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
