@@ -7763,7 +7763,8 @@ body.recapOn{ overflow:hidden; }
 .cfSlide label.f, .cfSlide #cfTop { width:100%; text-align:left; }
 .cfBtns { display:flex; justify-content:space-between; gap:10px; margin-top:12px; }
 .cfBtns .btn { margin:0; flex:1; }
-.cfBtns .btn.ghost { flex:0 0 auto; }
+.cfBtns .btn.ghost { flex:0 0 auto; width:auto; padding-left:16px; padding-right:16px; }
+.cfBtns .btn { width:auto; min-width:0; }   /* every .btn is full width in the app: here Back / Stop for now sat on the whole row and pushed Done ✓ off the screen (Dec 2026) */
 .cfSum { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; font-weight:700; font-size:14px; margin-top:6px; }
 .cafeHero { margin-bottom:12px; }
 .cfWNum { font-size:20px; font-weight:800; }
