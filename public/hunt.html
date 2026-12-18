@@ -433,7 +433,7 @@ body.camOn { overflow:hidden; }
     if (!G || (G.status === 'done' && !TV)) return;
     var ms = TV ? (G.status === 'done' ? 20000 : 4000) : G.status === 'live' ? 8000 : 4000;   // the leaderboard and the feed stay live
     poll.t = setTimeout(function(){
-      if (document.hidden) { poll(); return; }
+      if (document.hidden && !TV) { poll(); return; }   // the TV in the room always keeps up
       api(TV ? 'board' : ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { var was = G.status; take(d); if (!(document.activeElement && document.activeElement.id === 'nm') && !document.getElementById('camBox')) render(); if (was !== 'done' && G.status === 'done') confetti(); } poll(); }).catch(function(){ poll(); });
     }, ms);
   }

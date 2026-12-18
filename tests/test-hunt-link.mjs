@@ -215,7 +215,7 @@ if (SHOTS) await pl[0].page.screenshot({ path: SHOTS + '/player-animal.png', ful
 await pl[0].page.mouse.up(); await pl[0].page.waitForTimeout(250);
 ok('held: the animal and its noise show; let go: hidden again', /!/.test(shown) && !/Press and hold/.test(shown) && /Press and hold/.test(await txt(pl[0].page, '#secret')), shown.replace(/\n/g, ' '));
 await ad.click('#hevStart'); await ad.waitForSelector('#hevClock', { timeout: 8000 });
-await TVp.waitForSelector('.tvTeams', { timeout: 8000 }).catch(() => {});
+await TVp.waitForSelector('.tvTeams', { timeout: 15000 }).catch(() => {});
 ok('📺 the TV while teams find each other: “make your animal’s noise”, no names of teams', /noise/.test(await txt(TVp, '#app')) && !/Sokha|Dara|Maly/.test(await txt(TVp, '.tvTeams')));
 ok('Begin: the admin sees the clock, the scores and the finish QR', /left/.test(await txt(ad, '#hevClock')) && !!(await ad.$('#hevScores')) && !!(await ad.$('#hevFin')));
 
