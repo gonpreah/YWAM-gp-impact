@@ -81,7 +81,44 @@ c = await call('dtsCoach', ['cafe', '1234', 'poipet']);
 ok('anyone else is refused', !c.ok && c.err === 'not_authorized');
 c = await call('dtsCoach', ['sreyna', '1234', 'siemreap']);
 ok('Poipet only for now: Siem Reap’s GPDTS has no coach view yet', !c.ok && c.err === 'not_here');
+/* ---------- arranging the teams (Dec 2026) ---------- */
+{
+  let a = await call('dtsCoach', ['piseth', '1234', 'poipet']);
+  ok('the DTS team gets the school’s students and the staff to pick leaders from', a.canArrange && a.students.length === 3 && a.students.every(x => x.schoolId === schoolId) && a.staff.some(x => x.id === 'pd' && x.dts) && a.staff.some(x => x.id === 'tl' && !x.dts) && !a.staff.some(x => x.id === 'adm'), JSON.stringify(a.students).slice(0, 200));
+  ok('… each team’s people by their ids', a.teams[0].people.filter(p => p.cid).length === 3 && a.teams[0].people.filter(p => p.sid === 'tl').length === 1);
+  const lead = await call('dtsCoach', ['tola', '1234', 'poipet']);
+  ok('a team’s leader reads, but gets nothing to arrange with', lead.ok && !lead.canArrange && !lead.students && !lead.staff && !/"cid"|"sid"/.test(JSON.stringify(lead)));
+  let x = await call('dtsTeamsArrange', ['tola', '1234', 'poipet', schoolId, [{ name: 'Mine', students: [sokha.id] }]]);
+  ok('… and cannot arrange', !x.ok && x.err === 'not_authorized');
+  x = await call('dtsTeamsArrange', ['cafe', '1234', 'poipet', schoolId, []]);
+  ok('nor can anyone else', !x.ok && x.err === 'not_authorized');
+  x = await call('dtsTeamsArrange', ['sreyna', '1234', 'poipet', schoolId, []]);
+  ok('nor another campus’s DTS team', !x.ok);
+  const t1 = a.teams[0].id;
+  x = await call('dtsTeamsArrange', ['piseth', '1234', 'poipet', schoolId, [{ id: t1, name: 'Team Battambang', leaders: ['tl'], students: [sokha.id, dara.id] }, { name: 'Team Pailin', leaders: ['pd', 'nobody'], students: [vanna.id, dara.id, 'c_fake'] }]]);
+  const names = (tm) => tm.people.filter(p => p.role === 'student').map(p => p.name.split(' ')[0]).sort().join();
+  ok('the DTS team splits the students over two teams', x.ok && x.teams.length === 2 && names(x.teams.find(t => t.id === t1)) === 'Dara,Sokha' && names(x.teams.find(t => t.name === 'Team Pailin')) === 'Vanna', JSON.stringify(x).slice(0, 300));
+  ok('… a student is on one team only, unknown people are left out', x.teams.find(t => t.name === 'Team Pailin').people.length === 2);
+  const raw = mem['dtsDb:poipet'].teams.find(t => t.id === t1);
+  ok('… the team keeps its place and dates; short and long hold the same people', raw.short.place === 'Battambang' && raw.short.from === day(7) && raw.short.students.join() === raw.long.students.join() && raw.long.leaders.join() === 'tl');
+  const t2 = x.teams.find(t => t.name === 'Team Pailin').id;
+  x = await call('dtsTeamsArrange', ['ada', '1234', 'poipet', schoolId, [{ id: t2, name: 'Team Pailin', leaders: ['pd'], students: [vanna.id, dara.id] }]]);
+  ok('an admin moves a student: they leave the team they were on', x.ok && names(x.teams.find(t => t.id === t1)) === 'Sokha' && names(x.teams.find(t => t.id === t2)) === 'Dara,Vanna');
+  x = await call('dtsTeamsArrange', ['piseth', '1234', 'poipet', schoolId, [{ id: t1, name: 'Team Pailin', students: [] }, { id: t2, name: 'Team Pailin', students: [] }]]);
+  ok('two teams can’t share a name', !x.ok && x.err === 'same_name');
+  x = await call('dtsTeamsArrange', ['piseth', '1234', 'poipet', schoolId, [{ id: t2, name: '', students: [] }]]);
+  ok('a team needs a name', !x.ok && x.err === 'no_name');
+  x = await call('dtsTeamsArrange', ['piseth', '1234', 'poipet', 'nope', []]);
+  ok('a school that isn’t one is refused', !x.ok && x.err === 'bad_school');
+  mem['dtsDb:poipet'].teams.find(t => t.id === t2).short.weeks[0] = { gospel: 12 };
+  x = await call('dtsTeamsArrange', ['piseth', '1234', 'poipet', schoolId, [{ id: t2, drop: true }]]);
+  ok('a team with outreach numbers can’t be removed', !x.ok && x.err === 'has_numbers' && x.name === 'Team Pailin');
+  mem['dtsDb:poipet'].teams.find(t => t.id === t2).short.weeks[0] = {};
+  x = await call('dtsTeamsArrange', ['piseth', '1234', 'poipet', schoolId, [{ id: t2, drop: true }, { id: t1, name: 'Team Battambang', leaders: ['tl'], students: [sokha.id, dara.id, vanna.id] }]]);
+  ok('an empty team is removed, and everyone is back on one', x.ok && x.teams.length === 1 && x.teams[0].people.length === 4, JSON.stringify(x).slice(0, 200));
+}
 const sb = await call('studentCall', ['sokha@example.org', j1.token, 'getMyBoot', []]);
+ok('with one team there is no "all the teams" for a student', sb.ok && sb.outreachAll === null);
 ok('a student’s app carries their own outreach team', sb.ok && sb.outreachTeams && sb.outreachTeams.length === 1 && sb.outreachTeams[0].people.some(p => p.me && p.name.indexOf('Sokha') === 0), JSON.stringify(sb.outreachTeams).slice(0, 200));
 const qr = await call('studentCall', ['sokha@example.org', j1.token, 'evMyRef', []]);
 ok('… and their own invite QR', qr.ok && /^[a-zA-Z0-9]{4,12}$/.test(qr.ref || ''), JSON.stringify(qr).slice(0, 200));
@@ -171,7 +208,7 @@ try {
     await page.click('#menuBtn'); await page.waitForTimeout(300);
     ok('☰ → Outreach teams, for an admin', !!(await page.$('[data-menu="dtscoach"], .drawerItem[data-id="dtscoach"], [data-menuitem="dtscoach"]')) || /Outreach teams/.test(await page.$eval('#drawer, .drawer, #menu', e => e.innerText).catch(() => '')));
     await page.click('#menuCloseBtn').catch(() => {}); await page.waitForTimeout(300);
-    await page.evaluate(() => { S.view = 'dtscoach'; S.dtc = null; render(); }); await page.waitForSelector('[data-dtcteam]', { timeout: 8000 });
+    await page.evaluate(() => { S.view = 'dtscoach'; S.dtc = null; S.dtcUi = { tab: 'str' }; render(); }); await page.waitForSelector('[data-dtcteam]', { timeout: 8000 });
     const txt = await page.$eval('#dtcPage', e => e.innerText);
     ok('the coach view: the team, where and when, who has shared', /Team Battambang/.test(txt) && /Battambang/.test(txt) && /3 of 4 have shared/.test(txt), txt.slice(0, 300));
     ok('… how the team leans: personality and strengths, with what a missing kind should watch for', (await page.$$('[data-dtcmix] [data-dtcpg]')).length === 4 && (await page.$$('[data-dtcmix] [data-dtcsg]')).length === 4 && (await page.$$('[data-dtcmix] [data-dtctip]')).length >= 1);
@@ -237,7 +274,7 @@ try {
   }
   {
     const { ctx, page } = await open({ fn: (x) => localStorage.setItem('gp-staff', JSON.stringify({ user: x, pin: '1234' })), arg: 'tola' });
-    await page.evaluate(() => { S.view = 'dtscoach'; S.dtc = null; render(); }); await page.waitForSelector('[data-dtcteam]', { timeout: 8000 });
+    await page.evaluate(() => { S.view = 'dtscoach'; S.dtc = null; S.dtcUi = { tab: 'str' }; render(); }); await page.waitForSelector('[data-dtcteam]', { timeout: 8000 });
     ok('the coach view: the four letter pairs, and who is who', (await page.$$('[data-dtcpair]')).length === 4 && (await page.$$('[data-dtcwho]')).length >= 2);
     ok('… how to coach each person by their type', (await page.$$('[data-dtctipfor]')).length === 3);
     const wt = await page.$eval('[data-dtcwheel]', e => e.innerText);
@@ -246,6 +283,58 @@ try {
     ok('… and each student’s lowest and strongest parts', (await page.$$('[data-dtcpw="shared"]')).length === 3 && /My home/.test(await page.$eval('#dtcPage', e => e.innerText)));
     ok('… fitting the phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     if (SHOTS) await page.screenshot({ path: SHOTS + '/coach-wheels.png', fullPage: true });
+    await ctx.close();
+  }
+  /* ---------- the teams page: structure, arranging, and a student's view of every team (Dec 2026) ---------- */
+  {
+    const { ctx, page } = await open({ fn: (x) => { localStorage.setItem('gp-staff', JSON.stringify({ user: x, pin: '1234' })); localStorage.setItem('gp-ask-test', '1'); }, arg: 'piseth' });
+    await page.click('#menuBtn'); await page.waitForTimeout(300);
+    ok('☰ → Outreach teams for the DTS team, not only admins', !!(await page.$('[data-menu-item="dtscoach"]')));
+    await page.$eval('[data-menu-item="dtscoach"]', b => b.click()); await page.waitForSelector('[data-dtcbox]', { timeout: 8000 });
+    let txt = await page.$eval('#dtcPage', e => e.innerText);
+    ok('it opens on the structure: the team, its leader and its students', /Team Battambang/.test(txt) && /Tola Leader/.test(txt) && /Sokha/.test(txt) && /Vanna/.test(txt) && /ESTJ/.test(txt), txt.replace(/\n/g, ' ').slice(0, 260));
+    ok('… with Arrange for the DTS team', !!(await page.$('#dtcArrange')) && !!(await page.$('[data-dtctab="edit"]')));
+    await page.click('#dtcArrange'); await page.waitForSelector('#dtcEdit');
+    ok('arranging: every student with a chip a team', (await page.$$('[data-dtcedstu]')).length === 3 && (await page.$$('[data-dtcput]')).length === 3 && /3 students · 0 not on a team/.test(await page.$eval('#dtcEdCount', e => e.innerText)));
+    await page.fill('#dtcNewName', 'Team Pailin'); await page.click('#dtcNewAdd'); await page.waitForTimeout(150);
+    ok('a new team is a new chip beside every student', (await page.$$('[data-dtcput]')).length === 6 && (await page.$$('[data-dtcedteam]')).length === 2);
+    const key2 = await page.$$eval('[data-dtcedteam]', L => L[1].getAttribute('data-dtcedteam'));
+    const vid = await page.$$eval('[data-dtcedstu]', L => L.find(r => /Vanna/.test(r.innerText)).getAttribute('data-dtcedstu'));
+    await page.click('[data-dtcput="' + vid + '|' + key2 + '"]'); await page.waitForTimeout(150);
+    ok('a tap moves a student to that team', await page.$eval('[data-dtcput="' + vid + '|' + key2 + '"]', b => b.classList.contains('on')) && /Students: 1/.test(await page.$eval('[data-dtcedn="' + key2 + '"]', e => e.innerText)));
+    await page.selectOption('[data-dtcladd="' + key2 + '"]', 'pd'); await page.waitForTimeout(150);
+    ok('a leader is picked from the staff, the DTS team first', !!(await page.$('[data-dtclrm="' + key2 + '|pd"]')));
+    await page.fill('[data-dtcname="' + key2 + '"]', 'Team Koh Kong'); await page.waitForTimeout(100);
+    ok('renaming a team renames its chips with no redraw', /Team Koh Kong/.test(await page.$eval('[data-dtcput="' + vid + '|' + key2 + '"]', b => b.textContent)) && await page.$eval('[data-dtcname="' + key2 + '"]', e => document.activeElement === e));
+    ok('… fitting the phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/arrange.png', fullPage: true });
+    await page.click('#dtcEdSave'); await page.waitForSelector('[data-dtcstruct]', { timeout: 8000 }); await page.waitForTimeout(200);
+    txt = await page.$eval('#dtcPage', e => e.innerText);
+    ok('saved: two boxes, each with its people', (await page.$$('[data-dtcbox][data-dtcgo]')).length === 2 && /Team Koh Kong/.test(txt) && /Piseth Dts/.test(txt), txt.replace(/\n/g, ' ').slice(0, 300));
+    const db = mem['dtsDb:poipet'].teams;
+    ok('… and stored', db.length === 2 && db.find(t => t.name === 'Team Koh Kong').short.students.join() === vanna.id && db.find(t => t.name === 'Team Koh Kong').long.leaders.join() === 'pd');
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/structure.png', fullPage: true });
+    await page.click('[data-dtcbox][data-dtcgo]'); await page.waitForSelector('[data-dtcteam]', { timeout: 4000 });
+    ok('a tap on a team opens its strengths together', await page.$eval('[data-dtctab="str"]', b => b.classList.contains('on')) && (await page.$$('[data-dtcteam]')).length === 2);
+    await page.click('[data-dtctab="edit"]'); await page.waitForSelector('#dtcEdit');
+    await page.$eval('[data-dtcdrop]:last-of-type', () => 0).catch(() => {});
+    await page.evaluate(() => { LANG = 'km'; render(); }); await page.waitForTimeout(150);
+    ok('… in Khmer too', /[\u1780-\u17FF]/.test(await page.$eval('#dtcEdSave', e => e.innerText)) && !/Save the teams/.test(await page.$eval('#dtcPage', e => e.innerText)));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ fn: (a) => localStorage.setItem('gp-student', JSON.stringify(a)), arg: { user: j1.user, pin: j1.token } }, '/teams.html?student=1');
+    await page.click('nav.bottom [data-tab="stuteam"]'); await page.waitForTimeout(600);
+    const at = await page.$eval('#stuOutreachAll', e => e.innerText).catch(() => '');
+    ok('a student sees every team of the school: who leads and who is on it', (await page.$$('#stuOutreachAll [data-dtcbox]')).length === 2 && /Team Koh Kong/.test(at) && /Vanna/.test(at) && /Your team/.test(at), at.replace(/\n/g, ' ').slice(0, 240));
+    ok('… with nothing to arrange, and no ids or wheels in what they were sent', !(await page.$('#dtcArrange')) && await page.evaluate(() => !/"cid"|"sid"|wheel/.test(JSON.stringify(S.outreachAll))));
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/student-teams.png', fullPage: true });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ fn: (x) => localStorage.setItem('gp-staff', JSON.stringify({ user: x, pin: '1234' })), arg: 'cafe' });
+    await page.click('#menuBtn'); await page.waitForTimeout(300);
+    ok('someone outside the DTS has no Outreach teams in ☰', !(await page.$('[data-menu-item="dtscoach"]')));
     await ctx.close();
   }
   ok('no script errors', errors.length === 0, errors.slice(0, 3).join(' | '));

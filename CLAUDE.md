@@ -3182,6 +3182,13 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   may set a goal of their own on a row that isn't the ministry's. Page: `msCanStar_()` hides the ☆, the star count, the rock stars
   and the meeting prep; the live My Home has one folded line under the quarter's rocks (`msHomeFoldHtml_`, `details#msHomeFold`,
   `S.msFoldOpen`) that opens to `msCardHtml_()`; the beta Scorecard widget shows it for everyone.
+- **A goal for every number, worked out, then adjusted** (Dec 2026, Uriah: "automatically input the scorecard based on current numbers and
+  then let me adjust simply from there"): a row with no goal of its own (and no ministry goal) gets one from `myAutoGoal_` — the average of
+  the last `MY_AUTO_WEEKS` (4) finished weeks with a figure, a whole number; never "at least 0" — sent as `goal` with `auto: true`, worked
+  out on every read (nothing stored, so it follows the numbers). Starring such a number keeps that goal as theirs (`myScoreSave`), so no
+  goal is asked first. On the page the goal under each figure is a button (`[data-msgoaledit]`, "≥ 12 auto ✎"): it opens the goal row
+  under the number (`#msStarGoal`, `S.msGoalEdit`) with − / + (`#msGoalLess` / `#msGoalMore`, step by size — `msStepOf_`), the box and
+  Save; `#msAutoHow` says what "auto" means. Saves never send an untouched auto goal, so it stays auto.
 - tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`). test-lead-meeting-ui.mjs (its last section: a non-tester leader stars on the meeting's page).
 
 ## Campus Leadership's tabs as tiles — in beta, part `leadtiles` (end of teams/06-numbers-contract.js, Dec 2026, Uriah)
@@ -3283,6 +3290,23 @@ weak and strong … a view of the outreach teams to coach them." Poipet only (`D
   QR (`#stuEvQr` → the invite QR sheet; `evMyRef` through studentCall). go.html can be saved to the phone (a manifest made on the page,
   `#goSave`).
 - Only what each person chose to share — never answers or scores. tests/test-dts-coach.mjs.
+- **A teams page, and arranging** (Dec 2026, Uriah: "I don't see where I can break them up in outreach teams … a teams page basically
+  for the outreach team, similar to our base teams"). ☰ → Outreach teams was drawn for admins only; it now shows for everyone the
+  boot's `dtsCoach` allows (`S.canDtsCoach`: the DTS team, a team's leaders), and GPDTS → Database → Outreach has a button to it
+  (`[data-godtcoach]`). Three tabs (`#dtcSeg`, `[data-dtctab]`, `S.dtcUi`): **👥 Teams** (`dtcStructHtml_`: a box a team,
+  `dtcBoxHtml_` `[data-dtcbox]` — leaders, students with their type, the strengths many share, a tap opens its strengths; "Not on a
+  team yet" `[data-dtcloose]`; `#dtcArrange`), **🧭 Strengths** (the coach view as it was) and **✏️ Arrange** for the DTS team and
+  admins (`dtcEditHtml_`, `S.dtcEd`): with no teams a quick start (`[data-dtcmake]` 2–6 teams, everyone shared out, men and women
+  evenly), a card a team (`[data-dtcedteam]`: name `[data-dtcname]`, leaders `[data-dtcladd]` / `[data-dtclrm]`, `[data-dtcdrop]`),
+  ＋ Add team (`#dtcNewName`, `#dtcNewAdd`), every student with a chip a team (`[data-dtcput="cand|teamKey"]`), 🔀 share out those
+  not placed (`#dtcDeal`), Save (`#dtcEdSave`). Server: `dtsCoach` adds `canArrange`, `students` (each live school's students
+  accepted or here, or on a team; one in no school counts in the school running now) and `staff`, and each person's `cid` / `sid` —
+  only for those who may arrange (`dtsArrangeData_`); `dtsTeamsArrange(user, pin, campus, schoolId, [{id?, name, leaders, students,
+  drop?}])` (the DTS team of the campus, admins): a student on one team only, the team's short and long outreach get the same
+  students and leaders, places / dates / weekly numbers kept, a student moved in leaves their other team, a team with outreach
+  numbers can't be dropped (`has_numbers`), `same_name`, `no_name`, `bad_school`. **Students** see every team of their school under
+  their own (`#stuOutreachAll`, the boot's `outreachAll` = `stuOutreachAll_`, only once they are on a team and there are two or
+  more): names, leaders and shared types — never ids or wheels.
 
 ## Our year: the recap story, in beta (public/recap.html, end of teams/59-beta.js; api.js "Our year", Dec 2026, Andrew)
 "Add in that recap thing … the year recap with that song in the background … using the real data." The 9:16 glowing phone story
@@ -3926,7 +3950,7 @@ tests/test-bottom-bar.mjs §3.
 permanently across the whole app"): after a keyboard, share sheet, prompt or picker, WebKit can keep `innerHeight` smaller than the
 screen. `gpKeyboardWatch` (11-bind-boot.js) sets `--vvShift` = how far the visual viewport's bottom is below the page's frame (0 under
 8px or while typing) and nudges the page; teams.css moves everything fixed to the bottom by it with the `translate` property (the tab
-bar, the round ＋, undo, toasts, every bottom sheet; never the iPad rail). A new bottom-fixed thing goes in that list. **Only once the page is still** (Dec 2026, Uriah: "it shakes when you pull it all the way up from the bottom"): during the bounce past the bottom the reading is short for a moment, so a nonzero shift waits until no finger is down and nothing has scrolled for `STILL_MS` (260 ms) — tests/test-bottom-bar.mjs §1b.
+bar, the round ＋, undo, toasts, every bottom sheet; never the iPad rail). A new bottom-fixed thing goes in that list. **Only once the page is still** (Dec 2026, Uriah: "it shakes when you pull it all the way up from the bottom"): during the bounce past the bottom the reading is short for a moment, so a nonzero shift waits until no finger is down and nothing has scrolled for `STILL_MS` (260 ms), the page is inside its own scroll range (`overscrolled()`), and the same reading has held for `HOLD_MS` (600 ms) — iPhone doesn't always send scroll events while it springs back, so stillness alone still let the bar jump and the page be nudged mid-bounce — tests/test-bottom-bar.mjs §1b.
 
 ## My Home — the layout (reorganised Oct 2026)
 **Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling")** — this replaces the notes
@@ -8091,6 +8115,11 @@ speaking and listening. And for the marriage test also, it's too easy to pass a 
   partner who marked nine in ten as perfect, or gave one answer to nearly everything, to go through them together (`mcTooGood_`,
   `#mcHonest_a|b`). The server holds only the count (`MC_N2` 50, `mcN_(r)`); a check-up started before has no `v` and keeps its
   forty and its old scoring (`mcQs_(r)`).
+- **Static after every word** (Dec 2026, Uriah: "a little static at the end of every word"): Gemini's speech ended with about
+  0.2 s of full-volume noise after the word (in its PCM, not the MP3 step or the player). `gemTrimTail(pcm, rate)` (in `gemSay_`,
+  so words and book pages alike) cuts a tail that is loud, clipped and noise-like at once and fades the end; speech, a soft "sss"
+  included, is left alone. `VOCAB_GEM_V` is 2, so every word records again (the background job, or on the first tap). Book pages
+  recorded before keep their audio until recorded again.
 - tests/test-library-audio.mjs, test-lang-test.mjs, test-khmer-learn-ui.mjs, test-tests.mjs, test-tests-ui.mjs. Khmer: PENDING_KM
   (and the new statements inline in 17-tests.js) — drafts.
 

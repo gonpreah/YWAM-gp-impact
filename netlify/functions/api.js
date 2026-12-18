@@ -13144,11 +13144,24 @@ async function myScoreBuild_(campus, list, weeks) {
         else { const k = r.dept + '|' + r.ministry + '|' + r.metric + '|' + w.key; v = idx && k in idx ? idx[k] : null; }
         vals[w.key] = v;
       });
-      const goal = r.fixed ? r.goal : (own ? finiteNum_(own.goal, -1e9, 1e9) : null);
-      return { key: r.key, kind: r.kind, app: r.app, dept: r.dept, what: r.what, ministry: r.ministry, metric: r.metric, name: r.name, fixed: !!r.fixed,
+      let goal = r.fixed ? r.goal : (own ? finiteNum_(own.goal, -1e9, 1e9) : null), auto = false;
+      /* no goal set: one from the numbers as they stand, to adjust from */
+      if (goal == null && !r.fixed) { const g = myAutoGoal_(weeks, vals, r.dir); if (g != null) { goal = g; auto = true; } }
+      return { key: r.key, kind: r.kind, app: r.app, dept: r.dept, what: r.what, ministry: r.ministry, metric: r.metric, name: r.name, fixed: !!r.fixed, auto: auto,
         goal: goal == null ? null : goal, dir: r.fixed ? r.dir : (own && (own.dir === 'lte' || own.dir === 'gte') ? own.dir : r.dir), star: stars.indexOf(r.key) > -1, vals: vals };
     }) };
   });
+}
+/* A goal nobody has typed yet: the average of the last MY_AUTO_WEEKS finished weeks that have a figure (this week, still
+   going, is left out). Whole numbers; "at least 0" says nothing, so no goal then. It follows the numbers until the person
+   changes it or stars the number, which keeps it as their own. */
+const MY_AUTO_WEEKS = 4;
+function myAutoGoal_(weeks, vals, dir) {
+  const got = [];
+  for (let i = 1; i < weeks.length && got.length < MY_AUTO_WEEKS; i++) { const v = vals[weeks[i].key]; if (v != null && isFinite(Number(v))) got.push(Number(v)); }
+  if (!got.length) return null;
+  const g = Math.round(got.reduce(function (a, b) { return a + b; }, 0) / got.length);
+  return (dir !== 'lte' && g <= 0) ? null : g;
 }
 async function myScoreGlance_(s) {
   const role = myRole_(s); if (!role) return null;
@@ -13200,6 +13213,8 @@ async function myScoreSave(username, pin, x) {
     if (goals) me.goals = goals;
     /* a number on the team's scorecard needs a goal, or the meeting can't say on track or off track */
     const gl = (me.goals && typeof me.goals === 'object') ? me.goals : {}, hasGoal = function (k) { return by[k] && (by[k].fixed ? by[k].goal != null : !!gl[k]); };
+    /* starring a number whose goal the app worked out keeps that goal as theirs */
+    if (stars) { stars.forEach(function (k) { if (!hasGoal(k) && by[k] && by[k].auto && by[k].goal != null) gl[k] = { goal: by[k].goal, dir: by[k].dir }; }); me.goals = gl; }
     if (stars) { const bare = stars.filter(function (k) { return !hasGoal(k); }); if (bare.length) return { abort: true, ok: false, err: 'need_goal', keys: bare }; me.stars = stars; }
     else if (goals && Array.isArray(me.stars)) me.stars = me.stars.filter(hasGoal);   // a goal taken away takes its star with it
     me.at = new Date().toISOString();
@@ -18083,25 +18098,26 @@ async function dtsTeamPeople_(t, cById, byId) {
   for (const id of Object.keys(lead)) { const r = byId[id]; if (!r || r.active === false) continue; const av = sharedAvatar_(r);
     people.push({ name: r.name || '', role: 'leader', staffId: r.id, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(r), gifts: sharedApest_(r) }); }
   for (const id of Object.keys(ids)) { const c = cById[id]; if (!c) continue; const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {}, rec = stuRec_(d), av = sharedAvatar_(rec);
-    people.push({ name: (acct && acct.name) || c.name || '', role: 'student', acct: acct ? acct.id : '', joined: !!acct, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(rec),
+    people.push({ name: (acct && acct.name) || c.name || '', role: 'student', cand: c.id, acct: acct ? acct.id : '', joined: !!acct, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(rec),
       wheel: stuWheelShared_(d), wheelDone: stuWheelOut_(d).checks.length > 0 }); }
   return people;
 }
-function dtsTeamOut_(t, people, meId, coach) {
+function dtsTeamOut_(t, people, meId, coach, ids) {
   const ph = function (p) { p = p || {}; return { place: p.place || '', from: p.from || '', to: p.to || '', stops: p.stops || [] }; };
   return { id: t.id, name: t.name, schoolId: t.schoolId, short: ph(t.short), long: ph(t.long),
     people: people.map(function (p) { return { name: p.name, role: p.role, joined: p.role === 'leader' ? true : p.joined, me: !!meId && (p.acct === meId || p.staffId === meId), type: p.type, sex: p.sex, top: p.top, gifts: p.gifts || null,
+      cid: ids && p.role === 'student' ? p.cand : undefined, sid: ids && p.role === 'leader' ? p.staffId : undefined,   // only for those who arrange the teams
       wheel: coach && p.role === 'student' ? (p.wheel || null) : undefined, wheelDone: coach && p.role === 'student' ? !!p.wheelDone : undefined }; })
       .sort(function (a, b) { return (a.role === 'leader' ? 0 : 1) - (b.role === 'leader' ? 0 : 1) || a.name.localeCompare(b.name); }) };
 }
-async function dtsCoachTeams_(campus, filter, meId, coach) {
+async function dtsCoachTeams_(campus, filter, meId, coach, ids) {
   const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), today = baseToday_();
   const schools = dtsSortSchools_(db.schools.slice()).filter(function (sc) { return !sc.to || sc.to >= addDays_(today, -120); });
   const live = {}; schools.forEach(function (sc) { live[sc.id] = 1; });
   const cands = await getCandidates_(), cById = {}; cands.forEach(function (c) { if (c) cById[c.id] = c; });
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
   const out = [];
-  for (const t of (db.teams || [])) { if (!t || !live[t.schoolId] || (filter && !filter(t))) continue; out.push(dtsTeamOut_(t, await dtsTeamPeople_(t, cById, byId), meId, coach)); }
+  for (const t of (db.teams || [])) { if (!t || !live[t.schoolId] || (filter && !filter(t))) continue; out.push(dtsTeamOut_(t, await dtsTeamPeople_(t, cById, byId), meId, coach, ids)); }
   return { schools: schools.map(function (sc) { return { id: sc.id, label: dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '' }; }), teams: out };
 }
 function dtsLeadsTeam_(t, id) { return ['short', 'long'].some(function (k) { return ((t[k] || {}).leaders || []).indexOf(id) > -1; }); }
@@ -18111,10 +18127,88 @@ async function dtsCoach(username, pin, campus) {
   if (DTS_COACH_CAMPUSES.indexOf(campus) === -1) return { ok: false, err: 'not_here' };
   const min = dtsMin_(campus); if (!min) return { ok: false, err: 'no_dts' };
   const all = s.isAdmin || (s.campus === campus && (canLogFor_(s, campus, DTS_DEPT, min) || dtsTeam_(s)));
-  const r = await dtsCoachTeams_(campus, all ? null : function (t) { return dtsLeadsTeam_(t, s.id); }, s.id, true);   // with the wheels of life each student chose to show their leaders
+  const r = await dtsCoachTeams_(campus, all ? null : function (t) { return dtsLeadsTeam_(t, s.id); }, s.id, true, all);   // with the wheels of life each student chose to show their leaders
   if (!all && !r.teams.length) return { ok: false, err: 'not_authorized' };
   const out = await soTeamTotals_(campus); r.teams.forEach(function (t) { t.out = out[t.id] || null; });   // what the team has counted (read only)
-  return Object.assign({ ok: true, campus: campus, all: all }, r);
+  if (all) Object.assign(r, await dtsArrangeData_(campus, r.schools));
+  return Object.assign({ ok: true, campus: campus, all: all, canArrange: all }, r);
+}
+/* ---- Arranging the outreach teams (Dec 2026, Uriah: "I want to see really clearly to be able to split the students up into
+   outreach teams"). The DTS team and admins (the same people who read every team) get each school's students — accepted or here,
+   or already on a team — and the campus's staff to pick leaders from; dtsTeamsArrange writes who is on which team. A team keeps
+   its places, dates and weekly numbers; its students and leaders become the same for the short and the long outreach. */
+async function dtsArrangeData_(campus, schools) {
+  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), live = {}; schools.forEach(function (sc) { live[sc.id] = 1; });
+  const onTeam = {}; (db.teams || []).forEach(function (t) { if (!t || !live[t.schoolId]) return; ['short', 'long'].forEach(function (k) { ((t[k] || {}).students || []).forEach(function (id) { onTeam[id] = t.schoolId; }); }); });
+  /* a student in no school (added by hand after it began) counts in the school running now, else the next one */
+  const today = baseToday_(), begun = schools.filter(function (sc) { return sc.from && sc.from <= today; }), fallback = (begun[begun.length - 1] || schools[0] || {}).id || '';
+  const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+  const students = [];
+  for (const c of await getCandidates_()) {
+    if (!isDtsCand_(c, campus) || !dtsIsStudent_(c)) continue;
+    const sid = onTeam[c.id] || dtsSchoolOf_(c, db.schools) || fallback, col = dtsColumn_(c); if (!live[sid]) continue;
+    if (!onTeam[c.id] && col !== 'accepted' && col !== 'arrived') continue;
+    const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {}, rec = stuRec_(d), av = sharedAvatar_(rec);
+    const a = (c.portal && c.portal.form && c.portal.form.answers) || {}, m = dtsMarks_(c), sx = dtsSex_((m.profile && m.profile.sex) || a.gender);
+    students.push({ id: c.id, name: (acct && acct.name) || c.name || '', schoolId: sid, joined: !!acct, type: av ? av.type : '', sex: (av && av.sex) || (sx === 'm' ? 'male' : sx === 'f' ? 'female' : '') });
+  }
+  students.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  const people = staff.filter(function (r) { return r && r.active !== false && !isApplicant_(r) && r.campus === campus; })
+    .map(function (r) { return { id: r.id, name: r.name || '', dts: dtsTeam_(r) }; })
+    .sort(function (a, b) { return (b.dts ? 1 : 0) - (a.dts ? 1 : 0) || a.name.localeCompare(b.name); });
+  return { students: students, staff: people };
+}
+const DTS_ARR_MAX = 30;
+async function dtsTeamsArrange(username, pin, campus, schoolId, teams) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  campus = s.isAdmin && DTS_COACH_CAMPUSES.indexOf(campus) > -1 ? campus : s.campus;
+  if (DTS_COACH_CAMPUSES.indexOf(campus) === -1) return { ok: false, err: 'not_here' };
+  const min = dtsMin_(campus); if (!min) return { ok: false, err: 'no_dts' };
+  if (!(s.isAdmin || (s.campus === campus && (canLogFor_(s, campus, DTS_DEPT, min) || dtsTeam_(s))))) return { ok: false, err: 'not_authorized' };
+  schoolId = str_(schoolId, 60);
+  const key = 'dtsDb:' + campus, cur = dtsDbOut_(await readJSON(key, DTS_DB_FALLBACK));
+  if (!cur.schools.some(function (sc) { return sc.id === schoolId; })) return { ok: false, err: 'bad_school' };
+  const staffOk = await dtsCampusStaff_(campus), candOk = {};
+  (await getCandidates_()).forEach(function (c) { if (isDtsCand_(c, campus)) candOk[c.id] = 1; });
+  const placed = {}, want = [], names = {};
+  for (const x of (Array.isArray(teams) ? teams : []).slice(0, DTS_ARR_MAX)) {
+    if (!x || typeof x !== 'object') continue;
+    const id = str_(x.id, 60) || '', drop = !!x.drop, name = str_(x.name, 80);
+    if (!drop && !name) return { ok: false, err: 'no_name' };
+    if (!drop) { const k = name.toLowerCase(); if (names[k]) return { ok: false, err: 'same_name', name: name }; names[k] = 1; }
+    const students = drop ? [] : dtsIds_(x.students, candOk, 80).filter(function (c) { if (placed[c]) return false; placed[c] = 1; return true; });   // one team a student
+    want.push({ id: id, drop: drop, name: name, students: students, leaders: drop ? [] : dtsIds_(x.leaders, staffOk, 10) });
+  }
+  const now = new Date().toISOString();
+  const r = await mutateKey_(key, DTS_DB_FALLBACK, function (doc) {
+    const list = Array.isArray(doc.teams) ? doc.teams : (doc.teams = []), touched = {};
+    for (const w of want) {
+      const at = w.id ? list.findIndex(function (t) { return t && t.id === w.id && t.schoolId === schoolId; }) : -1;
+      if (w.id && at === -1) return { abort: true, ok: false, err: 'not_found' };
+      if (w.drop) {
+        if (at === -1) continue;
+        const has = ['short', 'long'].some(function (k) { return ((list[at][k] || {}).weeks || []).some(function (row) { return row && Object.keys(row).length; }); });
+        if (has) return { abort: true, ok: false, err: 'has_numbers', name: list[at].name };   // a team with outreach numbers is history: it stays
+        list.splice(at, 1); continue;
+      }
+      if (at === -1) {
+        if (list.length >= DTS_DB_MAX.teams) return { abort: true, ok: false, err: 'too_many' };
+        const ph = function (k) { return cleanDtsPhase_({ students: w.students, leaders: w.leaders }, k, staffOk, candOk); };
+        const t = { id: hrId_('te'), schoolId: schoolId, name: w.name, short: ph('short'), long: ph('long'), notes: '', by: s.id, at: now, updated: now, updatedBy: s.id };
+        list.push(t); touched[t.id] = 1; continue;
+      }
+      const t = list[at]; t.name = w.name; touched[t.id] = 1;
+      ['short', 'long'].forEach(function (k) { t[k] = t[k] && typeof t[k] === 'object' ? t[k] : cleanDtsPhase_({}, k, staffOk, candOk); t[k].students = w.students.slice(); t[k].leaders = w.leaders.slice(); });
+      t.updated = now; t.updatedBy = s.id;
+    }
+    /* a student moved into one of these teams leaves any other team of the school */
+    list.forEach(function (t) { if (!t || t.schoolId !== schoolId || touched[t.id]) return;
+      ['short', 'long'].forEach(function (k) { if (t[k] && Array.isArray(t[k].students)) t[k].students = t[k].students.filter(function (c) { return !placed[c]; }); }); });
+    return { ok: true };
+  });
+  if (!r || !r.ok) return r || { ok: false };
+  await dtsSyncSafe_(campus);
+  return dtsCoach(username, pin, campus);
 }
 /* the boot's door to it: does this person have teams to coach (☰ → Outreach teams) */
 async function dtsCoachCan_(s) {
@@ -18131,6 +18225,15 @@ async function stuOutreach_(cand, meId) {
   if (DTS_COACH_CAMPUSES.indexOf(campus) === -1) return null;
   const r = await dtsCoachTeams_(campus, function (t) { return ['short', 'long'].some(function (k) { return ((t[k] || {}).students || []).indexOf(cand.id) > -1; }); }, meId);
   return r.teams.length ? r.teams : null;
+}
+/* every outreach team of the student's school, as a structure: who leads, who is on it, and what each chose to share — the
+   same things My class already shows a classmate. Only once the student is on a team themself (Dec 2026, Uriah: "a teams page
+   basically for the outreach team, similar to our base teams"). */
+async function stuOutreachAll_(cand, meId, mine) {
+  if (!mine || !mine.length) return null;
+  const campus = cand.campus || PORTAL_DEFAULT_CAMPUS, sch = {}; mine.forEach(function (t) { sch[t.schoolId] = 1; });
+  const r = await dtsCoachTeams_(campus, function (t) { return !!sch[t.schoolId]; }, meId);
+  return r.teams.length > 1 ? r.teams : null;
 }
 /* a student's class: the same group as theirs, each by name with what they chose to share (never answers or scores) */
 async function stuClassmates_(cand, meId) {
@@ -18233,14 +18336,15 @@ const STU_FN_FEATURE = { saveGoals: 'goals', saveDaily: 'habits', saveMyHabits: 
   libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor',
   stuOutSave: 'share', stuOutMoment: 'share', stuOutBoard: 'share', stuOutCheer: 'share', stuWheelSave: 'wheel' };
 async function stuBootOut_(s, cand, d, view) {
-  const mentors = await stuMentors_(), me = stuMe_(s, cand, d);
+  const mentors = await stuMentors_(), me = stuMe_(s, cand, d), myTeams = await stuOutreach_(cand, s.id);
   return { ok: true, student: true, staff: me,
     profile: { email: s.email || '', mentorStatus: d.mentorStatus || '', sex: cleanSex_(d.sex), personality: ownPersonality_(stuRec_(d)), gstrengths: ownGStrengths_(stuRec_(d)) },
     roster: mentors, logs: logsFor_(d.logs || [], s.id), habits: habitsOf_(stuRec_(d)), bibleDay: d.bibleDay || 0,
     goals: goalsFor_(d.goals || [], s.id), checkins: [], mentees: [], mentorRequests: [], smartGoals: [], tasks: [], oneOnOnes: [], broadcasts: [],
     libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null,
     classmates: viewOn_(await viewAccess_(), 'student', 'class') ? await stuClassmates_(cand, s.id) : null,   // my class and their strengths (Dec 2026)
-    outreachTeams: await stuOutreach_(cand, s.id),   // my DTS outreach team and its strengths (Poipet, Dec 2026)
+    outreachAll: await stuOutreachAll_(cand, s.id, myTeams),   // every outreach team of my school: who leads, who is on it (Dec 2026)
+    outreachTeams: myTeams,   // my DTS outreach team and its strengths (Poipet, Dec 2026)
     stuOut: viewOn_(await viewAccess_(), 'student', 'share') ? soMine_(await readJSON(soKey_(cand.campus || s.campus), {}), s.id) : null,   // my own outreach numbers (Dec 2026)
     wheel: !viewOn_(await viewAccess_(), 'student', 'wheel') ? null : view ? (stuWheelOut_(d).share === true ? stuWheelOut_(d) : { checks: [], share: stuWheelOut_(d).share, hidden: true }) : stuWheelOut_(d),   // my two wheels of life
     access: { off: (await viewAccess_()).student.off } };
@@ -28875,6 +28979,7 @@ const HANDLERS = {
   adminViewAccess: function (a) { return adminViewAccess(a[0], a[1], a[2], a[3]); },
   evMyRef: function (a) { return evMyRef(a[0], a[1]); },
   dtsCoach: function (a) { return dtsCoach(a[0], a[1], a[2]); },
+  dtsTeamsArrange: function (a) { return dtsTeamsArrange(a[0], a[1], a[2], a[3], a[4]); },
   evOpen: function (a) { return evOpen(a[0], a[1], a[2]); },
   evAdmin: function (a) { return evAdmin(a[0], a[1], a[2], a[3]); },
   onboardDone: function (a) { return onboardDone(a[0], a[1]); },

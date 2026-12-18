@@ -2163,17 +2163,27 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
   /* Never while the page is being dragged or is still moving (Dec 2026, Uriah: "it shakes when you pull it all the way up
      from the bottom"): during iPhone's bounce past the bottom the screen's bottom reads below the frame for a moment, and
      moving the bar and nudging the page then fought the bounce. A frame really left short stays short once all is still. */
-  var shiftWas = 0, shiftRaf = 0, shiftT = 0, movedAt = 0, touching = false, STILL_MS = 260;
+  var shiftWas = 0, shiftRaf = 0, shiftT = 0, movedAt = 0, touching = false, STILL_MS = 260, HOLD_MS = 600, pendSh = 0, pendAt = 0;
+  function overscrolled(){
+    var y = window.pageYOffset, max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return y < -1 || y > max + 1;
+  }
   function vvMeasure(){ return document.body.classList.contains('kbOpen') ? 0 : Math.max(0, Math.round(vv.offsetTop + vv.height - window.innerHeight)); }
   function vvShift(force){
     shiftRaf = 0;
     var sh = vvMeasure();
     if(sh < 8) sh = 0;
     if(sh === shiftWas) return;
-    if(sh && force !== true && (touching || Date.now() - movedAt < STILL_MS)){ vvShiftLater(); return; }
+    /* and only a reading that holds: the same number for HOLD_MS, with the page inside its own range — iPhone doesn't always
+       send scroll events while it springs back, so "nothing moved lately" alone let the bar jump mid-bounce (Dec 2026) */
+    if(!sh){ pendSh = 0; }
+    else if(force !== true){
+      if(sh !== pendSh){ pendSh = sh; pendAt = Date.now(); }
+      if(touching || Date.now() - movedAt < STILL_MS || overscrolled() || Date.now() - pendAt < HOLD_MS){ vvShiftLater(); return; }
+    }
     shiftWas = sh; document.documentElement.style.setProperty('--vvShift', sh + 'px'); if(sh) settleSoon();
   }
-  function vvShiftLater(){ clearTimeout(shiftT); shiftT = setTimeout(function(){ if(touching || Date.now() - movedAt < STILL_MS) vvShiftLater(); else vvShift(); }, STILL_MS); }
+  function vvShiftLater(){ clearTimeout(shiftT); shiftT = setTimeout(function(){ vvShift(); }, STILL_MS); }
   function vvShiftSoon(){ if(!shiftRaf) shiftRaf = requestAnimationFrame(vvShift); }
   function vvMoved(){ movedAt = Date.now(); vvShiftSoon(); }
   document.addEventListener('touchstart', function(){ touching = true; }, { passive:true, capture:true });

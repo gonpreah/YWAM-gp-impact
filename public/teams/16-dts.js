@@ -650,6 +650,7 @@ function dtsOutSecHtml_(d, sch){
   var teams=dtsIn_(dtsDb_().teams), studs=dtsStudents_();
   var onTeam={}; teams.forEach(function(tm){ ['short','long'].forEach(function(k){ ((tm[k]||{}).students||[]).forEach(function(id){ (onTeam[id]=onTeam[id]||{})[k]=tm.name; }); }); });
   var h='<button class="btn small dtsAdd" id="dtsTeamAdd">＋ '+esc(t('Add an outreach team'))+'</button>';
+  if(S.canDtsCoach && typeof dtc_==='function') h+=' <button class="btn small ghost dtsAdd" type="button" data-godtcoach>'+esc(dtc_('arrange'))+' · '+esc(dtc_('tabStr'))+'</button>';   // split the students into teams, and each team's strengths (63-dtscoach.js)
   h+='<div class="card" id="dtsTeams"><h3 style="margin-top:0">🌏 '+esc(gpT('Outreach teams — {school}',{school:dtsSchoolName_(sch)}))+'</h3>';
   if(!teams.length) h+='<p class="sub" style="margin:0">'+esc(t('No teams yet. Add each team: where the short and the long outreach go, when, who leads, which students — then its numbers week by week.'))+'</p>';
   h+=teams.map(function(tm){

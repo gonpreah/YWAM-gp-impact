@@ -211,5 +211,17 @@ let out = execFileSync(process.execPath, [TMP + '/scripts/record-khmer-vocab.mjs
 ok('record-khmer-vocab --dry-run counts the words and calls nothing', /km: \d{3,} words, en: \d{3,} words/.test(out) && azure.length === 2, out.trim());
 out = ''; try { execFileSync(process.execPath, [TMP + '/scripts/record-khmer-vocab.mjs'], { encoding: 'utf8', env: { PATH: process.env.PATH }, stdio: 'pipe' }); } catch (e) { out = String(e.stderr); }
 ok('… and without the key it stops and says so', /AZURE_SPEECH_KEY/.test(out));
+{ // Gemini's static after the last word is cut off; speech is left alone
+  const { gemTrimTail } = await import(REPO + '/netlify/functions/library-audio-lib.js');
+  const R = 24000, word = Buffer.alloc(R * 2), hiss = Buffer.alloc(Math.round(R * 0.2) * 2), sss = Buffer.alloc(Math.round(R * 0.2) * 2);
+  for (let i = 0; i < R; i++) word.writeInt16LE(Math.round(9000 * Math.sin(i * 0.05) * Math.min(1, (R - i) / (R * 0.3))), i * 2);
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff * 2 - 1; };
+  for (let i = 0; i < hiss.length / 2; i++) hiss.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(rnd() * 40000))), i * 2);
+  for (let i = 0; i < sss.length / 2; i++) sss.writeInt16LE(Math.round(rnd() * 5000), i * 2);
+  const cut = gemTrimTail(Buffer.concat([word, hiss]), R);
+  ok('the static Gemini adds after a word is cut off', cut.length <= word.length && cut.length > word.length * 0.9, cut.length + ' of ' + word.length);
+  ok('… a word with no static is left as it is', gemTrimTail(word, R).length === word.length);
+  ok('… and so is a word that ends in a soft "sss"', gemTrimTail(Buffer.concat([word, sss]), R).length === word.length + sss.length);
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
