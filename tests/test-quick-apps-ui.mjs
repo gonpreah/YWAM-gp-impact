@@ -177,7 +177,8 @@ const drag = async (page, fromSel, toSel) => {
   ok('… ✕ takes it off', !(await rowIds(page)).includes('reading') && !lay('st5').rows.includes('reading'));
 
   // take off what was added
-  await page.click('.qaItem[data-qa="ywamgp"] .qaX', { force: true }); await page.waitForTimeout(900);
+  // pressed directly, like the row's ✕ above: on a slow machine a forced click at the wiggling app's position can land on the app itself and open it
+  await page.$eval('.qaItem[data-qa="ywamgp"] .qaX', (b) => b.click()); await page.waitForTimeout(900);
   ok('✕ takes an added app off, saved', !(await ids(page)).includes('ywamgp') && !lay('st5').apps.includes('ywamgp'));
 
   await page.click('#qaDone'); await page.waitForTimeout(500);
