@@ -17321,6 +17321,341 @@ async function staffHuntGlance_(s) {
   const st = huntGameState_(g, Date.now());
   return { status: st === 'none' && pl.length ? 'picked' : st, start: g.start || 0, end: g.end || 0 };
 }
+/* ==================== A scavenger hunt with a link: anyone in the room plays (Dec 2026, Andrew) ====================
+   "Create a one-time link for everybody to play together with … whether staff, student, whoever … a QR code that they will scan …
+   a waiting room … generate the teams … teams of 4 to 5 … an animal team … don't show anyone … make the noise of the animal … begin
+   scavenger hunt … a 1 hour limit … everybody must be in the photo … every minute you're late, they lose 5 points … another QR code …
+   end race … bonus things … live feeds" — and a Christmas list for next week's hunt. The staff race above is untouched.
+   - An admin makes a game (huntEvent, Admin → Scavenger hunt → 🎟️ With a link): a title, 🎄 Christmas or 🗺️ our usual list (the list is
+     the game's own, changed freely before it starts), minutes, points lost a minute late, whether a find needs a photo, the city items.
+   - Anyone scans the join QR (public/hunt.html?g=<id>.<secret>) and types a name — no account (huntPlay 'join'): the phone keeps
+     {pid, key}; only the key's hash is stored. The waiting room shows who is in.
+   - Make the teams: groups of four or five, each an animal (HEV_ANIMALS). A player's phone shows only their own animal, hidden until held,
+     and nobody's team list — they find each other by the animal's noise. Someone who joins later goes into the smallest team.
+   - Begin: the clock runs (start, end = start + mins). A find is a team photo (huntPlay 'photo', a small copy for the live feed), worth the
+     item's points; bonus items more. Nothing counts after the end.
+   - Back: the finish QR (…&end=<secret2>) → End our race (huntPlay 'finish', once a team): each minute after the end (rounded up) costs
+     `late` points. A team that never scans is counted late until the admin ends the game; the admin can mark a team back by hand.
+   Blob huntEv:<id> = {id, campus, title, theme, mins, late, photoNeed, city, rules, items, join, fin, status lobby | teams | live | done,
+   players {pid: {name, kh, at}}, teams [{id, a (animal index), members [pid]}], start, end, closed, done {tid: {item: {pid, name, at,
+   photo}}}, finished {tid: {at, pid, name, by}}, by, byName, at}; photos huntEvPh:<id>:<tid>:<item> and huntEvPt:… (small); the list of
+   games huntEvIndex. Every write takes the game's lock (ssLockTake_), so a room of people joining at once loses nobody. */
+const HEV = { players: 150, events: 40, items: 40, photo: 600000, thumb: 60000, feed: 40, mins: [15, 20, 30, 45, 60, 75, 90, 120, 150, 180], late: 5 };
+const HEV_ANIMALS = [['Chicken', '🐔', 'Bawk bawk!', 'មាន់', 'កុក កុក!'], ['Cow', '🐄', 'Moooo!', 'គោ', 'អឹម អឹម!'], ['Dog', '🐶', 'Woof woof!', 'ឆ្កែ', 'វូ វូ!'],
+  ['Cat', '🐱', 'Meow!', 'ឆ្មា', 'មៀវ!'], ['Duck', '🦆', 'Quack quack!', 'ទា', 'ក្វាក ក្វាក!'], ['Sheep', '🐑', 'Baaa!', 'ចៀម', 'បែ បែ!'], ['Pig', '🐷', 'Oink oink!', 'ជ្រូក', 'អ៊ុត អ៊ុត!'],
+  ['Goat', '🐐', 'Meh-eh-eh!', 'ពពែ', 'មែ មែ!'], ['Frog', '🐸', 'Ribbit!', 'កង្កែប', 'អ៊ុង អ៊ាង!'], ['Monkey', '🐒', 'Ooh ooh ah ah!', 'ស្វា', 'អ៊ូ អ៊ូ អា អា!'],
+  ['Lion', '🦁', 'Roarrr!', 'តោ', 'គ្រហឹម!'], ['Donkey', '🫏', 'Hee-haw!', 'លា', 'ហ៊ី ហ!'], ['Owl', '🦉', 'Hoo hoo!', 'ទីទុយ', 'ហ៊ូ ហ៊ូ!'],
+  ['Elephant', '🐘', 'Pawooo!', 'ដំរី', 'ប៉ាវូ!'], ['Snake', '🐍', 'Hisss!', 'ពស់', 'ស៊ីស!'], ['Bee', '🐝', 'Bzzzz!', 'ឃ្មុំ', 'ប៊ីស!'],
+  ['Wolf', '🐺', 'Awoooo!', 'ចចក', 'អូវូ!'], ['Horse', '🐴', 'Neigh!', 'សេះ', 'ហ៊ីហ៊ី!'], ['Turkey', '🦃', 'Gobble gobble!', 'មាន់បារាំង', 'គុប គុប!'],
+  ['Crow', '🐦‍⬛', 'Caw caw!', 'ក្អែក', 'ក្អាក ក្អាក!'], ['Mouse', '🐭', 'Squeak squeak!', 'កណ្ដុរ', 'ជីក ជីក!']];
+/* our Christmas list — things to find and do near the base, in running distance; the city ones are off unless the game asks for them */
+const HEV_XMAS = [
+  ['x_tree', '🎄', 'Make a human Christmas tree', 'Tallest in the middle, arms out like branches — everyone in the photo.', 'ធ្វើដើមណូអែលពីមនុស្ស', 'អ្នកខ្ពស់ជាងគេនៅកណ្ដាល លាតដៃដូចមែកឈើ — គ្រប់គ្នានៅក្នុងរូបថត។', 10],
+  ['x_star', '⭐', 'Find or make a star', 'Sticks, leaves, a drawing in the sand — anything shaped like a star.', 'រក ឬធ្វើផ្កាយមួយ', 'ឈើ ស្លឹក គំនូរលើខ្សាច់ — អ្វីក៏ដោយដែលមានរាងដូចផ្កាយ។', 10],
+  ['x_stable', '🐄', 'A team photo with an animal that could have been in the stable', 'A cow, goat, chicken, duck, dog… keep a kind distance.', 'រូបថតក្រុមជាមួយសត្វដែលអាចនៅក្នុងក្រោល', 'គោ ពពែ មាន់ ទា ឆ្កែ… នៅឲ្យឆ្ងាយបន្តិចដោយសុភាព។', 15],
+  ['x_manger', '🌾', 'Find a manger', 'Something that could hold hay for animals — a box, a basket, a trough.', 'រកស្នូក', 'អ្វីមួយដែលអាចដាក់ចំបើងឲ្យសត្វ — ប្រអប់ កន្ត្រក ស្នូក។', 10],
+  ['x_gifts', '🎁', 'Three gifts for the King', 'Something gold-coloured, something that smells nice, and something precious to your team.', 'អំណោយបីសម្រាប់ស្ដេច', 'អ្វីមួយពណ៌មាស អ្វីមួយក្លិនក្រអូប និងអ្វីមួយដែលមានតម្លៃសម្រាប់ក្រុមអ្នក។', 15],
+  ['x_rgw', '❤️', 'Something red, something green and something white — in one photo', 'Clothes count. Flowers count. Be creative.', 'អ្វីមួយពណ៌ក្រហម បៃតង និងស — ក្នុងរូបថតតែមួយ', 'សម្លៀកបំពាក់ក៏បាន ផ្កាក៏បាន។ ចូរច្នៃប្រឌិត។', 10],
+  ['x_light', '🕯️', 'Find a light', 'A lamp, a candle, a torch — Jesus is the light of the world (John 8:12).', 'រកពន្លឺមួយ', 'ចង្កៀង ទៀន ពិល — ព្រះយេស៊ូជាពន្លឺនៃពិភពលោក (យ៉ូហាន ៨:១២)។', 10],
+  ['x_bell', '🔔', 'Find a bell, or something that rings', 'A bicycle bell counts!', 'រកកណ្ដឹង ឬអ្វីដែលរោទ៍', 'កណ្ដឹងកង់ក៏បាន!', 10],
+  ['x_cane', '🍬', 'Find something shaped like a candy cane', 'A hooked stick, a walking cane, a bent straw…', 'រកអ្វីដែលមានរាងដូចស្ករគ្រាប់ឈើច្រត់', 'ឈើកោង ឈើច្រត់ បំពង់បឺតកោង…', 10],
+  ['x_snow', '⛄', 'Build a snowman — out of anything but snow', 'Rocks, coconuts, rice sacks, people… there’s no snow in Cambodia!', 'សង់តុក្កតាព្រិល — ពីអ្វីក៏បាន ក្រៅពីព្រិល', 'ថ្ម ដូង បាវអង្ករ មនុស្ស… នៅកម្ពុជាគ្មានព្រិលទេ!', 15],
+  ['x_shep', '🐑', 'Act out the shepherds hearing the angels', 'One of you is the angel, everyone else looks amazed.', 'សម្ដែងពួកគង្វាលឮទេវតា', 'ម្នាក់ធ្វើជាទេវតា អ្នកផ្សេងទៀតធ្វើមុខភ្ញាក់ផ្អើល។', 10],
+  ['x_nativity', '👶', 'Make a nativity scene with your team', 'Mary, Joseph, the baby, shepherds, a donkey — use what you find.', 'ធ្វើឈុតកំណើតព្រះយេស៊ូជាមួយក្រុម', 'ម៉ារា យ៉ូសែប ទារក គង្វាល លា — ប្រើអ្វីដែលអ្នករកឃើញ។', 15],
+  ['x_write', '✍️', 'Write “Merry Christmas” on the ground', 'With leaves, sticks, stones or in the dirt — English or Khmer (រីករាយបុណ្យណូអែល).', 'សរសេរ «រីករាយបុណ្យណូអែល» លើដី', 'ដោយស្លឹក ឈើ ថ្ម ឬលើដី — ជាភាសាអង់គ្លេស ឬខ្មែរ។', 10],
+  ['x_red', '🎅', 'A photo with someone wearing red', 'Ask first, then wish them a Merry Christmas.', 'រូបថតជាមួយអ្នកដែលស្លៀកពាក់ពណ៌ក្រហម', 'សុំមុនសិន រួចជូនពរពួកគេ រីករាយបុណ្យណូអែល។', 10],
+  ['x_carol', '🎶', 'Sing a Christmas carol to someone, and a photo with them', 'Jingle Bells counts. Ask first.', 'ច្រៀងបទណូអែលឲ្យនរណាម្នាក់ ហើយថតរូបជាមួយពួកគេ', 'Jingle Bells ក៏បាន។ សុំមុនសិន។', 15],
+  ['x_wreath', '🌿', 'Make a wreath out of leaves or flowers', 'A circle you can hold up — everyone in the photo.', 'ធ្វើកម្រងផ្កាពីស្លឹក ឬផ្កា', 'រង្វង់មួយដែលអ្នកអាចលើកបង្ហាញ — គ្រប់គ្នានៅក្នុងរូបថត។', 10],
+  ['x_high', '🗺️', 'Follow the star: a team photo at the highest place you can safely reach', 'Stay safe — no climbing anything dangerous.', 'ដើរតាមផ្កាយ៖ រូបថតក្រុមនៅកន្លែងខ្ពស់បំផុតដែលអ្នកអាចទៅដល់ដោយសុវត្ថិភាព', 'រក្សាសុវត្ថិភាព — កុំឡើងអ្វីដែលគ្រោះថ្នាក់។', 10],
+  ['x_wrap', '🎀', 'Wrap a team member like a present', 'Leaves, a sarong, a scarf, string…', 'រុំសមាជិកក្រុមម្នាក់ដូចកាដូ', 'ស្លឹក សារុង កន្សែង ខ្សែ…', 10],
+  ['x_pray', '🙏', 'Bonus: pray for someone you meet and wish them a Merry Christmas in Khmer', 'Ask before you pray, and before the photo.', 'បន្ថែម៖ អធិស្ឋានឲ្យនរណាម្នាក់ដែលអ្នកជួប ហើយជូនពរពួកគេជាភាសាខ្មែរ', 'សុំមុនពេលអធិស្ឋាន និងមុនពេលថតរូប។', 25, 1],
+  ['x_jump', '🤸', 'Bonus: a team jump photo — everyone in the air at once', 'It may take a few tries!', 'បន្ថែម៖ រូបថតក្រុមលោត — គ្រប់គ្នានៅលើអាកាសក្នុងពេលតែមួយ', 'អាចត្រូវសាកច្រើនដង!', 20, 1],
+  ['x_antler', '🦌', 'Bonus: reindeer antlers for the whole team', 'Sticks, leaves, your hands…', 'បន្ថែម៖ ស្នែងរ៉េនឌៀរសម្រាប់ក្រុមទាំងមូល', 'ឈើ ស្លឹក ដៃរបស់អ្នក…', 20, 1],
+  ['x_snack', '🍌', 'Bonus: find a sweet snack and share it with someone', 'Fruit counts.', 'បន្ថែម៖ រកនំផ្អែម ហើយចែករំលែកជាមួយនរណាម្នាក់', 'ផ្លែឈើក៏បាន។', 20, 1],
+  ['x_ctree', '🏙️', 'City: a team photo at a big Christmas tree in town', '', 'ទីក្រុង៖ រូបថតក្រុមនៅដើមណូអែលធំមួយក្នុងទីក្រុង', '', 15, 0, 1],
+  ['x_cshop', '🛍️', 'City: a shop with Christmas decorations', '', 'ទីក្រុង៖ ហាងមួយដែលមានការតុបតែងបុណ្យណូអែល', '', 10, 0, 1],
+  ['x_clight', '🌟', 'City: Christmas lights', '', 'ទីក្រុង៖ ភ្លើងបុណ្យណូអែល', '', 10, 0, 1]
+].map(function (r) { return { id: r[0], icon: r[1], en: r[2], tip: r[3], km: r[4], tipKm: r[5], pts: r[6], bonus: !!r[7], city: !!r[8] }; });
+function hevKey_(id) { return 'huntEv:' + id; }
+function hevHash_(v) { return crypto.createHash('sha256').update('hev:' + String(v || '')).digest('hex'); }
+function hevSecret_() { return crypto.randomBytes(12).toString('hex'); }
+function hevCleanItems_(list) {
+  const out = [], ids = {};
+  (Array.isArray(list) ? list : []).slice(0, HEV.items).forEach(function (x) {
+    if (!x || typeof x !== 'object') return;
+    const en = str_(x.en, 140).replace(/[\u0000-\u001f]+/g, ' ').trim(); if (!en) return;
+    let id = /^[a-z0-9_]{2,24}$/.test(String(x.id || '')) ? x.id : ('i' + crypto.randomBytes(4).toString('hex'));
+    while (ids[id]) id = 'i' + crypto.randomBytes(4).toString('hex'); ids[id] = 1;
+    out.push({ id: id, icon: str_(x.icon, 8) || '', en: en, km: str_(x.km, 160), tip: str_(x.tip, 200), tipKm: str_(x.tipKm, 220),
+      pts: Math.max(0, Math.min(100, Math.round(Number(x.pts) || 0))) || 10, bonus: !!x.bonus, city: !!x.city });
+  });
+  return out;
+}
+async function hevTemplate_(theme, campus) {
+  if (theme === 'xmas') return HEV_XMAS.map(function (x) { return Object.assign({}, x); });
+  return (await huntList_(campus)).map(function (x) { return { id: x.id, icon: x.kind === 'do' ? '🇰🇭' : '📍', en: x.en, km: x.km || '', tip: x.tip || '', tipKm: '', pts: 10, bonus: false, city: false }; });
+}
+function hevState_(g, now) { return g && g.status ? g.status : 'none'; }
+function hevItems_(g) { return (g.items || []).filter(function (x) { return g.city || !x.city; }); }
+function hevPenalty_(g, tid, now) {
+  if (!g.end || !g.start) return { late: 0, pen: 0, back: false };
+  const fin = g.finished && g.finished[tid], at = fin ? Date.parse(fin.at) || 0 : (g.closed || (g.status === 'live' ? now : 0));
+  const mins = at > g.end ? Math.ceil((at - g.end) / 60000) : 0;
+  return { late: mins, pen: mins * (Number(g.late) || 0), back: !!fin, backAt: fin ? fin.at : '' };
+}
+function hevScores_(g, now) {
+  const items = {}; hevItems_(g).forEach(function (x) { items[x.id] = x; });
+  return (g.teams || []).map(function (t) {
+    const d = (g.done && g.done[t.id]) || {}; let pts = 0, found = 0, bonus = 0;
+    Object.keys(d).forEach(function (k) { const it = items[k]; if (!it) return; found++; if (it.bonus) bonus++; pts += it.pts; });
+    const p = hevPenalty_(g, t.id, now), A = HEV_ANIMALS[t.a % HEV_ANIMALS.length];
+    return { id: t.id, animal: A[0], emoji: A[1], km: A[3], n: (t.members || []).length, found: found, bonus: bonus, findPts: pts, late: p.late, pen: p.pen, back: p.back, backAt: p.backAt, pts: pts - p.pen };
+  }).sort(function (x, y) { return (y.pts - x.pts) || ((Date.parse(x.backAt) || 9e15) - (Date.parse(y.backAt) || 9e15)); });
+}
+function hevFeed_(g) {
+  const items = {}; hevItems_(g).forEach(function (x) { items[x.id] = x; });
+  const animal = {}; (g.teams || []).forEach(function (t) { const A = HEV_ANIMALS[t.a % HEV_ANIMALS.length]; animal[t.id] = { animal: A[0], emoji: A[1], km: A[3] }; });
+  const out = [];
+  Object.keys(g.done || {}).forEach(function (tid) { Object.keys(g.done[tid] || {}).forEach(function (it) {
+    const r = g.done[tid][it]; if (!items[it] || !animal[tid]) return;
+    out.push(Object.assign({ team: tid, item: it, itemName: items[it].en, itemKm: items[it].km || '', icon: items[it].icon || '', byName: r.name || '', at: r.at || '', photo: !!r.photo }, animal[tid]));
+  }); });
+  return out.sort(function (x, y) { return x.at < y.at ? 1 : -1; }).slice(0, HEV.feed);
+}
+function hevTeamOf_(g, pid) { return (g.teams || []).find(function (t) { return (t.members || []).indexOf(pid) > -1; }) || null; }
+function hevSmallest_(g) { let best = null; (g.teams || []).forEach(function (t) { if (!best || (t.members || []).length < best.members.length) best = t; }); return best; }
+function hevMakeTeams_(g) {
+  const pids = Object.keys(g.players || {});
+  for (let i = pids.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1), t = pids[i]; pids[i] = pids[j]; pids[j] = t; }
+  const n = Math.max(1, Math.min(HEV_ANIMALS.length, Math.ceil(pids.length / 5)));   // fives where it divides, else fours and fives
+  const order = []; for (let i = 0; i < HEV_ANIMALS.length; i++) order.push(i);
+  for (let i = order.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1), t = order[i]; order[i] = order[j]; order[j] = t; }
+  const teams = []; for (let i = 0; i < n; i++) teams.push({ id: 't' + (i + 1), a: order[i], members: [] });
+  pids.forEach(function (p, i) { teams[i % n].members.push(p); });
+  return teams;
+}
+function hevSettingsOut_(g) {
+  return { id: g.id, campus: g.campus, title: g.title, theme: g.theme, mins: g.mins, late: g.late, photoNeed: g.photoNeed !== false, city: !!g.city, rules: g.rules || '', status: hevState_(g), start: g.start || 0, end: g.end || 0, closed: g.closed || 0 };
+}
+/* what the admin sees: everything, names and teams included, and the two links */
+function hevHostOut_(g, now) {
+  const o = hevSettingsOut_(g);
+  o.items = g.items || []; o.now = now; o.join = g.id + '.' + g.join; o.fin = g.fin; o.mins_ = HEV.mins;
+  o.players = Object.keys(g.players || {}).map(function (pid) { const p = g.players[pid], t = hevTeamOf_(g, pid); return { pid: pid, name: p.name, at: p.at, team: t ? t.id : '' }; })
+    .sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+  o.teams = (g.teams || []).map(function (t) { const A = HEV_ANIMALS[t.a % HEV_ANIMALS.length]; return { id: t.id, animal: A[0], emoji: A[1], km: A[3], noise: A[2], members: (t.members || []).filter(function (p) { return g.players && g.players[p]; }).map(function (p) { return { pid: p, name: g.players[p].name }; }) }; });
+  o.scores = hevScores_(g, now); o.feed = hevFeed_(g);
+  o.done = {}; Object.keys(g.done || {}).forEach(function (tid) { o.done[tid] = {}; Object.keys(g.done[tid]).forEach(function (it) { const r = g.done[tid][it]; o.done[tid][it] = { name: r.name, at: r.at, photo: !!r.photo }; }); });
+  return o;
+}
+/* what a player sees: their own animal only (and their team-mates only once the hunt has begun) */
+function hevPlayerOut_(g, pid, now) {
+  const st = hevState_(g), o = hevSettingsOut_(g), me = pid && g.players && g.players[pid];
+  delete o.campus;
+  o.now = now; o.count = Object.keys(g.players || {}).length;
+  o.names = st === 'lobby' ? Object.keys(g.players || {}).map(function (p) { return String(g.players[p].name || '').split(' ')[0]; }).slice(-60) : [];
+  o.teamsN = (g.teams || []).length;
+  if (!me) return o;
+  const t = hevTeamOf_(g, pid);
+  o.me = { pid: pid, name: me.name };
+  if (t) { const A = HEV_ANIMALS[t.a % HEV_ANIMALS.length]; o.me.team = { id: t.id, animal: A[0], emoji: A[1], noise: A[2], km: A[3], noiseKm: A[4] }; }
+  if (st === 'live' || st === 'done') {
+    o.items = hevItems_(g);
+    if (t) {
+      o.me.team.members = (t.members || []).filter(function (p) { return g.players[p]; }).map(function (p) { return g.players[p].name; });
+      o.mine = {}; Object.keys((g.done && g.done[t.id]) || {}).forEach(function (it) { const r = g.done[t.id][it]; o.mine[it] = { name: r.name, at: r.at, photo: !!r.photo }; });
+    }
+    o.scores = hevScores_(g, now); o.feed = hevFeed_(g);
+  }
+  return o;
+}
+async function hevIndexPut_(g, drop) {
+  await mutateKey_('huntEvIndex', {}, function (d) {
+    d.list = Array.isArray(d.list) ? d.list.filter(function (x) { return x && x.id !== g.id; }) : [];
+    if (!drop) d.list.unshift({ id: g.id, campus: g.campus, title: g.title, theme: g.theme, status: g.status, at: g.at, by: g.byName || '' });
+    d.list = d.list.slice(0, 200);
+    return { ok: true };
+  });
+}
+async function hevLocked_(id, work) {
+  const l = await ssLockTake_('huntEvLock:' + id);
+  if (!l.ok) return { ok: false, err: 'busy' };
+  try { return await work(); } finally { await ssLockFree_(l); }
+}
+async function hevMutate_(id, fn) { return hevLocked_(id, function () { return mutateKey_(hevKey_(id), {}, function (g) { if (!g || !g.id) return { abort: true, ok: false, err: 'not_found' }; return fn(g); }); }); }
+/* the admin's side */
+async function huntEvent(username, pin, op, args) {
+  const s = await adminGate_(username, pin);
+  if (!s) return { ok: false, err: 'not_authorized' };
+  args = args && typeof args === 'object' ? args : {};
+  const now = Date.now(), id = /^[a-z0-9]{6,20}$/.test(String(args.id || '')) ? String(args.id) : '';
+  if (op === 'list') {
+    const campus = CAMPUS_IDS_.indexOf(args.campus) > -1 ? args.campus : s.campus;
+    const d = await readJSON('huntEvIndex', {});
+    return { ok: true, campus: campus, list: (Array.isArray(d.list) ? d.list : []).filter(function (x) { return x && x.campus === campus; }) };
+  }
+  if (op === 'create') {
+    const campus = CAMPUS_IDS_.indexOf(args.campus) > -1 ? args.campus : s.campus, theme = args.theme === 'xmas' ? 'xmas' : 'plain';
+    const g = { id: 'h' + crypto.randomBytes(5).toString('hex'), campus: campus, title: str_(args.title, 80).trim() || (theme === 'xmas' ? 'Christmas scavenger hunt' : 'Scavenger hunt'), theme: theme,
+      mins: 60, late: HEV.late, photoNeed: true, city: false, rules: '', items: await hevTemplate_(theme, campus), join: hevSecret_(), fin: hevSecret_(),
+      status: 'lobby', players: {}, teams: [], done: {}, finished: {}, by: s.id, byName: s.name || '', at: new Date(now).toISOString() };
+    await writeJSON(hevKey_(g.id), g); await hevIndexPut_(g);
+    return { ok: true, game: hevHostOut_(g, now) };
+  }
+  if (!id) return { ok: false, err: 'not_found' };
+  if (op === 'get') { const g = await readJSON(hevKey_(id), {}); return g && g.id ? { ok: true, game: hevHostOut_(g, now) } : { ok: false, err: 'not_found' }; }
+  if (op === 'photoGet') {
+    const tid = str_(args.team, 10), it = str_(args.item, 30);
+    const p = await readJSON((args.thumb ? 'huntEvPt:' : 'huntEvPh:') + id + ':' + tid + ':' + it, {});
+    return { ok: true, data: p && typeof p.data === 'string' ? p.data : '' };
+  }
+  if (op === 'delete') {
+    const g = await readJSON(hevKey_(id), {}); if (!g || !g.id) return { ok: false, err: 'not_found' };
+    for (const tid of Object.keys(g.done || {})) for (const it of Object.keys(g.done[tid] || {})) { try { await store().delete('huntEvPh:' + id + ':' + tid + ':' + it); await store().delete('huntEvPt:' + id + ':' + tid + ':' + it); } catch (e) {} }
+    try { await store().delete(hevKey_(id)); } catch (e) {}
+    await hevIndexPut_(g, true);
+    return { ok: true };
+  }
+  let oldDone = null;
+  const res = await hevMutate_(id, function (g) {
+    const st = hevState_(g);
+    if (op === 'save') {
+      if (st === 'live' || st === 'done') { if (args.title != null) g.title = str_(args.title, 80).trim() || g.title; if (args.rules != null) g.rules = str_(args.rules, 600); return { ok: true }; }
+      if (args.title != null) g.title = str_(args.title, 80).trim() || g.title;
+      if (args.mins != null) g.mins = HEV.mins.indexOf(Math.round(Number(args.mins))) > -1 ? Math.round(Number(args.mins)) : g.mins;
+      if (args.late != null) g.late = Math.max(0, Math.min(50, Math.round(Number(args.late) || 0)));
+      if (args.photoNeed != null) g.photoNeed = !!args.photoNeed;
+      if (args.city != null) g.city = !!args.city;
+      if (args.rules != null) g.rules = str_(args.rules, 600);
+      if (args.items != null) { const it = hevCleanItems_(args.items); if (!it.length) return { abort: true, ok: false, err: 'no_items' }; g.items = it; }
+      return { ok: true };
+    }
+    if (op === 'template') { if (st === 'live' || st === 'done') return { abort: true, ok: false, err: 'live' }; g.__tpl = args.theme === 'xmas' ? 'xmas' : 'plain'; return { ok: true }; }
+    if (op === 'kick') {
+      const pid = str_(args.pid, 30); if (!g.players || !g.players[pid]) return { abort: true, ok: false, err: 'not_found' };
+      delete g.players[pid]; (g.teams || []).forEach(function (t) { t.members = (t.members || []).filter(function (p) { return p !== pid; }); });
+      return { ok: true };
+    }
+    if (op === 'teams') {
+      if (st === 'done') return { abort: true, ok: false, err: 'done' };
+      if (args.act === 'move') {
+        const pid = str_(args.pid, 30), to = (g.teams || []).find(function (t) { return t.id === args.team; });
+        if (!to || !g.players[pid]) return { abort: true, ok: false, err: 'not_found' };
+        (g.teams || []).forEach(function (t) { t.members = (t.members || []).filter(function (p) { return p !== pid; }); }); to.members.push(pid);
+        return { ok: true };
+      }
+      if (st === 'live') return { abort: true, ok: false, err: 'live' };
+      if (Object.keys(g.players || {}).length < 2) return { abort: true, ok: false, err: 'few' };
+      g.teams = hevMakeTeams_(g); g.status = 'teams';
+      return { ok: true };
+    }
+    if (op === 'lobby') { if (st === 'live' || st === 'done') return { abort: true, ok: false, err: 'live' }; g.teams = []; g.status = 'lobby'; return { ok: true }; }
+    if (op === 'start') {
+      if (st !== 'teams' || !(g.teams || []).length) return { abort: true, ok: false, err: 'no_teams' };
+      g.status = 'live'; g.start = now; g.end = now + g.mins * 60000; g.done = {}; g.finished = {}; g.closed = 0;
+      return { ok: true };
+    }
+    if (op === 'extend') { if (st !== 'live') return { abort: true, ok: false, err: 'not_live' }; g.end += Math.max(1, Math.min(60, Math.round(Number(args.mins) || 5))) * 60000; return { ok: true }; }
+    if (op === 'back') {
+      if (st !== 'live') return { abort: true, ok: false, err: 'not_live' };
+      const t = (g.teams || []).find(function (x) { return x.id === args.team; }); if (!t) return { abort: true, ok: false, err: 'not_found' };
+      g.finished = g.finished || {};
+      if (args.undo) delete g.finished[t.id]; else if (!g.finished[t.id]) g.finished[t.id] = { at: new Date(now).toISOString(), pid: '', name: s.name || '', by: 'admin' };
+      return { ok: true };
+    }
+    if (op === 'end') { if (st !== 'live') return { abort: true, ok: false, err: 'not_live' }; g.status = 'done'; g.closed = now; return { ok: true }; }
+    if (op === 'reset') {   // play again: a new link, a new waiting room; the list and settings stay
+      oldDone = JSON.parse(JSON.stringify(g.done || {}));
+      g.status = 'lobby'; g.players = {}; g.teams = []; g.done = {}; g.finished = {}; g.start = 0; g.end = 0; g.closed = 0; g.join = hevSecret_(); g.fin = hevSecret_();
+      return { ok: true };
+    }
+    if (op === 'newlink') { g.join = hevSecret_(); g.fin = hevSecret_(); return { ok: true }; }
+    return { abort: true, ok: false, err: 'bad_op' };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  let g = await readJSON(hevKey_(id), {});
+  if (g.__tpl) { const tpl = await hevTemplate_(g.__tpl, g.campus); await hevMutate_(id, function (x) { x.items = tpl; x.theme = x.__tpl; delete x.__tpl; return { ok: true }; }); g = await readJSON(hevKey_(id), {}); }
+  if (oldDone) for (const tid of Object.keys(oldDone)) for (const it of Object.keys(oldDone[tid] || {})) { try { await store().delete('huntEvPh:' + id + ':' + tid + ':' + it); await store().delete('huntEvPt:' + id + ':' + tid + ':' + it); } catch (e) {} }
+  if (op === 'save' || op === 'start' || op === 'end' || op === 'reset' || op === 'template' || op === 'teams') await hevIndexPut_(g);
+  return { ok: true, game: hevHostOut_(g, Date.now()) };
+}
+/* the players' side: no account — the game's link, then the phone's own key */
+async function hevOpen_(token) {
+  const m = /^([a-z0-9]{6,20})\.([a-f0-9]{24})$/.exec(String(token || ''));
+  if (!m) return null;
+  const g = await readJSON(hevKey_(m[1]), {});
+  return g && g.id && g.join === m[2] ? g : null;
+}
+function hevPlayer_(g, a) { const pid = str_(a && a.pid, 30), p = pid && g.players && g.players[pid]; return p && p.kh === hevHash_(a.key) ? pid : ''; }
+async function huntPlay(token, op, args) {
+  args = args && typeof args === 'object' ? args : {};
+  const g = await hevOpen_(token);
+  if (!g) return { ok: false, err: 'no_game' };
+  const now = Date.now(), st = hevState_(g);
+  if (op === 'info' || op === 'state') return { ok: true, game: hevPlayerOut_(g, op === 'state' ? hevPlayer_(g, args) : '', now) };
+  if (op === 'join') {
+    if (args.website) return { ok: false, err: 'no' };
+    const name = str_(args.name, 40).replace(/[\u0000-\u001f]+/g, ' ').trim();
+    if (name.length < 2) return { ok: false, err: 'no_name' };
+    if (st === 'done') return { ok: false, err: 'done' };
+    const pid = 'p' + crypto.randomBytes(5).toString('hex'), key = crypto.randomBytes(12).toString('hex');
+    const r = await hevMutate_(g.id, function (x) {
+      if (hevState_(x) === 'done') return { abort: true, ok: false, err: 'done' };
+      x.players = x.players || {};
+      if (Object.keys(x.players).length >= HEV.players) return { abort: true, ok: false, err: 'full' };
+      x.players[pid] = { name: name, kh: hevHash_(key), at: new Date(now).toISOString() };
+      if ((x.teams || []).length) hevSmallest_(x).members.push(pid);   // late to the room: the smallest team
+      return { ok: true };
+    });
+    if (!r || !r.ok) return r || { ok: false };
+    return { ok: true, pid: pid, key: key, game: hevPlayerOut_(await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
+  }
+  const pid = hevPlayer_(g, args);
+  if (!pid) return { ok: false, err: 'not_player' };
+  const team = hevTeamOf_(g, pid);
+  if (op === 'photoGet') {
+    if (st !== 'live' && st !== 'done') return { ok: false, err: 'not_live' };
+    const tid = str_(args.team, 10), it = str_(args.item, 30);
+    const p = await readJSON((args.thumb ? 'huntEvPt:' : 'huntEvPh:') + g.id + ':' + tid + ':' + it, {});
+    return { ok: true, data: p && typeof p.data === 'string' ? p.data : '' };
+  }
+  if (op === 'tick' || op === 'photo') {
+    if (st !== 'live' || now > g.end) return { ok: false, err: st === 'live' ? 'time_up' : 'not_live' };
+    if (!team) return { ok: false, err: 'no_team' };
+    const it = hevItems_(g).find(function (x) { return x.id === args.item; }); if (!it) return { ok: false, err: 'not_found' };
+    let on = op === 'photo' ? true : !!args.on, photo = false;
+    if (op === 'photo') {
+      const d = args.data, sm = args.thumb;
+      if (typeof d !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(d) || d.length < 40) return { ok: false, err: 'bad_photo' };
+      if (d.length > HEV.photo) return { ok: false, err: 'too_big' };
+      await writeJSON('huntEvPh:' + g.id + ':' + team.id + ':' + it.id, { data: d, at: now, by: pid });
+      if (typeof sm === 'string' && /^[A-Za-z0-9+/=]+$/.test(sm) && sm.length <= HEV.thumb) await writeJSON('huntEvPt:' + g.id + ':' + team.id + ':' + it.id, { data: sm, at: now });
+      photo = true;
+    } else if (on && g.photoNeed !== false) return { ok: false, err: 'photo_needed' };
+    const r = await hevMutate_(g.id, function (x) {
+      x.done = x.done || {}; x.done[team.id] = x.done[team.id] || {};
+      if (on) x.done[team.id][it.id] = { pid: pid, name: String((x.players[pid] || {}).name || '').split(' ')[0], at: new Date(now).toISOString(), photo: photo || !!(x.done[team.id][it.id] && x.done[team.id][it.id].photo) };
+      else delete x.done[team.id][it.id];
+      return { ok: true };
+    });
+    if (!r || !r.ok) return r || { ok: false };
+    if (!on) { try { await store().delete('huntEvPh:' + g.id + ':' + team.id + ':' + it.id); await store().delete('huntEvPt:' + g.id + ':' + team.id + ':' + it.id); } catch (e) {} }
+    return { ok: true, game: hevPlayerOut_(await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
+  }
+  if (op === 'finish') {
+    if (String(args.end || '') !== g.fin) return { ok: false, err: 'bad_end' };
+    if (st !== 'live') return { ok: false, err: st === 'done' ? 'done' : 'not_live' };
+    if (!team) return { ok: false, err: 'no_team' };
+    const r = await hevMutate_(g.id, function (x) {
+      x.finished = x.finished || {};
+      if (!x.finished[team.id]) x.finished[team.id] = { at: new Date(now).toISOString(), pid: pid, name: String((x.players[pid] || {}).name || '').split(' ')[0], by: 'team' };
+      return { ok: true };
+    });
+    if (!r || !r.ok) return r || { ok: false };
+    return { ok: true, game: hevPlayerOut_(await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
+  }
+  return { ok: false, err: 'bad_op' };
+}
 /* Outreach Teams' tool sees each team's race: the leaderboard, and a group's photos */
 function huntGameSummary_(g, list) {
   const state = huntGameState_(g, Date.now());
@@ -28788,6 +29123,8 @@ const HANDLERS = {
   teamCall: function (a) { return teamCall(a[0], a[1], a[2], a[3]); },
   huntBoard: function (a) { return huntBoard(a[0], a[1], a[2]); },
   staffHunt: function (a) { return staffHunt(a[0], a[1], a[2], a[3], a[4]); },
+  huntEvent: function (a) { return huntEvent(a[0], a[1], a[2], a[3]); },
+  huntPlay: function (a) { return huntPlay(a[0], a[1], a[2]); },
   huntSaveList: function (a) { return huntSaveList(a[0], a[1], a[2], a[3]); },
   huntPhotoFor: function (a) { return huntPhotoFor(a[0], a[1], a[2], a[3], a[4]); },
   schoolGroups: function (a) { return schoolGroups(a[0], a[1], a[2]); },
