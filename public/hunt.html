@@ -186,11 +186,16 @@ body.camOn { overflow:hidden; }
     tvScan: ['📲 Scan to join', '📲 ស្កេនដើម្បីចូលរួម'], tvIn: ['{n} in the game', '{n} នាក់ក្នុងហ្គេម'], tvTeams: ['🐾 {n} animal teams', '🐾 ក្រុមសត្វ {n}'],
     tvFind: ['Make your animal’s noise and find your team!', 'ធ្វើសំឡេងសត្វរបស់អ្នក ហើយរកក្រុមរបស់អ្នក!'], tvNoShow: ['🤫 Don’t show anyone your phone', '🤫 កុំបង្ហាញទូរសព្ទរបស់អ្នកដល់នរណាម្នាក់'],
     tvBoard: ['🏆 Leaderboard', '🏆 តារាងពិន្ទុ'], tvPics: ['📸 Live photos', '📸 រូបថតផ្ទាល់'], tvNoPics: ['The first photos will appear here.', 'រូបថតដំបូងនឹងបង្ហាញនៅទីនេះ។'], tvLive: ['● LIVE', '● ផ្ទាល់'],
+    joining: ['Joining… lots of people are scanning in — hang on', 'កំពុងចូល… មនុស្សច្រើនកំពុងស្កេន — សូមរង់ចាំបន្តិច'],
     camPhone: ['📷 Open the phone camera', '📷 បើកកាមេរ៉ាទូរសព្ទ'], camFlip: ['Switch camera', 'ប្ដូរកាមេរ៉ា']
   };
   function tr(k, p){ var x = T[k] || [k, k], s = KM ? x[1] : x[0]; if (p) Object.keys(p).forEach(function(n){ s = s.split('{'+n+'}').join(p[n]); }); return s; }
   function two(k, p){ return esc(tr(k, p)); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  /* the board everyone shares — a GET Netlify's edge keeps for a few seconds, so a room of a hundred phones costs the server about
+     one answer every 2 s; a phone asks for its own state only when something of its own changed (needMine) */
+  function board(){ return fetch('/.netlify/functions/api?hev=' + encodeURIComponent(TOKEN)).then(function(r){ if (!r.ok) throw new Error('board'); return r.json(); }); }
+  function picUrl(t, i, at){ return '/.netlify/functions/api?hevp=' + encodeURIComponent(TOKEN) + '&t=' + encodeURIComponent(t) + '&i=' + encodeURIComponent(i) + '&v=' + encodeURIComponent(at || ''); }
   function api(op, args){ return fetch('/.netlify/functions/api', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ fn:'huntPlay', args:[TOKEN, op, args || {}] }) }).then(function(r){ return r.json(); }); }
   function auth(x){ return Object.assign({ pid: ME && ME.pid, key: ME && ME.key }, x || {}); }
   function clock(ms){ var s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); }
@@ -201,12 +206,23 @@ body.camOn { overflow:hidden; }
     if (d && d.game && d.game.feed) { var mineT = d.game.me && d.game.me.team && d.game.me.team.id, nowSeen = {};
       d.game.feed.forEach(function(x){ var k = x.team + '|' + x.item + '|' + x.at; nowSeen[k] = 1; if (seenFeed && !seenFeed[k]) { fresh[x.team + '|' + x.item] = Date.now(); if (x.team !== mineT) toastQ.push(x); } });
       seenFeed = nowSeen; if (toastQ.length) setTimeout(toastNext, 300); }
-    takeG(d); }
+    takeG(d, d && d.shared); }
+  /* the shared board over what this phone already knows of itself */
+  function takeShared(d){ var n = Object.assign({}, d.game); if (G) { if (G.me) n.me = G.me; if (G.mine) n.mine = G.mine; if (!n.items && G.items) n.items = G.items; }
+    take({ game: n, shared: true }); }
+  function myRow(g){ var t = g && g.me && g.me.team; return t && g.scores ? (g.scores.filter(function(x){ return x.id === t.id; })[0] || null) : null; }
+  function needMine(prev, next){
+    if (TV || !ME || !prev || !prev.me) return false;
+    if (prev.status !== next.status || (Number(prev.trev) || 0) !== (Number(next.trev) || 0)) return true;
+    if ((next.status === 'teams' || next.status === 'live') && !prev.me.team) return true;
+    if (next.status === 'live') { var a = myRow(prev), b = (next.scores || []).filter(function(x){ return prev.me.team && x.id === prev.me.team.id; })[0];
+      if (!a || !b || a.found !== b.found || (a.last || '') !== (b.last || '') || a.back !== b.back) return true; }
+    return false; }
   function toastNext(){ if (document.getElementById('toast') || !toastQ.length) return; var x = toastQ.shift(), el = document.createElement('div'); el.id = 'toast'; el.className = 'toast';
     el.textContent = tr('justFound', { e: x.emoji, a: KM ? x.km : x.animal, i: KM && x.itemKm ? x.itemKm : x.itemName }); el.onclick = function(){ tab = 'feed'; el.remove(); render(); };
     document.body.appendChild(el); buzz(); setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ el.remove(); toastNext(); }, 400); }, 3600); }
   function ago(at){ var m = Math.floor((now() - (Date.parse(at) || 0)) / 60000); return m < 1 ? tr('ago0') : tr('agoM', { n: m }); }
-  function takeG(d){ if (d && d.game) { G = d.game; skew = (G.now || Date.now()) - Date.now(); if (G.status !== lastStatus) { if (G.status === 'live' && lastStatus === 'teams') { tab = 'list'; rulesOpen = true; buzz(); } lastStatus = G.status; } } }
+  function takeG(d, shared){ if (d && d.game) { G = d.game; if (!shared) skew = (G.now || Date.now()) - Date.now(); if (G.status !== lastStatus) { if (G.status === 'live' && lastStatus === 'teams') { tab = 'list'; rulesOpen = true; buzz(); } lastStatus = G.status; } } }
   function buzz(){ try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} }
   function confetti(){ if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; var box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden';
     for (var i = 0; i < 60; i++) { var p = document.createElement('i'); p.style.cssText = 'position:absolute;top:-10px;left:'+(Math.random()*100)+'%;width:8px;height:12px;background:'+['#b3261e','#14613a','#FFB323','#1F44FF','#fff'][i%5]+';transform:rotate('+(Math.random()*360)+'deg);transition:transform 2.2s ease-in,top 2.2s ease-in'; box.appendChild(p); }
@@ -262,7 +278,7 @@ body.camOn { overflow:hidden; }
     var h = '<div class="item' + (d ? ' done' : '') + '" data-item="' + esc(x.id) + '"><div class="head"><span class="ic">' + esc(x.icon || '📍') + '</span><div class="t"><b>' + esc(KM && x.km ? x.km : x.en) + '</b>' +
       (!KM && x.km ? '<small>' + esc(x.km) + '</small>' : '') + ((KM ? x.tipKm || x.tip : x.tip) ? '<small>💡 ' + esc(KM ? x.tipKm || x.tip : x.tip) + '</small>' : '') + '</div>' +
       '<span class="pts' + (x.bonus ? ' bonus' : '') + '">' + (x.bonus ? '⭐ ' : '') + '+' + x.pts + '</span></div>';
-    if (d) { h += '<span class="got">' + two('got', { n: d.name }) + '</span>' + (d.photo ? (pics[key] ? '<img alt="" src="data:image/jpeg;base64,' + pics[key] + '">' : '') : '');
+    if (d) { h += '<span class="got">' + two('got', { n: d.name }) + '</span>' + (d.photo ? (pics[key] ? '<img alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'" src="' + esc(pics[key]) + '">' : '') : '');
       if (open) h += '<button class="link" data-undo="' + esc(x.id) + '">' + two('undo') + '</button>'; }
     else if (open) h += '<button class="cam" data-cam="' + esc(x.id) + '">' + two('takePhoto') + '</button><input type="file" accept="image/*" capture="user" id="ph_' + esc(x.id) + '" data-photo="' + esc(x.id) + '" hidden>' +
       (G.photoNeed ? '' : '<button class="btn ghost" data-tick="' + esc(x.id) + '" style="margin-top:0">' + two('tick') + '</button>');
@@ -284,7 +300,7 @@ body.camOn { overflow:hidden; }
     if (!f.length) return '<p class="center" style="color:var(--muted)">' + two('noFeed') + '</p>';
     return '<p class="liveNote">' + two('liveNote') + '</p><div class="stream">' + f.map(function(x){ var k = x.team + '|' + x.item, isNew = fresh[k] && Date.now() - fresh[k] < 90000;
       return '<div class="post' + (isNew ? ' new' : '') + '"><div class="postHead"><span class="em">' + x.emoji + '</span><div><b>' + esc(KM ? x.km : x.animal) + '</b><small>' + esc(x.byName) + ' · ' + esc(ago(x.at)) + '</small></div></div>' +
-        '<div class="ph" data-feed="' + esc(k) + '">' + (pics[k] ? '<img alt="" src="data:image/jpeg;base64,' + pics[k] + '">' : '<span>' + esc(x.icon || x.emoji) + '</span>') + '</div><p>' + esc(x.icon || '') + ' ' + esc(KM && x.itemKm ? x.itemKm : x.itemName) + '</p></div>'; }).join('') + '</div>';
+        '<div class="ph" data-feed="' + esc(k) + '">' + (pics[k] ? '<img alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'" src="' + esc(pics[k]) + '">' : '<span>' + esc(x.icon || x.emoji) + '</span>') + '</div><p>' + esc(x.icon || '') + ' ' + esc(KM && x.itemKm ? x.itemKm : x.itemName) + '</p></div>'; }).join('') + '</div>';
   }
   function liveHtml(){
     var t = G.me && G.me.team, h = barHtml();
@@ -312,38 +328,33 @@ body.camOn { overflow:hidden; }
     h += '<div class="tvGrid"><div><b class="tvH">' + two('tvBoard') + '</b>' + (G.scores || []).map(function(s, i){ var mv = moved[s.id] && Date.now() - moved[s.id].at < 60000 ? moved[s.id].by : 0;
       return '<div class="score tvRow' + (mv ? ' moved' : '') + '" style="--w:' + Math.max(0, Math.round(s.pts / top * 100)) + '%"><span class="rk">' + (['🥇','🥈','🥉'][i] || (i + 1)) + (mv ? '<i class="mv ' + (mv > 0 ? 'up' : 'down') + '">' + (mv > 0 ? '▲' : '▼') + '</i>' : '') + '</span><span class="em">' + s.emoji + '</span><div class="t"><b>' + esc(KM ? s.km : s.animal) + '</b><small>' + esc(tr('found_', { n: s.found })) + (s.back ? ' · 🏁' : '') + (s.pen ? ' · ' + esc(tr('lateTag', { p: s.pen })) : '') + '</small></div><span class="p">' + s.pts + '</span></div>'; }).join('') + '</div>' +
       '<div><b class="tvH">' + two('tvPics') + '</b>' + ((G.feed || []).length ? '<div class="tvFeed">' + G.feed.slice(0, 12).map(function(x){ var k = x.team + '|' + x.item, isNew = fresh[k] && Date.now() - fresh[k] < 60000;
-        return '<div class="fd' + (isNew ? ' new' : '') + '"><div class="ph">' + (pics[k] ? '<img alt="" src="data:image/jpeg;base64,' + pics[k] + '">' : esc(x.icon || x.emoji)) + '</div><p>' + x.emoji + ' <b>' + esc(KM ? x.km : x.animal) + '</b> · ' + esc(KM && x.itemKm ? x.itemKm : x.itemName) + '</p></div>'; }).join('') + '</div>' : '<p class="center" style="color:var(--muted)">' + two('tvNoPics') + '</p>') + '</div></div>';
+        return '<div class="fd' + (isNew ? ' new' : '') + '"><div class="ph">' + (pics[k] ? '<img alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'" src="' + esc(pics[k]) + '">' : esc(x.icon || x.emoji)) + '</div><p>' + x.emoji + ' <b>' + esc(KM ? x.km : x.animal) + '</b> · ' + esc(KM && x.itemKm ? x.itemKm : x.itemName) + '</p></div>'; }).join('') + '</div>' : '<p class="center" style="color:var(--muted)">' + two('tvNoPics') + '</p>') + '</div></div>';
     return h;
   }
   function render(){
     head();
-    if (TV && G) { app.innerHTML = tvHtml(); tvPics(); return; }
+    if (TV && G) { tvPics(); app.innerHTML = tvHtml(); return; }
     if (!G) { app.innerHTML = '<div class="card center">' + (err ? '<p class="err">' + esc(err) + '</p>' : '<p class="load">…</p>') + '</div>'; return; }
     var joined = ME && G.me;
+    loadPics();
     var h = !joined ? joinHtml() : G.status === 'lobby' ? lobbyHtml() : G.status === 'teams' ? secretHtml() : liveHtml();
     if (joined && END && G.status === 'lobby') h = '<p class="warn">' + two('notYetEnd') + '</p>' + h;
     if (!joined && END && G.status === 'live') h = '<p class="warn">' + two('joinFirst') + '</p>' + h;
     var keepY = window.scrollY;
-    app.innerHTML = h; bind(); window.scrollTo(0, keepY); loadPics();
+    app.innerHTML = h; bind(); window.scrollTo(0, keepY);
   }
   function tvPics(){
     if (!G || (G.status !== 'live' && G.status !== 'done')) return;
-    (G.feed || []).slice(0, 12).map(function(x){ return x.team + '|' + x.item; }).filter(function(k){ return !pics[k] && !asked[k]; }).forEach(function(k){
-      asked[k] = 1; var p = k.split('|');
-      api('photoGet', { tv: true, team: p[0], item: p[1] }).then(function(d){ if (d && d.ok && d.data) { pics[k] = d.data; render(); } }).catch(function(){ delete asked[k]; });
-    });
+    (G.feed || []).slice(0, 12).forEach(function(x){ if (x.photo) pics[x.team + '|' + x.item] = picUrl(x.team, x.item, x.at); });
   }
   /* pictures: my team's finds and the live feed, small copies, a few at a time */
   function loadPics(){
     if (!G || !G.me || !G.me.team || (G.status !== 'live' && G.status !== 'done')) return;
-    var want = [];
-    if (tab === 'list') Object.keys(G.mine || {}).forEach(function(it){ if (G.mine[it].photo) want.push(G.me.team.id + '|' + it); });
-    if (tab === 'feed') (G.feed || []).forEach(function(x){ if (x.photo) want.push(x.team + '|' + x.item); });
-    want.filter(function(k){ return !pics[k] && !asked[k]; }).slice(0, 8).forEach(function(k){
-      asked[k] = 1; var p = k.split('|');
-      api('photoGet', auth({ team: p[0], item: p[1], thumb: true })).then(function(d){ if (d && d.ok && d.data) { pics[k] = d.data; render(); } }).catch(function(){ delete asked[k]; });
-    });
+    var put = function(t, i, at){ var k = t + '|' + i; if (!pics[k] || pics[k].indexOf('data:') !== 0) pics[k] = picUrl(t, i, at); };
+    Object.keys(G.mine || {}).forEach(function(it){ if (G.mine[it].photo) put(G.me.team.id, it, G.mine[it].at); });
+    (G.feed || []).forEach(function(x){ if (x.photo) put(x.team, x.item, x.at); });
   }
+
   function shrink(file, max, q, limit, cb){
     var rd = new FileReader();
     rd.onload = function(){ var img = new Image(); img.onload = function(){ var out = '', m = max, qq = q;
@@ -354,13 +365,13 @@ body.camOn { overflow:hidden; }
   }
   function errText(e){ return e === 'full' ? tr('full') : e === 'done' ? tr('doneJoin') : e === 'time_up' ? tr('timeUpPhoto') : e === 'photo_needed' ? tr('needPhoto') : tr('tryAgain'); }
   function send(op, args, tries){
-    tries = tries || 0;
-    return api(op, args).then(function(d){ if (d && !d.ok && d.err === 'busy' && tries < 5) return new Promise(function(r){ setTimeout(r, 400 + Math.random() * 900); }).then(function(){ return send(op, args, tries + 1); }); return d; });
+    tries = tries || 0;   /* "busy": a crowd is changing the game at the same moment — wait a moment and ask again (joining, a little longer) */
+    return api(op, args).then(function(d){ if (d && !d.ok && d.err === 'busy' && tries < (op === 'join' ? 12 : 6)) return new Promise(function(r){ setTimeout(r, 400 + Math.random() * 900); }).then(function(){ return send(op, args, tries + 1); }); return d; });
   }
   function sendPhoto(it, big, small){
     var card = document.querySelector('.item[data-item="' + it + '"]'); if (card) card.insertAdjacentHTML('beforeend', '<span class="got" style="color:var(--muted)">' + two('sending') + '</span>');
     if (!big) { alert(tr('tryAgain')); render(); return; }
-    send('photo', auth({ item: it, data: big, thumb: small })).then(function(d){ if (d && d.ok) { if (small) pics[G.me.team.id + '|' + it] = small; take(d); confetti(); buzz(); } else alert(errText(d && d.err)); render(); }).catch(function(){ alert(tr('tryAgain')); render(); });
+    send('photo', auth({ item: it, data: big, thumb: small })).then(function(d){ if (d && d.ok) { if (small) pics[G.me.team.id + '|' + it] = 'data:image/jpeg;base64,' + small; take(d); confetti(); buzz(); } else alert(errText(d && d.err)); render(); }).catch(function(){ alert(tr('tryAgain')); render(); });
   }
   /* the camera inside the game: the photo is taken now, by the game — never one picked from the gallery. Front camera first (a team
      selfie), a tap to switch; if the browser won't open the camera, the phone's own camera (capture) is offered instead. */
@@ -409,6 +420,7 @@ body.camOn { overflow:hidden; }
     var jb = document.getElementById('joinBtn'); if (jb) { var nm = document.getElementById('nm');
       nm.onkeydown = function(e){ if (e.key === 'Enter') jb.click(); };
       jb.onclick = function(){ var name = nm.value.trim(); if (name.length < 2) { nm.focus(); return; } if (busy) return; busy = true; jb.disabled = true; err = '';
+        setTimeout(function(){ if (busy && document.getElementById('joinBtn')) document.getElementById('joinBtn').textContent = tr('joining'); }, 2500);
         send('join', { name: name, website: document.getElementById('hpw').value }).then(function(d){ busy = false;
           if (d && d.ok) { ME = { pid: d.pid, key: d.key, name: name }; try { localStorage.setItem('gp-hev-' + GID, JSON.stringify(ME)); } catch (e) {} take(d); buzz(); render(); poll(); }
           else { err = errText(d && d.err); render(); } }).catch(function(){ busy = false; err = tr('tryAgain'); render(); }); }; }
@@ -431,12 +443,23 @@ body.camOn { overflow:hidden; }
   function poll(){
     clearTimeout(poll.t);
     if (!G || (G.status === 'done' && !TV)) return;
-    var ms = TV ? (G.status === 'done' ? 20000 : 4000) : G.status === 'live' ? 8000 : 4000;   // the leaderboard and the feed stay live
+    var ms = TV ? (G.status === 'done' ? 20000 : G.status === 'live' ? 4000 : 3000) : G.status === 'live' ? 6000 : 3000;   // the leaderboard and the feed stay live
     poll.t = setTimeout(function(){
       if (document.hidden && !TV) { poll(); return; }   // the TV in the room always keeps up
-      api(TV ? 'board' : ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { var was = G.status; take(d); if (!(document.activeElement && document.activeElement.id === 'nm') && !document.getElementById('camBox')) render(); if (was !== 'done' && G.status === 'done') confetti(); } poll(); }).catch(function(){ poll(); });
+      var was = G.status;
+      board().then(function(d){
+        if (!d || !d.ok || !d.game) throw new Error('board');
+        var need = needMine(G, d.game); takeShared(d);
+        if (need) return api('state', auth()).then(function(p){ if (p && p.ok) take(p); });
+      }).catch(function(){   /* the edge's copy didn't come: ask the server as before */
+        return api(TV ? 'board' : ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) take(d); });
+      }).then(function(){
+        if (!(document.activeElement && document.activeElement.id === 'nm') && !document.getElementById('camBox')) render();
+        if (was !== 'done' && G.status === 'done') confetti(); poll();
+      }).catch(function(){ poll(); });
     }, ms);
   }
+
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && G && G.status !== 'done') { clearTimeout(poll.t); api(ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { take(d); render(); } poll(); }); } });
   setInterval(function(){ var c = document.getElementById('clock'); if (!c || !G || G.status !== 'live') return; var rem = G.end - now(); c.className = (TV ? 'tvClock' : 'clock') + (rem < 0 ? ' over' : rem < 300000 ? ' low' : ''); (c.querySelector('b') || c).textContent = (rem < 0 ? '+' : '') + clock(Math.abs(rem)); }, 1000);
   document.getElementById('lang').onclick = function(){ KM = !KM; try { localStorage.setItem('gp-hev-lang', KM ? 'km' : 'en'); } catch (e) {} render(); };

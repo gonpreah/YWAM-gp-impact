@@ -17347,7 +17347,11 @@ const HEV_ANIMALS = [['Chicken', '🐔', 'Bawk bawk!', 'មាន់', 'កុ�
   ['Lion', '🦁', 'Roarrr!', 'តោ', 'គ្រហឹម!'], ['Donkey', '🫏', 'Hee-haw!', 'លា', 'ហ៊ី ហ!'], ['Owl', '🦉', 'Hoo hoo!', 'ទីទុយ', 'ហ៊ូ ហ៊ូ!'],
   ['Elephant', '🐘', 'Pawooo!', 'ដំរី', 'ប៉ាវូ!'], ['Snake', '🐍', 'Hisss!', 'ពស់', 'ស៊ីស!'], ['Bee', '🐝', 'Bzzzz!', 'ឃ្មុំ', 'ប៊ីស!'],
   ['Wolf', '🐺', 'Awoooo!', 'ចចក', 'អូវូ!'], ['Horse', '🐴', 'Neigh!', 'សេះ', 'ហ៊ីហ៊ី!'], ['Turkey', '🦃', 'Gobble gobble!', 'មាន់បារាំង', 'គុប គុប!'],
-  ['Crow', '🐦‍⬛', 'Caw caw!', 'ក្អែក', 'ក្អាក ក្អាក!'], ['Mouse', '🐭', 'Squeak squeak!', 'កណ្ដុរ', 'ជីក ជីក!']];
+  ['Crow', '🐦‍⬛', 'Caw caw!', 'ក្អែក', 'ក្អាក ក្អាក!'], ['Mouse', '🐭', 'Squeak squeak!', 'កណ្ដុរ', 'ជីក ជីក!'],
+  /* thirty, so a room of 150 is still teams of four and five (Dec 2026 — a load test with a hundred phones) */
+  ['Goose', '🪿', 'Honk honk!', 'ក្ងាន', 'ហ៊ុង ហ៊ុង!'], ['Gecko', '🦎', 'Tokay! Tokay!', 'តុកកែ', 'តុកកែ! តុកកែ!'], ['Dove', '🕊️', 'Coo coo!', 'ព្រាប', 'គូ គូ!'],
+  ['Parrot', '🦜', 'Squawk! Hello!', 'សេក', 'ស្កោក! សួស្ដី!'], ['Cricket', '🦗', 'Chirp chirp!', 'ចង្រិត', 'ជឺត ជឺត!'], ['Dinosaur', '🦖', 'RAWWWR!', 'ដាយណូស័រ', 'រ៉ាវ!'],
+  ['Sea lion', '🦭', 'Arf arf!', 'តោសមុទ្រ', 'អាវ អាវ!'], ['Bear', '🐻', 'Grrr… (big hug!)', 'ខ្លាឃ្មុំ', 'គ្រឹ… (ឱបធំ!)'], ['Tiger', '🐯', 'Rrrraaa!', 'ខ្លា', 'គ្រាំ!']];
 /* our Christmas list — things to find and do near the base, in running distance; the city ones are off unless the game asks for them */
 const HEV_XMAS = [
   ['x_tree', '🎄', 'Make a human Christmas tree', 'Tallest in the middle, arms out like branches — everyone in the photo.', 'ធ្វើដើមណូអែលពីមនុស្ស', 'អ្នកខ្ពស់ជាងគេនៅកណ្ដាល លាតដៃដូចមែកឈើ — គ្រប់គ្នានៅក្នុងរូបថត។', 10],
@@ -17407,9 +17411,10 @@ function hevScores_(g, now) {
   const items = {}; hevItems_(g).forEach(function (x) { items[x.id] = x; });
   return (g.teams || []).map(function (t) {
     const d = (g.done && g.done[t.id]) || {}; let pts = 0, found = 0, bonus = 0;
-    Object.keys(d).forEach(function (k) { const it = items[k]; if (!it) return; found++; if (it.bonus) bonus++; pts += it.pts; });
+    let last = '';
+    Object.keys(d).forEach(function (k) { const it = items[k]; if (!it) return; found++; if (it.bonus) bonus++; pts += it.pts; if (String(d[k].at || '') > last) last = String(d[k].at || ''); });
     const p = hevPenalty_(g, t.id, now), A = HEV_ANIMALS[t.a % HEV_ANIMALS.length];
-    return { id: t.id, animal: A[0], emoji: A[1], km: A[3], n: (t.members || []).length, found: found, bonus: bonus, findPts: pts, late: p.late, pen: p.pen, back: p.back, backAt: p.backAt, pts: pts - p.pen };
+    return { id: t.id, animal: A[0], emoji: A[1], km: A[3], n: (t.members || []).length, found: found, bonus: bonus, findPts: pts, late: p.late, pen: p.pen, back: p.back, backAt: p.backAt, pts: pts - p.pen, last: last };
   }).sort(function (x, y) { return (y.pts - x.pts) || ((Date.parse(x.backAt) || 9e15) - (Date.parse(y.backAt) || 9e15)); });
 }
 function hevFeed_(g) {
@@ -17452,7 +17457,7 @@ function hevHostOut_(g, now) {
 function hevPlayerOut_(g, pid, now) {
   const st = hevState_(g), o = hevSettingsOut_(g), me = pid && g.players && g.players[pid];
   delete o.campus;
-  o.now = now; o.count = Object.keys(g.players || {}).length;
+  o.now = now; o.count = Object.keys(g.players || {}).length; o.trev = Number(g.trev) || 0;
   o.names = st === 'lobby' ? Object.keys(g.players || {}).map(function (p) { return String(g.players[p].name || '').split(' ')[0]; }).slice(-60) : [];
   o.teamsN = (g.teams || []).length;
   if (!me) return o;
@@ -17482,7 +17487,28 @@ async function hevLocked_(id, work) {
   if (!l.ok) return { ok: false, err: 'busy' };
   try { return await work(); } finally { await ssLockFree_(l); }
 }
-async function hevMutate_(id, fn) { return hevLocked_(id, function () { return mutateKey_(hevKey_(id), {}, function (g) { if (!g || !g.id) return { abort: true, ok: false, err: 'not_found' }; return fn(g); }); }); }
+/* One change to a game at a time (the game's lock). While the lock is held nobody else writes, so it is one read and one write —
+   a room of a hundred joining at once queues behind each change, so each is kept short (a load test, Dec 2026: a join took up to
+   18 s with the read-back check as well). The changed game is handed back, so the answer needs no second read. A store without
+   conditional writes (the tests' fakes) has no real lock: there mutateKey_'s read-back check does the job. */
+async function hevMutate_(id, fn) {
+  const key = hevKey_(id), l = await ssLockTake_('huntEvLock:' + id);
+  if (!l.ok) return { ok: false, err: 'busy' };
+  try {
+    if (!l.key) {
+      let doc = null;
+      const r = await mutateKey_(key, {}, function (g) { if (!g || !g.id) return { abort: true, ok: false, err: 'not_found' }; const o = fn(g); if (!(o && o.abort)) doc = g; return o; });
+      return r && r.ok && doc ? Object.assign({}, r, { g: copy_(doc) }) : r;
+    }
+    const g = shaped_(await store().get(key, { type: 'json' }), {});
+    if (!g || !g.id) return { ok: false, err: 'not_found' };
+    const r = fn(g);
+    if (r && r.abort) { const o = Object.assign({}, r); delete o.abort; return o; }
+    await writeJSON(key, g);
+    return Object.assign({}, r, { g: g });
+  } finally { await ssLockFree_(l); }
+}
+function hevTeamsChanged_(g) { g.trev = (Number(g.trev) || 0) + 1; }
 /* the admin's side */
 async function huntEvent(username, pin, op, args) {
   const s = await adminGate_(username, pin);
@@ -17534,7 +17560,7 @@ async function huntEvent(username, pin, op, args) {
     if (op === 'kick') {
       const pid = str_(args.pid, 30); if (!g.players || !g.players[pid]) return { abort: true, ok: false, err: 'not_found' };
       delete g.players[pid]; (g.teams || []).forEach(function (t) { t.members = (t.members || []).filter(function (p) { return p !== pid; }); });
-      return { ok: true };
+      hevTeamsChanged_(g); return { ok: true };
     }
     if (op === 'teams') {
       if (st === 'done') return { abort: true, ok: false, err: 'done' };
@@ -17542,14 +17568,14 @@ async function huntEvent(username, pin, op, args) {
         const pid = str_(args.pid, 30), to = (g.teams || []).find(function (t) { return t.id === args.team; });
         if (!to || !g.players[pid]) return { abort: true, ok: false, err: 'not_found' };
         (g.teams || []).forEach(function (t) { t.members = (t.members || []).filter(function (p) { return p !== pid; }); }); to.members.push(pid);
-        return { ok: true };
+        hevTeamsChanged_(g); return { ok: true };
       }
       if (st === 'live') return { abort: true, ok: false, err: 'live' };
       if (Object.keys(g.players || {}).length < 2) return { abort: true, ok: false, err: 'few' };
-      g.teams = hevMakeTeams_(g); g.status = 'teams';
+      g.teams = hevMakeTeams_(g); g.status = 'teams'; hevTeamsChanged_(g);
       return { ok: true };
     }
-    if (op === 'lobby') { if (st === 'live' || st === 'done') return { abort: true, ok: false, err: 'live' }; g.teams = []; g.status = 'lobby'; return { ok: true }; }
+    if (op === 'lobby') { if (st === 'live' || st === 'done') return { abort: true, ok: false, err: 'live' }; g.teams = []; g.status = 'lobby'; hevTeamsChanged_(g); return { ok: true }; }
     if (op === 'start') {
       if (st !== 'teams' || !(g.teams || []).length) return { abort: true, ok: false, err: 'no_teams' };
       g.status = 'live'; g.start = now; g.end = now + g.mins * 60000; g.done = {}; g.finished = {}; g.closed = 0;
@@ -17566,18 +17592,48 @@ async function huntEvent(username, pin, op, args) {
     if (op === 'end') { if (st !== 'live') return { abort: true, ok: false, err: 'not_live' }; g.status = 'done'; g.closed = now; return { ok: true }; }
     if (op === 'reset') {   // play again: a new link, a new waiting room; the list and settings stay
       oldDone = JSON.parse(JSON.stringify(g.done || {}));
-      g.status = 'lobby'; g.players = {}; g.teams = []; g.done = {}; g.finished = {}; g.start = 0; g.end = 0; g.closed = 0; g.join = hevSecret_(); g.fin = hevSecret_();
+      g.status = 'lobby'; g.players = {}; g.teams = []; g.done = {}; g.finished = {}; g.start = 0; g.end = 0; g.closed = 0; g.join = hevSecret_(); g.fin = hevSecret_(); hevTeamsChanged_(g);
       return { ok: true };
     }
     if (op === 'newlink') { g.join = hevSecret_(); g.fin = hevSecret_(); return { ok: true }; }
     return { abort: true, ok: false, err: 'bad_op' };
   });
   if (!res || !res.ok) return res || { ok: false };
-  let g = await readJSON(hevKey_(id), {});
-  if (g.__tpl) { const tpl = await hevTemplate_(g.__tpl, g.campus); await hevMutate_(id, function (x) { x.items = tpl; x.theme = x.__tpl; delete x.__tpl; return { ok: true }; }); g = await readJSON(hevKey_(id), {}); }
+  let g = res.g || await readJSON(hevKey_(id), {});
+  if (g.__tpl) { const tpl = await hevTemplate_(g.__tpl, g.campus); const r2 = await hevMutate_(id, function (x) { x.items = tpl; x.theme = x.__tpl; delete x.__tpl; return { ok: true }; }); g = (r2 && r2.g) || await readJSON(hevKey_(id), {}); }
   if (oldDone) for (const tid of Object.keys(oldDone)) for (const it of Object.keys(oldDone[tid] || {})) { try { await store().delete('huntEvPh:' + id + ':' + tid + ':' + it); await store().delete('huntEvPt:' + id + ':' + tid + ':' + it); } catch (e) {} }
   if (op === 'save' || op === 'start' || op === 'end' || op === 'reset' || op === 'template' || op === 'teams') await hevIndexPut_(g);
   return { ok: true, game: hevHostOut_(g, Date.now()) };
+}
+/* What everyone may see — the TV, and every phone between its own calls: who has scanned in, how many teams (and a counter that
+   moves whenever someone changes team, so a phone knows to ask for its own animal again), then the scores and the photos. Never who
+   is in which team before the hunt begins. */
+function hevBoardOut_(g, now) {
+  const st = hevState_(g), o = hevPlayerOut_(g, '', now);
+  if (st === 'live' || st === 'done') { o.scores = hevScores_(g, now); o.feed = hevFeed_(g); }
+  return o;
+}
+/* A room of a hundred phones asking every few seconds was ~45,000–90,000 calls an hour for one game (a load test, Dec 2026). So the
+   board is also a GET that Netlify's edge keeps for 2 s (api?hev=<link>): however many phones ask, the server answers about once
+   every 2 s, and each phone asks the server itself only when something of its own changed. Photos (api?hevp=<link>&t=&i=&v=<when>)
+   are pictures the edge and the phone keep for good — a new photo is a new address. */
+async function hevBoardServe_(token) {
+  const g = await hevOpen_(token), now = Date.now();
+  const body = g ? { ok: true, shared: true, game: hevBoardOut_(g, now) } : { ok: false, err: 'no_game' };
+  return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache',
+    'Netlify-CDN-Cache-Control': g ? 'public, s-maxage=2' : 'public, s-maxage=30' } });
+}
+async function hevPicServe_(token, tid, it) {
+  const miss = function () { return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain' } }); };
+  if (!/^t\d{1,3}$/.test(String(tid || '')) || !/^[a-z0-9_]{2,24}$/.test(String(it || ''))) return miss();
+  const g = await hevOpen_(token);
+  if (!g || (g.status !== 'live' && g.status !== 'done')) return miss();
+  let p = await readJSON('huntEvPt:' + g.id + ':' + tid + ':' + it, {});
+  if (!p || typeof p.data !== 'string') p = await readJSON('huntEvPh:' + g.id + ':' + tid + ':' + it, {});
+  if (!p || typeof p.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(p.data)) return miss();
+  const year = 'public, max-age=31536000, immutable';
+  return new Response(Buffer.from(p.data, 'base64'), { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': year,
+    'Netlify-CDN-Cache-Control': year + ', durable', 'X-Content-Type-Options': 'nosniff' } });
 }
 /* the players' side: no account — the game's link, then the phone's own key */
 async function hevOpen_(token) {
@@ -17595,11 +17651,7 @@ async function huntPlay(token, op, args) {
   if (op === 'info' || op === 'state') return { ok: true, game: hevPlayerOut_(g, op === 'state' ? hevPlayer_(g, args) : '', now) };
   /* the TV in the room (hunt.html?…&tv=1): what everyone may see — who has scanned in, how many teams, then the scores and the photos;
      never who is in which team before the hunt begins */
-  if (op === 'board') {
-    const o = hevPlayerOut_(g, '', now);
-    if (st === 'live' || st === 'done') { o.scores = hevScores_(g, now); o.feed = hevFeed_(g); }
-    return { ok: true, game: o };
-  }
+  if (op === 'board') return { ok: true, game: hevBoardOut_(g, now) };
   if (op === 'photoGet' && args.tv) {
     if (st !== 'live' && st !== 'done') return { ok: false, err: 'not_live' };
     const p = await readJSON('huntEvPt:' + g.id + ':' + str_(args.team, 10) + ':' + str_(args.item, 30), {});
@@ -17616,11 +17668,11 @@ async function huntPlay(token, op, args) {
       x.players = x.players || {};
       if (Object.keys(x.players).length >= HEV.players) return { abort: true, ok: false, err: 'full' };
       x.players[pid] = { name: name, kh: hevHash_(key), at: new Date(now).toISOString() };
-      if ((x.teams || []).length) hevSmallest_(x).members.push(pid);   // late to the room: the smallest team
+      if ((x.teams || []).length) { hevSmallest_(x).members.push(pid); hevTeamsChanged_(x); }   // late to the room: the smallest team
       return { ok: true };
     });
     if (!r || !r.ok) return r || { ok: false };
-    return { ok: true, pid: pid, key: key, game: hevPlayerOut_(await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
+    return { ok: true, pid: pid, key: key, game: hevPlayerOut_(r.g || await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
   }
   const pid = hevPlayer_(g, args);
   if (!pid) return { ok: false, err: 'not_player' };
@@ -17652,7 +17704,7 @@ async function huntPlay(token, op, args) {
     });
     if (!r || !r.ok) return r || { ok: false };
     if (!on) { try { await store().delete('huntEvPh:' + g.id + ':' + team.id + ':' + it.id); await store().delete('huntEvPt:' + g.id + ':' + team.id + ':' + it.id); } catch (e) {} }
-    return { ok: true, game: hevPlayerOut_(await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
+    return { ok: true, game: hevPlayerOut_(r.g || await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
   }
   if (op === 'finish') {
     if (String(args.end || '') !== g.fin) return { ok: false, err: 'bad_end' };
@@ -17664,7 +17716,7 @@ async function huntPlay(token, op, args) {
       return { ok: true };
     });
     if (!r || !r.ok) return r || { ok: false };
-    return { ok: true, game: hevPlayerOut_(await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
+    return { ok: true, game: hevPlayerOut_(r.g || await readJSON(hevKey_(g.id), {}), pid, Date.now()) };
   }
   return { ok: false, err: 'bad_op' };
 }
@@ -21164,14 +21216,19 @@ function ssGlance_(s, staff, doc) {
 const SS_LOCK_STALE_MS = 8000, SS_LOCK_WAIT_MS = 6500;
 async function ssLockTake_(key) {
   const b = store(), mine = crypto.randomBytes(8).toString('hex'), until = Date.now() + SS_LOCK_WAIT_MS;
+  let tries = 0;
   for (;;) {
     let w;
     try { w = await b.setJSON(key, { id: mine, at: Date.now() }, { onlyIfNew: true }); } catch (e) { return { ok: true, key: '' }; }
     if (!w || typeof w.modified !== 'boolean') return { ok: true, key: '' };
     if (w.modified) return { ok: true, key: key };
-    let cur = null;
-    try { cur = await b.get(key, { type: 'json' }); } catch (e) {}
-    if (cur && Date.now() - (Number(cur.at) || 0) > SS_LOCK_STALE_MS) { try { await b.delete(key); } catch (e) {} continue; }
+    /* is the holder a run that died? Asked every fourth try, not every one: a room of a hundred waiting at once (a scavenger hunt's
+       join, Dec 2026) asked the store twice as often for nothing */
+    if (++tries % 4 === 1) {
+      let cur = null;
+      try { cur = await b.get(key, { type: 'json' }); } catch (e) {}
+      if (cur && Date.now() - (Number(cur.at) || 0) > SS_LOCK_STALE_MS) { try { await b.delete(key); } catch (e) {} continue; }
+    }
     if (Date.now() > until) return { ok: false };
     await new Promise(function (r) { setTimeout(r, 60 + Math.random() * 120); });
   }
@@ -29312,6 +29369,15 @@ export default async (req) => {
     let q = null; try { q = new URL(req.url).searchParams; } catch (e) {}
     if (q && q.get('p')) {
       try { return await requestScope.run(new Map(), function () { return photoServe_(q.get('p'), q.get('h')); }); }
+      catch (e) { return new Response('Error', { status: 500, headers: { 'Cache-Control': 'no-store' } }); }
+    }
+    /* a scavenger hunt's board and its photos, kept by Netlify's edge (hevBoardServe_) */
+    if (q && q.get('hev')) {
+      try { return await requestScope.run(new Map(), function () { return hevBoardServe_(q.get('hev')); }); }
+      catch (e) { return new Response('{"ok":false,"err":"error"}', { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }); }
+    }
+    if (q && q.get('hevp')) {
+      try { return await requestScope.run(new Map(), function () { return hevPicServe_(q.get('hevp'), q.get('t'), q.get('i')); }); }
       catch (e) { return new Response('Error', { status: 500, headers: { 'Cache-Control': 'no-store' } }); }
     }
   }

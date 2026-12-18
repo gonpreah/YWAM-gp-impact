@@ -92,6 +92,17 @@ ok('the other team sees it in the live feed and the scores (bonus 20)', st.game.
 bd = await play(TOK, 'board');
 ok('the TV board during the hunt: the scores and the photos', bd.game.scores.length === 2 && bd.game.feed.length === 2 && (await play(TOK, 'photoGet', { tv: true, team: tA, item: 'x_tree' })).data === PNG);
 ok('… and can open the photo', (await play(TOK, 'photoGet', { pid: pb.pid, key: pb.key, team: tA, item: 'x_tree', thumb: true })).data === PNG);
+{ /* the board every phone shares: a GET Netlify's edge keeps a few seconds (a room of a hundred costs one answer every 2 s) */
+  const get = async u => api.default({ method: 'GET', url: 'https://x/.netlify/functions/api?' + u, headers: new Map() }, {});
+  const rb = await get('hev=' + encodeURIComponent(TOK)), jb = JSON.parse(await rb.text());
+  ok('the shared board is a GET the edge keeps for 2 s (not the phone)', rb.status === 200 && /s-maxage=2/.test(rb.headers.get('Netlify-CDN-Cache-Control') || '') && /no-cache/.test(rb.headers.get('Cache-Control') || ''));
+  ok('… the scores and feed, each team’s last find, a teams counter — and nobody’s team, key or the finish link', jb.ok && jb.shared && jb.game.scores.length === 2 && jb.game.scores.find(x => x.id === tA).last && jb.game.trev > 0 && !jb.game.me && !JSON.stringify(jb).includes(g.fin) && !JSON.stringify(jb).includes('"members"') && !JSON.stringify(jb).includes(pa.key));
+  ok('… a wrong link: no game', JSON.parse(await (await get('hev=' + ID + '.' + 'f'.repeat(24))).text()).err === 'no_game');
+  const f = jb.game.feed.find(x => x.item === 'x_tree'), rp = await get('hevp=' + encodeURIComponent(TOK) + '&t=' + f.team + '&i=' + f.item + '&v=' + encodeURIComponent(f.at));
+  const buf = Buffer.from(await rp.arrayBuffer());
+  ok('a feed photo is a picture at its own address, kept for good (a new photo is a new address)', rp.status === 200 && rp.headers.get('Content-Type') === 'image/jpeg' && /immutable/.test(rp.headers.get('Netlify-CDN-Cache-Control') || '') && buf.toString('base64') === PNG);
+  ok('… nothing for a wrong link or a made-up item', (await get('hevp=' + ID + '.' + 'f'.repeat(24) + '&t=' + f.team + '&i=x_tree')).status === 404 && (await get('hevp=' + encodeURIComponent(TOK) + '&t=t1&i=nope_nope')).status === 404 && (await get('hevp=' + encodeURIComponent(TOK) + '&t=../x&i=x_tree')).status === 404);
+}
 ok('a city item can’t be found while the game leaves them out', (await play(TOK, 'photo', { pid: pa.pid, key: pa.key, item: 'c1', data: PNG })).err === 'not_found');
 ok('undo takes a find back', (await play(TOK, 'tick', { pid: pa.pid, key: pa.key, item: 'x_jump', on: false })).game.scores.find(s => s.id === tA).pts === 10);
 ok('the finish link must be the right one', (await play(TOK, 'finish', { pid: pa.pid, key: pa.key, end: 'nope' })).err === 'bad_end');
@@ -112,14 +123,28 @@ r = await host('reset', { id: ID });
 ok('Play again: a new link, an empty waiting room, the list kept, the old photos gone', r.game.status === 'lobby' && r.game.players.length === 0 && r.game.join !== TOK && r.game.items.length === 4 && !mem['huntEvPh:' + ID + ':' + tA + ':x_tree']);
 ok('… and the old link opens nothing', (await play(TOK, 'info')).err === 'no_game');
 ok('Start again from our usual list', (await host('template', { id: ID, theme: 'plain' })).game.items.length > 4);
+{ /* a big room: 150 people are still teams of four and five, each its own animal */
+  const big = (await host('create', { title: 'Big room', theme: 'xmas' })).game;
+  for (let i = 0; i < 150; i++) { const k = 'p' + crypto.randomBytes(5).toString('hex'); mem['huntEv:' + big.id].players[k] = { name: 'Person ' + i, kh: 'x', at: new Date(Date.now() + i).toISOString() }; }
+  const bt = (await host('teams', { id: big.id, act: 'make' })).game.teams;
+  ok('150 people: thirty teams of five, thirty different animals', bt.length === 30 && bt.every(t => t.members.length === 5) && new Set(bt.map(t => t.animal)).size === 30, bt.length + ' teams');
+  ok('… and the 151st is told the game is full', (await play(big.join, 'join', { name: 'One More' })).err === 'full');
+  await host('delete', { id: big.id });
+}
 const del = await host('create', { title: 'Gone', theme: 'plain' });
 ok('a game can be deleted', (await host('delete', { id: del.game.id })).ok && !mem['huntEv:' + del.game.id] && !(await host('list', {})).list.some(x => x.id === del.game.id));
 
 /* ---------- the pages ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const GETS = [], POSTS = [];
 const srv = http.createServer(async (req, res) => {
   if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    if (req.method === 'GET') {   /* the board and the photos (the edge's GETs) */
+      const rr = await api.default({ method: 'GET', url: 'http://x' + req.url, headers: new Map() }, {});
+      res.writeHead(rr.status || 200, { 'Content-Type': rr.headers.get('Content-Type') || 'application/json' }); res.end(Buffer.from(await rr.arrayBuffer())); GETS.push(req.url); return;
+    }
     let b = ''; for await (const c of req) b += c;
+    try { const fn = JSON.parse(b || '{}'); POSTS.push((fn.args && fn.args[1]) || fn.fn); } catch (e) {}
     const rr = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
     const t = await rr.text(); res.writeHead(rr.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
   }
@@ -214,9 +239,9 @@ const shown = await txt(pl[0].page, '#secret');
 if (SHOTS) await pl[0].page.screenshot({ path: SHOTS + '/player-animal.png', fullPage: true });
 await pl[0].page.mouse.up(); await pl[0].page.waitForTimeout(250);
 ok('held: the animal and its noise show; let go: hidden again', /!/.test(shown) && !/Press and hold/.test(shown) && /Press and hold/.test(await txt(pl[0].page, '#secret')), shown.replace(/\n/g, ' '));
-await ad.click('#hevStart'); await ad.waitForSelector('#hevClock', { timeout: 8000 });
 await TVp.waitForSelector('.tvTeams', { timeout: 15000 }).catch(() => {});
 ok('📺 the TV while teams find each other: “make your animal’s noise”, no names of teams', /noise/.test(await txt(TVp, '#app')) && !/Sokha|Dara|Maly/.test(await txt(TVp, '.tvTeams')));
+await ad.click('#hevStart'); await ad.waitForSelector('#hevClock', { timeout: 8000 });
 ok('Begin: the admin sees the clock, the scores and the finish QR', /left/.test(await txt(ad, '#hevClock')) && !!(await ad.$('#hevScores')) && !!(await ad.$('#hevFin')));
 
 console.log('=== the hunt ===');
@@ -228,6 +253,7 @@ await P0.setInputFiles('[data-photo="x_tree"]', { name: 'p.png', mimeType: 'imag
 await P0.waitForSelector('.item.done[data-item="x_tree"]', { timeout: 8000 }).catch(() => {});
 ok('a team photo ticks the find', !!(await P0.$('.item.done[data-item="x_tree"]')) && /10 points/.test(await txt(P0, '#clock')));
 ok('the live rank sits under the bar', /#\d of 2/.test(await txt(P0, '#liveRank')), await txt(P0, '#liveRank'));
+for (const p of pl) await p.page.evaluate(() => { window.__toasts = []; new MutationObserver(() => { const t = document.getElementById('toast'); if (t) window.__toasts.push(t.textContent); }).observe(document.body, { childList: true }); });
 await P0.click('[data-cam="x_star"]'); await P0.waitForSelector('#camBox video', { timeout: 6000 });
 ok('📷 opens the game’s own camera (front camera first), not the gallery', !!(await P0.$('#camBox video.mirror')) && !!(await P0.$('#camShot')));
 await P0.waitForFunction(() => { const v = document.getElementById('camVid'); return v && v.videoWidth > 0; }, null, { timeout: 8000 }).catch(() => {});
@@ -239,14 +265,16 @@ ok('the photo taken in the game counts the find', !!(await P0.$('.item.done[data
 let rival = null;
 for (const p of pl.slice(1)) { const same = (await txt(p.page, '.bar .who b')) === (await txt(P0, '.bar .who b')); if (!same) { rival = p.page; break; } }
 if (rival) {
-  await rival.waitForSelector('#toast', { timeout: 15000 }).catch(() => {});
-  ok('another team’s phone: “📸 … just found …” drops in by itself', /just found/.test(await txt(rival, '#toast')), await txt(rival, '#toast'));
+  await rival.waitForFunction(() => (window.__toasts || []).some(t => /just found/.test(t)), null, { timeout: 15000 }).catch(() => {});
+  const toasts = await rival.evaluate(() => window.__toasts || []);
+  ok('another team’s phone: “📸 … just found …” drops in by itself', toasts.some(t => /just found/.test(t)), toasts.slice(-1)[0]);
   await rival.click('[data-tab="feed"]'); await rival.waitForTimeout(1200);
   ok('… and the live feed shows the photos as posts, newest first', (await rival.$$('.post')).length === 2 && !!(await rival.$('.post .ph img')));
   if (SHOTS) await rival.screenshot({ path: SHOTS + '/player-feed.png', fullPage: true });
 } else ok('a phone on the other team', false);
 await P0.click('[data-tab="feed"]'); await P0.waitForTimeout(800);
 ok('the live feed shows it', (await P0.$$('.post')).length === 2);
+ok('the phones keep up from the shared board (GET) and load photos as pictures, not one call each', GETS.some(u => /[?&]hev=/.test(u)) && GETS.some(u => /[?&]hevp=/.test(u)) && !POSTS.includes('photoGet'), GETS.length + ' GETs, ' + POSTS.filter(x => x === 'state').length + ' state calls');
 await P0.click('[data-tab="scores"]');
 ok('the scores, your team marked', !!(await P0.$('.score.me')));
 if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-scores.png', fullPage: true });
