@@ -873,7 +873,7 @@ ALLOC.forEach(function(a){ a.amt=a.items.reduce(function(s,i){ return s+i[1]; },
 /* ---- helpers ---- */
 var S = { tab:'dash', open:null };
 var APP=!!window.GP_FIN_APP, QS=new URLSearchParams(location.search);
-if(APP){ document.body.classList.add('app'); if(QS.get('embed')){ document.body.classList.add('embed'); document.documentElement.classList.add('embed'); } if(QS.get('view')==='input') S.tab='input'; if(QS.get('view')==='mins') S.tab='mins';
+if(APP){ document.body.classList.add('app'); if(QS.get('embed')){ document.body.classList.add('embed'); document.documentElement.classList.add('embed'); } if(QS.get('view')==='input') S.tab='input'; if(QS.get('view')==='mins') S.tab='mins'; if(QS.get('view')==='link') S.tab='link';
   try { var th=localStorage.getItem('gp-theme'); if(th==='dark' || (!th && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme='dark'; } catch(e){} }
 function money(n, cents){ var s=Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:cents?2:0, maximumFractionDigits:cents?2:0}); return (n<0?'−$':'$')+s; }
 function date(iso){ var d=new Date(iso+'T00:00:00'); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
