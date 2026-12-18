@@ -8327,3 +8327,19 @@ themes, and a second look at the cost work), each finding checked against the re
   student taps on the school link; dates are checked by shape (`2026-12-99` is stored by `cafeEventPlan`).
 - **After the deploy, check by hand**: the old address's `/sw.js` answers 200 (not a 301), `/teams.html` a 301, and a POST to its
   `/.netlify/functions/api` still answers JSON; one iPhone installed from the old address opens signed in.
+
+## How we lead: rocks, the scorecard and the meeting (teams/69-eosintro.js, Dec 2026, Uriah)
+"Add a basic introduction to EOS, rocks, scorecards, with some examples of our rocks and scorecards, so we can talk to leadership
+really quick about it and how the meeting works."
+- **One page to read or walk through together**: `S.view='eos'` (`?view=eos`, not for students), `eoPageHtml_` / `bindEos_`,
+  `#eoPage`, ← Back (`#eoBack`, to `S.eoFrom`). Ways in: ☰ → 📘 How we lead (`eos`, beside the Quarterly report — `qrMenu_()`:
+  Campus Leadership, ministry leaders, admins) and a card on Campus Leadership's Meeting page under "what goes where"
+  (`eoCardHtml_`, `#eoOpenCard`; not in the Advisory Board's room).
+- **What it holds**: what it is, the six pieces (`#eoPieces`), rocks (a good rock, an example, `EO_EX_ROCKS` marked as examples,
+  then **this quarter's real rocks** on the person's campus — leadership's, the departments' and YWAM GP's, `#eoOurRocks`, from
+  `rocksAll_()`), the scorecard (a good one, `EO_EX_SCORE` marked as examples, then **leadership's real scorecard** `#eoOurScore`
+  when `S.meet` is already on the phone, Campus Leadership and admins), the meeting (`LM_PARTS` / `LM_INFO` with the campus's
+  minutes, `#eoParts`), working an agenda item, rules of thumb, the rhythm, where each lives in the app, 🧭 Open our vision.
+- **Reads only**: nothing fetched, nothing written. YWAM GP's own words — never EOS Worldwide's materials (see "Training, in our
+  own words"); `#eoFine` says we are not affiliated. Words inline {en, km} (`EO_TX`, Khmer drafts). sw.js SHELL v82.
+- tests/test-menu.mjs (the menu item for leaders).

@@ -190,7 +190,7 @@ function leadMeetHtml_(){
   h+=lmGuideHtml_();
   h+='<div class="card lmQuick"><label class="f" style="margin-top:0">🗒️ '+esc(t('Something to talk about? Add it to the agenda'))+'</label>'+lmKindChipsHtml_(T.addKind||'', 'data-lmkind')+
     '<div class="lmAddRow">'+lmIn_('issue', t('A problem, an event, a question…'), 160, ' id="lmIssueText"')+'<button class="btn small" id="lmIssueAdd">'+esc(t('Add'))+'</button></div></div>';
-  h+=lmHubHtml_()+lmWhatHtml_();
+  h+=lmHubHtml_()+lmWhatHtml_()+(brOn_() || typeof eoCardHtml_!=='function' ? '' : eoCardHtml_());   // the ten-minute guide (69-eosintro.js)
   return h+lmFineHtml_()+'</div>';
 }
 /* The meeting's parts, one row each (Dec 2026): what each holds in a word, a tap opens it, "← Meeting" comes back */
