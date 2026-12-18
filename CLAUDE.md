@@ -1462,6 +1462,24 @@ every minute you're late, they lose 5 points … another QR code … end race �
   find each other, "🐾 n animal teams — make your animal's noise" and the rules, never who is in which team; during the hunt the clock, the
   leaderboard (▲/▼) and the newest twelve photos (`photoGet {tv:true}`, small copies only); at the end the winner. The rules also show on every
   phone in the waiting room and while teams find each other ("Read the rules while you wait"; before the start they say how many minutes).
+- **A room of a hundred** (Dec 2026, Andrew: "run a sample game … with 70-100 people and fix any issues"). A simulated game (100 phones on a
+  slow store: a join burst, polls, 220+ photos, the finish QR) worked but showed three things, fixed:
+  - **Phones keep up from a board the edge keeps** (`hevBoardServe_`: GET `api?hev=<link>`, `Netlify-CDN-Cache-Control: public, s-maxage=2`,
+    `Cache-Control: no-cache` for the phone): polling every 3–8 s was 45,000–90,000 calls an hour for one game; now the server answers the
+    board about once every 2 s however many phones ask. A phone asks for its own state (`huntPlay 'state'`) only when something of its own
+    changed (`needMine` in hunt.html): the status, `trev` (a counter `hevTeamsChanged_` moves whenever anyone changes team — make, move,
+    kick, a late joiner, back to the waiting room, play again), or its own team's row in the scores (`found`, `last` = its newest find,
+    `back`). A board's clock may be seconds old, so only the phone's own calls set its clock (`takeG(d, shared)`). The TV uses the same GET.
+    If the GET fails, the page asks the server as before. Polls: 3 s waiting and teams, 6 s during the hunt (TV 4 s).
+  - **Photos are pictures at their own address** (`hevPicServe_`: GET `api?hevp=<link>&t=<team>&i=<item>&v=<when found>`, the small copy, else
+    the photo; a year, immutable, durable at the edge; only once live) — no `photoGet` call per photo per phone; a new photo is a new address.
+  - **Joining in a crush**: `hevMutate_` holds the game's lock for one read and one write (no read-back — the lock keeps others out; a store
+    without conditional writes still uses `mutateKey_`) and hands the changed game back, so an answer needs no second read; `ssLockTake_`
+    asks whether the holder died every fourth try, not every one; the page tries a busy join up to 12 times and says "Joining… lots of people
+    are scanning in". 100 people over 45 s: every join under 1 s. 100 in the same 8 s: all in, slowest ~13 s; 150 at once on a slow store:
+    all in, slowest ~34 s.
+  - **Thirty animals** (`HEV_ANIMALS`: goose, gecko, dove, parrot, cricket, dinosaur, sea lion, bear, tiger added), so 150 people are still
+    thirty teams of five; the 151st is told the game is full.
 - tests/test-hunt-link.mjs (server and pages, with Chromium's fake camera; `HL_SHOTS=<folder>` saves pictures). Words inline {en, km} (`HEV_TX`,
   hunt.html's `T`), Khmer a draft. sw.js SHELL v81, `GP_MOVE_PAGES` has hunt.html.
 
