@@ -2455,9 +2455,10 @@ GP Education.)
   the repo — the app only ever holds counts.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
-## YDC's classroom tracking, in beta (end of teams/24-school.js; api.js schoolUnits / schoolGrade, Dec 2026, Andrew)
+## YDC's classroom tracking (end of teams/24-school.js; api.js schoolUnits / schoolGrade, Dec 2026, Andrew)
 "Can you look through this file and see how you can add this into the YDC my ministry?" — YDC's own Lovable app (the code only, no
-records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featureOn_ and YDC). Built into the school tool, not copied:
+records). **Live for everyone since 18 Dec 2026** (Andrew: "the YDC classroom tracking … let's put that into live"; it was beta part
+`ydcgrades` — `ydTrackOn_()` is now just "this is YDC"). Built into the school tool, not copied:
 - **Levels 1–12**: a class may be a level (`level` on the class, `SCH_LEVELS`, the class form's `#scf_level`); Students filters by level
   (`#ydLevels`, `[data-ydlevel]`, `S.schLevelF`).
 - **The roll**: tap cycles here → absent → excused → late (`YD_MARK_NEXT`; mark `'e'`, counted as attended, as their app did); under the
@@ -2476,10 +2477,10 @@ records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featur
 - Their records (Lovable → Database → Export data) can be brought in later; never commit them. Words inline {en, km} (`YD_TX`).
 - tests/test-school.mjs, test-school-ui.mjs (`YD_SHOTS=<folder>`).
 
-## YDC like its own app, in beta: students, the level test, bringing in the old app (end of teams/24-school.js, Dec 2026, Andrew)
+## YDC like its own app: students, the level test, bringing in the old app (end of teams/24-school.js, Dec 2026, Andrew)
 "Make the YDC section in the beta like how it was set up in the zip … a data base for students where each student will have a profile with
 their face and their name … an online testing … what level English they are in … we only run 2 levels" — and "transfer the data like the
-students and their information and the attendance and grade". Same beta part `ydcgrades`.
+students and their information and the attendance and grade". Live with the rest since 18 Dec 2026.
 - **Tabs, by what is used most** (`schTabs_` while `ydTrackOn_()`; Dec 2026, Andrew: "condense those tabs … the dashboard first … the
   finances … last"): **Dashboard · Class · Grades · Students · Our tools** (`mmTopX_` for YDC beta = sctoday, scstu — and no `yfin`); Our
   tools holds Level test (`scplace`), Tests, Payments and Finance last. The Dashboard opens with `ydHomeHtml_` (`#ydHome`): today's
@@ -5609,14 +5610,21 @@ automatically track everything … simplify it, very simple, easy to use … red
   (`bedsExtra[year]`, `#opsExtra`); the breakdown says which is which (`[data-opsbeds]`). **Birthdays celebrated** (`opsBirthdays_`):
   active staff of the campus whose birthday has come this year, and teams' people whose birthday fell in their stay (`bdaysInStay_`);
   the next 30 days listed (`#opsBdays`). **Events hosted**: one line, the day, how many came.
-- **Technical** (`opsProjHtml_`): a goal for the year (`#opsGoalIn`, `goals[year]`, the team or Campus Leadership); projects — the team's,
-  Campus Leadership's (`from:'lead'`) — each also made a GP Task in Technical's list (so it is in their tasks, "Campus Leadership" as who
-  asked), and every open task of that list (`[data-opsproj="t:<id>"]`, requests included); **✓ Finish** (`#opsFinForm`): hours, the day,
-  📷 a photo (`huntShrink_`, ≤700 KB, `opsPh:<campus>:<id>`, `opsPhoto`) → the project done and its task ticked (`taskDone` makes the
-  project for a task); "Not finished after all" opens both again. Done this year = projects + Technical tasks ticked in GP Tasks
-  (counted once). **Maintenance** (`opsMaintHtml_`): checks with how often (`OPS_EVERY` 7 … 365 days), due when that has passed since
-  the last tick (`#opsLate` / `#opsNext`), ✓ Done (`[data-opscheck]`), **Add the usual checks** (`OPS_COMMON`: ACs, lights, water filter,
-  fire extinguishers, generator, pump, roof).
+- **Technical** (`opsProjHtml_`; remade 18 Dec 2026, Andrew: "polish it up … I don't really see how to add in projects … I don't know
+  how to take the photo … very simple, very easy to use"): the year on top (`#opsGoal`: "3 of 12 projects this year", a bar, hours, how
+  many to do; 🎯 Set / Change the goal `#opsGoalEdit` opens `#opsGoalIn` / `#opsGoalSave` in place); **one box to add a project, always
+  there** (`#opsForm_proj`: `#opsProjTitle` + round ＋ `#opsProjSave`, Enter adds and the box stays for the next; "＋ Add a date or details"
+  `#opsProjMore` → `#opsProjNotes`, `#opsProjDue`); each to-do a card (soonest due first, a date gone by outlined red) with ✏️ (`[data-opsedit]`
+  → edit in place, `#opsEditTitle` / `#opsEditSave`, Remove) and two buttons side by side: **📷 Photo** (`[data-opsphotoin]`, the camera
+  straight away → `opsSave 'projectPhoto'`, before it's finished; then "See the photo") and **✓ Done** (`[data-opsfin]`) → a sheet
+  (`#opsFinForm` over `#opsFinScrim`, a bottom sheet on a phone, centred from 760px): how long as taps (`[data-opshrs]` 1–8 h, or
+  `#opsFinHours`), when (`[data-opson]` Today / Yesterday, or `#opsFinOn`), a big 📷 Take a photo (`.opsCamBig`, `#opsFinPhoto`; the photo
+  shown once taken), ✓ Mark finished (`#opsFinSave`); ✕, a tap outside or Esc closes it. Finished: a tick, the day, hours, who, See the
+  photo / 📷 Add a photo (a forgotten one) / Not finished after all; other years at the foot. Server: `projectPhoto {id | taskId, photo}`
+  (a task from GP Tasks gets its project then), and a photo now also saves with `taskDone` (it was dropped). **Maintenance**
+  (`opsMaintHtml_`): the year's checks, due now / coming up with a pill ("12 days late", "In 30 days"), ✓ Done; a new check is one box
+  (`#opsMaintName` + ＋, Enter) with where and how often as taps (`[data-opsevery]`), and the usual ones as chips to add one at a tap
+  (`[data-opssug]`) or all (`#opsMaintCommon`). (Before: a goal box, an "＋ New project" button, the photo only inside the finish form.)
 - **Server**: blob `ops:<campus>` = {dishes, events, bedsExtra, projects, goals, maint} (`mutateKey_`, `opsDoc_`). `opsGet(user, pin,
   dept, ministry, year)`, `opsSave(…, op, x, year)` (ops by ministry: dish/dishDel; event/eventDel/bedsExtra; project/projectDel/
   projectDone/projectOpen/taskDone/goal/maint/maintDel/maintCheck; `bad_op`, `no_name`, `bad_date` — not ahead of today, `bad_year`,
