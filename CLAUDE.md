@@ -7947,6 +7947,15 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   a slider of where it is on that screen with the time gone and left (`#libSeek`, `#libTNow` / `#libTEnd`), ⟳ 15 s (`#libFwd15`;
   past the end, the next screen), and the speed (`#libPRate`, `LIB_RATES` 0.75–2×, pitch kept, `gp-lib-rate`). The lock screen's
   skip buttons do the same (`seekbackward` / `seekforward`).
+- **The noise at the end, cut off the pages recorded before** (Dec 2026, Uriah: "try trimming the books"): Gemini ended each piece
+  with ~0.2 s of loud static (new recordings lose it in `gemTrimTail`). `netlify/functions/book-trim.js` cuts it out of the 1,374
+  pages recorded before 18 Dec 2026 without recording again or decoding: a page is 144-byte, 24 ms MP3 frames, so whole frames are
+  dropped (`trimMp3`) — the tail of every page, and the end of the first piece in a two-piece page. Where to cut is
+  `book-trim-data.js` (`BOOK_TRIM`, measured once from the recordings with ffmpeg; rows `[bytes, tailFrame, [from, to]…]`). A page
+  is touched only while the book's version and the page's size are the ones measured, so nothing is cut twice and a page recorded
+  since is left alone; a changed book's `v` gets a `t` so phones fetch it again. `runBookTrim` ('trim-job' in 'gp-audio',
+  `TRIM_RUN`) is started and carried on by the hourly reminders (`bookTrimNudge` → library-audio-background `{kind:'trim'}`); it
+  stands down while books are recording.
 - tests/test-book-audio.mjs (server, a stand-in Gemini; CI's server job has no lamejs, so a stand-in encoder),
   test-library-audio-ui.mjs (a recorded book, the Admin page). Khmer §276.
 
