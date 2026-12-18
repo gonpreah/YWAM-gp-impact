@@ -92,7 +92,7 @@ function hwWidgetsHtml_(){
       : '<div class="hwEmpty">'+esc(hw_('noGoals'))+'</div>')+
     (G.n ? '<div class="hwSub">'+esc(hw_('goalsDone',{d:G.done, n:G.n}))+'</div>' : '')+'</button>';
   var today=todayStr(), tl=T.list;
-  h+='<button class="hwW hwText" data-hmw="tasks"><div class="hwTop"><span class="hwName">✅ '+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
+  h+='<button class="hwW hwText" data-hmw="tasks"><div class="hwTop"><span class="hwName">'+(typeof gptIc_==='function' ? gptIc_('tasks','hmTaskIc')+' ' : '')+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
     (tl.length ? '<div class="hwLines">'+tl.slice(0,3).map(function(x){ var late=x.due && x.due<today, when=!x.due ? '' : late ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due);
         return '<div class="hwLine'+(late?' late':'')+'" data-hwtask><span class="hwLChk"></span><span class="hwLTxt">'+esc(x.title)+'</span><span class="hwLWhen">'+esc(when)+'</span></div>'; }).join('')+'</div>'+more(tl.length-3)
       : '<div class="hwEmpty">'+esc(hw_('noTasks'))+'</div>')+

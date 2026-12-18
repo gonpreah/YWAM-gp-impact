@@ -152,6 +152,32 @@ ok('opened from the app, the song plays through the app’s unlocked audio', awa
 // the app's own opener unlocks it inside the tap and stops it on close
 const beta = fs.readFileSync(path.join(PUBLIC, 'teams/59-beta.js'), 'utf8');
 ok('the app unlocks the sound in the tap that opens Our year, and stops it on close', /window\._gpRecapAudio=au/.test(beta) && /var close=function\(\)\{ recapAudioStop_\(\);/.test(beta));
+/* a campus's own report, typed in the Admin office (Dec 2026, Andrew — Poipet's report into the recap) */
+console.log('\n=== a campus report ===');
+const H2 = [Y + '-07-01', Y + '-12-31'], H1 = [Y + '-01-01', Y + '-06-30'];
+let g = await call('govReportSet', ['bo', '1234', 'poipet', ...H2, 'ydc', 'n:students', '95']);
+ok('someone outside the Admin office can’t type a campus’s figures', g && g.ok === false);
+g = await call('govReportSet', ['ada', '1234', 'poipet', ...H2, 'ydc', 'n:students', '95']);
+ok('an admin types Poipet’s YDC students for the second half', g && g.ok && g.note.nums.students === 95, JSON.stringify(g));
+for (const [part, f, v] of [['ydc', 'csStudents', '92'], ['ydc', 'followers', '21,000'], ['ydc', 'total', '333'], ['ylt', 'students', '21'], ['yap', 'students', '16'], ['yap', 'female', '12'], ['svi', 'teams', '5'], ['svi', 'people', '34']])
+  await call('govReportSet', ['ada', '1234', 'poipet', ...H2, part, 'n:' + f, v]);
+await call('govReportSet', ['ada', '1234', 'poipet', ...H1, 'svi', 'n:people', '10']);
+await call('govReportSet', ['ada', '1234', 'poipet', ...H1, 'ydc', 'n:students', '60']);
+ok('a figure that isn’t one of the program’s is refused', (await call('govReportSet', ['ada', '1234', 'poipet', ...H2, 'yap', 'n:followers', '5'])).err === 'bad_field');
+ok('… and one that isn’t a whole number', (await call('govReportSet', ['ada', '1234', 'poipet', ...H2, 'yap', 'n:students', '1.5'])).err === 'bad_number');
+const rr = await call('govReport', ['ada', '1234', 'poipet', ...H2]);
+ok('the report reads them back for the period', rr && rr.ok && rr.notes.ydc.nums.followers === 21000 && rr.notes.yap.nums.students === 16, JSON.stringify(rr && rr.notes && rr.notes.ydc));
+r = await call('getRecap', ['ada', '1234', Y]);
+const rp = (r.rep || {}).poipet || {};
+ok('the recap gets the year: a level from the last period (YDC 95, not the first half’s 60), a count added up (people 10 + 34)', rp.ydc && rp.ydc.students === 95 && rp.svi.people === 44 && rp.ylt.students === 21 && rp.yap.students === 16, JSON.stringify(r.rep));
+await page.goto(base + '/recap.html?year=' + Y);
+await page.waitForFunction(() => document.querySelectorAll('#deck .s').length > 4, null, { timeout: 10000 });
+const all2 = await page.$eval('#deck', (e) => e.textContent);
+ok('… the story counts Poipet’s community school (LTN’s 24 + GP Community School’s 92)', /116/.test(all2) && /children in our community schools/.test(all2), all2.slice(0, 1400));
+ok('… YDC as the larger of the app’s 24 and the report’s 95, with its followers', /95 youth at YDC/.test(all2) && /21,000 follow YDC online/.test(all2));
+ok('… the training school’s students from the report (21)', /21/.test(all2) && /students in our training schools/.test(all2));
+ok('… and the YAP: 16 young people, 12 of them girls', /16/.test(all2) && /young people given a home/.test(all2) && /12 of them girls/.test(all2));
+ok('… split by campus, all in Poipet', /Siem Reap 0 · Poipet 16/.test(all2) || /Siem Reap 24 · Poipet 92/.test(all2), all2.slice(0, 1600));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

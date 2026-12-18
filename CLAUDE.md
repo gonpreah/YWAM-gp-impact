@@ -8261,6 +8261,16 @@ the tax certificate. The documents themselves are uploaded in the app, never com
   phone with pdf.js — or a picture; signer, title, address, contact, the date SVI was approved) → `aoInvSettings`, kept in
   `aoLetterhead:<campus>`, **never in the code**. Same gate (`govAuth_`).
 - **Reports** also have **Jan – Jun** and **Jul – Dec** (`h1` / `h2`), and SVI counts children (boys / girls) and people served, each team too.
+- **📋 From the campus's own report** (Dec 2026, Andrew: Poipet's report "into the annual report and the impact app recap"): each program on
+  Reports has a fold of numbers typed from the campus's report for that period (`govNumsHtml_`, `#govNums_<part>`, `[data-govf="part|n:key"]`;
+  `GOV_NUMS` / `GOV_NUMS_C`: SVI teams, people, male, female; YLT students; YDC classes, students, community school classes / students,
+  enrolled across the year, Facebook followers; YAP students; each with a year target) → `govReportSet(…, part, 'n:key', value)` (whole numbers,
+  '' takes it away; kept as `notes[period][part].nums`). A typed target or figure moves the program's goal bar. **Our year reads them**
+  (`govRecapNums_` → getRecap's `rep`; a level from the period that ends last, a whole-year entry first; SVI's counts added up over halves or
+  quarters): recap.html's `withRep_` lays them over the app's rows as one more week of a level — YDC students on YDC's Youth Enrolled, a
+  community school's on Poipet's GP Education (`REP_CS`), YLT students on the campus's DTS / GPDTS (`REP_LD`, less its other schools) — so
+  a figure counts as the larger of the two, never both; YAP students get their own screen, YDC's followers a line. SVI's figures are kept for
+  the report only (teams can stay on both campuses' lists). tests/test-recap.mjs, test-admin-office.mjs.
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
 ## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
