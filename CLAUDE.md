@@ -1417,6 +1417,54 @@ those churches, so that we can help arrange it for the teams."
   Admins run it on either campus. Server: `staffHunt`, and `huntGameDo_` — the race's one engine, which `teamHuntGame_` now calls too;
   photos `huntGp:staff_<campus>:…`. The list is the campus's hunt list (the teams' one). tests/test-staff-hunt.mjs. Khmer §242.
 
+## A scavenger hunt with a link: anyone in the room plays (teams/68-huntevent.js, public/hunt.html; api.js "A scavenger hunt with a link", Dec 2026, Andrew)
+"Create a one-time link for everybody to play together with … whether staff, student, whoever … a waiting room … generate the teams … an
+animal team … don't show anyone … make the noise of the animal … begin scavenger hunt … a 1 hour limit … everybody must be in the photo …
+every minute you're late, they lose 5 points … another QR code … end race … bonus things … live feeds" — and a Christmas list. The staff race
+(above) is untouched and stays for staff only.
+- **Admin → 🗺️ Scavenger hunt** has **👥 Staff race | 🎟️ With a link** (`hevSegHtml_`, `[data-shmode]`, `S.hev.mode`). With a link: ＋ A new hunt
+  (a name, 🎄 Christmas list | 🗺️ Our usual list — `[data-hevtheme]`, `#hevCreate`), the campus's hunts (`[data-hevopen]`). A game
+  (`#hevPage[data-hevst]`, steps Set up · Scan in · Teams · Hunt · Results): ⚙️ Settings (`#hevSet`: name, how long `[data-hevmins]`,
+  points lost a minute late `#hevLate`, a team photo needed `#hevPhoto`, the city items `#hevCity`, our own rules `#hevRules`) and **📋 The list**
+  — the game's own, changed freely before it starts (`[data-hevi="i|en|tip|pts|bonus|city|icon"]`, ✕, ＋ Add one, Save the list, Start again from
+  either list). **📲 Scan to join** (`#hevJoin`: the QR, the link, Copy / Share, **⛶ Show big on a screen** `#hevBig` with who is in), the
+  **waiting room** filling as people scan (`#hevRoom`, ✕ takes someone out), **🎲 Make the teams** (`#hevTeams`), the teams (`#hevTeamsCard`,
+  each an animal with its noise; tap a name then a team to move them; Mix again; Back to the waiting room), **📜 Read the rules out**, **🏁 Begin**
+  (`#hevStart`). During the hunt: the clock with **+5 min** (`#hevClock`), 🏆 scores (found, back, minutes late and points lost, **Mark back** by
+  hand), **🏁 the finish QR** (`#hevFin`, big on a screen), 📸 the live feed, End the game. Done: the winner, ▶ Play again (a new link, the same
+  list), Delete. The page asks again every 3 s while people scan in, 8 s during the hunt.
+- **The players' page** (`public/hunt.html?g=<id>.<secret>`, public, no account, English with ខ្មែរ at a tap, red and green with snow for
+  Christmas): type a name → Join → the waiting room (who is in) → **your secret animal**, hidden until held (`#secret`, press and hold; "Don't show
+  anyone! Make the noise and find your team") → when it begins: the team, the clock (amber in the last 5 min, red and counting once over), the
+  rules, 📋 the list (📷 Take the team photo on each — the camera opens; ⭐ bonus ones; Undo), 🏆 scores, 📸 live feed. **The finish QR**
+  (`…&end=<secret2>`) on a team member's phone shows 🏁 End our race → on time, or "4 min late: −20". The phone keeps its key in
+  `gp-hev-<id>`; it asks every 4 s while waiting, 12 s during the hunt.
+- **The rules on the server** (`huntEvent(user, pin, op, args)` — admins only: list, create, get, save, template, kick, teams make | move, lobby,
+  start, extend, back, end, reset, newlink, photoGet, delete; `huntPlay(token, op, args)` — public: info, join, state, tick, photo, photoGet,
+  finish): teams of four or five (`ceil(n/5)` teams), each a random animal of `HEV_ANIMALS` (21: chicken, cow, dog … with their noise, Khmer too);
+  a player is sent only their own animal and never anyone's team before the hunt; someone joining late goes into the smallest team; a find is a
+  team photo (with a small copy for the feed) unless the game says otherwise, worth the item's points; nothing counts after the end; each minute
+  after the end (rounded up) costs `late` points, counted until a team scans the finish QR (or the admin marks it back, or ends the game). Only the
+  player key's hash is kept. Every write takes the game's lock (`ssLockTake_`), so a room joining at once loses nobody; the page tries again on
+  `busy`. Blobs `huntEv:<id>`, `huntEvIndex`, photos `huntEvPh:` / `huntEvPt:`. The Christmas list is `HEV_XMAS` (near the base and in running
+  distance; three city ones, off unless ticked).
+- **Live, and photos taken in the game** (Dec 2026, Andrew: "a live feed leader board that updates live … a live feed of the teams posting the
+  photos … the photos they take are taken directly from the game"): a player's phone shows **where their team stands** under the bar (`#liveRank`:
+  🥇 #1 of 4 · 30 points, ▲/▼ when it moves), the scores tab as a live board (a bar each, ▲/▼, "● Live"), the **live feed** as posts (team, who,
+  how long ago, the photo; new ones outlined) and a **"📸 Cow just found: …" alert** that drops in when another team posts (`#toast`, a tap opens the
+  feed); it asks every 8 s during the hunt. **📷 Take the team photo opens the game's own camera** (`#camBox`: getUserMedia, front camera first for
+  a team selfie, 🔄 to switch, the shutter, Use this photo / Take it again) — never the gallery; only if the browser won't open the camera is the
+  phone's own camera offered (a file input with `capture`). The admin has **📺 Live board on a screen** (`#hevBoardGo` → `.hevBoard`: the
+  leaderboard with ▲/▼, the newest twelve photos, the clock; it asks every 4 s).
+- **📺 The TV view** (Dec 2026, Andrew: "a side live view of the teams posting that I can put up on the TV"): `hunt.html?g=…&tv=1` — opened in
+  the TV's browser (or a laptop on the projector), no sign-in, while the admin runs the game from a phone (`#hevTv` on the admin page: Open the
+  TV view / Copy). It asks `huntPlay 'board'` every 4 s: the waiting room is the join QR (socials.js + vendor/qrcode.js) and who is in; while teams
+  find each other, "🐾 n animal teams — make your animal's noise" and the rules, never who is in which team; during the hunt the clock, the
+  leaderboard (▲/▼) and the newest twelve photos (`photoGet {tv:true}`, small copies only); at the end the winner. The rules also show on every
+  phone in the waiting room and while teams find each other ("Read the rules while you wait"; before the start they say how many minutes).
+- tests/test-hunt-link.mjs (server and pages, with Chromium's fake camera; `HL_SHOTS=<folder>` saves pictures). Words inline {en, km} (`HEV_TX`,
+  hunt.html's `T`), Khmer a draft. sw.js SHELL v81, `GP_MOVE_PAGES` has hunt.html.
+
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
 ourselves instead of asking you every time."

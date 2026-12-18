@@ -8085,3 +8085,98 @@ input[type="date"].opsChipIn { width:150px; }
 .opsTech .btn { white-space:nowrap; }
 .opsAddCard > input { padding:11px 12px; border-radius:12px; background:var(--surface); font-size:15px; border:1px solid var(--border); }
 .opsTech .opsMaintBtns .btn { padding:9px 14px; }
+
+/* The scavenger hunt with a link: the admin's side (68-huntevent.js) */
+.hevSeg { margin:10px 0 12px; }
+.hevHead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 8px; }
+.hevHead b { font-size:20px; }
+.hevTag { font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--surface2); color:var(--muted); flex-shrink:0; }
+.hevTag.s-live { background:var(--goodSoft); color:var(--good); }
+.hevTag.s-teams { background:var(--accentSoft); color:var(--accent); }
+.hevRow { width:100%; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+.hevSteps { display:flex; gap:4px; list-style:none; padding:0; margin:0 0 12px; counter-reset:hs; }
+.hevSteps li { flex:1; text-align:center; font-size:12px; font-weight:600; color:var(--faint); padding-top:22px; position:relative; counter-increment:hs; }
+.hevSteps li::before { content:counter(hs); position:absolute; top:0; left:50%; transform:translateX(-50%); width:20px; height:20px; border-radius:50%; background:var(--surface2); color:var(--muted); font-size:11px; line-height:20px; }
+.hevSteps li.done::before { content:'✓'; background:var(--good); color:var(--goodInk); }
+.hevSteps li.now { color:var(--ink); } .hevSteps li.now::before { background:var(--accent); color:var(--accentInk); }
+.hevSet summary, .hevList summary, #hevRead summary { cursor:pointer; }
+.hevSet .rowSub { display:block; margin-top:2px; }
+.hevTick { display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:15px; }
+.hevTick input { width:20px; height:20px; margin:0; }
+.hevList { margin-top:14px; border-top:1px solid var(--border); padding-top:10px; }
+.hevIRow { display:flex; gap:8px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--border); }
+.hevIRow.ro { align-items:center; } .hevIRow.ro span:nth-child(2) { flex:1; }
+.hevIc { width:46px; flex:0 0 46px; text-align:center; font-size:20px; padding:6px 2px; margin:0; }
+.hevIMain { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.hevIMain input { margin:0; }
+.hevTipIn { font-size:13px; }
+.hevIOpts { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; align-items:center; }
+.hevIOpts label { display:flex; align-items:center; gap:5px; margin:0; }
+.hevIOpts input[type=number] { width:64px; padding:4px 6px; }
+.hevJoin { text-align:center; }
+.hevQr { display:flex; justify-content:center; margin:8px auto; max-width:240px; background:white; padding:10px; border-radius:14px; }
+.hevQr svg { width:100%; height:auto; display:block; }
+.hevQrWait { height:200px; align-items:center; color:var(--muted); }
+.hevUrl { width:100%; font-size:12px; margin:6px 0; }
+.hevChips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.hevChips.center { justify-content:center; }
+.hevP { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--border); background:var(--surface2); color:var(--ink); border-radius:999px; padding:5px 10px; font:inherit; font-size:14px; }
+button.hevP { cursor:pointer; } .hevP.on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.hevP .linkbtn { padding:0 2px; font-size:13px; }
+.hevPickNote { font-weight:700; color:var(--accent); margin:0 0 8px; }
+.hevTeams { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+.hevTeam { border:1px solid var(--border); border-radius:14px; padding:10px; background:var(--surface); }
+.hevTeam.can { border-style:dashed; border-color:var(--accent); cursor:pointer; }
+.hevTeamHead { display:flex; align-items:center; gap:8px; } .hevTeamHead span { font-size:26px; } .hevTeamHead small { color:var(--muted); margin-left:auto; }
+.hevRules { margin:8px 0 0; padding-left:20px; } .hevRules li { margin:6px 0; }
+.hevClock { display:flex; align-items:center; gap:10px; flex-wrap:wrap; border:1px solid var(--border); background:var(--surface); border-radius:16px; padding:12px 14px; margin-bottom:12px; font-size:16px; }
+.hevClock b { font-size:20px; font-variant-numeric:tabular-nums; } .hevClock span { color:var(--muted); font-size:14px; flex:1; }
+.hevClock .btn { margin:0; padding:8px 14px; }
+.hevScoreList { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.hevScore { display:flex; align-items:center; gap:10px; border:1px solid var(--border); border-radius:12px; padding:10px; }
+.hevScore .rk { width:22px; text-align:center; font-weight:800; } .hevScore .em { font-size:26px; }
+.hevScore > div { flex:1; min-width:0; display:flex; flex-direction:column; } .hevScore small { color:var(--muted); font-size:12.5px; }
+.hevScore .p { font-size:22px; font-weight:800; } .hevScore .linkbtn { font-size:13px; flex-shrink:0; }
+.hevFeed { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:8px; margin-top:8px; }
+.hevFd { border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--surface2); }
+.hevFd img, .hevFd > span { display:flex; width:100%; aspect-ratio:1; object-fit:cover; align-items:center; justify-content:center; font-size:30px; }
+.hevFd small { display:block; padding:4px 6px; font-size:11.5px; line-height:1.25; }
+.hevWin { text-align:center; } .hevWin .podium { font-size:44px; } .hevWin b { font-size:19px; }
+.hevBig { position:fixed; inset:0; z-index:80; background:var(--surface); color:var(--ink); overflow-y:auto; padding:calc(24px + env(safe-area-inset-top)) 20px 30px; text-align:center; }
+.hevBig h2 { font-size:clamp(26px, 5vw, 48px); margin:10px 0 6px; } .hevBig p { color:var(--muted); font-size:clamp(15px, 2.2vw, 22px); max-width:720px; margin:0 auto; }
+.hevBig .hevQr { max-width:min(70vh, 80vw); }
+.hevBigCount { font-size:clamp(20px, 3vw, 34px); font-weight:800; margin-top:8px; }
+.hevBigX { position:absolute; right:16px; top:calc(14px + env(safe-area-inset-top)); font:inherit; border:1px solid var(--border); background:var(--surface2); color:var(--ink); border-radius:999px; padding:6px 14px; cursor:pointer; }
+.hevIRow .hevIc { width:46px; flex:0 0 46px; padding:8px 2px; }
+.hevIMain input[type=text] { padding:8px 10px; font-size:14.5px; }
+.hevIMain .hevTipIn { font-size:13px; padding:6px 10px; }
+.hevIOpts input[type=checkbox] { width:18px; height:18px; margin:0; }
+.hevIOpts input[type=number] { margin:0; }
+.hevSet > input[type=text] { margin-bottom:4px; }
+#hevPage .linkbtn { width:auto; flex:0 0 auto; }
+#hevPage .hevIRow > .linkbtn { align-self:center; padding:6px; }
+.hevClock .btn { width:auto; }
+/* the live board on a screen (68-huntevent.js) */
+.hevBoard { text-align:left; padding:calc(18px + env(safe-area-inset-top)) clamp(14px, 3vw, 40px) 30px; }
+.hbTop { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-right:110px; }
+.hbTop h2 { margin:0; font-size:clamp(24px, 4vw, 44px); }
+.hbLive { color:var(--bad); font-weight:800; animation:blink 1.6s infinite; }
+.hbClock { margin-left:auto; font-size:clamp(20px, 3vw, 36px); font-weight:800; font-variant-numeric:tabular-nums; }
+.hbGrid { display:grid; grid-template-columns:1fr; gap:18px; margin-top:16px; }
+@media (min-width:900px){ .hbGrid { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); } }
+.hbRank { display:flex; flex-direction:column; gap:10px; }
+.hbRow { position:relative; display:flex; align-items:center; gap:12px; border:1px solid var(--border); border-radius:16px; padding:clamp(10px, 1.4vw, 16px) 16px; overflow:hidden; background:var(--surface); }
+.hbRow::before { content:''; position:absolute; inset:0 auto 0 0; width:var(--w); background:var(--accentSoft); transition:width .8s; }
+.hbRow > * { position:relative; }
+.hbRow .rk { font-size:clamp(22px, 2.6vw, 34px); width:42px; text-align:center; font-weight:800; }
+.hbRow .em { font-size:clamp(28px, 3.4vw, 46px); }
+.hbRow b { font-size:clamp(18px, 2.2vw, 28px); }
+.hbRow small { color:var(--muted); font-size:clamp(13px, 1.4vw, 17px); margin-left:6px; flex:1; }
+.hbRow .p { font-size:clamp(24px, 3vw, 40px); font-weight:800; }
+.hbRow.moved { animation:hbPop .8s ease-out; } @keyframes hbPop { 0% { transform:scale(1.05); } 100% { transform:none; } }
+.hbMv { font-style:normal; font-weight:800; font-size:14px; border-radius:999px; padding:2px 8px; } .hbMv.up { background:var(--goodSoft); color:var(--good); } .hbMv.down { background:var(--badSoft); color:var(--bad); }
+.hbPics > b { font-size:clamp(17px, 2vw, 24px); }
+.hbFeed { display:grid; grid-template-columns:repeat(auto-fill, minmax(clamp(120px, 14vw, 220px), 1fr)); gap:10px; margin-top:10px; }
+.hbFd { border-radius:14px; overflow:hidden; background:var(--surface2); border:1px solid var(--border); }
+.hbFd img, .hbFd > span { display:flex; width:100%; aspect-ratio:1; object-fit:cover; align-items:center; justify-content:center; font-size:40px; }
+.hbFd small { display:block; padding:6px 8px; font-size:13px; line-height:1.25; }

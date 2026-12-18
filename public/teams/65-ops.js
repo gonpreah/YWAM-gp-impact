@@ -122,7 +122,7 @@ function opsTile_(id, ic, n, label, sub){ return '<div class="opsTile" data-opst
 function opsQuickAdd_(id, label, place, withPeople){
   var st=opsSt_(), f=st.f[id]||{};
   if(!f.open) return '<button class="btn ghost opsAddBtn" data-opsopen="'+id+'">'+esc(label)+'</button>';
-  return '<div class="opsForm" id="opsForm_'+id+'"><input id="opsName_'+id+'" maxlength="120" placeholder="'+esc(place)+'" value="'+esc(f.name||'')+'">'+
+  return '<div class="opsForm" id="opsForm_'+id+'"><input type="text" id="opsName_'+id+'" maxlength="120" placeholder="'+esc(place)+'" value="'+esc(f.name||'')+'">'+
     '<div class="dateRow"><input type="date" id="opsDate_'+id+'" value="'+esc(f.date||opsSt_().d.today)+'" max="'+esc(opsSt_().d.today)+'">'+
     (withPeople ? '<input type="number" inputmode="numeric" min="0" id="opsPeople_'+id+'" placeholder="'+esc(op_('evPeople'))+'" value="'+esc(f.people||'')+'">' : '')+'</div>'+
     '<div class="btnRow"><button class="btn" data-opsadd="'+id+'">'+esc(op_('add'))+'</button><button class="linkbtn" data-opsclose="'+id+'">'+esc(op_('cancel'))+'</button></div></div>';
@@ -158,7 +158,7 @@ function opsHomeHtml_(sel){
       '</ul><p class="hint">'+esc(op_('bedsHow'))+'</p>';
     if(can){ var fx=st.f.extra||{};
       h+='<details class="opsMore" id="opsExtra"'+(fx.open?' open':'')+'><summary>'+esc(op_('bedsOther'))+'</summary><div class="opsForm"><div class="dateRow"><input type="number" inputmode="numeric" min="0" id="opsExtraN" value="'+esc(fx.n!=null ? fx.n : (B.extra||''))+'" placeholder="0">'+
-        '<input id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div></details>';
+        '<input type="text" id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div></details>';
     }
     h+='</section>';
     h+='<section class="opsSec" id="opsBdays"><h3>'+esc(op_('bdSoon'))+'</h3>'+(BD.soon.length ? '<div class="opsList">'+BD.soon.map(function(b){ return '<div class="opsItem" data-opsbday><div><b>'+esc(b.name)+'</b><small>'+esc(opsDate_(b.date))+(b.team ? ' · '+esc(b.team) : '')+'</small></div></div>'; }).join('')+'</div>' : '<p class="hint">'+esc(op_('bdNone'))+'</p>')+
@@ -215,7 +215,7 @@ function opsProjHtml_(){
   /* add a project: one box, always there */
   var f=st.f.proj||{};
   if(can || lead){
-    h+='<section class="opsAddCard" id="opsForm_proj"><div class="opsQuick"><input id="opsProjTitle" maxlength="120" enterkeyhint="done" autocomplete="off" placeholder="'+esc(can ? op_('projTitle') : op_('projTitleLead'))+'" value="'+esc(f.title||'')+'" aria-label="'+esc(can ? op_('projAdd') : op_('projAddLead'))+'">'+
+    h+='<section class="opsAddCard" id="opsForm_proj"><div class="opsQuick"><input type="text" id="opsProjTitle" maxlength="120" enterkeyhint="done" autocomplete="off" placeholder="'+esc(can ? op_('projTitle') : op_('projTitleLead'))+'" value="'+esc(f.title||'')+'" aria-label="'+esc(can ? op_('projAdd') : op_('projAddLead'))+'">'+
       '<button class="opsQuickBtn" id="opsProjSave" aria-label="'+esc(op_('add'))+'">＋</button></div>'+
       (f.more ? '<textarea id="opsProjNotes" maxlength="600" rows="2" placeholder="'+esc(op_('projNotes'))+'">'+esc(f.notes||'')+'</textarea>'+
         '<div class="opsDueRow"><label class="f" for="opsProjDue">'+esc(op_('projDue'))+'</label><input type="date" id="opsProjDue" value="'+esc(f.due||'')+'"></div>'
@@ -229,7 +229,7 @@ function opsProjHtml_(){
     var tag=o.k==='t' ? (x.request ? op_('request',{who:x.from||'?'}) : op_('fromTask')) : x.from==='lead' ? op_('fromLead') : x.from==='task' ? op_('fromTask') : '';
     var late=x.due && x.due<d.today, soon=x.due && !late && opsDaysTo_(d.today, x.due)<=3;
     if(ed){ var E=st.f.edit;
-      h+='<div class="opsProj editing" data-opsproj="'+esc(key)+'"><input id="opsEditTitle" maxlength="120" value="'+esc(E.title)+'" aria-label="'+esc(op_('projTitle'))+'">'+
+      h+='<div class="opsProj editing" data-opsproj="'+esc(key)+'"><input type="text" id="opsEditTitle" maxlength="120" value="'+esc(E.title)+'" aria-label="'+esc(op_('projTitle'))+'">'+
         '<textarea id="opsEditNotes" maxlength="600" rows="2" placeholder="'+esc(op_('projNotes'))+'">'+esc(E.notes||'')+'</textarea>'+
         '<div class="opsDueRow"><label class="f" for="opsEditDue">'+esc(op_('projDue'))+'</label><input type="date" id="opsEditDue" value="'+esc(E.due||'')+'"></div>'+
         '<div class="btnRow"><button class="btn" id="opsEditSave">'+esc(op_('save'))+'</button><button class="linkbtn" id="opsEditCancel">'+esc(op_('cancel'))+'</button><button class="linkbtn danger" data-opsdel="proj|'+esc(x.id)+'">'+esc(op_('del'))+'</button></div></div>';
@@ -282,9 +282,9 @@ function opsMaintHtml_(){
   if(can){
     var f=st.f.maint||{}, every=+f.every||30, have={}; d.maint.forEach(function(m){ have[String(m.name).toLowerCase()]=1; });
     var sug=OPS_COMMON.map(function(c, i){ return { c:c, i:i }; }).filter(function(o){ return !have[o.c[0].toLowerCase()]; });
-    h+='<section class="opsAddCard" id="opsForm_maint"><h3>＋ '+esc(op_('maintAddT'))+'</h3><div class="opsQuick"><input id="opsMaintName" maxlength="120" enterkeyhint="done" autocomplete="off" placeholder="'+esc(op_('maintName'))+'" value="'+esc(f.name||'')+'" aria-label="'+esc(op_('maintName'))+'">'+
+    h+='<section class="opsAddCard" id="opsForm_maint"><h3>＋ '+esc(op_('maintAddT'))+'</h3><div class="opsQuick"><input type="text" id="opsMaintName" maxlength="120" enterkeyhint="done" autocomplete="off" placeholder="'+esc(op_('maintName'))+'" value="'+esc(f.name||'')+'" aria-label="'+esc(op_('maintName'))+'">'+
       '<button class="opsQuickBtn" id="opsMaintSave" aria-label="'+esc(op_('add'))+'">＋</button></div>'+
-      '<input id="opsMaintArea" maxlength="120" placeholder="'+esc(op_('maintArea'))+'" value="'+esc(f.area||'')+'">'+
+      '<input type="text" id="opsMaintArea" maxlength="120" placeholder="'+esc(op_('maintArea'))+'" value="'+esc(f.area||'')+'">'+
       '<div class="opsQ"><span class="opsQL">'+esc(op_('maintEvery'))+'</span><div class="opsChips">'+[7,14,30,90,182,365].map(function(n){ return '<button type="button" class="opsChip'+(every===n?' on':'')+'" data-opsevery="'+n+'">'+esc(op_('e'+n))+'</button>'; }).join('')+'</div>'+
       '<input type="hidden" id="opsMaintEvery" value="'+every+'"></div>'+
       (sug.length ? '<div class="opsQ"><span class="opsQL">✨ '+esc(op_('maintSug'))+'</span><div class="opsChips">'+sug.map(function(o){ return '<button type="button" class="opsChip sug" data-opssug="'+o.i+'">＋ '+esc(o.c[0])+'</button>'; }).join('')+'</div>'+
@@ -349,7 +349,7 @@ function opsHospDashHtml_(sel){
       (B.extra ? '<li data-opsbeds="extra">'+esc(op_('bedsExtra',{n:opsN_(B.extra)}))+'</li>' : '')+'</ul><p class="hint">'+esc(op_('bedsHow'))+'</p>';
     if(can){ var fx=st.f.extra||{};
       h+='<div class="opsForm" id="opsExtra"><b>'+esc(op_('bedsOther'))+'</b><div class="dateRow"><input type="number" inputmode="numeric" min="0" id="opsExtraN" value="'+esc(fx.n!=null ? fx.n : (B.extra||''))+'" placeholder="0">'+
-        '<input id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div>';
+        '<input type="text" id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div>';
     }
     h+='</details>';
     if(d.events.length && !(st.f.event||{}).open) h+='<details class="opsMore card slim" id="opsEventsDone"><summary>🎉 '+esc(op_('events'))+' · '+d.events.length+'</summary>'+opsLogList_(d.events, 'event', can)+'</details>';

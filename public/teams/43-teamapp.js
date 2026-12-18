@@ -1137,6 +1137,12 @@ function shPageHtml_(){
   var h='<div id="shPage">'+back;
   if(!S.sh){ if(!S.shLoading && !S.shErr) setTimeout(function(){ shLoad_(); }, 0);
     return h+'<div class="card"><p class="sub" style="margin:0" id="shLoad">'+esc(S.shErr || t('Loading…'))+'</p></div></div>'; }
+  if(S.sh.admin && typeof hevSegHtml_==='function'){   // 👥 Staff race | 🎟️ With a link (teams/68-huntevent.js)
+    h+='<div class="campusSeg" style="max-width:none" id="shCampus">'+CAMPUSES.map(function(c){ return '<button class="campusBtn'+(S.sh.campus===c.id?' on':'')+'" data-shcampus="'+c.id+'">'+esc(t(c.short))+'</button>'; }).join('')+'</div>'+hevSegHtml_();
+    if(hevS_().mode==='link') return h+hevHtml_()+'</div>';
+    h+='<p class="hint" style="margin:6px 2px 10px">'+esc(t('A scavenger hunt race for staff. Choose who is playing — only they see it, in their ☰ menu — then make the groups and start the race.'))+'</p>'+shPlayersHtml_();
+    return h+huntHtml_()+'</div>';
+  }
   if(S.sh.admin){
     h+='<p class="hint" style="margin:6px 2px 10px">'+esc(t('A scavenger hunt race for staff. Choose who is playing — only they see it, in their ☰ menu — then make the groups and start the race.'))+'</p>'+
       '<div class="campusSeg" style="max-width:none" id="shCampus">'+CAMPUSES.map(function(c){ return '<button class="campusBtn'+(S.sh.campus===c.id?' on':'')+'" data-shcampus="'+c.id+'">'+esc(t(c.short))+'</button>'; }).join('')+'</div>'+
@@ -1149,7 +1155,9 @@ function bindShunt_(){
   var bk=document.getElementById('shBack'); if(bk) bk.onclick=function(){ S.view='week'; render(); };
   var ab=document.getElementById('adminBack'); if(ab) ab.onclick=function(){ S.view='admin'; S.adminSub='home'; render(); window.scrollTo(0,0); };
   if(S.sh && document.getElementById('huntPage')) bindHunt_();
-  document.querySelectorAll('[data-shcampus]').forEach(function(b){ b.onclick=function(){ var c=b.getAttribute('data-shcampus'); if(S.sh && c===S.sh.campus) return; gpTap(); S.sh=null; S.hg={}; S.shPickOpen=false; render(); shLoad_(c); }; });
+  document.querySelectorAll('[data-shmode]').forEach(function(b){ b.onclick=function(){ var H=hevS_(); H.mode=b.getAttribute('data-shmode'); if(H.mode!=='link'){ clearTimeout(H.t); H.t=0; } gpTap(); render(); window.scrollTo(0,0); }; });
+  if(typeof bindHev_==='function' && document.getElementById('hevPage')) bindHev_();
+  document.querySelectorAll('[data-shcampus]').forEach(function(b){ b.onclick=function(){ var c=b.getAttribute('data-shcampus'); if(S.sh && c===S.sh.campus) return; gpTap(); S.sh=null; S.hg={}; S.shPickOpen=false; if(S.hev){ clearTimeout(S.hev.t); S.hev.t=0; S.hev.game=null; S.hev.list=null; } render(); shLoad_(c); }; });
   var op=document.getElementById('shPickOpen'); if(op) op.onclick=function(){ gpTap(); S.shPickOpen=true; S.shSel=((S.sh && S.sh.players)||[]).slice(); S.shQ=''; render(); };
   var cc=document.getElementById('shCancel'); if(cc) cc.onclick=function(){ S.shPickOpen=false; render(); };
   var count=function(){ var n=document.getElementById('shSelN'); if(n) n.textContent=gpT('{n} chosen',{n:(S.shSel||[]).length}); };
