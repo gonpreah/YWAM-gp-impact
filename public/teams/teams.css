@@ -2427,6 +2427,7 @@ button.mmTile.lbTileBtn { font:inherit; color:inherit; text-align:left; cursor:p
 .gtDetail .btn { width:100%; }
 /* the line icons (GPT_SVG): the text's size and colour */
 .gtIc { display:inline-flex; vertical-align:-.15em; } .gtIc svg { width:1em; height:1em; }
+.gtIc.hmTaskIc { color:var(--accent); vertical-align:-.17em; } .gtIc.hmTaskIc svg { width:1.1em; height:1.1em; }
 .gtTool svg, .gtFab svg { width:22px; height:22px; } .gtFab svg { width:28px; height:28px; stroke-width:2.4; }
 .gtChip svg { width:13px; height:13px; vertical-align:-2px; margin-right:4px; }
 .gtEmptyIc svg { width:40px; height:40px; color:var(--faint); }
@@ -8214,3 +8215,4 @@ button.hevP { cursor:pointer; } .hevP.on { background:var(--accent); color:var(-
 .hbFd { border-radius:14px; overflow:hidden; background:var(--surface2); border:1px solid var(--border); }
 .hbFd img, .hbFd > span { display:flex; width:100%; aspect-ratio:1; object-fit:cover; align-items:center; justify-content:center; font-size:40px; }
 .hbFd small { display:block; padding:6px 8px; font-size:13px; line-height:1.25; }
+.hwName .gtIc.hmTaskIc { color:inherit; }
