@@ -212,9 +212,27 @@ async function gemSay_(lang, name, piece, o) {
     if (buf.toString('latin1', 0, 4) === 'RIFF') { rate = buf.readUInt32LE(24); buf = buf.subarray(44); }
     else { const m = /rate=(\d{4,6})/.exec(String(d.mimeType || d.mime_type || '')); if (m) rate = Number(m[1]); }
     if (buf.length < (o.min || 2000)) { last = 'gemini_short'; continue; }
+    buf = gemTrimTail(buf, rate);
+    if (buf.length < (o.min || 2000)) { last = 'gemini_short'; continue; }
     return { pcm: buf, rate: rate };
   }
   throw new Error(last);
+}
+/* Gemini's speech sometimes ends with a burst of full-volume static after the last word (about 0.2 s; every word of
+   Learn Khmer had it). It is told from speech by being loud, clipped and noise-like all at once: cut there, fade the end. */
+export function gemTrimTail(pcm, rate) {
+  const n = pcm.length >> 1, w = Math.round((rate || 24000) * 0.02), nw = Math.floor(n / w);
+  if (nw < 8) return pcm;
+  const st = function (i) { let e = 0, z = 0, pk = 0, prev = 0; for (let k = i * w; k < (i + 1) * w; k++) { const v = pcm.readInt16LE(k * 2), a = v < 0 ? -v : v; e += v * v; if (a > pk) pk = a; if (k > i * w && (v < 0) !== (prev < 0)) z++; prev = v; } return { rms: Math.sqrt(e / w), zc: z / w, pk: pk }; };
+  const first = Math.max(0, nw - 40);   // the last 0.8 s
+  let i = nw - 1, skip = 0, loud = 0, clip = false;
+  while (i >= first && skip < 3 && st(i).zc < 0.16) { i--; skip++; }   // the burst's own dying away
+  let cut = -1;
+  for (; i >= first; i--) { const x = st(i); if (x.zc < 0.16) break; if (x.rms > 9000 && x.zc >= 0.2) loud++; if (x.pk >= 30000) clip = true; cut = i; }
+  if (cut < 0 || loud < 3 || !clip) return pcm;
+  const out = Buffer.from(pcm.subarray(0, cut * w * 2)), f = Math.min(cut * w, Math.round(w * 0.6));
+  for (let k = 0; k < f; k++) { const at = (cut * w - 1 - k) * 2; out.writeInt16LE(Math.round(out.readInt16LE(at) * k / f), at); }
+  return out;
 }
 export async function pcmToMp3(pcms, rate) {
   const lame = await import('@breezystack/lamejs');

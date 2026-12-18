@@ -8028,6 +8028,11 @@ speaking and listening. And for the marriage test also, it's too easy to pass a 
   partner who marked nine in ten as perfect, or gave one answer to nearly everything, to go through them together (`mcTooGood_`,
   `#mcHonest_a|b`). The server holds only the count (`MC_N2` 50, `mcN_(r)`); a check-up started before has no `v` and keeps its
   forty and its old scoring (`mcQs_(r)`).
+- **Static after every word** (Dec 2026, Uriah: "a little static at the end of every word"): Gemini's speech ended with about
+  0.2 s of full-volume noise after the word (in its PCM, not the MP3 step or the player). `gemTrimTail(pcm, rate)` (in `gemSay_`,
+  so words and book pages alike) cuts a tail that is loud, clipped and noise-like at once and fades the end; speech, a soft "sss"
+  included, is left alone. `VOCAB_GEM_V` is 2, so every word records again (the background job, or on the first tap). Book pages
+  recorded before keep their audio until recorded again.
 - tests/test-library-audio.mjs, test-lang-test.mjs, test-khmer-learn-ui.mjs, test-tests.mjs, test-tests-ui.mjs. Khmer: PENDING_KM
   (and the new statements inline in 17-tests.js) — drafts.
 

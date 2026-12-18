@@ -59,7 +59,7 @@ export function vocabKey(lang, text) { return 'vocab/' + lang + '/' + hashOf(VOC
    ever recorded and iPhones (no Khmer voice of their own) played nothing. The words are now said by Gemini's voice, with
    the base's own key, kept under their own keys; Azure only where there is no Gemini key. */
 export const VOCAB_GEM_VOICE = { km: 'gemini:Kore', en: 'gemini:Charon' };
-export const VOCAB_GEM_V = 1;   // how a word is asked for: raise it and every word records again
+export const VOCAB_GEM_V = 2;   // how a word is asked for: raise it and every word records again
 export function vocabGemKey(lang, text) { return 'vocab/' + lang + '/g' + hashOf(VOCAB_GEM_VOICE[lang] + '|w' + VOCAB_GEM_V, text); }
 export const VOCAB_SAY_MS = 8000;
 
