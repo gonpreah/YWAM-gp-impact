@@ -201,6 +201,12 @@ await page.selectOption('#kfWeekSel', opts[3]); await page.waitForTimeout(900);
 ok('another week: its own page, and a way back to this week', (await page.inputValue('#kfWeekSel')) === opts[3] && !!(await page.$('#kfThisWeek')) && /Spent \$0 /.test(await txt(page, '#kfSum')));
 await page.click('#kfThisWeek'); await page.waitForTimeout(900);
 ok('back to this week', (await page.inputValue('#kfWeekSel')) === thisWk);
+/* an advance added or settled in the finance tool shows when you come back: leaving the ministry drops the kept answer */
+await page.evaluate(() => { S.kf.data._old = 1; });
+await page.click('nav.bottom [data-tab="week"]'); await page.waitForTimeout(400);
+await toCulinary(page, 'kfin'); await page.waitForSelector('#kfPane'); await page.waitForTimeout(600);
+ok('coming back to Kitchen Finance asks again (not the copy from before)', await page.evaluate(() => !!(S.kf.data && !S.kf.data._old)));
+ok('… on the week that was picked', (await page.inputValue('#kfWeekSel')) === thisWk);
 await ctx.close();
 
 console.log('=== nobody else; Khmer; a small phone ===');

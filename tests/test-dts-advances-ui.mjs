@@ -90,7 +90,7 @@ ok('a meter, and the spends with their budget line', !!(await p.$('#dtsAdvMeter_
 ok('the spend with no receipt has an orange outline and a line under the table', !!(await p.$('[data-dtsadvrow="v_open|s2"] .dtsAdvRc.none')) && /One spend still needs a receipt — tick its box when you have it\./.test(card));
 ok('the hint says to bring the receipts and the $100 left over', /Bring the receipts and the \$100 left over to the Finance office/.test(card));
 const by = await p.$eval('#dtsAdvByLine', e => e.innerText.replace(/\n/g, ' / '));
-ok('Spent from advances, by budget line — not counted until settled', /Outside speaker honorarium/.test(by) && /Lecture snacks/.test(by) && /Not counted as spent in the Budget until the Finance office settles the advance\./.test(by), by);
+ok('Spent from advances, by budget line — counted as spent at once', /Outside speaker honorarium/.test(by) && /Lecture snacks/.test(by) && /Counted as spent in Expenses and the Budget as soon as it is logged\./.test(by), by);
 ok('Settled (1) folded at the bottom', /Settled \(1\)/.test(await p.$eval('#dtsAdvSettled', e => e.textContent)) && !(await p.$eval('#dtsAdvSettled', e => e.open)));
 await shot('1-advances.png');
 
@@ -111,6 +111,16 @@ ok('Save sends four spends', saves.length === 2 && saves[1][1].spends.length ===
 const t2 = await p.$eval('#dtsAdvTiles', e => e.innerText.replace(/\n/g, ' '));
 ok('Spent and Left over follow: $460 spent, $40 left over', /Spent \$460/.test(t2) && /Left over \$40/.test(t2), t2);
 
+/* a logged spend is an expense at once (18 Dec 2026): in Expenses, marked as from the advance */
+await p.click('[data-dtsfinsec="overview"]'); await p.waitForTimeout(150);
+await p.click('.dtsFinEnter [data-dtsfinsec="expenses"]'); await p.waitForTimeout(250);
+const exq = await p.$eval('#dtsFinExpenses', e => e.innerText.replace(/\n/g, ' / '));
+ok('the spend just logged is in Expenses, from the advance', /Coffee for the speakers/.test(exq) && /From an advance/.test(exq), exq);
+ok('… one row for each spend, "with the advance", not given to the office', (await p.$$('[data-dtsfinadv="v_open"]')).length >= 2 && /With the advance/.test(exq));
+await p.click('[data-dtsadvgo^="v_open|"]'); await p.waitForTimeout(250);
+ok('tapping one opens it on Advances to change', !!(await p.$('#dtsAdvForm')));
+if (await p.$('#dtsAdvCancel')) { await p.click('#dtsAdvCancel'); await p.waitForTimeout(150); }
+
 /* overspend: edit to go over */
 await p.click('[data-dtsadvedit="v_open|s3"]'); await p.waitForTimeout(200);
 await p.fill('#dav_amount', '300'); await p.click('#dtsAdvSave'); await p.waitForTimeout(400);
@@ -126,6 +136,17 @@ const old = await p.$eval('[data-dtsadvfold="v_old"]', e => e.innerText.replace(
 ok('a settled advance: settled by the office, what was spent and returned, now in Expenses', /\$200 cash advance · Dee Teesse/.test(old) && /Settled by the office: \$180 spent · \$20 returned/.test(old) && /\$180 logged here is now in Expenses/.test(old), old);
 ok('… its spends read only: no tick boxes, no edit', (await p.$$('[data-dtsadvfold="v_old"] [data-dtsadvrc]')).length === 0 && (await p.$$('[data-dtsadvfold="v_old"] [data-dtsadvedit]')).length === 0 && /Welcome baskets/.test(old));
 await shot('4-settled.png', '#dtsAdvSettled');
+
+/* the office settles it and adds a new one in the finance tool while the app stays open: coming back to GPDTS shows both, no reload */
+const ADV0 = JSON.parse(JSON.stringify(ADV));
+ADV = ADV.map(a => a.id === 'v_open' ? { ...a, settled: { date: TODAY, spent: 500, returned: 0 }, dts: { ...a.dts, converted: true } } : a);
+ADV.unshift({ id: 'v_new', who: 'Sinin', date: TODAY, amt: 150, memo: 'Week 4 snacks', bank: 'acct|cash', budgeted: '', kind: 'cash', to: '', settled: null, dts: null });
+await p.click('nav.bottom [data-tab="week"]'); await p.waitForTimeout(400);
+await p.click('nav.bottom [data-tab="ministry"]'); await p.waitForTimeout(700);
+await mmGo(p, 'dtsfin'); await p.waitForTimeout(200); await p.click('[data-dtsfinsec="advances"]'); await p.waitForTimeout(250);
+ok('back on GPDTS without a reload: the new advance is there', !!(await p.$('[data-dtsadv="v_new"]')), await p.$eval('#dtsAdvTiles', e => e.innerText.replace(/\n/g, ' ')));
+ok('… and the one the office settled has moved to Settled (2)', !(await p.$('[data-dtsadv="v_open"]')) && /Settled \(2\)/.test(await p.$eval('#dtsAdvSettled', e => e.textContent)));
+ADV = ADV0;
 
 /* once the office settles it: the open card leaves, the Dashboard line too */
 ADV = ADV.map(a => a.id === 'v_open' ? { ...a, settled: { date: TODAY, spent: 500, returned: 0 }, dts: { ...a.dts, converted: true } } : a);
