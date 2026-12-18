@@ -91,7 +91,7 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   await page.click('.mmTabs [data-mmtab="mmplan"]'); await page.waitForSelector('#mmPlan');
   const plan = await page.$$eval('[data-mmplan]', b => b.map(x => x.getAttribute('data-mmplan')));
   await page.click('.mmTabs [data-mmtab="sctoday"]'); await wait(page, 300);
-  ok('YDC: Today · Finance · By quarter · Our tools (Students · Tests · Payments · Dashboard) · Our plan (Rocks · Tasks) — no Scorecard (every number counts itself)', tabs.join() === 'Today,Finance,By quarter,Our tools,Our plan' && tools.join() === 'Students,Tests,Payments,Dashboard' && plan.join() === 'okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
+  ok('YDC (classroom tracking, live since 18 Dec 2026): Dashboard · Class · Grades · Students · By quarter · Our tools (Level test · Tests · Payments · Finance) · Our plan (Rocks · Tasks) — no Scorecard', tabs.join() === 'Dashboard,Class,Grades,Students,By quarter,Our tools,Our plan' && tools.join() === 'Level test,Tests,Payments,Finance' && plan.join() === 'okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
   ok('with no classes yet, Today says to set up', !!(await page.$('#schNoClass')) && !!(await page.$('#schSetupGo')));
   await page.click('#schSetupGo'); await wait(page, 400);
   await page.click('#schAddLoc'); await wait(page, 300);
@@ -144,8 +144,8 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   ok('Today: the class, everyone here to start', (await page.$$('#schRoll [data-scmark]')).length === 3 && (await page.$$('#schRoll .schFace.m-p')).length === 3);
   const dara = doc().students.find(s => s.en === 'Dara Test'), bopha = doc().students.find(s => s.en === 'Bopha Test');
   await page.click('[data-scmark="' + dara.id + '"]'); await wait(page, 150);
-  await page.click('[data-scmark="' + bopha.id + '"]'); await page.click('[data-scmark="' + bopha.id + '"]'); await wait(page, 150);
-  ok('a tap: absent, a second: late', /1 here · 1 absent · 1 late/.test(await page.$eval('#schRollCount', e => e.innerText)));
+  await page.click('[data-scmark="' + bopha.id + '"]'); await page.click('[data-scmark="' + bopha.id + '"]'); await page.click('[data-scmark="' + bopha.id + '"]'); await wait(page, 150);
+  ok('a tap: absent, then excused, then late', /1 here · 1 absent · 1 late/.test(await page.$eval('#schRollCount', e => e.innerText)));
   await page.click('#schRollSave'); await wait(page);
   const rolls = Object.values((mem['schoolRoll:' + KEY] || {}).rolls || {});
   ok('the roll is saved', rolls.length === 1 && rolls[0].marks[dara.id] === 'a' && rolls[0].marks[bopha.id] === 'l');
@@ -271,13 +271,13 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   ok('its leader switches it on: this week counts from the tool, last week’s typed 120 stays', mine.some(e => e.week === wkNow && e.by === 'tool:school' && e.value === 1) && mine.some(e => e.week === wkNow - 1 && e.by === 'cs1' && e.value === 120), mine.map(e => [e.week, e.value, e.by]));
   await ctx.close();
 }
-/* YDC's classroom tracking, in beta (Dec 2026, from YDC's own app): an admin with the beta view on */
+/* YDC's classroom tracking (Dec 2026, from YDC's own app; live for everyone since 18 Dec 2026) */
 {
   const { ctx, page } = await open('ana', { beta: true });
   await page.evaluate(() => { S.mmBrowseDept = 'Youth Education'; S.mmBrowseMinistry = 'YDC'; S.mmTab = 'sctoday'; S.sch = null; render(); });
   await page.waitForSelector('#schRoll', { timeout: 15000 });
   const tabs = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent));
-  ok('in beta, YDC has a Grades tab beside Today and Finance', tabs.indexOf('Grades') > -1, tabs.join());
+  ok('YDC has a Grades tab beside Today and Finance', tabs.indexOf('Grades') > -1, tabs.join());
   const sid = await page.$eval('[data-scmark]', b => b.getAttribute('data-scmark'));
   await page.evaluate(id => { S.schRoll.marks[id] = 'p'; render(); }, sid); await wait(page, 150);
   await page.click('[data-scmark="' + sid + '"]'); await wait(page, 150); await page.click('[data-scmark="' + sid + '"]'); await wait(page, 150);
@@ -366,7 +366,7 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   await page.click('#ydtSave'); await page.waitForSelector('#ydtStart');
   const tst = mem['ydcTest:' + KEY].test;
   ok('the test is saved', tst.questions.length === 3 && tst.title === 'YDC placement' && tst.bands.length === 2 && tst.show === true);
-  await page.click('#ydtLinkOpen'); await page.waitForSelector('#ydtUrl'); await wait(page, 600);
+  await page.click('#ydtLinkOpen'); await page.waitForSelector('#ydtUrl'); await page.waitForSelector('#ydtQr svg', { timeout: 8000 }).catch(() => {});
   if (process.env.YD_SHOTS) await page.screenshot({ path: process.env.YD_SHOTS + '/ydc-link.png', fullPage: true });
   const url = await page.$eval('#ydtUrl', e => e.value);
   ok('a link for students, with its QR code', /\/ydctest\.html\?t=[0-9a-f]{32}$/.test(url) && !!(await page.$('#ydtQr svg')), url);

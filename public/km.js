@@ -22,6 +22,7 @@
     is always safe and never breaks a page.  */
 var PENDING_KM = {
   "Outreach": "ការចេញផ្សាយ",
+"Your support":"ការគាំទ្ររបស់អ្នក","Month before":"ខែមុន","Month after":"ខែបន្ទាប់","Support received in {month}":"ការគាំទ្រដែលបានទទួលក្នុង {month}","{n} supporters":"អ្នកគាំទ្រ {n} នាក់","If someone you expected is missing, or an amount looks wrong, tell the finance office.":"បើមានអ្នកដែលអ្នករំពឹងថានឹងមាន តែមិនឃើញ ឬចំនួនទឹកប្រាក់មើលទៅមិនត្រឹមត្រូវ សូមប្រាប់ការិយាល័យហិរញ្ញវត្ថុ។","Base money you’re holding":"ប្រាក់របស់មូលដ្ឋានដែលអ្នកកំពុងកាន់","Base money with you now · {n}":"ប្រាក់មូលដ្ឋាននៅជាមួយអ្នកឥឡូវនេះ · {n}","Advance":"ប្រាក់បុរេប្រទាន","ABA advance":"ប្រាក់បុរេប្រទានតាម ABA","given {date} · {n} days out":"ផ្តល់ឲ្យ {date} · {n} ថ្ងៃហើយ","Hand in the receipts and any cash left to the office.":"សូមប្រគល់វិក្កយបត្រ និងប្រាក់សល់ទាំងអស់ ទៅការិយាល័យ។",
   "My two wheels of life": "កង់ជីវិតទាំងពីររបស់ខ្ញុំ",
   "One left to rate: {name}": "នៅសល់មួយទៀតដែលត្រូវដាក់ពិន្ទុ៖ {name}",
   "{n} left to rate — the first is {name}": "នៅសល់ {n} ទៀតដែលត្រូវដាក់ពិន្ទុ — ទីមួយគឺ {name}",

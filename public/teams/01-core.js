@@ -1235,6 +1235,7 @@ function render(){
   else if(S.view==='kmreview') m.innerHTML=kmReviewHtml();
   else if(S.view==='report') m.innerHTML=boardReportHtml_();
   else if(S.view==='qreport') m.innerHTML=qrHtml_();
+  else if(S.view==='adminoffice') m.innerHTML=typeof aoCan_==='function' && aoCan_() ? aoHtml_(false) : homeHtml();   // the Admin office (67-govreport.js)
   else if(S.view==='localout') m.innerHTML=loHtml_(false);   // local outreach (44-localout.js)
   else if(S.view==='cninv') m.innerHTML=cniHtml_(false);   // Community Night invites (46-cninvite.js)
   else if(S.view==='rota') m.innerHTML=rotaHtml_(S.rotaKind||'cn', false);   // Community Night / Friday staff development (40-rota.js)
@@ -1552,7 +1553,7 @@ var MENU_WHO = {
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
   sched:'Everyone', worship:'Everyone', asktech:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
-  hr:'HR, Campus Leadership and admins', admin:'Admins only', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
+  hr:'HR, Campus Leadership and admins', admin:'Admins only', adminoffice:'The Admin ministry, Campus Leadership and admins', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
 };
 function menuWho_(id){ return S.me && S.me.isAdmin && !S.student && !S.board && !S.guest && !gpTasksApp_() && MENU_WHO[id] ? t(MENU_WHO[id]) : ''; }
 function renderMenu(){
@@ -1603,6 +1604,7 @@ function renderMenu(){
   IC.cninv=IC.p360||IC.ywamgp;   // Community Night invites (46-cninvite.js)   // the Community Night rota (40-rota.js): a calendar grid, like the weekly schedules
   IC.bible='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>';   // an open book: the Bible's reading plans (37-bible.js)
   IC.qreport=IC.mycontract;
+  IC.adminoffice=IC.portal;   // the Admin office (67-govreport.js)
   IC.goals='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>';
   IC.mentor='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17.5" cy="9.5" r="2.4"/><path d="M16 14.6c2.6.3 4.4 2.2 5 5"/></svg>';
   IC.aboutme='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>';
@@ -1623,7 +1625,7 @@ function renderMenu(){
     { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], (typeof featureOn_==='function' && featureOn_('cnight') ? [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota'))] : []), [it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
-    { title:(S.me.isAdmin || S.me.hr || kmrCan_()) ? t('Admin') : t('Outreach'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : S.canDtsCoach ? [it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
+    { title:((typeof aoCan_==='function' && aoCan_()) || S.me.isAdmin || S.me.hr || kmrCan_()) ? t('Admin') : t('Outreach'), items:[].concat(typeof aoCan_==='function' && aoCan_() ? [it('adminoffice', '🗂️ '+gT_('Admin office'))] : [], (S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : S.canDtsCoach ? [it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }
   ];
   menuQuietMark_(sections);
@@ -1703,6 +1705,7 @@ function renderMenu(){
       else if(id==='localout'){ loOpen_(); }
       else if(id==='cninv'){ cniOpen_(); }
       else if(id==='qreport'){ renderMenu(); qrOpen_({ from:S.view }); }
+      else if(id==='adminoffice'){ renderMenu(); aoOpen_(); }
       else if(id==='portal'){ renderMenu(); window.open('portal.html', '_blank', 'noopener'); }
       else if(id==='portalapp'){ renderMenu(); gpPortalAppOpen_(); }
       else renderMenu();

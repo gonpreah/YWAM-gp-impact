@@ -1417,6 +1417,54 @@ those churches, so that we can help arrange it for the teams."
   Admins run it on either campus. Server: `staffHunt`, and `huntGameDo_` — the race's one engine, which `teamHuntGame_` now calls too;
   photos `huntGp:staff_<campus>:…`. The list is the campus's hunt list (the teams' one). tests/test-staff-hunt.mjs. Khmer §242.
 
+## A scavenger hunt with a link: anyone in the room plays (teams/68-huntevent.js, public/hunt.html; api.js "A scavenger hunt with a link", Dec 2026, Andrew)
+"Create a one-time link for everybody to play together with … whether staff, student, whoever … a waiting room … generate the teams … an
+animal team … don't show anyone … make the noise of the animal … begin scavenger hunt … a 1 hour limit … everybody must be in the photo …
+every minute you're late, they lose 5 points … another QR code … end race … bonus things … live feeds" — and a Christmas list. The staff race
+(above) is untouched and stays for staff only.
+- **Admin → 🗺️ Scavenger hunt** has **👥 Staff race | 🎟️ With a link** (`hevSegHtml_`, `[data-shmode]`, `S.hev.mode`). With a link: ＋ A new hunt
+  (a name, 🎄 Christmas list | 🗺️ Our usual list — `[data-hevtheme]`, `#hevCreate`), the campus's hunts (`[data-hevopen]`). A game
+  (`#hevPage[data-hevst]`, steps Set up · Scan in · Teams · Hunt · Results): ⚙️ Settings (`#hevSet`: name, how long `[data-hevmins]`,
+  points lost a minute late `#hevLate`, a team photo needed `#hevPhoto`, the city items `#hevCity`, our own rules `#hevRules`) and **📋 The list**
+  — the game's own, changed freely before it starts (`[data-hevi="i|en|tip|pts|bonus|city|icon"]`, ✕, ＋ Add one, Save the list, Start again from
+  either list). **📲 Scan to join** (`#hevJoin`: the QR, the link, Copy / Share, **⛶ Show big on a screen** `#hevBig` with who is in), the
+  **waiting room** filling as people scan (`#hevRoom`, ✕ takes someone out), **🎲 Make the teams** (`#hevTeams`), the teams (`#hevTeamsCard`,
+  each an animal with its noise; tap a name then a team to move them; Mix again; Back to the waiting room), **📜 Read the rules out**, **🏁 Begin**
+  (`#hevStart`). During the hunt: the clock with **+5 min** (`#hevClock`), 🏆 scores (found, back, minutes late and points lost, **Mark back** by
+  hand), **🏁 the finish QR** (`#hevFin`, big on a screen), 📸 the live feed, End the game. Done: the winner, ▶ Play again (a new link, the same
+  list), Delete. The page asks again every 3 s while people scan in, 8 s during the hunt.
+- **The players' page** (`public/hunt.html?g=<id>.<secret>`, public, no account, English with ខ្មែរ at a tap, red and green with snow for
+  Christmas): type a name → Join → the waiting room (who is in) → **your secret animal**, hidden until held (`#secret`, press and hold; "Don't show
+  anyone! Make the noise and find your team") → when it begins: the team, the clock (amber in the last 5 min, red and counting once over), the
+  rules, 📋 the list (📷 Take the team photo on each — the camera opens; ⭐ bonus ones; Undo), 🏆 scores, 📸 live feed. **The finish QR**
+  (`…&end=<secret2>`) on a team member's phone shows 🏁 End our race → on time, or "4 min late: −20". The phone keeps its key in
+  `gp-hev-<id>`; it asks every 4 s while waiting, 12 s during the hunt.
+- **The rules on the server** (`huntEvent(user, pin, op, args)` — admins only: list, create, get, save, template, kick, teams make | move, lobby,
+  start, extend, back, end, reset, newlink, photoGet, delete; `huntPlay(token, op, args)` — public: info, join, state, tick, photo, photoGet,
+  finish): teams of four or five (`ceil(n/5)` teams), each a random animal of `HEV_ANIMALS` (21: chicken, cow, dog … with their noise, Khmer too);
+  a player is sent only their own animal and never anyone's team before the hunt; someone joining late goes into the smallest team; a find is a
+  team photo (with a small copy for the feed) unless the game says otherwise, worth the item's points; nothing counts after the end; each minute
+  after the end (rounded up) costs `late` points, counted until a team scans the finish QR (or the admin marks it back, or ends the game). Only the
+  player key's hash is kept. Every write takes the game's lock (`ssLockTake_`), so a room joining at once loses nobody; the page tries again on
+  `busy`. Blobs `huntEv:<id>`, `huntEvIndex`, photos `huntEvPh:` / `huntEvPt:`. The Christmas list is `HEV_XMAS` (near the base and in running
+  distance; three city ones, off unless ticked).
+- **Live, and photos taken in the game** (Dec 2026, Andrew: "a live feed leader board that updates live … a live feed of the teams posting the
+  photos … the photos they take are taken directly from the game"): a player's phone shows **where their team stands** under the bar (`#liveRank`:
+  🥇 #1 of 4 · 30 points, ▲/▼ when it moves), the scores tab as a live board (a bar each, ▲/▼, "● Live"), the **live feed** as posts (team, who,
+  how long ago, the photo; new ones outlined) and a **"📸 Cow just found: …" alert** that drops in when another team posts (`#toast`, a tap opens the
+  feed); it asks every 8 s during the hunt. **📷 Take the team photo opens the game's own camera** (`#camBox`: getUserMedia, front camera first for
+  a team selfie, 🔄 to switch, the shutter, Use this photo / Take it again) — never the gallery; only if the browser won't open the camera is the
+  phone's own camera offered (a file input with `capture`). The admin has **📺 Live board on a screen** (`#hevBoardGo` → `.hevBoard`: the
+  leaderboard with ▲/▼, the newest twelve photos, the clock; it asks every 4 s).
+- **📺 The TV view** (Dec 2026, Andrew: "a side live view of the teams posting that I can put up on the TV"): `hunt.html?g=…&tv=1` — opened in
+  the TV's browser (or a laptop on the projector), no sign-in, while the admin runs the game from a phone (`#hevTv` on the admin page: Open the
+  TV view / Copy). It asks `huntPlay 'board'` every 4 s: the waiting room is the join QR (socials.js + vendor/qrcode.js) and who is in; while teams
+  find each other, "🐾 n animal teams — make your animal's noise" and the rules, never who is in which team; during the hunt the clock, the
+  leaderboard (▲/▼) and the newest twelve photos (`photoGet {tv:true}`, small copies only); at the end the winner. The rules also show on every
+  phone in the waiting room and while teams find each other ("Read the rules while you wait"; before the start they say how many minutes).
+- tests/test-hunt-link.mjs (server and pages, with Chromium's fake camera; `HL_SHOTS=<folder>` saves pictures). Words inline {en, km} (`HEV_TX`,
+  hunt.html's `T`), Khmer a draft. sw.js SHELL v81, `GP_MOVE_PAGES` has hunt.html.
+
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
 ourselves instead of asking you every time."
@@ -2455,9 +2503,10 @@ GP Education.)
   the repo — the app only ever holds counts.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
-## YDC's classroom tracking, in beta (end of teams/24-school.js; api.js schoolUnits / schoolGrade, Dec 2026, Andrew)
+## YDC's classroom tracking (end of teams/24-school.js; api.js schoolUnits / schoolGrade, Dec 2026, Andrew)
 "Can you look through this file and see how you can add this into the YDC my ministry?" — YDC's own Lovable app (the code only, no
-records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featureOn_ and YDC). Built into the school tool, not copied:
+records). **Live for everyone since 18 Dec 2026** (Andrew: "the YDC classroom tracking … let's put that into live"; it was beta part
+`ydcgrades` — `ydTrackOn_()` is now just "this is YDC"). Built into the school tool, not copied:
 - **Levels 1–12**: a class may be a level (`level` on the class, `SCH_LEVELS`, the class form's `#scf_level`); Students filters by level
   (`#ydLevels`, `[data-ydlevel]`, `S.schLevelF`).
 - **The roll**: tap cycles here → absent → excused → late (`YD_MARK_NEXT`; mark `'e'`, counted as attended, as their app did); under the
@@ -2476,10 +2525,10 @@ records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featur
 - Their records (Lovable → Database → Export data) can be brought in later; never commit them. Words inline {en, km} (`YD_TX`).
 - tests/test-school.mjs, test-school-ui.mjs (`YD_SHOTS=<folder>`).
 
-## YDC like its own app, in beta: students, the level test, bringing in the old app (end of teams/24-school.js, Dec 2026, Andrew)
+## YDC like its own app: students, the level test, bringing in the old app (end of teams/24-school.js, Dec 2026, Andrew)
 "Make the YDC section in the beta like how it was set up in the zip … a data base for students where each student will have a profile with
 their face and their name … an online testing … what level English they are in … we only run 2 levels" — and "transfer the data like the
-students and their information and the attendance and grade". Same beta part `ydcgrades`.
+students and their information and the attendance and grade". Live with the rest since 18 Dec 2026.
 - **Tabs, by what is used most** (`schTabs_` while `ydTrackOn_()`; Dec 2026, Andrew: "condense those tabs … the dashboard first … the
   finances … last"): **Dashboard · Class · Grades · Students · Our tools** (`mmTopX_` for YDC beta = sctoday, scstu — and no `yfin`); Our
   tools holds Level test (`scplace`), Tests, Payments and Finance last. The Dashboard opens with `ydHomeHtml_` (`#ydHome`): today's
@@ -2757,7 +2806,7 @@ before changing a rule, and change it in the same commit.**
   `fin2Clip_`; a tap closes it); the page is 800px wide from 780px; "✓ Saved" goes after 2½ s.
   tests/test-fin2-frame-ui.mjs (phone, 1440×900, 1024×768).
 - **Server** (api.js "The finance tool"): one document per campus, `fin2:<campus>` = {rev, state, at, by, byName};
-  `fin2Get` (finCanView_; the office also gets the campus staff, to link staff-debt names) and
+  `fin2Get` (finCanView_; the office also gets everyone on staff in the app, both campuses, this one first with `here` — never applicants, team members, students or accounts still waiting — to link names to (`fin2Staff_`)) and
   `fin2Save(user, pin, campus, state, rev)` (finCanEdit_; only the keys in `FIN2_KEYS`; ≤3 MB; a save from an
   older `rev` is refused with the newer copy, which the page then shows). A changed A/R Ageing report writes each
   department's Staff Debt ($) this week (`fin2DeptDebt_`), as The numbers used to — the department pulse reads it.
@@ -2778,6 +2827,19 @@ before changing a rule, and change it in the same commit.**
 - **A spend on an advance can be changed, deleted, and go over** (14 Dec 2026, Uriah: "if they make a mistake they can edit it … let advance expenses go over the amount advanced … own money … exchange rate"): Kitchen, Hospitality and YDC Finance share `advSpRowHtml_` / `advSpFormHtml_` / `advSpBind_` / `advSpOverHint_` (32-kitchen.js): each spend has Edit (`[data-<p>spedit="advId|id"]` → the form filled in, `S[p].open['adv:<id>']='e:<spendId>'`, `data-spid`) and Delete (two taps, `[data-<p>spdel]`); `advSpend` with an `id` changes that spend in place (`not_found` if it isn't there). Nothing caps the spends at the advance — over it, the card says that's fine and the office sorts it out. GPDTS already edited and deleted (tap a spend, `#dtsAdvEditHint_<id>`) and says the same when over. Khmer §274.
 - **The dashboards' advance tile says Cash and ABA apart** (12 Dec 2026): the Overview of Kitchen Finance ("Out on advances"), Hospitality's Finance and YDC's Finance shows the money still out with a line each for 💵 Cash and 🏦 ABA, the amount and how many (`kfAdvSplitHtml_` in 32-kitchen.js, `[data-advsplit="cash|aba"]`, `.kfAdvSplit`). Khmer §260.
 - **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
+- **🔗 Link** (Dec 2026, the office's tab after Input — in Impact `flink` / `?view=link`, beside fdash · fmins · finput, since the tool's own tab bar is hidden in the frame; not for read-only viewers — `body.ro`): names in the finance data linked to
+  staff accounts. **📇 Name database** on top — everyone on staff in the app, both campuses (`fin2Staff_`: never applicants,
+  team members, students or accounts still waiting), each with every spelling linked to them; spellings added by hand
+  (`aliases` {staffId: [names]}), imported from a sheet (.xlsx / .csv / pasted rows: the person in any cell, the rest their
+  spellings, `ndImpParse_`), ✨ Keep all suggested, a sheet to fill in. Then the staff debt names (`links`), advances' who
+  (`advLinks`), and **Staff support** — the supporters report uploaded (PDF / CSV / paste, `supParse_`; `support` =
+  [{send, file, people: [{n, sup: [{n, a}]}]}], the 15th and the 28th) and its names (`supLinks`) — and a preview of a
+  person's page. A name counts as a person when linked, kept as one of their spellings, linked in another list, or their name
+  exactly (a couple: the first) — `lkOf_` on the page, `finLinkedTo_` on the server. **My finances → Overview** shows it
+  (`getMyFinance` → `fromFin` = `mfFromOffice_`, both campuses' documents, read only): **💌 Your support** a month at a time
+  (`mfFinSupHtml_`, `#mfFinSup`, ‹ › and month chips `[data-mfsupm]`, both payouts of a month together, who gave what) and,
+  only while they hold one, **🏦 Base money you're holding** (`mfHeldHtml_`, `#mfHeld`: advances not settled). Only their own;
+  nothing reaches anyone else. tests/test-my-finance.mjs, test-fin2.mjs. Khmer §285.
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 
@@ -5620,14 +5682,21 @@ automatically track everything … simplify it, very simple, easy to use … red
   (`bedsExtra[year]`, `#opsExtra`); the breakdown says which is which (`[data-opsbeds]`). **Birthdays celebrated** (`opsBirthdays_`):
   active staff of the campus whose birthday has come this year, and teams' people whose birthday fell in their stay (`bdaysInStay_`);
   the next 30 days listed (`#opsBdays`). **Events hosted**: one line, the day, how many came.
-- **Technical** (`opsProjHtml_`): a goal for the year (`#opsGoalIn`, `goals[year]`, the team or Campus Leadership); projects — the team's,
-  Campus Leadership's (`from:'lead'`) — each also made a GP Task in Technical's list (so it is in their tasks, "Campus Leadership" as who
-  asked), and every open task of that list (`[data-opsproj="t:<id>"]`, requests included); **✓ Finish** (`#opsFinForm`): hours, the day,
-  📷 a photo (`huntShrink_`, ≤700 KB, `opsPh:<campus>:<id>`, `opsPhoto`) → the project done and its task ticked (`taskDone` makes the
-  project for a task); "Not finished after all" opens both again. Done this year = projects + Technical tasks ticked in GP Tasks
-  (counted once). **Maintenance** (`opsMaintHtml_`): checks with how often (`OPS_EVERY` 7 … 365 days), due when that has passed since
-  the last tick (`#opsLate` / `#opsNext`), ✓ Done (`[data-opscheck]`), **Add the usual checks** (`OPS_COMMON`: ACs, lights, water filter,
-  fire extinguishers, generator, pump, roof).
+- **Technical** (`opsProjHtml_`; remade 18 Dec 2026, Andrew: "polish it up … I don't really see how to add in projects … I don't know
+  how to take the photo … very simple, very easy to use"): the year on top (`#opsGoal`: "3 of 12 projects this year", a bar, hours, how
+  many to do; 🎯 Set / Change the goal `#opsGoalEdit` opens `#opsGoalIn` / `#opsGoalSave` in place); **one box to add a project, always
+  there** (`#opsForm_proj`: `#opsProjTitle` + round ＋ `#opsProjSave`, Enter adds and the box stays for the next; "＋ Add a date or details"
+  `#opsProjMore` → `#opsProjNotes`, `#opsProjDue`); each to-do a card (soonest due first, a date gone by outlined red) with ✏️ (`[data-opsedit]`
+  → edit in place, `#opsEditTitle` / `#opsEditSave`, Remove) and two buttons side by side: **📷 Photo** (`[data-opsphotoin]`, the camera
+  straight away → `opsSave 'projectPhoto'`, before it's finished; then "See the photo") and **✓ Done** (`[data-opsfin]`) → a sheet
+  (`#opsFinForm` over `#opsFinScrim`, a bottom sheet on a phone, centred from 760px): how long as taps (`[data-opshrs]` 1–8 h, or
+  `#opsFinHours`), when (`[data-opson]` Today / Yesterday, or `#opsFinOn`), a big 📷 Take a photo (`.opsCamBig`, `#opsFinPhoto`; the photo
+  shown once taken), ✓ Mark finished (`#opsFinSave`); ✕, a tap outside or Esc closes it. Finished: a tick, the day, hours, who, See the
+  photo / 📷 Add a photo (a forgotten one) / Not finished after all; other years at the foot. Server: `projectPhoto {id | taskId, photo}`
+  (a task from GP Tasks gets its project then), and a photo now also saves with `taskDone` (it was dropped). **Maintenance**
+  (`opsMaintHtml_`): the year's checks, due now / coming up with a pill ("12 days late", "In 30 days"), ✓ Done; a new check is one box
+  (`#opsMaintName` + ＋, Enter) with where and how often as taps (`[data-opsevery]`), and the usual ones as chips to add one at a tap
+  (`[data-opssug]`) or all (`#opsMaintCommon`). (Before: a goal box, an "＋ New project" button, the photo only inside the finish form.)
 - **Server**: blob `ops:<campus>` = {dishes, events, bedsExtra, projects, goals, maint} (`mutateKey_`, `opsDoc_`). `opsGet(user, pin,
   dept, ministry, year)`, `opsSave(…, op, x, year)` (ops by ministry: dish/dishDel; event/eventDel/bedsExtra; project/projectDel/
   projectDone/projectOpen/taskDone/goal/maint/maintDel/maintCheck; `bad_op`, `no_name`, `bad_date` — not ahead of today, `bad_year`,
@@ -6284,7 +6353,7 @@ copy of anything.
   checks — `server tests` (seconds, no install) and `browser tests` (Playwright +
   Chromium) — on every PR and every push to `main`. Both are the ones to require in
   branch protection. A green CI is not permission to skip running the suite locally:
-  a merge here is a production deploy. The browser job has a 60-minute limit (Oct 2026:
+  a merge here is a production deploy. The browser job has a 90-minute limit (Dec 2026: main ran ~59 minutes and a PR was cut off at 60; Oct 2026:
   the suite passed 25 minutes and every run was cut off as "cancelled" — raise the limit
   again before the suite reaches it, a cancelled job is not a failed test).
 - **Netlify:** push to `main` → auto-deploy (GitHub integration on the `transcendent-crostata-c9b7f4`
@@ -8118,6 +8187,57 @@ speaking and listening. And for the marriage test also, it's too easy to pass a 
   shows them too when the tasks are already loaded. The iCal feed is one way, re-read every 30 min
   (`GCAL_TTL_MS`): what is added in Google Calendar shows within the half hour; the app never writes.
 
+
+## The Admin office: government reports, the staff list, documents, letters & MOUs (teams/67-govreport.js; api.js "The Admin office", Dec 2026, Uriah)
+"Admin is a very separate, different job … make it separate to its own thing … right now, just leadership and admin can access this" — the
+admin booklet ("Ywam_Admin_Year"), the MOU with the Government (MOFA, 2026–2029), the project agreements with the Ministry of Education
+(SVI and YLT, 2026–2029: quarterly, mid-term and annual reports with "the number of expatriate and national staff and their roles") and
+the tax certificate. The documents themselves are uploaded in the app, never committed.
+- **Where**: Skills Training › Admin's My Ministry IS the Admin office (`isAdminMin_` → `aoHtml_(true)` in 06-numbers-contract.js, no
+  ministry tabs), and ☰ → Admin → **🗂️ Admin office** (`adminoffice`, `S.view='adminoffice'`). **Who** (`govAuth_` / `aoCan_`): admins (any
+  campus, `[data-aocampus]`), Campus Leadership of the campus, the Admin ministry's people (`canLogFor_` Skills Training|Admin). Not HR,
+  not anyone else; applicants and the board never (test-applicant-walls / test-board-room cover the handlers).
+- **Six tabs** (`[data-aotab]`): **This month** (`#aoDue`: the booklet's items for the month and every month — payroll, NSS, rent tax,
+  staff list — ticked with who, `aoTick(…, 'YYYY-MM', id, on)`; `#aoPrep` what to start; letters expiring within a year `#aoLetSoon`;
+  documents expiring soon `#aoDocSoon` — an MOU or project agreement 180 days ahead; what good looks like `#aoGood`) · **The year**
+  (`#aoYearTbl`, `AO_YEAR`, and the five compliance areas `#aoComply`) · **Reports** (`govHtml_`: Q1–Q4 and the Year, calendar quarters;
+  SVI · YLT · YDC · YAP each with what the app gathered — `govReport(user, pin, campus, from, to)`: teams, people, countries, hours; each
+  school's students by sex and Khmer / international and its staff; YDC's locations, classes, students, levels, teachers and the quarter
+  book; staff marked YAP — and the typed budget, actual, activities, sponsors, plans, challenges, `govReportSet`, kept per period in
+  `govReport:<campus>.notes`; Export PDF `#govPdf`, Copy `#govCopy`) · **Staff** (below) · **Documents** (like a shared drive: by program
+  SVI / YLT / YDC / YAP / Organization `[data-aodprog]`, search, ＋ Add a document — name, program, kind `AO_KINDS`: letter, MOU, project
+  agreement, registration & tax, report, compliance, staff record, other — dates, a file up to ~4 MB; `aoDocSave` / `aoDocFile` /
+  `aoDocDelete`, the list in `adminDocs:<campus>`, each file `admfile:<id>`; **🧭 What goes where** `#aoWhere`, `AO_WHERE`) · **Letters &
+  MOUs** (our agreements with the government `#aoAgree` — documents of kind MOU / project agreement / registration with their end dates
+  and "ask to renew by" 90 days before; then each program's three support letters Province → MoEYS → MOFA, `aoLetter`).
+- **Staff** (`aosHtml_`, `S.aos`; Uriah: "tracks all of our campus staff … campus staff, YAP, outside ministry staff, SR ministry staff …
+  who is YAP and who's not … the contract, their phone number"): `aoStaff(user, pin, campus)` — everyone active on the campus with their
+  kind (`aoKind_`: campus, yap, ministry, srmin — Sry Noi, LTN, Ponlork School — or unset), Khmer / international, position, phone, the
+  contract from HR (`contractState_`) and the program they count under (`aoAutoProj_`: YAP, Leadership Development → YLT, YDC, Outreach
+  Teams / Evangelism / Community Night → SVI, else base support). Tiles that filter (`[data-aosgrp]`), **Staff on each program** —
+  expatriate and local against the agreement's limits (`aoCapsSet`, typed by the office; `#aosCapsEdit`) — who needs a contract or work
+  permit looked at (`#aosAtt`), search, **Download (CSV)** (the MOU's Article 15 fields first: full name, nationality, passport or ID,
+  position, contract, work permit, family, address) and Print / PDF. A row opens the office's own record (`aoStaffSet`): counts under,
+  position, passport or ID, started work, work permit until, visa until, family with them, address in Cambodia, note — **kept in
+  `adminStaff:<campus>`, never on the staff record**, so nothing of it reaches a roster, a profile or a boot.
+- **📨 Invitations** (Dec 2026, Andrew: "letter of invitations for them to apply for the e visa … synced … print do a wet stamp and then rescan
+  … flag … india or other nations"): `aoInvTeams` lists the campus's team applications (not deleted, not closed, not gone more than 60 days)
+  with their dates in Cambodia (`invDates_`: the itinerary's first arrival to last departure), every person (`teamPhotoPeople_`) with sex,
+  nationality, passport number and position (`SVI Team Leader` / `SVI Project Intern`) — from what staff typed (`portal.invLetter.people`),
+  else what the passport reading found (`portal.ppInfo`: **the birthday reading of a team's passports now also returns the passport number,
+  nationality and sex**, `BDAY_SCHEMA`, kept unless typed), else the team list's sex — and `hard` for a nationality in `INV_HARD` (India,
+  Pakistan, Bangladesh, Sri Lanka, Nepal, Nigeria…: "may be asked for more documents, or need to apply at an embassy — check before they
+  book flights", with a link to the application's "needs additional documents"). The page (`aoiHtml_` / `aoiEdHtml_` / `bindAoi_`, `S.aoi`):
+  the list (`[data-aoiteam]`: not made / made / ✓ stamped copy sent, passport numbers missing, the flag), the editor (dates `#aoiFrom` /
+  `#aoiTo`, letter date, what they will do, a row a person `[data-aoipf="i|field"]`, 🔎 Read the passports `#aoiRead` → `aoInvRead` →
+  the background reading), the letter drawn live under it (`aoiLetterHtml_`, the sample's wording, A4 on the letterhead), Save
+  (`aoInvSave`), 🖨 Print (`#aoiPrint`: saves as made, prints the letter alone on A4, `body.aoiPrintOn`, `@page aoiletter`), **Upload the
+  stamped copy** (`aoInvUpload` → a doc of kind `invitation` on the team's record, logged — which is what opens the team's e-visa steps in
+  the portal; `aoInvDoc` opens it). **The letterhead and signer** are set once (`#aoiSet`: a PDF — its first page drawn to a picture on the
+  phone with pdf.js — or a picture; signer, title, address, contact, the date SVI was approved) → `aoInvSettings`, kept in
+  `aoLetterhead:<campus>`, **never in the code**. Same gate (`govAuth_`).
+- **Reports** also have **Jan – Jun** and **Jul – Dec** (`h1` / `h2`), and SVI counts children (boys / girls) and people served, each team too.
+- Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
 ## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
 - **MIT licence** (`LICENSE`, `package.json`), with the parts it doesn't cover listed (vendor code, fonts, YWAM GP's marks, the KBC

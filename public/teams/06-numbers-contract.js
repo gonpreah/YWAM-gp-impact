@@ -891,7 +891,7 @@ function mmTabsFor_(sel, mine, schedH){
        Scorecard to type into: the tool fills every number, and the cups are typed once a week, on Friday */
     out=[['today',t('Today'),'data-cafetab'],['cafedash',t('Dashboard'),'data-cafetab']].concat(isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['rota',t('Rota'),'data-cafetab']]).concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
   } else if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()){
-    out=[['fdash',t('Dashboard'),'data-fintab'],['fmins',t('Ministries'),'data-fintab'],['finput',t('Input'),'data-fintab']];   // the finance tool (public/finance.html, teams/09-finance.js fin2FrameHtml_)
+    out=[['fdash',t('Dashboard'),'data-fintab'],['fmins',t('Ministries'),'data-fintab'],['finput',t('Input'),'data-fintab'],['flink',t('Link'),'data-fintab']];   // the finance tool (public/finance.html, teams/09-finance.js fin2FrameHtml_)
   } else if(isEvMinistry_(sel.dept, sel.min)){
     /* Evangelism, built round the EV leader (Dec 2026, Andrew): This week · Team schedule (the one Outreach Teams keeps) · Local
        outreach, then Ministries & contacts and the rest on Our tools (teams/49-evhub.js) */
@@ -940,7 +940,7 @@ function mmTabsFor_(sel, mine, schedH){
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
 var MM_TOP_X=['teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
-function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom in beta: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
+function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
   return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched']) : MM_TOP_X; }
 var MM_TOOL_INFO={
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],
@@ -1085,6 +1085,8 @@ function myMinistryHtml(){
     }
     return h+'<div class="mmPane">'+ph+orgCltCardHtml_(S.me.campus)+leadRocksDashHtml_()+leadSectionHtml_()+'</div></div>';
   }
+  /* the Admin ministry is its own page, not a ministry shell (Dec 2026, Uriah; teams/67-govreport.js) */
+  if(typeof isAdminMin_==='function' && isAdminMin_(sel) && aoCan_()) return h+'<div class="mmPane aoPane">'+aoHtml_(true)+'</div></div>';
   var schedH = (typeof dutyHtml==='function') ? schedMinistryHtml_(sel.dept, sel.min) : '';
   var tabs=mmTabsFor_(sel, mine, schedH), simple=mmSimple_(sel), top='', planKeys=[], tools=[], TOPX=mmTopX_(sel);
   if(simple){
@@ -1143,7 +1145,7 @@ function myMinistryHtml(){
     pane=schedH+orTodayHtml_()+'<button class="btn ghost" id="goTeamsDb">🗂️ '+esc(t('Open the Teams Database'))+'</button>';   // the teams still needing a schedule (teams/36-outreach.js)
   }
   else if(cur==='teamsdb') pane=teamsMinistryHtml_(S.me.campus);   // Outreach Teams' Database tab (Dec 2026)
-  else if(cur==='fdash' || cur==='finput' || cur==='fmins') pane=fin2FrameHtml_(cur==='finput' ? 'input' : cur==='fmins' ? 'mins' : 'dash');
+  else if(cur==='fdash' || cur==='finput' || cur==='fmins' || cur==='flink') pane=fin2FrameHtml_(cur==='finput' ? 'input' : cur==='fmins' ? 'mins' : cur==='flink' ? 'link' : 'dash');
   else if(cur==='socials') pane=socHtml_(sel);
   else if(cur!=='numbers' && top!=='plan') pane=cafeHtml_(true);   // the Cafe runs its day here — open, sell, close, the rota — and its numbers fill themselves in
   var numbersPane=function(){

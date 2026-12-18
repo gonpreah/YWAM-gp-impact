@@ -34,19 +34,30 @@ var OPS_TX={
   openHosp:{en:'🏨 Open SR Hospitality (bookings)',km:'🏨 បើក SR Hospitality (ការកក់)'},
   goal:{en:'{d} of {g} projects this year',km:'គម្រោង {d} ក្នុងចំណោម {g} ឆ្នាំនេះ'}, goalNone:{en:'{d} projects finished this year',km:'គម្រោង {d} បានបញ្ចប់ឆ្នាំនេះ'},
   goalSet:{en:'Goal for the year',km:'គោលដៅប្រចាំឆ្នាំ'}, hoursAll:{en:'{h} hours of work',km:'ការងារ {h} ម៉ោង'},
-  projAdd:{en:'＋ New project',km:'＋ គម្រោងថ្មី'}, projTitle:{en:'What is the project?',km:'តើគម្រោងអ្វី?'}, projNotes:{en:'Details (optional)',km:'ព័ត៌មានលម្អិត (មិនចាំបាច់)'}, projDue:{en:'Finish by (optional)',km:'បញ្ចប់មុន (មិនចាំបាច់)'},
+  projAdd:{en:'＋ New project',km:'＋ គម្រោងថ្មី'}, projTitle:{en:'What needs doing? e.g. Fix the gate',km:'តើត្រូវធ្វើអ្វី? ឧ. ជួសជុលទ្វារធំ'}, projNotes:{en:'Details (optional)',km:'ព័ត៌មានលម្អិត (មិនចាំបាច់)'}, projDue:{en:'Finish by (optional)',km:'បញ្ចប់មុន (មិនចាំបាច់)'},
   projAddLead:{en:'＋ A project for Technical',km:'＋ គម្រោងសម្រាប់ផ្នែកបច្ចេកទេស'},
-  projOpen:{en:'To do',km:'ត្រូវធ្វើ'}, projDone:{en:'Finished this year',km:'បានបញ្ចប់ឆ្នាំនេះ'}, projNone:{en:'Nothing to do — add a project, or Campus Leadership can give you one.',km:'គ្មានអ្វីត្រូវធ្វើទេ — បន្ថែមគម្រោង ឬក្រុមដឹកនាំអាចផ្ដល់ឲ្យអ្នក។'},
+  projOpen:{en:'To do',km:'ត្រូវធ្វើ'}, projDone:{en:'Finished this year',km:'បានបញ្ចប់ឆ្នាំនេះ'}, projNone:{en:'Nothing to do right now. Type a project in the box above — Campus Leadership can give you one too.',km:'ឥឡូវនេះគ្មានអ្វីត្រូវធ្វើទេ។ វាយគម្រោងនៅក្នុងប្រអប់ខាងលើ — ក្រុមដឹកនាំក៏អាចផ្ដល់ឲ្យអ្នកដែរ។'},
   fromLead:{en:'From Campus Leadership',km:'ពីក្រុមដឹកនាំ'}, fromTask:{en:'From Tasks',km:'ពីកិច្ចការ'}, request:{en:'Asked by {who}',km:'ស្នើដោយ {who}'},
-  finish:{en:'✓ Finish',km:'✓ បញ្ចប់'}, finishTitle:{en:'Finished — how did it go?',km:'បានបញ្ចប់ — តើវាយ៉ាងម៉េច?'}, hours:{en:'Hours it took',km:'ម៉ោងដែលប្រើ'}, doneOn:{en:'Finished on',km:'បានបញ្ចប់នៅ'},
+  finish:{en:'✓ Done',km:'✓ រួចរាល់'}, finishTitle:{en:'Nice work! Finished',km:'ល្អណាស់! បានបញ្ចប់'}, hours:{en:'How long did it take?',km:'ចំណាយពេលប៉ុន្មាន?'}, doneOn:{en:'When',km:'ពេលណា'},
   photo:{en:'📷 A photo of it finished',km:'📷 រូបថតនៅពេលបញ្ចប់'}, photoSee:{en:'📷 See the photo',km:'📷 មើលរូបថត'}, photoSaved:{en:'Photo ready',km:'រូបថតរួចរាល់'},
   reopen:{en:'Not finished after all',km:'មិនទាន់បញ្ចប់ទេ'}, hShort:{en:'{h} h',km:'{h} ម៉ោង'}, due:{en:'by {d}',km:'មុន {d}'},
+  hOther:{en:'Other',km:'ផ្សេងទៀត'}, yesterday:{en:'Yesterday',km:'ម្សិលមិញ'}, photoQ:{en:'A photo of the work',km:'រូបថតការងារ'},
+  photoTake:{en:'Take a photo',km:'ថតរូប'}, photoAnother:{en:'Take another photo',km:'ថតរូបមួយទៀត'}, photoOpt:{en:'Optional — the camera opens',km:'មិនចាំបាច់ — កាមេរ៉ានឹងបើក'},
+  photoHave:{en:'A photo is already saved',km:'មានរូបថតរក្សាទុករួចហើយ'}, retake:{en:'📷 Take it again',km:'📷 ថតម្ដងទៀត'}, markDone:{en:'Mark finished',km:'សម្គាល់ថាបានបញ្ចប់'},
+  photoBtn:{en:'📷 Photo',km:'📷 រូបថត'}, photoAdd:{en:'📷 Add a photo',km:'📷 បន្ថែមរូបថត'}, photoHide:{en:'Hide the photo',km:'លាក់រូបថត'}, photoUp:{en:'Photo saved',km:'បានរក្សាទុករូបថត'},
+  photoBad:{en:'Couldn’t read that photo. Try again.',km:'មិនអាចអានរូបថតនោះបានទេ។ សូមព្យាយាមម្តងទៀត។'},
+  goalSetBtn:{en:'Set a goal',km:'កំណត់គោលដៅ'}, goalChange:{en:'Change the goal',km:'ប្ដូរគោលដៅ'}, openN:{en:'{n} to do',km:'{n} ត្រូវធ្វើ'},
+  looking:{en:'Looking at {y}.',km:'កំពុងមើលឆ្នាំ {y}។'}, backYear:{en:'Back to this year',km:'ត្រឡប់ទៅឆ្នាំនេះ'}, earlier:{en:'See another year',km:'មើលឆ្នាំផ្សេង'},
+  projTitleLead:{en:'A project for Technical — what needs doing?',km:'គម្រោងសម្រាប់ផ្នែកបច្ចេកទេស — តើត្រូវធ្វើអ្វី?'}, projMore:{en:'Add a date or details',km:'បន្ថែមកាលបរិច្ឆេទ ឬព័ត៌មានលម្អិត'},
+  projDoneIn:{en:'Finished in {y}',km:'បានបញ្ចប់ក្នុងឆ្នាំ {y}'}, overdue:{en:'was due {d}',km:'ត្រូវបញ្ចប់ {d}'}, added:{en:'Added — it’s in Technical’s tasks too',km:'បានបន្ថែម — វាក៏នៅក្នុងកិច្ចការរបស់ផ្នែកបច្ចេកទេសដែរ'},
+  dueN:{en:'{n} due now',km:'{n} ដល់ពេលហើយ'}, nextN:{en:'{n} coming up',km:'{n} នឹងមកដល់'}, lateBy:{en:'{n} days late',km:'យឺត {n} ថ្ងៃ'}, inDays:{en:'In {n} days',km:'ក្នុងរយៈពេល {n} ថ្ងៃ'},
+  maintAddT:{en:'A new check',km:'ការត្រួតពិនិត្យថ្មី'}, maintSug:{en:'Or tap one of the usual ones',km:'ឬចុចលើមួយក្នុងចំណោមការត្រួតពិនិត្យធម្មតា'}, maintAddAll:{en:'Add all {n}',km:'បន្ថែមទាំង {n}'},
   maintHow:{en:'Routine checks — tick one when it’s done. It comes round again when it’s due.',km:'ការត្រួតពិនិត្យជាប្រចាំ — គូសធីកនៅពេលធ្វើរួច។ វានឹងត្រឡប់មកវិញពេលដល់ពេល។'},
-  maintDue:{en:'Due now',km:'ដល់ពេលហើយ'}, maintNext:{en:'Coming up',km:'នឹងមកដល់'}, maintNone:{en:'No checks yet.',km:'មិនទាន់មានការត្រួតពិនិត្យទេ។'},
-  maintAdd:{en:'＋ A check',km:'＋ ការត្រួតពិនិត្យ'}, maintName:{en:'What is checked?',km:'ពិនិត្យអ្វី?'}, maintArea:{en:'Where (optional)',km:'នៅឯណា (មិនចាំបាច់)'}, maintEvery:{en:'How often',km:'ញឹកញាប់ប៉ុណ្ណា'},
+  maintDue:{en:'Due now',km:'ដល់ពេលហើយ'}, maintNext:{en:'Coming up',km:'នឹងមកដល់'}, maintNone:{en:'No checks yet. Add one below, or tap the usual ones.',km:'មិនទាន់មានការត្រួតពិនិត្យទេ។ បន្ថែមមួយខាងក្រោម ឬចុចលើការត្រួតពិនិត្យធម្មតា។'},
+  maintAdd:{en:'＋ A check',km:'＋ ការត្រួតពិនិត្យ'}, maintName:{en:'What needs checking? e.g. Water pump',km:'ត្រូវពិនិត្យអ្វី? ឧ. ម៉ាស៊ីនបូមទឹក'}, maintArea:{en:'Where (optional)',km:'នៅឯណា (មិនចាំបាច់)'}, maintEvery:{en:'How often',km:'ញឹកញាប់ប៉ុណ្ណា'},
   maintCommon:{en:'✨ Add the usual checks (ACs, lights, water filter…)',km:'✨ បន្ថែមការត្រួតពិនិត្យធម្មតា (ម៉ាស៊ីនត្រជាក់ ភ្លើង តម្រងទឹក…)'},
   checked:{en:'✓ Done',km:'✓ រួចរាល់'}, lastDone:{en:'Last done {d} · {who}',km:'ធ្វើចុងក្រោយ {d} · {who}'}, never:{en:'Not done yet',km:'មិនទាន់ធ្វើ'}, nextOn:{en:'Next {d}',km:'បន្ទាប់ {d}'},
-  checksYear:{en:'{n} checks done this year',km:'បានត្រួតពិនិត្យ {n} ដងឆ្នាំនេះ'},
+  checksYear:{en:'{n} checks done this year',km:'បានត្រួតពិនិត្យ {n} ដងឆ្នាំនេះ'}, checksYear1:{en:'1 check done this year',km:'បានត្រួតពិនិត្យ ១ ដងឆ្នាំនេះ'},
   e7:{en:'Every week',km:'រៀងរាល់សប្តាហ៍'}, e14:{en:'Every 2 weeks',km:'រៀងរាល់ ២ សប្តាហ៍'}, e30:{en:'Every month',km:'រៀងរាល់ខែ'}, e90:{en:'Every 3 months',km:'រៀងរាល់ ៣ ខែ'}, e182:{en:'Every 6 months',km:'រៀងរាល់ ៦ ខែ'}, e365:{en:'Every year',km:'រៀងរាល់ឆ្នាំ'},
   tabDash:{en:'Dashboard',km:'ផ្ទាំងគ្រប់គ្រង'}, srBooking:{en:'SR Booking',km:'ការកក់ SR'}, chores:{en:'Morning chores',km:'កិច្ចការពេលព្រឹក'}, choresShort:{en:'Chores',km:'កិច្ចការ'},
   tonight:{en:'Tonight',km:'យប់នេះ'}, bedsFilled:{en:'Beds filled',km:'គ្រែមានមនុស្ស'}, bedsFree:{en:'Beds free',km:'គ្រែទំនេរ'}, arriving:{en:'Arriving',km:'មកដល់'}, leaving:{en:'Leaving',km:'ចាកចេញ'},
@@ -111,7 +122,7 @@ function opsTile_(id, ic, n, label, sub){ return '<div class="opsTile" data-opst
 function opsQuickAdd_(id, label, place, withPeople){
   var st=opsSt_(), f=st.f[id]||{};
   if(!f.open) return '<button class="btn ghost opsAddBtn" data-opsopen="'+id+'">'+esc(label)+'</button>';
-  return '<div class="opsForm" id="opsForm_'+id+'"><input id="opsName_'+id+'" maxlength="120" placeholder="'+esc(place)+'" value="'+esc(f.name||'')+'">'+
+  return '<div class="opsForm" id="opsForm_'+id+'"><input type="text" id="opsName_'+id+'" maxlength="120" placeholder="'+esc(place)+'" value="'+esc(f.name||'')+'">'+
     '<div class="dateRow"><input type="date" id="opsDate_'+id+'" value="'+esc(f.date||opsSt_().d.today)+'" max="'+esc(opsSt_().d.today)+'">'+
     (withPeople ? '<input type="number" inputmode="numeric" min="0" id="opsPeople_'+id+'" placeholder="'+esc(op_('evPeople'))+'" value="'+esc(f.people||'')+'">' : '')+'</div>'+
     '<div class="btnRow"><button class="btn" data-opsadd="'+id+'">'+esc(op_('add'))+'</button><button class="linkbtn" data-opsclose="'+id+'">'+esc(op_('cancel'))+'</button></div></div>';
@@ -147,7 +158,7 @@ function opsHomeHtml_(sel){
       '</ul><p class="hint">'+esc(op_('bedsHow'))+'</p>';
     if(can){ var fx=st.f.extra||{};
       h+='<details class="opsMore" id="opsExtra"'+(fx.open?' open':'')+'><summary>'+esc(op_('bedsOther'))+'</summary><div class="opsForm"><div class="dateRow"><input type="number" inputmode="numeric" min="0" id="opsExtraN" value="'+esc(fx.n!=null ? fx.n : (B.extra||''))+'" placeholder="0">'+
-        '<input id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div></details>';
+        '<input type="text" id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div></details>';
     }
     h+='</section>';
     h+='<section class="opsSec" id="opsBdays"><h3>'+esc(op_('bdSoon'))+'</h3>'+(BD.soon.length ? '<div class="opsList">'+BD.soon.map(function(b){ return '<div class="opsItem" data-opsbday><div><b>'+esc(b.name)+'</b><small>'+esc(opsDate_(b.date))+(b.team ? ' · '+esc(b.team) : '')+'</small></div></div>'; }).join('')+'</div>' : '<p class="hint">'+esc(op_('bdNone'))+'</p>')+
@@ -161,75 +172,123 @@ function opsHomeHtml_(sel){
   return h+'</div>';
 }
 /* ---------- Technical: projects ---------- */
+/* Technical's Projects (Dec 2026, Andrew: "polish it up … I don't really see how to add in projects … I don't know how to take the
+   photo … very simple, very easy to use"): what the year looks like on top, one box to add a project (Enter adds), each project a
+   card with 📷 Photo and ✓ Done side by side, and finishing in a sheet — how long (a tap), when (a tap), the photo, Finished. */
+function addDaysISO_(iso, n){ var x=new Date(Date.parse(iso+'T00:00:00Z')+n*86400000); return x.toISOString().slice(0,10); }
+function opsDaysTo_(a, b){ return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000); }
+function opsPhotoIn_(key, label, cls){ var id='opsPh_'+String(key).replace(/[^a-z0-9]/gi,'_');
+  return '<label class="btn ghost opsCam'+(cls?' '+cls:'')+'" for="'+id+'">'+esc(label)+'</label><input type="file" id="'+id+'" data-opsphotoin="'+esc(key)+'" accept="image/*" capture="environment" hidden>'; }
+function opsFinSheetHtml_(d, o){
+  var st=opsSt_(), F=st.f.fin, x=o.x, hrs=String(F.hours||''), on=F.on||d.today, yest=addDaysISO_(d.today,-1);
+  var chip=function(v){ return '<button type="button" class="opsChip'+(hrs===String(v)?' on':'')+'" data-opshrs="'+v+'">'+esc(op_('hShort',{h:v}))+'</button>'; };
+  return '<div class="opsScrim" id="opsFinScrim"></div><div class="opsSheet" id="opsFinForm" role="dialog" aria-modal="true" aria-label="'+esc(op_('finishTitle'))+'">'+
+    '<div class="opsSheetHead"><span aria-hidden="true">🎉</span><div><b>'+esc(op_('finishTitle'))+'</b><small>'+esc(x.title)+'</small></div><button class="linkbtn" id="opsFinX" aria-label="'+esc(op_('cancel'))+'">✕</button></div>'+
+    '<div class="opsQ"><span class="opsQL">⏱ '+esc(op_('hours'))+'</span><div class="opsChips">'+[1,2,3,4,6,8].map(chip).join('')+
+      '<input type="number" inputmode="decimal" min="0" step="0.5" id="opsFinHours" class="opsChipIn" placeholder="'+esc(op_('hOther'))+'" value="'+esc(hrs)+'" aria-label="'+esc(op_('hours'))+'"></div></div>'+
+    '<div class="opsQ"><span class="opsQL">📅 '+esc(op_('doneOn'))+'</span><div class="opsChips">'+
+      '<button type="button" class="opsChip'+(on===d.today?' on':'')+'" data-opson="'+d.today+'">'+esc(op_('today'))+'</button>'+
+      '<button type="button" class="opsChip'+(on===yest?' on':'')+'" data-opson="'+yest+'">'+esc(op_('yesterday'))+'</button>'+
+      '<input type="date" id="opsFinOn" class="opsChipIn" value="'+esc(on)+'" max="'+esc(d.today)+'" aria-label="'+esc(op_('doneOn'))+'"></div></div>'+
+    '<div class="opsQ"><span class="opsQL">📷 '+esc(op_('photoQ'))+'</span>'+
+      (F.photo ? '<div class="opsShot"><img alt="" src="data:image/jpeg;base64,'+F.photo+'"><span>✓ '+esc(op_('photoSaved'))+'</span></div>'+opsPhotoIn_('fin', op_('retake'))
+        : (x.photo ? '<p class="hint" style="margin:0">✓ '+esc(op_('photoHave'))+'</p>' : '')+'<label class="opsCamBig" for="opsFinPhoto"><span aria-hidden="true">📷</span><b>'+esc(x.photo ? op_('photoAnother') : op_('photoTake'))+'</b><small>'+esc(op_('photoOpt'))+'</small></label>')+
+      '<input type="file" id="opsFinPhoto" accept="image/*" capture="environment" hidden></div>'+
+    '<button class="btn opsBig" id="opsFinSave">✓ '+esc(op_('markDone'))+'</button></div>';
+}
 function opsProjHtml_(){
   var g=opsGate_(); if(g) return g;
-  var st=opsSt_(), d=st.d, can=d.can.write, lead=d.can.lead, h='<div class="opsPage" id="opsPage" data-opskind="tech">'+opsYears_(d);
-  var pct=d.goal ? Math.min(100, Math.round(d.done/d.goal*100)) : 0;
-  h+='<section class="opsGoal" id="opsGoal"><b>'+esc(d.goal ? op_('goal',{d:d.done,g:d.goal}) : op_('goalNone',{d:d.done}))+'</b>'+
-    (d.goal ? '<div class="opsBar"><i style="width:'+pct+'%"></i></div>' : '')+
-    '<small>'+esc(op_('hoursAll',{h:opsN_(d.hours)}))+'</small>'+
-    ((can || lead) ? '<div class="dateRow opsGoalSet"><label class="f" for="opsGoalIn">'+esc(op_('goalSet'))+'</label><input type="number" inputmode="numeric" min="0" id="opsGoalIn" value="'+esc(d.goal||'')+'" placeholder="0"><button class="btn ghost" id="opsGoalSave">'+esc(op_('save'))+'</button></div>' : '')+'</section>';
+  var st=opsSt_(), d=st.d, can=d.can.write, lead=d.can.lead, thisYear=+String(d.today).slice(0,4), h='<div class="opsPage opsTech" id="opsPage" data-opskind="tech">';
+  var open=d.projects.filter(function(p){ return p.status!=='done'; }).map(function(p){ return { k:'p', x:p }; })
+    .concat(d.tasks.filter(function(t){ return !t.done; }).map(function(t){ return { k:'t', x:t }; }))
+    .sort(function(a,b){ var A=a.x.due||'9999', B=b.x.due||'9999'; return A<B ? -1 : A>B ? 1 : 0; });
+  var pct=d.goal ? Math.min(100, Math.round(d.done/d.goal*100)) : 0, gf=st.f.goal||{};
+  /* the year at a glance */
+  h+='<section class="opsTechHead" id="opsGoal">'+
+    (d.year!==thisYear ? '<div class="opsYearNote">'+esc(op_('looking',{y:d.year}))+' <button class="linkbtn" data-opsy="'+thisYear+'">'+esc(op_('backYear'))+'</button></div>' : '')+
+    '<b class="opsTHTitle">'+esc(d.goal ? op_('goal',{d:d.done,g:d.goal}) : op_('goalNone',{d:d.done}))+'</b>'+
+    (d.goal ? '<div class="opsBar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>' : '')+
+    '<div class="opsTHStats"><span>⏱ '+esc(op_('hoursAll',{h:opsN_(d.hours)}))+'</span><span>🔧 '+esc(op_('openN',{n:open.length}))+'</span>'+
+      ((can || lead) && !gf.open ? '<button class="linkbtn" id="opsGoalEdit">🎯 '+esc(d.goal ? op_('goalChange') : op_('goalSetBtn'))+'</button>' : '')+'</div>'+
+    ((can || lead) && gf.open ? '<div class="opsGoalSet"><label class="f" for="opsGoalIn">'+esc(op_('goalSet'))+'</label><input type="number" inputmode="numeric" min="0" id="opsGoalIn" value="'+esc(gf.n!=null ? gf.n : (d.goal||''))+'" placeholder="0">'+
+      '<button class="btn" id="opsGoalSave">'+esc(op_('save'))+'</button><button class="linkbtn" id="opsGoalCancel">'+esc(op_('cancel'))+'</button></div>' : '')+'</section>';
+  /* add a project: one box, always there */
   var f=st.f.proj||{};
   if(can || lead){
-    if(!f.open) h+='<button class="btn opsAddBtn" data-opsopen="proj">'+esc(can ? op_('projAdd') : op_('projAddLead'))+'</button>';
-    else h+='<div class="opsForm" id="opsForm_proj"><input id="opsProjTitle" maxlength="120" placeholder="'+esc(op_('projTitle'))+'" value="'+esc(f.title||'')+'">'+
-      '<textarea id="opsProjNotes" maxlength="600" rows="2" placeholder="'+esc(op_('projNotes'))+'">'+esc(f.notes||'')+'</textarea>'+
-      '<label class="f" for="opsProjDue">'+esc(op_('projDue'))+'</label><input type="date" id="opsProjDue" value="'+esc(f.due||'')+'">'+
-      '<div class="btnRow"><button class="btn" id="opsProjSave">'+esc(op_('save'))+'</button><button class="linkbtn" data-opsclose="proj">'+esc(op_('cancel'))+'</button></div></div>';
+    h+='<section class="opsAddCard" id="opsForm_proj"><div class="opsQuick"><input type="text" id="opsProjTitle" maxlength="120" enterkeyhint="done" autocomplete="off" placeholder="'+esc(can ? op_('projTitle') : op_('projTitleLead'))+'" value="'+esc(f.title||'')+'" aria-label="'+esc(can ? op_('projAdd') : op_('projAddLead'))+'">'+
+      '<button class="opsQuickBtn" id="opsProjSave" aria-label="'+esc(op_('add'))+'">＋</button></div>'+
+      (f.more ? '<textarea id="opsProjNotes" maxlength="600" rows="2" placeholder="'+esc(op_('projNotes'))+'">'+esc(f.notes||'')+'</textarea>'+
+        '<div class="opsDueRow"><label class="f" for="opsProjDue">'+esc(op_('projDue'))+'</label><input type="date" id="opsProjDue" value="'+esc(f.due||'')+'"></div>'
+        : '<button class="linkbtn opsMore" id="opsProjMore">＋ '+esc(op_('projMore'))+'</button>')+'</section>';
   }
-  var open=d.projects.filter(function(p){ return p.status!=='done'; }).map(function(p){ return { k:'p', x:p }; })
-    .concat(d.tasks.filter(function(t){ return !t.done; }).map(function(t){ return { k:'t', x:t }; }));
+  /* to do */
   h+='<section class="opsSec" id="opsOpen"><h3>🔧 '+esc(op_('projOpen'))+' · '+open.length+'</h3>';
-  if(!open.length) h+='<p class="hint">'+esc(op_('projNone'))+'</p>';
+  if(!open.length) h+='<div class="opsEmpty"><span aria-hidden="true">🧰</span><p>'+esc(op_('projNone'))+'</p></div>';
   open.forEach(function(o){
-    var x=o.x, key=o.k+':'+x.id, fin=st.f.fin && st.f.fin.key===key;
-    var tag=o.k==='t' ? (x.request ? op_('request',{who:x.from||'?'}) : op_('fromTask')) : x.from==='lead' ? op_('fromLead') : '';
-    h+='<div class="opsProj" data-opsproj="'+esc(key)+'"><div class="opsProjHead"><div><b>'+esc(x.title)+'</b><small>'+[tag, x.due ? op_('due',{d:opsDate_(x.due)}) : ''].filter(Boolean).map(esc).join(' · ')+'</small>'+(x.notes ? '<p class="opsNote">'+esc(x.notes)+'</p>' : '')+'</div>'+
-      (can && !fin ? '<button class="btn opsFin" data-opsfin="'+esc(key)+'">'+esc(op_('finish'))+'</button>' : '')+'</div>';
-    if(fin){ var F=st.f.fin;
-      h+='<div class="opsForm opsFinForm" id="opsFinForm"><b>'+esc(op_('finishTitle'))+'</b><div class="dateRow"><label class="f" for="opsFinHours">'+esc(op_('hours'))+'</label><input type="number" inputmode="decimal" min="0" step="0.5" id="opsFinHours" value="'+esc(F.hours||'')+'">'+
-        '<label class="f" for="opsFinOn">'+esc(op_('doneOn'))+'</label><input type="date" id="opsFinOn" value="'+esc(F.on||d.today)+'" max="'+esc(d.today)+'"></div>'+
-        '<label class="btn ghost opsPhotoBtn" for="opsFinPhoto">'+esc(F.photo ? '✓ '+op_('photoSaved') : op_('photo'))+'</label><input type="file" id="opsFinPhoto" accept="image/*" capture="environment" hidden>'+
-        '<div class="btnRow"><button class="btn" id="opsFinSave">'+esc(op_('save'))+'</button><button class="linkbtn" id="opsFinCancel">'+esc(op_('cancel'))+'</button>'+
-        (o.k==='p' && can ? '<button class="linkbtn danger" data-opsdel="proj|'+esc(x.id)+'">'+esc(op_('del'))+'</button>' : '')+'</div></div>';
+    var x=o.x, key=o.k+':'+x.id, ed=o.k==='p' && st.f.edit && st.f.edit.id===x.id;
+    var tag=o.k==='t' ? (x.request ? op_('request',{who:x.from||'?'}) : op_('fromTask')) : x.from==='lead' ? op_('fromLead') : x.from==='task' ? op_('fromTask') : '';
+    var late=x.due && x.due<d.today, soon=x.due && !late && opsDaysTo_(d.today, x.due)<=3;
+    if(ed){ var E=st.f.edit;
+      h+='<div class="opsProj editing" data-opsproj="'+esc(key)+'"><input type="text" id="opsEditTitle" maxlength="120" value="'+esc(E.title)+'" aria-label="'+esc(op_('projTitle'))+'">'+
+        '<textarea id="opsEditNotes" maxlength="600" rows="2" placeholder="'+esc(op_('projNotes'))+'">'+esc(E.notes||'')+'</textarea>'+
+        '<div class="opsDueRow"><label class="f" for="opsEditDue">'+esc(op_('projDue'))+'</label><input type="date" id="opsEditDue" value="'+esc(E.due||'')+'"></div>'+
+        '<div class="btnRow"><button class="btn" id="opsEditSave">'+esc(op_('save'))+'</button><button class="linkbtn" id="opsEditCancel">'+esc(op_('cancel'))+'</button><button class="linkbtn danger" data-opsdel="proj|'+esc(x.id)+'">'+esc(op_('del'))+'</button></div></div>';
+      return;
     }
-    h+='</div>';
+    h+='<div class="opsProj'+(late?' late':'')+'" data-opsproj="'+esc(key)+'"><div class="opsProjHead"><div><b>'+esc(x.title)+'</b>'+
+      '<small>'+[tag, x.due ? (late ? '⚠️ '+op_('overdue',{d:opsDate_(x.due)}) : op_('due',{d:opsDate_(x.due)})) : ''].filter(Boolean).map(esc).join(' · ')+(x.photo ? ' · 📷' : '')+'</small>'+
+      (x.notes ? '<p class="opsNote">'+esc(x.notes)+'</p>' : '')+'</div>'+
+      (o.k==='p' && can ? '<button class="linkbtn opsEdit" data-opsedit="'+esc(x.id)+'" aria-label="'+esc(op_('edit'))+'">✏️</button>' : '')+'</div>'+
+      (st.f.ph && st.f.ph.id===x.id && st.f.ph.data ? '<img class="opsPhotoImg" alt="" src="data:image/jpeg;base64,'+st.f.ph.data+'">' : '')+
+      (can ? '<div class="opsProjBtns">'+(x.photo ? '<button class="btn ghost opsCam" data-opsphoto="'+esc(x.id)+'">'+esc(st.f.ph && st.f.ph.id===x.id ? op_('photoHide') : op_('photoSee'))+'</button>' : opsPhotoIn_(key, op_('photoBtn')))+
+        '<button class="btn opsFin" data-opsfin="'+esc(key)+'">'+esc(op_('finish'))+'</button></div>' : '')+'</div>';
   });
   h+='</section>';
+  /* finished */
   var done=d.projects.filter(function(p){ return p.status==='done'; }).map(function(p){ return { k:'p', x:p }; })
     .concat(d.tasks.filter(function(t){ return t.done; }).map(function(t){ return { k:'t', x:t }; }))
     .sort(function(a,b){ return (a.x.doneOn||'')<(b.x.doneOn||'') ? 1 : -1; });
   if(done.length){
-    h+='<section class="opsSec" id="opsDone"><h3>✅ '+esc(op_('projDone'))+' · '+done.length+'</h3><div class="opsList">';
-    done.forEach(function(o){ var x=o.x;
-      h+='<div class="opsItem" data-opsdone="'+esc(x.id)+'"><div><b>'+esc(x.title)+'</b><small>'+esc(opsDate_(x.doneOn))+(x.hours ? ' · '+esc(op_('hShort',{h:x.hours})) : '')+'</small>'+
-        (x.photo ? '<button class="linkbtn" data-opsphoto="'+esc(x.id)+'">'+esc(op_('photoSee'))+'</button>' : '')+
-        (st.f.ph && st.f.ph.id===x.id && st.f.ph.data ? '<img class="opsPhotoImg" alt="" src="data:image/jpeg;base64,'+st.f.ph.data+'">' : '')+'</div>'+
-        (o.k==='p' && can ? '<button class="linkbtn" data-opsreopen="'+esc(x.id)+'">'+esc(op_('reopen'))+'</button>' : '')+'</div>';
+    h+='<section class="opsSec" id="opsDone"><h3>✅ '+esc(d.year===thisYear ? op_('projDone') : op_('projDoneIn',{y:d.year}))+' · '+done.length+'</h3><div class="opsList">';
+    done.forEach(function(o){ var x=o.x, show=st.f.ph && st.f.ph.id===x.id && st.f.ph.data;
+      h+='<div class="opsItem opsDoneItem" data-opsdone="'+esc(x.id)+'"><span class="opsTick" aria-hidden="true">✓</span><div><b>'+esc(x.title)+'</b><small>'+esc(opsDate_(x.doneOn))+(x.hours ? ' · '+esc(op_('hShort',{h:x.hours})) : '')+(x.doneByName ? ' · '+esc(String(x.doneByName).split(' ')[0]) : '')+'</small>'+
+        '<div class="opsDoneBtns">'+(x.photo ? '<button class="linkbtn" data-opsphoto="'+esc(x.id)+'">'+esc(show ? op_('photoHide') : op_('photoSee'))+'</button>' : (o.k==='p' && can ? opsPhotoIn_('p:'+x.id, op_('photoAdd'), 'opsCamLink') : ''))+
+        (o.k==='p' && can ? '<button class="linkbtn" data-opsreopen="'+esc(x.id)+'">'+esc(op_('reopen'))+'</button>' : '')+'</div>'+
+        (show ? '<img class="opsPhotoImg" alt="" src="data:image/jpeg;base64,'+st.f.ph.data+'">' : '')+'</div></div>';
     });
     h+='</div></section>';
   }
   if(!can && !lead) h+='<p class="hint">'+esc(op_('readOnly'))+'</p>';
+  h+='<div class="opsYearsFoot"><span>'+esc(op_('earlier'))+'</span>'+opsYears_(d)+'</div>';
+  var fo=st.f.fin && open.filter(function(o){ return o.k+':'+o.x.id===st.f.fin.key; })[0];
+  if(fo && can) h+=opsFinSheetHtml_(d, fo);
   return h+'</div>';
 }
 /* ---------- Technical: maintenance ---------- */
 function opsMaintHtml_(){
   var g=opsGate_(); if(g) return g;
-  var st=opsSt_(), d=st.d, can=d.can.write, h='<div class="opsPage" id="opsPage" data-opskind="maint"><p class="hint" style="margin-top:0">'+esc(op_('maintHow'))+'</p>';
-  h+='<p class="opsToday" id="opsChecks">🧰 '+esc(op_('checksYear',{n:d.checks}))+'</p>';
+  var st=opsSt_(), d=st.d, can=d.can.write, h='<div class="opsPage opsTech" id="opsPage" data-opskind="maint">';
   var late=d.maint.filter(function(m){ return m.late; }), next=d.maint.filter(function(m){ return !m.late; });
-  var row=function(m){ return '<div class="opsItem opsMaint'+(m.late?' late':'')+'" data-opsmaint="'+esc(m.id)+'"><div><b>'+esc(m.name)+'</b><small>'+[m.area, op_('e'+m.every), m.last ? op_('lastDone',{d:opsDate_(m.last),who:String(m.lastBy||'').split(' ')[0]}) : op_('never'), !m.late ? op_('nextOn',{d:opsDate_(m.due)}) : ''].filter(Boolean).map(esc).join(' · ')+'</small></div>'+
-    (can ? '<div class="opsMaintBtns"><button class="btn'+(m.late?'':' ghost')+'" data-opscheck="'+esc(m.id)+'">'+esc(op_('checked'))+'</button><button class="linkbtn danger" data-opsdel="maint|'+esc(m.id)+'" aria-label="'+esc(op_('del'))+'">✕</button></div>' : '')+'</div>'; };
-  if(!d.maint.length) h+='<p class="hint">'+esc(op_('maintNone'))+'</p>'+(can ? '<button class="btn" id="opsMaintCommon">'+esc(op_('maintCommon'))+'</button>' : '');
+  h+='<section class="opsTechHead"><b class="opsTHTitle" id="opsChecks">🧰 '+esc(d.checks===1 ? op_('checksYear1') : op_('checksYear',{n:d.checks}))+'</b>'+
+    '<div class="opsTHStats"><span>⏰ '+esc(op_('dueN',{n:late.length}))+'</span><span>📅 '+esc(op_('nextN',{n:next.length}))+'</span></div><small class="opsTHHow">'+esc(op_('maintHow'))+'</small></section>';
+  var row=function(m){
+    var when=m.late ? (m.last ? op_('lateBy',{n:Math.max(0, opsDaysTo_(m.due, d.today))}) : op_('never')) : op_('inDays',{n:opsDaysTo_(d.today, m.due)});
+    return '<div class="opsItem opsMaint'+(m.late?' late':'')+'" data-opsmaint="'+esc(m.id)+'"><div><b>'+esc(m.name)+'</b><small>'+[m.area, op_('e'+m.every), m.last ? op_('lastDone',{d:opsDate_(m.last),who:String(m.lastBy||'').split(' ')[0]}) : ''].filter(Boolean).map(esc).join(' · ')+'</small>'+
+      '<span class="opsPill'+(m.late?' late':'')+'">'+esc(when)+'</span></div>'+
+      (can ? '<div class="opsMaintBtns"><button class="btn'+(m.late?'':' ghost')+'" data-opscheck="'+esc(m.id)+'">'+esc(op_('checked'))+'</button><button class="linkbtn danger" data-opsdel="maint|'+esc(m.id)+'" aria-label="'+esc(op_('del'))+'">✕</button></div>' : '')+'</div>'; };
   if(late.length) h+='<section class="opsSec" id="opsLate"><h3>⏰ '+esc(op_('maintDue'))+' · '+late.length+'</h3><div class="opsList">'+late.map(row).join('')+'</div></section>';
   if(next.length) h+='<section class="opsSec" id="opsNext"><h3>📅 '+esc(op_('maintNext'))+'</h3><div class="opsList">'+next.map(row).join('')+'</div></section>';
-  var f=st.f.maint||{};
+  if(!d.maint.length) h+='<div class="opsEmpty"><span aria-hidden="true">🧰</span><p>'+esc(op_('maintNone'))+'</p></div>';
   if(can){
-    if(!f.open) h+='<button class="btn ghost opsAddBtn" data-opsopen="maint">'+esc(op_('maintAdd'))+'</button>';
-    else h+='<div class="opsForm" id="opsForm_maint"><input id="opsMaintName" maxlength="120" placeholder="'+esc(op_('maintName'))+'" value="'+esc(f.name||'')+'">'+
-      '<input id="opsMaintArea" maxlength="120" placeholder="'+esc(op_('maintArea'))+'" value="'+esc(f.area||'')+'">'+
-      '<label class="f" for="opsMaintEvery">'+esc(op_('maintEvery'))+'</label><select id="opsMaintEvery">'+[7,14,30,90,182,365].map(function(n){ return '<option value="'+n+'"'+((+f.every||30)===n?' selected':'')+'>'+esc(op_('e'+n))+'</option>'; }).join('')+'</select>'+
-      '<div class="btnRow"><button class="btn" id="opsMaintSave">'+esc(op_('save'))+'</button><button class="linkbtn" data-opsclose="maint">'+esc(op_('cancel'))+'</button></div></div>';
+    var f=st.f.maint||{}, every=+f.every||30, have={}; d.maint.forEach(function(m){ have[String(m.name).toLowerCase()]=1; });
+    var sug=OPS_COMMON.map(function(c, i){ return { c:c, i:i }; }).filter(function(o){ return !have[o.c[0].toLowerCase()]; });
+    h+='<section class="opsAddCard" id="opsForm_maint"><h3>＋ '+esc(op_('maintAddT'))+'</h3><div class="opsQuick"><input type="text" id="opsMaintName" maxlength="120" enterkeyhint="done" autocomplete="off" placeholder="'+esc(op_('maintName'))+'" value="'+esc(f.name||'')+'" aria-label="'+esc(op_('maintName'))+'">'+
+      '<button class="opsQuickBtn" id="opsMaintSave" aria-label="'+esc(op_('add'))+'">＋</button></div>'+
+      '<input type="text" id="opsMaintArea" maxlength="120" placeholder="'+esc(op_('maintArea'))+'" value="'+esc(f.area||'')+'">'+
+      '<div class="opsQ"><span class="opsQL">'+esc(op_('maintEvery'))+'</span><div class="opsChips">'+[7,14,30,90,182,365].map(function(n){ return '<button type="button" class="opsChip'+(every===n?' on':'')+'" data-opsevery="'+n+'">'+esc(op_('e'+n))+'</button>'; }).join('')+'</div>'+
+      '<input type="hidden" id="opsMaintEvery" value="'+every+'"></div>'+
+      (sug.length ? '<div class="opsQ"><span class="opsQL">✨ '+esc(op_('maintSug'))+'</span><div class="opsChips">'+sug.map(function(o){ return '<button type="button" class="opsChip sug" data-opssug="'+o.i+'">＋ '+esc(o.c[0])+'</button>'; }).join('')+'</div>'+
+        (sug.length>1 ? '<button class="btn ghost" id="opsMaintCommon">'+esc(d.maint.length ? op_('maintAddAll',{n:sug.length}) : op_('maintCommon'))+'</button>' : '')+'</div>' : '')+'</section>';
   }
   if(!can) h+='<p class="hint">'+esc(op_('readOnly'))+'</p>';
   return h+'</div>';
@@ -290,7 +349,7 @@ function opsHospDashHtml_(sel){
       (B.extra ? '<li data-opsbeds="extra">'+esc(op_('bedsExtra',{n:opsN_(B.extra)}))+'</li>' : '')+'</ul><p class="hint">'+esc(op_('bedsHow'))+'</p>';
     if(can){ var fx=st.f.extra||{};
       h+='<div class="opsForm" id="opsExtra"><b>'+esc(op_('bedsOther'))+'</b><div class="dateRow"><input type="number" inputmode="numeric" min="0" id="opsExtraN" value="'+esc(fx.n!=null ? fx.n : (B.extra||''))+'" placeholder="0">'+
-        '<input id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div>';
+        '<input type="text" id="opsExtraNote" maxlength="200" placeholder="'+esc(op_('bedsOtherNote'))+'" value="'+esc(fx.note!=null ? fx.note : (B.extraNote||''))+'"></div><button class="btn" id="opsExtraSave">'+esc(op_('save'))+'</button></div>';
     }
     h+='</details>';
     if(d.events.length && !(st.f.event||{}).open) h+='<details class="opsMore card slim" id="opsEventsDone"><summary>🎉 '+esc(op_('events'))+' · '+d.events.length+'</summary>'+opsLogList_(d.events, 'event', can)+'</details>';
@@ -337,40 +396,81 @@ function bindOps_(){
     var det=document.getElementById('opsExtra'); if(det) det.ontoggle=function(){ st.f.extra=Object.assign(st.f.extra||{}, { open:det.open }); };
     ex.onclick=function(){ opsSave_('bedsExtra', { year:st.y||d.year, n:val('opsExtraN'), note:val('opsExtraNote') }, function(){ st.f.extra={}; showMsg(op_('saved')); }); }; }
   /* Technical */
-  var gs=document.getElementById('opsGoalSave'); if(gs) gs.onclick=function(){ opsSave_('goal', { year:st.y||d.year, n:val('opsGoalIn') }, function(){ showMsg(op_('saved')); }); };
+  var byId=function(id){ return document.getElementById(id); };
+  var findOpen=function(key){ var k=key.split(':'), id=k.slice(1).join(':');
+    return k[0]==='t' ? { k:'t', x:(d.tasks||[]).filter(function(t){ return t.id===id; })[0] } : { k:'p', x:(d.projects||[]).filter(function(p){ return p.id===id; })[0] }; };
+  var ge=byId('opsGoalEdit'); if(ge) ge.onclick=function(){ st.f.goal={ open:true }; render(); setTimeout(function(){ var i=byId('opsGoalIn'); if(i){ i.focus(); i.select(); } }, 30); };
+  var gc=byId('opsGoalCancel'); if(gc) gc.onclick=function(){ st.f.goal={}; render(); };
+  keep('goal', { n:'opsGoalIn' });
+  var gs=byId('opsGoalSave'); if(gs) gs.onclick=function(){ opsSave_('goal', { year:st.y||d.year, n:val('opsGoalIn') }, function(){ st.f.goal={}; showMsg(op_('saved')); }); };
+  var gi=byId('opsGoalIn'); if(gi) gi.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); gs.click(); } };
   keep('proj', { title:'opsProjTitle', notes:'opsProjNotes', due:'opsProjDue' });
-  var ps=document.getElementById('opsProjSave'); if(ps) ps.onclick=function(){
-    var title=val('opsProjTitle').trim(); if(!title){ document.getElementById('opsProjTitle').focus(); return; }
-    opsSave_('project', { title:title, notes:val('opsProjNotes'), due:val('opsProjDue') }, function(){ st.f.proj={}; showMsg(op_('saved')); });
+  var pm=byId('opsProjMore'); if(pm) pm.onclick=function(){ st.f.proj=Object.assign(st.f.proj||{}, { more:true, title:val('opsProjTitle') }); render(); setTimeout(function(){ var n=byId('opsProjNotes'); if(n) n.focus(); }, 30); };
+  var ps=byId('opsProjSave'), addProj=function(){
+    var title=val('opsProjTitle').trim(); if(!title){ var ti=byId('opsProjTitle'); if(ti) ti.focus(); return; }
+    opsSave_('project', { title:title, notes:val('opsProjNotes'), due:val('opsProjDue') }, function(){ st.f.proj={}; showMsg(op_('added')); if(typeof gpTap==='function') gpTap(); setTimeout(function(){ var ti=byId('opsProjTitle'); if(ti) ti.focus(); }, 40); });
   };
-  root.querySelectorAll('[data-opsfin]').forEach(function(b){ b.onclick=function(){ st.f.fin={ key:b.getAttribute('data-opsfin') }; render(); }; });
+  if(ps) ps.onclick=addProj;
+  var pt=byId('opsProjTitle'); if(pt) pt.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); addProj(); } };
+  /* change a project */
+  root.querySelectorAll('[data-opsedit]').forEach(function(b){ b.onclick=function(){ var p=(d.projects||[]).filter(function(x){ return x.id===b.getAttribute('data-opsedit'); })[0]; if(!p) return;
+    st.f.edit={ id:p.id, title:p.title, notes:p.notes||'', due:p.due||'' }; render(); setTimeout(function(){ var i=byId('opsEditTitle'); if(i) i.focus(); }, 30); }; });
+  if(st.f.edit){ keep('edit', { title:'opsEditTitle', notes:'opsEditNotes', due:'opsEditDue' });
+    var ec=byId('opsEditCancel'); if(ec) ec.onclick=function(){ st.f.edit=null; render(); };
+    var es=byId('opsEditSave'); if(es) es.onclick=function(){ var title=val('opsEditTitle').trim(); if(!title){ byId('opsEditTitle').focus(); return; }
+      opsSave_('project', { id:st.f.edit.id, title:title, notes:val('opsEditNotes'), due:val('opsEditDue') }, function(){ st.f.edit=null; showMsg(op_('saved')); }); }; }
+  /* a photo on its own: before it's finished, or a finished one that has none */
+  root.querySelectorAll('[data-opsphotoin]').forEach(function(inp){ inp.onchange=function(){
+    var file=inp.files && inp.files[0], key=inp.getAttribute('data-opsphotoin'); if(!file) return;
+    opsShrink_(file, function(b64){
+      if(!b64){ showMsg(op_('photoBad')); return; }
+      if(key==='fin'){ if(st.f.fin){ st.f.fin.photo=b64; render(); } return; }
+      var o=findOpen(key), x={ photo:b64 }; if(!o.x) return;
+      if(o.k==='t'){ x.taskId=o.x.id; x.title=o.x.title; x.due=o.x.due||''; } else x.id=o.x.id;
+      opsSave_('projectPhoto', x, function(){ showMsg('📷 '+op_('photoUp')); });
+    });
+  }; });
+  /* finishing: the sheet */
+  root.querySelectorAll('[data-opsfin]').forEach(function(b){ b.onclick=function(){ st.f.fin={ key:b.getAttribute('data-opsfin'), on:d.today }; render(); }; });
   if(st.f.fin){
     keep('fin', { hours:'opsFinHours', on:'opsFinOn' });
-    var fc=document.getElementById('opsFinCancel'); if(fc) fc.onclick=function(){ st.f.fin=null; render(); };
-    var fp=document.getElementById('opsFinPhoto'); if(fp) fp.onchange=function(){ var file=fp.files && fp.files[0]; if(!file) return; opsShrink_(file, function(b64){ if(b64){ st.f.fin.photo=b64; render(); } }); };
-    var fs=document.getElementById('opsFinSave'); if(fs) fs.onclick=function(){
-      var F=st.f.fin, k=F.key.split(':'), x={ hours:val('opsFinHours'), doneOn:val('opsFinOn'), photo:F.photo||'' };
-      if(k[0]==='t'){ var t2=(d.tasks||[]).filter(function(t){ return t.id===k.slice(1).join(':'); })[0]; x.taskId=k.slice(1).join(':'); x.title=t2 ? t2.title : ''; }
-      else x.id=k.slice(1).join(':');
-      opsSave_(k[0]==='t' ? 'taskDone' : 'projectDone', x, function(){ st.f.fin=null; showMsg(op_('saved')); if(typeof gpConfetti==='function') gpConfetti(); });
+    var close=function(){ st.f.fin=null; render(); };
+    ['opsFinX','opsFinScrim'].forEach(function(id){ var el=byId(id); if(el) el.onclick=close; });
+    root.querySelectorAll('[data-opshrs]').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-opshrs'); st.f.fin.hours=st.f.fin.hours===v ? '' : v; render(); }; });
+    root.querySelectorAll('[data-opson]').forEach(function(b){ b.onclick=function(){ st.f.fin.on=b.getAttribute('data-opson'); render(); }; });
+    var fp=byId('opsFinPhoto'); if(fp) fp.onchange=function(){ var file=fp.files && fp.files[0]; if(!file) return; opsShrink_(file, function(b64){ if(b64){ st.f.fin.photo=b64; render(); } else showMsg(op_('photoBad')); }); };
+    var fs=byId('opsFinSave'); if(fs) fs.onclick=function(){
+      var F=st.f.fin, o=findOpen(F.key), x={ hours:val('opsFinHours'), doneOn:val('opsFinOn')||F.on||d.today, photo:F.photo||'' }; if(!o.x) return close();
+      if(o.k==='t'){ x.taskId=o.x.id; x.title=o.x.title; } else x.id=o.x.id;
+      fs.disabled=true;
+      opsSave_(o.k==='t' ? 'taskDone' : 'projectDone', x, function(){ st.f.fin=null; showMsg(op_('saved')); if(typeof gpConfetti==='function') gpConfetti(); });
+      setTimeout(function(){ if(fs.isConnected) fs.disabled=false; }, 4000);
     };
+    if(!S._opsEsc){ S._opsEsc=1; document.addEventListener('keydown', function(e){ var s2=S.ops && opsSt_(); if(e.key==='Escape' && s2 && s2.f && s2.f.fin && document.getElementById('opsFinForm')){ s2.f.fin=null; render(); } }); }
   }
   root.querySelectorAll('[data-opsreopen]').forEach(function(b){ b.onclick=function(){ opsSave_('projectOpen', { id:b.getAttribute('data-opsreopen') }); }; });
   root.querySelectorAll('[data-opsphoto]').forEach(function(b){ b.onclick=function(){
     var id=b.getAttribute('data-opsphoto'), sel=opsSel_();
     if(st.f.ph && st.f.ph.id===id){ st.f.ph=null; render(); return; }
-    run('opsPhoto',[S.auth.user,S.auth.pin,sel.dept,sel.min,id],function(r){ if(r && r.ok){ st.f.ph={ id:id, data:r.data }; render(); } });
+    b.disabled=true;
+    run('opsPhoto',[S.auth.user,S.auth.pin,sel.dept,sel.min,id],function(r){ if(r && r.ok){ st.f.ph={ id:id, data:r.data }; render(); } else b.disabled=false; }, function(){ b.disabled=false; });
   }; });
   /* maintenance */
-  root.querySelectorAll('[data-opscheck]').forEach(function(b){ b.onclick=function(){ opsSave_('maintCheck', { id:b.getAttribute('data-opscheck'), date:d.today }, function(){ showMsg(op_('saved')); }); }; });
-  keep('maint', { name:'opsMaintName', area:'opsMaintArea', every:'opsMaintEvery' });
-  var ms=document.getElementById('opsMaintSave'); if(ms) ms.onclick=function(){
-    var name=val('opsMaintName').trim(); if(!name){ document.getElementById('opsMaintName').focus(); return; }
-    opsSave_('maint', { name:name, area:val('opsMaintArea'), every:val('opsMaintEvery') }, function(){ st.f.maint={}; showMsg(op_('saved')); });
+  root.querySelectorAll('[data-opscheck]').forEach(function(b){ b.onclick=function(){ b.disabled=true; opsSave_('maintCheck', { id:b.getAttribute('data-opscheck'), date:d.today }, function(){ showMsg(op_('saved')); if(typeof gpTap==='function') gpTap(); }); }; });
+  keep('maint', { name:'opsMaintName', area:'opsMaintArea' });
+  root.querySelectorAll('[data-opsevery]').forEach(function(b){ b.onclick=function(){ st.f.maint=Object.assign(st.f.maint||{}, { every:b.getAttribute('data-opsevery'), name:val('opsMaintName'), area:val('opsMaintArea') }); render(); }; });
+  var ms=byId('opsMaintSave'), addMaint=function(){
+    var name=val('opsMaintName').trim(); if(!name){ byId('opsMaintName').focus(); return; }
+    opsSave_('maint', { name:name, area:val('opsMaintArea'), every:val('opsMaintEvery') }, function(){ st.f.maint={ every:(st.f.maint||{}).every }; showMsg(op_('saved')); });
   };
-  var mc=document.getElementById('opsMaintCommon'); if(mc) mc.onclick=function(){
-    mc.disabled=true; var i=0, sel=opsSel_();
-    var next=function(){ if(i>=OPS_COMMON.length){ opsLoad_(true); return; } var c=OPS_COMMON[i++];
+  if(ms) ms.onclick=addMaint;
+  var mn=byId('opsMaintName'); if(mn) mn.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); addMaint(); } };
+  root.querySelectorAll('[data-opssug]').forEach(function(b){ b.onclick=function(){ var c=OPS_COMMON[+b.getAttribute('data-opssug')]; if(!c) return; b.disabled=true;
+    opsSave_('maint', { name:c[0], area:c[1], every:c[2] }, function(){ showMsg(op_('saved')); }); }; });
+  var mc=byId('opsMaintCommon'); if(mc) mc.onclick=function(){
+    mc.disabled=true; var have={}; (d.maint||[]).forEach(function(m){ have[String(m.name).toLowerCase()]=1; });
+    var list=OPS_COMMON.filter(function(c){ return !have[c[0].toLowerCase()]; }), i=0, sel=opsSel_();
+    var next=function(){ if(i>=list.length){ opsLoad_(true); return; } var c=list[i++];
       run('opsSave',[S.auth.user,S.auth.pin,sel.dept,sel.min,'maint',{ name:c[0], area:c[1], every:c[2] },st.y||0],function(r){ if(r && r.ok) st.d=r; next(); }, next); };
     next();
   };

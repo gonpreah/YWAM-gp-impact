@@ -18,8 +18,7 @@ var BETA_C = {
   calhome:{ ic:'📅', en:'Calendar from My Home', km:'ប្រតិទិនពីទំព័រដើម', where:{en:'My Home: tap Coming up to open the calendar — no Calendar | Tasks switch, and ☰ opens GP Tasks', km:'ទំព័រដើម៖ ចុច «នឹងមកដល់» ដើម្បីបើកប្រតិទិន — គ្មានប៊ូតុងប្ដូរ ប្រតិទិន | កិច្ចការ ហើយ ☰ បើក GP Tasks'}, go:'home' },
   hpbar:{ ic:'❤️', en:'Your health bar', km:'របារសុខភាពរបស់អ្នក', where:{en:'My Home: under your photo, and a row in the dashboard card', km:'ទំព័រដើម៖ ក្រោមរូបថតរបស់អ្នក និងជួរមួយក្នុងកាតផ្ទាំងគ្រប់គ្រង'}, go:'home' },
   wins:{ ic:'🏆', en:'Accomplishments', km:'សមិទ្ធផល', where:{en:'☰ menu, and the tags on finished tasks in GP Tasks', km:'ម៉ឺនុយ ☰ និងស្លាកលើកិច្ចការដែលបានបញ្ចប់ក្នុងកិច្ចការ GP'}, go:'wins' },
-  cnight:{ ic:'🌙', en:'Community Night in the menu', km:'រាត្រីសហគមន៍ក្នុងម៉ឺនុយ', where:{en:'☰ menu → Operations: Community Night invites and rota', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ការអញ្ជើញ និងកាលវិភាគរាត្រីសហគមន៍'}, go:'cnight' },
-  ydcgrades:{ ic:'📈', en:'YDC classroom tracking', km:'ការតាមដានថ្នាក់រៀន YDC', where:{en:'YDC’s My Ministry: levels, homework and quiz on the roll, Grades (week, month, quarter, unit tests, report cards)', km:'ការបម្រើរបស់ខ្ញុំរបស់ YDC៖ កម្រិត កិច្ចការផ្ទះ និងតេស្តខ្លីលើវត្តមាន ពិន្ទុ (សប្តាហ៍ ខែ ត្រីមាស តេស្តមេរៀន ប័ណ្ណពិន្ទុ)'}, go:'ydc' }
+  cnight:{ ic:'🌙', en:'Community Night in the menu', km:'រាត្រីសហគមន៍ក្នុងម៉ឺនុយ', where:{en:'☰ menu → Operations: Community Night invites and rota', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ការអញ្ជើញ និងកាលវិភាគរាត្រីសហគមន៍'}, go:'cnight' }
 };
 var BT_TX = {
   menu:{en:'Beta',km:'បេតា'},

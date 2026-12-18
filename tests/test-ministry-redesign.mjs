@@ -29,16 +29,16 @@ function ok(name, cond, extra) {
 const WK = (() => { const d = new Date(), y = d.getFullYear(), j = new Date(y, 0, 1), m = new Date(y, 0, 1 - ((j.getDay() + 6) % 7));
   return Math.max(1, Math.min(52, Math.floor((d - m) / (7 * 86400000)) + 1)); })();
 
-const LEADER = { id: 'st1', name: 'Sreilea Chan', username: 'sreilea', campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin',
-  role: 'Cafe manager', photo: '', mentorId: '', isAdmin: false, leads: ['Skills Training|Admin'] };
+const LEADER = { id: 'st1', name: 'Sreilea Chan', username: 'sreilea', campus: 'siemreap', dept: 'Skills Training', ministry: 'HR',
+  role: 'Cafe manager', photo: '', mentorId: '', isAdmin: false, leads: ['Skills Training|HR'] };
 const MEMBER = { ...LEADER, id: 'st2', name: 'Dara Pen', username: 'dara', role: 'Barista', leads: [] };
-const MINISTRY = { ok: true, campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin',
+const MINISTRY = { ok: true, campus: 'siemreap', dept: 'Skills Training', ministry: 'HR',
   entries: { 'Cups Sold': { [WK - 2]: 250, [WK - 1]: 270, [WK]: 286 }, 'Days Open': { [WK - 1]: 6 },
     'Total in Bank Account ($)': { [WK - 1]: 1450 }, 'Weekly Profit ($)': { [WK - 1]: 120, [WK]: 140 } },
   daily: {}, prev: {}, pins: [] };
 const PERSONAL = { ok: true, entries: { 'One-on-Ones Held': { [WK - 1]: 2 } } };
-/* (Dec 2026: the Cafe has no Scorecard any more, so a ministry with one carries the Cafe's numbers here — Skills Training › Admin, its own hidden) */
-const OVERRIDES = [{ campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)','Latte Art Score (1-10)'], cadence: {} }];
+/* (Dec 2026: the Cafe has no Scorecard any more, so a ministry with one carries the Cafe's numbers here — Skills Training › HR, its own hidden) */
+const OVERRIDES = [{ campus: 'siemreap', dept: 'Skills Training', ministry: 'HR', hidden: ['Contracts Signed','Candidates Followed Up','Interviews Held','New Staff Welcomed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)','Latte Art Score (1-10)'], cadence: {} }];
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 async function open(who) {
@@ -117,7 +117,7 @@ console.log('=== the leader’s page ===');
   ok('both the daily and the weekly sections are open', s3.day && s3.week, JSON.stringify(s3));
   ok('no duplicate element ids (the week picker moved, it was not copied)', s3.dup.length === 0, s3.dup.join(','));
 
-  ok('the banner names the ministry whose numbers these are', await page.evaluate(() => /Admin/.test((document.querySelector('#mmBanner') || {}).textContent || '') && /entering its numbers/.test(document.querySelector('#mmBanner').textContent)));
+  ok('the banner names the ministry whose numbers these are', await page.evaluate(() => /HR/.test((document.querySelector('#mmBanner') || {}).textContent || '') && /entering its numbers/.test(document.querySelector('#mmBanner').textContent)));
 
   await page.click('[data-acc="kpiMetrics"]');
   await page.waitForTimeout(400);

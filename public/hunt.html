@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scavenger hunt</title>
+<meta name="theme-color" content="#1F44FF">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- A scavenger hunt with a link (Dec 2026, Andrew): anyone in the room scans the QR code an admin shows (Admin → Scavenger hunt → With a
+     link), types a name — no account — and waits in the waiting room. When the admin makes the teams, each phone shows only its own animal,
+     hidden until held: make the noise, find the others. When the hunt begins: the list, a team photo for each find, the clock, the scores
+     and the live feed. Back at base, the finish QR (…&end=…) → End our race; every minute late costs points. The game lives in api.js
+     (huntPlay); this phone keeps its player key in localStorage (gp-hev-<id>). English with Khmer under. -->
+<style>
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:'Koulen'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/koulen-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+2000-206F; }
+:root { --paper:#FAF6F0; --ink:#17150F; --muted:#5d5648; --cobalt:#1F44FF; --marigold:#FFB323; --card:#fff; --line:#e6ddcf; --good:#1d7a45; --bad:#b3261e; --top1:#1F44FF; --top2:#1F44FF; }
+body.xmas { --top1:#b3261e; --top2:#14613a; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--paper); color:var(--ink); }
+body { font-family:'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; line-height:1.45; padding:0 0 calc(28px + env(safe-area-inset-bottom)); font-size:17px; }
+.top { background:linear-gradient(135deg, var(--top1), var(--top2)); color:#fff; padding:calc(22px + env(safe-area-inset-top)) 20px 54px; text-align:center; position:relative; overflow:hidden; }
+.top .snow { position:absolute; top:-20px; color:rgba(255,255,255,.75); font-size:14px; animation:fall linear infinite; pointer-events:none; }
+@keyframes fall { to { transform:translateY(260px) rotate(180deg); } }
+@media (prefers-reduced-motion:reduce){ .top .snow { display:none; } }
+h1 { font-family:'Koulen', 'Kantumruy Pro', sans-serif; font-weight:400; font-size:32px; line-height:1.15; margin:0; letter-spacing:.5px; position:relative; }
+.top p { margin:6px auto 0; max-width:440px; color:rgba(255,255,255,.9); font-size:15px; position:relative; }
+main { max-width:560px; margin:-36px auto 0; padding:0 16px; position:relative; }
+.card { background:var(--card); border-radius:20px; box-shadow:0 8px 24px rgba(23,21,15,.10); padding:18px; margin:0 0 14px; }
+.km { display:block; font-size:.86em; color:var(--muted); }
+.top .km { color:rgba(255,255,255,.82); }
+input[type=text] { width:100%; font:inherit; font-size:18px; border:1.5px solid var(--line); border-radius:14px; padding:13px 14px; background:#fff; color:var(--ink); }
+input:focus { outline:3px solid rgba(31,68,255,.25); border-color:var(--cobalt); }
+.btn { display:block; width:100%; font:inherit; font-weight:700; border:0; border-radius:14px; background:var(--cobalt); color:#fff; padding:14px 18px; margin-top:14px; cursor:pointer; text-align:center; }
+body.xmas .btn { background:#b3261e; } body.xmas .btn.ghost { background:#EFEAE0; color:var(--ink); }
+.btn.ghost { background:#EFEAE0; color:var(--ink); }
+.btn.big { font-size:20px; padding:18px; }
+.btn:disabled { opacity:.55; }
+.hp { position:absolute; left:-5000px; width:1px; height:1px; overflow:hidden; }
+.center { text-align:center; }
+.bigEmoji { font-size:64px; line-height:1.1; margin:6px 0; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px; }
+.chip { background:#EFEAE0; border-radius:99px; padding:4px 12px; font-size:14px; }
+.dots span { animation:blink 1.4s infinite both; } .dots span:nth-child(2){ animation-delay:.2s; } .dots span:nth-child(3){ animation-delay:.4s; }
+@keyframes blink { 0%,80%,100% { opacity:.2; } 40% { opacity:1; } }
+.secret { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; border:3px dashed var(--line); border-radius:22px; padding:26px 12px; text-align:center; cursor:pointer; background:#fff; }
+.secret.on { border-color:var(--marigold); background:#FFF6E0; }
+.secret .cover { font-size:18px; font-weight:700; }
+.secret .animal { font-size:90px; line-height:1; }
+.secret .name { font-family:'Koulen','Kantumruy Pro',sans-serif; font-size:34px; margin-top:6px; }
+.secret .noise { font-size:22px; font-weight:700; color:var(--bad); margin-top:4px; }
+.warn { background:#FFF1D6; border-radius:14px; padding:10px 12px; font-weight:600; font-size:15px; }
+.bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; background:#17150F; color:#fff; border-radius:0 0 18px 18px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; margin:-14px -16px 12px; }
+.bar .em { font-size:30px; }
+.bar .who { flex:1; min-width:0; } .bar .who b { display:block; font-size:17px; } .bar .who small { color:rgba(255,255,255,.7); font-size:13px; }
+.bar .clock { text-align:right; font-variant-numeric:tabular-nums; } .bar .clock b { font-size:22px; display:block; } .bar .clock small { font-size:12px; color:rgba(255,255,255,.7); }
+.bar .clock.low b { color:var(--marigold); } .bar .clock.over b { color:#ff8a7a; }
+.tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 0 12px; }
+.tab { font:inherit; font-size:15px; font-weight:700; border:0; border-radius:12px; padding:10px 6px; background:#EFEAE0; color:var(--ink); cursor:pointer; }
+.tab.on { background:var(--ink); color:#fff; }
+.item { display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:16px; background:#fff; border:1.5px solid var(--line); margin-bottom:10px; }
+.item.done { border-color:var(--good); background:#F1FAF4; }
+.item .head { display:flex; gap:10px; align-items:flex-start; }
+.item .ic { font-size:28px; line-height:1; }
+.item .t { flex:1; min-width:0; } .item .t b { display:block; font-size:16px; } .item .t small { display:block; color:var(--muted); font-size:13.5px; margin-top:2px; }
+.item .pts { flex-shrink:0; font-weight:800; background:#EFEAE0; border-radius:99px; padding:3px 10px; font-size:14px; }
+.item .pts.bonus { background:var(--marigold); }
+.item .got { font-size:14px; color:var(--good); font-weight:700; }
+.item img { width:100%; max-height:220px; object-fit:cover; border-radius:12px; display:block; }
+.cam { display:flex; align-items:center; justify-content:center; gap:8px; font-weight:700; border-radius:12px; padding:12px; background:var(--cobalt); color:#fff; cursor:pointer; }
+body.xmas .cam { background:#14613a; }
+.link { background:none; border:0; color:var(--muted); font:inherit; font-size:14px; text-decoration:underline; cursor:pointer; padding:0; align-self:flex-start; }
+.score { display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:#fff; border:1.5px solid var(--line); margin-bottom:8px; }
+.score.me { border-color:var(--cobalt); background:#EEF2FF; }
+.score .rk { width:28px; text-align:center; font-weight:800; font-size:18px; } .score .em { font-size:28px; }
+.score .t { flex:1; min-width:0; } .score .t small { display:block; color:var(--muted); font-size:13px; }
+.score .p { font-size:22px; font-weight:800; }
+.feed { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.fd { background:#fff; border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+.fd .ph { aspect-ratio:1; background:#EFEAE0; display:flex; align-items:center; justify-content:center; font-size:34px; }
+.fd .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+.fd p { margin:0; padding:6px 8px; font-size:12.5px; line-height:1.3; }
+.rules { margin:0; padding-left:20px; } .rules li { margin:6px 0; }
+.ok { color:var(--good); font-weight:700; } .err { color:var(--bad); font-weight:600; }
+.load { text-align:center; padding:30px 0; color:var(--muted); }
+.foot { text-align:center; color:var(--muted); font-size:12.5px; margin:20px 0 0; }
+.langBtn { position:absolute; left:12px; top:calc(10px + env(safe-area-inset-top)); background:rgba(255,255,255,.18); color:#fff; border:0; border-radius:99px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; z-index:2; }
+.podium { font-size:44px; }
+body.tv main { max-width:1500px; margin-top:18px; } body.tv .top { padding-bottom:40px; } body.tv h1 { font-size:clamp(30px, 4vw, 56px); }
+.tvGrid { display:grid; grid-template-columns:1fr; gap:16px; } @media (min-width:900px){ .tvGrid { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); } }
+.tvH { display:block; font-size:clamp(20px, 2.4vw, 32px); margin:4px 2px 10px; }
+.tvJoin { text-align:center; } .tvQr { max-width:min(60vh, 420px); margin:6px auto; background:white; padding:12px; border-radius:16px; } .tvQr svg { width:100%; height:auto; display:block; }
+.tvQrWait { padding:40px 10px; color:var(--muted); overflow-wrap:anywhere; font-size:14px; } .tvJoin small { color:var(--muted); overflow-wrap:anywhere; }
+.tvChips .chip { font-size:clamp(15px, 1.6vw, 22px); padding:6px 14px; }
+.tvTeams .bigEmoji { font-size:clamp(44px, 7vw, 90px); } .tvBig { font-size:clamp(20px, 2.6vw, 34px); font-weight:700; }
+.tvBar { display:flex; align-items:center; gap:14px; margin:0 0 14px; } .tvLive { color:var(--bad); font-weight:800; animation:blink 1.6s infinite; font-size:clamp(16px, 1.8vw, 24px); }
+.tvClock { margin-left:auto; font-size:clamp(30px, 5vw, 64px); font-variant-numeric:tabular-nums; } .tvClock.over { color:var(--bad); }
+.tvRow { padding:clamp(10px, 1.4vw, 18px) 14px; } .tvRow .em { font-size:clamp(28px, 3.4vw, 48px); } .tvRow .t b { font-size:clamp(18px, 2.2vw, 30px); } .tvRow .p { font-size:clamp(24px, 3vw, 44px); } .tvRow .rk { font-size:clamp(20px, 2.4vw, 32px); width:44px; }
+.tvFeed { display:grid; grid-template-columns:repeat(auto-fill, minmax(clamp(130px, 15vw, 240px), 1fr)); gap:10px; }
+.fd.new { border:3px solid var(--marigold); } .tvWin b { font-size:clamp(24px, 3vw, 40px); }
+.liveRank { display:flex; align-items:center; gap:10px; width:100%; font:inherit; font-size:16px; border:0; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(23,21,15,.10); padding:12px 14px; margin:0 0 12px; cursor:pointer; text-align:left; color:var(--ink); }
+.liveRank .medal { font-size:26px; } .liveRank span:nth-child(2) { flex:1; }
+.mv { font-style:normal; font-weight:800; font-size:13px; border-radius:99px; padding:2px 7px; } .mv.up { background:#E3F6EA; color:var(--good); } .mv.down { background:#FFE4E0; color:var(--bad); }
+.score .mv { display:block; margin-top:2px; font-size:11px; padding:1px 4px; }
+.liveDot { color:#e0352b; font-size:12px; animation:blink 1.6s infinite; }
+.liveNote { margin:0 2px 10px; font-size:13px; color:var(--bad); font-weight:700; }
+.score { position:relative; overflow:hidden; } .score::before { content:''; position:absolute; left:0; top:0; bottom:0; width:var(--w,0%); background:rgba(31,68,255,.07); transition:width .6s; }
+body.xmas .score::before { background:rgba(20,97,58,.09); } .score > * { position:relative; }
+.score.moved { animation:pop .7s ease-out; } @keyframes pop { 0% { transform:scale(1.04); } 100% { transform:none; } }
+.stream { display:flex; flex-direction:column; gap:12px; }
+.post { background:#fff; border-radius:18px; overflow:hidden; border:1.5px solid var(--line); }
+.post.new { border-color:var(--marigold); box-shadow:0 0 0 3px rgba(255,179,35,.3); }
+.postHead { display:flex; align-items:center; gap:10px; padding:10px 12px; } .postHead .em { font-size:28px; } .postHead small { display:block; color:var(--muted); font-size:12.5px; }
+.post .ph { aspect-ratio:4/3; background:#EFEAE0; display:flex; align-items:center; justify-content:center; font-size:46px; } .post .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+.post p { margin:0; padding:10px 12px; font-weight:600; font-size:15px; }
+.toast { position:fixed; left:12px; right:12px; top:calc(10px + env(safe-area-inset-top)); z-index:60; background:#17150F; color:#fff; border-radius:16px; padding:12px 14px; font-weight:700; font-size:15px; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:drop .3s ease-out; cursor:pointer; max-width:540px; margin:0 auto; }
+.toast.out { opacity:0; transform:translateY(-20px); transition:all .35s; } @keyframes drop { from { transform:translateY(-30px); opacity:0; } }
+body.camOn { overflow:hidden; }
+.camBox { position:fixed; inset:0; z-index:90; background:#000; color:#fff; display:flex; flex-direction:column; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.camTop { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; font-weight:700; font-size:15px; }
+.camTop button { background:rgba(255,255,255,.15); color:#fff; border:0; border-radius:99px; width:38px; height:38px; font-size:18px; cursor:pointer; }
+.camView { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.camView video, .camView img { width:100%; height:100%; object-fit:cover; } .camView video.mirror { transform:scaleX(-1); }
+.camErr { margin:10px 16px; color:#ffd27a; font-size:14px; text-align:center; }
+.camBar { display:flex; align-items:center; justify-content:space-around; padding:18px 20px 22px; }
+.camBar button, .camAlt { background:rgba(255,255,255,.15); color:#fff; border:0; border-radius:50%; width:52px; height:52px; font-size:22px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.camAlt.wide { width:auto; border-radius:99px; padding:0 16px; font-size:15px; font-weight:700; }
+.camBar .shutter { width:76px; height:76px; background:#fff; box-shadow:0 0 0 5px rgba(255,255,255,.35); }
+.camBtns { display:flex; gap:10px; padding:14px 16px 20px; } .camBtns .btn { margin:0; }
+</style>
+</head>
+<body>
+<div class="top" id="top"><button class="langBtn" id="lang">ខ្មែរ</button><h1 id="title">Scavenger hunt</h1><p id="sub"></p></div>
+<main id="app"><div class="card load">Loading… <span class="km">កំពុងផ្ទុក…</span></div></main>
+<p class="foot">YWAM GP</p>
+<script src="socials.js"></script>
+<script>
+(function(){
+  var Q = new URLSearchParams(location.search), TOKEN = Q.get('g') || '', END = Q.get('end') || '', GID = TOKEN.split('.')[0], TV = Q.get('tv') === '1';
+  var KM = false; try { KM = localStorage.getItem('gp-hev-lang') === 'km'; } catch (e) {}
+  var ME = null; try { ME = JSON.parse(localStorage.getItem('gp-hev-' + GID) || 'null'); } catch (e) {}
+  var G = null, err = '', tab = 'list', shown = false, busy = false, pics = {}, asked = {}, rulesOpen = true, lastStatus = '', timer = 0;
+  var ranks = {}, moved = {}, seenFeed = null, fresh = {}, toastQ = [];
+  var app = document.getElementById('app');
+  var T = {
+    join: ['Join the game', 'ចូលរួមលេង'], name: ['Your name', 'ឈ្មោះរបស់អ្នក'], namePh: ['First name and last name', 'នាមខ្លួន និងនាមត្រកូល'],
+    welcome: ['Scan in, type your name, and wait for the teams.', 'ស្កេន វាយឈ្មោះ ហើយរង់ចាំក្រុម។'],
+    noGame: ['This link isn’t working. Ask the leader for the QR code again.', 'តំណនេះមិនដំណើរការទេ។ សុំកូដ QR ពីអ្នកដឹកនាំម្ដងទៀត។'],
+    youIn: ['You’re in, {n}!', 'អ្នកបានចូលហើយ {n}!'], wait: ['Wait here — the leader will make the teams', 'រង់ចាំនៅទីនេះ — អ្នកដឹកនាំនឹងបង្កើតក្រុម'],
+    inRoom: ['{n} in the waiting room', 'មាន {n} នាក់នៅក្នុងបន្ទប់រង់ចាំ'],
+    secretT: ['Your secret animal team', 'ក្រុមសត្វសម្ងាត់របស់អ្នក'], hold: ['👆 Press and hold to see your animal', '👆 ចុចឲ្យជាប់ ដើម្បីមើលសត្វរបស់អ្នក'],
+    dontShow: ['🤫 Don’t show anyone! Make your animal’s noise and find the others making it.', '🤫 កុំបង្ហាញនរណាម្នាក់! ធ្វើសំឡេងសត្វរបស់អ្នក ហើយរកអ្នកផ្សេងដែលធ្វើសំឡេងដូចគ្នា។'],
+    found: ['Found your team? Stay together and wait for the leader to start the hunt.', 'រកឃើញក្រុមហើយ? នៅជាមួយគ្នា ហើយរង់ចាំអ្នកដឹកនាំចាប់ផ្ដើម។'],
+    teamsMade: ['{n} teams', '{n} ក្រុម'], noTeam: ['You’ll be put in a team in a moment.', 'អ្នកនឹងត្រូវបានដាក់ក្នុងក្រុមក្នុងពេលបន្តិចទៀត។'],
+    list: ['📋 List', '📋 បញ្ជី'], scores: ['🏆 Scores', '🏆 ពិន្ទុ'], feedT: ['📸 Live feed', '📸 ព័ត៌មានផ្ទាល់'],
+    left: ['left', 'នៅសល់'], over: ['late', 'យឺត'], timeUp: ['⏰ Time’s up! Get back now — every minute late costs {p} points.', '⏰ អស់ម៉ោងហើយ! ត្រឡប់មកវិញភ្លាម — យឺតមួយនាទីដក {p} ពិន្ទុ។'],
+    takePhoto: ['📷 Take the team photo', '📷 ថតរូបក្រុម'], tick: ['✓ We did it', '✓ យើងធ្វើបានហើយ'], undo: ['Undo', 'មិនធ្វើវិញ'],
+    got: ['✓ Found by {n}', '✓ រកឃើញដោយ {n}'], sending: ['Sending the photo…', 'កំពុងផ្ញើរូបថត…'],
+    rulesT: ['The rules', 'ច្បាប់'], bonus: ['Bonus', 'បន្ថែម'], pts: ['{n} pts', '{n} ពិន្ទុ'],
+    r1: ['Everyone in your team must be in every photo.', 'គ្រប់គ្នាក្នុងក្រុមត្រូវនៅក្នុងរូបថតនីមួយៗ។'],
+    r2: ['Stay together as a team the whole time.', 'នៅជាមួយគ្នាជាក្រុមពេញមួយពេល។'],
+    r3: ['Be back by {t}. Every minute late costs {p} points.', 'ត្រឡប់មកវិញមុនម៉ោង {t}។ យឺតមួយនាទីដក {p} ពិន្ទុ។'],
+    r3b: ['You’ll have {m} minutes. Be back on time — every minute late costs {p} points.', 'អ្នកមាន {m} នាទី។ ត្រឡប់មកវិញទាន់ពេល — យឺតមួយនាទីដក {p} ពិន្ទុ។'],
+    rulesFirst: ['📜 Read the rules while you wait', '📜 អានច្បាប់ពេលរង់ចាំ'],
+    r4: ['When your whole team is back, scan the finish QR code and tap End our race.', 'ពេលក្រុមទាំងមូលត្រឡប់មកវិញ ស្កេនកូដ QR បញ្ចប់ ហើយចុច បញ្ចប់ការប្រណាំងរបស់យើង។'],
+    r5: ['Be kind and safe: ask before you photograph anyone, and watch the road.', 'ចូរមានចិត្តល្អ និងសុវត្ថិភាព៖ សុំមុនពេលថតរូបនរណាម្នាក់ ហើយប្រយ័ត្នផ្លូវ។'],
+    r6: ['Bonus ones are worth extra points.', 'កិច្ចការបន្ថែមមានពិន្ទុច្រើនជាង។'],
+    endT: ['🏁 Is your whole team here?', '🏁 តើក្រុមរបស់អ្នកនៅទីនេះទាំងអស់ហើយឬនៅ?'], endBtn: ['🏁 End our race', '🏁 បញ្ចប់ការប្រណាំងរបស់យើង'],
+    endSure: ['Only tap this when everyone in your team is back together.', 'ចុចតែពេលដែលគ្រប់គ្នាក្នុងក្រុមត្រឡប់មកជួបគ្នាវិញ។'],
+    backOk: ['🎉 Back on time — no points lost!', '🎉 ត្រឡប់មកទាន់ពេល — មិនបាត់ពិន្ទុទេ!'], backLate: ['Back {m} min late: −{p} points', 'ត្រឡប់មកយឺត {m} នាទី៖ −{p} ពិន្ទុ'],
+    notYetEnd: ['The race hasn’t started yet.', 'ការប្រណាំងមិនទាន់ចាប់ផ្ដើមទេ។'],
+    joinFirst: ['Join first, then scan the finish code again.', 'ចូលរួមជាមុនសិន រួចស្កេនកូដបញ្ចប់ម្ដងទៀត។'],
+    teamOf: ['Your team: {n}', 'ក្រុមរបស់អ្នក៖ {n}'], doneT: ['The hunt is over!', 'ការស្វែងរកបានបញ្ចប់ហើយ!'], winner: ['🏆 Team {a} wins!', '🏆 ក្រុម{a} ឈ្នះ!'],
+    you: ['you', 'អ្នក'], found_: ['{n} found', 'រកឃើញ {n}'], lateTag: ['−{p} late', '−{p} យឺត'], backTag: ['back ✓', 'ត្រឡប់មកវិញ ✓'], outTag: ['still out', 'នៅខាងក្រៅ'],
+    noFeed: ['No photos yet — be the first!', 'មិនទាន់មានរូបថតទេ — ក្លាយជាអ្នកដំបូង!'],
+    full: ['The game is full.', 'ហ្គេមពេញហើយ។'], doneJoin: ['This game has finished.', 'ហ្គេមនេះបានបញ្ចប់ហើយ។'], tryAgain: ['Couldn’t send — try again.', 'មិនអាចផ្ញើបានទេ — សូមព្យាយាមម្តងទៀត។'],
+    timeUpPhoto: ['Time’s up — no more finds count.', 'អស់ម៉ោងហើយ — ការរកឃើញទៀតមិនរាប់ទេ។'], needPhoto: ['A photo is needed for this one.', 'កិច្ចការនេះត្រូវការរូបថត។'],
+    started: ['The hunt has begun!', 'ការស្វែងរកបានចាប់ផ្ដើមហើយ!'], ptsNow: ['{n} points', '{n} ពិន្ទុ'],
+    rank: ['#{r} of {n}', 'ទី {r} ក្នុងចំណោម {n}'], liveNote: ['● Live — updates by itself', '● ផ្ទាល់ — ធ្វើបច្ចុប្បន្នភាពដោយខ្លួនឯង'],
+    justFound: ['📸 {e} {a} just found: {i}', '📸 {e} {a} ទើបរកឃើញ៖ {i}'], ago0: ['just now', 'ទើបតែ'], agoM: ['{n} min ago', '{n} នាទីមុន'],
+    camHint: ['Everyone in your team in the photo!', 'គ្រប់គ្នាក្នុងក្រុមនៅក្នុងរូបថត!'], camUse: ['✓ Use this photo', '✓ ប្រើរូបថតនេះ'], camRetake: ['↺ Take it again', '↺ ថតម្ដងទៀត'],
+    camNo: ['The camera didn’t open — allow the camera for this page, or use your phone’s camera below.', 'កាមេរ៉ាមិនបានបើកទេ — អនុញ្ញាតកាមេរ៉ាសម្រាប់ទំព័រនេះ ឬប្រើកាមេរ៉ាទូរសព្ទខាងក្រោម។'],
+    tvScan: ['📲 Scan to join', '📲 ស្កេនដើម្បីចូលរួម'], tvIn: ['{n} in the game', '{n} នាក់ក្នុងហ្គេម'], tvTeams: ['🐾 {n} animal teams', '🐾 ក្រុមសត្វ {n}'],
+    tvFind: ['Make your animal’s noise and find your team!', 'ធ្វើសំឡេងសត្វរបស់អ្នក ហើយរកក្រុមរបស់អ្នក!'], tvNoShow: ['🤫 Don’t show anyone your phone', '🤫 កុំបង្ហាញទូរសព្ទរបស់អ្នកដល់នរណាម្នាក់'],
+    tvBoard: ['🏆 Leaderboard', '🏆 តារាងពិន្ទុ'], tvPics: ['📸 Live photos', '📸 រូបថតផ្ទាល់'], tvNoPics: ['The first photos will appear here.', 'រូបថតដំបូងនឹងបង្ហាញនៅទីនេះ។'], tvLive: ['● LIVE', '● ផ្ទាល់'],
+    camPhone: ['📷 Open the phone camera', '📷 បើកកាមេរ៉ាទូរសព្ទ'], camFlip: ['Switch camera', 'ប្ដូរកាមេរ៉ា']
+  };
+  function tr(k, p){ var x = T[k] || [k, k], s = KM ? x[1] : x[0]; if (p) Object.keys(p).forEach(function(n){ s = s.split('{'+n+'}').join(p[n]); }); return s; }
+  function two(k, p){ return esc(tr(k, p)); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function api(op, args){ return fetch('/.netlify/functions/api', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ fn:'huntPlay', args:[TOKEN, op, args || {}] }) }).then(function(r){ return r.json(); }); }
+  function auth(x){ return Object.assign({ pid: ME && ME.pid, key: ME && ME.key }, x || {}); }
+  function clock(ms){ var s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); }
+  function hhmm(ms){ try { return new Date(ms).toLocaleTimeString(KM ? 'km-KH' : 'en-GB', { hour:'numeric', minute:'2-digit', timeZone:'Asia/Phnom_Penh' }); } catch (e) { return ''; } }
+  var skew = 0;
+  function now(){ return Date.now() + skew; }
+  function take(d){ if (d && d.game && d.game.scores) { d.game.scores.forEach(function(sc, i){ var was = ranks[sc.id]; if (was != null && was !== i) moved[sc.id] = { by: was - i, at: Date.now() }; ranks[sc.id] = i; }); }
+    if (d && d.game && d.game.feed) { var mineT = d.game.me && d.game.me.team && d.game.me.team.id, nowSeen = {};
+      d.game.feed.forEach(function(x){ var k = x.team + '|' + x.item + '|' + x.at; nowSeen[k] = 1; if (seenFeed && !seenFeed[k]) { fresh[x.team + '|' + x.item] = Date.now(); if (x.team !== mineT) toastQ.push(x); } });
+      seenFeed = nowSeen; if (toastQ.length) setTimeout(toastNext, 300); }
+    takeG(d); }
+  function toastNext(){ if (document.getElementById('toast') || !toastQ.length) return; var x = toastQ.shift(), el = document.createElement('div'); el.id = 'toast'; el.className = 'toast';
+    el.textContent = tr('justFound', { e: x.emoji, a: KM ? x.km : x.animal, i: KM && x.itemKm ? x.itemKm : x.itemName }); el.onclick = function(){ tab = 'feed'; el.remove(); render(); };
+    document.body.appendChild(el); buzz(); setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ el.remove(); toastNext(); }, 400); }, 3600); }
+  function ago(at){ var m = Math.floor((now() - (Date.parse(at) || 0)) / 60000); return m < 1 ? tr('ago0') : tr('agoM', { n: m }); }
+  function takeG(d){ if (d && d.game) { G = d.game; skew = (G.now || Date.now()) - Date.now(); if (G.status !== lastStatus) { if (G.status === 'live' && lastStatus === 'teams') { tab = 'list'; rulesOpen = true; buzz(); } lastStatus = G.status; } } }
+  function buzz(){ try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} }
+  function confetti(){ if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; var box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden';
+    for (var i = 0; i < 60; i++) { var p = document.createElement('i'); p.style.cssText = 'position:absolute;top:-10px;left:'+(Math.random()*100)+'%;width:8px;height:12px;background:'+['#b3261e','#14613a','#FFB323','#1F44FF','#fff'][i%5]+';transform:rotate('+(Math.random()*360)+'deg);transition:transform 2.2s ease-in,top 2.2s ease-in'; box.appendChild(p); }
+    document.body.appendChild(box); requestAnimationFrame(function(){ [].forEach.call(box.children, function(p){ p.style.top = '110%'; p.style.transform = 'rotate(' + (Math.random()*720) + 'deg)'; }); }); setTimeout(function(){ box.remove(); }, 2600); }
+  function head(){
+    document.getElementById('title').textContent = (G && G.theme === 'xmas' ? '🎄 ' : '🗺️ ') + (G ? G.title : 'Scavenger hunt');
+    document.title = G ? G.title : 'Scavenger hunt';
+    document.body.classList.toggle('xmas', !!(G && G.theme === 'xmas')); document.body.classList.toggle('tv', TV);
+    document.getElementById('sub').innerHTML = TV || (ME && G && G.me) ? '' : esc(T.welcome[KM ? 1 : 0]) + (KM ? '' : '<span class="km">' + esc(T.welcome[1]) + '</span>');
+    document.getElementById('lang').textContent = KM ? 'English' : 'ខ្មែរ';
+    var top = document.getElementById('top');
+    if (G && G.theme === 'xmas' && !top.querySelector('.snow')) for (var i = 0; i < 14; i++) { var f = document.createElement('span'); f.className = 'snow'; f.textContent = '❄'; f.style.left = (Math.random() * 100) + '%'; f.style.animationDuration = (5 + Math.random() * 6) + 's'; f.style.animationDelay = (-Math.random() * 8) + 's'; top.appendChild(f); }
+  }
+  /* each screen */
+  function joinHtml(){
+    if (G && G.status === 'done') return '<div class="card center"><div class="bigEmoji">🏁</div><p>' + two('doneJoin') + '</p></div>';
+    return '<div class="card"><label for="nm" style="font-weight:700">' + two('name') + '</label><input type="text" id="nm" maxlength="40" autocomplete="name" placeholder="' + esc(tr('namePh')) + '">' +
+      '<div class="hp"><input id="hpw" tabindex="-1" autocomplete="off"></div>' + (err ? '<p class="err">' + esc(err) + '</p>' : '') +
+      '<button class="btn big" id="joinBtn">' + two('join') + '</button>' + (G && G.count ? '<p class="center" style="color:var(--muted);margin:12px 0 0">' + two('inRoom', { n: G.count }) + '</p>' : '') + '</div>';
+  }
+  function lobbyHtml(){
+    return '<div class="card center"><div class="bigEmoji">' + (G.theme === 'xmas' ? '🎅' : '🙌') + '</div><b style="font-size:22px">' + two('youIn', { n: ME.name.split(' ')[0] }) + '</b>' +
+      '<p>' + two('wait') + '<span class="dots"><span>.</span><span>.</span><span>.</span></span></p><p style="color:var(--muted);margin:0">' + two('inRoom', { n: G.count }) + '</p>' +
+      '<div class="chips">' + (G.names || []).map(function(n){ return '<span class="chip">' + esc(n) + '</span>'; }).join('') + '</div></div>' + rulesHtml();
+  }
+  function secretHtml(){
+    var t = G.me && G.me.team;
+    if (!t) return '<div class="card center"><p>' + two('noTeam') + '</p></div>';
+    return '<div class="card"><b style="display:block;text-align:center;font-size:18px;margin-bottom:10px">' + two('secretT') + '</b>' +
+      '<div class="secret' + (shown ? ' on' : '') + '" id="secret" role="button" aria-label="' + esc(tr('hold')) + '">' +
+      (shown ? '<div class="animal">' + t.emoji + '</div><div class="name">' + esc(KM ? t.km : t.animal) + '</div><div class="noise">' + esc(KM ? t.noiseKm : t.noise) + '</div>' : '<div class="animal">❓</div><div class="cover">' + two('hold') + '</div>') +
+      '</div><p class="warn" style="margin-top:14px">' + two('dontShow') + '</p><p style="color:var(--muted);text-align:center">' + two('found') + '</p></div>' + rulesHtml();
+  }
+  function rulesHtml(){
+    var lines = ['r1', 'r2', G.end ? 'r3' : 'r3b', 'r4', 'r5', 'r6'].map(function(k){ return '<li>' + two(k, { t: hhmm(G.end), p: G.late, m: G.mins }) + '</li>'; }).join('') + (G.rules ? String(G.rules).split(/\n+/).filter(Boolean).map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') : '');
+    return '<details class="card" id="rules"' + (rulesOpen ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer">' + (G.status === 'lobby' || G.status === 'teams' ? two('rulesFirst') : '📜 ' + two('rulesT')) + '</summary><ol class="rules">' + lines + '</ol></details>';
+  }
+  function barHtml(){
+    var t = G.me && G.me.team, rem = G.end - now(), mine = (G.scores || []).filter(function(s){ return t && s.id === t.id; })[0];
+    var cls = G.status === 'done' ? '' : rem < 0 ? ' over' : rem < 300000 ? ' low' : '';
+    return '<div class="bar"><span class="em">' + (t ? t.emoji : '🗺️') + '</span><div class="who"><b>' + esc(t ? (KM ? t.km : t.animal) : '') + '</b><small>' + esc(t && t.members ? t.members.map(function(n){ return n.split(' ')[0]; }).join(', ') : '') + '</small></div>' +
+      '<div class="clock' + cls + '" id="clock"><b>' + (G.status === 'done' ? '🏁' : (rem < 0 ? '+' : '') + clock(Math.abs(rem))) + '</b><small>' + (mine ? esc(tr('ptsNow', { n: mine.pts })) : '') + '</small></div></div>';
+  }
+  function finishHtml(){
+    var t = G.me && G.me.team; if (!t) return '';
+    var s = (G.scores || []).filter(function(x){ return x.id === t.id; })[0];
+    if (s && s.back) return '<div class="card center"><div class="bigEmoji">🏁</div><b style="font-size:19px">' + (s.late ? two('backLate', { m: s.late, p: s.pen }) : two('backOk')) + '</b></div>';
+    if (!END || G.status !== 'live') return '';
+    return '<div class="card center" id="endCard"><b style="font-size:20px">' + two('endT') + '</b><p style="color:var(--muted)">' + two('endSure') + '</p><button class="btn big" id="endBtn">' + two('endBtn') + '</button></div>';
+  }
+  function itemHtml(x){
+    var d = G.mine && G.mine[x.id], open = G.status === 'live' && now() <= G.end, key = G.me.team.id + '|' + x.id;
+    var h = '<div class="item' + (d ? ' done' : '') + '" data-item="' + esc(x.id) + '"><div class="head"><span class="ic">' + esc(x.icon || '📍') + '</span><div class="t"><b>' + esc(KM && x.km ? x.km : x.en) + '</b>' +
+      (!KM && x.km ? '<small>' + esc(x.km) + '</small>' : '') + ((KM ? x.tipKm || x.tip : x.tip) ? '<small>💡 ' + esc(KM ? x.tipKm || x.tip : x.tip) + '</small>' : '') + '</div>' +
+      '<span class="pts' + (x.bonus ? ' bonus' : '') + '">' + (x.bonus ? '⭐ ' : '') + '+' + x.pts + '</span></div>';
+    if (d) { h += '<span class="got">' + two('got', { n: d.name }) + '</span>' + (d.photo ? (pics[key] ? '<img alt="" src="data:image/jpeg;base64,' + pics[key] + '">' : '') : '');
+      if (open) h += '<button class="link" data-undo="' + esc(x.id) + '">' + two('undo') + '</button>'; }
+    else if (open) h += '<button class="cam" data-cam="' + esc(x.id) + '">' + two('takePhoto') + '</button><input type="file" accept="image/*" capture="user" id="ph_' + esc(x.id) + '" data-photo="' + esc(x.id) + '" hidden>' +
+      (G.photoNeed ? '' : '<button class="btn ghost" data-tick="' + esc(x.id) + '" style="margin-top:0">' + two('tick') + '</button>');
+    return h + '</div>';
+  }
+  function listHtml(){
+    var items = G.items || [], main = items.filter(function(x){ return !x.bonus; }), bon = items.filter(function(x){ return x.bonus; });
+    var got = Object.keys(G.mine || {}).length;
+    return '<p style="margin:0 2px 10px;font-weight:700">' + got + ' / ' + items.length + '</p>' + main.map(itemHtml).join('') + (bon.length ? '<p style="margin:16px 2px 8px;font-weight:800">⭐ ' + two('bonus') + '</p>' + bon.map(itemHtml).join('') : '');
+  }
+  function scoresHtml(){
+    var t = G.me && G.me.team, top = Math.max.apply(null, [1].concat((G.scores || []).map(function(s){ return s.pts; })));
+    return '<p class="liveNote">' + two('liveNote') + '</p>' + (G.scores || []).map(function(s, i){ var mv = moved[s.id] && Date.now() - moved[s.id].at < 60000 ? moved[s.id].by : 0;
+      return '<div class="score' + (t && s.id === t.id ? ' me' : '') + (mv ? ' moved' : '') + '" style="--w:' + Math.max(0, Math.round(s.pts / top * 100)) + '%"><span class="rk">' + (['🥇','🥈','🥉'][i] || (i + 1)) + (mv ? '<i class="mv ' + (mv > 0 ? 'up' : 'down') + '">' + (mv > 0 ? '▲' : '▼') + '</i>' : '') + '</span><span class="em">' + s.emoji + '</span><div class="t"><b>' + esc(KM ? s.km : s.animal) + (t && s.id === t.id ? ' (' + esc(tr('you')) + ')' : '') + '</b><small>' +
+      esc(tr('found_', { n: s.found })) + ' · ' + esc(s.back ? tr('backTag') : G.status === 'live' && now() > G.end ? tr('outTag') : '') + (s.pen ? ' · ' + esc(tr('lateTag', { p: s.pen })) : '') + '</small></div><span class="p">' + s.pts + '</span></div>'; }).join('');
+  }
+  function feedHtml(){
+    var f = G.feed || [];
+    if (!f.length) return '<p class="center" style="color:var(--muted)">' + two('noFeed') + '</p>';
+    return '<p class="liveNote">' + two('liveNote') + '</p><div class="stream">' + f.map(function(x){ var k = x.team + '|' + x.item, isNew = fresh[k] && Date.now() - fresh[k] < 90000;
+      return '<div class="post' + (isNew ? ' new' : '') + '"><div class="postHead"><span class="em">' + x.emoji + '</span><div><b>' + esc(KM ? x.km : x.animal) + '</b><small>' + esc(x.byName) + ' · ' + esc(ago(x.at)) + '</small></div></div>' +
+        '<div class="ph" data-feed="' + esc(k) + '">' + (pics[k] ? '<img alt="" src="data:image/jpeg;base64,' + pics[k] + '">' : '<span>' + esc(x.icon || x.emoji) + '</span>') + '</div><p>' + esc(x.icon || '') + ' ' + esc(KM && x.itemKm ? x.itemKm : x.itemName) + '</p></div>'; }).join('') + '</div>';
+  }
+  function liveHtml(){
+    var t = G.me && G.me.team, h = barHtml();
+    if (!t) return h + '<div class="card center"><p>' + two('noTeam') + '</p></div>';
+    var sc = G.scores || [], ri = sc.findIndex(function(x){ return x.id === t.id; });
+    if (ri > -1) { var mv = moved[t.id] && Date.now() - moved[t.id].at < 60000 ? moved[t.id].by : 0;
+      h += '<button class="liveRank" data-tab="scores" id="liveRank"><span class="medal">' + (['🥇','🥈','🥉'][ri] || '🏅') + '</span><span>' + esc(tr('rank', { r: ri + 1, n: sc.length })) + ' · <b>' + esc(tr('ptsNow', { n: sc[ri].pts })) + '</b></span>' +
+        (mv ? '<span class="mv ' + (mv > 0 ? 'up' : 'down') + '">' + (mv > 0 ? '▲' : '▼') + Math.abs(mv) + '</span>' : '') + '<span class="liveDot">●</span></button>'; }
+    h += finishHtml();
+    if (G.status === 'live' && now() > G.end) h += '<p class="warn" style="background:#FFE4E0">' + two('timeUp', { p: G.late }) + '</p>';
+    if (G.status === 'done') { var w = (G.scores || [])[0]; h += '<div class="card center"><div class="podium">🏆</div><b style="font-size:22px">' + two('doneT') + '</b>' + (w ? '<p style="font-size:19px;margin:6px 0 0">' + w.emoji + ' ' + two('winner', { a: KM ? w.km : w.animal }) + '</p>' : '') + '</div>'; if (tab === 'list') tab = 'scores'; }
+    else h += rulesHtml();
+    h += '<div class="tabs">' + [['list', 'list'], ['scores', 'scores'], ['feed', 'feedT']].map(function(x){ return '<button class="tab' + (tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + two(x[1]) + '</button>'; }).join('') + '</div>';
+    return h + '<div id="pane">' + (tab === 'list' ? listHtml() : tab === 'scores' ? scoresHtml() : feedHtml()) + '</div>';
+  }
+  function tvQr(url){ if (typeof gpQrSvg === 'function' && typeof gpQrReady === 'function' && gpQrReady()) return gpQrSvg(url, ''); if (typeof gpQrLoad === 'function' && !tvQr.asked) { tvQr.asked = 1; gpQrLoad(render); } return '<div class="tvQrWait">' + esc(url) + '</div>'; }
+  function tvHtml(){
+    var st = G.status, url = location.origin + location.pathname + '?g=' + encodeURIComponent(TOKEN);
+    if (st === 'lobby') return '<div class="tvGrid"><div class="card tvJoin"><b class="tvH">' + two('tvScan') + '</b><div class="tvQr">' + tvQr(url) + '</div><small>' + esc(url) + '</small></div>' +
+      '<div class="card"><b class="tvH">' + two('tvIn', { n: G.count }) + '</b><div class="chips tvChips">' + (G.names || []).map(function(n){ return '<span class="chip">' + esc(n) + '</span>'; }).join('') + '</div></div></div>' + rulesHtml();
+    if (st === 'teams') return '<div class="card center tvTeams"><div class="bigEmoji">🐔🐄🦆🐷🐸</div><b class="tvH">' + two('tvTeams', { n: G.teamsN }) + '</b><p class="tvBig">' + two('tvFind') + '</p><p class="warn">' + two('tvNoShow') + '</p></div>' + rulesHtml();
+    var rem = G.end - now(), top = Math.max.apply(null, [1].concat((G.scores || []).map(function(s){ return s.pts; })));
+    var h = '<div class="tvBar"><span class="tvLive">' + two('tvLive') + '</span><b class="tvClock" id="clock">' + (st === 'done' ? '🏁' : (rem < 0 ? '+' : '') + clock(Math.abs(rem))) + '</b></div>';
+    if (st === 'done') { var w = (G.scores || [])[0]; if (w) h += '<div class="card center tvWin"><div class="podium">🏆</div><b class="tvH">' + w.emoji + ' ' + two('winner', { a: KM ? w.km : w.animal }) + '</b></div>'; }
+    h += '<div class="tvGrid"><div><b class="tvH">' + two('tvBoard') + '</b>' + (G.scores || []).map(function(s, i){ var mv = moved[s.id] && Date.now() - moved[s.id].at < 60000 ? moved[s.id].by : 0;
+      return '<div class="score tvRow' + (mv ? ' moved' : '') + '" style="--w:' + Math.max(0, Math.round(s.pts / top * 100)) + '%"><span class="rk">' + (['🥇','🥈','🥉'][i] || (i + 1)) + (mv ? '<i class="mv ' + (mv > 0 ? 'up' : 'down') + '">' + (mv > 0 ? '▲' : '▼') + '</i>' : '') + '</span><span class="em">' + s.emoji + '</span><div class="t"><b>' + esc(KM ? s.km : s.animal) + '</b><small>' + esc(tr('found_', { n: s.found })) + (s.back ? ' · 🏁' : '') + (s.pen ? ' · ' + esc(tr('lateTag', { p: s.pen })) : '') + '</small></div><span class="p">' + s.pts + '</span></div>'; }).join('') + '</div>' +
+      '<div><b class="tvH">' + two('tvPics') + '</b>' + ((G.feed || []).length ? '<div class="tvFeed">' + G.feed.slice(0, 12).map(function(x){ var k = x.team + '|' + x.item, isNew = fresh[k] && Date.now() - fresh[k] < 60000;
+        return '<div class="fd' + (isNew ? ' new' : '') + '"><div class="ph">' + (pics[k] ? '<img alt="" src="data:image/jpeg;base64,' + pics[k] + '">' : esc(x.icon || x.emoji)) + '</div><p>' + x.emoji + ' <b>' + esc(KM ? x.km : x.animal) + '</b> · ' + esc(KM && x.itemKm ? x.itemKm : x.itemName) + '</p></div>'; }).join('') + '</div>' : '<p class="center" style="color:var(--muted)">' + two('tvNoPics') + '</p>') + '</div></div>';
+    return h;
+  }
+  function render(){
+    head();
+    if (TV && G) { app.innerHTML = tvHtml(); tvPics(); return; }
+    if (!G) { app.innerHTML = '<div class="card center">' + (err ? '<p class="err">' + esc(err) + '</p>' : '<p class="load">…</p>') + '</div>'; return; }
+    var joined = ME && G.me;
+    var h = !joined ? joinHtml() : G.status === 'lobby' ? lobbyHtml() : G.status === 'teams' ? secretHtml() : liveHtml();
+    if (joined && END && G.status === 'lobby') h = '<p class="warn">' + two('notYetEnd') + '</p>' + h;
+    if (!joined && END && G.status === 'live') h = '<p class="warn">' + two('joinFirst') + '</p>' + h;
+    var keepY = window.scrollY;
+    app.innerHTML = h; bind(); window.scrollTo(0, keepY); loadPics();
+  }
+  function tvPics(){
+    if (!G || (G.status !== 'live' && G.status !== 'done')) return;
+    (G.feed || []).slice(0, 12).map(function(x){ return x.team + '|' + x.item; }).filter(function(k){ return !pics[k] && !asked[k]; }).forEach(function(k){
+      asked[k] = 1; var p = k.split('|');
+      api('photoGet', { tv: true, team: p[0], item: p[1] }).then(function(d){ if (d && d.ok && d.data) { pics[k] = d.data; render(); } }).catch(function(){ delete asked[k]; });
+    });
+  }
+  /* pictures: my team's finds and the live feed, small copies, a few at a time */
+  function loadPics(){
+    if (!G || !G.me || !G.me.team || (G.status !== 'live' && G.status !== 'done')) return;
+    var want = [];
+    if (tab === 'list') Object.keys(G.mine || {}).forEach(function(it){ if (G.mine[it].photo) want.push(G.me.team.id + '|' + it); });
+    if (tab === 'feed') (G.feed || []).forEach(function(x){ if (x.photo) want.push(x.team + '|' + x.item); });
+    want.filter(function(k){ return !pics[k] && !asked[k]; }).slice(0, 8).forEach(function(k){
+      asked[k] = 1; var p = k.split('|');
+      api('photoGet', auth({ team: p[0], item: p[1], thumb: true })).then(function(d){ if (d && d.ok && d.data) { pics[k] = d.data; render(); } }).catch(function(){ delete asked[k]; });
+    });
+  }
+  function shrink(file, max, q, limit, cb){
+    var rd = new FileReader();
+    rd.onload = function(){ var img = new Image(); img.onload = function(){ var out = '', m = max, qq = q;
+      for (var i = 0; i < 4; i++) { var k = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = (cv.toDataURL('image/jpeg', qq).split(',')[1] || ''); if (out.length < limit) break; m = Math.round(m * 0.8); qq = Math.max(0.4, qq - 0.1); }
+      cb(out); }; img.onerror = function(){ cb(''); }; img.src = rd.result; };
+    rd.onerror = function(){ cb(''); }; rd.readAsDataURL(file);
+  }
+  function errText(e){ return e === 'full' ? tr('full') : e === 'done' ? tr('doneJoin') : e === 'time_up' ? tr('timeUpPhoto') : e === 'photo_needed' ? tr('needPhoto') : tr('tryAgain'); }
+  function send(op, args, tries){
+    tries = tries || 0;
+    return api(op, args).then(function(d){ if (d && !d.ok && d.err === 'busy' && tries < 5) return new Promise(function(r){ setTimeout(r, 400 + Math.random() * 900); }).then(function(){ return send(op, args, tries + 1); }); return d; });
+  }
+  function sendPhoto(it, big, small){
+    var card = document.querySelector('.item[data-item="' + it + '"]'); if (card) card.insertAdjacentHTML('beforeend', '<span class="got" style="color:var(--muted)">' + two('sending') + '</span>');
+    if (!big) { alert(tr('tryAgain')); render(); return; }
+    send('photo', auth({ item: it, data: big, thumb: small })).then(function(d){ if (d && d.ok) { if (small) pics[G.me.team.id + '|' + it] = small; take(d); confetti(); buzz(); } else alert(errText(d && d.err)); render(); }).catch(function(){ alert(tr('tryAgain')); render(); });
+  }
+  /* the camera inside the game: the photo is taken now, by the game — never one picked from the gallery. Front camera first (a team
+     selfie), a tap to switch; if the browser won't open the camera, the phone's own camera (capture) is offered instead. */
+  var CAM = { item: '', face: 'user', stream: null, shot: '' };
+  function camHtml(){
+    return '<div class="camBox" id="camBox" role="dialog" aria-modal="true"><div class="camTop"><span>' + two('camHint') + '</span><button id="camX" aria-label="✕">✕</button></div>' +
+      '<div class="camView">' + (CAM.shot ? '<img alt="" src="' + CAM.shot + '">' : '<video id="camVid" playsinline autoplay muted' + (CAM.face === 'user' ? ' class="mirror"' : '') + '></video>') + '</div>' +
+      '<p class="camErr" id="camErr" hidden>' + two('camNo') + '</p>' +
+      (CAM.shot ? '<div class="camBtns"><button class="btn ghost" id="camRetake">' + two('camRetake') + '</button><button class="btn" id="camUse">' + two('camUse') + '</button></div>'
+        : '<div class="camBar"><button id="camFlip" aria-label="' + esc(tr('camFlip')) + '">🔄</button><button class="shutter" id="camShot" aria-label="📷"></button><label for="ph_' + esc(CAM.item) + '" class="camAlt" id="camAlt">📱</label></div>') + '</div>';
+  }
+  function camStop(){ if (CAM.stream) { CAM.stream.getTracks().forEach(function(t){ t.stop(); }); CAM.stream = null; } }
+  function camClose(){ camStop(); CAM.shot = ''; var b = document.getElementById('camBox'); if (b) b.remove(); document.body.classList.remove('camOn'); }
+  function camDraw(){
+    var old = document.getElementById('camBox'); if (old) old.remove();
+    document.body.insertAdjacentHTML('beforeend', camHtml()); document.body.classList.add('camOn');
+    document.getElementById('camX').onclick = camClose;
+    var v = document.getElementById('camVid');
+    if (v) {
+      if (CAM.stream) { v.srcObject = CAM.stream; }
+      else if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM.face, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false })
+          .then(function(st){ CAM.stream = st; var vv = document.getElementById('camVid'); if (vv) vv.srcObject = st; else camStop(); })
+          .catch(function(){ var e = document.getElementById('camErr'); if (e) e.hidden = false; var a = document.getElementById('camAlt'); if (a) { a.textContent = tr('camPhone'); a.classList.add('wide'); } });
+      } else { var e2 = document.getElementById('camErr'); if (e2) e2.hidden = false; }
+      document.getElementById('camFlip').onclick = function(){ camStop(); CAM.face = CAM.face === 'user' ? 'environment' : 'user'; camDraw(); };
+      document.getElementById('camShot').onclick = function(){
+        var vid = document.getElementById('camVid'); if (!vid || !vid.videoWidth) return;
+        var k = Math.min(1, 1280 / Math.max(vid.videoWidth, vid.videoHeight)), cv = document.createElement('canvas'); cv.width = Math.round(vid.videoWidth * k); cv.height = Math.round(vid.videoHeight * k);
+        var cx = cv.getContext('2d'); if (CAM.face === 'user') { cx.translate(cv.width, 0); cx.scale(-1, 1); } cx.drawImage(vid, 0, 0, cv.width, cv.height);
+        CAM.shot = cv.toDataURL('image/jpeg', 0.75); camStop(); buzz(); camDraw();
+      };
+    } else {
+      document.getElementById('camRetake').onclick = function(){ CAM.shot = ''; camDraw(); };
+      document.getElementById('camUse').onclick = function(){ var shot = CAM.shot, it = CAM.item; camClose();
+        fromDataUrl(shot, 1280, 0.72, 580000, function(big){ fromDataUrl(shot, 360, 0.6, 58000, function(small){ sendPhoto(it, big, small); }); }); };
+    }
+    var alt = document.getElementById('camAlt'); if (alt) alt.onclick = function(){ camStop(); };
+  }
+  function camOpen(it){ CAM.item = it; CAM.shot = ''; camDraw(); }
+  function fromDataUrl(url, max, q, limit, cb){ var img = new Image(); img.onload = function(){ var out = '', m = max, qq = q;
+      for (var i = 0; i < 4; i++) { var k = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = (cv.toDataURL('image/jpeg', qq).split(',')[1] || ''); if (out.length < limit) break; m = Math.round(m * 0.8); qq = Math.max(0.4, qq - 0.1); }
+      cb(out); }; img.onerror = function(){ cb(''); }; img.src = url; }
+  function bind(){
+    var jb = document.getElementById('joinBtn'); if (jb) { var nm = document.getElementById('nm');
+      nm.onkeydown = function(e){ if (e.key === 'Enter') jb.click(); };
+      jb.onclick = function(){ var name = nm.value.trim(); if (name.length < 2) { nm.focus(); return; } if (busy) return; busy = true; jb.disabled = true; err = '';
+        send('join', { name: name, website: document.getElementById('hpw').value }).then(function(d){ busy = false;
+          if (d && d.ok) { ME = { pid: d.pid, key: d.key, name: name }; try { localStorage.setItem('gp-hev-' + GID, JSON.stringify(ME)); } catch (e) {} take(d); buzz(); render(); poll(); }
+          else { err = errText(d && d.err); render(); } }).catch(function(){ busy = false; err = tr('tryAgain'); render(); }); }; }
+    var sec = document.getElementById('secret'); if (sec) {
+      var on = function(e){ e.preventDefault(); if (!shown) { shown = true; buzz(); render(); } }, off = function(){ if (shown) { shown = false; render(); } };
+      sec.addEventListener('pointerdown', on); sec.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev){ document.addEventListener(ev, off, { once: true }); });
+    }
+    document.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick = function(){ tab = b.getAttribute('data-tab'); render(); }; });
+    var rl = document.getElementById('rules'); if (rl) rl.ontoggle = function(){ rulesOpen = rl.open; };
+    document.querySelectorAll('[data-photo]').forEach(function(inp){ inp.onchange = function(){ var f = inp.files && inp.files[0], it = inp.getAttribute('data-photo'); if (!f) return;
+      camClose(); shrink(f, 1280, 0.72, 580000, function(big){ shrink(f, 360, 0.6, 58000, function(small){ sendPhoto(it, big, small); }); }); }; });
+    document.querySelectorAll('[data-cam]').forEach(function(b){ b.onclick = function(){ camOpen(b.getAttribute('data-cam')); }; });
+    document.querySelectorAll('[data-tick]').forEach(function(b){ b.onclick = function(){ b.disabled = true; send('tick', auth({ item: b.getAttribute('data-tick'), on: true })).then(function(d){ if (d && d.ok) { take(d); confetti(); } else alert(errText(d && d.err)); render(); }); }; });
+    document.querySelectorAll('[data-undo]').forEach(function(b){ b.onclick = function(){ b.disabled = true; var it = b.getAttribute('data-undo'); send('tick', auth({ item: it, on: false })).then(function(d){ if (d && d.ok) { delete pics[G.me.team.id + '|' + it]; take(d); } render(); }); }; });
+    var eb = document.getElementById('endBtn'); if (eb) eb.onclick = function(){ if (!confirm(tr('endSure'))) return; eb.disabled = true;
+      send('finish', auth({ end: END })).then(function(d){ if (d && d.ok) { take(d); confetti(); buzz(); } else alert(errText(d && d.err)); render(); }); };
+  }
+  /* keep up: every few seconds while waiting, less often during the hunt; the clock ticks on its own */
+  function poll(){
+    clearTimeout(poll.t);
+    if (!G || (G.status === 'done' && !TV)) return;
+    var ms = TV ? (G.status === 'done' ? 20000 : 4000) : G.status === 'live' ? 8000 : 4000;   // the leaderboard and the feed stay live
+    poll.t = setTimeout(function(){
+      if (document.hidden && !TV) { poll(); return; }   // the TV in the room always keeps up
+      api(TV ? 'board' : ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { var was = G.status; take(d); if (!(document.activeElement && document.activeElement.id === 'nm') && !document.getElementById('camBox')) render(); if (was !== 'done' && G.status === 'done') confetti(); } poll(); }).catch(function(){ poll(); });
+    }, ms);
+  }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && G && G.status !== 'done') { clearTimeout(poll.t); api(ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { take(d); render(); } poll(); }); } });
+  setInterval(function(){ var c = document.getElementById('clock'); if (!c || !G || G.status !== 'live') return; var rem = G.end - now(); c.className = (TV ? 'tvClock' : 'clock') + (rem < 0 ? ' over' : rem < 300000 ? ' low' : ''); (c.querySelector('b') || c).textContent = (rem < 0 ? '+' : '') + clock(Math.abs(rem)); }, 1000);
+  document.getElementById('lang').onclick = function(){ KM = !KM; try { localStorage.setItem('gp-hev-lang', KM ? 'km' : 'en'); } catch (e) {} render(); };
+  if (!TOKEN) { err = tr('noGame'); render(); return; }
+  api(TV ? 'board' : ME ? 'state' : 'info', auth()).then(function(d){
+    if (!d || !d.ok) { err = tr('noGame'); render(); return; }
+    take(d); if (!TV && ME && !G.me) { ME = null; try { localStorage.removeItem('gp-hev-' + GID); } catch (e) {} }
+    lastStatus = G.status; render(); poll();
+  }).catch(function(){ err = tr('tryAgain'); render(); });
+})();
+</script>
+</body>
+</html>

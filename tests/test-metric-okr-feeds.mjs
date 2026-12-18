@@ -19,14 +19,14 @@ const srv = http.createServer((q, res) => {
 });
 await new Promise(res => srv.listen(4420, res));
 
-/* (Dec 2026: the Cafe has no Scorecard any more — Skills Training › Admin carries the Cafe's numbers here) */
-const ME = { id: 'st1', name: 'Sokha', username: 'sokha', campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', role: '', photo: '', mentorId: '', isAdmin: false };
+/* (Dec 2026: the Cafe has no Scorecard any more — Skills Training › HR carries the Cafe's numbers here) */
+const ME = { id: 'st1', name: 'Sokha', username: 'sokha', campus: 'poipet', dept: 'Skills Training', ministry: 'HR', role: '', photo: '', mentorId: '', isAdmin: false };
 const GOALS = [
-  { campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: {}, goals: { 'Cups Sold': { goal: 150, dir: 'gte' }, 'Weekly Expenses ($)': { goal: 80, dir: 'lte' } } },
+  { campus: 'poipet', dept: 'Skills Training', ministry: 'HR', hidden: ['Contracts Signed','Candidates Followed Up','Interviews Held','New Staff Welcomed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: {}, goals: { 'Cups Sold': { goal: 150, dir: 'gte' }, 'Weekly Expenses ($)': { goal: 80, dir: 'lte' } } },
   // a different campus, the same department / ministry / number — must NOT show
-  { campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin', hidden: [], custom: ['Salvations'], cadence: {}, goals: { 'Salvations': { goal: 3, dir: 'gte' } } }
+  { campus: 'siemreap', dept: 'Skills Training', ministry: 'HR', hidden: [], custom: ['Salvations'], cadence: {}, goals: { 'Salvations': { goal: 3, dir: 'gte' } } }
 ];
-const MINISTRY = { ok: true, campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', entries: {}, prev: {}, daily: {}, pins: [] };
+const MINISTRY = { ok: true, campus: 'poipet', dept: 'Skills Training', ministry: 'HR', entries: {}, prev: {}, daily: {}, pins: [] };
 const BOOT = {
   ok: true, staff: ME, profile: { email: 'x@example.com' }, roster: [ME], logs: [], habits: null,
   mentees: [], mentorRequests: [], goals: [], checkins: [], ministry: MINISTRY,
