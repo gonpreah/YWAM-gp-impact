@@ -214,9 +214,23 @@ function dtsKeepPast_(){
 }
 /* after a lecture or report changes the numbers, the board (with this year's rows) again */
 function dtsRefresh_(){ run('dtsBoard',[S.auth.user,S.auth.pin],function(d){ if(dtsApply_(d)) render(); }); }
+/* the board was loaded once a visit, so an advance the Finances office added or settled in the finance tool (another
+   page) never showed until the app was opened again (Dec 2026). Now it is asked again, quietly, each time GPDTS's page is
+   come back to, and when the app comes back to the front on it (that at most every DTS_FRESH_MS). */
+var DTS_FRESH_MS=15000, _dtsHere=false, _dtsAt=0;
+function dtsFreshen_(now){
+  if(!S.dts || S.dtsLoading || (!now && Date.now()-_dtsAt<DTS_FRESH_MS)) return;
+  _dtsAt=Date.now(); dtsRefresh_();
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState!=='visible' || !_dtsHere) return;
+  var a=document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  dtsFreshen_();
+});
 function bindDts_(){
-  if(S.view!=='ministry' || !isDtsMinistry_(S.mmBrowseDept, S.mmBrowseMinistry)) return;
-  if(!S.dts && !S.dtsLoading && !S.dtsErr) dtsLoad_();
+  if(S.view!=='ministry' || !isDtsMinistry_(S.mmBrowseDept, S.mmBrowseMinistry)){ _dtsHere=false; return; }
+  if(!_dtsHere){ _dtsHere=true; dtsFreshen_(true); }
+  if(!S.dts && !S.dtsLoading && !S.dtsErr){ _dtsAt=Date.now(); dtsLoad_(); }
   var rt=document.getElementById('dtsRetry'); if(rt) rt.onclick=function(){ S.dtsErr=''; S.ovError[S.mmBrowseMinistry]=''; dtsLoad_(); render(); };
   if(!S.dts) return;
   // This school

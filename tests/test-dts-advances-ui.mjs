@@ -127,6 +127,17 @@ ok('a settled advance: settled by the office, what was spent and returned, now i
 ok('… its spends read only: no tick boxes, no edit', (await p.$$('[data-dtsadvfold="v_old"] [data-dtsadvrc]')).length === 0 && (await p.$$('[data-dtsadvfold="v_old"] [data-dtsadvedit]')).length === 0 && /Welcome baskets/.test(old));
 await shot('4-settled.png', '#dtsAdvSettled');
 
+/* the office settles it and adds a new one in the finance tool while the app stays open: coming back to GPDTS shows both, no reload */
+const ADV0 = JSON.parse(JSON.stringify(ADV));
+ADV = ADV.map(a => a.id === 'v_open' ? { ...a, settled: { date: TODAY, spent: 500, returned: 0 }, dts: { ...a.dts, converted: true } } : a);
+ADV.unshift({ id: 'v_new', who: 'Sinin', date: TODAY, amt: 150, memo: 'Week 4 snacks', bank: 'acct|cash', budgeted: '', kind: 'cash', to: '', settled: null, dts: null });
+await p.click('nav.bottom [data-tab="week"]'); await p.waitForTimeout(400);
+await p.click('nav.bottom [data-tab="ministry"]'); await p.waitForTimeout(700);
+await mmGo(p, 'dtsfin'); await p.waitForTimeout(200); await p.click('[data-dtsfinsec="advances"]'); await p.waitForTimeout(250);
+ok('back on GPDTS without a reload: the new advance is there', !!(await p.$('[data-dtsadv="v_new"]')), await p.$eval('#dtsAdvTiles', e => e.innerText.replace(/\n/g, ' ')));
+ok('… and the one the office settled has moved to Settled (2)', !(await p.$('[data-dtsadv="v_open"]')) && /Settled \(2\)/.test(await p.$eval('#dtsAdvSettled', e => e.textContent)));
+ADV = ADV0;
+
 /* once the office settles it: the open card leaves, the Dashboard line too */
 ADV = ADV.map(a => a.id === 'v_open' ? { ...a, settled: { date: TODAY, spent: 500, returned: 0 }, dts: { ...a.dts, converted: true } } : a);
 FIN.push({ id: 'dfa', schoolId: 'sc1', phase: 'lecture', kind: 'expense', date: day(-8), amount: 120, category: 'food', lineId: 'bl_snack', memo: 'Snacks for week 2', whoName: 'Sinin', hasReceipt: true, toOffice: true, advanceId: 'v_open' });
