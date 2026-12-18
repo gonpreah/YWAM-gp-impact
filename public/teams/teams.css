@@ -8155,3 +8155,27 @@ button.hevP { cursor:pointer; } .hevP.on { background:var(--accent); color:var(-
 #hevPage .linkbtn { width:auto; flex:0 0 auto; }
 #hevPage .hevIRow > .linkbtn { align-self:center; padding:6px; }
 .hevClock .btn { width:auto; }
+/* the live board on a screen (68-huntevent.js) */
+.hevBoard { text-align:left; padding:calc(18px + env(safe-area-inset-top)) clamp(14px, 3vw, 40px) 30px; }
+.hbTop { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-right:110px; }
+.hbTop h2 { margin:0; font-size:clamp(24px, 4vw, 44px); }
+.hbLive { color:var(--bad); font-weight:800; animation:blink 1.6s infinite; }
+.hbClock { margin-left:auto; font-size:clamp(20px, 3vw, 36px); font-weight:800; font-variant-numeric:tabular-nums; }
+.hbGrid { display:grid; grid-template-columns:1fr; gap:18px; margin-top:16px; }
+@media (min-width:900px){ .hbGrid { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); } }
+.hbRank { display:flex; flex-direction:column; gap:10px; }
+.hbRow { position:relative; display:flex; align-items:center; gap:12px; border:1px solid var(--border); border-radius:16px; padding:clamp(10px, 1.4vw, 16px) 16px; overflow:hidden; background:var(--surface); }
+.hbRow::before { content:''; position:absolute; inset:0 auto 0 0; width:var(--w); background:var(--accentSoft); transition:width .8s; }
+.hbRow > * { position:relative; }
+.hbRow .rk { font-size:clamp(22px, 2.6vw, 34px); width:42px; text-align:center; font-weight:800; }
+.hbRow .em { font-size:clamp(28px, 3.4vw, 46px); }
+.hbRow b { font-size:clamp(18px, 2.2vw, 28px); }
+.hbRow small { color:var(--muted); font-size:clamp(13px, 1.4vw, 17px); margin-left:6px; flex:1; }
+.hbRow .p { font-size:clamp(24px, 3vw, 40px); font-weight:800; }
+.hbRow.moved { animation:hbPop .8s ease-out; } @keyframes hbPop { 0% { transform:scale(1.05); } 100% { transform:none; } }
+.hbMv { font-style:normal; font-weight:800; font-size:14px; border-radius:999px; padding:2px 8px; } .hbMv.up { background:var(--goodSoft); color:var(--good); } .hbMv.down { background:var(--badSoft); color:var(--bad); }
+.hbPics > b { font-size:clamp(17px, 2vw, 24px); }
+.hbFeed { display:grid; grid-template-columns:repeat(auto-fill, minmax(clamp(120px, 14vw, 220px), 1fr)); gap:10px; margin-top:10px; }
+.hbFd { border-radius:14px; overflow:hidden; background:var(--surface2); border:1px solid var(--border); }
+.hbFd img, .hbFd > span { display:flex; width:100%; aspect-ratio:1; object-fit:cover; align-items:center; justify-content:center; font-size:40px; }
+.hbFd small { display:block; padding:6px 8px; font-size:13px; line-height:1.25; }

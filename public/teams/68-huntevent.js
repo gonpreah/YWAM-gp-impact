@@ -45,7 +45,8 @@ var HEV_TX = {
   winner:{en:'🏆 Team {a} wins with {p} points!',km:'🏆 ក្រុម{a} ឈ្នះដោយ {p} ពិន្ទុ!'}, again:{en:'▶ Play again (new link, same list)',km:'▶ លេងម្ដងទៀត (តំណថ្មី បញ្ជីដដែល)'},
   againAsk:{en:'Start a new round? The players, teams and photos of this one are cleared, and there’s a new QR code.',km:'ចាប់ផ្ដើមជុំថ្មី? អ្នកលេង ក្រុម និងរូបថតនៃជុំនេះនឹងត្រូវលុប ហើយមានកូដ QR ថ្មី។'},
   del:{en:'Delete this game',km:'លុបហ្គេមនេះ'}, delAsk:{en:'Delete this game and its photos?',km:'លុបហ្គេមនេះ និងរូបថតរបស់វា?'},
-  players:{en:'{n} playing',km:'កំពុងលេង {n} នាក់'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}
+  players:{en:'{n} playing',km:'កំពុងលេង {n} នាក់'}, boardBtn:{en:'📺 Live board on a screen',km:'📺 ផ្ទាំងផ្ទាល់លើអេក្រង់'}, boardLive:{en:'● LIVE',km:'● ផ្ទាល់'},
+  boardPics:{en:'📸 Latest photos',km:'📸 រូបថតចុងក្រោយ'}, boardNone:{en:'The first photos will appear here.',km:'រូបថតដំបូងនឹងបង្ហាញនៅទីនេះ។'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}
 };
 function hv_(k, p){ var x=HEV_TX[k]; var s=x ? (LANG==='km' && x.km ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
 function hevS_(){ S.hev=S.hev||{ mode:'staff', d:{}, pics:{} }; return S.hev; }
@@ -58,14 +59,14 @@ function hevCall_(op, args, ok, bad){
 function hevLoadList_(){ var H=hevS_(); if(H.loadingList) return; H.loadingList=true; run('huntEvent',[S.auth.user,S.auth.pin,'list',{ campus:S.sh && S.sh.campus }],function(d){ H.loadingList=false; H.list=d && d.ok ? d.list : []; H.listFor=S.sh && S.sh.campus; if(S.view==='shunt') render(); }, function(){ H.loadingList=false; H.list=[]; }); }
 function hevPoll_(){
   var H=hevS_(); clearTimeout(H.t);
-  if(S.view!=='shunt' || H.mode!=='link' || !H.game || H.game.status==='done') return;
+  if(S.view!=='shunt' || H.mode!=='link' || !H.game || (H.game.status==='done' && H.big!=='board')) return;
   H.t=setTimeout(function(){
     if(S.view!=='shunt' || H.mode!=='link' || !H.game) return;
-    if(document.hidden){ hevPoll_(); return; }
+    if(document.hidden && H.big!=='board'){ hevPoll_(); return; }
     run('huntEvent',[S.auth.user,S.auth.pin,'get',{ id:H.game.id }],function(d){
       if(d && d.ok && d.game && H.game && d.game.id===H.game.id){ H.game=d.game; var a=document.activeElement, typing=a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#hevPage'); if(!typing && S.view==='shunt') render(); }
       hevPoll_(); }, function(){ hevPoll_(); });
-  }, H.game.status==='live' ? 8000 : 3000);
+  }, H.big==='board' ? 4000 : H.game.status==='live' ? 8000 : 3000);
 }
 function hevStatusTag_(st){ return '<span class="hevTag s-'+esc(st)+'">'+esc(hv_('s_'+st))+'</span>'; }
 function hevQrHtml_(url, label){ if(typeof gpQrSvg!=='function' || typeof gpQrReady!=='function' || !gpQrReady()){ if(typeof gpQrLoad==='function' && !hevS_().qrAsked){ hevS_().qrAsked=true; gpQrLoad(function(){ if(S.view==='shunt') render(); }); } return '<div class="hevQr hevQrWait">…</div>'; } return '<div class="hevQr">'+gpQrSvg(url, label||'')+'</div>'; }
@@ -146,8 +147,21 @@ function hevFeedHtml_(g){
   return '<section class="card" id="hevFeed"><b>'+esc(hv_('feedT'))+'</b><div class="hevFeed">'+g.feed.map(function(x){ var k=x.team+'|'+x.item, p=H.pics[k];
     return '<div class="hevFd" data-hevfeed="'+esc(k)+'">'+(p ? '<img alt="" src="data:image/jpeg;base64,'+p+'">' : '<span>'+esc(x.icon||x.emoji)+'</span>')+'<small>'+x.emoji+' '+esc(x.itemName)+'</small></div>'; }).join('')+'</div></section>';
 }
+/* the live board for a screen in the room: the leaderboard and the newest photos, asking again every few seconds */
+function hevBoardHtml_(g){
+  var H=hevS_(), top=Math.max.apply(null,[1].concat(g.scores.map(function(s){ return s.pts; })));
+  H.ranks=H.ranks||{}; var moved={}; g.scores.forEach(function(s,i){ var was=H.ranks[s.id]; if(was!=null && was!==i) moved[s.id]=was-i; H.ranks[s.id]=i; });
+  return '<div class="hevBig hevBoard" id="hevBig"><button class="hevBigX" id="hevBigX">✕ '+esc(hv_('close'))+'</button>'+
+    '<div class="hbTop"><h2>'+(g.theme==='xmas'?'🎄 ':'🗺️ ')+esc(g.title)+'</h2><span class="hbLive">'+esc(hv_('boardLive'))+'</span><span class="hbClock" id="hevBoardClock">⏱ '+esc(g.status==='live' ? hevClock_(g) : hv_('s_'+g.status))+'</span></div>'+
+    '<div class="hbGrid"><div class="hbRank">'+g.scores.map(function(s,i){ var mv=moved[s.id]||0;
+      return '<div class="hbRow'+(mv?' moved':'')+'" style="--w:'+Math.max(0,Math.round(s.pts/top*100))+'%"><span class="rk">'+(['🥇','🥈','🥉'][i]||(i+1))+'</span><span class="em">'+s.emoji+'</span><b>'+esc(LANG==='km'?s.km:s.animal)+'</b>'+
+        (mv ? '<i class="hbMv '+(mv>0?'up':'down')+'">'+(mv>0?'▲':'▼')+Math.abs(mv)+'</i>' : '')+'<small>'+esc(hv_('found',{n:s.found}))+(s.back?' · 🏁':'')+(s.pen?' · −'+s.pen:'')+'</small><span class="p">'+s.pts+'</span></div>'; }).join('')+'</div>'+
+    '<div class="hbPics"><b>'+esc(hv_('boardPics'))+'</b>'+(g.feed.length ? '<div class="hbFeed">'+g.feed.slice(0,12).map(function(x){ var k=x.team+'|'+x.item, p=H.pics[k];
+      return '<div class="hbFd">'+(p ? '<img alt="" src="data:image/jpeg;base64,'+p+'">' : '<span>'+esc(x.icon||x.emoji)+'</span>')+'<small>'+x.emoji+' '+esc(LANG==='km'?x.km:x.animal)+' · '+esc(x.itemName)+'</small></div>'; }).join('')+'</div>' : '<p>'+esc(hv_('boardNone'))+'</p>')+'</div></div></div>';
+}
 function hevBigHtml_(g){
   var H=hevS_(); if(!H.big) return '';
+  if(H.big==='board') return hevBoardHtml_(g);
   var fin=H.big==='fin', url=hevUrl_(g, fin);
   return '<div class="hevBig" id="hevBig"><button class="hevBigX" id="hevBigX">✕ '+esc(hv_('close'))+'</button><h2>'+(g.theme==='xmas'?'🎄 ':'🗺️ ')+esc(g.title)+'</h2><p>'+esc(fin ? hv_('finHow') : hv_('joinHow'))+'</p>'+hevQrHtml_(url, '')+
     (fin ? '' : '<div class="hevBigCount">'+esc(hv_('roomT',{n:g.players.length}))+'</div><div class="hevChips center">'+g.players.slice(-40).map(function(p){ return '<span class="hevP">'+esc(p.name.split(' ')[0])+'</span>'; }).join('')+'</div>')+'</div>';
@@ -163,10 +177,10 @@ function hevGameHtml_(){
   if(g.status==='lobby'){ h+=hevRoomHtml_(g)+'<section class="card"><p class="hint" style="margin-top:0">'+esc(hv_('makeHow'))+'</p><button class="btn opsBig" id="hevTeams"'+(g.players.length<2?' disabled':'')+'>'+esc(hv_('makeTeams'))+'</button>'+(g.players.length<2 ? '<p class="hint">'+esc(hv_('few'))+'</p>' : '')+'</section>'; }
   if(g.status==='teams'){ h+=hevTeamsHtml_(g)+hevRulesHtml_(g)+'<button class="btn opsBig" id="hevStart">'+esc(hv_('start'))+'</button>'; }
   if(g.status==='live'){ var fu=hevUrl_(g, true);
-    h+=hevScoresHtml_(g)+'<section class="card hevJoin" id="hevFin"><b>'+esc(hv_('finT'))+'</b><p class="hint" style="margin:4px 0 8px">'+esc(hv_('finHow'))+'</p>'+hevQrHtml_(fu, '')+
+    h+='<button class="btn opsBig" data-hevbig="board" id="hevBoardGo">'+esc(hv_('boardBtn'))+'</button>'+hevScoresHtml_(g)+'<section class="card hevJoin" id="hevFin"><b>'+esc(hv_('finT'))+'</b><p class="hint" style="margin:4px 0 8px">'+esc(hv_('finHow'))+'</p>'+hevQrHtml_(fu, '')+
       '<div class="btnRow"><button class="btn ghost" data-hevcopy="'+esc(fu)+'">'+esc(hv_('copy'))+'</button><button class="btn" data-hevbig="fin">'+esc(hv_('bigBtn'))+'</button></div></section>'+
       hevFeedHtml_(g)+hevTeamsHtml_(g)+hevRulesHtml_(g)+'<button class="btn ghost" id="hevEnd" style="margin-top:8px">'+esc(hv_('end'))+'</button>'; }
-  if(g.status==='done'){ h+=hevScoresHtml_(g)+hevFeedHtml_(g)+'<button class="btn" id="hevReset">'+esc(hv_('again'))+'</button><button class="linkbtn danger" id="hevDel" style="margin-top:10px">'+esc(hv_('del'))+'</button>'; }
+  if(g.status==='done'){ h+='<button class="btn ghost" data-hevbig="board">'+esc(hv_('boardBtn'))+'</button>'+hevScoresHtml_(g)+hevFeedHtml_(g)+'<button class="btn" id="hevReset">'+esc(hv_('again'))+'</button><button class="linkbtn danger" id="hevDel" style="margin-top:10px">'+esc(hv_('del'))+'</button>'; }
   if(!early) h+='<div style="margin-top:14px">'+hevSettingsHtml_(g)+'</div>';
   return h+hevBigHtml_(g)+'</div>';
 }
@@ -174,7 +188,7 @@ function hevHtml_(){ var H=hevS_(); return H.game ? hevGameHtml_() : '<div id="h
 function hevSegHtml_(){ var H=hevS_(); return '<div class="campusSeg hevSeg" style="max-width:none" id="hevSeg">'+['staff','link'].map(function(k){ return '<button class="campusBtn'+(H.mode===k?' on':'')+'" data-shmode="'+k+'">'+esc(hv_('seg_'+k))+'</button>'; }).join('')+'</div>'; }
 function hevPics_(){
   var H=hevS_(), g=H.game; if(!g || !g.feed) return;
-  g.feed.filter(function(x){ return x.photo; }).map(function(x){ return x.team+'|'+x.item; }).filter(function(k){ return !H.pics[k] && !(H.asked||{})[k]; }).slice(0,8).forEach(function(k){
+  g.feed.filter(function(x){ return x.photo; }).map(function(x){ return x.team+'|'+x.item; }).filter(function(k){ return !H.pics[k] && !(H.asked||{})[k]; }).slice(0,12).forEach(function(k){
     H.asked=H.asked||{}; H.asked[k]=1; var p=k.split('|');
     run('huntEvent',[S.auth.user,S.auth.pin,'photoGet',{ id:g.id, team:p[0], item:p[1], thumb:true }],function(d){ if(d && d.ok && d.data){ H.pics[k]=d.data; if(S.view==='shunt') render(); } });
   });
@@ -227,5 +241,5 @@ function bindHev_(){
   var dl=$('hevDel'); if(dl) dl.onclick=function(){ if(!ask(hv_('delAsk'))) return; run('huntEvent',[S.auth.user,S.auth.pin,'delete',{ id:id }],function(d){ if(d && d.ok){ H.game=null; H.list=null; render(); } else showMsg(hv_('failed')); }); };
   hevPics_();
   if(g.status!=='done' && !H.t) hevPoll_();
-  if(g.status==='live' && !H.clockT){ H.clockT=setInterval(function(){ var c=document.getElementById('hevClock'); if(!c || !H.game || H.game.status!=='live'){ clearInterval(H.clockT); H.clockT=0; return; } c.querySelector('b').textContent=hevClock_(H.game); }, 1000); }
+  if(g.status==='live' && !H.clockT){ H.clockT=setInterval(function(){ var c=document.getElementById('hevClock'); if(!c || !H.game || H.game.status!=='live'){ clearInterval(H.clockT); H.clockT=0; return; } c.querySelector('b').textContent=hevClock_(H.game); var bc=document.getElementById('hevBoardClock'); if(bc) bc.textContent='⏱ '+hevClock_(H.game); }, 1000); }
 }

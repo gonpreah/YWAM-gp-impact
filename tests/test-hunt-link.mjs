@@ -127,7 +127,7 @@ const srv = http.createServer(async (req, res) => {
 await new Promise(rs => srv.listen(0, rs));
 const BASE = 'http://127.0.0.1:' + srv.address().port;
 const SHOTS = process.env.HL_SHOTS;
-const browser = await chromium.launch({ executablePath: CHROMIUM });
+const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const errors = [];
 const txt = (p, sel) => p.$eval(sel, e => e.innerText).catch(() => '');
 async function staffPage(user) {
@@ -212,8 +212,26 @@ if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-list.png', fullPage: tru
 await P0.setInputFiles('[data-photo="x_tree"]', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
 await P0.waitForSelector('.item.done[data-item="x_tree"]', { timeout: 8000 }).catch(() => {});
 ok('a team photo ticks the find', !!(await P0.$('.item.done[data-item="x_tree"]')) && /10 points/.test(await txt(P0, '#clock')));
+ok('the live rank sits under the bar', /#\d of 2/.test(await txt(P0, '#liveRank')), await txt(P0, '#liveRank'));
+await P0.click('[data-cam="x_star"]'); await P0.waitForSelector('#camBox video', { timeout: 6000 });
+ok('📷 opens the game’s own camera (front camera first), not the gallery', !!(await P0.$('#camBox video.mirror')) && !!(await P0.$('#camShot')));
+await P0.waitForFunction(() => { const v = document.getElementById('camVid'); return v && v.videoWidth > 0; }, null, { timeout: 8000 }).catch(() => {});
+await P0.click('#camShot'); await P0.waitForSelector('#camUse', { timeout: 5000 });
+if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-camera.png' });
+await P0.click('#camUse');
+await P0.waitForSelector('.item.done[data-item="x_star"]', { timeout: 8000 }).catch(() => {});
+ok('the photo taken in the game counts the find', !!(await P0.$('.item.done[data-item="x_star"]')) && !(await P0.$('#camBox')) && /20 points/.test(await txt(P0, '#clock')));
+let rival = null;
+for (const p of pl.slice(1)) { const same = (await txt(p.page, '.bar .who b')) === (await txt(P0, '.bar .who b')); if (!same) { rival = p.page; break; } }
+if (rival) {
+  await rival.waitForSelector('#toast', { timeout: 15000 }).catch(() => {});
+  ok('another team’s phone: “📸 … just found …” drops in by itself', /just found/.test(await txt(rival, '#toast')), await txt(rival, '#toast'));
+  await rival.click('[data-tab="feed"]'); await rival.waitForTimeout(1200);
+  ok('… and the live feed shows the photos as posts, newest first', (await rival.$$('.post')).length === 2 && !!(await rival.$('.post .ph img')));
+  if (SHOTS) await rival.screenshot({ path: SHOTS + '/player-feed.png', fullPage: true });
+} else ok('a phone on the other team', false);
 await P0.click('[data-tab="feed"]'); await P0.waitForTimeout(800);
-ok('the live feed shows it', (await P0.$$('.fd')).length === 1);
+ok('the live feed shows it', (await P0.$$('.post')).length === 2);
 await P0.click('[data-tab="scores"]');
 ok('the scores, your team marked', !!(await P0.$('.score.me')));
 if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-scores.png', fullPage: true });
@@ -225,6 +243,11 @@ ok('back on time — nothing lost', /on time/.test(await txt(P0, '#app')));
 await ad.waitForFunction(() => /back/.test(document.getElementById('hevScores').innerText), null, { timeout: 12000 }).catch(() => {});
 ok('the admin sees the team back', /back/.test(await txt(ad, '#hevScores')));
 if (SHOTS) await ad.screenshot({ path: SHOTS + '/admin-live.png', fullPage: true });
+await ad.click('#hevBoardGo'); await ad.waitForSelector('#hevBig .hbRank', { timeout: 6000 });
+await ad.waitForFunction(() => document.querySelectorAll('.hbFd img').length >= 1, null, { timeout: 8000 }).catch(() => {});
+ok('📺 the live board for a screen: the leaderboard and the newest photos', (await ad.$$('.hbRow')).length === 2 && (await ad.$$('.hbFd')).length === 2 && /LIVE/.test(await txt(ad, '.hbTop')));
+if (SHOTS) { await ad.setViewportSize({ width: 1280, height: 760 }); await ad.waitForTimeout(300); await ad.screenshot({ path: SHOTS + '/admin-board.png' }); await ad.setViewportSize({ width: 390, height: 844 }); }
+await ad.click('#hevBigX');
 await ad.click('#hevEnd'); await ad.waitForSelector('.hevWin', { timeout: 8000 });
 ok('End: the winner', /wins/.test(await txt(ad, '.hevWin')));
 await pl[1].page.waitForFunction(() => /hunt is over/.test(document.getElementById('app').innerText), null, { timeout: 15000 }).catch(() => {});

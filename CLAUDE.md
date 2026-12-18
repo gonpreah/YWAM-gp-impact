@@ -1448,8 +1448,16 @@ every minute you're late, they lose 5 points … another QR code … end race �
   player key's hash is kept. Every write takes the game's lock (`ssLockTake_`), so a room joining at once loses nobody; the page tries again on
   `busy`. Blobs `huntEv:<id>`, `huntEvIndex`, photos `huntEvPh:` / `huntEvPt:`. The Christmas list is `HEV_XMAS` (near the base and in running
   distance; three city ones, off unless ticked).
-- tests/test-hunt-link.mjs (server and pages; `HL_SHOTS=<folder>` saves pictures). Words inline {en, km} (`HEV_TX`, hunt.html's `T`), Khmer a
-  draft. sw.js SHELL v81, `GP_MOVE_PAGES` has hunt.html.
+- **Live, and photos taken in the game** (Dec 2026, Andrew: "a live feed leader board that updates live … a live feed of the teams posting the
+  photos … the photos they take are taken directly from the game"): a player's phone shows **where their team stands** under the bar (`#liveRank`:
+  🥇 #1 of 4 · 30 points, ▲/▼ when it moves), the scores tab as a live board (a bar each, ▲/▼, "● Live"), the **live feed** as posts (team, who,
+  how long ago, the photo; new ones outlined) and a **"📸 Cow just found: …" alert** that drops in when another team posts (`#toast`, a tap opens the
+  feed); it asks every 8 s during the hunt. **📷 Take the team photo opens the game's own camera** (`#camBox`: getUserMedia, front camera first for
+  a team selfie, 🔄 to switch, the shutter, Use this photo / Take it again) — never the gallery; only if the browser won't open the camera is the
+  phone's own camera offered (a file input with `capture`). The admin has **📺 Live board on a screen** (`#hevBoardGo` → `.hevBoard`: the
+  leaderboard with ▲/▼, the newest twelve photos, the clock; it asks every 4 s).
+- tests/test-hunt-link.mjs (server and pages, with Chromium's fake camera; `HL_SHOTS=<folder>` saves pictures). Words inline {en, km} (`HEV_TX`,
+  hunt.html's `T`), Khmer a draft. sw.js SHELL v81, `GP_MOVE_PAGES` has hunt.html.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
