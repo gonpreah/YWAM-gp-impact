@@ -962,7 +962,23 @@ var DTS_FIN_METHODS=[['aba','DTS ABA'],['cash','DTS Cash'],['base','Base ABA/Cas
 var DTS_FIN_CATS=[['honorarium','Honorarium'],['supplies','Supplies'],['coffee','Coffee'],['food','Food / snacks'],['transport','Transport'],['housing','Housing / base fee'],['other','Other']];
 function dtsFinWord_(list, id){ var hit=list.filter(function(x){ return x[0]===id; })[0]; return hit ? t(hit[1]) : id; }
 function dtsMoney2_(n){ n=Math.round((Number(n)||0)*100)/100; return '$'+n.toLocaleString('en-US',{ minimumFractionDigits:n%1?2:0, maximumFractionDigits:2 }); }
-function dtsFinAll_(){ return (S.dts && S.dts.fin) || []; }
+/* what is spent from an advance is an expense the moment it is logged (18 Dec 2026, Uriah: "when i've logged an expense it should
+   then go into the expenses"): each spend of an advance not yet turned into expenses (the office settles it → dtsAdvConvert_ on
+   the server makes them real ones, `converted`) is listed with the school's expenses, marked as from that advance — so it counts
+   in Spent, the Budget and Expenses at once and is never counted twice. It is changed on Advances. */
+function dtsFinAll_(){
+  var real=(S.dts && S.dts.fin) || [], out=real.slice();
+  dtsAdvAll_().forEach(function(a){
+    if(a.dts && a.dts.converted) return;
+    var sid=null;
+    dtsAdvSpends_(a).forEach(function(e){
+      if(sid===null) sid=dtsAdvSchoolOf_(a);
+      out.push({ id:'adv~'+a.id+'~'+e.id, adv:a.id, spendId:e.id, schoolId:sid, phase:'lecture', kind:'expense', date:e.date, amount:Number(e.amount)||0,
+        category:e.category, lineId:e.lineId||'', memo:e.memo, who:'', whoName:String(a.who||''), hasReceipt:!!e.hasReceipt, toOffice:false, advanceId:a.id });
+    });
+  });
+  return out;
+}
 function dtsFinIn_(phase, kind){ var id=S.dtsSchool; return dtsFinAll_().filter(function(e){ return e.schoolId===id && e.phase===phase && (!kind || e.kind===kind); }); }
 function dtsFinSum_(list){ return Math.round(list.reduce(function(a, e){ return a+(Number(e.amount)||0); }, 0)*100)/100; }
 function dtsFinStuName_(id){ if(!id) return t('General DTS pool'); var x=dtsStudent_(id); return x ? x.name : t('A student no longer listed'); }
@@ -972,7 +988,7 @@ function dtsFinNums_(){
   var linc=dtsFinIn_('lecture','income'), lexp=dtsFinIn_('lecture','expense'), oinc=dtsFinIn_('outreach','income');
   var spent=dtsFinSum_(lexp);
   return { budget:fees.total, received:dtsFinSum_(linc), spent:spent, left:Math.round((fees.total-spent)*100)/100, inHand:Math.round((dtsFinSum_(linc)-spent)*100)/100,
-    receiptsOut:lexp.filter(function(e){ return !e.toOffice; }).length, noReceipt:lexp.filter(function(e){ return !e.hasReceipt; }).length,
+    receiptsOut:lexp.filter(function(e){ return !e.toOffice && !e.adv; }).length, noReceipt:lexp.filter(function(e){ return !e.hasReceipt; }).length,
     oReceived:dtsFinSum_(oinc), oPool:dtsFinSum_(oinc.filter(function(e){ return !e.studentId; })) };
 }
 function dtsFinTile_(label, money, sub, cls){
@@ -1125,6 +1141,11 @@ function dtsFinExpHtml_(sch){
   h+='<div class="dtsTblWrap"><table class="dtsTbl dtsFinTbl" id="dtsFinExpTbl"><thead><tr><th>'+esc(t('Date'))+'</th><th>'+esc(t('What'))+'</th><th>'+esc(t('Amount'))+'</th><th>'+esc(t('Has receipt'))+'</th><th>'+esc(t('Receipt given to the office'))+'</th></tr></thead><tbody>'+
     list.map(function(e){
       var who=e.who ? dtsStaffName_(e.who) : (e.whoName||'');
+      if(e.adv) return '<tr data-dtsfinexp="'+esc(e.id)+'" data-dtsfinadv="'+esc(e.adv)+'"><td data-l="'+esc(t('Date'))+'" class="dtsWhen">'+esc(fmtDayShort_(e.date))+'</td>'+
+        '<td data-l="'+esc(t('What'))+'"><button class="dtsFinOpen" data-dtsadvgo="'+esc(e.adv+'|'+e.spendId)+'"><b>'+esc(e.memo)+'</b><span class="rowSub">'+esc([dtsBudLineName_(e.lineId) || dtsFinWord_(DTS_FIN_CATS, e.category), '🤝 '+t('From an advance'), who].filter(Boolean).join(' · '))+'</span></button></td>'+
+        '<td data-l="'+esc(t('Amount'))+'" class="dtsFinAmt">'+esc(dtsMoney2_(e.amount))+'</td>'+
+        '<td data-l="'+esc(t('Has receipt'))+'">'+(e.hasReceipt ? '🧾' : '<span class="dtsAdvRc none" style="padding:2px 6px">—</span>')+'</td>'+
+        '<td data-l="'+esc(t('Receipt given to the office'))+'" class="rowSub">'+esc(t('With the advance'))+'</td></tr>';
       return '<tr data-dtsfinexp="'+esc(e.id)+'"><td data-l="'+esc(t('Date'))+'" class="dtsWhen">'+esc(fmtDayShort_(e.date))+'</td>'+
         '<td data-l="'+esc(t('What'))+'"><button class="dtsFinOpen" data-dtsfinedit="'+esc(e.id)+'"><b>'+esc(e.memo)+'</b><span class="rowSub">'+esc([dtsBudLineName_(e.lineId) || dtsFinWord_(DTS_FIN_CATS, e.category), who].filter(Boolean).join(' · '))+'</span></button></td>'+
         '<td data-l="'+esc(t('Amount'))+'" class="dtsFinAmt">'+esc(dtsMoney2_(e.amount))+'</td>'+
@@ -1192,6 +1213,10 @@ function bindDtsFin_(){
   var phase=S.dtsFinPhase==='outreach' ? 'outreach' : 'lecture';
   var ai=document.getElementById('dtsFinAddInc'); if(ai) ai.onclick=function(){ gpTap(); S.dtsFinForm={ kind:'income', phase:phase, date:d.today||todayStr(), method:'', studentId:'', amount:'', note:'' }; render(); };
   var ae=document.getElementById('dtsFinAddExp'); if(ae) ae.onclick=function(){ gpTap(); S.dtsFinForm={ kind:'expense', phase:'lecture', date:d.today||todayStr(), category:'', memo:'', who:(S.me && S.me.id)||'', amount:'', hasReceipt:false }; render(); };
+  all('[data-dtsadvgo]', function(b){ var p=b.getAttribute('data-dtsadvgo').split('|'), a=dtsAdvAll_().filter(function(x){ return x.id===p[0]; })[0];
+    var e=a && dtsAdvSpends_(a).filter(function(x){ return x.id===p[1]; })[0]; S.dtsFinSec='advances'; S.dtsFinForm=null;
+    S.dtsAdvForm=(e && !a.settled) ? { advId:a.id, id:e.id, date:e.date, amount:e.amount, memo:e.memo, lineId:e.lineId||'', category:e.category, hasReceipt:!!e.hasReceipt } : null;
+    render(); window.scrollTo(0,0); });
   all('[data-dtsfinedit]', function(b){ var e=dtsFinAll_().filter(function(x){ return x.id===b.getAttribute('data-dtsfinedit'); })[0]; if(e){ S.dtsFinForm=Object.assign({}, e); render(); window.scrollTo(0,0); } });
   all('[data-dfimethod]', function(b){ dtsFinKeep_(); S.dtsFinForm.method=b.getAttribute('data-dfimethod'); render(); });
   all('[data-dfecat]', function(b){ dtsFinKeep_(); S.dtsFinForm.category=b.getAttribute('data-dfecat'); render(); });
@@ -1333,7 +1358,7 @@ function dtsAdvHtml_(sch){
     }); });
     var rows=order.map(function(k){ return by[k]; }).sort(function(x, y){ return y[1]-x[1]; });
     if(rows.length) h+='<div class="card" id="dtsAdvByLine"><h3 style="margin-top:0">📋 '+esc(t('Spent from advances, by budget line'))+'</h3>'+dtsFinBars_(rows, 'data-dtsadvline')+
-      '<p class="hint" style="margin:8px 0 0">'+esc(t('Not counted as spent in the Budget until the Finance office settles the advance.'))+'</p></div>';
+      '<p class="hint" style="margin:8px 0 0">'+esc(t('Counted as spent in Expenses and the Budget as soon as it is logged.'))+'</p></div>';
   }
   if(done.length){
     var ao=S.dtsAdvOpenSet||{};
@@ -1523,7 +1548,8 @@ function dtsBudHtml_(sch){
   if(B.loose.length) h+='<div class="card dtsFeeWarn" id="dtsBudLoose"><h3 style="margin-top:0">🧾 '+esc(gpT('{n} expenses not on a budget line · {money}',{n:B.loose.length, money:dtsMoney2_(B.looseSum)}))+'</h3>'+
     '<p class="sub" style="margin:0 0 6px">'+esc(t('Pick the line each one was for, so it counts against it.'))+'</p>'+
     B.loose.map(function(e){ return '<div class="dtsBudLooseRow"><span><b>'+esc(e.memo)+'</b><span class="rowSub">'+esc(fmtDayShort_(e.date)+' · '+dtsMoney2_(e.amount))+'</span></span>'+
-      dtsBudLineSelectHtml_('', 'data-dtsbudlink="'+esc(e.id)+'" aria-label="'+esc(t('Budget line'))+'"', t('Pick a line…'))+'</div>'; }).join('')+'</div>';
+      (e.adv ? '<button class="btn small ghost" data-dtsadvgo="'+esc(e.adv+'|'+e.spendId)+'">🤝 '+esc(t('Pick its line on Advances'))+'</button>'
+        : dtsBudLineSelectHtml_('', 'data-dtsbudlink="'+esc(e.id)+'" aria-label="'+esc(t('Budget line'))+'"', t('Pick a line…')))+'</div>'; }).join('')+'</div>';
   var open=S.dtsBudOpen||{};
   h+=B.groups.map(function(g){
     var pct=g.planned>0 ? Math.round(g.spent/g.planned*100) : 0, edit=S.dtsBudEdit && S.dtsBudEdit.group===g.id ? S.dtsBudEdit : null;
