@@ -8003,3 +8003,84 @@ body.recapOn{ overflow:hidden; }
 .mfHeldRow { display:grid; gap:2px; padding:8px 0; border-top:1px solid var(--border); }
 .mfHeldTop { display:flex; justify-content:space-between; gap:10px; font-weight:700; }
 .mfFsMonths .chip.on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+
+/* Technical's Projects and Maintenance, made easy (65-ops.js, Dec 2026, Andrew: "polish it up … very simple, very easy to use") */
+.opsTech { gap:16px; }
+.opsTechHead { border:1px solid var(--border); background:var(--surface); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.opsTHTitle { font-size:19px; line-height:1.25; color:var(--ink); }
+.opsTHStats { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-size:14px; color:var(--muted); }
+.opsTHStats .linkbtn { margin-left:auto; font-size:14px; }
+.opsTHHow { color:var(--faint); font-size:13px; }
+.opsYearNote { font-size:13px; color:var(--muted); background:var(--surface2); border-radius:10px; padding:6px 10px; }
+.opsTech .opsGoalSet { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-top:4px; border-top:1px solid var(--border); }
+.opsTech .opsGoalSet input { width:96px; }
+.opsAddCard { border:1px solid var(--accentSoftBorder); background:var(--accentSoft); border-radius:18px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.opsAddCard h3 { margin:0 2px; font-size:15px; }
+.opsAddCard textarea, .opsAddCard > input { margin:0; }
+.opsQuick { display:flex; gap:8px; align-items:center; }
+.opsQuick input { flex:1 1 auto; min-width:0; margin:0; font-size:16px; padding:13px 14px; border-radius:14px; background:var(--surface); }
+.opsQuickBtn { flex:0 0 auto; width:48px; height:48px; border-radius:50%; border:none; background:var(--accent); color:var(--accentInk); font-size:26px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.opsQuickBtn:active { transform:scale(.94); }
+.opsMore { align-self:flex-start; font-size:14px; }
+.opsDueRow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.opsDueRow label { margin:0; }
+.opsDueRow input { flex:1 1 150px; min-width:0; margin:0; }
+.opsEmpty { text-align:center; padding:18px 12px; border:1px dashed var(--border); border-radius:16px; color:var(--muted); }
+.opsEmpty span { font-size:30px; display:block; }
+.opsEmpty p { margin:6px 0 0; font-size:14px; }
+.opsTech .opsProj { border-radius:16px; padding:14px; gap:12px; }
+.opsTech .opsProj.late { border-color:var(--bad); }
+.opsTech .opsProj.editing { border-style:dashed; }
+.opsTech .opsProj.editing input, .opsTech .opsProj.editing textarea { margin:0; }
+.opsProjHead b { font-size:16px; overflow-wrap:anywhere; }
+.opsEdit { flex-shrink:0; font-size:16px; padding:4px 6px; }
+.opsProjBtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.opsProjBtns .btn, .opsProjBtns label.btn { margin:0; padding:11px 10px; text-align:center; justify-content:center; font-size:15px; }
+.opsCam { cursor:pointer; }
+.opsCamLink { background:none; border:none; padding:0; color:var(--accent); font-weight:600; font-size:13px; }
+.opsDoneItem { align-items:flex-start; justify-content:flex-start; }
+.opsDoneItem > div { flex:1 1 auto; }
+.opsTick { flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--good); color:var(--goodInk); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; }
+.opsDoneBtns { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:2px; }
+.opsDoneBtns .linkbtn { font-size:13px; padding:0; }
+.opsYearsFoot { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--faint); }
+.opsPill { align-self:flex-start; margin-top:4px; font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--surface2); color:var(--muted); }
+.opsPill.late { background:var(--badSoft); color:var(--bad); }
+.opsQ { display:flex; flex-direction:column; gap:6px; }
+.opsQL { font-size:14px; font-weight:700; color:var(--ink); }
+.opsChips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.opsChip { border:1px solid var(--border2, var(--border)); background:var(--surface); color:var(--ink); border-radius:999px; padding:8px 13px; font-size:14px; font-weight:600; cursor:pointer; min-height:38px; }
+.opsChip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.opsChip.sug { border-style:dashed; font-weight:500; }
+.opsChipIn { width:110px; flex:0 1 auto; margin:0; padding:8px 10px; min-height:38px; border-radius:999px; font-size:14px; }
+input[type="date"].opsChipIn { width:150px; }
+.opsScrim { position:fixed; inset:0; background:rgba(0,0,0,.42); z-index:60; }
+.opsSheet { position:fixed; left:0; right:0; bottom:var(--kb, 0px); z-index:61; background:var(--surface); border-radius:22px 22px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:14px;
+  max-height:calc(100dvh - var(--kb, 0px) - 40px); overflow-y:auto; box-shadow:0 -8px 30px rgba(0,0,0,.25); animation:opsUp .22s ease-out; }
+@media (min-width:760px){ .opsSheet { left:50%; right:auto; width:520px; transform:translateX(-50%); bottom:auto; top:50%; translate:0 -50%; border-radius:22px; max-height:88dvh; } }
+@keyframes opsUp { from { opacity:0; margin-bottom:-40px; } to { opacity:1; margin-bottom:0; } }
+@media (prefers-reduced-motion:reduce){ .opsSheet { animation:none; } }
+.opsSheetHead { display:flex; align-items:flex-start; gap:10px; }
+.opsSheetHead > span { font-size:28px; line-height:1; }
+.opsSheetHead > div { flex:1 1 auto; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.opsSheetHead b { font-size:18px; }
+.opsSheetHead small { color:var(--muted); overflow-wrap:anywhere; }
+.opsSheetHead .linkbtn { font-size:18px; padding:2px 6px; }
+.opsCamBig { display:flex; flex-direction:column; align-items:center; gap:2px; padding:18px 12px; border:2px dashed var(--accentSoftBorder); background:var(--accentSoft); border-radius:16px; cursor:pointer; color:var(--ink); text-align:center; }
+.opsCamBig span { font-size:34px; line-height:1; }
+.opsCamBig b { font-size:16px; }
+.opsCamBig small { color:var(--muted); font-size:12px; }
+.opsShot { position:relative; border-radius:14px; overflow:hidden; }
+.opsShot img { display:block; width:100%; max-height:240px; object-fit:cover; }
+.opsShot span { position:absolute; left:8px; bottom:8px; background:rgba(0,0,0,.6); color:var(--onDark); font-size:13px; font-weight:700; padding:4px 10px; border-radius:999px; }
+.opsBig { margin:0; padding:14px; font-size:16px; }
+.opsTech .opsMaintBtns .btn { padding:10px 14px; }
+.opsTech .opsProjHead > div { flex:1 1 auto; }
+.opsDoneItem > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.opsTech .linkbtn { width:auto; text-align:left; }
+.opsTHStats .linkbtn { margin-left:0; }
+.opsMore { align-self:flex-start; }
+.opsDoneBtns { justify-content:flex-start; }
+.opsTech .btn { white-space:nowrap; }
+.opsAddCard > input { padding:11px 12px; border-radius:12px; background:var(--surface); font-size:15px; border:1px solid var(--border); }
+.opsTech .opsMaintBtns .btn { padding:9px 14px; }

@@ -8642,7 +8642,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -22152,7 +22152,7 @@ async function schoolRoll(username, pin, scope, classId, date, marks, hw, quiz) 
   await schoolSyncSafe_(g);
   return schoolOut_(g);
 }
-/* ---- YDC's classroom tracking (Dec 2026, from YDC's own app; beta part 'ydcgrades' on the page) ----
+/* ---- YDC's classroom tracking (Dec 2026, from YDC's own app; live for everyone since 18 Dec 2026) ----
    Each class may be a level (1–12). A quarter is a calendar quarter of a year ('YYYY-Qn', three months). Each student has four unit
    tests a quarter, each out of 50 (`units[q][studentId]` = [u1..u4], null = not taken), and a quarter grade (`grades[q][studentId]`):
    what the teacher types — listening & grammar /100, reading & writing /100, speaking /30, the final /50 — and, if they want to, their
@@ -22215,7 +22215,7 @@ async function schoolGrade(username, pin, scope, quarter, studentId, rec) {
    base64 null takes it off (for a paper: `photoId` names which). */
 function schB64_(v, max) { return typeof v === 'string' && v.length >= 100 && v.length <= max && /^[A-Za-z0-9+/=]+$/.test(v); }
 /* ---- YDC's English level test (Dec 2026, Andrew: "an online testing … to test what level English they are in … right now we only
-   run 2 levels, level 9 and …") — the page's beta part 'ydcgrades'. One test per school: blob ydcTest:<school key> = {test:{title,
+   run 2 levels, level 9 and …") — live for everyone. One test per school: blob ydcTest:<school key> = {test:{title,
    intro, questions:[{id, sec, q, kind 'mc'|'open', opts, a, pts}], bands:[{min, level}], show}, link:{token, at, by} | null,
    results:[{id, name, nameKh, age, phone, parent, parentPhone, at, answers, mc, teacher, total, max, status open|placed, studentId}],
    ips:{date, n:{hash:count}}}. A student takes it from a link anyone can open (public/ydctest.html?t=<token>, ydcTestOpen /
@@ -26193,12 +26193,13 @@ async function opsSave(username, pin, dept, ministry, op, x, year) {
   x = x && typeof x === 'object' ? x : {};
   const today = baseToday_(), now = new Date().toISOString(), me = { by: a.s.id, byName: a.s.name || '', at: now };
   const day = function (v) { const d = isoDate_(v) || today; return d > today || Number(d.slice(0, 4)) < OPS_FROM ? '' : d; };
-  const want = { kitchen: ['dish', 'dishDel'], hosp: ['event', 'eventDel', 'bedsExtra'], tech: ['project', 'projectDel', 'projectDone', 'projectOpen', 'taskDone', 'goal', 'maint', 'maintDel', 'maintCheck'] }[a.kind];
+  const want = { kitchen: ['dish', 'dishDel'], hosp: ['event', 'eventDel', 'bedsExtra'], tech: ['project', 'projectDel', 'projectDone', 'projectOpen', 'taskDone', 'projectPhoto', 'goal', 'maint', 'maintDel', 'maintCheck'] }[a.kind];
   if (want.indexOf(op) === -1) return { ok: false, err: 'bad_op' };
   if (op === 'project' && !a.can && !(a.lead && !x.id)) return { ok: false, err: 'not_authorized' };   // Campus Leadership adds; the team changes
   if (op === 'goal' && !a.can && !a.lead) return { ok: false, err: 'not_authorized' };
   let photo = null, newTask = null;
-  if (op === 'projectDone' && x.photo != null && x.photo !== '') {
+  /* a photo: with finishing a project or a task, or on its own (projectPhoto — before it is finished, or after, if it was forgotten) */
+  if ((op === 'projectDone' || op === 'taskDone' || op === 'projectPhoto') && x.photo != null && x.photo !== '') {
     if (typeof x.photo !== 'string' || x.photo.length > OPS_MAX.photo || !/^[A-Za-z0-9+/=]+$/.test(x.photo)) return { ok: false, err: 'bad_photo' };
     photo = x.photo;
   }
@@ -26258,6 +26259,16 @@ async function opsSave(username, pin, dept, ministry, op, x, year) {
       p.status = 'done'; p.doneOn = d; p.hours = Math.max(0, Math.min(OPS_MAX.hours, Math.round((Number(x.hours) || 0) * 10) / 10)); p.doneBy = a.s.id; p.doneByName = a.s.name || '';
       if (photo) p.photo = true;
       x.__pid = p.id; x.__task = p.taskId || '';
+      return { ok: true };
+    }
+    if (op === 'projectPhoto') {
+      if (!photo) return { ok: false, err: 'bad_photo' };
+      let p;
+      if (x.taskId) {   // a task from GP Tasks gets its project now, still to do (opsOut_ then shows the project in the task's place)
+        p = doc.projects.find(function (r) { return r.taskId === x.taskId; });
+        if (!p) { if (doc.projects.length >= OPS_MAX.projects) return { ok: false, err: 'too_many' }; p = Object.assign({ id: 'pj' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: opsText_(x.title, OPS_MAX.text) || 'Project', notes: '', due: isoDate_(x.due), status: 'open', from: 'task', taskId: String(x.taskId) }, me); doc.projects.push(p); }
+      } else { const i = find(doc.projects, x.id); if (i < 0) return { ok: false, err: 'not_found' }; p = doc.projects[i]; }
+      p.photo = true; x.__pid = p.id;
       return { ok: true };
     }
     if (op === 'projectOpen') { const i = find(doc.projects, x.id); if (i < 0) return { ok: false, err: 'not_found' }; doc.projects[i].status = 'open'; doc.projects[i].doneOn = ''; x.__task = doc.projects[i].taskId || ''; return { ok: true }; }

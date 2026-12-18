@@ -940,7 +940,7 @@ function mmTabsFor_(sel, mine, schedH){
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
 var MM_TOP_X=['teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
-function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom in beta: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
+function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
   return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched']) : MM_TOP_X; }
 var MM_TOOL_INFO={
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],

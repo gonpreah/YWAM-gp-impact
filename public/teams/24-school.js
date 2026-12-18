@@ -17,12 +17,12 @@ function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' 
 function schOptIn_(dept, min){ var c=typeof schoolToolFor==='function' ? schoolToolFor(dept, min) : null; return !!(c && c.optIn); }
 function schTabs_(sel){
   var own=[['sctoday',t('Today')],['scstu',t('Students')],['sctest',t('Tests')],['scpay',t('Payments')],['scdash',t('Dashboard')]];
-  if(sel && isYdcMin_(sel.dept, sel.min) && ydTrackOn_()){   // YDC's classroom, in beta (end of this file): laid out like YDC's own app
+  if(sel && isYdcMin_(sel.dept, sel.min) && ydTrackOn_()){   // YDC's classroom (end of this file): laid out like YDC's own app
     // Dec 2026 (Andrew: "condense those tabs … the dashboard first … finances in the tools"): what is used most comes first —
     // Dashboard (what to do today, the numbers) · Class (the roll, homework and quiz) · Grades · Students; the rest are Our tools
     own=[['scdash',t('Dashboard')],['sctoday',yd_('tabClass')],['scgrade',yd_('tab')],['scstu',t('Students')],['scplace',yd_('tabTest')],['sctest',t('Tests')],['scpay',t('Payments')]];
   }
-  if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()){ if(ydTrackOn_()) own.push(['yfin',t('Finance')]); else own.splice(1, 0, ['yfin',t('Finance')]); }   // in beta: the last of Our tools   // YDC's finances (teams/53-ydcfin.js)
+  if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()){ if(ydTrackOn_()) own.push(['yfin',t('Finance')]); else own.splice(1, 0, ['yfin',t('Finance')]); }   // the last of Our tools   // YDC's finances (teams/53-ydcfin.js)
   if(sel && typeof isMbookMin_==='function' && isMbookMin_(sel)){ var aft=ydTrackOn_() ? 'scstu' : 'yfin', at=own.findIndex(function(x){ return x[0]===aft; }); if(at<0) at=own.findIndex(function(x){ return x[0]==='sctoday'; }); own.splice(at+1, 0, ['mbook',mbTabLabel_(sel)]); }   // YDC's quarterly numbers (teams/41-mbook.js)
   if(!sel || !schOptIn_(sel.dept, sel.min)) return own;
   own[0]=['sctoday',t('Roll')];
@@ -371,7 +371,7 @@ function schDashHtml_(d){
   var today=schToday_(), mo=today.slice(0,7), yr=today.slice(0,4);
   var active=d.data.students.filter(function(s){ return schActiveOn_(s, today); });
   var h='';
-  if(d.canSetup && !ydTrackOn_()) h+='<button class="btn ghost" id="schSetupGo" style="margin-top:0">⚙️ '+esc(t('Set up the school'))+'</button>';   // YDC in beta: on its dashboard's own card (ydHomeHtml_)
+  if(d.canSetup && !ydTrackOn_()) h+='<button class="btn ghost" id="schSetupGo" style="margin-top:0">⚙️ '+esc(t('Set up the school'))+'</button>';   // YDC: on its dashboard's own card (ydHomeHtml_)
   if(d.optIn){   // a community school: the tool counts nothing until its leader says so
     var on=!!d.data.settings.count, names=(d.metrics||[]).map(function(m){ return t(m); }).join(', ');
     h+='<div class="card" id="schCount" data-on="'+(on ? 1 : 0)+'"><h3 style="margin-top:0">🔢 '+esc(t('Count our numbers from the school tool'))+'</h3>'+
@@ -650,7 +650,7 @@ function schPayDraft_(sid){
   if(s){ var paid=d.data.payments.filter(function(p){ return p.studentId===s.id && p.period===period; }).reduce(function(a,p){ return a+p.amount; },0); due=Math.max(0, Math.round((due-paid)*100)/100) || ''; }
   return { studentId:sid||'', amount:due, date:schToday_(), method:'cash', period:period, note:'' };
 }
-/* ==================== YDC's classroom tracking, in beta (Dec 2026, from YDC's own app; beta part 'ydcgrades') ====================
+/* ==================== YDC's classroom tracking (Dec 2026, from YDC's own app; live for everyone since 18 Dec 2026 — it was beta part 'ydcgrades') ====================
    "Can you look through this file and see how you can add this into the YDC my ministry?" — YDC's Lovable app: Levels 1–12, each day's
    attendance (here · absent · excused · late) with a homework and a quiz score out of 10, the week's targets (3 quizzes, 2 homeworks),
    each month and quarter as percentages, four unit tests a quarter out of 50, and a quarter grade weighted as their app did: quiz,
@@ -688,7 +688,7 @@ var YD_TX={
   bad_score:{en:'A score is more than it can be.',km:'ពិន្ទុមួយលើសពីអ្វីដែលអាចមាន។'}, bad_quarter:{en:'That quarter can’t be used.',km:'មិនអាចប្រើត្រីមាសនោះបានទេ។'}
 };
 function yd_(k, p){ var x=YD_TX[k]; var s=x ? ((typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
-function ydTrackOn_(){ return typeof featureOn_==='function' && featureOn_('ydcgrades') && typeof isYdcMin_==='function' && isYdcMin_(S.mmBrowseDept, S.mmBrowseMinistry); }
+function ydTrackOn_(){ return typeof isYdcMin_==='function' && isYdcMin_(S.mmBrowseDept, S.mmBrowseMinistry); }
 function ydLevelChipsHtml_(d, lf){
   var lv=ydRun_().slice(); d.data.classes.forEach(function(c){ if(c.level && lv.indexOf(c.level)<0) lv.push(c.level); });
   d.data.students.forEach(function(s){ var l=ydStuLevel_(s); if(l && lv.indexOf(l)<0) lv.push(l); }); lv.sort(function(a,b){ return a-b; });
@@ -867,7 +867,7 @@ function bindYdTrack_(){
     ydCall_('schoolGrade',[Y.q, F.sid, rec], yd_('gradeSaved'), function(){ Y.form=null; }); };
   var gx=document.getElementById('ydGradeClear'); if(gx) gx.onclick=function(){ if(!gpAsk_(yd_('clearGrade')+'?')) return; ydCall_('schoolGrade',[Y.q, Y.form.sid, null], yd_('cleared'), function(){ Y.form=null; }); };
 }
-/* ==================== YDC's classroom, laid out like YDC's own app (beta part 'ydcgrades', Dec 2026, Andrew) ====================
+/* ==================== YDC's classroom, laid out like YDC's own app (Dec 2026, Andrew; live since 18 Dec 2026) ====================
    "Make the YDC section in the beta like how it was set up in the zip … easy and clear to use … a data base for students where each
    student will have a profile with their face and their name … an online testing for the school's testing into what level English
    they are in … we only run 2 levels, level 9 and …" (the old app filtered its pages by Level 5 and Level 9, so those are the levels
@@ -1295,7 +1295,7 @@ function bindYdcBeta_(){
     ydtCall_('ydcTestSave',[Object.assign({}, D, { questions:qs })], yd_('ytSaved'), function(){ T.view='home'; T.draft=null; }); });
 }
 
-/* ---------- YDC in beta: the Dashboard first, what to do today on top (Dec 2026, Andrew: "condense those tabs … the dashboard
+/* ---------- YDC: the Dashboard first, what to do today on top (Dec 2026, Andrew: "condense those tabs … the dashboard
    first … by what you would need the most and use the most … easier for the teachers, the admin and the YDC leader") ---------- */
 Object.assign(YD_TX, {
   ytMakeLink:{en:'Make the link to send to students',km:'បង្កើតតំណដើម្បីផ្ញើទៅសិស្ស'},
