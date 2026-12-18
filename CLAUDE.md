@@ -1456,6 +1456,12 @@ every minute you're late, they lose 5 points … another QR code … end race �
   a team selfie, 🔄 to switch, the shutter, Use this photo / Take it again) — never the gallery; only if the browser won't open the camera is the
   phone's own camera offered (a file input with `capture`). The admin has **📺 Live board on a screen** (`#hevBoardGo` → `.hevBoard`: the
   leaderboard with ▲/▼, the newest twelve photos, the clock; it asks every 4 s).
+- **📺 The TV view** (Dec 2026, Andrew: "a side live view of the teams posting that I can put up on the TV"): `hunt.html?g=…&tv=1` — opened in
+  the TV's browser (or a laptop on the projector), no sign-in, while the admin runs the game from a phone (`#hevTv` on the admin page: Open the
+  TV view / Copy). It asks `huntPlay 'board'` every 4 s: the waiting room is the join QR (socials.js + vendor/qrcode.js) and who is in; while teams
+  find each other, "🐾 n animal teams — make your animal's noise" and the rules, never who is in which team; during the hunt the clock, the
+  leaderboard (▲/▼) and the newest twelve photos (`photoGet {tv:true}`, small copies only); at the end the winner. The rules also show on every
+  phone in the waiting room and while teams find each other ("Read the rules while you wait"; before the start they say how many minutes).
 - tests/test-hunt-link.mjs (server and pages, with Chromium's fake camera; `HL_SHOTS=<folder>` saves pictures). Words inline {en, km} (`HEV_TX`,
   hunt.html's `T`), Khmer a draft. sw.js SHELL v81, `GP_MOVE_PAGES` has hunt.html.
 

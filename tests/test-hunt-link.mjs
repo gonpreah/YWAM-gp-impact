@@ -69,6 +69,8 @@ const late = await play(TOK, 'join', { name: 'Late Larry' });
 ok('someone who joins after the teams are made goes into the smallest team', late.ok && late.game.me.team);
 const lt = (await host('get', { id: ID })).game.teams.find(t => t.members.some(m => m.name === 'Late Larry'));
 ok('… and the admin sees them there', !!lt && lt.members.length === 6);
+let bd = await play(TOK, 'board');
+ok('the TV board during the teams: how many teams, never who is in which', bd.ok && bd.game.teamsN === 2 && !bd.game.me && !bd.game.scores && !JSON.stringify(bd).includes('Sokha Lim') && !JSON.stringify(bd).includes(g.fin));
 const A = (await host('get', { id: ID })).game.teams[0], B = (await host('get', { id: ID })).game.teams[1];
 r = await host('teams', { id: ID, act: 'move', pid: A.members[0].pid, team: B.id });
 ok('the admin moves someone to another team', r.game.teams.find(t => t.id === B.id).members.some(m => m.pid === A.members[0].pid));
@@ -87,6 +89,8 @@ ok('a team photo counts the find: 10 points, kept with a small copy for the feed
 await play(TOK, 'photo', { pid: pa.pid, key: pa.key, item: 'x_jump', data: PNG, thumb: PNG });
 st = await play(TOK, 'state', { pid: pb.pid, key: pb.key });
 ok('the other team sees it in the live feed and the scores (bonus 20)', st.game.feed.length === 2 && st.game.scores[0].id === tA && st.game.scores[0].pts === 30 && st.game.scores[0].bonus === 1);
+bd = await play(TOK, 'board');
+ok('the TV board during the hunt: the scores and the photos', bd.game.scores.length === 2 && bd.game.feed.length === 2 && (await play(TOK, 'photoGet', { tv: true, team: tA, item: 'x_tree' })).data === PNG);
 ok('… and can open the photo', (await play(TOK, 'photoGet', { pid: pb.pid, key: pb.key, team: tA, item: 'x_tree', thumb: true })).data === PNG);
 ok('a city item can’t be found while the game leaves them out', (await play(TOK, 'photo', { pid: pa.pid, key: pa.key, item: 'c1', data: PNG })).err === 'not_found');
 ok('undo takes a find back', (await play(TOK, 'tick', { pid: pa.pid, key: pa.key, item: 'x_jump', on: false })).game.scores.find(s => s.id === tA).pts === 10);
@@ -186,6 +190,13 @@ ok('… with the rules to read while they wait (45 minutes, 5 points a minute la
 if (SHOTS) await pl[0].page.screenshot({ path: SHOTS + '/player-waiting.png', fullPage: true });
 await ad.waitForFunction(() => document.querySelectorAll('#hevRoom .hevP').length === 6, null, { timeout: 8000 }).catch(() => {});
 ok('the admin’s waiting room fills as they scan', (await ad.$$('#hevRoom .hevP')).length === 6);
+const tvUrl = await ad.getAttribute('#hevTvOpen', 'href');
+ok('the admin has the TV view link', /hunt\.html\?g=.+&tv=1$/.test(tvUrl), tvUrl);
+const tv = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const TVp = await tv.newPage(); TVp.on('pageerror', e => errors.push('tv PAGEERROR ' + e.message));
+await TVp.goto(tvUrl); await TVp.waitForSelector('.tvJoin', { timeout: 8000 });
+await TVp.waitForSelector('.tvQr svg', { timeout: 8000 }).catch(() => {});
+ok('📺 the TV: the join QR and who is in, no sign-in', !!(await TVp.$('.tvQr svg')) && /6 in the game/.test(await txt(TVp, '#app')));
+if (SHOTS) await TVp.screenshot({ path: SHOTS + '/tv-lobby.png' });
 await ad.click('[data-hevbig="join"]'); await ad.waitForSelector('#hevBig');
 ok('⛶ the QR big on a screen, with who is in', /6/.test(await txt(ad, '.hevBigCount')));
 if (SHOTS) await ad.screenshot({ path: SHOTS + '/admin-bigscreen.png' });
@@ -204,6 +215,8 @@ if (SHOTS) await pl[0].page.screenshot({ path: SHOTS + '/player-animal.png', ful
 await pl[0].page.mouse.up(); await pl[0].page.waitForTimeout(250);
 ok('held: the animal and its noise show; let go: hidden again', /!/.test(shown) && !/Press and hold/.test(shown) && /Press and hold/.test(await txt(pl[0].page, '#secret')), shown.replace(/\n/g, ' '));
 await ad.click('#hevStart'); await ad.waitForSelector('#hevClock', { timeout: 8000 });
+await TVp.waitForSelector('.tvTeams', { timeout: 8000 }).catch(() => {});
+ok('📺 the TV while teams find each other: “make your animal’s noise”, no names of teams', /noise/.test(await txt(TVp, '#app')) && !/Sokha|Dara|Maly/.test(await txt(TVp, '.tvTeams')));
 ok('Begin: the admin sees the clock, the scores and the finish QR', /left/.test(await txt(ad, '#hevClock')) && !!(await ad.$('#hevScores')) && !!(await ad.$('#hevFin')));
 
 console.log('=== the hunt ===');
@@ -250,7 +263,13 @@ await ad.waitForFunction(() => document.querySelectorAll('.hbFd img').length >= 
 ok('📺 the live board for a screen: the leaderboard and the newest photos', (await ad.$$('.hbRow')).length === 2 && (await ad.$$('.hbFd')).length === 2 && /LIVE/.test(await txt(ad, '.hbTop')));
 if (SHOTS) { await ad.setViewportSize({ width: 1280, height: 760 }); await ad.waitForTimeout(300); await ad.screenshot({ path: SHOTS + '/admin-board.png' }); await ad.setViewportSize({ width: 390, height: 844 }); }
 await ad.click('#hevBigX');
+await TVp.waitForFunction(() => document.querySelectorAll('.tvRow').length === 2 && document.querySelectorAll('.tvFeed img').length >= 1, null, { timeout: 12000 }).catch(() => {});
+ok('📺 the TV during the hunt: the clock, the leaderboard and the live photos, by itself', (await TVp.$$('.tvRow')).length === 2 && (await TVp.$$('.tvFeed img')).length >= 1 && /\d+:\d\d/.test(await txt(TVp, '#clock')));
+if (SHOTS) await TVp.screenshot({ path: SHOTS + '/tv-live.png' });
 await ad.click('#hevEnd'); await ad.waitForSelector('.hevWin', { timeout: 8000 });
+await TVp.waitForSelector('.tvWin', { timeout: 12000 }).catch(() => {});
+ok('📺 the TV at the end: the winner', /wins/.test(await txt(TVp, '.tvWin')));
+await tv.close();
 ok('End: the winner', /wins/.test(await txt(ad, '.hevWin')));
 await pl[1].page.waitForFunction(() => /hunt is over/.test(document.getElementById('app').innerText), null, { timeout: 15000 }).catch(() => {});
 ok('every phone: the hunt is over, the winner', /hunt is over/.test(await txt(pl[1].page, '#app')));

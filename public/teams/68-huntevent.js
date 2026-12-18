@@ -45,7 +45,7 @@ var HEV_TX = {
   winner:{en:'🏆 Team {a} wins with {p} points!',km:'🏆 ក្រុម{a} ឈ្នះដោយ {p} ពិន្ទុ!'}, again:{en:'▶ Play again (new link, same list)',km:'▶ លេងម្ដងទៀត (តំណថ្មី បញ្ជីដដែល)'},
   againAsk:{en:'Start a new round? The players, teams and photos of this one are cleared, and there’s a new QR code.',km:'ចាប់ផ្ដើមជុំថ្មី? អ្នកលេង ក្រុម និងរូបថតនៃជុំនេះនឹងត្រូវលុប ហើយមានកូដ QR ថ្មី។'},
   del:{en:'Delete this game',km:'លុបហ្គេមនេះ'}, delAsk:{en:'Delete this game and its photos?',km:'លុបហ្គេមនេះ និងរូបថតរបស់វា?'},
-  players:{en:'{n} playing',km:'កំពុងលេង {n} នាក់'}, boardBtn:{en:'📺 Live board on a screen',km:'📺 ផ្ទាំងផ្ទាល់លើអេក្រង់'}, boardLive:{en:'● LIVE',km:'● ផ្ទាល់'},
+  players:{en:'{n} playing',km:'កំពុងលេង {n} នាក់'}, tvT:{en:'📺 The TV view',km:'📺 ទិដ្ឋភាពទូរទស្សន៍'}, tvHow:{en:'Open this link in the TV’s browser (or a laptop on the projector): it shows the join QR and who is in, then the live leaderboard and photos, then the winner — by itself, no sign-in. Run the game from your phone.',km:'បើកតំណនេះក្នុងកម្មវិធីរុករករបស់ទូរទស្សន៍ (ឬកុំព្យូទ័រលើម៉ាស៊ីនបញ្ចាំង)៖ វាបង្ហាញកូដ QR ចូលរួម និងអ្នកដែលបានចូល រួចតារាងពិន្ទុ និងរូបថតផ្ទាល់ រួចអ្នកឈ្នះ — ដោយខ្លួនឯង មិនចាំបាច់ចូលគណនី។ ដំណើរការហ្គេមពីទូរសព្ទរបស់អ្នក។'}, tvOpen:{en:'Open the TV view',km:'បើកទិដ្ឋភាពទូរទស្សន៍'}, boardBtn:{en:'📺 Live board on a screen',km:'📺 ផ្ទាំងផ្ទាល់លើអេក្រង់'}, boardLive:{en:'● LIVE',km:'● ផ្ទាល់'},
   boardPics:{en:'📸 Latest photos',km:'📸 រូបថតចុងក្រោយ'}, boardNone:{en:'The first photos will appear here.',km:'រូបថតដំបូងនឹងបង្ហាញនៅទីនេះ។'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}
 };
 function hv_(k, p){ var x=HEV_TX[k]; var s=x ? (LANG==='km' && x.km ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
@@ -116,6 +116,8 @@ function hevJoinHtml_(g){
     '<input type="text" class="hevUrl" id="hevUrl" readonly value="'+esc(url)+'"><div class="btnRow"><button class="btn ghost" data-hevcopy="'+esc(url)+'">'+esc(hv_('copy'))+'</button>'+(navigator.share ? '<button class="btn ghost" data-hevshare="'+esc(url)+'">'+esc(hv_('share'))+'</button>' : '')+
     '<button class="btn" data-hevbig="join">'+esc(hv_('bigBtn'))+'</button></div></section>';
 }
+function hevTvHtml_(g){ var u=hevUrl_(g)+'&tv=1';
+  return '<section class="card" id="hevTv"><b>'+esc(hv_('tvT'))+'</b><p class="hint" style="margin:4px 0 8px">'+esc(hv_('tvHow'))+'</p><div class="btnRow"><a class="btn" id="hevTvOpen" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(hv_('tvOpen'))+'</a><button class="btn ghost" data-hevcopy="'+esc(u)+'">'+esc(hv_('copy'))+'</button></div></section>'; }
 function hevRoomHtml_(g){
   var h='<section class="card" id="hevRoom"><b>'+esc(hv_('roomT',{n:g.players.length}))+'</b>';
   if(!g.players.length) return h+'<p class="hint">'+esc(hv_('roomNone'))+'</p></section>';
@@ -173,13 +175,13 @@ function hevGameHtml_(){
   if(g.status==='live') h+='<div class="hevClock" id="hevClock">⏱ <b>'+esc(hevClock_(g))+'</b><span>'+esc(hv_('players',{n:g.players.length}))+'</span><button class="btn ghost" id="hevExtend">'+esc(hv_('extend'))+'</button></div>';
   if(g.status==='done'){ var w=g.scores[0]; h+='<section class="card hevWin">'+(w ? '<div class="podium">🏆</div><b>'+esc(hv_('winner',{a:LANG==='km'?w.km:w.animal,p:w.pts}))+'</b>' : '')+'</section>'; }
   var early=g.status==='lobby' || g.status==='teams';
-  if(early) h+=hevSettingsHtml_(g)+hevJoinHtml_(g);
+  if(early) h+=hevSettingsHtml_(g)+hevJoinHtml_(g)+hevTvHtml_(g);
   if(g.status==='lobby'){ h+=hevRoomHtml_(g)+'<section class="card"><p class="hint" style="margin-top:0">'+esc(hv_('makeHow'))+'</p><button class="btn opsBig" id="hevTeams"'+(g.players.length<2?' disabled':'')+'>'+esc(hv_('makeTeams'))+'</button>'+(g.players.length<2 ? '<p class="hint">'+esc(hv_('few'))+'</p>' : '')+'</section>'; }
   if(g.status==='teams'){ h+=hevTeamsHtml_(g)+hevRulesHtml_(g)+'<button class="btn opsBig" id="hevStart">'+esc(hv_('start'))+'</button>'; }
   if(g.status==='live'){ var fu=hevUrl_(g, true);
     h+='<button class="btn opsBig" data-hevbig="board" id="hevBoardGo">'+esc(hv_('boardBtn'))+'</button>'+hevScoresHtml_(g)+'<section class="card hevJoin" id="hevFin"><b>'+esc(hv_('finT'))+'</b><p class="hint" style="margin:4px 0 8px">'+esc(hv_('finHow'))+'</p>'+hevQrHtml_(fu, '')+
       '<div class="btnRow"><button class="btn ghost" data-hevcopy="'+esc(fu)+'">'+esc(hv_('copy'))+'</button><button class="btn" data-hevbig="fin">'+esc(hv_('bigBtn'))+'</button></div></section>'+
-      hevFeedHtml_(g)+hevTeamsHtml_(g)+hevRulesHtml_(g)+'<button class="btn ghost" id="hevEnd" style="margin-top:8px">'+esc(hv_('end'))+'</button>'; }
+      hevFeedHtml_(g)+hevTvHtml_(g)+hevTeamsHtml_(g)+hevRulesHtml_(g)+'<button class="btn ghost" id="hevEnd" style="margin-top:8px">'+esc(hv_('end'))+'</button>'; }
   if(g.status==='done'){ h+='<button class="btn ghost" data-hevbig="board">'+esc(hv_('boardBtn'))+'</button>'+hevScoresHtml_(g)+hevFeedHtml_(g)+'<button class="btn" id="hevReset">'+esc(hv_('again'))+'</button><button class="linkbtn danger" id="hevDel" style="margin-top:10px">'+esc(hv_('del'))+'</button>'; }
   if(!early) h+='<div style="margin-top:14px">'+hevSettingsHtml_(g)+'</div>';
   return h+hevBigHtml_(g)+'</div>';

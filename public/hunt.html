@@ -89,6 +89,18 @@ body.xmas .cam { background:#14613a; }
 .foot { text-align:center; color:var(--muted); font-size:12.5px; margin:20px 0 0; }
 .langBtn { position:absolute; left:12px; top:calc(10px + env(safe-area-inset-top)); background:rgba(255,255,255,.18); color:#fff; border:0; border-radius:99px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; z-index:2; }
 .podium { font-size:44px; }
+body.tv main { max-width:1500px; margin-top:18px; } body.tv .top { padding-bottom:40px; } body.tv h1 { font-size:clamp(30px, 4vw, 56px); }
+.tvGrid { display:grid; grid-template-columns:1fr; gap:16px; } @media (min-width:900px){ .tvGrid { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); } }
+.tvH { display:block; font-size:clamp(20px, 2.4vw, 32px); margin:4px 2px 10px; }
+.tvJoin { text-align:center; } .tvQr { max-width:min(60vh, 420px); margin:6px auto; background:white; padding:12px; border-radius:16px; } .tvQr svg { width:100%; height:auto; display:block; }
+.tvQrWait { padding:40px 10px; color:var(--muted); overflow-wrap:anywhere; font-size:14px; } .tvJoin small { color:var(--muted); overflow-wrap:anywhere; }
+.tvChips .chip { font-size:clamp(15px, 1.6vw, 22px); padding:6px 14px; }
+.tvTeams .bigEmoji { font-size:clamp(44px, 7vw, 90px); } .tvBig { font-size:clamp(20px, 2.6vw, 34px); font-weight:700; }
+.tvBar { display:flex; align-items:center; gap:14px; margin:0 0 14px; } .tvLive { color:var(--bad); font-weight:800; animation:blink 1.6s infinite; font-size:clamp(16px, 1.8vw, 24px); }
+.tvClock { margin-left:auto; font-size:clamp(30px, 5vw, 64px); font-variant-numeric:tabular-nums; } .tvClock.over { color:var(--bad); }
+.tvRow { padding:clamp(10px, 1.4vw, 18px) 14px; } .tvRow .em { font-size:clamp(28px, 3.4vw, 48px); } .tvRow .t b { font-size:clamp(18px, 2.2vw, 30px); } .tvRow .p { font-size:clamp(24px, 3vw, 44px); } .tvRow .rk { font-size:clamp(20px, 2.4vw, 32px); width:44px; }
+.tvFeed { display:grid; grid-template-columns:repeat(auto-fill, minmax(clamp(130px, 15vw, 240px), 1fr)); gap:10px; }
+.fd.new { border:3px solid var(--marigold); } .tvWin b { font-size:clamp(24px, 3vw, 40px); }
 .liveRank { display:flex; align-items:center; gap:10px; width:100%; font:inherit; font-size:16px; border:0; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(23,21,15,.10); padding:12px 14px; margin:0 0 12px; cursor:pointer; text-align:left; color:var(--ink); }
 .liveRank .medal { font-size:26px; } .liveRank span:nth-child(2) { flex:1; }
 .mv { font-style:normal; font-weight:800; font-size:13px; border-radius:99px; padding:2px 7px; } .mv.up { background:#E3F6EA; color:var(--good); } .mv.down { background:#FFE4E0; color:var(--bad); }
@@ -124,9 +136,10 @@ body.camOn { overflow:hidden; }
 <div class="top" id="top"><button class="langBtn" id="lang">ខ្មែរ</button><h1 id="title">Scavenger hunt</h1><p id="sub"></p></div>
 <main id="app"><div class="card load">Loading… <span class="km">កំពុងផ្ទុក…</span></div></main>
 <p class="foot">YWAM GP</p>
+<script src="socials.js"></script>
 <script>
 (function(){
-  var Q = new URLSearchParams(location.search), TOKEN = Q.get('g') || '', END = Q.get('end') || '', GID = TOKEN.split('.')[0];
+  var Q = new URLSearchParams(location.search), TOKEN = Q.get('g') || '', END = Q.get('end') || '', GID = TOKEN.split('.')[0], TV = Q.get('tv') === '1';
   var KM = false; try { KM = localStorage.getItem('gp-hev-lang') === 'km'; } catch (e) {}
   var ME = null; try { ME = JSON.parse(localStorage.getItem('gp-hev-' + GID) || 'null'); } catch (e) {}
   var G = null, err = '', tab = 'list', shown = false, busy = false, pics = {}, asked = {}, rulesOpen = true, lastStatus = '', timer = 0;
@@ -170,6 +183,9 @@ body.camOn { overflow:hidden; }
     justFound: ['📸 {e} {a} just found: {i}', '📸 {e} {a} ទើបរកឃើញ៖ {i}'], ago0: ['just now', 'ទើបតែ'], agoM: ['{n} min ago', '{n} នាទីមុន'],
     camHint: ['Everyone in your team in the photo!', 'គ្រប់គ្នាក្នុងក្រុមនៅក្នុងរូបថត!'], camUse: ['✓ Use this photo', '✓ ប្រើរូបថតនេះ'], camRetake: ['↺ Take it again', '↺ ថតម្ដងទៀត'],
     camNo: ['The camera didn’t open — allow the camera for this page, or use your phone’s camera below.', 'កាមេរ៉ាមិនបានបើកទេ — អនុញ្ញាតកាមេរ៉ាសម្រាប់ទំព័រនេះ ឬប្រើកាមេរ៉ាទូរសព្ទខាងក្រោម។'],
+    tvScan: ['📲 Scan to join', '📲 ស្កេនដើម្បីចូលរួម'], tvIn: ['{n} in the game', '{n} នាក់ក្នុងហ្គេម'], tvTeams: ['🐾 {n} animal teams', '🐾 ក្រុមសត្វ {n}'],
+    tvFind: ['Make your animal’s noise and find your team!', 'ធ្វើសំឡេងសត្វរបស់អ្នក ហើយរកក្រុមរបស់អ្នក!'], tvNoShow: ['🤫 Don’t show anyone your phone', '🤫 កុំបង្ហាញទូរសព្ទរបស់អ្នកដល់នរណាម្នាក់'],
+    tvBoard: ['🏆 Leaderboard', '🏆 តារាងពិន្ទុ'], tvPics: ['📸 Live photos', '📸 រូបថតផ្ទាល់'], tvNoPics: ['The first photos will appear here.', 'រូបថតដំបូងនឹងបង្ហាញនៅទីនេះ។'], tvLive: ['● LIVE', '● ផ្ទាល់'],
     camPhone: ['📷 Open the phone camera', '📷 បើកកាមេរ៉ាទូរសព្ទ'], camFlip: ['Switch camera', 'ប្ដូរកាមេរ៉ា']
   };
   function tr(k, p){ var x = T[k] || [k, k], s = KM ? x[1] : x[0]; if (p) Object.keys(p).forEach(function(n){ s = s.split('{'+n+'}').join(p[n]); }); return s; }
@@ -198,8 +214,8 @@ body.camOn { overflow:hidden; }
   function head(){
     document.getElementById('title').textContent = (G && G.theme === 'xmas' ? '🎄 ' : '🗺️ ') + (G ? G.title : 'Scavenger hunt');
     document.title = G ? G.title : 'Scavenger hunt';
-    document.body.classList.toggle('xmas', !!(G && G.theme === 'xmas'));
-    document.getElementById('sub').innerHTML = ME && G && G.me ? '' : esc(T.welcome[KM ? 1 : 0]) + (KM ? '' : '<span class="km">' + esc(T.welcome[1]) + '</span>');
+    document.body.classList.toggle('xmas', !!(G && G.theme === 'xmas')); document.body.classList.toggle('tv', TV);
+    document.getElementById('sub').innerHTML = TV || (ME && G && G.me) ? '' : esc(T.welcome[KM ? 1 : 0]) + (KM ? '' : '<span class="km">' + esc(T.welcome[1]) + '</span>');
     document.getElementById('lang').textContent = KM ? 'English' : 'ខ្មែរ';
     var top = document.getElementById('top');
     if (G && G.theme === 'xmas' && !top.querySelector('.snow')) for (var i = 0; i < 14; i++) { var f = document.createElement('span'); f.className = 'snow'; f.textContent = '❄'; f.style.left = (Math.random() * 100) + '%'; f.style.animationDuration = (5 + Math.random() * 6) + 's'; f.style.animationDelay = (-Math.random() * 8) + 's'; top.appendChild(f); }
@@ -284,8 +300,24 @@ body.camOn { overflow:hidden; }
     h += '<div class="tabs">' + [['list', 'list'], ['scores', 'scores'], ['feed', 'feedT']].map(function(x){ return '<button class="tab' + (tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + two(x[1]) + '</button>'; }).join('') + '</div>';
     return h + '<div id="pane">' + (tab === 'list' ? listHtml() : tab === 'scores' ? scoresHtml() : feedHtml()) + '</div>';
   }
+  function tvQr(url){ if (typeof gpQrSvg === 'function' && typeof gpQrReady === 'function' && gpQrReady()) return gpQrSvg(url, ''); if (typeof gpQrLoad === 'function' && !tvQr.asked) { tvQr.asked = 1; gpQrLoad(render); } return '<div class="tvQrWait">' + esc(url) + '</div>'; }
+  function tvHtml(){
+    var st = G.status, url = location.origin + location.pathname + '?g=' + encodeURIComponent(TOKEN);
+    if (st === 'lobby') return '<div class="tvGrid"><div class="card tvJoin"><b class="tvH">' + two('tvScan') + '</b><div class="tvQr">' + tvQr(url) + '</div><small>' + esc(url) + '</small></div>' +
+      '<div class="card"><b class="tvH">' + two('tvIn', { n: G.count }) + '</b><div class="chips tvChips">' + (G.names || []).map(function(n){ return '<span class="chip">' + esc(n) + '</span>'; }).join('') + '</div></div></div>' + rulesHtml();
+    if (st === 'teams') return '<div class="card center tvTeams"><div class="bigEmoji">🐔🐄🦆🐷🐸</div><b class="tvH">' + two('tvTeams', { n: G.teamsN }) + '</b><p class="tvBig">' + two('tvFind') + '</p><p class="warn">' + two('tvNoShow') + '</p></div>' + rulesHtml();
+    var rem = G.end - now(), top = Math.max.apply(null, [1].concat((G.scores || []).map(function(s){ return s.pts; })));
+    var h = '<div class="tvBar"><span class="tvLive">' + two('tvLive') + '</span><b class="tvClock" id="clock">' + (st === 'done' ? '🏁' : (rem < 0 ? '+' : '') + clock(Math.abs(rem))) + '</b></div>';
+    if (st === 'done') { var w = (G.scores || [])[0]; if (w) h += '<div class="card center tvWin"><div class="podium">🏆</div><b class="tvH">' + w.emoji + ' ' + two('winner', { a: KM ? w.km : w.animal }) + '</b></div>'; }
+    h += '<div class="tvGrid"><div><b class="tvH">' + two('tvBoard') + '</b>' + (G.scores || []).map(function(s, i){ var mv = moved[s.id] && Date.now() - moved[s.id].at < 60000 ? moved[s.id].by : 0;
+      return '<div class="score tvRow' + (mv ? ' moved' : '') + '" style="--w:' + Math.max(0, Math.round(s.pts / top * 100)) + '%"><span class="rk">' + (['🥇','🥈','🥉'][i] || (i + 1)) + (mv ? '<i class="mv ' + (mv > 0 ? 'up' : 'down') + '">' + (mv > 0 ? '▲' : '▼') + '</i>' : '') + '</span><span class="em">' + s.emoji + '</span><div class="t"><b>' + esc(KM ? s.km : s.animal) + '</b><small>' + esc(tr('found_', { n: s.found })) + (s.back ? ' · 🏁' : '') + (s.pen ? ' · ' + esc(tr('lateTag', { p: s.pen })) : '') + '</small></div><span class="p">' + s.pts + '</span></div>'; }).join('') + '</div>' +
+      '<div><b class="tvH">' + two('tvPics') + '</b>' + ((G.feed || []).length ? '<div class="tvFeed">' + G.feed.slice(0, 12).map(function(x){ var k = x.team + '|' + x.item, isNew = fresh[k] && Date.now() - fresh[k] < 60000;
+        return '<div class="fd' + (isNew ? ' new' : '') + '"><div class="ph">' + (pics[k] ? '<img alt="" src="data:image/jpeg;base64,' + pics[k] + '">' : esc(x.icon || x.emoji)) + '</div><p>' + x.emoji + ' <b>' + esc(KM ? x.km : x.animal) + '</b> · ' + esc(KM && x.itemKm ? x.itemKm : x.itemName) + '</p></div>'; }).join('') + '</div>' : '<p class="center" style="color:var(--muted)">' + two('tvNoPics') + '</p>') + '</div></div>';
+    return h;
+  }
   function render(){
     head();
+    if (TV && G) { app.innerHTML = tvHtml(); tvPics(); return; }
     if (!G) { app.innerHTML = '<div class="card center">' + (err ? '<p class="err">' + esc(err) + '</p>' : '<p class="load">…</p>') + '</div>'; return; }
     var joined = ME && G.me;
     var h = !joined ? joinHtml() : G.status === 'lobby' ? lobbyHtml() : G.status === 'teams' ? secretHtml() : liveHtml();
@@ -293,6 +325,13 @@ body.camOn { overflow:hidden; }
     if (!joined && END && G.status === 'live') h = '<p class="warn">' + two('joinFirst') + '</p>' + h;
     var keepY = window.scrollY;
     app.innerHTML = h; bind(); window.scrollTo(0, keepY); loadPics();
+  }
+  function tvPics(){
+    if (!G || (G.status !== 'live' && G.status !== 'done')) return;
+    (G.feed || []).slice(0, 12).map(function(x){ return x.team + '|' + x.item; }).filter(function(k){ return !pics[k] && !asked[k]; }).forEach(function(k){
+      asked[k] = 1; var p = k.split('|');
+      api('photoGet', { tv: true, team: p[0], item: p[1] }).then(function(d){ if (d && d.ok && d.data) { pics[k] = d.data; render(); } }).catch(function(){ delete asked[k]; });
+    });
   }
   /* pictures: my team's finds and the live feed, small copies, a few at a time */
   function loadPics(){
@@ -391,20 +430,20 @@ body.camOn { overflow:hidden; }
   /* keep up: every few seconds while waiting, less often during the hunt; the clock ticks on its own */
   function poll(){
     clearTimeout(poll.t);
-    if (!G || G.status === 'done') return;
-    var ms = G.status === 'live' ? 8000 : 4000;   // the leaderboard and the feed stay live
+    if (!G || (G.status === 'done' && !TV)) return;
+    var ms = TV ? (G.status === 'done' ? 20000 : 4000) : G.status === 'live' ? 8000 : 4000;   // the leaderboard and the feed stay live
     poll.t = setTimeout(function(){
       if (document.hidden) { poll(); return; }
-      api(ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { var was = G.status; take(d); if (!(document.activeElement && document.activeElement.id === 'nm') && !document.getElementById('camBox')) render(); if (was !== 'done' && G.status === 'done') confetti(); } poll(); }).catch(function(){ poll(); });
+      api(TV ? 'board' : ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { var was = G.status; take(d); if (!(document.activeElement && document.activeElement.id === 'nm') && !document.getElementById('camBox')) render(); if (was !== 'done' && G.status === 'done') confetti(); } poll(); }).catch(function(){ poll(); });
     }, ms);
   }
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && G && G.status !== 'done') { clearTimeout(poll.t); api(ME && G.me ? 'state' : 'info', auth()).then(function(d){ if (d && d.ok) { take(d); render(); } poll(); }); } });
-  setInterval(function(){ var c = document.getElementById('clock'); if (!c || !G || G.status !== 'live') return; var rem = G.end - now(); c.className = 'clock' + (rem < 0 ? ' over' : rem < 300000 ? ' low' : ''); c.querySelector('b').textContent = (rem < 0 ? '+' : '') + clock(Math.abs(rem)); }, 1000);
+  setInterval(function(){ var c = document.getElementById('clock'); if (!c || !G || G.status !== 'live') return; var rem = G.end - now(); c.className = (TV ? 'tvClock' : 'clock') + (rem < 0 ? ' over' : rem < 300000 ? ' low' : ''); (c.querySelector('b') || c).textContent = (rem < 0 ? '+' : '') + clock(Math.abs(rem)); }, 1000);
   document.getElementById('lang').onclick = function(){ KM = !KM; try { localStorage.setItem('gp-hev-lang', KM ? 'km' : 'en'); } catch (e) {} render(); };
   if (!TOKEN) { err = tr('noGame'); render(); return; }
-  api(ME ? 'state' : 'info', auth()).then(function(d){
+  api(TV ? 'board' : ME ? 'state' : 'info', auth()).then(function(d){
     if (!d || !d.ok) { err = tr('noGame'); render(); return; }
-    take(d); if (ME && !G.me) { ME = null; try { localStorage.removeItem('gp-hev-' + GID); } catch (e) {} }
+    take(d); if (!TV && ME && !G.me) { ME = null; try { localStorage.removeItem('gp-hev-' + GID); } catch (e) {} }
     lastStatus = G.status; render(); poll();
   }).catch(function(){ err = tr('tryAgain'); render(); });
 })();

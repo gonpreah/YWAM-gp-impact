@@ -17593,6 +17593,18 @@ async function huntPlay(token, op, args) {
   if (!g) return { ok: false, err: 'no_game' };
   const now = Date.now(), st = hevState_(g);
   if (op === 'info' || op === 'state') return { ok: true, game: hevPlayerOut_(g, op === 'state' ? hevPlayer_(g, args) : '', now) };
+  /* the TV in the room (hunt.html?…&tv=1): what everyone may see — who has scanned in, how many teams, then the scores and the photos;
+     never who is in which team before the hunt begins */
+  if (op === 'board') {
+    const o = hevPlayerOut_(g, '', now);
+    if (st === 'live' || st === 'done') { o.scores = hevScores_(g, now); o.feed = hevFeed_(g); }
+    return { ok: true, game: o };
+  }
+  if (op === 'photoGet' && args.tv) {
+    if (st !== 'live' && st !== 'done') return { ok: false, err: 'not_live' };
+    const p = await readJSON('huntEvPt:' + g.id + ':' + str_(args.team, 10) + ':' + str_(args.item, 30), {});
+    return { ok: true, data: p && typeof p.data === 'string' ? p.data : '' };
+  }
   if (op === 'join') {
     if (args.website) return { ok: false, err: 'no' };
     const name = str_(args.name, 40).replace(/[\u0000-\u001f]+/g, ' ').trim();
