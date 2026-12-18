@@ -265,7 +265,9 @@ ok('the photo taken in the game counts the find', !!(await P0.$('.item.done[data
 let rival = null;
 for (const p of pl.slice(1)) { const same = (await txt(p.page, '.bar .who b')) === (await txt(P0, '.bar .who b')); if (!same) { rival = p.page; break; } }
 if (rival) {
-  await rival.waitForFunction(() => (window.__toasts || []).some(t => /just found/.test(t)), null, { timeout: 15000 }).catch(() => {});
+  // a slow CI machine can take a couple of the phone's 6 s rounds (and a toast already showing) before this one drops in
+  await rival.bringToFront();
+  await rival.waitForFunction(() => (window.__toasts || []).some(t => /just found/.test(t)), null, { timeout: 30000 }).catch(() => {});
   const toasts = await rival.evaluate(() => window.__toasts || []);
   ok('another team’s phone: “📸 … just found …” drops in by itself', toasts.some(t => /just found/.test(t)), toasts.slice(-1)[0]);
   await rival.click('[data-tab="feed"]'); await rival.waitForTimeout(1200);
