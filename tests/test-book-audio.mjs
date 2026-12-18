@@ -218,5 +218,44 @@ await bg.default({ method: 'POST', json: async () => ({ kind: 'book', id: '../..
 await bg.default({ method: 'POST', json: async () => ({ kind: 'book', id: 'ba' + '0'.repeat(24) }) });
 ok('the background function does nothing for an id that isn’t the job’s', gem.length === g1);
 
+// ---- the noise cut off pages recorded before (book-trim.js): whole frames dropped, only the measured file, once ----
+{
+  const trim = await import(TMP + '/book-trim.js');
+  const page = (n) => { const b = Buffer.alloc(n * 144); for (let i = 0; i < n; i++) { b[i * 144] = 0xff; b[i * 144 + 1] = 0xf3; b[i * 144 + 2] = i & 255; b[i * 144 + 3] = i >> 8; } return b; };
+  const ids = (b) => { const o = []; for (let i = 0; i < b.length; i += 144) o.push(b[i + 2] + (b[i + 3] << 8)); return o; };
+  const p1 = page(100), t1 = trim.trimMp3(p1, [14400, 92]);
+  ok('trim: the frames after the cut are gone, the rest is byte for byte the same', t1 && t1.length === 92 * 144 && t1.equals(p1.subarray(0, 92 * 144)));
+  const t2 = trim.trimMp3(page(300), [43200, 290, [100, 109]]);
+  ok('trim: a page of two pieces loses the noise in the middle too', t2 && ids(t2).length === 281 && ids(t2)[99] === 99 && ids(t2)[100] === 109 && ids(t2)[280] === 289);
+  ok('trim: a file of another size is left alone (recorded since, or already cut)', trim.trimMp3(page(92), [14400, 92]) === null && trim.trimMp3(t1, [14400, 92]) === null);
+  const bad = page(100); bad[92 * 144] = 0;
+  ok('trim: a cut that does not land on a frame is refused', trim.trimMp3(bad, [14400, 92]) === null && trim.trimMp3(page(100), [14400, 80, [70, 90]]) === null);
+  const st = blobs.getStore({ name: 'trim-test' });
+  const data = { 'en/book-a': { v: 'aaa', s: [[14400, 92], 0, [43200, 290, [100, 109]]] }, 'km/book-b': { v: 'old', s: [[14400, 90]] }, 'en/book-c': { v: 'ccc', s: [[14400, 95]] } };
+  await st.set('en/book-a/0', page(100)); await st.set('en/book-a/1', page(50)); await st.set('en/book-a/2', page(300));
+  await st.set('km/book-b/0', page(100)); await st.set('en/book-c/0', page(120));
+  await st.setJSON('index', { en: { 'book-a': { n: 3, v: 'aaa' }, 'book-c': { n: 1, v: 'ccc' } }, km: { 'book-b': { n: 1, v: 'new' } } });
+  await st.setJSON('job', { state: 'running' });
+  const r0 = await trim.runBookTrim({ store: st, data });
+  ok('trim: it stands down while the books are being recorded', r0.err === 'books');
+  await st.setJSON('job', { state: 'done' });
+  const r1 = await trim.runBookTrim({ store: st, data });
+  const len = async (k) => (await st.get(k, { type: 'arrayBuffer' })).byteLength / 144;
+  ok('trim: the measured pages are cut', r1.ok && r1.done && r1.cut === 2 && await len('en/book-a/0') === 92 && await len('en/book-a/2') === 281, JSON.stringify(r1));
+  ok('trim: a page with nothing to cut, a book recorded since and a page of another size are untouched', await len('en/book-a/1') === 50 && await len('km/book-b/0') === 100 && await len('en/book-c/0') === 120);
+  const ix = await st.get('index');
+  ok('trim: only the book that changed gets a new version', ix.en['book-a'].v === 'aaat' && ix.en['book-a'].n === 3 && ix.en['book-c'].v === 'ccc' && ix.km['book-b'].v === 'new');
+  const r2 = await trim.runBookTrim({ store: st, data });
+  ok('trim: a second run does nothing', r2.done && await len('en/book-a/0') === 92 && (await st.get('index')).en['book-a'].v === 'aaat');
+  const st2 = blobs.getStore({ name: 'trim-test-2' });
+  await st2.setJSON('index', { en: { 'book-a': { n: 3, v: 'aaa' } }, km: {} });
+  await st2.set('en/book-a/0', page(100)); await st2.set('en/book-a/2', page(300));
+  const h1 = await trim.runBookTrim({ store: st2, data, runMs: -1 });
+  const h2 = await trim.runBookTrim({ store: st2, data });
+  ok('trim: a run out of time carries on where it stopped', h1.ok && !h1.done && h1.cut === 0 && h2.done && h2.cut === 2, JSON.stringify([h1, h2]));
+  const real = trim.trimWork();
+  ok('trim: the measured table is whole', real.length > 0 && real.every((w) => /^(en|km)$/.test(w.lang) && w.rec[0] % 144 === 0 && w.rec[1] >= 0 && w.rec[1] <= w.rec[0] / 144 && w.rec.slice(2).every((c) => c[0] < c[1] && c[1] <= (w.rec[1] || w.rec[0] / 144))), String(real.length));
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

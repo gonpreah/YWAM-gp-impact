@@ -12,12 +12,15 @@
 import { runReminders, runGameBank, runPoipetEos } from './api.js';
 import { kmGeminiNudge } from './km-gemini-lib.js';
 import { vocabJobNudge } from './audio.js';
+import { bookTrimNudge } from './book-trim.js';
 
 export const config = { schedule: '0 * * * *' };
 
 export default async function () {
   /* Learn Khmer's words and sentences in Gemini's voice: start the recording, or carry on (audio.js runVocabJob) */
   try { await vocabJobNudge(); } catch (e) { console.error('vocab nudge failed', e && e.message); }
+  /* the books recorded before: the noise at the end of each piece cut off, once (book-trim.js) */
+  try { await bookTrimNudge(); } catch (e) { console.error('book trim nudge failed', e && e.message); }
   try {
     const r = await runReminders();
     console.log('reminders', JSON.stringify(r));
