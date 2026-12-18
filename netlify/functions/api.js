@@ -8731,8 +8731,10 @@ async function getRecap(username, pin, year) {
     } catch (e) {}
   }
   let ops = null; try { ops = await opsRecap_(y); } catch (e) { console.error('recap ops', e && e.message); }
+  const rep = {};   // each campus's own figures, typed from its report in the Admin office
+  for (const c of ['poipet', 'siemreap']) { try { const r = await govRecapNums_(c, y); if (Object.keys(r).length) rep[c] = r; } catch (e) {} }
   const meta = await readJSON('recapSong:meta', null);
-  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, qbookBy: qbookBy, ops: ops, admin: !!s.isAdmin,
+  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, qbookBy: qbookBy, ops: ops, rep: rep, admin: !!s.isAdmin,
     song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg', at: meta.at || '' } : null };
 }
 async function recapSong(username, pin, part) {
@@ -28378,6 +28380,16 @@ const GOV_PARTS = ['svi', 'ylt', 'ydc', 'yap'];
 const GOV_SCHOOLS = ['dts', 'dbs', 'bcs', 'sms', 'somd'];
 const GOV_FIELDS = { budget: 20, actual: 20, activities: 3000, sponsor: 3000, plans: 3000, challenges: 4000 };
 const GOV_STEPS = ['province', 'moeys', 'mofa'];
+/* The campus's own figures, typed from its report (Dec 2026, Andrew: Poipet's report "into the annual report and the impact app recap"):
+   what the app doesn't count yet — kept per program per period as numbers. 'total' is everyone enrolled across the year; 'target' the
+   year's target. The recap reads them (govRecapNums_), never as more than the app's own figure where both exist. */
+const GOV_NUMS = {
+  svi: ['teams', 'people', 'male', 'female', 'target'],
+  ylt: ['students', 'male', 'female', 'target'],
+  ydc: ['classes', 'students', 'male', 'female', 'csClasses', 'csStudents', 'csMale', 'csFemale', 'total', 'followers', 'target'],
+  yap: ['students', 'male', 'female', 'target']
+};
+const GOV_NUM_COUNTS = { svi: ['teams', 'people', 'male', 'female'] };   // added up over a year's periods; the rest are how many at a time
 const AO_PROGS = ['svi', 'ylt', 'ydc', 'yap', 'general'];
 const AO_KINDS = ['letter', 'mou', 'agreement', 'registration', 'report', 'compliance', 'staff', 'other'];
 const AO_MAX = { docs: 600, name: 140, note: 1000 };
@@ -28403,7 +28415,43 @@ function govDoc_(d) {
 function govPartOut_(n) {
   const o = { byName: (n && n.byName) || '', at: (n && n.at) || '' };
   Object.keys(GOV_FIELDS).forEach(function (f) { o[f] = (n && typeof n[f] === 'string') ? n[f] : ''; });
+  o.nums = {};
+  const ns = n && n.nums && typeof n.nums === 'object' ? n.nums : {};
+  Object.keys(ns).forEach(function (k) { const v = Number(ns[k]); if (/^[a-zA-Z]{2,12}$/.test(k) && isFinite(v) && v >= 0) o.nums[k] = v; });
   return o;
+}
+/* the year's typed figures for one campus, per program: a level from the period that ends last (a whole-year entry first); a count
+   (SVI's teams and people) from the whole year, else its halves, else its quarters */
+async function govRecapNums_(campus, y) {
+  const doc = govDoc_(await readJSON('govReport:' + campus, {}));
+  const Y = String(y), yearKey = Y + '-01-01_' + Y + '-12-31', per = [];
+  Object.keys(doc.notes).forEach(function (k) {
+    const m = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(k); if (!m || m[1].slice(0, 4) !== Y || m[2].slice(0, 4) !== Y) return;
+    per.push({ k: k, from: m[1], to: m[2], n: doc.notes[k] || {} });
+  });
+  const out = {};
+  GOV_PARTS.forEach(function (part) {
+    const got = {};
+    (GOV_NUMS[part] || []).forEach(function (key) {
+      const has = per.filter(function (p) { const x = p.n[part] && p.n[part].nums; return x && x[key] != null && isFinite(Number(x[key])); })
+        .map(function (p) { return { from: p.from, to: p.to, k: p.k, v: Number(p.n[part].nums[key]) }; });
+      if (!has.length) return;
+      const whole = has.filter(function (p) { return p.k === yearKey; })[0];
+      if (whole) { got[key] = whole.v; return; }
+      if ((GOV_NUM_COUNTS[part] || []).indexOf(key) > -1) {
+        const span = function (a, b) { const h = has.filter(function (p) { return p.from === Y + '-' + a && p.to === Y + '-' + b; })[0]; return h ? h.v : null; };
+        const q = [['01-01', '03-31'], ['04-01', '06-30'], ['07-01', '09-30'], ['10-01', '12-31']].map(function (r) { return span(r[0], r[1]); });
+        const half = function (a, b, qa, qb) { const h = span(a, b); if (h != null) return h; return (qa == null && qb == null) ? null : (qa || 0) + (qb || 0); };
+        const h1 = half('01-01', '06-30', q[0], q[1]), h2 = half('07-01', '12-31', q[2], q[3]);
+        if (h1 != null || h2 != null) got[key] = (h1 || 0) + (h2 || 0);
+        return;
+      }
+      has.sort(function (a, b) { return a.to < b.to ? 1 : a.to > b.to ? -1 : (a.from < b.from ? -1 : 1); });
+      got[key] = has[0].v;
+    });
+    if (Object.keys(got).length) out[part] = got;
+  });
+  return out;
 }
 async function govReport(username, pin, campus, from, to) {
   const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
@@ -28509,6 +28557,26 @@ async function govReportSet(username, pin, campus, from, to, part, field, value)
   const A = await govAuth_(username, pin, campus); if (A.out) return A.out;
   const R = govRange_(from, to); if (!R) return { ok: false, err: 'bad_range' };
   if (GOV_PARTS.indexOf(part) === -1) return { ok: false, err: 'bad_part' };
+  const numKey = /^n:([a-zA-Z]{2,12})$/.exec(String(field || ''));
+  if (numKey) {   // one of the campus's own figures: a whole number, or '' to take it away
+    if ((GOV_NUMS[part] || []).indexOf(numKey[1]) === -1) return { ok: false, err: 'bad_field' };
+    const raw = String(value == null ? '' : value).replace(/[\s,]/g, '');
+    if (raw && !/^\d{1,9}$/.test(raw)) return { ok: false, err: 'bad_number' };
+    const keyN = R.from + '_' + R.to, atN = new Date().toISOString();
+    let afterN = null;
+    const resN = await mutateKey_('govReport:' + A.campus, {}, function (doc) {
+      govDoc_(doc);
+      const n = doc.notes[keyN] = doc.notes[keyN] && typeof doc.notes[keyN] === 'object' ? doc.notes[keyN] : {};
+      const pt = n[part] = n[part] && typeof n[part] === 'object' ? n[part] : {};
+      const ns = pt.nums = pt.nums && typeof pt.nums === 'object' ? pt.nums : {};
+      if (raw) ns[numKey[1]] = Number(raw); else delete ns[numKey[1]];
+      pt.byName = A.s.name || ''; pt.at = atN;
+      afterN = govPartOut_(pt);
+      return { ok: true };
+    });
+    if (resN && resN.ok === false) return resN;
+    return { ok: true, part: part, note: afterN };
+  }
   if (!Object.prototype.hasOwnProperty.call(GOV_FIELDS, field)) return { ok: false, err: 'bad_field' };
   let v = String(value == null ? '' : value).replace(/\r/g, '').slice(0, GOV_FIELDS[field]);
   if (field === 'budget' || field === 'actual') { v = v.replace(/[^0-9.]/g, ''); if (v && isNaN(Number(v))) return { ok: false, err: 'bad_number' }; }

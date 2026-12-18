@@ -19,6 +19,20 @@ S.aoi = { data:null, key:'', loading:false, err:'', open:null, d:null, set:false
 S.aos = { data:null, key:'', loading:false, err:'', grp:'all', q:'', open:null, busy:false, capsEdit:false };
 MM_SHELL_KEYS.push('gov');
 var GOV_TX = {
+  "From the campus's own report":"ពីរបាយការណ៍ផ្ទាល់របស់មូលដ្ឋាន",
+  "Numbers the app doesn't count yet. Type them from your report — the year's recap uses them.":"លេខដែលកម្មវិធីមិនទាន់រាប់។ វាយពីរបាយការណ៍របស់អ្នក — ការសង្ខេបប្រចាំឆ្នាំប្រើវា។",
+  "Teams":"ក្រុម",
+  "People":"មនុស្ស",
+  "Year target":"គោលដៅប្រចាំឆ្នាំ",
+  "YDC classes":"ថ្នាក់ YDC",
+  "YDC students":"សិស្ស YDC",
+  "Community school classes":"ថ្នាក់សាលាសហគមន៍",
+  "Community school students":"សិស្សសាលាសហគមន៍",
+  "Community school male":"សាលាសហគមន៍ ប្រុស",
+  "Community school female":"សាលាសហគមន៍ ស្រី",
+  "Enrolled across the year":"ចុះឈ្មោះពេញមួយឆ្នាំ",
+  "Facebook followers":"អ្នកតាមដាន Facebook",
+  "From the report":"ពីរបាយការណ៍",
   "Invitations":"លិខិតអញ្ជើញ",
   "Jan – Jun":"មករា – មិថុនា",
   "Jul – Dec":"កក្កដា – ធ្នូ",
@@ -330,6 +344,17 @@ function govField_(part, f, lab, money){
     '<input id="gov_'+part+'_'+f+'" data-govf="'+part+'|'+f+'" inputmode="decimal" value="'+esc(v)+'" placeholder="0">' :
     '<textarea id="gov_'+part+'_'+f+'" data-govf="'+part+'|'+f+'" rows="3">'+esc(v)+'</textarea>')+'</div>';
 }
+/* the campus's own figures for this period — typed from its report; the recap reads them where the app counts less */
+var GOV_NUMS_C={ svi:[['teams','Teams'],['people','People'],['male','Male'],['female','Female'],['target','Year target']],
+  ylt:[['students','Students'],['male','Male'],['female','Female'],['target','Year target']],
+  ydc:[['classes','YDC classes'],['students','YDC students'],['male','Male'],['female','Female'],['csClasses','Community school classes'],['csStudents','Community school students'],['csMale','Community school male'],['csFemale','Community school female'],['total','Enrolled across the year'],['followers','Facebook followers'],['target','Year target']],
+  yap:[['students','Students'],['male','Male'],['female','Female'],['target','Year target']] };
+function govNums_(part){ var G=S.gov, n=(G.data && G.data.notes && G.data.notes[part]) || {}; return n.nums || {}; }
+function govNumsHtml_(part){ var ns=govNums_(part), L=GOV_NUMS_C[part]||[], has=L.some(function(x){ return ns[x[0]]!=null; });
+  return '<details class="govFold govNums" data-govfold="nums_'+part+'" id="govNums_'+part+'"'+(S.gov.open['nums_'+part]||has?' open':'')+'><summary>📋 '+esc(gT_("From the campus's own report"))+'</summary>'+
+    '<p class="hint">'+esc(gT_("Numbers the app doesn't count yet. Type them from your report — the year's recap uses them."))+'</p><div class="govNumGrid">'+
+    L.map(function(x){ var v=ns[x[0]]; return '<div class="govField"><label class="f" for="gov_'+part+'_n_'+x[0]+'">'+esc(gT_(x[1]))+'</label><input id="gov_'+part+'_n_'+x[0]+'" data-govf="'+part+'|n:'+x[0]+'" inputmode="numeric" value="'+(v==null?'':esc(String(v)))+'" placeholder="—"></div>'; }).join('')+'</div></details>'; }
+function govNumMain_(part){ var ns=govNums_(part); if(part==='svi') return ns.people; if(part==='ydc') return ns.total!=null ? ns.total : (ns.students!=null||ns.csStudents!=null ? (ns.students||0)+(ns.csStudents||0) : null); return ns.students; }
 function govSt_(part){ var G=S.gov, st=G.saving[part], n=(G.data && G.data.notes && G.data.notes[part]) || {};
   return '<small class="govSt" id="govSt_'+part+'">'+(st==='saving' ? esc(gT_('Saving…')) : st==='saved' ? '✓ '+esc(gT_('Saved')) : n.byName ? esc(gT_('Last saved by {name}',{name:n.byName})) : '')+'</small>'; }
 function govGoal_(P, n){ var pct=P[4] ? Math.min(100, Math.round((Number(n)||0)/P[4]*100)) : 0;
@@ -365,8 +390,9 @@ function govProgHtml_(P){
       '<p class="hint">'+esc(gT_('Staff marked YAP on their profile. {n} staff have no kind of staff set.',{n:v.unsetType||0}))+'</p>'+
       govField_(part,'sponsor','Support provided for sponsor families')+govField_(part,'plans','Development plans, mentoring and training given');
   }
+  var nsT=govNums_(part), mainT=govNumMain_(part); if(nsT.target) { P=P.slice(); P[4]=nsT.target; } if(mainT!=null && mainT>goalN) goalN=mainT;
   return '<section class="card govSec" id="govSec_'+part+'" data-govsec="'+part+'"><div class="govSecHead"><span class="govCode">'+esc(P[1])+'</span><div><b>'+esc(gT_(P[2]))+'</b><small>'+esc(gT_(P[3]))+'</small></div></div>'+
-    govGoal_(P, goalN)+'<table class="govTbl govRep"><tbody>'+rows+'</tbody></table>'+extra+
+    govGoal_(P, goalN)+'<table class="govTbl govRep"><tbody>'+rows+'</tbody></table>'+extra+govNumsHtml_(part)+
     '<div class="govMoney">'+govField_(part,'budget','Budget ($)',true)+govField_(part,'actual','Actual expenses ($)',true)+'</div>'+
     '<div class="govChal"><b>'+esc(gT_('Challenges and solutions'))+'</b><p class="hint">'+esc(gT_('Name it · say what you tried · say what you still need · say whether it is improving.'))+' '+esc(gT_('Not "we need more staff" — say what you are actually facing.'))+'</p>'+govField_(part,'challenges','Challenges and solutions')+'</div>'+govSt_(part)+'</section>';
 }
@@ -395,6 +421,8 @@ function govText_(){
       if(v.staff) L.push(gT_('Staff')+': '+v.staff.total+' ('+gT_('Male')+' '+v.staff.sex.male+', '+gT_('Female')+' '+v.staff.sex.female+'; '+gT_('Khmer')+' '+v.staff.from.khmer+', '+gT_('International')+' '+v.staff.from.intl+')');
       if(v.outreach) L.push(gT_('Outreach locations')+': '+(v.outreach.places||[]).join(', ')); }
     if(p==='yap') L.push(gT_('Total participants')+': '+govN_(v.total)+' ('+gT_('Male')+' '+govN_(v.sex&&v.sex.male)+', '+gT_('Female')+' '+govN_(v.sex&&v.sex.female)+')');
+    var nsx=n.nums||{}, nl=(GOV_NUMS_C[p]||[]).filter(function(x){ return nsx[x[0]]!=null; }).map(function(x){ return gT_(x[1])+' '+govN_(nsx[x[0]]); });
+    if(nl.length) L.push(gT_('From the report')+': '+nl.join(' · '));
     [['activities','Activities and communities served'],['sponsor','Support provided for sponsor families'],['plans','Development plans, mentoring and training given'],['budget','Budget ($)'],['actual','Actual expenses ($)'],['challenges','Challenges and solutions']].forEach(function(f){ if(n[f[0]]) L.push(gT_(f[1])+': '+n[f[0]]); });
     L.push('');
   });
