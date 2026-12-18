@@ -107,6 +107,8 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('Today before opening is one big “Start my day” — no list of everything at once, and no win strip', !!(await page.$('#cafeStartDay')) && !(await page.$('[data-cafetick]')) && !(await page.$('#tdBar')) && !(await page.$('#tdToday')));
   await page.click('#cafeStartDay'); await page.waitForSelector('#cfWrap');
   ok('… which walks through the opening list one job a slide, with Step n of m', /Step 1 of \d+/i.test(await page.$eval('#cfWrap', e => e.innerText)) && !!(await page.$('#cfNext')) && !(await page.$('#cafeStartCash')));
+  const fit = await page.evaluate(() => { const n = document.getElementById('cfNext').getBoundingClientRect(), q = document.getElementById('cfQuit').getBoundingClientRect(), w = document.getElementById('cfWrap').getBoundingClientRect(); return { inside: n.right <= w.right + 1 && n.left >= w.left - 1, sideBySide: Math.abs(n.top - q.top) < 4, wide: n.width > q.width }; });
+  ok('… Stop for now and Done ✓ side by side, Done the bigger one, both on the screen', fit.inside && fit.sideBySide && fit.wide, JSON.stringify(fit));
   await page.screenshot({ path: OUT + '/cafe-open.png' }); await SHOT(page, '2-slide');
   for (let i = 0; i < 12 && !(await page.$('#cafeStartCash')); i++) { await page.click('#cfNext'); await page.waitForTimeout(120); }
   await page.click('#cafeOpenBtn'); await page.waitForTimeout(500);
