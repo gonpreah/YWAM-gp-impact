@@ -182,6 +182,7 @@ for (const [i, n] of ['Sokha Lim', 'Dara Chan', 'Maly Ouk', 'Vanna Keo', 'Rithy 
   pl.push(p);
 }
 ok('each phone: You’re in, waiting for the teams', /waiting room/.test(await txt(pl[5].page, '#app')));
+ok('… with the rules to read while they wait (45 minutes, 5 points a minute late)', /45 minutes/.test(await txt(pl[5].page, '#rules')) && /5 points/.test(await txt(pl[5].page, '#rules')) && /everyone in your team must be in every photo/i.test(await txt(pl[5].page, '#rules')));
 if (SHOTS) await pl[0].page.screenshot({ path: SHOTS + '/player-waiting.png', fullPage: true });
 await ad.waitForFunction(() => document.querySelectorAll('#hevRoom .hevP').length === 6, null, { timeout: 8000 }).catch(() => {});
 ok('the admin’s waiting room fills as they scan', (await ad.$$('#hevRoom .hevP')).length === 6);
@@ -194,6 +195,7 @@ console.log('=== the teams, and the animal game ===');
 await ad.click('#hevTeams'); await ad.waitForSelector('#hevTeamsCard');
 ok('two animal teams of three', (await ad.$$('.hevTeam')).length === 2);
 await pl[0].page.waitForSelector('#secret', { timeout: 8000 });
+ok('the rules are still there while teams find each other', !!(await pl[0].page.$('#rules')));
 ok('each phone: the animal hidden until held, “don’t show anyone”', /Press and hold/.test(await txt(pl[0].page, '#secret')) && /Don’t show anyone/.test(await txt(pl[0].page, '#app')));
 const box = await pl[0].page.$('#secret'); const bb = await box.boundingBox();
 await pl[0].page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await pl[0].page.mouse.down(); await pl[0].page.waitForTimeout(250);
