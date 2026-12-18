@@ -165,12 +165,15 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
   const { ctx, page } = await open('finance');
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(1500);
   if (!(await page.$('#fin2Frame'))) { await page.click('#mmSwitch').catch(() => {}); await page.click('[data-mmpick="Skills Training|Finances"]').catch(() => {}); await page.waitForTimeout(1200); }
-  ok('the office has a Ministries tab between Dashboard and Input', await page.evaluate(() => [...document.querySelectorAll('.mmTabs [data-fintab]')].map(b => b.dataset.fintab).join() === 'fdash,fmins,finput'));
+  ok('the office has Dashboard · Ministries · Input · Link', await page.evaluate(() => [...document.querySelectorAll('.mmTabs [data-fintab]')].map(b => b.dataset.fintab).join() === 'fdash,fmins,finput,flink'));
   await page.click('.mmTabs [data-fintab="fmins"]'); await page.waitForTimeout(2500);
   const f = await fr(page); await f.waitForFunction(() => typeof S !== 'undefined' && S.tab === 'mins' && document.querySelector('[data-dashmode]'), null, { timeout: 10000 });
   await f.evaluate(() => { S.dashMode = 'live'; render(); });
   ok('… it opens the finance tool on Ministries', await f.evaluate(() => S.tab === 'mins' && !document.body.classList.contains('ro') && !!document.getElementById('mnPickBtn')));
   ok('… whose own tab bar stays hidden in the app', await f.evaluate(() => getComputedStyle(document.querySelector('nav.tabs')).display === 'none'));
+  await page.click('.mmTabs [data-fintab="flink"]'); await page.waitForTimeout(2500);
+  const fl = await fr(page); await fl.waitForFunction(() => typeof S !== 'undefined' && S.tab === 'link', null, { timeout: 10000 });
+  ok('… and Link opens the finance tool on its Link page', await fl.evaluate(() => S.tab === 'link' && /Name database/.test(document.body.innerText)));
   await ctx.close();
 }
 ok('no page errors', errors.length === 0, errors.join(' | '));
