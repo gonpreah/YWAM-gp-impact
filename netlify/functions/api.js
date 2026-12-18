@@ -21224,7 +21224,7 @@ function ssWho_(r, c) {
   const out = c && Array.isArray(c.out) ? c.out : [], inn = c && Array.isArray(c.in) ? c.in : [];
   if (out.indexOf(r.id) > -1) return 'out';
   if (inn.indexOf(r.id) > -1) return 'in';
-  return SS_TYPES.indexOf(r.staffType) > -1 ? 'type' : 'no';
+  return SS_TYPES.indexOf(cleanStaffType_(r.staffType)) > -1 ? 'type' : 'no';   // 'Campus' or ' yap' typed by hand still counts
 }
 function ssPool_(staff, campus, c) {
   return ssCampusStaff_(staff, campus).filter(function (r) { const w = ssWho_(r, c); return w === 'type' || w === 'in'; });
