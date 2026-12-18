@@ -6,6 +6,7 @@
    **Open to everyone** / **Back to beta** for admins (`betaRelease`). Each part in beta carries a small 🧪 Beta tag
    (`betaTag_`). The words are inline {en, km} (`BT_TX`, Khmer drafts). */
 var BETA_C = {
+  rocktasks:{ ic:'🪨', en:'Rocks and tasks, joined', km:'ថ្មធំ និងកិច្ចការ ភ្ជាប់គ្នា', where:{en:'Campus Leadership only — My Ministry → Campus Leadership → Rocks and the Meeting: List | Board | Timeline, and each rock opens to its tasks. A task ticked anywhere moves its rock, and the leadership meeting shows it. In GP Tasks a task can be put under a rock; in the meeting a new task can be for a rock.', km:'ការបម្រើរបស់ខ្ញុំ → ថ្មធំ៖ បញ្ជី | ក្តារ | បន្ទាត់ពេលវេលា ហើយថ្មធំនីមួយៗបើកទៅកិច្ចការរបស់វា។ កិច្ចការដែលបានគូសនៅកន្លែងណាក៏ដោយ រំកិលថ្មធំរបស់វា ហើយកិច្ចប្រជុំក្រុមដឹកនាំបង្ហាញវា។'}, go:'ministry' },
   recap:{ ic:'🎬', en:'Our year', km:'ឆ្នាំរបស់យើង', where:{en:'☰ menu → Our year: the year’s story with the real numbers, and a song', km:'ម៉ឺនុយ ☰ → ឆ្នាំរបស់យើង៖ រឿងរ៉ាវនៃឆ្នាំ ជាមួយលេខពិត និងបទចម្រៀង'}, go:'recap' },
   vision:{ ic:'🧭', en:'Our vision', km:'ចក្ខុវិស័យរបស់យើង', where:{en:'Campus Leadership’s My Ministry → Vision, and the YWAM GP page', km:'ការបម្រើរបស់ខ្ញុំរបស់ថ្នាក់ដឹកនាំទីតាំង → ចក្ខុវិស័យ និងទំព័រ YWAM GP'}, go:'vision' },
   coach:{ ic:'💬', en:'Talk to the coach', km:'និយាយជាមួយគ្រូបង្វឹក', where:{en:'Jobs & your plan', km:'ការងារ និងផែនការរបស់អ្នក'}, go:'jobs' },

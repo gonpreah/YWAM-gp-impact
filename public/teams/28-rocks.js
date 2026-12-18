@@ -108,11 +108,13 @@ function rockHtml_(r, o){
   var h='<div class="lmRock '+st+'" data-'+p+'="'+esc(r.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(r.title)+'</b>'+
     (sub.length ? '<div class="rowSub">'+sub.join(' · ')+'</div>' : '')+note+'</div>'+
     (o.edit && !o.meeting ? '<button class="linkbtn inline" data-'+p+'edit="'+esc(r.id)+'">'+esc(t('Edit'))+'</button>' : '')+'</div>';
-  h+=rkPctHtml_(r, p, !!o.edit);
+  var rtk=typeof rtHere_==='function' && rtHere_();   // beta: a rock with tasks is as far along as its tasks (69-rocktasks.js)
+  h+=rkPctHtml_(r, p, !!o.edit && !(rtk && r.taskN));
   if(o.edit){
     h+='<div class="lmStRow" role="group" aria-label="'+esc(t('Status'))+'">'+ROCK_ST.map(function(s){ return '<button class="lmSt '+s[0]+(st===s[0]?' sel':'')+'" data-'+p+'st="'+esc(r.id)+'|'+s[0]+'" aria-pressed="'+(st===s[0])+'">'+rkMark_(s[0])+esc(t(s[1]))+'</button>'; }).join('')+
       (st==='off' && o.drop ? '<button class="hospChip" data-'+p+'drop="'+esc(r.id)+'">🗒️ '+esc(t('Add it to the agenda'))+'</button>' : '')+'</div>';
   } else h+='<div class="lmStRow"><span class="lmSt sel '+st+' rkBadge">'+rkMark_(st)+esc(rkStName_(st))+'</span></div>';
+  if(rtk) h+=rtRockHtml_(r, o);
   if(o.projects) h+=rkProjectsHtml_(r, !!o.edit);
   return h+'</div>';
 }
@@ -278,6 +280,7 @@ function rocksTabHtml_(sel){
   var isBL = sel.dept===BL_DEPT, myDept = S.me.dept;
   var h='<div id="rocksTab"><h3 style="margin-top:0">🪨 '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('The few things that must get done this quarter. Slide each one to show how far along it is, and say if it is on track.'))+'</p>'+rkQuarterSegHtml_();
+  if(isBL && typeof rtHere_==='function' && rtHere_()){ h+=rtViewSegHtml_(); if(rtView_()!=='list') return h+rtViewHtml_(sel, which)+'</div>'; }   // beta: Board | Timeline (69-rocktasks.js)
   var earlier=[];
   if(isBL){
     /* Dec 2026 (Andrew): "rocks — 3-4 quarterly goals per department (not ministry level yet) … rocks change quarterly based on

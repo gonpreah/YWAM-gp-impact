@@ -79,6 +79,7 @@ function gptLoad_(){
 function gptTake_(d){
   d.lists=Array.isArray(d.lists) ? d.lists : []; d.tasks=Array.isArray(d.tasks) ? d.tasks : [];
   S.gpt=d;
+  if(Array.isArray(d.rocks) && typeof rocksTake_==='function'){ rocksTake_(d.rocks); delete d.rocks; }   // a task under a rock moved it (69-rocktasks.js)
   var mine=(d.tasks||[]).filter(function(t){ return !t.done && t.status!=='declined' && t.assignees.indexOf(S.me.id)>-1; });
   if(S.gpTaskInfo){ S.gpTaskInfo.open=mine.length; S.gpTaskInfo.inbox=gptInboxCount_(); }
 }
@@ -364,6 +365,7 @@ function gtItemHtml_(x, L, opt){
   if(req) chips.push('<span class="gtChip req">'+esc(x.by===S.me.id ? gpT('Asked — waiting for {name}',{name:t((SL&&(SL.ministry||SL.dept))||'')}) : t('Request'))+'</span>');
   if(dec) chips.push('<span class="gtChip late">'+esc(t('They can’t take it on'))+'</span>');
   if(opt.clash) chips.push('<span class="gtChip late gtClash">⚠️ '+esc(t('Same time as another'))+'</span>');
+  if(typeof rtChipHtml_==='function'){ var rtc=rtChipHtml_(x); if(rtc) chips.push(rtc); }
   var subs=x.subs||[], subsDone=subs.filter(function(s){ return s.done; }).length;
   if(x.done && typeof twTagHtml_==='function' && (typeof featureOn_!=='function' || featureOn_('wins'))){ var twt=twTagHtml_(x); if(twt) chips.push(twt); }   // what it got done (57-taskwins.js)
   if(subs.length && x.done) chips.push('<span class="gtChip">'+GPT_SVG.sub+subsDone+'/'+subs.length+'</span>');
@@ -402,7 +404,7 @@ function gtNewHtml_(){
 function gtDetailHtml_(){
   var x=(S.gpt.tasks||[]).filter(function(y){ return y.id===S.gptOpen; })[0]; if(!x) return '';
   var L=gptListById_(x.listId);
-  var D=S.gptDraft && S.gptDraft.id===x.id ? S.gptDraft : (S.gptDraft={ id:x.id, title:x.title, notes:x.notes, due:x.due, time:x.time, assignees:x.assignees.slice(), subs:(x.subs||[]).map(function(s){ return { id:s.id, text:s.text, done:!!s.done }; }), subNew:'' });
+  var D=S.gptDraft && S.gptDraft.id===x.id ? S.gptDraft : (S.gptDraft={ id:x.id, title:x.title, notes:x.notes, due:x.due, time:x.time, assignees:x.assignees.slice(), subs:(x.subs||[]).map(function(s){ return { id:s.id, text:s.text, done:!!s.done }; }), subNew:'', rockId:x.rockId||'' });
   var canAll=L && L.canEdit, canEdit=canAll || x.by===S.me.id || x.assignees.indexOf(S.me.id)>-1, canAssign=canAll || x.by===S.me.id;
   var ro=canEdit ? '' : ' readonly';
   return '<div class="scrim" id="gtDetScrim"></div><div class="gtSheet gtDetail" id="gtDetail" role="dialog" aria-label="'+esc(x.title)+'">'+
@@ -414,6 +416,7 @@ function gtDetailHtml_(){
     '<div class="gtLine">'+gptIc_('person')+(canAssign ? ppickHtml_({ key:'det', people:ppickPeopleFor_(L), chosen:D.assignees, multi:true, placeholder:t(D.assignees.length ? 'Add someone…' : 'Type a name to give it to them'),
         onPick:function(id){ if(D.assignees.indexOf(id)===-1) D.assignees.push(id); render(); }, onRemove:function(id){ D.assignees=D.assignees.filter(function(x){ return x!==id; }); render(); } })
       : '<span class="gtPeople">'+D.assignees.map(function(id){ return '<span class="gtChip who">'+esc(gptPerson_(id).name)+'</span>'; }).join('')+(D.assignees.length ? '' : '<span class="gtHint">'+esc(t('nobody yet'))+'</span>')+'</span>')+'</div>'+
+    (typeof rtDetailLineHtml_==='function' ? rtDetailLineHtml_(L, D, canEdit) : '')+
     '<div class="gtLine gtSubLine">'+gptIc_('sub')+'<div class="gtSubEdit">'+
       D.subs.map(function(s, i){ return '<div class="gtSub'+(s.done?' done':'')+'"><button class="gtCheck small'+(s.done?' on':'')+'" data-gptdsub="'+i+'" aria-label="'+esc(t('Mark done'))+'">'+(s.done?'✓':'')+'</button>'+
         (canEdit ? '<input type="text" data-gptdsubtext="'+i+'" maxlength="200" value="'+esc(s.text)+'"><button class="gptX" data-gptdsubdel="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '<span>'+esc(s.text)+'</span>')+'</div>'; }).join('')+
@@ -732,9 +735,11 @@ function bindGpTasks_(){
     var x0=(S.gpt.tasks||[]).filter(function(y){ return y.id===D.id; })[0];
     var subsOf=function(list){ return JSON.stringify((list||[]).map(function(s){ return [s.text, !!s.done]; })); };
     var pendingSub=function(){ var v=(D.subNew||'').trim(); if(v){ D.subs.push({ id:'', text:v, done:false }); D.subNew=''; } };
-    var changed=function(){ return x0 && (D.title!==x0.title || (D.notes||'')!==(x0.notes||'') || (D.due||'')!==(x0.due||'') || (D.time||'')!==(x0.time||'') || D.assignees.join()!==x0.assignees.join() || subsOf(D.subs)!==subsOf(x0.subs)); };
+    var changed=function(){ return x0 && (D.title!==x0.title || (D.notes||'')!==(x0.notes||'') || (D.due||'')!==(x0.due||'') || (D.time||'')!==(x0.time||'') || D.assignees.join()!==x0.assignees.join() || subsOf(D.subs)!==subsOf(x0.subs) || (D.rockId||'')!==(x0.rockId||'')); };
     var saveOpen=function(close){ pendingSub(); if(!changed()){ if(close){ S.gptOpen=null; S.gptDraft=null; render(); } return; }
-      gptSaveTask_({ id:D.id, title:D.title, notes:D.notes, due:D.due||'', time:D.due ? (D.time||'') : '', assignees:D.assignees, subs:D.subs }, t('Saved'), function(){ if(close){ S.gptOpen=null; S.gptDraft=null; } }); };
+      var sx={ id:D.id, title:D.title, notes:D.notes, due:D.due||'', time:D.due ? (D.time||'') : '', assignees:D.assignees, subs:D.subs };
+      if(typeof rtOn_==='function' && rtOn_() && (D.rockId||'')!==(x0.rockId||'')) sx.rockId=D.rockId||'';
+      gptSaveTask_(sx, t('Saved'), function(){ if(close){ S.gptOpen=null; S.gptDraft=null; } }); };
     on('gptSave', function(){ saveOpen(true); });
     on('gptClose', function(){ saveOpen(true); });   // ← keeps what you changed, like Google Tasks
     on('gtDetScrim', function(){ saveOpen(true); });

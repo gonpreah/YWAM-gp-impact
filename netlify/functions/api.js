@@ -8642,7 +8642,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -13652,6 +13652,10 @@ async function leadMeetTodo(username, pin, x) {
   const r = await saveLeadTask(username, pin, cardId, { text: text, owner: typeof x.owner === 'string' && ids[x.owner] != null ? x.owner : '',
     due: isoDate_(x.due) || addDays_(baseToday_(), 7), meeting: meet.run ? meet.run.date : '' });
   if (!r || !r.ok) return r || { ok: false };
+  if (x.rockId && !a.board && await betaOk_(a.s, 'rocktasks')) {   // a meeting task for a rock: its GP task carries the rock
+    const rock = await rockForTask_(a.s, x.rockId);
+    if (rock) { const g = await getGpt_(), gt = g.tasks.find(function (y) { return y.leadId === r.saved.id; }); if (gt) { gt.rockId = rock.id; await writeJSON('gpTasks', g); await rockTasksSync_(g, [rock.id]); } }
+  }
   return meetMutate_(a, function (d) {
     if (made) d.todoCard = made;
     if (d.run) { d.run.todos = (Array.isArray(d.run.todos) ? d.run.todos : []).concat([r.saved.id]).slice(-MEET_MAX.todos); }
@@ -23725,7 +23729,7 @@ function gptLabel_(s) { return gptAll_(s) && deptOf_(s) === LEADERSHIP_DEPT ? LE
 function gptListOut_(L, s) { return { id: L.id, campus: L.campus, scope: L.scope, dept: L.dept || '', ministry: L.ministry || '', ownerId: L.ownerId || '', shared: !!L.shared, members: Array.isArray(L.members) ? L.members.slice() : [], title: L.title, color: L.color || '', order: L.order || 0, mine: gptIn_(s, L), canEdit: gptEdits_(s, L) }; }
 function gptTaskOut_(t) {
   return { id: t.id, listId: t.listId, title: t.title, notes: t.notes || '', due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
-    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
+    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', rockId: t.rockId || '', subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
 function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'object' && Array.isArray(f.keys) ? { keys: f.keys.slice(0, 200) } : null; }
@@ -23888,6 +23892,8 @@ async function gptFromLeadTask_(s, campus, card, rec) {
     const team = rec.owner || campus === BOARD_ROOM ? [] : (await getStaff_()).filter(function (p) { return p.campus === campus && p.active !== false && !p.archived && !isApplicant_(p) && deptOf_(p) === LEADERSHIP_DEPT; }).map(function (p) { return p.id; });
     const fresh = gptLeadUpsert_(d, campus, card, rec, s.id, now, team);
     await writeJSON('gpTasks', d);
+    const mine = d.tasks.find(function (y) { return y.leadId === rec.id; });
+    if (mine && mine.rockId) await rockTasksSync_(d, [mine.rockId]);   // a meeting task under a rock: ticked in the meeting, the rock moves
     for (const id of fresh) await pushNow_(id, 'taskAssigned', { name: s.name, title: t_(rec) }, 'teams.html?view=tasks');
   } catch (e) { /* the board saves regardless */ }
   function t_(r) { return r.text; }
@@ -23925,6 +23931,42 @@ async function gptLeadDone_(campus, leadId, done, by) {
     if (hit) await writeJSON(leadKey_(campus), d);
   } catch (e) { /* the task is saved regardless */ }
 }
+/* Rocks and tasks, joined (beta part 'rocktasks', Dec 2026, Uriah: "if we have a bunch of rocks that are disconnected from our to-do
+   list … our EOS meeting needs to update and push the rocks"). A GP task may belong to a rock (`rockId`). A rock with tasks is as far
+   along as its tasks: `taskN` / `taskDone` and `pct` are worked out here after every change to one of its tasks, and since the meeting
+   reads the one `rocks` store, the meeting shows it. Never fails the save it follows. */
+async function rockTasksSync_(d, ids) {
+  try {
+    if (boardScope.getStore()) return false;
+    const want = {}; (ids || []).forEach(function (id) { if (id) want[id] = { n: 0, done: 0 }; });
+    if (!Object.keys(want).length) return false;
+    d.tasks.forEach(function (t) { const w = t.rockId && want[t.rockId]; if (!w || t.status === 'request' || t.status === 'declined') return; w.n++; if (t.done) w.done++; });
+    const n = meetNow_(), next = rockNext_(n);
+    let hit = false;
+    await rocksMutate_(function (R) {
+      R.rocks.forEach(function (r) {
+        const w = want[r.id]; if (!w) return;
+        if (!((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q))) return;
+        if (!w.n) { if (r.taskN) { delete r.taskN; delete r.taskDone; hit = true; } return; }
+        const pct = Math.round(100 * w.done / w.n), st = pct >= 100 ? 'done' : (r.status === 'done' ? 'on' : (r.status || 'on'));
+        if (r.taskN === w.n && r.taskDone === w.done && r.pct === pct && r.status === st) return;
+        r.taskN = w.n; r.taskDone = w.done; r.pct = pct; r.status = st; r.updated = new Date().toISOString(); hit = true;
+      });
+      return hit ? { ok: true } : { abort: true, ok: true };
+    });
+    return hit;
+  } catch (e) { return false; }
+}
+/* the rock a task may be put under: one the person can see, this quarter or next */
+async function rockForTask_(s, id) {
+  const rid = str_(id, 120); if (!rid || boardScope.getStore()) return null;
+  const n = meetNow_(), next = rockNext_(n);
+  return rocksSeen_(s, await getRocks_()).find(function (r) { return r.id === rid && ((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q)); }) || null;
+}
+async function getRocksNow(username, pin) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  return { ok: true, rocks: rocksSeen_(s, await getRocks_()) };
+}
 function gptDue_(v) { return isDate_(v) ? v : ''; }
 function gptTime_(v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? v : ''; }
 async function saveGpTask(username, pin, task) {
@@ -23951,9 +23993,22 @@ async function saveGpTask(username, pin, task) {
     if (!to) return { ok: false, err: 'no_list' };
     x.listId = to.id;
   }
+  /* a task for a rock (beta 'rocktasks'): with no list named it goes in the rock's own team's list — the ministry's, the department's,
+     the Leadership team's, or my Inbox for a rock of my own — given to the rock's owner unless someone is named */
+  const rockOn = x.rockId !== undefined && await betaOk_(s, 'rocktasks');
+  const rock = rockOn && x.rockId ? await rockForTask_(s, x.rockId) : null;
+  if (rockOn && x.rockId && !rock) return { ok: false, err: 'no_rock' };
+  if (!t && !x.listId && rock) {
+    const to = (isMeRock_(rock) || rock.campus === GP_CAMPUS) ? gptMyList_(d, s).list
+      : gptMinList_(d, rock.campus, rock.dept, rock.dept === LEADERSHIP_DEPT ? '' : (rock.ministry || ''), s.id).list;
+    if (!to) return { ok: false, err: 'no_list' };
+    x.listId = to.id;
+    if (!Array.isArray(x.assignees) && rock.owner) x.assignees = [rock.owner];
+  }
   const L = d.lists.find(function (l) { return l.id === (t ? t.listId : x.listId); });
   if (!L) return { ok: false, err: 'no_list' };
   const edits = gptEdits_(s, L), assigned = t && (t.assignees || []).indexOf(s.id) > -1;
+  const rockWas = t ? (t.rockId || '') : '';
   const fresh = [];
   if (!t) {
     const asks = !edits && L.scope !== 'personal' && L.campus === s.campus;   // someone outside the ministry asking it for help
@@ -23983,15 +24038,20 @@ async function saveGpTask(username, pin, task) {
     Object.keys(t.assignedAt).forEach(function (id) { if (next.indexOf(id) === -1) delete t.assignedAt[id]; });
     t.assignees = next;
   }
+  if (rockOn && (edits || t.by === s.id || assigned)) { if (rock) t.rockId = rock.id; else delete t.rockId; }
   t.updated = now;
   await writeJSON('gpTasks', d);
+  const rockIds = [rockWas, t.rockId || ''].filter(function (id, i, a) { return id && a.indexOf(id) === i; });
+  const rockHit = rockIds.length ? await rockTasksSync_(d, rockIds) : false;
   for (const id of fresh) await pushNow_(id, 'taskAssigned', { name: s.name, title: t.title }, 'teams.html?view=tasks');
   if (askDone) { try { await pushNow_(t.by, 'taskAskDone', { name: s.name, title: t.title }, 'teams.html?view=tasks'); } catch (e) { /* a notice must never cost the save */ } }
   if (t.status === 'request' && !x.id) {   // the ministry's people hear of a request
     const to = staff.filter(function (r) { return r.active !== false && !r.archived && r.id !== s.id && gptIn_(r, L); }).slice(0, 20);
     for (const r of to) await pushNow_(r.id, 'taskRequest', { name: s.name, title: t.title }, 'teams.html?view=tasks');
   }
-  return Object.assign(await getGpTasks(username, pin), { saved: t.id });
+  const out = Object.assign(await getGpTasks(username, pin), { saved: t.id });
+  if (rockIds.length) out.rocks = rocksSeen_(s, await getRocks_());   // the rock moved with its task
+  return out;
 }
 async function respondGpTask(username, pin, id, accept) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
@@ -24015,6 +24075,7 @@ async function deleteGpTask(username, pin, id) {
   d.tasks = d.tasks.filter(function (y) { return y.id !== id; });
   await writeJSON('gpTasks', d);
   if (t.leadId) await leadDropTask_(L.campus, t.leadId);   // a board task: off the board too
+  if (t.rockId) { await rockTasksSync_(d, [t.rockId]); return Object.assign(await getGpTasks(username, pin), { rocks: rocksSeen_(s, await getRocks_()) }); }
   return getGpTasks(username, pin);
 }
 async function clearDoneGpTasks(username, pin, listId) {
@@ -28965,6 +29026,7 @@ const HANDLERS = {
   saveEntries: function (a) { return saveEntries(a[0], a[1], a[2], a[3], a[4]); },
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },
+  getRocksNow: function (a) { return getRocksNow(a[0], a[1]); },
   rockStar: function (a) { return rockStar(a[0], a[1], a[2], a[3]); },
   myScoreSave: function (a) { return myScoreSave(a[0], a[1], a[2]); },
   deleteRock: function (a) { return deleteRock(a[0], a[1], a[2]); },

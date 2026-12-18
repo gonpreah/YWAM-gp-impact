@@ -159,7 +159,7 @@ function lmDrop_(title, notes, topic){
 function lmSaveTask_(cardId, tk, change){
   if(S.meetBusy) return; S.meetBusy=true;
   run('saveLeadTask',[S.auth.user,S.auth.pin,cardId,Object.assign({ id:tk.id, text:tk.text, done:!!tk.done, owner:tk.owner||'', due:tk.due||'' }, change)],function(d){ S.meetBusy=false;
-    if(d && d.ok) S.lead=d; else showMsg(t('Could not save')); render(); },
+    if(d && d.ok){ S.lead=d; if(typeof rtRefresh_==='function' && 'done' in (change||{})){ S.gpt=null; rtRefresh_(); } } else showMsg(t('Could not save')); render(); },
     function(){ S.meetBusy=false; showMsg(t('No connection — try again when you are online.')); render(); });
 }
 function lmDraft_(k){ return lmT_().d[k]||''; }
@@ -361,7 +361,7 @@ function lmTodoAddHtml_(key, cardId){
   var T=lmT_(), ok='own:'+key;
   return '<div class="lmTodoAdd"><div class="lmAddRow">'+lmIn_(key, t('A task: one action, one person, seven days'), 200, ' data-lmtodoin="'+esc(key)+'"')+'<button class="btn small" data-lmtodoadd="'+esc(key)+'" data-lmcard="'+esc(cardId||'')+'">'+esc(t('Add'))+'</button></div>'+
     ppickHtml_({ key:'lmt_'+key, people:lmTeam_(), chosen:T.d[ok] ? [T.d[ok]] : [], multi:false, open:true, placeholder:t('Who owns it — type a name'),
-      onPick:function(id){ lmT_().d[ok]=id; render(); }, onRemove:function(){ lmT_().d[ok]=''; render(); } })+'</div>';
+      onPick:function(id){ lmT_().d[ok]=id; render(); }, onRemove:function(){ lmT_().d[ok]=''; render(); } })+(typeof rtMeetPickHtml_==='function' ? rtMeetPickHtml_(key) : '')+'</div>';
 }
 function lmTodosHtml_(meeting){
   var W=lmTodoWeek_(), h='<div id="lmTodos">';
@@ -645,7 +645,7 @@ function bindMeeting_(){
     if(M.run) lmPatch_({ carried:(M.run.carried||[]).concat([x.tk.id]) }); });
   on('[data-lmtododrop]', function(b){ var x=taskOf(b.getAttribute('data-lmtododrop')); if(x) lmDrop_(gpT('Not done: {text}',{text:x.tk.text}), (x.tk.owner ? staffName_(x.tk.owner)+' · ' : '')+x.c.title, 'issue'); });
   on('[data-lmtodoadd]', function(b){ var key=b.getAttribute('data-lmtodoadd'), v=(T.d[key]||'').trim(); if(!v){ showMsg(t('Write the task first.')); return; }
-    lmCall_('leadMeetTodo',[{ text:v, owner:T.d['own:'+key]||'', cardId:b.getAttribute('data-lmcard')||'', cardTitle:t('Meeting tasks') }], function(){ T.d[key]=''; T.d['own:'+key]=''; if(S.ppick['lmt_'+key]) S.ppick['lmt_'+key].q=''; showMsg(brOn_() ? t('Added') : t('Added — it is in their GP Tasks.')); }); });
+    lmCall_('leadMeetTodo',[{ text:v, owner:T.d['own:'+key]||'', cardId:b.getAttribute('data-lmcard')||'', cardTitle:t('Meeting tasks'), rockId:T.d['rock:'+key]||'' }], function(){ var hadRock=!!T.d['rock:'+key]; T.d[key]=''; T.d['own:'+key]=''; T.d['rock:'+key]=''; if(hadRock){ S.gpt=null; if(typeof rtRefresh_==='function') rtRefresh_(); } if(S.ppick['lmt_'+key]) S.ppick['lmt_'+key].q=''; showMsg(brOn_() ? t('Added') : t('Added — it is in their GP Tasks.')); }); });
   root.querySelectorAll('[data-lmtodoin]').forEach(function(el){ el.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=root.querySelector('[data-lmtodoadd="'+el.getAttribute('data-lmtodoin')+'"]'); if(b) b.click(); } }; });
   /* past */
   root.querySelectorAll('[data-lmpast]').forEach(function(d){ d.ontoggle=function(){ if(d.open) T.pastOpen=d.getAttribute('data-lmpast'); else if(T.pastOpen===d.getAttribute('data-lmpast')) T.pastOpen=null; }; });

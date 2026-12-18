@@ -3524,6 +3524,34 @@ Tuesday schedule — nothing of those was replaced.
   `rocks` store (`leadMeet:<campus>.rocks` is left as it was and no longer read once the store is seeded), `lmRockHtml_` is
   `rockHtml_` with the `lmrock` prefix, and the rock form no longer asks "Moves forward which OKR?".
 
+## Rocks and tasks, joined — in beta, part `rocktasks` (teams/69-rocktasks.js; api.js rockTasksSync_, Dec 2026, Uriah)
+"If we have a bunch of rocks that are disconnected from our to-do list … our EOS meeting needs to update and push the rocks … changing
+the view from Kanban to timeline to list." One set of rocks and tasks, read by GP Tasks, the Rocks tab and the leadership meeting.
+- **A GP task may belong to a rock** (`rockId` on the task, `gptTaskOut_` sends it). `saveGpTask {rockId}` (only while `betaOk_`
+  'rocktasks'; `rockForTask_`: a rock the person can see, this quarter or next, else `no_rock`; '' takes it off). A NEW task with a
+  rock and no list goes in the rock's own team's list — the ministry's, the department's, the Leadership team's (`gptMinList_`), or
+  my Inbox for a rock of my own or YWAM GP's — given to the rock's owner unless someone is named.
+- **A rock with tasks is as far along as its tasks** (`rockTasksSync_(d, rockIds)` after saveGpTask, deleteGpTask, a board task's
+  tick — `gptFromLeadTask_` — and `leadMeetTodo`): `taskN`, `taskDone`, `pct` = done / all, status done at 100% and back to on track
+  below it; requests and declined tasks don't count; never fails the save it follows; not in the board room. Those answers carry
+  `rocks` (`gptTake_` → `rocksTake_`). The meeting reads the same `rocks` store, so it shows it. `getRocksNow(user, pin)` reads them
+  again (the page's `rtRefresh_`, after a tick in the meeting).
+- **A meeting task can be for a rock**: `leadMeetTodo {rockId}` puts the rock on the to-do's GP task; the meeting's new-task row has
+  the picker (`rtMeetPickHtml_`, `data-lmd="rock:<key>"`).
+- **Leadership only** (Uriah, the same day: "stop working on the ministry page … just the leadership meeting"): `rtHere_()` — the part is on
+  AND the page open is Campus Leadership's own (My Ministry, dept Campus Leadership: its Rocks tab and the Meeting). A ministry's Rocks
+  tab is as it was: no switch, no tasks under a rock.
+- **The page** (`rtHere_()`): every rock `rockHtml_` draws there (the meeting's `lmrock` too) has `rtRockHtml_` —
+  `[data-rtbox]`, the head `[data-rtopen]` "n of m tasks done", its tasks (`.rtTask`, tick `[data-rttick]`), one line to add
+  (`[data-rtadd]`, `[data-rtaddbtn]`); a rock with tasks has no slider. The Rocks tab has **List | Board | Timeline** (`#rtSeg`,
+  `[data-rtview]`, `gp-rt-view` on the phone; `rtRocksFor_`: Campus Leadership's own and every department's): Board `#rtBoard`, four columns `[data-rtcol="none|on|off|done"]` (`rtCol_`), cards `[data-rtcard]`, scrolling
+  sideways inside itself; Timeline `#rtTl`, the quarter's 13 weeks, a bar a rock filled to its %, today's red line, a dot a dated
+  task (late ones red). A tap on a card or row opens the rock under it (`#rtSel`: `rockHtml_` with its status buttons and tasks).
+  GP Tasks: a task's chip `.rtRockChip`, the sheet's picker `select[data-gptd="rockId"]` (`rtDetailLineHtml_`). One listener on the
+  document binds all of it. Words inline {en, km} (`RT_TX`), Khmer a draft.
+- Not built yet: dragging a card between columns, a status on each task (To do / Doing / Done), typing a date in words, repeating tasks.
+- tests/test-rock-tasks.mjs (server), tests/test-rock-tasks-ui.mjs (`RT_SHOTS=<folder>`). sw.js SHELL v82.
+
 ## Rocks and the Scorecard (teams/28-rocks.js, Nov 2026, Uriah)
 "I'm going to move OKRs to rocks. And we're going to move the KPI and numbers things to scorecard across our whole thing, as
 the OKRs are too complicated. Across the whole app we're going to move away from OKRs and move to rocks and scorecard."
