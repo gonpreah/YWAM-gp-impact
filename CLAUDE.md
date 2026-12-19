@@ -8008,6 +8008,10 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   since is left alone; a changed book's `v` gets a `t` so phones fetch it again. `runBookTrim` ('trim-job' in 'gp-audio',
   `TRIM_RUN`) is started and carried on by the hourly reminders (`bookTrimNudge` → library-audio-background `{kind:'trim'}`); it
   stands down while books are recording.
+- **Started again by itself, once** (Dec 2026, Uriah: "Build and fix the audio books" — 21 English books had never been recorded and
+  all 72 Khmer books were still the recordings that read the instructions aloud): `bookAudioAgain_` (hourly, flag `once:bookAudio2`)
+  starts a recording of both languages in the voices chosen before; pages still right are skipped. A running one goes round from the
+  start; one stopped by hand in Admin is left alone.
 - tests/test-book-audio.mjs (server, a stand-in Gemini; CI's server job has no lamejs, so a stand-in encoder),
   test-library-audio-ui.mjs (a recorded book, the Admin page). Khmer §276.
 

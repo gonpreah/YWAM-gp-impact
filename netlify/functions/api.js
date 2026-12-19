@@ -8462,6 +8462,7 @@ async function runReminders(now) {
     try { await uoSweep_(); } catch (e) { /* the next hour */ }
     try { await twRun_(); } catch (e) { /* the next hour */ }
     try { await bookAudioOnce_(); } catch (e) { /* the next hour */ }
+    try { await bookAudioAgain_(); } catch (e) { /* the next hour */ }
     try { await bookJobNudge_(); } catch (e) { /* the next hour */ }   // the Library's recording, if it has gone quiet   // what finished GP Tasks got done   // a UofN transcript left behind (My UofN degree)
     const keys = await pushKeys_();
     if (!keys) return { ok: false, err: 'not_set_up' };
@@ -24469,6 +24470,31 @@ async function bookAudioOnce_() {
   await st.setJSON('job', job);
   return kickBookJob('book', job.id);
 }
+/* Once more, by itself (Dec 2026, Uriah: "Build and fix the audio books"): 21 English books were never recorded and every
+   Khmer book was still the recording that read its instructions aloud. The first hourly run after this is deployed goes
+   through every book in both languages again, in the voices chosen before — pages still right are skipped, so only the
+   missing and the changed ones are made. A recording that is running is sent round from the start; one that was stopped
+   by hand from Admin is left alone. */
+async function bookAudioAgain_() {
+  if (!geminiConfigured()) return false;
+  const flag = await readJSON('once:bookAudio2', null);
+  if (flag) return false;
+  await writeJSON('once:bookAudio2', { at: new Date().toISOString() });
+  const st = audioStore(), old = await readJob(st);
+  if (old && old.state === 'stopped') return false;
+  const v = (old && old.voices) || {};
+  const voices = { en: gemVoiceOk(v.en) ? v.en : GEM_BOOK_DEFAULT.en, km: gemVoiceOk(v.km) ? v.km : GEM_BOOK_DEFAULT.km };
+  if (old && old.state === 'running') {
+    old.langs = ['en', 'km']; old.voices = voices; old.queue = null; old.pos = 0; old.lease = null; old.last = new Date().toISOString();
+    await st.setJSON('job', old);
+    return kickBookJob('book', old.id);
+  }
+  const job = { id: 'ba' + crypto.randomBytes(12).toString('hex'), state: 'running', langs: ['en', 'km'], voices: voices,
+    queue: null, pos: 0, made: 0, failed: [], by: '', byName: 'Started by itself', started: new Date().toISOString(), last: new Date().toISOString() };
+  await st.setJSON('job', job);
+  return kickBookJob('book', job.id);
+}
+export async function runBookAudioAgain() { return bookAudioAgain_(); }
 /* the hourly reminders: a recording that has gone quiet (a run stopped without asking for the next) is asked again */
 async function bookJobNudge_() {
   const st = audioStore(), job = await readJob(st);

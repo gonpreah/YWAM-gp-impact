@@ -257,5 +257,28 @@ ok('the background function does nothing for an id that isn’t the job’s', ge
   ok('trim: the measured table is whole', real.length > 0 && real.every((w) => /^(en|km)$/.test(w.lang) && w.rec[0] % 144 === 0 && w.rec[1] >= 0 && w.rec[1] <= w.rec[0] / 144 && w.rec.slice(2).every((c) => c[0] < c[1] && c[1] <= (w.rec[1] || w.rec[0] / 144))), String(real.length));
 }
 
+/* Once more by itself: the books never recorded and the Khmer that read its instructions aloud */
+{
+  const gs = blobs.getStore({ name: 'gp-audio' }), ds = blobs.getStore({ name: 'gp-data' });
+  await ds.delete('once:bookAudio2');
+  await gs.setJSON('job', { id: 'baold', state: 'done', langs: ['en'], voices: { en: 'gemini:Achird', km: 'gemini:Sulafat' }, queue: [], pos: 0 });
+  kicks.length = 0;
+  await api.runBookAudioAgain();
+  let j = await lib.readJob(gs);
+  ok('again: a finished recording is started again for both languages, in the voices chosen before', j.state === 'running' && j.id !== 'baold' && j.langs.join() === 'en,km' && j.voices.en === 'gemini:Achird' && j.voices.km === 'gemini:Sulafat' && j.queue === null && kicks.length === 1 && kicks[0].id === j.id, JSON.stringify(kicks));
+  const id1 = j.id;
+  await api.runBookAudioAgain();
+  ok('again: only once', (await lib.readJob(gs)).id === id1 && kicks.length === 1);
+  await ds.delete('once:bookAudio2');
+  await gs.setJSON('job', { id: 'bastop', state: 'stopped', langs: ['en'], voices: {}, queue: [], pos: 0 });
+  await api.runBookAudioAgain();
+  ok('again: one stopped by hand is left alone', (await lib.readJob(gs)).state === 'stopped' && kicks.length === 1);
+  await ds.delete('once:bookAudio2');
+  await gs.setJSON('job', { id: 'barun', state: 'running', langs: ['en'], voices: {}, queue: [{ lang: 'en', book: 'x' }], pos: 1, made: 4 });
+  await api.runBookAudioAgain();
+  j = await lib.readJob(gs);
+  ok('again: one that is running goes round from the start, both languages', j.id === 'barun' && j.state === 'running' && j.queue === null && j.pos === 0 && j.langs.join() === 'en,km' && j.voices.km === lib.GEM_BOOK_DEFAULT.km && kicks.length === 2);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
