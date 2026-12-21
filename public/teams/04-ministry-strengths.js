@@ -635,40 +635,58 @@ function cafeYrRepHtml_(C, yr){
   var h='<div class="card cafeTill" id="cafeTill">';
   if(E){
     var k=E.kinds;
-    h+='<h3 style="margin-top:0">🧾 '+esc(gpT('The till’s report for {year}',{year:yr}))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind.'))+'</p>'+
+    h+='<h3 style="margin-top:0">🧾 '+esc(gpT('The year’s reports for {year}',{year:yr}))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind.'))+'</p>'+
       '<div class="dateRow"><div><label class="f" for="ctFrom">'+esc(t('From'))+'</label><input type="date" id="ctFrom" value="'+esc(E.from)+'"></div><div><label class="f" for="ctTo">'+esc(t('To'))+'</label><input type="date" id="ctTo" value="'+esc(E.to)+'"></div></div>'+
       '<div class="dateRow"><div><label class="f" for="ctCups">'+esc(t('Total cups sold'))+'</label><input type="number" id="ctCups" min="0" inputmode="numeric" value="'+esc(E.cups)+'"></div><div><label class="f" for="ctProfit">'+esc(t('Total profit (US$)'))+'</label><input type="number" id="ctProfit" step="0.01" inputmode="decimal" value="'+esc(E.profit)+'"></div></div>'+
       '<label class="f">'+esc(t('Cups of each kind'))+'</label>'+k.map(function(x, i){ return '<div class="ctKind"><input type="text" data-ctk="'+i+'|name" maxlength="40" value="'+esc(x.name)+'" aria-label="'+esc(t('Kind'))+'"><input type="number" min="0" inputmode="numeric" data-ctk="'+i+'|cups" value="'+esc(x.cups)+'" aria-label="'+esc(t('Cups'))+'"><button class="gptX" data-ctkrm="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
       (k.length<8 ? '<button class="linkbtn" id="ctKindAdd">＋ '+esc(t('Add a kind'))+'</button>' : '')+
+      '<h4 class="ctBankHead">🏦 '+esc(t('The bank report'))+'</h4><p class="hint" style="margin:0 0 6px">'+esc(t('What the cafe started the year with, what it spent and what is left. Money left over, not income.'))+'</p>'+
+      CAFE_BANK_C.map(function(k){ return '<div class="ctBankIn"><label class="f" for="ctB_'+k[0]+'">'+esc(t(k[1]))+'</label><input type="number" step="0.01" inputmode="decimal" id="ctB_'+k[0]+'" data-ctb="'+k[0]+'" value="'+esc(E.bank[k[0]])+'"></div>'; }).join('')+
       '<label class="f" for="ctNote">'+esc(t('Note'))+'</label><input type="text" id="ctNote" maxlength="400" value="'+esc(E.note)+'">'+
       '<div class="schBtnRow"><button class="btn" id="ctSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="ctCancel">'+esc(t('Cancel'))+'</button></div>'+
       (R ? '<button class="linkbtn danger" id="ctDel">'+esc(t('Take it away'))+'</button>' : '');
     return h+'</div>';
   }
-  if(!R) return h+'<p style="margin:0">🧾 '+esc(gpT('Have the till’s report for {year}? Put its cups and profit in for the year’s recap.',{year:yr}))+'</p><button class="btn ghost small" id="ctOpen" style="margin-top:8px">'+esc(t('Add the till’s report'))+'</button></div>';
+  if(!R) return h+'<p style="margin:0">🧾 '+esc(gpT('Have the till’s report or the bank report for {year}? Put them in for the year’s recap.',{year:yr}))+'</p><button class="btn ghost small" id="ctOpen" style="margin-top:8px">'+esc(t('Add the till’s report'))+'</button></div>';
   var tot=R.kinds.reduce(function(a,x){ return a+x.cups; },0) || R.cups || 0;
-  h+='<div class="schHeadRow"><h3 style="margin:0">🧾 '+esc(gpT('The till’s report for {year}',{year:yr}))+'</h3><button class="btn ghost small" id="ctOpen" style="margin:0">'+esc(t('Edit'))+'</button></div>'+
+  h+='<div class="schHeadRow"><h3 style="margin:0">🧾 '+esc(gpT('The year’s reports for {year}',{year:yr}))+'</h3><button class="btn ghost small" id="ctOpen" style="margin:0">'+esc(t('Edit'))+'</button></div>'+
     (R.from && R.to ? '<p class="hint" style="margin:2px 0 8px">'+esc(fmtDateNice_(R.from)+' – '+fmtDateNice_(R.to)+' '+R.to.slice(0,4))+'</p>' : '')+
-    '<div class="ctBig"><div><small>'+esc(t('Total cups sold'))+'</small><b id="ctCupsN">'+esc(R.cups==null ? '—' : R.cups.toLocaleString('en-US'))+'</b></div><div class="dark"><small>'+esc(t('Total profit'))+'</small><b id="ctProfitN">'+esc(money(R.profit))+'</b></div></div>';
+    (R.cups!=null || R.profit!=null ? '<div class="ctBig"><div><small>'+esc(t('Total cups sold'))+'</small><b id="ctCupsN">'+esc(R.cups==null ? '—' : R.cups.toLocaleString('en-US'))+'</b></div><div class="dark"><small>'+esc(t('Total profit'))+'</small><b id="ctProfitN">'+esc(money(R.profit))+'</b></div></div>' : '');
   if(R.kinds.length) h+='<div class="ctKinds" id="ctKinds">'+R.kinds.map(function(x){ var pc=tot ? Math.round(x.cups/tot*1000)/10 : 0;
     return '<div class="ctKindRow" data-ctkind="'+esc(x.name)+'"><div class="ctKindTop"><b>'+esc(x.name)+'</b><span>'+esc(x.cups.toLocaleString('en-US'))+' · '+pc+'%</span></div><div class="ctBar"><i style="width:'+Math.min(100, pc)+'%"></i></div></div>'; }).join('')+'</div>';
+  h+=cafeBankHtml_(R.bank, money);
   if(R.note) h+='<p class="sub" style="margin:8px 0 0">'+esc(R.note)+'</p>';
   return h+'<p class="hint" style="margin:8px 0 0">'+esc(gpT('Entered by {name}. The year’s figure from the till — the weeks below are what the app counted.',{name:R.byName||'—'}))+'</p></div>';
+}
+/* the bank report's boxes (api.js CAFE_BANK_KEYS) */
+var CAFE_BANK_C=[['open','Started the year with (ABA)'],['spentAba','Spent from ABA'],['spentCash','Spent in cash'],['leftAba','Left in ABA'],['leftCash','Cash on hand']];
+function cafeBankHtml_(B, money){
+  if(!B) return '';
+  var has=function(k){ return B[k]!=null; }, sum=function(a,b){ return has(a)||has(b) ? (B[a]||0)+(B[b]||0) : null; };
+  var spent=sum('spentAba','spentCash'), left=sum('leftAba','leftCash');
+  var part=function(a,b){ var o=[]; if(has(a)) o.push('ABA '+money(B[a])); if(has(b)) o.push(t('cash')+' '+money(B[b])); return o.join(' · '); };
+  var box=function(id, lbl, n, sub, cls){ return n==null ? '' : '<div'+(cls?' class="'+cls+'"':'')+' data-ctbank="'+id+'"><small>'+esc(t(lbl))+'</small><b>'+esc(money(n))+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>'; };
+  return '<div class="ctBank" id="ctBank"><h4 class="ctBankHead">🏦 '+esc(t('The bank report'))+'</h4><div class="ctBankRow">'+
+    box('open','Started with',B.open,has('open')?t('in ABA'):'')+box('spent','Spent',spent,part('spentAba','spentCash'))+box('left','Left over',left,part('leftAba','leftCash'),'dark')+
+    '</div><p class="hint" style="margin:6px 0 0">'+esc(t('Money left over, not income or sales.'))+'</p></div>';
 }
 function bindCafeTill_(call){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   on('ctOpen', function(){ gpTap(); var yr=cafeYr_(), R=((S.cafe && S.cafe.settings || {}).yearReports||{})[String(yr)];
-    S.cafeTill=R ? { yr:yr, from:R.from, to:R.to, cups:R.cups==null ? '' : R.cups, profit:R.profit==null ? '' : R.profit, kinds:R.kinds.map(function(x){ return { name:x.name, cups:x.cups }; }), note:R.note||'' }
-      : { yr:yr, from:yr+'-01-01', to:yr===thisWeekYear() ? todayStr() : yr+'-12-31', cups:'', profit:'', kinds:[{ name:'Ice', cups:'' }, { name:'Hot', cups:'' }, { name:'Blended', cups:'' }], note:'' };
+    var bank={}; CAFE_BANK_C.forEach(function(k){ var v=R && R.bank ? R.bank[k[0]] : null; bank[k[0]]=v==null ? '' : v; });
+    S.cafeTill=R ? { yr:yr, from:R.from, to:R.to, cups:R.cups==null ? '' : R.cups, profit:R.profit==null ? '' : R.profit, kinds:R.kinds.map(function(x){ return { name:x.name, cups:x.cups }; }), note:R.note||'', bank:bank }
+      : { yr:yr, from:yr+'-01-01', to:yr===thisWeekYear() ? todayStr() : yr+'-12-31', cups:'', profit:'', kinds:[{ name:'Ice', cups:'' }, { name:'Hot', cups:'' }, { name:'Blended', cups:'' }], note:'', bank:bank };
     render(); });
   var E=S.cafeTill; if(!E || !document.getElementById('ctSave')) return;
   [['ctFrom','from'],['ctTo','to'],['ctCups','cups'],['ctProfit','profit'],['ctNote','note']].forEach(function(p){ var el=document.getElementById(p[0]); if(el) el.oninput=el.onchange=function(){ E[p[1]]=el.value; }; });
   document.querySelectorAll('[data-ctk]').forEach(function(el){ el.oninput=function(){ var p=el.getAttribute('data-ctk').split('|'); E.kinds[+p[0]][p[1]]=el.value; }; });
+  document.querySelectorAll('[data-ctb]').forEach(function(el){ el.oninput=el.onchange=function(){ E.bank[el.getAttribute('data-ctb')]=el.value; }; });
   document.querySelectorAll('[data-ctkrm]').forEach(function(b){ b.onclick=function(){ E.kinds.splice(+b.getAttribute('data-ctkrm'),1); render(); }; });
   on('ctKindAdd', function(){ E.kinds.push({ name:'', cups:'' }); render(); });
   on('ctCancel', function(){ S.cafeTill=null; render(); });
   on('ctSave', function(){ var rec={ from:E.from, to:E.to, cups:E.cups, profit:E.profit, note:E.note, kinds:E.kinds.filter(function(x){ return String(x.name||'').trim() && x.cups!=='' && x.cups!=null; }) };
-    if(rec.cups==='' && rec.profit==='' && !rec.kinds.length){ showMsg(t('Type the cups and profit first.')); return; }
+    rec.bank={}; CAFE_BANK_C.forEach(function(k){ var v=E.bank[k[0]]; if(v!=='' && v!=null) rec.bank[k[0]]=v; });
+    if(rec.cups==='' && rec.profit==='' && !rec.kinds.length && !Object.keys(rec.bank).length){ showMsg(t('Type the cups and profit, or the bank figures, first.')); return; }
     call('cafeYearReport',[E.yr, rec], function(d){ gpTap(); S.cafeTill=null; render(); showMsg(t('Saved ✓')); var c=document.getElementById('cafeTill'); if(c && typeof gpConfetti==='function') gpConfetti(c); }); });
   on('ctDel', function(){ if(!gpAsk_(t('Take this report away?'))) return; call('cafeYearReport',[E.yr, null], function(){ S.cafeTill=null; render(); showMsg(t('Saved')); }); });
 }

@@ -271,7 +271,11 @@ function minStories_(Y){
     if(min==='Cafe' && Y.cafeC.length){ const r=Y.cafeRep[Y.cafeC[0]]; const kinds=(r.kinds||[]).slice().sort((a,b)=>b.cups-a.cups);
       S.push({k:'count',glow:'band',c:'coral',steps:steps3(Y.cups,'Nice','Good job','Wow'),u:'cups poured',sub:r.from&&r.to?'From the till · '+r.from.slice(5)+' to '+r.to.slice(5):''});
       if(kinds.length>1) S.push({k:'rank',glow:'aurora',sh:'corners',c:'lime',l:'Best sellers',items:kinds.slice(0,5).map(x=>[x.name,F(x.cups)])});
-      if(r.profit) S.push({k:'line',glow:'mint',sh:'ripple',c:'mint',big:'$'+Math.round(r.profit).toLocaleString('en-US'),l:'profit for the ministry'}); }
+      if(r.profit) S.push({k:'line',glow:'mint',sh:'ripple',c:'mint',big:'$'+Math.round(r.profit).toLocaleString('en-US'),l:'profit for the ministry'});
+      /* the bank report: what it spent, and what was left over (never income) */
+      const B=r.bank||{}, $=n=>'$'+Math.round(n).toLocaleString('en-US'), spent=(B.spentAba||0)+(B.spentCash||0), left=(B.leftAba||0)+(B.leftCash||0);
+      if(spent>0) S.push({k:'line',glow:'aurora',c:'coral',big:$(spent),l:'spent running the cafe',sp:B.open!=null?'It started the year with '+$(B.open)+' in the bank':''});
+      if(B.leftAba!=null || B.leftCash!=null) S.push({k:'line',glow:'mint',sh:'ripple',c:'lime',big:$(left),l:'left over for next year',sp:'In the bank and the cash box'}); }
     mets.filter(m=>!(min==='Cafe' && Y.cafeC.length && m[0]==='Cups Sold')).slice(0,4).forEach((m,i)=>{
       S.push(i===0 ? {k:'count',glow:GLOWS[(i+2)%GLOWS.length],c:COLS[(i+1)%COLS.length],steps:steps3(Math.round(m[1]),''),u:m[0].toLowerCase(),sub:spM(min,m[0])}
         : {k:'line',glow:GLOWS[(i+3)%GLOWS.length],c:COLS[(i+2)%COLS.length],big:F(m[1]),l:m[0].toLowerCase(),sp:spM(min,m[0])}); });

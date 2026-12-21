@@ -2591,6 +2591,11 @@ with its share. Server `cafeYearReport(user, pin, year, rec | null)` (the cafe t
 = {from, to, cups, profit, kinds, note, by, byName, at}, sent with the Cafe's settings. **Never added into the weekly entries** (nothing counts
 twice); it is the year's figure for the recap, beside the weeks the app counted. The figures are typed in the app, never committed.
 tests/test-ministry-tools.mjs, test-ministry-tools-ui.mjs. Khmer §277.
+- **The bank report beside it** (Dec 2026, Andrew sent the Cafe's ABA report): the same card ("The year's reports for {year}") has 🏦 The bank
+  report — started the year with (ABA), spent from ABA, spent in cash, left in ABA, cash on hand (`[data-ctb]`, `CAFE_BANK_C`; the server's
+  `CAFE_BANK_KEYS`), kept as `bank` on the year's report (only the boxes filled in; a report may be the bank alone). Shown as Started with ·
+  Spent · Left over (`cafeBankHtml_`, `[data-ctbank]`) — money left over, never income. Our year's Cafe story says what it spent and what was
+  left over. The figures are typed in the app, never committed. Khmer §287.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a

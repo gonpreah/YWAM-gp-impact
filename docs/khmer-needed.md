@@ -10809,3 +10809,12 @@ A spend logged on an advance shows in Expenses straight away, marked as from the
 - "From an advance" (a tag under the expense), "With the advance" (in the "receipt given to the office" column)
 - "Counted as spent in Expenses and the Budget as soon as it is logged."
 - "Pick its line on Advances" (a button)
+
+## 287. The Cafe's bank report for the year (04-ministry-strengths.js, Dec 2026)
+On the Cafe's Dashboard → Year, beside the till's report: what the cafe started the year with in ABA, what it spent (ABA, cash) and what is left (ABA, cash). Drafts, unreviewed.
+- "The bank report", "The year’s reports for {year}" (headings)
+- "Started the year with (ABA)", "Spent from ABA", "Spent in cash", "Left in ABA" (box labels); "Started with", "Left over", "in ABA", "cash" (short labels on the figures)
+- "What the cafe started the year with, what it spent and what is left. Money left over, not income."
+- "Money left over, not income or sales." — it matters this one is clear: the figure is not money earned
+- "Have the till’s report or the bank report for {year}? Put them in for the year’s recap."
+- "Type the cups and profit, or the bank figures, first."

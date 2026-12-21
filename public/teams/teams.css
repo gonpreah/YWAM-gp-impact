@@ -8271,6 +8271,17 @@ button.hevP { cursor:pointer; } .hevP.on { background:var(--accent); color:var(-
 .rtRockChip { max-width:160px; overflow:hidden; text-overflow:ellipsis; }
 .hwName .gtIc.hmTaskIc { color:inherit; }
 
+/* the Cafe's bank report for the year (cafeBankHtml_) */
+.cafeTill .ctBankHead { margin:12px 0 4px; font-size:15px; }
+.cafeTill .ctBankIn { margin-bottom:2px; }
+.cafeTill .ctBankRow { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+.cafeTill .ctBankRow > div { background:var(--banner); color:var(--ink); border-radius:14px; padding:10px; min-width:0; }
+.cafeTill .ctBankRow > div.dark { background:var(--headerBg); color:var(--onDark); }
+.cafeTill .ctBankRow small { display:block; font-size:11px; letter-spacing:.3px; text-transform:uppercase; opacity:.85; }
+.cafeTill .ctBankRow b { display:block; font-size:19px; line-height:1.25; overflow-wrap:anywhere; }
+.cafeTill .ctBankRow span { display:block; font-size:12px; opacity:.85; margin-top:2px; }
+@media (max-width:380px){ .cafeTill .ctBankRow { grid-template-columns:1fr; } }
+
 
 /* ---------------- The Christmas look (20-game.js xmasApply_; body.xmas, its week only) ---------------- */
 #xmasSnow { position:fixed; inset:0; z-index:55; pointer-events:none; overflow:hidden; contain:strict; }

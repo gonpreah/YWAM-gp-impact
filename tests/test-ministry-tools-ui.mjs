@@ -186,9 +186,11 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('Year: a place for the till’s report for the year', !!(await page.$('#cafeTill #ctOpen')));
   await page.click('#ctOpen'); await page.waitForSelector('#ctSave');
   ok('… it starts with Ice, Hot and Blended to fill in', (await page.$$eval('[data-ctk$="|name"]', i => i.map(x => x.value).join())) === 'Ice,Hot,Blended');
-  for (const [sel, v] of [['#ctCups', '1200'], ['#ctProfit', '2500.5'], ['[data-ctk="0|cups"]', '900'], ['[data-ctk="1|cups"]', '250'], ['[data-ctk="2|cups"]', '50']]) { await page.fill(sel, v); await page.dispatchEvent(sel, 'input'); }
+  for (const [sel, v] of [['#ctCups', '1200'], ['#ctProfit', '2500.5'], ['[data-ctk="0|cups"]', '900'], ['[data-ctk="1|cups"]', '250'], ['[data-ctk="2|cups"]', '50'],
+    ['#ctB_open', '2211.89'], ['#ctB_spentAba', '4211.79'], ['#ctB_spentCash', '1792.78'], ['#ctB_leftAba', '2054.29'], ['#ctB_leftCash', '335.27']]) { await page.fill(sel, v); await page.dispatchEvent(sel, 'input'); }
   await page.click('#ctSave'); await page.waitForSelector('#ctCupsN');
   ok('… saved: the cups, the profit and each kind with its share', (await page.$eval('#ctCupsN', e => e.textContent)) === '1,200' && /\$2,500\.50/.test(await page.$eval('#ctProfitN', e => e.textContent)) && /75%/.test(await page.$eval('[data-ctkind="Ice"]', e => e.innerText)));
+  ok('… and the bank report: started with, spent (ABA and cash), left over (ABA and cash)', /\$2,211\.89/.test(await page.$eval('[data-ctbank="open"]', e => e.innerText)) && /\$6,004\.57/.test(await page.$eval('[data-ctbank="spent"]', e => e.innerText)) && /\$2,389\.56/.test(await page.$eval('[data-ctbank="left"]', e => e.innerText)) && /cash \$335\.27/.test(await page.$eval('[data-ctbank="left"]', e => e.innerText)));
   await page.screenshot({ path: OUT + '/cafe-year-report.png', fullPage: true });
   { const y0 = await page.evaluate(() => thisWeekYear()), yrs = await page.$$eval('[data-cafeyr]', b => b.map(x => Number(x.getAttribute('data-cafeyr'))));
     ok('a year at a time: from 2024 to next year, this year marked', yrs[0] === 2024 && yrs[yrs.length - 1] === y0 + 1 && !!(await page.$(`[data-cafeyr="${y0}"].blue`)), yrs.join());

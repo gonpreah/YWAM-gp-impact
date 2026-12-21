@@ -46,7 +46,7 @@ mem.entries = [
   row('siemreap', 'Community Service', 'Outreach Teams', 'Healings', 10, 6)
 ];
 mem['mbook:siemreap'] = { mins: { 'Youth Education|GP Media': { m: { [String(Y)]: { v: { fbViews: 1000000, igViews: 200000 } } } } } };   // Siem Reap's GP Media year (the quarter book is kept by campus)
-mem['cafe:siemreap'] = { yearReports: { [String(Y)]: { from: Y + '-01-01', to: Y + '-12-14', cups: 1500, profit: 2000, kinds: [{ name: 'Ice', cups: 1200 }, { name: 'Hot', cups: 300 }] } } };
+mem['cafe:siemreap'] = { yearReports: { [String(Y)]: { from: Y + '-01-01', to: Y + '-12-14', cups: 1500, profit: 2000, kinds: [{ name: 'Ice', cups: 1200 }, { name: 'Hot', cups: 300 }], bank: { open: 2211.89, spentAba: 4211.79, spentCash: 1792.78, leftAba: 2054.29, leftCash: 335.27 } } } };
 mem['srq:siemreap'] = { mins: { 'Community Service|LTN': { schools: [], ages: [], q: { [Y + '-Q1']: { schools: { s1: { a: { a1: [10, 12] } } }, salv: 2, heal: 1 }, [Y + '-Q2']: { schools: { s1: { a: { a1: [12, 14] } } } } } } } };
 
 async function call(fn, args) {
@@ -130,6 +130,7 @@ ok('a ministry’s own story: the ministries with numbers', opts.includes('Cafe'
 await page.selectOption('#minSel', 'Cafe'); await page.waitForTimeout(300);
 const cafe = await page.$eval('#deck', (e) => e.textContent);
 ok('… the Cafe’s has its best sellers from the till (Ice, then Hot) and the profit', /Best sellers/.test(cafe) && /Ice/.test(cafe) && /\$2,000/.test(cafe), cafe.slice(0, 300));
+ok('… and the bank report: what it spent, and what was left over (never called income)', /\$6,005/.test(cafe) && /spent running the cafe/.test(cafe) && /\$2,390/.test(cafe) && /left over for next year/.test(cafe), cafe.slice(0, 400));
 await page.selectOption('#minSel', 'Outreach Teams'); await page.waitForTimeout(300);
 ok('… GP Media’s views come from Siem Reap’s own book, split like the rest', /views on Facebook and Instagram/.test(all) && /Siem Reap 1,200,000 · Poipet 0/.test(all), all.slice(0, 1200));
 ok('… a ministry’s story says which campus its numbers are from', /All in Siem Reap/.test(await page.$eval('#deck', (e) => e.textContent)));
