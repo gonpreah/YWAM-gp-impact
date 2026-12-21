@@ -1527,6 +1527,12 @@ function gpAppBtnHtml_(app){
     return '<button type="button" class="btn gpAppBtn" id="goTeamApp" style="margin:12px 0 0">📱 '+esc(t('Open our team’s GP app'))+'</button>'+
       '<p class="hint" style="margin:6px 0 0">'+esc(t('Your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources. Send your team the link below so each of them has it too.'))+'</p>';
   }
+  /* a staff applicant who is accepted opens the staff app themself (portalOpenStaffApp, Dec 2026) */
+  if(app && app.type==='staff' && app.status!=='closed' && !app.hired){
+    if(['accepted','practical','arrived'].indexOf(app.status)===-1) return '<p class="hint" id="staffAppLater" style="margin:12px 0 0">📱 '+esc(t('Once you are accepted, a button here opens the YWAM GP staff app for you, with the same sign-in.'))+'</p>';
+    return '<button type="button" class="btn gpAppBtn" id="goStaffApp" style="margin:12px 0 0"'+(P.busy?' disabled':'')+'>📱 '+esc(t('Open the YWAM GP staff app'))+'</button>'+
+      '<p class="hint" style="margin:6px 0 0">'+esc(t('You’re accepted! This turns your account into your staff account — sign in to the GP app the same way you sign in here. A few questions come first: your ministry, your mentor and your staff papers.'))+'</p>';
+  }
   if(!app || app.type!=='student' || app.status==='closed') return '';
   /* the GP app opens once they are accepted (studentAuth_, Nov 2026) */
   if(['accepted','practical','arrived'].indexOf(app.status)===-1) return '<p class="hint" id="gpAppLater" style="margin:12px 0 0">📱 '+esc(t('Once you are accepted, the GP app opens for you here: your weekly schedules, goals, habits, mentorship and the Library.'))+'</p>';
@@ -4824,6 +4830,15 @@ function bind_(){
   var lpw=document.getElementById('l_pw'); if(lpw) lpw.onkeydown=function(e){ if(e.key==='Enter') login_(); };
   var lem=document.getElementById('l_email'); if(lem) lem.oninput=function(){ P.reg.email=lem.value; };
   on_('googleBtn', googleGo_);
+  on_('goStaffApp', function(){
+    if(P.view==='preview' || P.busy) return;
+    P.busy=true; render();
+    run('portalOpenStaffApp', [P.auth.user, P.auth.pin], function(d){
+      P.busy=false;
+      if(d && (d.ok || d.err==='hired' || d.err==='already_staff')){ lsSet('gp-staff', JSON.stringify({ user:(d.user||P.auth.user), pin:P.auth.pin })); lsDel('gp-portal'); location.href='teams.html'; return; }
+      showMsg(d && d.err==='not_accepted' ? t('Your application isn’t accepted yet.') : t('Could not open the staff app — try again, or message our team.')); render();
+    }, function(){ P.busy=false; showMsg(t('Could not open the staff app — try again, or message our team.')); render(); });
+  });
   on_('goGpApp', function(){ if(P.view==='preview') return; lsSet('gp-student', JSON.stringify(P.auth)); location.href='teams.html?student=1'; });
   var goTeam=function(){ if(P.view==='preview') return; lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; };
   on_('goTeamApp', goTeam);

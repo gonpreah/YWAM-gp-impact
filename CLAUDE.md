@@ -2291,6 +2291,14 @@ school's home.
   `applicantHistory` on or after it): `setupDue_` / `onboardDue_` stand in for the two flags in `selfStaff_`, `updateProfile_`
   and `onboardDone`, until `setupDone` / `onboardDone` are stamped. DTS students are not asked: the student app reads their
   application. tests/test-portal-school.mjs.
+- **An accepted staff applicant opens the staff app themself** (Dec 2026, Andrew: "when a staff gets accepted on the portal, can
+  you have a button show up that logs them into the impact staff app?"): a staff application at accepted / practical / arrived
+  (`GP_ADD_STAGES`), not closed, not hired, has **📱 Open the YWAM GP staff app** on its portal dashboard (`gpAppBtnHtml_`,
+  `#goStaffApp`; before, `#staffAppLater`) → `portalOpenStaffApp(user, pin)` (the applicant's own staff application only; a
+  volunteer, student or team is `not_staff`): the same change as HR's Add to the GP app (`gpAddAcct_`, shared — kind staff,
+  active, the application's campus, `setupTodo` / `onboardTodo`, birthday / sex / country from the application, never admin, no
+  ministry: the steps ask), `hired {self:true}` and a log line, the stage left as it is. The page hands the sign-in over
+  (`gp-staff`) and opens teams.html on Set up my profile. tests/test-portal-staff-app.mjs. Khmer §288.
 - **Which DTS** (Dec 2026, Andrew: "tabs of 2026, 2027 … so that we know we have a January date … whatever they select, they
   will be put into that 2027 January DTS group"):
   - **The applicant picks the school**: the DTS form opens with "Which DTS are you applying for?" (`dtsPickHtml_`, `#dtsPick`,

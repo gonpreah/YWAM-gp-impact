@@ -15901,6 +15901,19 @@ async function portalGpAdd(username, pin, candId, opts) {
   const dept = str_(opts.dept, 80) || '', ministry = str_(opts.ministry, 80) || '';
   if (dept && needsApproval_(dept) && !g.s.isAdmin) return { ok: false, err: 'clt_admin' };
   const now = new Date().toISOString();
+  const done = await gpAddAcct_(c, dept, ministry, opts.staffType, now);
+  if (!done || !done.ok) return done || { ok: false };
+  const kind = done.kind;
+  c.hired = { staffId: c.staffId, at: now, by: g.s.id };
+  c.log = (Array.isArray(c.log) ? c.log : []).concat([{ at: now, by: g.s.id, kind: 'note', text: 'Added to the GP app' + (dept ? ' — ' + [ministry, dept].filter(Boolean).join(', ') : '') }]).slice(-CAND_LOG_MAX);
+  if (c.stage !== 'arrived') { c.stage = 'arrived'; c.log.push({ at: now, by: g.s.id, kind: 'stage', text: 'arrived' }); }
+  c.updated = now; c.updatedBy = g.s.id;
+  await writeJSON('candidates', rows);
+  return { ok: true, candidate: c, signIn: kind };
+}
+/* The applicant's portal account becomes their staff account, in one mutateStaff_ write — HR's Add to
+   the GP app above, or the person themself once accepted (portalOpenStaffApp). Answers {ok, kind}. */
+async function gpAddAcct_(c, dept, ministry, staffType, now) {
   let kind = '';
   const done = await mutateStaff_(function (all) {
     const r = all.find(function (x) { return x.id === c.staffId; });
@@ -15911,7 +15924,7 @@ async function portalGpAdd(username, pin, candId, opts) {
     r.kind = 'staff';
     r.campus = c.campus || r.campus || '';
     if (dept) { r.dept = normDept_(dept, ministry); r.ministry = normMinistry_(dept, ministry); }
-    if (STAFF_TYPE_IDS.indexOf(opts.staffType) > -1) r.staffType = opts.staffType;
+    if (STAFF_TYPE_IDS.indexOf(staffType) > -1) r.staffType = staffType;
     if (!r.country && c.country) r.country = cleanCountry_(c.country);
     if (!r.phone && c.phone) r.phone = c.phone;
     // what the application already says (Dec 2026): their birthday and sex; the setup steps ask the rest
@@ -15923,13 +15936,37 @@ async function portalGpAdd(username, pin, candId, opts) {
     kind = authKindOf_(r);
     return { ok: true };
   });
+  if (done && done.ok) done.kind = kind;
+  return done || { ok: false };
+}
+/* A staff applicant who has been accepted opens the YWAM GP staff app themself (Dec 2026, Andrew: "when a
+   staff gets accepted on the portal, a button … that logs them into the impact staff app"): the same as
+   HR's Add to the GP app, from their own portal sign-in — their own staff application only, accepted or
+   further, not closed or archived. No department or ministry is set here: the setup steps ask them
+   (Campus Leadership still waits for an admin, as always). The stage is left where it is — accepted is not
+   arrived. Their sign-in carries over: the same username and password / PIN / Google device token. */
+async function portalOpenStaffApp(username, pin) {
+  const s = await verifyStaff_(username, pin, true);
+  if (!s || !isApplicant_(s)) return { ok: false, err: 'auth' };
+  if (s.teamMember || s.worshipOnly) return { ok: false, err: 'not_staff' };
+  const c = await candidateFor_(await getCandidates_(), s);
+  if (!c || c.staffId !== s.id) return { ok: false, err: 'no_application' };
+  if (c.type !== 'staff') return { ok: false, err: 'not_staff' };
+  if (c.archived) return { ok: false, err: 'closed' };
+  if (GP_ADD_STAGES.indexOf(c.stage) === -1) return { ok: false, err: 'not_accepted' };
+  if (c.hired) return { ok: false, err: 'hired' };
+  const now = new Date().toISOString();
+  const done = await gpAddAcct_(c, '', '', '', now);
   if (!done || !done.ok) return done || { ok: false };
-  c.hired = { staffId: c.staffId, at: now, by: g.s.id };
-  c.log = (Array.isArray(c.log) ? c.log : []).concat([{ at: now, by: g.s.id, kind: 'note', text: 'Added to the GP app' + (dept ? ' — ' + [ministry, dept].filter(Boolean).join(', ') : '') }]).slice(-CAND_LOG_MAX);
-  if (c.stage !== 'arrived') { c.stage = 'arrived'; c.log.push({ at: now, by: g.s.id, kind: 'stage', text: 'arrived' }); }
-  c.updated = now; c.updatedBy = g.s.id;
-  await writeJSON('candidates', rows);
-  return { ok: true, candidate: c, signIn: kind };
+  await mutateKey_('candidates', [], function (rows) {
+    const cc = rows.find(function (x) { return x && x.id === c.id; });
+    if (!cc) return { abort: true, ok: false };
+    if (!cc.hired) cc.hired = { staffId: s.id, at: now, by: s.id, self: true };
+    cc.log = (Array.isArray(cc.log) ? cc.log : []).concat([{ at: now, by: s.id, kind: 'note', text: 'Opened the YWAM GP staff app from the portal' }]).slice(-CAND_LOG_MAX);
+    cc.updated = now; cc.updatedBy = s.id;
+    return { ok: true };
+  });
+  return { ok: true, user: s.username, signIn: done.kind };
 }
 
 /* ==================== YWAM GP Portal ====================
@@ -29416,6 +29453,7 @@ const HANDLERS = {
   dtsSavePast: function (a) { return dtsSavePast(a[0], a[1], a[2], a[3], a[4]); },
   dtsToStaff: function (a) { return dtsToStaff(a[0], a[1], a[2]); },
   portalGpAdd: function (a) { return portalGpAdd(a[0], a[1], a[2], a[3]); },
+  portalOpenStaffApp: function (a) { return portalOpenStaffApp(a[0], a[1]); },
   staffLoginGoogle: function (a) { return staffLoginGoogle(a[0]); },
   staffLinkGoogle: function (a) { return staffLinkGoogle(a[0], a[1], a[2]); },
   teamTestsFor: function (a) { return teamTestsFor(a[0], a[1], a[2]); },
