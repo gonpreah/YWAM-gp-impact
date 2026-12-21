@@ -717,7 +717,7 @@ function xmasApply_(){
     h+='<i class="d'+depth+'" style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+dur+'s;animation-delay:'+delay+'s;--sway:'+sway+'px;--spin:'+spin+'deg;opacity:'+op+'">'+
       (depth===2 ? '' : xmasFlake_(i))+'</i>';
   }
-  el.innerHTML=h; b.appendChild(el);
+  el.innerHTML=h; b.insertBefore(el, b.firstChild);   /* first in the page and behind it: the cards and buttons drawn over it (#main is positioned in teams.css) */
   xmasGust_();
   if(xmasDay_()){ var yr=String(todayStr()).slice(0,4); if(lsGet('gp-xmas-day')!==yr){ lsSet('gp-xmas-day', yr); setTimeout(xmasShower_, 600); } }
 }
@@ -745,6 +745,8 @@ function xmasShower_(){
 document.addEventListener('pointerdown', function(e){
   var sn=document.getElementById('xmasSnow'); if(!sn) return;
   var fl=sn.querySelectorAll('i.d0, i.d1'), x=e.clientX, y=e.clientY;
+  var top=document.elementFromPoint ? document.elementFromPoint(x, y) : null;   /* a flake behind a card or button can't be caught */
+  if(top && top!==document.body && top!==document.documentElement && top.id!=='main') return;
   for(var i=0;i<fl.length;i++){
     if(fl[i].classList.contains('caught')) continue;
     var r=fl[i].getBoundingClientRect(), pad=10;

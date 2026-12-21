@@ -8284,7 +8284,9 @@ button.hevP { cursor:pointer; } .hevP.on { background:var(--accent); color:var(-
 
 
 /* ---------------- The Christmas look (20-game.js xmasApply_; body.xmas, its week only) ---------------- */
-#xmasSnow { position:fixed; inset:0; z-index:55; pointer-events:none; overflow:hidden; contain:strict; }
+#xmasSnow { position:fixed; inset:0; pointer-events:none; overflow:hidden; contain:strict; }
+/* The snow falls behind the page: it comes first in <body>, and #main (positioned, no z-index) paints over it. */
+body.xmas #main { position:relative; }
 #xmasSnow { color:cornflowerblue; }
 :root[data-theme="dark"] #xmasSnow { color:white; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #xmasSnow { color:white; } }
