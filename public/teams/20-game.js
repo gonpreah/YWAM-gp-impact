@@ -693,10 +693,10 @@ function xmasApply_(){
   el=document.createElement('div'); el.id='xmasSnow'; el.setAttribute('aria-hidden','true');
   var h='';
   for(var i=0;i<XMAS_FLAKES;i++){
-    var depth=i%3;                                   /* 0 near, 1 middle, 2 far */
+    var depth=[0,1,2,1,2][i%5];                      /* 0 near (one in five), 1 middle, 2 far */
     var left=(i*97+13)%100, size=[20,14,7][depth]+(i*7)%5, dur=[13,17,23][depth]+(i*5)%7, delay=-((i*37)%23),
         sway=((i%2)?1:-1)*(14+(i*11)%30), spin=((i%4<2)?1:-1)*(120+(i*53)%240),
-        op=([0.95,0.75,0.55][depth]).toFixed(2);
+        op=([0.82,0.7,0.5][depth]).toFixed(2);
     h+='<i class="d'+depth+'" style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+dur+'s;animation-delay:'+delay+'s;--sway:'+sway+'px;--spin:'+spin+'deg;opacity:'+op+'">'+
       (depth===2 ? '' : xmasFlake_(i))+'</i>';
   }
