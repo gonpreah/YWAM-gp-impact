@@ -677,34 +677,17 @@ function xmasHat_(html){ return xmasOn_() ? '<span class="xmasHat">'+html+XMAS_H
 /* On Christmas Eve and Christmas Day My Home says Merry Christmas instead of good morning. */
 function xmasDay_(){ return xmasOn_() && ['12-24','12-25'].indexOf(String(todayStr()).slice(5,10))>=0; }
 function xmasGreeting_(word){ return xmasDay_() ? xmasTx_('merry') : t(word); }
-var XMAS_PINE=(function(){
-  /* A bough at each end of the string of lights: a stem with layered needles (dark behind, light in front) and a
-     pine cone. Deterministic, so every open draws the same branch. */
-  var seed=7; function r(){ seed=(seed*9301+49297)%233280; return seed/233280; }
-  function pt(t){ var u=1-t; return { x:u*u*2+2*u*t*40+t*t*88, y:u*u*14+2*u*t*20+t*t*16 }; }   /* the stem along the wire: (2,14) to (88,16) */
-  function layer(col, w, len, n, skip){
-    var d='';
-    for(var i=0;i<n;i++){
-      var t=0.04+0.94*i/(n-1), p=pt(t), q=pt(Math.min(1,t+.01)), ang=Math.atan2(q.y-p.y, q.x-p.x), L=len*(1-.55*t);
-      for(var k=0;k<6;k++){
-        if(skip && r()<skip) continue;
-        var side=k%2?1:-1, a=ang+side*(0.55+0.5*r())+0.35, l=L*(0.7+0.4*r());
-        d+='M'+p.x.toFixed(1)+' '+p.y.toFixed(1)+'l'+(Math.cos(a)*l).toFixed(1)+' '+(Math.sin(a)*l).toFixed(1);
-      }
-    }
-    return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round"/>';
-  }
-  var cone='<g transform="translate(34 19) rotate(15)">'+
-    '<ellipse cx="0" cy="5" rx="3.6" ry="6" fill="sienna"/>'+
-    '<path d="M-3.4 2.4h6.8M-3.6 5.4h7.2M-3.2 8.4h6.4" stroke="saddlebrown" stroke-width=".9"/></g>';
-  return '<svg viewBox="0 0 92 34" aria-hidden="true">'+
-    '<path d="M2 14 Q40 20 88 16" fill="none" stroke="saddlebrown" stroke-width="2.2" stroke-linecap="round"/>'+
-    layer('darkgreen', 2, 12, 26, 0)+
-    layer('forestgreen', 1.7, 10, 26, .1)+
-    cone+
-    layer('mediumseagreen', 1.2, 6, 18, .45)+
-    '</svg>';
-})();
+/* A holly sprig at each end of the string of lights: two leaves with a vein each and three berries. (The id stays
+   xmasPine; hand-drawn pine needles didn't read at this size.) */
+var XMAS_PINE='<svg viewBox="0 0 58 32" aria-hidden="true">'+
+  '<defs><linearGradient id="xmHolly" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f9a4a"/><stop offset="1" stop-color="#1d6b2c"/></linearGradient></defs>'+
+  '<path d="M30 20 Q26 14 21 15 Q20 11 15 12 Q14 8 9 9 Q8 13 4 15 Q8 17 8 21 Q12 21 14 25 Q17 23 21 25 Q22 21 30 20Z" fill="url(#xmHolly)" stroke="#155a23" stroke-width=".8" stroke-linejoin="round"/>'+
+  '<path d="M29 20 Q18 17 7 14" stroke="#a9d8a0" stroke-width=".8" fill="none" opacity=".8"/>'+
+  '<path d="M30 20 Q34 13 39 13 Q40 9 45 9 Q47 5 52 5 Q52 10 56 12 Q52 15 52 19 Q48 18 45 22 Q42 20 38 22 Q37 18 30 20Z" fill="url(#xmHolly)" stroke="#155a23" stroke-width=".8" stroke-linejoin="round"/>'+
+  '<path d="M31 20 Q42 14 54 9" stroke="#a9d8a0" stroke-width=".8" fill="none" opacity=".8"/>'+
+  '<circle cx="27" cy="24" r="4" fill="#d0192b"/><circle cx="33" cy="25" r="4" fill="#c41226"/><circle cx="30" cy="19.5" r="4" fill="#e02236"/>'+
+  '<circle cx="26" cy="22.6" r="1.1" fill="#fff" opacity=".85"/><circle cx="32" cy="23.6" r="1.1" fill="#fff" opacity=".85"/><circle cx="29" cy="18.1" r="1.1" fill="#fff" opacity=".85"/>'+
+  '</svg>';
 function xmasSwitchHtml_(){
   if(!xmasSeason_()) return '';
   var on=xmasOn_();
