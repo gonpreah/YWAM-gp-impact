@@ -5606,6 +5606,12 @@ middle ones are drawn six-armed snowflakes that turn as they drift, `xmasFlake_`
 the header (`#xmasLights`, four colours each twinkling in its own turn). A switch beside light / dark — My Home's ⚙️ and Profile & settings → Appearance
 (`xmasSwitchHtml_`, `[data-xmas-set]`, one document listener) — turns it off on that phone (`gp-xmas-off`); outside the week there
 is no switch. Nothing on the server. Not under a test browser unless `gp-xmas-test` is set. Words inline {en, km} (`XM_TX`).
+Also (Dec 2026, "do all"): snow settled along the top of My Home's card and the bottom bar (`.myHero::before`, `nav.bottom::before`,
+not on the iPad rail); a pine branch with berries in each top corner of the header (`#xmasPine`, `XMAS_PINE`); everyone's face in
+Team → Directory wears the hat (`.dircard .xmasHat`); a tap on a falling flake bursts it into sparkles (`.xmasSpark`, a capturing
+pointerdown listener that never stops the tap); now and then a gust blows the snow sideways (`xmasGust_`, `#xmasSnow.gust`, the CSS
+`translate` property, every 45–75 s, `S.xmasGustMs` for tests); on 24–25 December My Home says "Merry Christmas 🎄"
+(`xmasGreeting_`) and the first open that year brings a short shower of flakes (`xmasShower_`, `gp-xmas-day`).
 tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
 
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
