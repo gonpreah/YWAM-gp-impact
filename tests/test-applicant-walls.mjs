@@ -58,6 +58,7 @@ const APPLICANT_OK = new Set([
   'portalMeetTeam', 'portalStaffPhoto', 'portalResources', 'portalStrengths', 'portalSaveStrength', 'portalDeleteStrength',
   'portalReferenceLink', 'portalUploadDoc', 'portalGetDoc', 'portalDeleteDoc', 'portalSaveTeamMembers', 'portalTeamPhotos',
   'portalSaveTeamPhoto', 'portalDeleteTeamPhoto', 'teamBdaySet', 'teamBdayRead', 'portalSaveTeamNumbers', 'portalTeamQuick', 'portalSaveTeamWeek', 'portalVisaDocGet', 'portalVisaInfo',
+  'portalOpenStaffApp',   // their own staff application, once accepted: becomes their staff account (portalGpAdd's own change)
   'portalSignOpen', 'portalSignSubmit', 'portalSignStatus', 'portalSignedPdf', 'portalMySchedules', 'portalMySignLink',
   // a student's own GP app, through its one door
   'studentCall',

@@ -10818,3 +10818,10 @@ On the Cafe's Dashboard → Year, beside the till's report: what the cafe starte
 - "Money left over, not income or sales." — it matters this one is clear: the figure is not money earned
 - "Have the till’s report or the bank report for {year}? Put them in for the year’s recap."
 - "Type the cups and profit, or the bank figures, first."
+
+## 288. An accepted staff applicant opens the staff app from the portal (portal.html, Dec 2026)
+On a staff applicant's portal dashboard. Before they are accepted, a line says a button will come; once accepted, the button turns their account into their staff account and opens the GP app. Drafts, unreviewed.
+- "Open the YWAM GP staff app" (the button)
+- "Once you are accepted, a button here opens the YWAM GP staff app for you, with the same sign-in."
+- "You’re accepted! This turns your account into your staff account — sign in to the GP app the same way you sign in here. A few questions come first: your ministry, your mentor and your staff papers."
+- "Your application isn’t accepted yet.", "Could not open the staff app — try again, or message our team." (messages)
