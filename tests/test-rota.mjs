@@ -6,6 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pinAll } from './clock.mjs';
 
 const TMP = tmpDir('rota');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
@@ -22,6 +23,8 @@ fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
 for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
 process.env.GP_LEADER_CODE = 'leadercode';
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+/* one fixed week mid-quarter: the Fridays tab shows this quarter's Fridays, and "next Friday + 7" left the quarter in late December */
+await pinAll('2026-11-18T10:00:00+07:00');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 mem.beta = { open: { cnight: { at: '2026-12-01T00:00:00Z', by: 'test' } } };   // in beta since Dec 2026 (Andrew): opened to everyone here, to test the part itself
