@@ -952,7 +952,7 @@ function miniDashboardHtml(){
      stats, not a personal page, and this is the one card that's actually
      yours. Same .baseMe markup Base used to show it with. */
   var h='<div class="miniDashHead">'+
-      '<div class="baseMe">'+(typeof hpOn_==='function' && hpOn_() ? '<span class="hpAv">'+avatarHtml(S.me,'')+hpAvatarBar_()+'</span>' : avatarHtml(S.me,''))+
+      '<div class="baseMe">'+(typeof hpOn_==='function' && hpOn_() ? '<span class="hpAv">'+xmasHat_(avatarHtml(S.me,''))+hpAvatarBar_()+'</span>' : xmasHat_(avatarHtml(S.me,'')))+
         '<div><div class="pmeta">'+esc(t(greeting()))+'</div>'+
         '<div class="pname">'+esc(S.me.name)+'</div>'+
         '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
@@ -989,6 +989,7 @@ function miniDashboardHtml(){
         '<button data-theme-set="light" class="'+(savedTheme()==='light'?'on':'')+'">'+esc(t('Light'))+'</button>'+
         '<button data-theme-set="dark" class="'+(savedTheme()==='dark'?'on':'')+'">'+esc(t('Dark'))+'</button>'+
       '</div>'+
+      xmasSwitchHtml_()+
       '<button class="btn" id="dashCustomDone" style="margin-top:12px">'+esc(t('Done'))+'</button>'+
     '</div>';
   }

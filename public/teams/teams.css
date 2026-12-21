@@ -8270,3 +8270,23 @@ button.hevP { cursor:pointer; } .hevP.on { background:var(--accent); color:var(-
 .rtMeetPick { display:block; width:100%; margin-top:6px; }
 .rtRockChip { max-width:160px; overflow:hidden; text-overflow:ellipsis; }
 .hwName .gtIc.hmTaskIc { color:inherit; }
+
+
+/* ---------------- The Christmas look (20-game.js xmasApply_; body.xmas, its week only) ---------------- */
+#xmasSnow { position:fixed; inset:0; z-index:55; pointer-events:none; overflow:hidden; contain:strict; }
+#xmasSnow i { position:absolute; top:-12px; border-radius:50%; background:#fff; box-shadow:0 0 0 1.5px rgba(86,128,190,.6), 0 0 6px rgba(140,180,230,.6);
+  animation-name:xmasFall; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform; }
+@keyframes xmasFall { 0% { transform:translate3d(0,-12px,0); } 50% { transform:translate3d(var(--sway,16px),52vh,0); } 100% { transform:translate3d(0,104vh,0); } }
+.xmasHat { position:relative; display:inline-block; flex:0 0 auto; line-height:0; }
+.xmasHat .xmasHatSvg { position:absolute; left:-9px; top:-15px; width:44px; height:36px; transform:rotate(-18deg); pointer-events:none;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+body.xmas header { position:relative; }
+body.xmas header::before { content:""; position:absolute; left:0; right:0; bottom:-11px; height:16px; pointer-events:none; z-index:2;
+  background:
+    radial-gradient(circle at 50% 50%, #e5262f 0 4px, transparent 4.5px) 0 4px / 84px 12px repeat-x,
+    radial-gradient(circle at 50% 50%, #ffc533 0 4px, transparent 4.5px) 28px 7px / 84px 12px repeat-x,
+    radial-gradient(circle at 50% 50%, #2fae5b 0 4px, transparent 4.5px) 56px 4px / 84px 12px repeat-x,
+    linear-gradient(#1c6b3a,#1c6b3a) 0 1px / 100% 2px no-repeat;
+  animation:xmasTwinkle 2.4s ease-in-out infinite; }
+@keyframes xmasTwinkle { 0%,100% { opacity:1; } 50% { opacity:.62; } }
+@media (prefers-reduced-motion: reduce) { body.xmas header::before { animation:none; } }

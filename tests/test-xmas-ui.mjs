@@ -1,0 +1,134 @@
+/* The Christmas look (end of teams/20-game.js, Dec 2026, Uriah): in its week, snow, a Santa hat on my photo on My Home and
+   lights under the header; a switch beside light / dark turns it off on that phone; outside the week, nothing. Made-up names. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { pinClock } from './clock.mjs';
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('xmas');
+const OUT = tmpDir('xmas-out');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
+  JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) {
+  if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+}
+process.env.GP_LEADER_CODE = 'leadercode';
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
+  role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.staff = [
+  mk({ id: 'st2', name: 'Kanha Lim', username: 'kanha', email: 'k@e.com', sex: 'female', birthday: '2001-03-04',
+    personality: { type: 'ENFP', scores: { E: 80, S: 20, T: 30, J: 25 }, share: true },
+    gstrengths: { top: ['welcomer', 'hardworker', 'friendmaker', 'careful', 'goalsetter'], scores: {}, share: true },
+    apest: { top: ['a', 'e', 'p', 't', 's'], scores: { a: 92, e: 80, p: 60, t: 30, s: 20 }, share: true },
+    wenergy: { top: ['dream', 'rally', 'weigh', 'plan', 'help', 'finish'], scores: { dream: 95, rally: 85, weigh: 50, plan: 40, help: 30, finish: 15 }, share: true } }),
+  mk({ id: 'st3', name: 'Dara Sok', username: 'dara', email: 'd@e.com' }),
+  mk({ id: 'st4', name: 'Vuthy Chan', username: 'vuthy', email: 'v@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'st6', name: 'Uri Gp', username: 'uri', email: 'u@e.com', dept: '', ministry: '', gpHome: true, gpRoles: ['director'], gpRole: 'director' }),
+  mk({ id: 'st5', name: 'Bopha Poi', username: 'bopha', email: 'b@e.com', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  { id: 'ap1', kind: 'applicant', name: 'App Licant', username: 'appl', active: true, campus: 'siemreap', pinSalt: 'ap1', pinHash: H('1234', 'ap1'), applicant: { type: 'student', school: 'dts' } }
+];
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await r.text(); res.writeHead(r.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise(r => srv.listen(0, r));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name + (extra ? '  → ' + extra : '')); }
+  else { fail++; console.log('FAIL ' + name + (extra ? '  → ' + extra : '')); }
+}
+
+
+
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+async function open(user, opts) {
+  opts = opts || {};
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, timezoneId: 'Asia/Phnom_Penh' });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  page.on('dialog', d => d.accept());
+  await page.route('**fonts.g**', r => r.abort());
+  if (opts.now) await pinClock(page, opts.now);
+  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.x) localStorage.setItem('gp-xmas-test', '1'); if (a.th) localStorage.setItem('gp-theme', a.th); }, { u: user, x: !opts.plain, th: opts.theme || '' });
+  await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await page.waitForTimeout(900);
+  return { ctx, page };
+}
+const call = async (fn, args) => (await (await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {})).json());
+const ymd = d => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+
+const SHOTS = process.env.XM_SHOTS;
+const look = page => page.evaluate(() => ({ cls: document.body.classList.contains('xmas'), snow: document.querySelectorAll('#xmasSnow i').length,
+  hat: !!document.querySelector('.miniDashHead .xmasHat .xmasHatSvg'), wide: document.documentElement.scrollWidth - window.innerWidth,
+  snowTaps: (document.getElementById('xmasSnow') ? getComputedStyle(document.getElementById('xmasSnow')).pointerEvents : '') }));
+try {
+  let { ctx, page } = await open('kanha', { now: new Date('2026-12-22T03:00:00Z') });
+  let s = await look(page);
+  ok('in its week the app wears the Christmas look', s.cls && s.snow >= 10 && s.hat, JSON.stringify(s));
+  ok('… the snow takes no taps and the page is no wider than the phone', s.snowTaps === 'none' && s.wide <= 0, JSON.stringify(s));
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: SHOTS + '/home-light.png' }); }
+  await page.click('#dashCustomizeBtn'); await page.waitForTimeout(200);
+  ok('the switch sits beside light / dark', await page.locator('#dashCustom [data-xmas-set="0"]').count() === 1);
+  await page.click('#dashCustom [data-xmas-set="0"]'); await page.waitForTimeout(250);
+  s = await look(page);
+  ok('Off takes the snow, the hat and the lights away', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
+  await page.reload({ waitUntil: 'load' }); await page.waitForSelector('nav.bottom button'); await page.waitForTimeout(700);
+  s = await look(page);
+  ok('… and it stays off on that phone', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
+  await page.click('#dashCustomizeBtn'); await page.waitForTimeout(200);
+  await page.click('#dashCustom [data-xmas-set="1"]'); await page.waitForTimeout(250);
+  s = await look(page);
+  ok('On brings it back', s.cls && s.snow >= 10 && s.hat, JSON.stringify(s));
+  await ctx.close();
+
+  ({ ctx, page } = await open('kanha', { now: new Date('2026-12-22T03:00:00Z'), theme: 'dark' }));
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/home-dark.png' });
+  await page.click('nav.bottom button[data-tab="profile"]').catch(() => {}); await page.waitForTimeout(500);
+  ok('Profile & settings has the switch too', await page.locator('[data-xmas-set]').count() >= 2);
+  await ctx.close();
+
+  ({ ctx, page } = await open('kanha', { now: new Date('2026-12-29T03:00:00Z') }));
+  s = await look(page);
+  ok('after 27 December it is gone by itself', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
+  await page.click('#dashCustomizeBtn'); await page.waitForTimeout(200);
+  ok('… and so is the switch', await page.locator('[data-xmas-set]').count() === 0);
+  await ctx.close();
+
+  ({ ctx, page } = await open('kanha', { now: new Date('2026-12-22T03:00:00Z'), plain: true }));
+  s = await look(page);
+  ok('a test browser without the flag sees the app as it always is', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
+  await ctx.close();
+  ok('no script errors', errors.length === 0, errors.join(' | '));
+} catch (e) { fail++; console.log('FAIL threw: ' + (e && e.stack || e)); }
+await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

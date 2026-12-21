@@ -5593,6 +5593,15 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
 - tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
   tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 
+## The Christmas look (end of teams/20-game.js, Dec 2026, Uriah: "theme out the app with Christmas theme for the week … Santa hat on profile, snow falling")
+Only how the app looks, on each phone, from `XMAS_FROM` (18 Dec) to `XMAS_TO` (27 Dec) by the phone's date, every year: `xmasApply_()`
+(from `bindGame_` and at load) sets `body.xmas` and adds `#xmasSnow` (22 dots falling by CSS, no taps, none under reduced motion);
+`xmasHat_(html)` puts a Santa hat on my photo in My Home's head (`.xmasHat .xmasHatSvg`); teams.css draws a string of lights under
+the header (`body.xmas header::before`). A switch beside light / dark — My Home's ⚙️ and Profile & settings → Appearance
+(`xmasSwitchHtml_`, `[data-xmas-set]`, one document listener) — turns it off on that phone (`gp-xmas-off`); outside the week there
+is no switch. Nothing on the server. Not under a test browser unless `gp-xmas-test` is set. Words inline {en, km} (`XM_TX`).
+tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
+
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
 "There's like a little area that says view it as a guest … it shows a view of the app, but none of the real data … a
 mock-up … the library [real]." The sign-in and sign-up screens have **👀 Look around first** (`#toGuest`, `gpLookHtml_`,

@@ -148,6 +148,7 @@ function gameTeamHtml_(){
 }
 
 function bindGame_(){
+  xmasApply_();   // the Christmas look, in its week
   ssBindHome_();   // Secret Santa's button on My Home
   ssPopMaybe_();   // … and, once a day, the sheet by itself until they've drawn
   var root=document.getElementById('main'); if(!root) return;
@@ -642,3 +643,57 @@ function ssSpin_(){
   ask();
 }
 var SS_DRAW_TRIES=5;
+
+
+/* ---------------- The Christmas look (Dec 2026, Uriah: "theme out the app with Christmas theme for the week … Santa hat on
+   profile, snow falling") ----------------
+   Only how the app looks, on this phone: snow drifting down, a Santa hat on my photo on My Home, pine and lights along the
+   header. On by itself from XMAS_FROM to XMAS_TO each year (this phone's date); anyone can switch it off where light / dark
+   is chosen (gp-xmas-off). Nothing is stored on the server. Not under a test browser unless gp-xmas-test is set, so every
+   other test sees the app as it is the rest of the year. */
+var XMAS_FROM='12-18', XMAS_TO='12-27', XMAS_FLAKES=22;
+var XM_TX={ look:{en:'🎄 Christmas look', km:'🎄 រូបរាងបុណ្យណូអែល'}, on:{en:'On', km:'បើក'}, off:{en:'Off', km:'បិទ'},
+  hint:{en:'Snow, a Santa hat and lights until 27 December.', km:'ព្រិល មួកសាន់តា និងភ្លើង រហូតដល់ថ្ងៃទី ២៧ ធ្នូ។'} };
+function xmasTx_(k){ var o=XM_TX[k]; return (typeof LANG!=='undefined' && LANG==='km' && o.km) ? o.km : o.en; }
+function xmasSeason_(){
+  if(navigator.webdriver && !lsGet('gp-xmas-test')) return false;
+  var md=String(todayStr()).slice(5,10); return md>=XMAS_FROM && md<=XMAS_TO;
+}
+function xmasOn_(){ return xmasSeason_() && lsGet('gp-xmas-off')!=='1'; }
+var XMAS_HAT='<svg class="xmasHatSvg" viewBox="0 0 64 52" aria-hidden="true">'+
+  '<path d="M9 40C10 20 24 5 41 7c8 1 14 6 18 15l-8 3c-2-5-5-8-9-8 6 7 9 15 9 24z" fill="#d81f2c"/>'+
+  '<path d="M41 7c8 1 14 6 18 15l-8 3c-2-5-5-8-9-8z" fill="#b5121f"/>'+
+  '<rect x="4" y="36" width="52" height="13" rx="6.5" fill="#fff"/>'+
+  '<circle cx="57" cy="25" r="6.5" fill="#fff"/></svg>';
+function xmasHat_(html){ return xmasOn_() ? '<span class="xmasHat">'+html+XMAS_HAT+'</span>' : html; }
+function xmasSwitchHtml_(){
+  if(!xmasSeason_()) return '';
+  var on=xmasOn_();
+  return '<label class="f">'+esc(xmasTx_('look'))+'</label>'+
+    '<div class="seg" data-xmasseg>'+
+      '<button data-xmas-set="1" class="'+(on?'on':'')+'" aria-pressed="'+(on?'true':'false')+'">'+esc(xmasTx_('on'))+'</button>'+
+      '<button data-xmas-set="0" class="'+(on?'':'on')+'" aria-pressed="'+(on?'false':'true')+'">'+esc(xmasTx_('off'))+'</button>'+
+    '</div><div class="hint">'+esc(xmasTx_('hint'))+'</div>';
+}
+function xmasApply_(){
+  var on=xmasOn_(), b=document.body; if(!b) return;
+  b.classList.toggle('xmas', on);
+  var el=document.getElementById('xmasSnow');
+  if(!on){ if(el) el.parentNode.removeChild(el); return; }
+  if(el) return;
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el=document.createElement('div'); el.id='xmasSnow'; el.setAttribute('aria-hidden','true');
+  var h='';
+  for(var i=0;i<XMAS_FLAKES;i++){
+    var left=(i*97+13)%100, size=4+(i*7)%6, dur=9+(i*5)%10, delay=-((i*37)%19), sway=((i%2)?1:-1)*(12+(i*11)%26);
+    h+='<i style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+dur+'s;animation-delay:'+delay+'s;--sway:'+sway+'px;opacity:'+(0.45+((i*13)%5)/10).toFixed(2)+'"></i>';
+  }
+  el.innerHTML=h; b.appendChild(el);
+}
+document.addEventListener('click', function(e){
+  var b=e.target && e.target.closest ? e.target.closest('[data-xmas-set]') : null; if(!b) return;
+  if(b.getAttribute('data-xmas-set')==='1') lsDel('gp-xmas-off'); else lsSet('gp-xmas-off','1');
+  if(typeof gpTap==='function') gpTap();
+  xmasApply_(); if(typeof render==='function') render();
+});
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ try{ xmasApply_(); }catch(e){} }); else { try{ xmasApply_(); }catch(e){} }

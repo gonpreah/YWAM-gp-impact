@@ -956,7 +956,7 @@ function profileHtml(){
        '<button data-theme-set="" class="'+(th===''?'on':'')+'">'+esc(t('Auto'))+'</button>'+
        '<button data-theme-set="light" class="'+(th==='light'?'on':'')+'">'+esc(t('Light'))+'</button>'+
        '<button data-theme-set="dark" class="'+(th==='dark'?'on':'')+'">'+esc(t('Dark'))+'</button>'+
-     '</div><div class="hint">'+esc(t('Auto follows your phone.'))+'</div></div>';
+     '</div><div class="hint">'+esc(t('Auto follows your phone.'))+'</div>'+xmasSwitchHtml_()+'</div>';
   /* Bootstrap for the Admin screen: grantAdmin only needs the admin code
      (GP_ADMIN_CODE — separate from the dashboard's leader code on purpose),
      not an admin session, otherwise nobody could ever become the first
