@@ -651,7 +651,14 @@ var SS_DRAW_TRIES=5;
    header. On by itself from XMAS_FROM to XMAS_TO each year (this phone's date); anyone can switch it off where light / dark
    is chosen (gp-xmas-off). Nothing is stored on the server. Not under a test browser unless gp-xmas-test is set, so every
    other test sees the app as it is the rest of the year. */
-var XMAS_FROM='12-18', XMAS_TO='12-27', XMAS_FLAKES=22;
+var XMAS_FROM='12-18', XMAS_TO='12-27', XMAS_FLAKES=26;
+/* Three six-armed flakes, drawn once as one arm turned six times. Near ones are big, sharp and slow to turn; far ones small and soft. */
+var XMAS_ARMS=['M0 0V-11M0-4.5l-3-3M0-4.5l3-3M0-8l-2-2M0-8l2-2', 'M0 0V-11M0-6l-3.6-2.2M0-6l3.6-2.2M-1.8-11h3.6', 'M0 0V-10.5M0-3.5l-2.4-2.4M0-3.5l2.4-2.4M0-7l-3.2-3M0-7l3.2-3'];
+function xmasFlake_(k){
+  var arm=XMAS_ARMS[k%XMAS_ARMS.length], g='';
+  for(var a=0;a<6;a++) g+='<path transform="rotate('+(a*60)+')" d="'+arm+'"/>';
+  return '<svg viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">'+g+'<circle r="1.3" fill="currentColor" stroke="none"/></svg>';
+}
 var XM_TX={ look:{en:'🎄 Christmas look', km:'🎄 រូបរាងបុណ្យណូអែល'}, on:{en:'On', km:'បើក'}, off:{en:'Off', km:'បិទ'},
   hint:{en:'Snow, a Santa hat and lights until 27 December.', km:'ព្រិល មួកសាន់តា និងភ្លើង រហូតដល់ថ្ងៃទី ២៧ ធ្នូ។'} };
 function xmasTx_(k){ var o=XM_TX[k]; return (typeof LANG!=='undefined' && LANG==='km' && o.km) ? o.km : o.en; }
@@ -678,15 +685,20 @@ function xmasSwitchHtml_(){
 function xmasApply_(){
   var on=xmasOn_(), b=document.body; if(!b) return;
   b.classList.toggle('xmas', on);
-  var el=document.getElementById('xmasSnow');
-  if(!on){ if(el) el.parentNode.removeChild(el); return; }
+  var el=document.getElementById('xmasSnow'), li=document.getElementById('xmasLights'), hd=document.querySelector('header');
+  if(!on){ if(el) el.parentNode.removeChild(el); if(li) li.parentNode.removeChild(li); return; }
+  if(!li && hd){ li=document.createElement('div'); li.id='xmasLights'; li.setAttribute('aria-hidden','true'); li.innerHTML='<i class="r"></i><i class="y"></i><i class="g"></i><i class="b"></i>'; hd.appendChild(li); }
   if(el) return;
   if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el=document.createElement('div'); el.id='xmasSnow'; el.setAttribute('aria-hidden','true');
   var h='';
   for(var i=0;i<XMAS_FLAKES;i++){
-    var left=(i*97+13)%100, size=4+(i*7)%6, dur=9+(i*5)%10, delay=-((i*37)%19), sway=((i%2)?1:-1)*(12+(i*11)%26);
-    h+='<i style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+dur+'s;animation-delay:'+delay+'s;--sway:'+sway+'px;opacity:'+(0.45+((i*13)%5)/10).toFixed(2)+'"></i>';
+    var depth=i%3;                                   /* 0 near, 1 middle, 2 far */
+    var left=(i*97+13)%100, size=[20,14,7][depth]+(i*7)%5, dur=[13,17,23][depth]+(i*5)%7, delay=-((i*37)%23),
+        sway=((i%2)?1:-1)*(14+(i*11)%30), spin=((i%4<2)?1:-1)*(120+(i*53)%240),
+        op=([0.95,0.75,0.55][depth]).toFixed(2);
+    h+='<i class="d'+depth+'" style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+dur+'s;animation-delay:'+delay+'s;--sway:'+sway+'px;--spin:'+spin+'deg;opacity:'+op+'">'+
+      (depth===2 ? '' : xmasFlake_(i))+'</i>';
   }
   el.innerHTML=h; b.appendChild(el);
 }

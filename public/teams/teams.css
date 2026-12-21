@@ -8285,19 +8285,30 @@ button.hevP { cursor:pointer; } .hevP.on { background:var(--accent); color:var(-
 
 /* ---------------- The Christmas look (20-game.js xmasApply_; body.xmas, its week only) ---------------- */
 #xmasSnow { position:fixed; inset:0; z-index:55; pointer-events:none; overflow:hidden; contain:strict; }
-#xmasSnow i { position:absolute; top:-12px; border-radius:50%; background:white; box-shadow:0 0 0 1.5px rgba(86,128,190,.6), 0 0 6px rgba(140,180,230,.6);
-  animation-name:xmasFall; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform; }
-@keyframes xmasFall { 0% { transform:translate3d(0,-12px,0); } 50% { transform:translate3d(var(--sway,16px),52vh,0); } 100% { transform:translate3d(0,104vh,0); } }
+#xmasSnow { color:cornflowerblue; }
+:root[data-theme="dark"] #xmasSnow { color:white; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #xmasSnow { color:white; } }
+#xmasSnow i { position:absolute; top:-26px; display:block; animation:xmasFall linear infinite; will-change:transform; }
+#xmasSnow i svg { display:block; width:100%; height:100%; animation:xmasSpin linear infinite; animation-duration:inherit; }
+#xmasSnow i.d1 svg { stroke-width:1.8; }
+#xmasSnow i.d2 { border-radius:50%; background:currentColor; filter:blur(1px); }
+@keyframes xmasFall {
+  0% { transform:translate3d(0,-26px,0); }
+  25% { transform:translate3d(var(--sway,16px),26vh,0); }
+  50% { transform:translate3d(calc(var(--sway,16px) * -.4),52vh,0); }
+  75% { transform:translate3d(calc(var(--sway,16px) * .8),78vh,0); }
+  100% { transform:translate3d(0,106vh,0); } }
+@keyframes xmasSpin { to { transform:rotate(var(--spin,180deg)); } }
 .xmasHat { position:relative; display:inline-block; flex:0 0 auto; line-height:0; }
 .xmasHat .xmasHatSvg { position:absolute; left:-9px; top:-15px; width:44px; height:36px; transform:rotate(-18deg); pointer-events:none;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 body.xmas header { position:relative; }
-body.xmas header::before { content:""; position:absolute; left:0; right:0; bottom:-11px; height:16px; pointer-events:none; z-index:2;
-  background:
-    radial-gradient(circle at 50% 50%, crimson 0 4px, transparent 4.5px) 0 4px / 84px 12px repeat-x,
-    radial-gradient(circle at 50% 50%, gold 0 4px, transparent 4.5px) 28px 7px / 84px 12px repeat-x,
-    radial-gradient(circle at 50% 50%, mediumseagreen 0 4px, transparent 4.5px) 56px 4px / 84px 12px repeat-x,
-    linear-gradient(darkgreen,darkgreen) 0 1px / 100% 2px no-repeat;
-  animation:xmasTwinkle 2.4s ease-in-out infinite; }
-@keyframes xmasTwinkle { 0%,100% { opacity:1; } 50% { opacity:.62; } }
-@media (prefers-reduced-motion: reduce) { body.xmas header::before { animation:none; } }
+#xmasLights { position:absolute; left:0; right:0; bottom:-15px; height:18px; pointer-events:none; z-index:2; overflow:hidden;
+  background:radial-gradient(ellipse 16px 7px at 50% 0, transparent 0 5.4px, darkgreen 5.6px 6.8px, transparent 7px) 0 0 / 28px 8px repeat-x; }
+#xmasLights i { position:absolute; inset:0; animation:xmasTwinkle 2.8s ease-in-out infinite; }
+#xmasLights i.r { background:radial-gradient(ellipse 4px 5.5px at 14px 10px, crimson 0 98%, transparent 100%) -14px 0 / 112px 18px repeat-x, radial-gradient(circle 9px at 14px 10px, rgba(220,20,60,.45), transparent 100%) -14px 0 / 112px 18px repeat-x; }
+#xmasLights i.y { background:radial-gradient(ellipse 4px 5.5px at 14px 10px, gold 0 98%, transparent 100%) 14px 0 / 112px 18px repeat-x, radial-gradient(circle 9px at 14px 10px, rgba(255,215,0,.5), transparent 100%) 14px 0 / 112px 18px repeat-x; animation-delay:-.7s; }
+#xmasLights i.g { background:radial-gradient(ellipse 4px 5.5px at 14px 10px, mediumseagreen 0 98%, transparent 100%) 42px 0 / 112px 18px repeat-x, radial-gradient(circle 9px at 14px 10px, rgba(60,179,113,.5), transparent 100%) 42px 0 / 112px 18px repeat-x; animation-delay:-1.4s; }
+#xmasLights i.b { background:radial-gradient(ellipse 4px 5.5px at 14px 10px, dodgerblue 0 98%, transparent 100%) 70px 0 / 112px 18px repeat-x, radial-gradient(circle 9px at 14px 10px, rgba(30,144,255,.5), transparent 100%) 70px 0 / 112px 18px repeat-x; animation-delay:-2.1s; }
+@keyframes xmasTwinkle { 0%,100% { opacity:1; } 50% { opacity:.3; } }
+@media (prefers-reduced-motion: reduce) { #xmasLights i { animation:none; } }

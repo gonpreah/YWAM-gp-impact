@@ -5600,9 +5600,10 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
 
 ## The Christmas look (end of teams/20-game.js, Dec 2026, Uriah: "theme out the app with Christmas theme for the week … Santa hat on profile, snow falling")
 Only how the app looks, on each phone, from `XMAS_FROM` (18 Dec) to `XMAS_TO` (27 Dec) by the phone's date, every year: `xmasApply_()`
-(from `bindGame_` and at load) sets `body.xmas` and adds `#xmasSnow` (22 dots falling by CSS, no taps, none under reduced motion);
-`xmasHat_(html)` puts a Santa hat on my photo in My Home's head (`.xmasHat .xmasHatSvg`); teams.css draws a string of lights under
-the header (`body.xmas header::before`). A switch beside light / dark — My Home's ⚙️ and Profile & settings → Appearance
+(from `bindGame_` and at load) sets `body.xmas` and adds `#xmasSnow` (26 flakes falling by CSS, no taps, none under reduced motion — near and
+middle ones are drawn six-armed snowflakes that turn as they drift, `xmasFlake_`, far ones small soft dots; blue on light, white on dark);
+`xmasHat_(html)` puts a Santa hat on my photo in My Home's head (`.xmasHat .xmasHatSvg`); a string of lights hangs under
+the header (`#xmasLights`, four colours each twinkling in its own turn). A switch beside light / dark — My Home's ⚙️ and Profile & settings → Appearance
 (`xmasSwitchHtml_`, `[data-xmas-set]`, one document listener) — turns it off on that phone (`gp-xmas-off`); outside the week there
 is no switch. Nothing on the server. Not under a test browser unless `gp-xmas-test` is set. Words inline {en, km} (`XM_TX`).
 tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
