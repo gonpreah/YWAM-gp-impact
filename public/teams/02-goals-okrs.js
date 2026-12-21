@@ -953,7 +953,7 @@ function miniDashboardHtml(){
      yours. Same .baseMe markup Base used to show it with. */
   var h='<div class="miniDashHead">'+
       '<div class="baseMe">'+(typeof hpOn_==='function' && hpOn_() ? '<span class="hpAv">'+xmasHat_(avatarHtml(S.me,''))+hpAvatarBar_()+'</span>' : xmasHat_(avatarHtml(S.me,'')))+
-        '<div><div class="pmeta">'+esc(t(greeting()))+'</div>'+
+        '<div><div class="pmeta">'+esc(typeof xmasGreeting_==='function' ? xmasGreeting_(greeting()) : t(greeting()))+'</div>'+
         '<div class="pname">'+esc(S.me.name)+'</div>'+
         '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
           (S.me.ministry?' · '+esc(t(S.me.ministry)):''))+'</div>'+

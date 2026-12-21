@@ -660,7 +660,8 @@ function xmasFlake_(k){
   return '<svg viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">'+g+'<circle r="1.3" fill="currentColor" stroke="none"/></svg>';
 }
 var XM_TX={ look:{en:'🎄 Christmas look', km:'🎄 រូបរាងបុណ្យណូអែល'}, on:{en:'On', km:'បើក'}, off:{en:'Off', km:'បិទ'},
-  hint:{en:'Snow, a Santa hat and lights until 27 December.', km:'ព្រិល មួកសាន់តា និងភ្លើង រហូតដល់ថ្ងៃទី ២៧ ធ្នូ។'} };
+  hint:{en:'Snow, a Santa hat and lights until 27 December.', km:'ព្រិល មួកសាន់តា និងភ្លើង រហូតដល់ថ្ងៃទី ២៧ ធ្នូ។'},
+  merry:{en:'Merry Christmas 🎄', km:'រីករាយបុណ្យណូអែល 🎄'} };
 function xmasTx_(k){ var o=XM_TX[k]; return (typeof LANG!=='undefined' && LANG==='km' && o.km) ? o.km : o.en; }
 function xmasSeason_(){
   if(navigator.webdriver && !lsGet('gp-xmas-test')) return false;
@@ -673,6 +674,19 @@ var XMAS_HAT='<svg class="xmasHatSvg" viewBox="0 0 64 52" aria-hidden="true">'+
   '<rect x="4" y="36" width="52" height="13" rx="6.5" fill="#fff"/>'+
   '<circle cx="57" cy="25" r="6.5" fill="#fff"/></svg>';
 function xmasHat_(html){ return xmasOn_() ? '<span class="xmasHat">'+html+XMAS_HAT+'</span>' : html; }
+/* On Christmas Eve and Christmas Day My Home says Merry Christmas instead of good morning. */
+function xmasDay_(){ return xmasOn_() && ['12-24','12-25'].indexOf(String(todayStr()).slice(5,10))>=0; }
+function xmasGreeting_(word){ return xmasDay_() ? xmasTx_('merry') : t(word); }
+/* A pine branch with red berries for each top corner of the header, drawn once. */
+var XMAS_PINE=(function(){
+  var n='', i;
+  for(i=0;i<9;i++){ var x=6+i*5.4, y=10+i*2.6, l=7-i*.35;
+    n+='<path d="M'+x+' '+y+'l'+(-l*.55).toFixed(1)+' '+(-l).toFixed(1)+'M'+x+' '+y+'l'+(l*.9).toFixed(1)+' '+(-l*.35).toFixed(1)+'M'+x+' '+y+'l'+(-l*.2).toFixed(1)+' '+(l*.95).toFixed(1)+'M'+x+' '+y+'l'+(l*.85).toFixed(1)+' '+(l*.45).toFixed(1)+'"/>'; }
+  return '<svg viewBox="0 0 60 40" aria-hidden="true"><path d="M2 8 C 20 12, 38 22, 56 34" fill="none" stroke="saddlebrown" stroke-width="1.6" stroke-linecap="round"/>'+
+    '<g fill="none" stroke="forestgreen" stroke-width="1.5" stroke-linecap="round">'+n+'</g>'+
+    '<g fill="crimson"><circle cx="22" cy="21" r="2.6"/><circle cx="26.5" cy="19.5" r="2.3"/><circle cx="25" cy="24" r="2.4"/></g>'+
+    '<circle cx="21.2" cy="20.2" r=".8" fill="white" opacity=".8"/></svg>';
+})();
 function xmasSwitchHtml_(){
   if(!xmasSeason_()) return '';
   var on=xmasOn_();
@@ -686,8 +700,10 @@ function xmasApply_(){
   var on=xmasOn_(), b=document.body; if(!b) return;
   b.classList.toggle('xmas', on);
   var el=document.getElementById('xmasSnow'), li=document.getElementById('xmasLights'), hd=document.querySelector('header');
-  if(!on){ if(el) el.parentNode.removeChild(el); if(li) li.parentNode.removeChild(li); return; }
+  var pine=document.getElementById('xmasPine');
+  if(!on){ [el, li, pine].forEach(function(x){ if(x) x.parentNode.removeChild(x); }); return; }
   if(!li && hd){ li=document.createElement('div'); li.id='xmasLights'; li.setAttribute('aria-hidden','true'); li.innerHTML='<i class="r"></i><i class="y"></i><i class="g"></i><i class="b"></i>'; hd.appendChild(li); }
+  if(!pine && hd){ pine=document.createElement('div'); pine.id='xmasPine'; pine.setAttribute('aria-hidden','true'); pine.innerHTML='<span class="l">'+XMAS_PINE+'</span><span class="r">'+XMAS_PINE+'</span>'; hd.appendChild(pine); }
   if(el) return;
   if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el=document.createElement('div'); el.id='xmasSnow'; el.setAttribute('aria-hidden','true');
@@ -701,7 +717,48 @@ function xmasApply_(){
       (depth===2 ? '' : xmasFlake_(i))+'</i>';
   }
   el.innerHTML=h; b.appendChild(el);
+  xmasGust_();
+  if(xmasDay_()){ var yr=String(todayStr()).slice(0,4); if(lsGet('gp-xmas-day')!==yr){ lsSet('gp-xmas-day', yr); setTimeout(xmasShower_, 600); } }
 }
+/* Now and then the wind blows all the snow sideways for a few seconds. */
+var XMAS_GUST_MS=[45000, 75000], XMAS_GUST_LEN=3500;
+function xmasGust_(){
+  clearTimeout(window._xmasGustT);
+  var wait=(S && S.xmasGustMs) || (XMAS_GUST_MS[0]+Math.random()*(XMAS_GUST_MS[1]-XMAS_GUST_MS[0]));
+  window._xmasGustT=setTimeout(function(){
+    var el=document.getElementById('xmasSnow'); if(!el) return;
+    if(!document.hidden){ el.classList.add('gust'); setTimeout(function(){ el.classList.remove('gust'); }, XMAS_GUST_LEN); }
+    xmasGust_();
+  }, wait);
+}
+/* The first time the app opens on Christmas Eve or Day: a quick shower of flakes. */
+function xmasShower_(){
+  if(!document.body) return;
+  var w=document.createElement('div'); w.id='xmasShower'; w.setAttribute('aria-hidden','true'); var h='';
+  for(var i=0;i<40;i++){ var sz=10+(i*7)%14;
+    h+='<i style="left:'+((i*37+5)%100)+'%;width:'+sz+'px;height:'+sz+'px;animation-delay:'+((i*53)%900)+'ms;--sway:'+(((i%2)?1:-1)*(10+(i*13)%40))+'px">'+xmasFlake_(i)+'</i>'; }
+  w.innerHTML=h; document.body.appendChild(w);
+  setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, 4600);
+}
+/* Tap a falling flake and it bursts into sparkles. The tap still goes through to whatever is under it. */
+document.addEventListener('pointerdown', function(e){
+  var sn=document.getElementById('xmasSnow'); if(!sn) return;
+  var fl=sn.querySelectorAll('i.d0, i.d1'), x=e.clientX, y=e.clientY;
+  for(var i=0;i<fl.length;i++){
+    if(fl[i].classList.contains('caught')) continue;
+    var r=fl[i].getBoundingClientRect(), pad=10;
+    if(x>=r.left-pad && x<=r.right+pad && y>=r.top-pad && y<=r.bottom+pad){
+      var cx=r.left+r.width/2, cy=r.top+r.height/2, f=fl[i], h='';
+      for(var k=0;k<8;k++){ var a=k*Math.PI/4, d=22+(k%2)*10;
+        h+='<b class="xmasSpark" style="left:'+cx+'px;top:'+cy+'px;--dx:'+(Math.cos(a)*d).toFixed(1)+'px;--dy:'+(Math.sin(a)*d).toFixed(1)+'px"></b>'; }
+      var w=document.createElement('div'); w.className='xmasBurst'; w.innerHTML=h; sn.appendChild(w);
+      f.classList.add('caught'); if(typeof gpTap==='function') gpTap();
+      setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, 800);
+      setTimeout(function(){ f.classList.remove('caught'); }, 2500);
+      return;
+    }
+  }
+}, true);
 document.addEventListener('click', function(e){
   var b=e.target && e.target.closest ? e.target.closest('[data-xmas-set]') : null; if(!b) return;
   if(b.getAttribute('data-xmas-set')==='1') lsDel('gp-xmas-off'); else lsSet('gp-xmas-off','1');

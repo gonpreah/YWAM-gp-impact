@@ -323,7 +323,7 @@ function teamHtml(){
         h+='<div class="deptBlock" id="dirGpHome"><div class="deptHead">🌏 '+esc(t('YWAM GP'))+'<span class="deptN">'+people.length+'</span></div>'+
           '<div class="minLabel">'+esc(t('Their job is YWAM GP itself. They live here, so they count in this campus’s staff.'))+'</div><div class="dir">';
         people.forEach(function(p){
-          h+='<div class="dircard" data-person="'+esc(p.id)+'">'+avatarHtml(p)+'<div class="pname">'+esc(p.name)+'</div>'+
+          h+='<div class="dircard" data-person="'+esc(p.id)+'">'+(typeof xmasHat_==='function' ? xmasHat_(avatarHtml(p)) : avatarHtml(p))+'<div class="pname">'+esc(p.name)+'</div>'+
             '<div class="pmeta">'+esc(gpRolesOfPerson_(p.id).join(', '))+'</div>'+ptChipHtml(p)+'</div>';
         });
         h+='</div></div>'; return;
@@ -337,7 +337,7 @@ function teamHtml(){
         h+='<div class="minLabel">'+(min? (MIN_EMOJI[min]||'')+' '+esc(t(min)) : esc(t('Ministry not set yet')))+'</div>'+
            '<div class="dir">';
         byMin[min].forEach(function(p){
-          h+='<div class="dircard" data-person="'+esc(p.id)+'">'+avatarHtml(p)+
+          h+='<div class="dircard" data-person="'+esc(p.id)+'">'+(typeof xmasHat_==='function' ? xmasHat_(avatarHtml(p)) : avatarHtml(p))+
              '<div class="pname">'+esc(p.name)+'</div>'+
              (p.role?'<div class="pmeta">'+esc(t(p.role))+'</div>':'')+ptChipHtml(p)+'</div>';
         });

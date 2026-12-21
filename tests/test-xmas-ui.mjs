@@ -108,6 +108,28 @@ try {
   await page.click('#dashCustom [data-xmas-set="1"]'); await page.waitForTimeout(250);
   s = await look(page);
   ok('On brings it back', s.cls && s.snow >= 10 && s.hat, JSON.stringify(s));
+  ok('pine branches sit in the header corners', await page.locator('header #xmasPine svg').count() === 2);
+  ok('snow sits on My Home\'s card and the bottom bar', await page.evaluate(() =>
+    getComputedStyle(document.querySelector('.myHero'), '::before').content !== 'none' && getComputedStyle(document.querySelector('nav.bottom'), '::before').content !== 'none'));
+  ok('an ordinary day still says good morning / afternoon', !/Merry/.test(await page.locator('.miniDashHead').innerText()));
+  const pt = await page.evaluate(() => { const f = document.querySelector('#xmasSnow i.d0'); const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.evaluate(p => { const f = document.querySelector('#xmasSnow i.d0'); f.style.animationPlayState = 'paused'; }, pt);
+  const pt2 = await page.evaluate(() => { const r = document.querySelector('#xmasSnow i.d0').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.evaluate(p => document.dispatchEvent(new PointerEvent('pointerdown', { clientX: p.x, clientY: p.y, bubbles: true })), pt2);
+  ok('tapping a flake bursts it into sparkles', await page.evaluate(() => document.querySelectorAll('#xmasSnow .xmasSpark').length === 8 && !!document.querySelector('#xmasSnow i.caught')));
+  await page.evaluate(() => { S.xmasGustMs = 150; xmasGust_(); });
+  await page.waitForTimeout(400);
+  ok('now and then the wind blows the snow sideways', await page.evaluate(() => document.getElementById('xmasSnow').classList.contains('gust')));
+  await page.click('nav.bottom button[data-tab="team"]'); await page.waitForTimeout(700);
+  ok('everyone in Team wears a Santa hat too', await page.locator('.dircard .xmasHat .xmasHatSvg').count() >= 1);
+  await ctx.close();
+
+  ({ ctx, page } = await open('kanha', { now: new Date('2026-12-25T03:00:00Z') }));
+  ok('on Christmas Day My Home says Merry Christmas', /Merry Christmas/.test(await page.locator('.miniDashHead').innerText()));
+  ok('… and the first open brings a shower of snow', await page.evaluate(() => new Promise(r => setTimeout(() => r(document.querySelectorAll('#xmasShower i').length === 40), 900))));
+  if (SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: SHOTS + '/christmas-day.png' }); }
+  await page.reload({ waitUntil: 'load' }); await page.waitForSelector('nav.bottom button'); await page.waitForTimeout(1200);
+  ok('… only once', await page.locator('#xmasShower').count() === 0);
   await ctx.close();
 
   ({ ctx, page } = await open('kanha', { now: new Date('2026-12-22T03:00:00Z'), theme: 'dark' }));
