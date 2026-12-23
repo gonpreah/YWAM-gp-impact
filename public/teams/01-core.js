@@ -294,7 +294,11 @@ var REQUEST_TIMEOUT_MS = 20000;
 var STUDENT_FNS_C={ evMyRef:1, getMyBoot:1, saveGoals:1, saveDaily:1, saveMyHabits:1, saveMyPersonality:1, saveMyGStrengths:1, libSaveReads:1, getMySchedules:1, getDuty:1, studentSetMentor:1, stuOutSave:1, stuOutMoment:1, stuOutBoard:1, stuOutCheer:1, stuWheelSave:1 };
 var STUDENT_VIEWS=['week','sched','library','ptest','ptype','gtest','gstr','stushare','stuteam','khmer','stuwheel'];
 function gpStudentArgs_(fn, args){ args=args||[]; return [args[0], args[1], fn, args.slice(2)]; }
-function run(fn, args, onOk, onErr){
+/* A save the server turned away as 'busy' (many people saving in the same second) wrote nothing: ask again by ourselves,
+   a little later each time, before anyone is told it didn't save. Only saves that carry the whole value, so asking twice
+   can never count twice. */
+var BUSY_AGAIN={ saveGoals:1, saveMyWeek:1, deleteMyWeek:1, saveDaily:1, saveMyKpiDay:1, saveKpiDayFor:1, saveMyMinistry:1, saveMinistryFor:1 }, BUSY_TRIES=3;
+function run(fn, args, onOk, onErr, again){
   if(S.stuPreview && fn!=='studentAdminView' && fn!=='schoolAppView'){   // an admin looking at a student's app: nothing goes out, nothing is saved (but the view itself, live — ↻ and See it as)
     if(/^(save|lib|studentSetMentor)/.test(fn)) showMsg(t('Just a preview — nothing is saved.'));
     var pv={ ok:false, err:'preview' }, sc=S.sched;
@@ -365,7 +369,13 @@ function run(fn, args, onOk, onErr){
       });
     }
     return res.json();
-  }).then(function(d){ done(); return onOk ? onOk(d) : d; })
+  }).then(function(d){
+    done();
+    if(d && d.ok===false && d.err==='busy' && BUSY_AGAIN[fn] && (again||0)<BUSY_TRIES){
+      setTimeout(function(){ run(fn, args, onOk, onErr, (again||0)+1); }, 500+Math.random()*1200*((again||0)+1));
+      return d;
+    }
+    return onOk ? onOk(d) : d; })
     .catch(function(e){
       done();
       if(onErr){ onErr(e); return; }
@@ -420,6 +430,7 @@ function gpQueueFlush(){
     if(i>=list.length){ _gpQueueFlushing=false; return; }
     var item = list[i];
     run(item.fn, item.args, function(d){
+      if(d && d.ok===false && d.err==='busy'){ _gpQueueFlushing=false; return; }   // not saved: it stays queued for next time
       gpQueueRemove_(item.key);
       if(item.fn==='saveGoals' && d && d.goals) S.goals=d.goals;
       if(item.fn==='saveMyWeek' && d && d.checkins) S.checkins=d.checkins;

@@ -55,6 +55,7 @@ var ADMIN_SUBS = [
   { id:'reminders', sec:'settings', label:'Reminders', emoji:'🔔', blurb:'Phone reminders for the app' },
   { id:'gcal', sec:'settings', label:'Google Calendar', emoji:'📅', blurb:'The campus calendar in the app' },
   { id:'board', sec:'settings', label:'Advisory Board', emoji:'🛡️', blurb:'Members, roles and their sign-in' },
+  { id:'problems', sec:'settings', label:'App problems', emoji:'🩺', blurb:'What broke on people’s phones or on the server — never who' },
   { id:'evpage', sec:'settings', label:'Invite QR page', emoji:'📲', blurb:'What people see when they scan someone’s invite QR, and the scans' },
   { id:'bookaudio', sec:'settings', label:'Book audio', emoji:'🎧', blurb:'The Library read aloud with Gemini’s voice: hear a sample, then record every book' }
 ];
@@ -118,6 +119,7 @@ function adminHtml(){
   if(sub==='board') return h+adminBoardHtml_();
   if(sub==='reminders') return h+adminRemindersHtml_();
   if(sub==='gcal') return h+adminGcalHtml_();
+  if(sub==='problems') return h+apHtml_();   // teams/70-problems.js
   if(sub==='bookaudio') return h+baHtml_();   // the Library read aloud (end of 03-library-org.js)
   return h+adminAccountsHtml_();
 }

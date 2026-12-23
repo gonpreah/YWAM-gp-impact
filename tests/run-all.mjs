@@ -18,6 +18,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERVER = [
   'test-fork-ready.mjs',     // another base's copy: starts empty, its first admin by the site's admin code, the licence, the setup guide names every setting
   'test-clean-through.mjs', 'test-secret-santa-rush.mjs',  // the clean-through's server fixes: deleting with no id, the access code and Campus Leadership, a Claude key and the email, a plan changed after handing in
+  'test-safe-saves.mjs',     // saves that can't undo each other: forty at once (check-in, goals, habits, ministry numbers) all kept; the problems list keeps no names
   'test-warm-reads.mjs',     // a warm server keeps what it read and asks the store "changed since?"; a PIN is checked once a call
   'test-admin-add.mjs',
   'test-mbook.mjs',
@@ -127,6 +128,7 @@ const SERVER = [
 ];
 
 const BROWSER = [
+  'test-problems-ui.mjs',    // Admin → App problems, and a phone whose save is turned away: asks again, says so, stays queued
   'test-student-login.mjs',  // students: sign-in set up by their staff (Gmail, username + PIN, a link), the GP app opens the student app, duplicates and merging
   'test-student-outreach.mjs', // the students' outreach numbers: own daily counters, a team moment logged once, the school's board, cheers, the follow-up list
   'test-dts-coach.mjs', // (it opens pages, so it needs the browser job) a DTS outreach team's strengths together: the coach view, a student's own team, their invite QR (Poipet)

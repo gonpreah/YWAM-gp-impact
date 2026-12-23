@@ -278,7 +278,8 @@ const BOARD_OK = new Set(['getBoardOverview', 'getBoardLeadership', 'fin2Get', '
 const BOARD_WRITES = new Set(['boardRoom']);
 const ROOM_KEYS = ['leadBoard:board', 'leadMeet:board', 'rocks:board'];
 const tries = [[], ['siemreap'], ['poipet', YEAR, 4], ['st_ned'], [{}], ['st_ned', {}], [{ title: 'x', name: 'x', text: 'x' }], ['siemreap', { bal: [] }, 3], ['Community Service', 'Cafe', 'st_ned', true]];
-const opened = [], wroteBad = [], snap = () => JSON.stringify(Object.keys(mem).filter(k => k !== 'loginThrottle' && !/^(loginTry|codeTry):/.test(k) && ROOM_KEYS.indexOf(k) === -1).sort().map(k => [k, mem[k]]));
+/* appErrors: the server's own note of a crash (this walk's made-up arguments cause some) — no person, no campus's data */
+const opened = [], wroteBad = [], snap = () => JSON.stringify(Object.keys(mem).filter(k => k !== 'loginThrottle' && k !== 'appErrors' && !/^(loginTry|codeTry):/.test(k) && ROOM_KEYS.indexOf(k) === -1).sort().map(k => [k, mem[k]]));
 let base = snap();
 for (const fn of names) {
   for (const extra of tries) {
@@ -335,7 +336,7 @@ ok('her twin without the flag reads none of it', (await call('getBoardOverview',
 ok('the Board room is not hers', (await call('boardRoom', GIA.concat(['getLeadBoard', []]))).err === 'not_authorized' && (await call('boardRoom', GIA.concat(['saveLeadRock', [{ title: 'sneak' }]]))).err === 'not_authorized');
 {
   const frozen = JSON.stringify(mem), put = () => { const o = JSON.parse(frozen); for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, o); };
-  const changed = () => { const o = JSON.parse(frozen); return [...new Set(Object.keys(o).concat(Object.keys(mem)))].filter(k => k !== 'loginThrottle' && k !== 'lastSeen' && JSON.stringify(o[k]) !== JSON.stringify(mem[k])).sort(); };
+  const changed = () => { const o = JSON.parse(frozen); return [...new Set(Object.keys(o).concat(Object.keys(mem)))].filter(k => k !== 'loginThrottle' && k !== 'lastSeen' && k !== 'appErrors' && JSON.stringify(o[k]) !== JSON.stringify(mem[k])).sort(); };
   const GP_READS = new Set(['getBoardOverview', 'getBoardLeadership', 'fin2Get', 'getQuarterReport']);
   const GP_WRITES = new Set(['saveRock', 'deleteRock']);
   const gpTries = tries.concat([['rk_gp'], [{ id: 'rk_gp', title: 'YWAM GP rock', status: 'done' }], [{ campus: 'gp', dept: 'YWAM GP', title: 'x' }], ['siemreap', YEAR, 4], ['poipet']]);

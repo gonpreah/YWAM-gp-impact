@@ -182,7 +182,7 @@ function store() { const demo = demoScope.getStore(); if (demo) return demo; ret
    next successful write repairs it. */
 /*  Read your own writes, for the length of one request.
 
-    Blobs has no compare-and-swap, and a read issued straight after a write can
+    A read issued straight after a write can
     still be served the older version. That matters because nearly every write
     handler answers by calling the matching read function — saveMyKpiDay ends
     with getMyMinistry, saveTrip with getMyTrips — so the answer could describe
@@ -236,25 +236,73 @@ function readsOf_(mine) { return mine.__reads || (mine.__reads = new Map()); }
 const WARM = new Map(), WARM_MAX = 60e6, WARM_ONE = 15e6;
 let warmBytes = 0;
 function warmDrop_(key) { const w = WARM.get(key); if (w) { warmBytes -= w.text.length; WARM.delete(key); } }
-async function warmGet_(key) {
+async function warmGet_(key) { return (await warmRead_(key)).text; }
+/* the text and the ETag it came with, always from the same answer (casMutate_ writes only over exactly what it read) */
+async function warmRead_(key) {
   const st = store();
-  if (demoScope.getStore() || typeof st.getWithMetadata !== 'function') return st.get(key, { type: 'text' });
+  if (demoScope.getStore() || typeof st.getWithMetadata !== 'function') return { text: await st.get(key, { type: 'text' }), etag: '' };
   const had = WARM.get(key);
   const r = await st.getWithMetadata(key, had ? { etag: had.etag, type: 'text' } : { type: 'text' });
-  if (!r) { warmDrop_(key); return null; }
+  if (!r) { warmDrop_(key); return { text: null, etag: '' }; }
   /* no body after a conditional read can only mean "unchanged" (a 304) — whatever form the ETag came back in. Never read
      it as "the blob is gone": that would hand every reader its empty fallback. */
   if (had && r.data == null) {
     WARM.delete(key); WARM.set(key, had);   // most recently read goes to the end
-    return had.text;
+    return had;
   }
   warmDrop_(key);
   if (typeof r.data === 'string' && r.etag && r.data.length <= WARM_ONE) {
     WARM.set(key, { etag: r.etag, text: r.data }); warmBytes += r.data.length;
     for (const k of WARM.keys()) { if (warmBytes <= WARM_MAX) break; warmDrop_(k); }
   }
-  return r.data == null ? st.get(key, { type: 'text' }) : r.data;   // a body-less answer we can't explain: ask plainly
+  if (r.data == null) return { text: await st.get(key, { type: 'text' }), etag: '' };   // a body-less answer we can't explain: ask plainly
+  return { text: r.data, etag: r.etag || '' };
 }
+/* Saves that can't undo each other (Dec 2026, Uriah: "start on the lost saves"). A save reads a whole list, changes one
+   row and writes the list back; two people saving in the same second both read the same list and the second write put
+   the first one's row back as it was — told "saved", and gone. In a room answering the check-in together that was one
+   in three. The store can refuse a write unless the blob is still exactly what was read (onlyIfMatch, or onlyIfNew for
+   one that wasn't there), so: read, change, write only if nobody else has, else read again and change THAT. Nothing is
+   written on a refusal, so 'busy' (CAS_WAIT_MS of trying) always means "not saved, ask again" — never a half save.
+   Answers null for a store that can't do it (the tests' plain fakes, the preview) or whose reads carry no ETag or one that
+   never matches (then this server stops trying, casOff), and the caller goes the older way — write, read back, try again —
+   one at a time (oneAtATime_). `prep` shapes the rows as the key's own reader does. */
+const CAS_WAIT_MS = 5500;
+let casOff = false;
+async function casMutate_(key, fallback, mutate, prep) {
+  const st = store();
+  if (casOff || demoScope.getStore() || typeof st.getWithMetadata !== 'function') return null;
+  const until = Date.now() + CAS_WAIT_MS;
+  let lastTag = null, sameTag = 0, wrote = null;
+  for (let attempt = 0; ; attempt++) {
+    if (attempt) await new Promise(function (r) { setTimeout(r, Math.random() * Math.min(60 * attempt, 400)); });
+    const cur = await warmRead_(key);
+    if (typeof cur.text === 'string' && !cur.etag) { casOffNow_('no ETag'); return null; }
+    /* refused, and yet what is there is what we wrote: the answer to our own write was lost and the library asked again */
+    if (wrote && cur.text === wrote.text) { casKeep_(key, wrote.data); return { result: wrote.result }; }
+    if (cur.etag === lastTag) { if (++sameTag >= 3) { casOffNow_('ETags never match'); return null; } } else { sameTag = 0; lastTag = cur.etag; }
+    let parsed = null;
+    if (typeof cur.text === 'string') { try { parsed = JSON.parse(cur.text); } catch (e) { parsed = null; } }
+    let data = shaped_(parsed, copy_(fallback));
+    if (prep) data = prep(data);
+    const result = mutate(data);
+    if (result && result.abort) { const out = Object.assign({}, result); delete out.abort; return { result: out }; }
+    const w = await st.setJSON(key, data, cur.etag ? { onlyIfMatch: cur.etag.replace(/^W\//, '') } : { onlyIfNew: true });
+    if (!w || w.modified !== false) { casKeep_(key, data); return { result: result }; }
+    wrote = { text: JSON.stringify(data), data: data, result: result };
+    if (Date.now() > until) return { result: { ok: false, err: 'busy' } };
+  }
+}
+function casOffNow_(why) { if (!casOff) console.warn('safe saves: ' + why + ' — taking turns with a lock instead'); casOff = true; }
+/* The older way, one save of a list at a time: a lock blob written only if it isn't there (ssLockTake_, as Secret Santa and
+   the hunt use). Only for a store that could have checked the write; the tests' plain fakes and the preview need no lock. */
+async function oneAtATime_(key, work) {
+  if (demoScope.getStore() || typeof store().getWithMetadata !== 'function') return work();
+  const l = await ssLockTake_('saveLock:' + key);
+  if (!l.ok) return { ok: false, err: 'busy' };
+  try { return await work(); } finally { await ssLockFree_(l); }
+}
+function casKeep_(key, data) { const mine = requestScope.getStore(); if (mine) mine.set(key, copy_(data)); }
 async function readJSON(key, fallback) {
   const mine = requestScope.getStore();
   if (mine && mine.has(key)) return shaped_(copy_(mine.get(key)), fallback);
@@ -1818,6 +1866,11 @@ async function adminGate_(username, pin) {
    caught by this file's own test firing two identical-shaped admin edits at
    once. A few milliseconds of jitter is enough to break that symmetry. */
 async function mutateStaff_(mutate) {
+  const cas = await casMutate_('staff', [], mutate, function (raw) { return ensureStaffIds_(normRows_(raw)).rows; });
+  if (cas) return cas.result;
+  return oneAtATime_('staff', function () { return mutateStaffPlain_(mutate); });
+}
+async function mutateStaffPlain_(mutate) {
   const s = store();
   /* A read straight after the write that still shows the list exactly as it was
      before it is a read that hasn't caught up yet, not someone else's write (that
@@ -2224,7 +2277,7 @@ async function adminMergeStaff(username, pin, keepId, mergeId) {
   // the same period, leave the duplicate's row under the old id rather than
   // clobbering the kept one. keyFn returns the collision key for a row.
   async function reassignById_(storeKey, keyFn) {
-    const all = await readJSON(storeKey, []);
+    await mutateKey_(storeKey, [], function (all) {
     const keptKeys = new Set(all.filter(function (r) { return r.staffId === keepId; }).map(keyFn));
     all.forEach(function (r) {
       if (r.staffId !== mergeId) return;
@@ -2233,7 +2286,8 @@ async function adminMergeStaff(username, pin, keepId, mergeId) {
       r.staffId = keepId;
       keptKeys.add(k);
     });
-    await writeJSON(storeKey, all);
+    return { ok: true };
+    });
   }
   await reassignById_('dailyLogs', function (r) { return r.date; });
   await reassignById_('goals', function (r) { return r.week + '|' + yearOf_(r); });
@@ -2253,7 +2307,7 @@ async function adminMergeStaff(username, pin, keepId, mergeId) {
   if (mergeToken) {
     const keepToken = surveyTokenFor_(keep);
     await saveStaff_(rows);
-    const surveyRows = await getSurvey_();
+    await mutateKey_('survey', [], function (surveyRows) {
     const keptWeeks = new Set(surveyRows.filter(function (r) { return r.device === keepToken; })
       .map(function (r) { return r.week + '|' + yearOf_(r); }));
     surveyRows.forEach(function (r) {
@@ -2263,7 +2317,8 @@ async function adminMergeStaff(username, pin, keepId, mergeId) {
       r.device = keepToken;
       keptWeeks.add(k);
     });
-    await writeJSON('survey', surveyRows);
+    return { ok: true };
+    });
   }
 
   // 1-on-1s have no per-period uniqueness either — a pair can already have
@@ -2628,8 +2683,6 @@ async function saveDaily(username, pin, dateStr, payload) {
   dateStr = habitDayOk_(dateStr);
   if (!dateStr) return { ok: false, err: 'bad_date' };
   payload = payload && typeof payload === 'object' ? payload : {};
-  const rows = await getDaily_();
-  const idx = rows.findIndex(function (r) { return r.staffId === s.id && r.date === dateStr; });
   const b = function (v) { return !!v; };
   const n = function (v) { const x = Number(v); return isNaN(x) ? null : x; };
   const rec = {
@@ -2641,8 +2694,14 @@ async function saveDaily(username, pin, dateStr, payload) {
     habits: cleanHabitMap_(payload.habits, habitsOf_(s)),
     updated: new Date().toISOString()
   };
-  if (idx > -1) rows[idx] = rec; else rows.push(rec);
-  await writeJSON('dailyLogs', rows);
+  let rows = [];
+  const kept = await mutateKey_('dailyLogs', [], function (all) {
+    const idx = all.findIndex(function (r) { return r.staffId === s.id && r.date === dateStr; });
+    if (idx > -1) all[idx] = rec; else all.push(rec);
+    rows = all;
+    return { ok: true };
+  });
+  if (!kept.ok) return kept;
   /* No health row from the days any more (Uriah, Oct 2026): the weekly check-in
      (saveMyWeek) is the only thing that scores a week. A day still records its
      habits — the Habit Tracker is unchanged — it just feeds no score. */
@@ -2918,13 +2977,13 @@ async function saveEntries(campus, updates, code, username, pin) {
     if (!writer) return { ok: false, err: 'auth' };
     if (!writer.campus) return { ok: false, err: 'no_campus' };
   }
-  const rows = await getEntries_();
   const now = new Date().toISOString();
   campus = str_(campus, 40);
   if (!campus) return getData(code);
   // Staff write their own campus whatever the request says it is.
   if (writer && campus !== writer.campus) return { ok: false, err: 'wrong_campus' };
-  (updates || []).forEach(function (u) {
+  const kept = await mutateEntries_(function (rows) {
+  (Array.isArray(updates) ? updates : []).forEach(function (u) {
     const dept = str_(u.dept, 80), ministry = str_(u.ministry, 80), metric = str_(u.metric, 80);
     const week = finiteNum_(u.week, 1, 52);
     if (!dept || !ministry || !metric || week == null) return;
@@ -2954,7 +3013,9 @@ async function saveEntries(campus, updates, code, username, pin) {
         week: week, year: yr, value: value, updated: now }, writer ? { by: writer.id } : {}));
     }
   });
-  await writeJSON('entries', rows);
+  return { ok: true };
+  });
+  if (!kept.ok) return kept;
   return getData(code);
 }
 
@@ -3366,14 +3427,18 @@ async function saveGoals(username, pin, week, items) {
       metricKey: str_(i && i.metricKey, 200) || ''
     };
   });
-  const rows = await getGoals_();
   const yr = yearForWeek_(wk);
-  const idx = rows.findIndex(function (r) {
-    return r.staffId === s.id && Number(r.week) === wk && yearOf_(r) === yr;
-  });
   const rec = { staffId: s.id, week: wk, year: yr, items: clean, updated: new Date().toISOString() };
-  if (idx > -1) rows[idx] = rec; else rows.push(rec);
-  await writeJSON('goals', rows);
+  let rows = [];
+  const kept = await mutateKey_('goals', [], function (all) {
+    const idx = all.findIndex(function (r) {
+      return r.staffId === s.id && Number(r.week) === wk && yearOf_(r) === yr;
+    });
+    if (idx > -1) all[idx] = rec; else all.push(rec);
+    rows = all;
+    return { ok: true };
+  });
+  if (!kept.ok) return kept;
   return { ok: true, goals: goalsFor_(rows, s.id) };
 }
 
@@ -3416,12 +3481,14 @@ async function saveMyWeek(username, pin, week, payload) {
   if (wk == null) return { ok: false, err: 'bad_week' };
   const p = payload || {};
 
-  const minted = await mutateStaff_(function (rows) {
+  /* the whole staff list is written only when there is something new to write (a first check-in's token): a room
+     answering together otherwise queued behind each other for it twice each */
+  const minted = s.surveyToken ? { ok: true, token: s.surveyToken } : await mutateStaff_(function (rows) {
     const si = rows.findIndex(function (r) { return r.id === s.id; });
     if (si === -1) return { abort: true, ok: false };
     return { ok: true, token: surveyTokenFor_(rows[si]) };
   });
-  if (!minted.ok) return { ok: false };
+  if (!minted.ok) return minted.err === 'busy' ? minted : { ok: false };
   const token = minted.token;
 
   const rec = { campus: s.campus, week: wk, year: yearForWeek_(wk), device: token, source: 'weekly',
@@ -3434,20 +3501,25 @@ async function saveMyWeek(username, pin, week, payload) {
   if (WEEK_SCALES.some(function (k) { return rec[k] == null; })) return { ok: false, err: 'incomplete' };
 
   // Staff debt is part of the profile, not just this week's answer.
-  await mutateStaff_(function (rows) {
-    const si = rows.findIndex(function (r) { return r.id === s.id; });
-    if (si === -1) return { abort: true, ok: false };
-    rows[si].debt = !!p.debt;
+  if (s.debt !== !!p.debt) {
+    const owed = await mutateStaff_(function (rows) {
+      const si = rows.findIndex(function (r) { return r.id === s.id; });
+      if (si === -1) return { abort: true, ok: false };
+      rows[si].debt = !!p.debt;
+      return { ok: true };
+    });
+    if (owed && owed.err === 'busy') return owed;
+  }
+
+  const kept = await mutateKey_('survey', [], function (rows) {
+    const idx = rows.findIndex(function (r) {
+      return r.campus === s.campus && Number(r.week) === wk && r.device === token &&
+        yearOf_(r) === rec.year;
+    });
+    if (idx > -1) rows[idx] = rec; else rows.push(rec);
     return { ok: true };
   });
-
-  const rows = await getSurvey_();
-  const idx = rows.findIndex(function (r) {
-    return r.campus === s.campus && Number(r.week) === wk && r.device === token &&
-      yearOf_(r) === rec.year;
-  });
-  if (idx > -1) rows[idx] = rec; else rows.push(rec);
-  await writeJSON('survey', rows);
+  if (!kept.ok) return kept;
   return getMyWeekly(username, pin);
 }
 
@@ -3456,12 +3528,15 @@ async function deleteMyWeek(username, pin, week) {
   if (!s || !s.surveyToken) return { ok: false };
   const wk = finiteNum_(week, 1, 52);
   if (wk == null) return { ok: false, err: 'bad_week' };
-  let rows = await getSurvey_();
   const yr = yearForWeek_(wk);
-  rows = rows.filter(function (r) {
-    return !(r.device === s.surveyToken && Number(r.week) === wk && yearOf_(r) === yr);
+  const kept = await mutateKey_('survey', [], function (rows) {
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (r.device === s.surveyToken && Number(r.week) === wk && yearOf_(r) === yr) rows.splice(i, 1);
+    }
+    return { ok: true };
   });
-  await writeJSON('survey', rows);
+  if (!kept.ok) return kept;
   return getMyWeekly(username, pin);
 }
 
@@ -5042,10 +5117,12 @@ function kpiOutOfRange_(ministry, metric, value) {
 async function saveMinistryInternal_(campus, dept, ministry, week, updates, by, year) {
   const wk = finiteNum_(week, 1, 52);
   if (wk == null) return { ok: false, err: 'bad_week' };
-  const rows = await getEntries_();
   const now = new Date().toISOString();
   const yr = finiteNum_(year, YEAR_MIN, YEAR_MAX) || yearForWeek_(wk);
-  const rejected = [], touchedOn = baseToday_();
+  const touchedOn = baseToday_();
+  let rejected = [];
+  const kept = await mutateEntries_(function (rows) {
+  rejected = [];
   (Array.isArray(updates) ? updates : []).forEach(function (u) {
     const metric = str_(u && u.metric, 80);
     if (!metric || SENSITIVE.indexOf(metric) > -1) return;
@@ -5065,7 +5142,9 @@ async function saveMinistryInternal_(campus, dept, ministry, week, updates, by, 
     if (idx > -1) { rows[idx].value = value; rows[idx].updated = now; if (by) rows[idx].by = by; rows[idx].days = rowDays_(rows[idx].days, touchedOn); }
     else rows.push(Object.assign({ campus: campus, dept: dept, ministry: ministry, metric: metric, week: wk, year: yr, value: value, updated: now, days: [touchedOn] }, by ? { by: by } : {}));
   });
-  await writeJSON('entries', rows);
+  return { ok: true };
+  });
+  if (!kept.ok) return kept;
   return { ok: true, rejected: rejected };
 }
 
@@ -5074,6 +5153,7 @@ async function saveMyMinistry(username, pin, week, updates) {
   if (!s) return { ok: false };
   if (!s.ministry) return { ok: false, err: 'no_ministry' };
   const saved = await saveMinistryInternal_(s.campus, s.dept, s.ministry, week, updates, s.id);
+  if (saved && saved.err === 'busy') return saved;
   const out = await getMyMinistry(username, pin);
   if (out && saved && saved.rejected && saved.rejected.length) out.rejected = saved.rejected;
   return out;
@@ -5084,6 +5164,7 @@ async function saveMinistryFor(username, pin, dept, ministry, week, updates) {
   if (!s) return { ok: false };
   if (!canLogFor_(s, s.campus, dept, ministry)) return { ok: false, err: 'not_authorized' };
   const saved = await saveMinistryInternal_(s.campus, dept, ministry, week, updates, s.id);
+  if (saved && saved.err === 'busy') return saved;
   const out = await getMinistryFor(username, pin, dept, ministry);
   if (out && saved && saved.rejected && saved.rejected.length) out.rejected = saved.rejected;
   return out;
@@ -5265,13 +5346,16 @@ async function renameCustomMetric(username, pin, campus, dept, ministry, oldName
 
   const same = function (r) { return r.campus === campus && r.dept === dept && r.ministry === ministry && r.metric === oldName; };
   let moved = 0;
-  const entries = await getEntries_();
-  entries.forEach(function (r) { if (same(r)) { r.metric = newName; r.updated = now; moved++; } });
-  if (moved) await writeJSON('entries', entries);
-  let movedDays = 0;
-  const daily = await getKpiDaily_();
-  daily.forEach(function (r) { if (same(r)) { r.metric = newName; movedDays++; } });
-  if (movedDays) await writeJSON('kpiDaily', daily);
+  await mutateEntries_(function (entries) {
+    moved = 0;
+    entries.forEach(function (r) { if (same(r)) { r.metric = newName; r.updated = now; moved++; } });
+    return moved ? { ok: true } : { abort: true, ok: true };
+  });
+  await mutateKpiDaily_(function (daily) {
+    let movedDays = 0;
+    daily.forEach(function (r) { if (same(r)) { r.metric = newName; movedDays++; } });
+    return movedDays ? { ok: true } : { abort: true, ok: true };
+  });
   // The okrs blob is one row per key result (see saveObjective), so the
   // metric key sits on the row itself.
   const oldKey = dept + '|' + ministry + '|' + oldName, newKey = dept + '|' + ministry + '|' + newName;
@@ -5369,8 +5453,9 @@ async function saveKpiDayInternal_(campus, dept, ministry, dateStr, updates, sta
      not to the date's own calendar year either: 30 December 2026 is week 1 of 2027. */
   const dayYear = weekYear_(date) || thisWeekYear_();
 
-  const daily = await getKpiDaily_();
-  const touched = {};
+  let daily = [], touched = {};
+  const keptDays = await mutateKpiDaily_(function (all) {
+  daily = all; touched = {};
   (Array.isArray(updates) ? updates : []).forEach(function (u) {
     const metric = str_(u && u.metric, 80);
     if (!metric || SENSITIVE.indexOf(metric) > -1) return;
@@ -5394,11 +5479,13 @@ async function saveKpiDayInternal_(campus, dept, ministry, dateStr, updates, sta
     };
     if (idx > -1) daily[idx] = rec; else daily.push(rec);
   });
-  await writeJSON('kpiDaily', daily);
+  return { ok: true };
+  });
+  if (!keptDays.ok) return keptDays;
 
   // Push the derived weekly totals into the shared entries the dashboard reads.
-  const entries = await getEntries_();
   const now = new Date().toISOString();
+  const kept = await mutateEntries_(function (entries) {
   Object.keys(touched).forEach(function (metric) {
     const days = daily.filter(function (r) {
       return r.campus === campus && r.dept === dept && r.ministry === ministry &&
@@ -5413,15 +5500,17 @@ async function saveKpiDayInternal_(campus, dept, ministry, dateStr, updates, sta
     if (ei > -1) { entries[ei].value = total; entries[ei].updated = now; if (staffId) entries[ei].by = staffId; }
     else entries.push(Object.assign({ campus: campus, dept: dept, ministry: ministry, metric: metric, week: wk, year: dayYear, value: total, updated: now }, staffId ? { by: staffId } : {}));
   });
-  await writeJSON('entries', entries);
   return { ok: true };
+  });
+  return kept.ok ? { ok: true } : kept;
 }
 
 async function saveMyKpiDay(username, pin, dateStr, updates) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   if (!s.ministry) return { ok: false, err: 'no_ministry' };
-  await saveKpiDayInternal_(s.campus, s.dept, s.ministry, dateStr, updates, s.id);
+  const saved = await saveKpiDayInternal_(s.campus, s.dept, s.ministry, dateStr, updates, s.id);
+  if (saved.err === 'busy') return saved;
   return getMyMinistry(username, pin);
 }
 
@@ -5429,7 +5518,8 @@ async function saveKpiDayFor(username, pin, dept, ministry, dateStr, updates) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   if (!canLogFor_(s, s.campus, dept, ministry)) return { ok: false, err: 'not_authorized' };
-  await saveKpiDayInternal_(s.campus, dept, ministry, dateStr, updates, s.id);
+  const saved = await saveKpiDayInternal_(s.campus, dept, ministry, dateStr, updates, s.id);
+  if (saved.err === 'busy') return saved;
   return getMinistryFor(username, pin, dept, ministry);
 }
 
@@ -7620,13 +7710,18 @@ const P360_TEXTS = ['keep', 'start', 'stop', 'other'];
 const P360_STATUS = ['notstarted', 'ontrack', 'stuck', 'done'];
 /* The staff list's careful write (mutateStaff_), for any key: read, change, write, read
    back; someone else's write in between means try again. */
-async function mutateKey_(key, fallback, mutate) {
+async function mutateKey_(key, fallback, mutate, prep) {
+  const cas = await casMutate_(key, fallback, mutate, prep);
+  if (cas) return cas.result;
+  return oneAtATime_(key, function () { return mutateKeyPlain_(key, fallback, mutate, prep); });
+}
+async function mutateKeyPlain_(key, fallback, mutate, prep) {
   const s = store();
   let lagOnly = true, last = null;
   for (let attempt = 0; attempt < 10; attempt++) {
     if (attempt > 0) await new Promise(function (r) { setTimeout(r, Math.random() * 40); });
     const raw = shaped_(await s.get(key, { type: 'json' }), fallback);
-    const data = copy_(raw);
+    const data = prep ? prep(copy_(raw)) : copy_(raw);
     const result = mutate(data);
     if (result && result.abort) { const out = Object.assign({}, result); delete out.abort; return out; }
     await s.setJSON(key, data);
@@ -7641,6 +7736,9 @@ async function mutateKey_(key, fallback, mutate) {
   if (lagOnly && last) { const mine = requestScope.getStore(); if (mine) mine.set(key, copy_(last.data)); return last.result; }
   return { ok: false, err: 'busy' };
 }
+/* the ministry numbers: many people and every tool write these two lists */
+function mutateEntries_(mutate) { return mutateKey_('entries', [], mutate, normRows_); }
+function mutateKpiDaily_(mutate) { return mutateKey_('kpiDaily', [], mutate, normRows_); }
 function p360Quarter_(d) { const day = d || baseToday_(); return day.slice(0, 4) + '-Q' + (Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1); }
 function p360Id_() { return 'pr' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'); }
 function p360Text_(v) { return String(str_(v, P360_TEXT) || '').trim(); }
@@ -14737,8 +14835,10 @@ async function dtsSync_(campus) {
       if (seen) want[m][w] = n;
     }
   });
-  const rows = await getEntries_(), now = new Date().toISOString();
+  const now = new Date().toISOString();
   let changed = false;
+  const kept = await mutateEntries_(function (rows) {
+  changed = false;
   const mine = function (r, m) { return r.campus === campus && r.dept === DTS_DEPT && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
   DTS_AUTO.forEach(function (m) {
     const isLevel = DTS_LEVELS.indexOf(m) > -1, weeks = {};
@@ -14755,8 +14855,9 @@ async function dtsSync_(campus) {
       } else if (r) { rows.splice(idx, 1); changed = true; }
     });
   });
-  if (changed) await writeJSON('entries', rows);
-  return changed;
+  return changed ? { ok: true } : { abort: true, ok: true };
+  });
+  return !!kept.ok && changed;
 }
 /* a sync never costs the save it follows */
 async function dtsSyncSafe_(campus) { try { return await dtsSync_(campus); } catch (e) { console.error('dts sync', e && e.message); return false; } }
@@ -14805,8 +14906,10 @@ async function pipeSync_(campus) {
   const schools = PIPE_SCHOOLS[campus]; if (!schools) return false;
   const yr = thisWeekYear_(), curWk = isoWeek_(baseToday_());
   const all = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && c.campus === campus; });
-  const rows = await getEntries_(), now = new Date().toISOString();
+  const now = new Date().toISOString();
   let changed = false;
+  const kept = await mutateEntries_(function (rows) {
+  changed = false;
   const counted = Object.keys(schools).map(function (k) { return schools[k]; });
   for (let i = rows.length - 1; i >= 0; i--) {   // a school that moved to its own tool (Poipet's DTS): the next school's rows go
     const r = rows[i];
@@ -14850,8 +14953,9 @@ async function pipeSync_(campus) {
       });
     });
   });
-  if (changed) await writeJSON('entries', rows);
-  return changed;
+  return changed ? { ok: true } : { abort: true, ok: true };
+  });
+  return !!kept.ok && changed;
 }
 async function pipeSyncSafe_(campus) { try { return await pipeSync_(campus); } catch (e) { console.error('pipe sync', e && e.message); return false; } }
 /* Community Service counts itself (Dec 2026, Uriah: Andrew's scorecard from what the tools already gather). This week year,
@@ -14899,8 +15003,10 @@ async function csSync_(campus) {
     add('Community Night', 'People Invited', x.date, x.count);
     if (x.came !== null && x.came !== undefined) add('Community Night', 'Invited Who Came', x.date, x.came);
   });
-  const rows = await getEntries_(), now = new Date().toISOString();
+  const now = new Date().toISOString();
   let changed = false;
+  const kept = await mutateEntries_(function (rows) {
+  changed = false;
   Object.keys(CS_AUTO).forEach(function (min) {
     const dept = normDept_('Leadership Development', min, campus);
     const mine = function (r, m) { return r.campus === campus && r.dept === dept && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
@@ -14920,8 +15026,9 @@ async function csSync_(campus) {
       });
     });
   });
-  if (changed) await writeJSON('entries', rows);
-  return changed;
+  return changed ? { ok: true } : { abort: true, ok: true };
+  });
+  return !!kept.ok && changed;
 }
 async function csSyncSafe_(campus) { try { return await csSync_(campus); } catch (e) { console.error('cs sync', e && e.message); return false; } }
 /* Skills Training counts itself (Dec 2026, Uriah: "go for that skills training"). This week year, week by week, as `tool:st`
@@ -14963,8 +15070,10 @@ async function stSync_(campus) {
   const g = await readJSON('gpTasks', { lists: [], tasks: [] });
   const tl = {}; ((g && g.lists) || []).forEach(function (l) { if (l && l.campus === campus && l.scope === 'ministry' && l.dept === dept && l.ministry === 'Technical') tl[l.id] = 1; });
   ((g && g.tasks) || []).forEach(function (t) { if (t && t.done && tl[t.listId] && t.doneAt) add('Technical', 'Projects Completed', pnpDay_(t.doneAt), 1); });
-  const rows = await getEntries_(), now = new Date().toISOString();
+  const now = new Date().toISOString();
   let changed = false;
+  const kept = await mutateEntries_(function (rows) {
+  changed = false;
   Object.keys(ST_AUTO).forEach(function (min) {
     const mine = function (r, m) { return r.campus === campus && r.dept === dept && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
     ST_AUTO[min].forEach(function (m) {
@@ -14983,8 +15092,9 @@ async function stSync_(campus) {
       });
     });
   });
-  if (changed) await writeJSON('entries', rows);
-  return changed;
+  return changed ? { ok: true } : { abort: true, ok: true };
+  });
+  return !!kept.ok && changed;
 }
 async function stSyncSafe_(campus) { try { return await stSync_(campus); } catch (e) { console.error('st sync', e && e.message); return false; } }
 async function dtsGate_(username, pin) {
@@ -20956,6 +21066,75 @@ async function adminAppUse(username, pin, campus) {
    are anonymous), so it is a count of check-ins. Parts kept only on the phone (Learn Khmer, where you are in a book) can't
    be counted. */
 const USE_FEATURES = ['open', 'habits', 'goals', 'checkin', 'tasks', 'numbers', 'rocks', 'oneonone', 'books', 'libnotes', 'bible', 'votd', 'leave', 'santa'];
+/* ==================== App problems (Dec 2026, Uriah: "start on the lost saves and error list") ====================
+   When the app broke on someone's phone ("This didn't load properly") nobody here ever heard of it. Now the page sends what
+   broke, the server notes its own crashes and the saves it had to turn away as 'busy', and Admin → 🩺 App problems lists them.
+   One row a problem, not one a time: blob `appErrors` = {rows: {key: {kind page|server|busy, msg, at (file:line or the call's
+   name), n, first, last, page, who: [hashes]}}}, ERR_MAX rows, ERR_KEEP_DAYS days. Never who it happened to: `who` only
+   counts different people (a short hash salted with the row's own key, never sent out), and anything in a message that could be a
+   person's — emails, long numbers, keys, quoted text — is cut out before it is kept (errClean_). */
+const ERR_MAX = 80, ERR_KEEP_DAYS = 45, ERR_WHO_MAX = 60, ERR_AGAIN_MS = 60 * 1000;
+function errClean_(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ')
+    .replace(/[^\s@"']+@[^\s@"']+/g, '…').replace(/\bgpc_\w+/g, '…').replace(/\b[a-f0-9]{16,}\b/gi, '…')
+    .replace(/\?[^\s:)]*/g, function (q) { return q === '?' ? '?' : ''; })
+    .replace(/(["'`“])(?:(?!\1)[^”]){25,}(["'`”])/g, '$1…$2')
+    .replace(/[\u1780-\u17ff][\u1780-\u17ff\u200b\s]*/g, '…').replace(/\+?\d[\d\s-]{6,}\d/g, '…').trim().slice(0, max);
+}
+async function errNote_(kind, msg, at, page, person) {
+  msg = errClean_(msg, 240); at = errClean_(at, 160);
+  if (!msg) return;
+  const key = crypto.createHash('sha256').update(kind + '|' + msg + '|' + at).digest('hex').slice(0, 14), now = new Date().toISOString();
+  const cut = new Date(Date.now() - ERR_KEEP_DAYS * 86400000).toISOString();
+  const who = person ? crypto.createHash('sha256').update(key + ':' + person).digest('hex').slice(0, 10) : '';
+  await mutateKey_('appErrors', {}, function (d) {
+    const rows = d.rows && typeof d.rows === 'object' && !Array.isArray(d.rows) ? d.rows : (d.rows = {});
+    Object.keys(rows).forEach(function (k) { if (!rows[k] || !(rows[k].last >= cut)) delete rows[k]; });
+    const r = rows[key] || (rows[key] = { kind: kind, msg: msg, at: at, n: 0, first: now, who: [] });
+    r.n = (Number(r.n) || 0) + 1; r.last = now;
+    if (page) r.page = errClean_(page, 30);
+    if (!Array.isArray(r.who)) r.who = [];
+    if (who && r.who.indexOf(who) < 0 && r.who.length < ERR_WHO_MAX) r.who.push(who);
+    const ks = Object.keys(rows);
+    if (ks.length > ERR_MAX) ks.sort(function (a, b) { return rows[a].last < rows[b].last ? -1 : 1; }).slice(0, ks.length - ERR_MAX).forEach(function (k) { if (k !== key) delete rows[k]; });
+    return { ok: true };
+  });
+}
+/* the server's own: at most once a minute for each problem on one server, never waited on for long, never in the way */
+const ERR_SEEN = new Map();
+async function errServer_(kind, fn, msg) {
+  try {
+    const k = kind + '|' + fn + '|' + msg, now = Date.now();
+    if (now - (ERR_SEEN.get(k) || 0) < ERR_AGAIN_MS) return;
+    if (ERR_SEEN.size > 200) ERR_SEEN.clear();
+    ERR_SEEN.set(k, now);
+    await Promise.race([errNote_(kind, msg, fn, '', ''), new Promise(function (r) { setTimeout(r, 1500); })]);
+  } catch (e) { /* the list of problems is never one itself */ }
+}
+async function reportProblem(username, pin, x) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  await errNote_('page', x.msg, x.at, x.page, s.id);
+  return { ok: true };
+}
+/* Admin → 🩺 App problems: the list, newest first; op 'fixed' takes one off (it comes back if it happens again), 'clear' all */
+async function adminProblems(username, pin, op, key) {
+  const s = await adminGate_(username, pin);
+  if (!s) return { ok: false, err: 'not_authorized' };
+  if (op === 'fixed' || op === 'clear') {
+    const r = await mutateKey_('appErrors', {}, function (d) {
+      if (op === 'clear') d.rows = {}; else if (d.rows) delete d.rows[String(key)];
+      return { ok: true };
+    });
+    if (!r.ok) return r;
+  }
+  const rows = (await readJSON('appErrors', {})).rows || {};
+  return { ok: true, keepDays: ERR_KEEP_DAYS, rows: Object.keys(rows).map(function (k) {
+    const r = rows[k];
+    return { key: k, kind: r.kind, msg: r.msg, at: r.at, page: r.page || '', n: r.n, people: (r.who || []).length, first: r.first, last: r.last };
+  }).sort(function (a, b) { return a.last < b.last ? 1 : -1; }) };
+}
 async function adminFeatureUse(username, pin, campus) {
   const s = await adminGate_(username, pin);
   if (!s) return { ok: false, err: 'not_authorized' };
@@ -23131,8 +23310,10 @@ async function schoolSync_(g) {
     }
   });
   if (conf.optIn && !settings.count) Object.keys(want).forEach(function (k) { want[k] = {}; });   // not switched on: the tool counts nothing (and takes back what it wrote)
-  const rows = await getEntries_(), now = new Date().toISOString();
+  const now = new Date().toISOString();
   let changed = false;
+  const kept = await mutateEntries_(function (rows) {
+  changed = false;
   Object.keys(M).forEach(function (k) {
     const metric = M[k], isLevel = !!levels[k] || k === 'pass';
     const mine = function (r) { return r.campus === g.campus && r.dept === g.dept && r.ministry === g.ministry && r.metric === metric && yearOf_(r) === yr; };
@@ -23156,8 +23337,9 @@ async function schoolSync_(g) {
       } else if (r) { rows.splice(idx, 1); changed = true; }
     });
   });
-  if (changed) await writeJSON('entries', rows);
-  return changed;
+  return changed ? { ok: true } : { abort: true, ok: true };
+  });
+  return !!kept.ok && changed;
 }
 async function schoolSyncSafe_(g) { try { return await schoolSync_(g); } catch (e) { console.error('school sync', e && e.message); return false; } }
 /* ---------- Intercession (Nov 2026, Uriah) ----------
@@ -29334,6 +29516,8 @@ const HANDLERS = {
   saveStaffDebt: function (a) { return saveStaffDebt(a[0], a[1], a[2]); },
   adminLooseEnds: function (a) { return adminLooseEnds(a[0], a[1]); },
   adminAppUse: function (a) { return adminAppUse(a[0], a[1], a[2]); },
+  reportProblem: function (a) { return reportProblem(a[0], a[1], a[2]); },
+  adminProblems: function (a) { return adminProblems(a[0], a[1], a[2], a[3]); },
   adminFeatureUse: function (a) { return adminFeatureUse(a[0], a[1], a[2]); },
   getGame: function (a) { return getGame(a[0], a[1], a[2]); },
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
@@ -29734,8 +29918,11 @@ export default async (req) => {
     const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map([['__fn', String(body.fn)]]), function () {
       return fn(args);
     }); });
+    if (result && result.ok === false && result.err === 'busy') await errServer_('busy', String(body.fn), 'A save was turned away: too many at once');
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (err) {
+    console.error('crash in ' + String(body.fn), err && err.stack);
+    await errServer_('server', String(body.fn), String((err && err.message) || err));
     return new Response(JSON.stringify({ ok: false, error: String((err && err.message) || err) }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 };

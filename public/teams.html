@@ -436,6 +436,27 @@ body { background:var(--bg); color:var(--ink); font-family:'Kantumruy Pro',syste
     no way back to the dashboard. The fallback always offers that way out. */
 (function(){
   var shown = false;
+  /* Tell Admin → App problems what broke (Dec 2026): the message, the file and line, and which page — never what was on
+     the screen or typed. Five different ones a visit; nothing before someone is signed in, and never in the way. */
+  var sent = {}, sentN = 0;
+  function report(msg, at){
+    try {
+      msg = String(msg||'').slice(0,300); at = String(at||'').replace(/https?:\/\/[^\/]+\//g,'').slice(0,200);
+      if(!msg || (msg==='Script error.' && !at) || /-extension:\/\//.test(msg+at)) return;   // another site's or a browser add-on's
+      if(navigator.webdriver && !localStorage.getItem('gp-err-test')) return;
+      if(navigator.onLine===false || sent[msg+at] || sentN>=5) return;
+      var u = JSON.parse(localStorage.getItem('gp-staff')||'null');
+      if(!u || !u.user || (window.S && (window.S.demo || window.S.student || window.S.teamApp))) return;
+      sent[msg+at] = 1; sentN++;
+      fetch('/.netlify/functions/api', { method:'POST', keepalive:true, headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ fn:'reportProblem', args:[u.user, u.pin, { msg:msg, at:at, page:(window.S && window.S.view)||'' }] }) }).catch(function(){});
+    } catch(e){}
+  }
+  function where(err, src, line){
+    var m = /([\w.\/-]+\.(?:js|html)[^\s:)]*:\d+)/.exec(String((err && err.stack)||''));
+    return src ? src+(line?':'+line:'') : (m ? m[1] : '');
+  }
+  window.gpReportProblem = report;
   function fallback(what){
     if(shown) return; shown = true;
     // Latch it so a later render() can't paint over the message.
@@ -489,12 +510,14 @@ body { background:var(--bg); color:var(--ink); font-family:'Kantumruy Pro',syste
      third chance to fail. taxonomy.js has no fallback and stays fatal. */
     if(e && e.target && e.target.tagName === 'SCRIPT'){
       if(e.target.hasAttribute('data-optional')) return;
+      report('could not load a script', e.target.src);
       fallback('could not load ' + (e.target.src || 'a script'));
       return;
     }
-    if(e && e.message) fallback(e.message);
+    if(e && e.message){ report(e.message, where(e.error, e.filename, e.lineno)); fallback(e.message); }
   }, true);
   window.addEventListener('unhandledrejection', function(e){
+    report((e && e.reason && e.reason.message) || 'unexpected error', where(e && e.reason));
     fallback((e && e.reason && e.reason.message) || 'unexpected error');
   });
   window.gpBootFailed = fallback;
@@ -603,6 +626,7 @@ body { background:var(--bg); color:var(--ink); font-family:'Kantumruy Pro',syste
 <script src="teams/67-govreport.js"></script>
 <script src="teams/68-huntevent.js"></script>
 <script src="teams/69-rocktasks.js"></script>
+<script src="teams/70-problems.js"></script>
 <script src="teams/11-bind-boot.js"></script>
 </body>
 </html>

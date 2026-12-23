@@ -8409,6 +8409,24 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
   default and every user is in Cambodia; Singapore would cut each call's round trip, but only if the Blobs store is near
   it too — measure a few calls before and after.
 
+## Saves that can't undo each other, and Admin → App problems (Dec 2026, Uriah: "start on the lost saves and error list")
+- **What was wrong**: a save reads a whole list, changes one row and writes the list back; two in the same second and the second put
+  the first one's row back. Forty at once in a test: 4 of 40 sets of goals kept, 22 of 40 check-ins, everyone told "saved".
+- **`mutateKey_` / `mutateStaff_` now write only if nobody else has** (`casMutate_` in api.js: `onlyIfMatch` on the ETag it read, else
+  read again and change THAT; up to `CAS_WAIT_MS`, then `busy`, which always means nothing was written). Reads carrying no ETag, or one
+  that never matches → `casOffNow_` (a `safe saves:` line in the function log) and saves take turns with a lock (`oneAtATime_`,
+  `saveLock:<key>`). The tests' plain fakes and the preview go the older way. `mutateKey_`'s 4th argument shapes the rows as the key's
+  reader does (`mutateEntries_`, `mutateKpiDaily_`).
+- **On it now**: check-in, weekly goals, habits, ministry numbers (weekly, daily, every tool's sync, renames), merging accounts. **A new save
+  must use `mutateKey_`, never read + `writeJSON`.** Still plain: `candidates` (47 places), `gpTasks` (17), leadership's board, 1-on-1s,
+  leave, the Teams Database — next.
+- **The page** (`BUSY_AGAIN` in 01-core.js): `run()` asks a `busy` save again by itself, three times; a habit that can't be saved unticks and says
+  so; a queued save turned away stays queued.
+- **Admin → 🩺 App problems** (`problems`, teams/70-problems.js, `adminProblems`; blob `appErrors`, 80 rows, 45 days): what broke on phones
+  (`reportProblem`, sent by the error boundary in teams.html; five a visit), server crashes and saves turned away (`errServer_`). One row a
+  problem: message, file:line, times, how many people — never who; `errClean_` cuts out emails, numbers, keys, quoted text and Khmer.
+- tests/test-safe-saves.mjs, test-problems-ui.mjs. Khmer §289. sw.js SHELL v83.
+
 ## The clean-through of Dec 2026 (Uriah: "a real high level clean through the app, finding any issues … only do one update")
 Four read-throughs (the server's rights, the page code run as every role, the newer screens at 320 / 390px in both languages and
 themes, and a second look at the cost work), each finding checked against the real code. Shipped with the cost work as one deploy.

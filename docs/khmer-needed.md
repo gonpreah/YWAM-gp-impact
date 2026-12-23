@@ -10825,3 +10825,8 @@ On a staff applicant's portal dashboard. Before they are accepted, a line says a
 - "Once you are accepted, a button here opens the YWAM GP staff app for you, with the same sign-in."
 - "You’re accepted! This turns your account into your staff account — sign in to the GP app the same way you sign in here. A few questions come first: your ministry, your mentor and your staff papers."
 - "Your application isn’t accepted yet.", "Could not open the staff app — try again, or message our team." (messages)
+
+## 289. Admin → App problems (70-problems.js, Dec 2026)
+An admin's list of what broke in the app. The page's own words are {en, km} in AP_TX (70-problems.js). Drafts, unreviewed.
+- "App problems" (the tool's name)
+- "What broke on people’s phones or on the server — never who" (its line on Admin's home)
