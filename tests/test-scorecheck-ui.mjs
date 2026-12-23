@@ -95,7 +95,7 @@ mem.gpTasks = { lists: [{ id: 'tl', campus: 'siemreap', scope: 'ministry', dept:
   const asked = seen.length; await p.click('[data-sccampus="siemreap"]'); ok('nothing is asked of the server', seen.length === asked);
   await p.evaluate(() => { LANG = 'km'; render(); });
   ok('in Khmer', /កំពុងចូលមក/.test(await p.$eval('#main', (e) => e.textContent)));
-  await p.evaluate(() => { LANG = 'en'; S.view = 'ministry'; S.mmBrowseDept = 'Skills Training'; S.mmBrowseMinistry = 'Technical'; render(); });
+  await p.evaluate(() => { LANG = 'en'; S.view = 'ministry'; S.mmBrowseDept = 'Skills Training'; S.mmBrowseMinistry = 'Technical'; S.mmTab = 'opsproj'; render(); });   // Technical opens on its Dashboard now: its Jobs are a tab
   /* Technical's jobs: a repair or a project */
   await p.waitForSelector('[data-opsproj="t:tk1"] .opsKind', { timeout: 10000 });
   ok('a job another ministry asked for reads as a repair, our own as a project', /Repair/.test(await p.$eval('[data-opsproj="t:tk1"] .opsKind', (e) => e.textContent)) && /Project/.test(await p.$eval('#opsDone .opsKind', (e) => e.textContent)));

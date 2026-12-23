@@ -41,6 +41,7 @@ mem.staff = [
   mk({ id: 'ada', name: 'Ada Min', username: 'ada', dept: 'Skills Training', ministry: 'Technical', isAdmin: true }),
   mk({ id: 'cora', name: 'Cora Cup', username: 'cora', dept: 'Community Service', ministry: 'Cafe' }),
   mk({ id: 'cho', name: 'Cho Church', username: 'cho', dept: 'Leadership Development', ministry: 'Church Partnerships' }),
+  mk({ id: 'edu', name: 'Edu Kong', username: 'edu', campus: 'poipet', dept: 'Community Service', ministry: 'GP Education' }),
   mk({ id: 'vee', name: 'Vee Film', username: 'vee', dept: 'Youth Education', ministry: 'GP Media' }),
   mk({ id: 'tom', name: 'Tom Fixit', username: 'tom', dept: 'Skills Training', ministry: 'Technical' }),
   mk({ id: 'hana', name: 'Hana Host', username: 'hana', dept: 'Skills Training', ministry: 'Hospitality' })
@@ -312,7 +313,7 @@ console.log('=== each ministry’s own prompt, tile order and icons ===');
   ok('the table names only metrics the taxonomy has — nothing invented', names.length === 0, names);
   await ctx.close();
   const g = await open('cho');
-  ok('a ministry in the table gets its line (Church Partnerships)', /After each church visit, share a win/.test(await txt(g.page, '#tdPrompt')));
+  ok('Church Partnerships has a page of its own now (teams/80-churchp.js), not this one', !!(await g.page.$('#cptDash')) && !(await g.page.$('#tdToday')));
   await g.ctx.close();
 }
 
@@ -400,10 +401,10 @@ console.log('=== phase one: the core numbers ===');
   await ctx.close();
 }
 {
-  const { ctx, page } = await open('cho', { core: true });
-  ok('Church Partnerships (nothing to count day by day) has the week’s numbers on Today on a Wednesday', /This week’s numbers/.test(await txt(page, '#tdWrap')) && /any day/.test(await txt(page, '#tdCalm')), await txt(page, '#tdToday'));
+  const { ctx, page } = await open('edu', { core: true });
+  ok('GP Education (nothing to count day by day) has the week’s numbers on Today on a Wednesday', /This week’s numbers/.test(await txt(page, '#tdWrap')) && /any day/.test(await txt(page, '#tdCalm')), await txt(page, '#tdToday'));
   await page.click('#tdWrapOpen'); await page.waitForTimeout(300);
-  ok('… and it opens on its core numbers', (await page.$$('#tdWrap [data-tdweek]')).length === 2, (await page.$$('#tdWrap [data-tdweek]')).length);
+  ok('… and it opens on its core numbers', (await page.$$('#tdWrap [data-tdweek]')).length === 3, (await page.$$('#tdWrap [data-tdweek]')).length);
   await ctx.close();
 }
 {

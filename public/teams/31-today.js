@@ -54,8 +54,7 @@ var TD_MIN={
   'Skills Training|Hospitality': { prompt:function(){ return (autoNumsOn_() ? t('Beds made and guests welcomed count themselves from SR Hospitality’s bookings.') : t('Tap as you welcome each guest.')); }, lead:['Guests Welcomed','Beds Made','Welcome Gifts Given'],
     icons:{ 'Guests Welcomed':'🤗', 'Beds Made':'🛏', 'Welcome Gifts Given':'🎁', 'Training Hours Delivered':'🎓' }, extra:['hosp','sched:chores'] },
   'Leadership Development|Evangelism': { prompt:function(){ return t('Tap after each conversation.'); }, lead:['Gospel Conversations Initiated','People Reached with Gospel','Evangelistic Events Held','People Connected to Local Church'],
-    icons:{ 'Gospel Conversations Initiated':'💬', 'People Reached with Gospel':'👂', 'Evangelistic Events Held':'📣', 'People Connected to Local Church':'⛪' } },
-  'Leadership Development|Church Partnerships': { prompt:function(){ return t('After each church visit, share a win. The churches’ numbers go in Friday’s wrap.'); }, lead:[], icons:{ 'New Churches Planted':'🌱' } }
+    icons:{ 'Gospel Conversations Initiated':'💬', 'People Reached with Gospel':'👂', 'Evangelistic Events Held':'📣', 'People Connected to Local Church':'⛪' } }
 };
 TD_MIN['Community Service|Evangelism'] = TD_MIN['Leadership Development|Evangelism'];   // Siem Reap's Evangelism (taxonomy.js MINISTRY_MOVED_AT)
 function tdCfg_(sel){ var k=sel.dept+'|'+sel.min; return Object.prototype.hasOwnProperty.call(TD_MIN, k) ? TD_MIN[k] : null; }
@@ -317,7 +316,7 @@ function tdWinSlimHtml_(sel, data, can){
 }
 function tdWrapDue_(){ var dow=new Date().getDay(); return dow===5 || dow===6 || dow===0; }
 function tdWrapHtml_(sel, data, M, can){
-  /* a ministry with nothing to count day by day (a community school, GP Media, Church Partnerships — their core numbers are
+  /* a ministry with nothing to count day by day (a community school, GP Media — their core numbers are
      all weekly) has the week's numbers open every day, as "This week's numbers": otherwise Today had nothing to do Mon–Thu */
   var any=!M.taps.length;
   if(!can || !M.levels.length || !(any || tdWrapDue_())) return '';

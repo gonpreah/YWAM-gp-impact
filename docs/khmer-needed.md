@@ -10932,3 +10932,6 @@ Scorecard names with their guide lines, and a small table on Kitchen Finance →
 | {n} people now | ឥឡូវ {n} នាក់ |
 | Staff not on leave and everyone booked in SR Hospitality. Not everyone eats every meal, so you decide. | បុគ្គលិកដែលមិនឈប់សម្រាក និងអ្នកទាំងអស់ដែលបានកក់ក្នុង SR Hospitality។ មិនមែនគ្រប់គ្នាញ៉ាំគ្រប់ពេលទេ ដូច្នេះអ្នកសម្រេច។ |
 | Guests | ភ្ញៀវ |
+
+## 299. Church Partnerships: Dashboard and Churches
+The page's own words are beside their English in public/teams/80-churchp.js (CPT_TX) — drafts. "Visit" is ទៅលេង throughout: check it is respectful enough for a visit to a pastor.

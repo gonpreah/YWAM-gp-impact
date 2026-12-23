@@ -15491,6 +15491,7 @@ async function runDtsSync() {
     for (const c of ['poipet', 'siemreap']) out['st:' + c] = await stSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['somd:' + c] = await somdSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['whub:' + c] = await whubSyncSafe_(c);
+    for (const c of ['poipet', 'siemreap']) out['cp:' + c] = await cptSyncSafe_(c);
     return out;
   });
 }
@@ -30937,6 +30938,214 @@ async function churchesTeamOut_(campus) {
   });
 }
 
+/* ==================== Church Partnerships (teams/80-churchp.js, Dec 2026) ====================
+   The heart of it is keeping up with our partner churches, so nobody is forgotten: which one is due a visit, who goes and what for, how it
+   went, and what they asked for. Nobody types a number to report it — they come from the visits.
+   churchp:<campus> = { churches: [{id, link, name, place, map, times, lang, pastor, contact, note, kind: support | lead | friend, kinds: [{d, k}]
+   (what it was from which day; '' = at rest), every (days), care (staff id), before (last visit, from before the app), sizes: [{d, n}], rest: {at,
+   why, byName} | null, added}], visits: [{id, church, date, time, who: [staff ids], what: [CPT_WHAT], note, status: plan | done, there, salv, bapt,
+   did}], needs: [{id, church, kind, text, st: open | doing | done, who, visit, at, doneOn, task (asked of Outreach Teams)}] }.
+   - **A church on the base's own list** (churches:<campus>, "Churches we go to") is linked, never copied: `link` is its id there, and its name,
+     place, map, times and language are read from there each time. `name` here is only what to call it if it is taken off that list.
+   - **A planned visit is a GP Task** for each person going, in the ministry's list with its day and time — so it is in their Inbox and on their
+     Calendar as every task is, and nothing new is asked when the app opens. The task finds its visit by `cptVisit`. Ticking the task does not
+     say how the visit went: the Dashboard asks.
+   - **A need that is a team visit** goes to Outreach Teams as a request (saveGpTask askMin); where it stands is read from that task.
+   Who: canLogFor_ the ministry writes, Campus Leadership of the campus reads. A pastor's phone (contact) is personal: only the ministry's own
+   people and leaders, its department's director and admins are sent it (cptContact_) — not leadership, not the Finances office. */
+const CPT_DEPT = 'Leadership Development', CPT_MIN = 'Church Partnerships', CPT_TAG = 'tool:cp';
+const CPT_AUTO = { 'Church Partnerships': ['Partner Churches Supported', 'Churches Being Led', 'Combined Congregation Attendance', 'Salvations', 'Baptisms'] };   // CPT_AUTO_METRICS in taxonomy.js — keep the two the same
+const CPT_KIND = ['support', 'lead', 'friend'], CPT_EVERY = [30, 61, 91, 182], CPT_WHAT = ['worship', 'preach', 'teach', 'training', 'pray', 'team', 'encourage'];
+const CPT_NEED = ['bibles', 'training', 'chairs', 'team', 'prayer', 'other'], CPT_NST = ['open', 'doing', 'done'];
+const CPT_MAX = { churches: 200, visits: 4000, needs: 2000, who: 12, people: 20000 };
+function cptKey_(campus) { return 'churchp:' + campus; }
+function cptDoc_(d) { d = d && typeof d === 'object' && !Array.isArray(d) ? d : {}; ['churches', 'visits', 'needs'].forEach(function (k) { d[k] = Array.isArray(d[k]) ? d[k].filter(function (r) { return r && r.id; }) : []; }); return d; }
+function cptId_(p) { return p + crypto.randomBytes(6).toString('hex'); }
+function cptText_(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u0009\u000b-\u001f]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, n); }
+function cptNum_(v, max) { if (v === '' || v == null) return null; const n = Math.round(Number(v)); return isFinite(n) && n >= 0 && n <= max ? n : null; }
+function cptDay_(v) { const d = isoDate_(v); if (!d) return ''; const t = new Date(d + 'T00:00:00Z'); return !isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d ? d : ''; }   // a real day: 31 February is not
+function cptPick_(v, of, max) { const out = []; (Array.isArray(v) ? v : []).forEach(function (k) { if (of.indexOf(k) > -1 && out.indexOf(k) < 0 && out.length < max) out.push(k); }); return out; }
+function cptContact_(s) { return !!(s.isAdmin || memberOf_(s, CPT_DEPT, CPT_MIN) || isLeaderOf_(s, CPT_DEPT, CPT_MIN) || (deptOf_(s) === LEADERSHIP_DEPT && s.ministry === CPT_DEPT)); }
+async function cptAuth_(username, pin, write) {
+  const s = await verifyStaff_(username, pin); if (!s || isApplicant_(s)) return { out: { ok: false } };
+  const can = canLogFor_(s, s.campus, CPT_DEPT, CPT_MIN);
+  if (!can && (write || !canLead_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, can: can, contact: cptContact_(s) };
+}
+/* what a church was at the end of a day ('' = not ours yet, or at rest), and about how many worshipped there by then */
+function cptKindOn_(c, day) { let k = ''; (c.kinds || []).forEach(function (x) { if (x && x.d <= day) k = x.k; }); return k; }
+function cptSize_(c, visits, day) {
+  let best = null; const see = function (d, n) { if (n != null && d <= day && (!best || d >= best.d)) best = { d: d, n: n }; };
+  (c.sizes || []).forEach(function (x) { if (x) see(x.d, x.n); }); visits.forEach(function (v) { if (v.church === c.id && v.status === 'done') see(v.date, v.there); });
+  return best;
+}
+function cptSetKind_(c, k, today) { c.kinds = (c.kinds || []).filter(function (x) { return x && x.d !== today; }); const was = c.kinds.length ? c.kinds[c.kinds.length - 1].k : null; if (was !== k) c.kinds.push({ d: today, k: k }); }
+function cptLast_(c, visits) { let l = c.before || '', v = null; visits.forEach(function (x) { if (x.church === c.id && x.status === 'done' && x.date >= l) { l = x.date; v = x; } }); return { date: l, visit: v }; }
+async function cptOut_(a) {
+  const today = baseToday_(), doc = cptDoc_(await readJSON(cptKey_(a.campus), {})), base = await chList_(a.campus), staff = await getStaff_(), tasks = (await getGpt_()).tasks;
+  const nm = {}; staff.forEach(function (r) { if (r && r.id) nm[r.id] = r.name || ''; }); const act = await chCampusIds_(a.campus);   // someone who left stays in the visits they made, but no longer looks after a church
+  const on = {}; base.forEach(function (b) { on[b.id] = b; }); const linked = {};
+  const byDate = function (p, q) { return p.date < q.date ? 1 : p.date > q.date ? -1 : 0; };
+  const churches = doc.churches.map(function (c) {
+    const b = c.link && Object.prototype.hasOwnProperty.call(on, c.link) ? on[c.link] : null; if (b) linked[b.id] = 1;
+    const from = b || c, l = cptLast_(c, doc.visits), size = cptSize_(c, doc.visits, today), first = (c.kinds && c.kinds[0] && c.kinds[0].d) || today;
+    const o = { id: c.id, linked: !!b, name: from.name || c.name, place: from.place || '', map: from.map || '', times: from.times || '', lang: from.lang || '', kind: c.kind, every: c.every, pastor: c.pastor || '', note: c.note || '',
+      care: act[c.care] ? c.care : '', careName: act[c.care] ? nm[c.care] : '', before: c.before || '', size: size ? size.n : null, sizeOn: size ? size.d : '', last: l.date, lastWho: l.visit ? (l.visit.who || []).map(function (id) { return nm[id]; }).filter(Boolean) : [],
+      due: c.rest ? '' : l.date ? addDays_(l.date, c.every) : first, rest: c.rest || null, here: b ? (b.people || []).map(function (id) { return String(nm[id] || '').split(' ')[0]; }).filter(Boolean) : [] };
+    if (a.contact) { o.contact = c.contact || ''; o.baseContact = (b && b.contact) || ''; }
+    return o;
+  });
+  const cut = addDays_(today, -730), vOut = function (v) { return { id: v.id, church: v.church, date: v.date, time: v.time || '', who: v.who || [], whoNames: (v.who || []).map(function (id) { return nm[id]; }).filter(Boolean), what: v.what || [], note: v.note || '', status: v.status, there: v.there == null ? null : v.there, salv: v.salv || 0, bapt: v.bapt || 0, did: v.did || '' }; };
+  const done = doc.visits.filter(function (v) { return v.status === 'done'; }), Y = today.slice(0, 4), yr = done.filter(function (v) { return v.date.slice(0, 4) === Y; }), sum = function (k) { return yr.reduce(function (n, v) { return n + (v[k] || 0); }, 0); }, seen = {};
+  yr.forEach(function (v) { seen[v.church] = 1; });
+  return { ok: true, today: today, can: { write: a.can, contact: a.contact }, me: a.s.id, churches: churches,
+    planned: doc.visits.filter(function (v) { return v.status === 'plan'; }).sort(byDate).reverse().map(vOut), done: done.filter(function (v) { return v.date >= cut; }).sort(byDate).slice(0, 600).map(vOut),
+    needs: doc.needs.map(function (n) { const t = n.task && tasks.find(function (x) { return x.id === n.task; }); return { id: n.id, church: n.church, kind: n.kind, text: n.text || '', st: n.st, who: n.who || '', whoName: nm[n.who] || '', at: n.at, doneOn: n.doneOn || '', team: n.task ? (!t || t.status === 'declined' ? 'no' : t.done ? 'done' : t.status === 'request' ? 'asked' : 'yes') : '' }; })
+      .sort(function (p, q) { return p.at < q.at ? -1 : p.at > q.at ? 1 : 0; }),
+    offer: a.can ? base.filter(function (b) { return !linked[b.id]; }).map(function (b) { return { id: b.id, name: b.name, place: b.place || '' }; }) : [],
+    year: { y: Y, visits: yr.length, churches: Object.keys(seen).length, salv: sum('salv'), bapt: sum('bapt'), needs: doc.needs.filter(function (n) { return n.st === 'done' && String(n.doneOn || '').slice(0, 4) === Y; }).length } };
+}
+async function cptGet(username, pin) { const a = await cptAuth_(username, pin, false); return a.out || cptOut_(a); }
+/* one change: churches add (link | own), church (edit), rest, back, churchDel · plan, done, visitDel · need, needSt, needDel */
+function cptOp_(doc, op, x, a, today, B) {
+  const no = function (e) { return { abort: true, ok: false, err: e }; }, at = function (l, id) { return id ? l.findIndex(function (r) { return r.id === id; }) : -1; }, S = B.staff;
+  const me = { by: a.s.id, byName: a.s.name || '', at: new Date().toISOString() }, one = function (id) { return doc.churches.find(function (c) { return c.id === id; }); };
+  const people = function (v, had) { const out = []; (Array.isArray(v) ? v : []).forEach(function (id) { if ((S[id] || (had || []).indexOf(id) > -1) && out.indexOf(id) < 0 && out.length < CPT_MAX.who) out.push(id); }); return out; };
+  const nameOf = function (c) { const b = c.link && B.base.find(function (y) { return y.id === c.link; }); return (b || c).name; }, low = function (v) { return String(v || '').trim().toLowerCase(); };
+  const make = function (o) { const c = Object.assign({ id: cptId_('cp'), link: '', name: '', place: '', map: '', times: '', lang: '', pastor: '', contact: '', note: '', kind: 'support', kinds: [], every: 61, care: '', before: '', sizes: [], rest: null }, o, { added: me }); cptSetKind_(c, c.kind, today); doc.churches.push(c); return c; };
+  /* a name we may already have: ours, or on the base's list (then it is linked, not typed a second time) */
+  const byName = function (name) { const had = doc.churches.find(function (c) { return low(nameOf(c)) === low(name); }); if (had) return had; const b = B.base.find(function (y) { return low(y.name) === low(name); }); return make(b ? { link: b.id, name: b.name, kind: 'friend' } : { name: name, kind: 'friend' }); };
+  const addNeed = function (church, kind, text, visit) { if (doc.needs.length >= CPT_MAX.needs) return null; const n = Object.assign({ id: cptId_('cn'), church: church, kind: kind, text: text, st: 'open', who: '', visit: visit || '', doneOn: '', task: '' }, me); doc.needs.push(n); return n; };
+  if (op === 'link') {   // {ids}: churches of the base's list that become partners
+    const l = (Array.isArray(x.ids) ? x.ids : []).map(function (id) { return B.base.find(function (b) { return b.id === id; }); }).filter(function (b, i, z) { return b && z.indexOf(b) === i && !doc.churches.some(function (c) { return c.link === b.id; }); });
+    if (!l.length) return no('not_found'); if (doc.churches.length + l.length > CPT_MAX.churches) return no('too_many');
+    l.forEach(function (b) { make({ link: b.id, name: b.name }); }); return { ok: true };
+  }
+  if (op === 'church') {
+    const c = x.id ? one(x.id) : null; if (x.id && !c) return no('not_found');
+    const b = c && c.link && B.base.find(function (y) { return y.id === c.link; }), name = chStr_(x.name, 80); if (!b && !name) return no('no_name');
+    if (!b && doc.churches.some(function (y) { return y !== c && low(nameOf(y)) === low(name); })) return no('exists');
+    if (!c && doc.churches.length >= CPT_MAX.churches) return no('too_many');
+    const kind = CPT_KIND.indexOf(x.kind) > -1 ? x.kind : c ? c.kind : 'support', size = cptNum_(x.size, CPT_MAX.people), before = cptDay_(x.before);
+    if (before > today || (before && before < '1990-01-01')) return no('bad_date');
+    const own = b ? { name: b.name } : { link: '', name: name, place: chStr_(x.place, 160), map: chUrl_(x.map), times: chStr_(x.times, 120), lang: CH_LANGS.indexOf(x.lang) > -1 ? x.lang : '' };
+    const on = !b && !c && B.base.find(function (y) { return low(y.name) === low(name); });   // typed, but it is on the base's list: that one
+    const r = c || make(on ? { link: on.id, name: on.name, kind: kind } : { name: name, kind: kind });
+    if (!on) Object.assign(r, own);
+    r.kind = kind; if (!r.rest) cptSetKind_(r, kind, today);
+    r.every = CPT_EVERY.indexOf(Number(x.every)) > -1 ? Number(x.every) : r.every; r.care = S[x.care] ? x.care : ''; r.pastor = chStr_(x.pastor, 80); r.note = cptText_(x.note, 800);
+    if (x.before !== undefined) r.before = before;
+    if (a.contact && x.contact !== undefined) r.contact = chStr_(x.contact, 120);   // someone who may not see it can't wipe it either
+    const was = cptSize_(r, doc.visits, today); if (size != null && (!was || was.n !== size)) r.sizes = (r.sizes || []).filter(function (y) { return y.d !== today; }).concat([{ d: c || !before ? today : before, n: size }]).slice(-60), doc.visits.forEach(function (v) { if (v.church === r.id && v.status === 'done' && v.date === today) v.there = size; });
+    r.edited = me; return { ok: true, id: r.id };
+  }
+  if (op === 'rest' || op === 'back' || op === 'churchDel') {
+    const c = one(x.id); if (!c) return no('not_found');
+    if (op === 'churchDel') {   // only one added by mistake: nothing written about it yet
+      if (doc.visits.some(function (v) { return v.church === c.id; }) || doc.needs.some(function (n) { return n.church === c.id; })) return no('in_use');
+      doc.churches.splice(doc.churches.indexOf(c), 1); return { ok: true };
+    }
+    if (op === 'back') { c.rest = null; cptSetKind_(c, c.kind, today); return { ok: true }; }
+    c.rest = { at: today, why: chStr_(x.why, 200), byName: me.byName }; cptSetKind_(c, '', today);
+    const gone = doc.visits.filter(function (v) { return v.church === c.id && v.status === 'plan'; }); doc.visits = doc.visits.filter(function (v) { return gone.indexOf(v) < 0; });   // nobody is sent to a church at rest
+    return { ok: true, drop: gone.map(function (v) { return v.id; }) };
+  }
+  if (op === 'plan' || op === 'done') {
+    const i = at(doc.visits, x.id); if (x.id && i < 0) return no('not_found');
+    const was = i > -1 ? doc.visits[i] : null, date = cptDay_(x.date), who = people(x.who, was && was.who), what = cptPick_(x.what, CPT_WHAT, CPT_WHAT.length);
+    if (op === 'plan' && was && was.status === 'done') return no('not_found');
+    if (!date || (op === 'plan' ? date < addDays_(today, -1) || date > addDays_(today, 400) : date > today || date < addDays_(today, -730))) return no('bad_date');
+    if (!who.length) return no('no_who');
+    const rid = !was && /^[a-z0-9]{8,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '', again = rid && doc.visits.find(function (y) { return y.rid === rid; }); if (again) return { ok: true, id: again.id, church: again.church };   // the same form sent twice is one visit
+    const nx = op === 'done' && x.next ? cptDay_(x.next) : ''; if (op === 'done' && x.next && (!nx || nx <= today || nx > addDays_(today, 400))) return no('bad_next');
+    if (doc.visits.length + 2 > CPT_MAX.visits) return no('too_many');
+    let c = was ? one(was.church) : one(x.church);
+    if (!c && !was && op === 'done' && chStr_(x.newName, 80)) { if (doc.churches.length >= CPT_MAX.churches) return no('too_many'); c = byName(chStr_(x.newName, 80)); }
+    if (!c) return no('no_church'); if (c.rest) { c.rest = null; cptSetKind_(c, c.kind, today); }   // visiting it wakes it up
+    const v = was || Object.assign({ id: cptId_('cv'), church: c.id, status: 'plan' }, me);
+    v.date = date; v.who = who; v.what = what; if (rid) v.rid = rid;
+    if (op === 'plan') { v.time = gptTime_(x.time); v.note = cptText_(x.note, 400); }
+    else { v.status = 'done'; v.there = cptNum_(x.there, CPT_MAX.people); v.salv = cptNum_(x.salv, 5000) || 0; v.bapt = cptNum_(x.bapt, 5000) || 0; v.did = cptText_(x.did, 1000); v.doneAt = v.doneAt || me.at;
+      (Array.isArray(x.needs) ? x.needs : []).slice(0, 8).forEach(function (n) { const k = n && CPT_NEED.indexOf(n.kind) > -1 ? n.kind : 'other', tx = chStr_(n && n.text, 200); if (k !== 'other' || tx) addNeed(c.id, k, tx, v.id); }); }
+    if (!was) doc.visits.push(v);
+    const out = { ok: true, id: v.id, church: c.id, sync: [v.id] };
+    if (nx) { const p = Object.assign({ id: cptId_('cv'), church: c.id, status: 'plan', date: nx, time: '', who: who, what: [], note: '' }, me); doc.visits.push(p); out.sync.push(p.id); }
+    return out;
+  }
+  if (op === 'visitDel') { const i = at(doc.visits, x.id); if (i < 0) return no('not_found'); doc.visits.splice(i, 1); return { ok: true, drop: [x.id] }; }
+  if (op === 'need') {
+    const c = one(x.church), k = CPT_NEED.indexOf(x.kind) > -1 ? x.kind : 'other', tx = chStr_(x.text, 200); if (!c) return no('no_church'); if (k === 'other' && !tx) return no('no_name');
+    const n = addNeed(c.id, k, tx, ''); if (!n) return no('too_many'); n.who = S[x.who] ? x.who : ''; return { ok: true, id: n.id };
+  }
+  if (op === 'needSt' || op === 'needDel') {
+    const i = at(doc.needs, x.id); if (i < 0) return no('not_found'); const n = doc.needs[i];
+    if (op === 'needDel') { doc.needs.splice(i, 1); return { ok: true }; }
+    if (CPT_NST.indexOf(x.st) < 0) return no('bad_op');
+    n.st = x.st; n.doneOn = x.st === 'done' ? today : ''; if (x.st !== 'open' && !n.who) n.who = a.s.id; if (x.st === 'open') n.who = ''; return { ok: true };
+  }
+  return no('bad_op');
+}
+/* the visits' GP Tasks: made, moved, ticked or taken away. `ids` changed; `drop` were taken off. Gives who to tell */
+async function cptTasks_(a, ids, drop) {
+  const doc = cptDoc_(await readJSON(cptKey_(a.campus), {})), base = await chList_(a.campus), now = new Date().toISOString(); let fresh = [];
+  const res = await mutateKey_('gpTasks', {}, function (g) {
+    fresh = []; g.lists = gptListsMoved_(Array.isArray(g.lists) ? g.lists : []); g.tasks = Array.isArray(g.tasks) ? g.tasks : []; gptMergeDupes_(g); let changed = false;
+    if (drop.length) { const n = g.tasks.length; g.tasks = g.tasks.filter(function (t) { return !(t && t.cptVisit && !t.done && drop.indexOf(t.cptVisit) > -1); }); changed = g.tasks.length !== n; }
+    ids.forEach(function (id) {
+      const v = doc.visits.find(function (y) { return y.id === id; }), c = v && doc.churches.find(function (y) { return y.id === v.church; }); if (!c) return;
+      let t = g.tasks.find(function (y) { return y && y.cptVisit === id; }); if (!t && v.status === 'done') return;   // written down after the day: no task was needed
+      const b = c.link && base.find(function (y) { return y.id === c.link; }), from = b || c;
+      if (!t) { const L = gptMinList_(g, a.campus, CPT_DEPT, CPT_MIN, a.s.id).list; if (!L || g.tasks.length >= GPT_MAX.tasks) return;
+        t = { id: gptId_('tk'), listId: L.id, title: '', notes: '', due: '', time: '', done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {}, status: 'open', from: null, created: now, by: a.s.id, order: g.tasks.filter(function (y) { return y.listId === L.id; }).length, cptVisit: id }; g.tasks.push(t); }
+      t.title = str_('Visit ' + from.name, GPT_MAX.title); t.notes = [from.place ? '📍 ' + from.place : '', from.map || '', v.note || ''].filter(Boolean).join('\n').slice(0, GPT_MAX.notes); t.due = v.date; t.time = v.time || '';
+      v.who.forEach(function (p) { if (t.assignees.indexOf(p) < 0) { t.assignedAt[p] = now; if (p !== a.s.id && v.status === 'plan') fresh.push({ id: p, title: t.title }); } });
+      Object.keys(t.assignedAt).forEach(function (p) { if (v.who.indexOf(p) < 0) delete t.assignedAt[p]; }); t.assignees = v.who.slice();
+      if (v.status === 'done' && !t.done) { t.done = true; t.doneAt = now; t.doneBy = a.s.id; }
+      t.updated = now; changed = true;
+    });
+    return changed ? { ok: true } : { abort: true, ok: true };
+  });
+  if (res && res.ok) for (const f of fresh) await pushNow_(f.id, 'taskAssigned', { name: a.s.name, title: f.title }, 'teams.html?view=tasks');
+}
+async function cptSave(username, pin, op, x) {
+  const a = await cptAuth_(username, pin, true); if (a.out) return a.out;
+  op = String(op || ''); x = x && typeof x === 'object' ? x : {}; const today = baseToday_();
+  if (op === 'needTeam') return cptNeedTeam_(username, pin, a, String(x.id || ''));
+  const B = { staff: await chCampusIds_(a.campus), base: await chList_(a.campus) }; Object.setPrototypeOf(B.staff, null);
+  const res = await mutateKey_(cptKey_(a.campus), {}, function (doc) { cptDoc_(doc); return cptOp_(doc, op, x, a, today, B); });
+  if (!res || !res.ok) return res || { ok: false };
+  try { if ((res.sync || []).length || (res.drop || []).length) await cptTasks_(a, res.sync || [], res.drop || []); } catch (e) { console.error('church visit task', e && e.message); }   // never costs the save
+  await cptSyncSafe_(a.campus);
+  return Object.assign(await cptOut_(a), { saved: res.id || '', savedChurch: res.church || '' });
+}
+/* a church asked for a team: Outreach Teams get it as a request they say yes or no to. The need's own id is its code, so a second tap asks nothing twice */
+async function cptNeedTeam_(username, pin, a, id) {
+  const doc = cptDoc_(await readJSON(cptKey_(a.campus), {})), n = doc.needs.find(function (y) { return y.id === id; }), c = n && doc.churches.find(function (y) { return y.id === n.church; });
+  if (!c) return { ok: false, err: 'not_found' };
+  if (n.task) return cptOut_(a);
+  const b = c.link && (await chList_(a.campus)).find(function (y) { return y.id === c.link; }), from = b || c;
+  const r = await saveGpTask(username, pin, { askMin: TEAM_DEPT + '|' + TEAM_MIN, rid: n.id, title: 'A team for ' + from.name, notes: [n.text, from.place ? '📍 ' + from.place : '', from.times ? '🕒 ' + from.times : '', from.map || ''].filter(Boolean).join('\n') });
+  if (!r || !r.ok || !r.saved) return { ok: false, err: (r && r.err) || 'not_sent' };
+  const w = await mutateKey_(cptKey_(a.campus), {}, function (d) { cptDoc_(d); const m = d.needs.find(function (y) { return y.id === id; }); if (!m) return { abort: true, ok: false, err: 'not_found' }; m.task = r.saved; if (m.st === 'open') { m.st = 'doing'; m.who = m.who || a.s.id; } return { ok: true }; });
+  return w && w.ok ? cptOut_(a) : w || { ok: false };
+}
+/* the ministry's numbers, this week year, never over a typed one. Three are levels — what was true when each week ended, from the first partner on —
+   so they are never added up; salvations and baptisms are each visit's, in its own week. A church counts as supported or as led by us, never both;
+   a new friend is not a partner yet. Hourly too (runDtsSync), so each new week has its levels. */
+async function cptSync_(campus) {
+  const doc = cptDoc_(await readJSON(cptKey_(campus), {})), yr = thisWeekYear_(), today = baseToday_(), curWk = isoWeek_(today), want = {}; want[CPT_MIN] = {}; CPT_AUTO[CPT_MIN].forEach(function (m) { want[CPT_MIN][m] = {}; }); const W = want[CPT_MIN];
+  const first = doc.churches.reduce(function (d, c) { const k = (c.kinds || []).find(function (y) { return y.k === 'support' || y.k === 'lead'; }); return k && (!d || k.d < d) ? k.d : d; }, '');
+  if (first) for (let w = 1; w <= curWk; w++) {
+    const end = w === curWk ? today : weekEndDay_(yr, w); if (end < first) continue;
+    let sup = 0, led = 0, n = 0, known = false;
+    doc.churches.forEach(function (c) { const k = cptKindOn_(c, end); if (k !== 'support' && k !== 'lead') return; if (k === 'lead') led++; else sup++; const z = cptSize_(c, doc.visits, end); if (z) { n += z.n; known = true; } });
+    W['Partner Churches Supported'][w] = sup; W['Churches Being Led'][w] = led; if (known) W['Combined Congregation Attendance'][w] = n;
+  }
+  doc.visits.forEach(function (v) { if (v.status !== 'done' || !isDate_(v.date) || v.date > today || weekYear_(v.date) !== yr) return; const w = isoWeek_(v.date); [['Salvations', v.salv], ['Baptisms', v.bapt]].forEach(function (y) { if (y[1] > 0) W[y[0]][w] = (W[y[0]][w] || 0) + y[1]; }); });
+  return autoWrite_(campus, CPT_AUTO, want, CPT_TAG, yr, function () { return CPT_DEPT; });
+}
+async function cptSyncSafe_(campus) { try { return await cptSync_(campus); } catch (e) { console.error('church sync', e && e.message); return false; } }
+
 /* ==================== What our tasks got done (Dec 2026, Uriah) ====================
    "Start recording our accomplishments … from our tasks list … automatically infer what was accomplished … construction project
    finished, partners connected, gospel being shared … work from our task list to get the scorecard moved." Every staff member's
@@ -31698,6 +31907,8 @@ const HANDLERS = {
   mbookSave: function (a) { return mbookSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   opsGet: function (a) { return opsGet(a[0], a[1], a[2], a[3], a[4]); },
   opsSave: function (a) { return opsSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
+  cptGet: function (a) { return cptGet(a[0], a[1]); },
+  cptSave: function (a) { return cptSave(a[0], a[1], a[2], a[3]); },
   opsPhoto: function (a) { return opsPhoto(a[0], a[1], a[2], a[3], a[4]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },

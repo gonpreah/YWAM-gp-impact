@@ -180,6 +180,8 @@ var SOMD_AUTO_METRICS = ['Students Enrolled', 'Students Graduated'];
 /* what God did at the other schools, from their lectures and outreach on GPDTS's page (api.js sttSync_, 'tool:stt') */
 var STT_AUTO_METRICS = { SMS: ['Salvations'] };
 ['DBS', 'BCS', 'SOMD'].forEach(function (m) { STT_AUTO_METRICS[m] = ['People Heard the Gospel', 'Healings', 'Salvations', 'Baptisms', 'Outreach Locations Reached', 'Teachers Confirmed (Next School)'].concat(m === 'SOMD' ? [] : ['Potential Staff']); });
+/* Church Partnerships counts its churches and visits (api.js CPT_AUTO, teams/80-churchp.js) — keep the two the same */
+var CPT_AUTO_METRICS = ['Partner Churches Supported', 'Churches Being Led', 'Combined Congregation Attendance', 'Salvations', 'Baptisms'];
 function toolMetricsFor(campus, dept, ministry) {
   if (dept === 'Youth Education' && ministry === 'Worship') return WHUB_AUTO_METRICS.slice();
   if (dept === 'Youth Education' && ministry === 'GP Media') return MED_AUTO_METRICS.concat((SOCIAL_AUTO[campus] || []).filter(function (m) { return MED_AUTO_METRICS.indexOf(m) < 0; }));
@@ -196,6 +198,7 @@ function toolMetricsFor(campus, dept, ministry) {
 }
 function autoNumsOn_() { return typeof featureOn_ !== 'function' || featureOn_('autonums'); }
 function autoMetricsFor(campus, dept, ministry) {
+  if (dept === 'Leadership Development' && ministry === 'Church Partnerships') return CPT_AUTO_METRICS.slice();
   if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return autoNumsOn_() ? ST_AUTO_METRICS[ministry].slice() : [];
   if (CS_AUTO_METRICS[ministry] && (dept === 'Community Service' || dept === 'Leadership Development')) return autoNumsOn_() ? CS_AUTO_METRICS[ministry].slice() : [];
   if (dept === 'Youth Education' && ministry === 'GP Media') return (SOCIAL_AUTO[campus] || []).slice();   // the followers its socials brought in (set from the boot; teams/31-today.js "Our socials")
