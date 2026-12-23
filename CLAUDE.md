@@ -5992,6 +5992,26 @@ hospitality". Live, not beta. Tabs `tcTabs_` (six: two rows of three on a phone)
 - The Scorecard gains A/Cs Cleaned and A/Cs on Schedule (%) (`ST_AUTO`); Monday's reminder `techWeek` counts A/Cs and checks (rooms too).
 - Words inline {en, km} (`TC_TX`), Khmer a draft. tests/test-tech.mjs, test-tech-ui.mjs (`TC_SHOTS=<folder>`). Khmer §295. sw.js SHELL v90.
 
+## HR on My Ministry: Dashboard and People (teams/78-hrdash.js; api.js "HR's Dashboard on My Ministry", Dec 2026, Uriah)
+Skills Training › HR, both campuses, live. Tabs `hdTabs_`: **Dashboard** (`hrdash`) · **People** (`hrpeople`) · SOMD's two (74-somd.js, as they were,
+while that part is on) · Our plan / Scorecard. Nothing is typed or stored: one read, `getHrDash(user, pin, campus)`, asked when a tab opens (again when a
+minute old, or on coming back from something opened there; `S.hd`, dropped when someone else signs in).
+- **Being in the HR ministry is not HR access.** The handler asks `canHR_`, then `hrCampusOnly_` / `hrSees_` / `hrCandOk_`: admins and anyone ticked HR
+  either campus (`[data-hdcamp]`), Campus Leadership its own whatever it asks for, everyone else `not_authorized`. In the ministry without access
+  (`hdCan_`): the shared Today stays, under `#hdLock` — what to ask an admin for, and Team, Who's here and the Calendar, which anyone may open.
+- **Dashboard**: `#hdNow` (`hdNeeds_`, worst first: contracts run out · sign-ups, a number and for admins only · no contract · applications at Applied ·
+  people to contact · contracts ending in 90 days · new people with steps left · accepted and arriving this month or next · papers unsigned). A line with
+  one person goes straight there; more open to their names (six, then "See all" → HR's own list, filtered). `#hdAway`; `#hdNext`: one list of the next 30
+  days (birthdays, leave, arrivals, years with YWAM GP). Applications and follow-ups are staff and volunteers only: students are GPDTS's, teams Outreach Teams'.
+- **People**: by kind and country, joined and left this year, **new people** (60 days) with six steps that tick themselves (app opened, photo,
+  contract, papers, mentor, first 1-on-1 — yes or no), contracts ending in the next six months, what is missing on profiles.
+- **When someone joined** (`hdBegan_`): the month HR set wins; else the first contract or the day of a new account (`somdNew_`). A first contract newer than
+  their account is only a renewal put in, so it isn't joining — HR sets the start month on their page if that is wrong. Years served use `hdStart_`.
+- **Never in an answer** (the test sweeps for each): why or what kind of leave, health, an improvement plan, notes, phone, email, passport, a next step's
+  words, a birth year (a birthday is the day it next comes round), why someone left.
+- **The way back**: HR opened from here has ← HR Dashboard (`S.hdFrom`, `hdBackTo_` in `hrBackHtml_`); opened from ☰, the bell or the bar, My Home as before.
+- Words inline {en, km} (`HD_TX`), Khmer a draft. tests/test-hr-dash.mjs, test-hr-dash-ui.mjs (`HD_SHOTS=<folder>`). sw.js SHELL v91.
+
 ## Hospitality's finances (teams/52-hospfin.js; api.js "Hospitality Finance", Dec 2026, Uriah)
 "A finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no budget."
 - **A top tab, 💰 Finance** (`hfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Skills Training › Hospitality, for `hfCanClient_()`

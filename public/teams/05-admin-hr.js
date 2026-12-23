@@ -1404,6 +1404,7 @@ function bindHr(){
   var back=document.getElementById('hrBack');
   if(back) back.onclick=function(){
     var to=back.getAttribute('data-hrback')||'week'; gpTap();
+    if(to==='hrdash'){ hdBack_(); return; }
     if(to==='week') S.view='week';
     else if(to==='cands'){ S.hrTab='cands'; S.hrSub='home'; S.candForm=null; }
     else if(to==='cand'){ S.hrTab='cands'; S.hrSub='cand'; S.candForm=null; }

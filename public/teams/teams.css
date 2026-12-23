@@ -8681,3 +8681,28 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 .lscW { font-size:13px; line-height:1.5; color:var(--muted); margin:0 0 8px; } .lscW b { color:var(--ink); }
 .lscCopy { margin-top:10px; min-height:44px; }
 @media (min-width:700px) { .lscTiles { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+/* ==================== HR: Dashboard, People (teams/78-hrdash.js, Dec 2026) — GP Media's and Technical's look ==================== */
+.hdPage .addCampus { margin:0; }
+.hdG + .hdG { border-top:1px solid var(--line); } .hdG .tcRow { border-top:0; min-height:58px; }
+.hdG .hdCar { flex:0 0 18px; text-align:center; color:var(--muted); font-size:14px; }
+.hdG.bad .mdTipIc { background:var(--badSoft); } .hdG .mdTipRow p { font-weight:700; } .hdG .mdTipRow p small { font-weight:400; font-size:13.5px; }
+.hdL { display:flex; flex-direction:column; margin:0 0 12px; border-radius:14px; background:var(--surface2); padding:2px 12px; }
+.hdL .linkbtn { align-self:flex-start; min-height:42px; margin:0; font-size:14px; }
+.hdP, .hdN { display:flex; align-items:center; gap:11px; width:100%; min-height:52px; padding:7px 0; border:0; border-top:1px solid var(--line); background:none; color:var(--ink); font:inherit; text-align:left; text-decoration:none; }
+.hdL .hdP:first-child, .hdF .hdP { border-top:0; } .hdP .mdTipIc { flex-basis:34px; height:34px; font-size:17px; background:var(--surface); }
+.hdTx { flex:1 1 0; min-width:0; } .hdTx b { display:block; font-size:15px; overflow-wrap:anywhere; } .hdTx small { display:block; color:var(--muted); font-size:13px; line-height:1.4; }
+.hdN { min-height:48px; } .hdWhen { flex:0 0 76px; font-size:13px; font-weight:700; color:var(--muted); }
+.hdLine { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 12px; padding:9px 0; border-top:1px solid var(--line); font-size:15px; } .hdLine small { color:var(--muted); font-size:13.5px; }
+.hdPage section .hint { margin:6px 0 4px; font-size:13px; } .hdPage .hdSub, .hdLock .hdSub { margin:14px 0 6px; font-size:14px; font-weight:700; }
+.hdBig { margin:4px 0 8px; font-size:15px; color:var(--muted); } .hdBig b { font-size:40px; line-height:1; font-weight:800; color:var(--ink); letter-spacing:-1px; }
+.hdMix { grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); margin:14px 0 8px; }
+#hdOur > .mdTipRow { border-top:1px solid var(--line); } #hdOur > .hdG { border-top:1px solid var(--line); }
+.hdF { padding:10px 0 12px; border-top:1px solid var(--line); }
+.hdSteps { display:flex; flex-wrap:wrap; gap:6px; } .hdS { display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px; border:1px dashed var(--border2); font-size:13px; color:var(--ink); } .hdS i { font-style:normal; color:var(--muted); }
+.hdS.ok { border:1px solid transparent; background:var(--goodSoft); color:var(--good); font-weight:700; } .hdS.ok i { color:var(--good); }
+.hdSr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.hdM { display:flex; align-items:center; gap:10px; min-height:46px; padding:6px 0; border-top:1px solid var(--line); } .hdM small { color:var(--muted); font-size:13.5px; } .hdChips { flex:1 1 0; min-width:0; display:flex; flex-wrap:wrap; gap:6px; } .hdPage .hdChips .chip, .hdLock .chip { min-height:42px; font:inherit; font-size:14px; font-weight:600; background:none; border-color:var(--border2); padding:6px 14px; }
+.hdBtns { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:8px; } .hdBtns .btn { margin:0; }
+.hdLock { border-color:var(--bannerBorder); } .hdLock h3 { margin:0 0 6px; } .hdLock p { margin:0; line-height:1.5; }
+/* five tabs with SOMD's two: as wide as their words, two rows if they must */
+@media (max-width:699px) { .mmTabs.mmTop3:has([data-mmtab="hrpeople"]) { display:flex; flex-wrap:wrap; gap:2px; } .mmTabs.mmTop3:has([data-mmtab="hrpeople"]) .gtTab { flex:1 1 auto; min-width:0; padding-left:6px; padding-right:6px; font-size:13.5px; overflow-wrap:normal; word-break:normal; hyphens:none; } }

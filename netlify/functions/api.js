@@ -21618,6 +21618,94 @@ async function appUse_(campus) {
    are anonymous), so it is a count of check-ins. Parts kept only on the phone (Learn Khmer, where you are in a book) can't
    be counted. */
 const USE_FEATURES = ['open', 'habits', 'goals', 'checkin', 'tasks', 'numbers', 'rocks', 'oneonone', 'books', 'libnotes', 'bible', 'votd', 'leave', 'santa'];
+/* ==================== HR's Dashboard on My Ministry (teams/78-hrdash.js, Dec 2026, Uriah) ====================
+   getHrDash(user, pin, campus): what HR needs to see first, worked out on every read from what the app already holds — nothing is
+   stored and nothing is written. Being in the HR ministry is not HR access: the same gates as every HR page (canHR_; Campus
+   Leadership only its own campus, hrSees_ / hrCandOk_). Names, a face and dates only: never why someone is away, a phone number,
+   an email, a birth year, anything about health, an improvement plan, or why someone left.
+   A sign-up waiting is an admin's to decide, so only an admin is told how many. */
+const HD_NEW_DAYS = 60, HD_NEXT_DAYS = 30, HD_MONTHS = 6, HD_KINDS = ['campus', 'yap', 'ministry'], HD_CANDS = ['staff', 'volunteer'];
+function hdMonthAdd_(ym, n) { const d = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+/* The month they started with YWAM GP, as their HR page works it out (hrStartOf_ on the page): on each campus the month HR set, else
+   the first contract signed there; the earliest of the two campuses. {m, set} or null */
+function hdStart_(r) {
+  const set = startsOf_(r), out = [];
+  HR_CAMPUSES.forEach(function (c) {
+    if (set[c]) { out.push({ m: set[c], set: true }); return; }
+    const first = contractsOf_(r).filter(function (x) { return (x.campus || r.campus) === c; })[0];
+    if (first) out.push({ m: first.signed, set: false });
+  });
+  return out.sort(function (a, b) { return a.m < b.m ? -1 : a.m > b.m ? 1 : 0; })[0] || null;
+}
+/* The day someone joined us, when we can say — '' when we can't. HR's own month wins. A first contract on file that is newer than their
+   account says nothing: they were here already, and only a renewal was put in. */
+function hdBegan_(r) {
+  const h = hdStart_(r), n = somdNew_(r);
+  if (h && h.set) return h.m + '-01';
+  if (!h) return n;
+  const c = h.m + '-01', made = r.created ? pnpDay_(r.created) : '';
+  if (n) return n < c ? n : c;
+  return made && made < c ? '' : c;
+}
+/* the next time a month and day comes round, within `days` of today: how many days off, or -1 (29 February is the 28th in other years) */
+function hdBdayIn_(birthday, today, days) {
+  const md = birthday.slice(5);
+  for (let i = 0; i <= days; i++) {
+    const d = addDays_(today, i), leap = addDays_(d.slice(0, 4) + '-02-28', 1).slice(5) === '02-29';
+    if (d.slice(5) === (md === '02-29' && !leap ? '02-28' : md)) return i;
+  }
+  return -1;
+}
+async function getHrDash(username, pin, campus) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
+  const both = !hrCampusOnly_(s);
+  campus = both && HR_CAMPUSES.indexOf(campus) > -1 ? campus : both && HR_CAMPUSES.indexOf(s.campus) < 0 ? HR_CAMPUSES[0] : s.campus;
+  const [staff, cands, docs, ones, seenRec, away] = await Promise.all([getStaff_(), getCandidates_(), getReqDocs_(), getOneOnOnes_(), readJSON('lastSeen', {}), hospAway_(campus)]);
+  const today = baseToday_(), ym = today.slice(0, 7), year = today.slice(0, 4), soonTo = addDays_(today, HD_NEXT_DAYS), seen = isObj_(seenRec.seen) ? seenRec.seen : {};
+  const mine = staff.filter(function (r) { return r && r.campus === campus && !isApplicant_(r) && hrSees_(s, r); });
+  const here = mine.filter(somdLive_), byName = function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; };
+  const P = function (r, x) { return Object.assign({ id: r.id, name: r.name || '', photo: photoOf_(r), min: r.ministry || '' }, x || {}); };
+  const need = { expired: [], none: [], soon: [], papers: [] }, gaps = { mentor: [], ministry: [], kind: [], country: [] }, months = {}, fresh = [], bdays = [], years = [];
+  const people = { n: here.length, kinds: { campus: 0, yap: 0, ministry: 0, unsaid: 0 }, khmer: 0, intl: 0, unsaid: 0 };
+  for (let i = 0; i <= HD_MONTHS; i++) months[hdMonthAdd_(ym, i)] = [];
+  here.forEach(function (r) {
+    const c = contractState_(r), left = requiredFor_(r, docs).items.filter(function (i) { return i.kind !== 'contract' && !i.done; }).length, country = cleanCountry_(r.country);
+    if (c.state === 'none') need.none.push(P(r)); else if (c.state === 'expired') need.expired.push(P(r, { ends: c.ends })); else if (c.soon) need.soon.push(P(r, { ends: c.ends }));
+    if (c.state === 'current' && months[c.ends.slice(0, 7)]) months[c.ends.slice(0, 7)].push(P(r));
+    if (left) need.papers.push(P(r, { n: left }));
+    if (HD_KINDS.indexOf(r.staffType) > -1) people.kinds[r.staffType]++; else { people.kinds.unsaid++; gaps.kind.push(P(r)); }
+    if (country === 'Cambodia') people.khmer++; else if (country) people.intl++; else { people.unsaid++; gaps.country.push(P(r)); }
+    const mentor = !!(r.mentorId && r.mentorStatus === 'approved');
+    if (!mentor) gaps.mentor.push(P(r));
+    if (!r.ministry && !gpHome_(r)) gaps.ministry.push(P(r));
+    const began = hdBegan_(r), day = somdNew_(r);
+    if (began && began <= today && (began >= addDays_(today, -HD_NEW_DAYS))) {
+      const oo = ones.some(function (o) { return o && o.status === 'held' && ooMenteeOf_(o, staff) === r.id; });   // yes or no, never what was said
+      fresh.push(P(r, { began: began, exact: began === day, steps: { app: !!seen[r.id], photo: !!r.photo, contract: c.done, papers: !left, mentor: mentor, oo: oo } }));
+    }
+    if (isDate_(r.birthday)) { const i = hdBdayIn_(r.birthday, today, HD_NEXT_DAYS); if (i > -1) bdays.push(P(r, { date: addDays_(today, i) })); }   // the day it comes round, never the year they were born
+    const st = hdStart_(r);
+    [ym, hdMonthAdd_(ym, 1)].forEach(function (m) { const n = st && st.m.slice(5) === m.slice(5) ? Number(m.slice(0, 4)) - Number(st.m.slice(0, 4)) : 0; if (n > 0) years.push(P(r, { m: m, years: n })); });
+  });
+  const cs = cands.filter(function (c) { return c && !c.archived && !c.hired && HD_CANDS.indexOf(c.type) > -1 && (c.campus || s.campus) === campus && hrCandOk_(s, c); });
+  const C = function (c, x) { return Object.assign({ id: c.id, name: c.name || '', type: c.type }, x || {}); };
+  const by = function (k) { return function (a, b) { const x = a[k] || '9999', y = b[k] || '9999'; return x < y ? -1 : x > y ? 1 : byName(a, b); }; };
+  need.follow = cs.filter(function (c) { return isDate_(c.nextDate) && c.nextDate <= addDays_(today, CAND_FOLLOWUP_DAYS); }).map(function (c) { return C(c, { date: c.nextDate }); }).sort(by('date'));
+  need.apps = cs.filter(function (c) { return c.stage === 'applied'; }).map(function (c) { return C(c, { date: pnpDay_((c.portal && c.portal.submittedAt) || c.updated || c.created), portal: !!c.portal }); }).sort(by('date'));
+  const arrive = cs.filter(function (c) { return c.stage === 'accepted' || c.stage === 'practical'; }).map(function (c) { return C(c, { m: c.expected || '' }); }).sort(by('m'));
+  need.expired.sort(by('ends')); need.soon.sort(by('ends')); [need.none, need.papers].concat(Object.keys(gaps).map(function (k) { return gaps[k]; })).forEach(function (l) { l.sort(byName); });
+  if (s.isAdmin) need.signups = staff.filter(function (r) { return r && !isApplicant_(r) && !r.active && !r.archived && (r.campus === campus || HR_CAMPUSES.indexOf(r.campus) < 0); }).length;
+  const gone = mine.map(function (r) { return { r: r, at: (archivedOf_(r) || {}).at || '' }; }).filter(function (x) { return x.at.slice(0, 4) === year; });
+  people.joined = mine.filter(function (r) { return (somdLive_(r) || archivedOf_(r)) && hdBegan_(r).slice(0, 4) === year; }).map(function (r) { return P(r, { date: hdBegan_(r) }); }).sort(by('date'));
+  people.left = gone.map(function (x) { return P(x.r, { date: x.at }); }).sort(by('date'));
+  const off = away.filter(function (a) { return a.from <= soonTo; }).map(function (a) { return { id: a.staffId, name: a.name, from: a.from, to: a.to }; });   // hospAway_ also has the kind of leave: left out
+  return { ok: true, campus: campus, both: both, today: today, year: Number(year), need: need, people: people, gaps: gaps,
+    away: off.filter(function (a) { return a.from <= today; }), going: off.filter(function (a) { return a.from > today; }), arrive: arrive,
+    renew: Object.keys(months).sort().filter(function (m) { return m > ym; }).map(function (m) { return { m: m, people: months[m].sort(byName) }; }),
+    bdays: bdays.sort(by('date')), years: years.sort(by('m')), fresh: fresh.sort(function (a, b) { return a.began < b.began ? 1 : a.began > b.began ? -1 : byName(a, b); }) };
+}
+
 /* ==================== SOMD: a person's first 90 days, and who needs help — beta part 'somd' (Dec 2026, Uriah) ====================
    "SOMD needs to run … through the HR person's ministry page … a 90 day onboarding plan that will help them walk through a
    checklist … The HR role will monitor who is falling short … a most struggling staff list based on app usage and financial debt."
@@ -31344,6 +31432,7 @@ const HANDLERS = {
   mediaKit: function (a) { return mediaKit(a[0], a[1], a[2]); },
   mediaStory: function (a) { return mediaStory(a[0], a[1], a[2]); },
   mediaCaption: function (a) { return mediaCaption(a[0], a[1], a[2]); },
+  getHrDash: function (a) { return getHrDash(a[0], a[1], a[2]); },   // HR's Dashboard (teams/78-hrdash.js)
   somdGet: function (a) { return somdGet(a[0], a[1], a[2]); },
   somdSave: function (a) { return somdSave(a[0], a[1], a[2], a[3]); },
   somdLearn: function (a) { return somdLearn(a[0], a[1], a[2]); },
