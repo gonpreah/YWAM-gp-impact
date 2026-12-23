@@ -84,6 +84,10 @@ ok('nobody can rewrite who sent it', (await call('mo', 'mediaSave', { id: ask.id
 for (let i = 0; i < 9; i++) await call('cal', 'mediaStory', { title: 'Story ' + i }); ok('ten a day from one person', (await call('cal', 'mediaStory', { title: 'One more' })).err === 'day_limit');
 d = await call('mo', 'mediaSave', { id: it.id, remove: true }); ok('taken off', !d.items.some((x) => x.id === it.id) && (await call('mo', 'mediaSave', { id: 'md_nope', remove: true })).err === 'not_found');
 
+/* on opening the app */
+let boot = await call('lina', 'getMyBoot'); ok('the boot says what I film, and how many wait', boot.media && boot.media.mine.length === 1 && boot.media.mine[0].place === 'Workshop' && boot.media.asks === 9 && !JSON.stringify(boot.media).includes('Cal Fay'), boot.media);
+ok('… and nothing to those with nothing', (await call('cal', 'getMyBoot')).media === null);
+
 /* the kit */
 d = await call('mo', 'mediaKit', { list: 'gear', rec: { name: 'Camera A', note: '35 mm' } }); const cam = d.kit.gear[0].id;
 d = await call('mo', 'mediaKit', { take: cam, who: 'st_mem', until: '2026-12-24' }); ok('Mo has the camera', d.kit.gear[0].whoName === 'Mo Clip' && d.kit.gear[0].out === '2026-12-23' && d.kit.gear[0].until === '2026-12-24', d.kit);

@@ -2492,6 +2492,10 @@ campuses, live (ministry pages change live, not in beta). It replaces the shared
   ready → posted, kind, pages, day, who, caption with ✨ **Write a caption** in Khmer and English through Claude, saved words, "everyone in it said
   yes") or a **filming day** (kind `shoot`: place and crew). Posted → pick which post it became, and its results show on the plan. Nothing is posted
   to Facebook from here.
+- **Week | Month** (`T.look`, `mdMonthHtml_`, `#mdMonth`: a dot a post, a tap opens the day under it) and **Days worth a post** (`mdSpecial_`: `MD_DAYLIST`, Easter
+  worked out, the base's own dated holidays; one tap plans it). **Picture to share** (Dashboard, `mdPicMake_`): a 1080×1350 picture of the period, drawn on the phone.
+- **Heard outside the page**: the boot's `media` (`medGlance_`: what I am to make or film, gear due, how many wait — null when nothing) → the bell
+  (`mdNotifItems_`, today and tomorrow only), my GP Calendar (`mdCalEvents_`) and the daily phone reminder (`mediaDay`, `mediaFilm`, `mediaGear`).
 - **Gear** (`mediakit`, `mdKitHtml_`): who has which camera and until when, our files and links (https only), words we use again.
 - **Tell GP Media a story** (☰ → Operations, `mediastory`, every staff member; `mdStoryOpen_`, `#mdStory`): a story, or **Come and film** with a day and place.
   The sender's phone hears when it is taken on (`mediaYes`) and when it is out (`mediaOut`), once each.

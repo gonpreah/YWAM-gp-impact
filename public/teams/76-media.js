@@ -21,6 +21,9 @@ var MD_TX={
   kinds:{en:'What kind works',km:'ប្រភេទណាបានល្អ'}, kindsSub:{en:'Against our usual post (1×)',km:'ធៀបនឹងការបង្ហោះធម្មតា (១×)'}, k_reel:{en:'Reels and videos',km:'វីដេអូ'}, k_photo:{en:'Single photos',km:'រូបថតមួយ'}, k_album:{en:'Photo albums',km:'អាល់ប៊ុមរូប'}, k_story:{en:'Stories',km:'Story'}, k_live:{en:'Live',km:'ផ្សាយផ្ទាល់'}, k_text:{en:'Words and links',km:'អត្ថបទ និងតំណ'}, s_reel:{en:'Reel',km:'វីដេអូ'}, s_photo:{en:'Photo',km:'រូបថត'}, s_album:{en:'Album',km:'អាល់ប៊ុម'}, s_story:{en:'Story',km:'Story'}, s_live:{en:'Live',km:'ផ្ទាល់'}, s_text:{en:'Words',km:'អត្ថបទ'}, nPosts:{en:'{n} posts',km:'{n} ការបង្ហោះ'},
   best:{en:'Best posts',km:'ការបង្ហោះល្អបំផុត'}, o_best:{en:'Did best',km:'បានល្អបំផុត'}, o_share:{en:'Most shared',km:'ចែករំលែកច្រើន'}, o_new:{en:'Newest',km:'ថ្មីបំផុត'}, more:{en:'Show more',km:'បង្ហាញបន្ថែម'}, see:{en:'See it',km:'មើលវា'}, another:{en:'Make one like it',km:'ធ្វើមួយដូចវា'}, times:{en:'{x}× usual',km:'{x}× ធម្មតា'}, noPosts:{en:'No posts in these days.',km:'គ្មានការបង្ហោះក្នុងថ្ងៃទាំងនេះ។'}, noText:{en:'(no words)',km:'(គ្មានអក្សរ)'},
   where:{en:'Where our followers live',km:'អ្នកតាមដានរបស់យើងរស់នៅឯណា'}, other:{en:'Everywhere else',km:'កន្លែងផ្សេង'}, lastPost:{en:'last post {n} days ago',km:'បង្ហោះចុងក្រោយ {n} ថ្ងៃមុន'}, today:{en:'posted today',km:'បង្ហោះថ្ងៃនេះ'}, yest:{en:'posted yesterday',km:'បង្ហោះម្សិលមិញ'}, never:{en:'no posts lately',km:'គ្មានការបង្ហោះថ្មីៗ'}, copy:{en:'Copy a summary',km:'ចម្លងសេចក្តីសង្ខេប'}, copied:{en:'Copied. Paste it to your leaders or supporters.',km:'បានចម្លង។ បិទភ្ជាប់ទៅអ្នកដឹកនាំ ឬអ្នកគាំទ្រ។'},
+  look_week:{en:'Week',km:'សប្តាហ៍'}, look_month:{en:'Month',km:'ខែ'}, nothing:{en:'Nothing planned.',km:'មិនទាន់មានអ្វីទេ។'}, days:{en:'Days worth a post',km:'ថ្ងៃគួរបង្ហោះ'}, daysSub:{en:'Plan these a week ahead.',km:'រៀបផែនការមុនមួយសប្តាហ៍។'}, planned:{en:'Planned',km:'បានគ្រោង'},
+  picBtn:{en:'Picture to share',km:'រូបភាពចែករំលែក'}, picBusy:{en:'Making it…',km:'កំពុងធ្វើ…'}, picShare:{en:'Share or save',km:'ចែករំលែក ឬរក្សាទុក'}, picLast:{en:'the last {n} days',km:'{n} ថ្ងៃចុងក្រោយ'}, picNo:{en:'Could not make the picture.',km:'មិនអាចធ្វើរូបភាពទេ។'}, picThanks:{en:'Thank you for watching, sharing and praying.',km:'អរគុណដែលបានមើល ចែករំលែក និងអធិស្ឋាន។'},
+  b_post:{en:'You planned to post “{t}” {d}',km:'អ្នកគ្រោងបង្ហោះ «{t}» {d}'}, b_film:{en:'You are filming “{t}” {d}',km:'អ្នកថត «{t}» {d}'}, b_late:{en:'“{t}” isn’t posted yet',km:'«{t}» មិនទាន់បង្ហោះទេ'}, b_gear:{en:'Please bring back {t}. GP Media needs it.',km:'សូមយក {t} មកវិញ។ GP Media ត្រូវការវា។'}, b_asks:{en:'{n} waiting for GP Media: stories and filming',km:'{n} រង់ចាំ GP Media៖ រឿង និងការថត'}, open:{en:'Open',km:'បើក'}, tod:{en:'today',km:'ថ្ងៃនេះ'}, tom:{en:'tomorrow',km:'ថ្ងៃស្អែក'},
   h_how:{en:'How we are doing',km:'យើងកំពុងធ្វើយ៉ាងណា'}, pick:{en:'Tap a number to see it day by day',km:'ចុចលេខមួយដើម្បីមើលម្តងមួយថ្ងៃ'}, newOnes:{en:'{n} new in {d} days',km:'ថ្មី {n} ក្នុង {d} ថ្ងៃ'}, lessOnes:{en:'{n} fewer in {d} days',km:'តិចជាង {n} ក្នុង {d} ថ្ងៃ'}, noDaily:{en:'no daily figures',km:'គ្មានលេខប្រចាំថ្ងៃ'},
   mine:{en:'Yours to do',km:'កិច្ចការរបស់អ្នក'}, asks:{en:'Sent to us',km:'ផ្ញើមកយើង'}, asksSub:{en:'Stories and filming other ministries asked for. Tap one to take it on; they hear when you do.',km:'រឿង និងការថតដែលផ្នែកផ្សេងស្នើ។ ចុចមួយដើម្បីទទួល ពួកគេនឹងដឹង។'}, s_shoot:{en:'Filming',km:'ការថត'}, newShoot:{en:'Filming day',km:'ថ្ងៃថត'}, f_place:{en:'Where?',km:'នៅឯណា?'}, f_crew:{en:'Who is on the crew?',km:'អ្នកណានៅក្នុងក្រុមថត?'}, noCrew:{en:'needs a crew',km:'ត្រូវការក្រុម'}, st_done:{en:'Filmed',km:'ថតរួច'}, st_plan:{en:'Planned',km:'បានគ្រោង'}, useWords:{en:'Add our saved words',km:'បន្ថែមពាក្យដែលបានរក្សាទុក'},
   gear:{en:'Who has what',km:'អ្នកណាមានអ្វី'}, gearSub:{en:'Take something? Tap it, so nobody goes looking.',km:'យកអ្វីមួយ? ចុចវា ដើម្បីកុំឲ្យគេរក។'}, gearNo:{en:'List the cameras, microphones, tripods and lights here, once.',km:'សរសេរកាមេរ៉ា មីក្រូ ជើងទ្រ និងភ្លើងនៅទីនេះម្តង។'}, onShelf:{en:'On the shelf',km:'នៅលើធ្នើ'}, broken:{en:'Needs fixing',km:'ត្រូវជួសជុល'}, take:{en:'Take it',km:'យកវា'}, back:{en:'It is back',km:'យកមកវិញហើយ'}, has:{en:'{name} has it, since {d}',km:'{name} យកវា តាំងពី {d}'}, due:{en:'back by {d}',km:'ត្រឡប់ត្រឹម {d}'}, overdue:{en:'was due {d}',km:'ត្រូវត្រឡប់ {d}'}, takeWho:{en:'Who is taking it?',km:'អ្នកណាយកវា?'}, until:{en:'Back by (if you know)',km:'ត្រឡប់នៅថ្ងៃ (បើដឹង)'}, taken:{en:'Somebody already has it.',km:'មានគេយកវារួចហើយ។'}, addGear:{en:'Add gear',km:'បន្ថែមឧបករណ៍'}, gName:{en:'What is it?',km:'វាជាអ្វី?'}, gNote:{en:'Note: which lens, where it lives',km:'កំណត់ចំណាំ៖ កញ្ចក់ណា ទុកនៅឯណា'}, isBroken:{en:'It needs fixing',km:'វាត្រូវជួសជុល'},
@@ -38,13 +41,15 @@ var MD_TX={
 var MD_START=[['🇰🇭','Khmer slang or a funny word',"ពាក្យស្លោកខ្មែរកំប្លែង",'reel'],['🍜','Khmer food or a festival','ម្ហូប ឬពិធីបុណ្យខ្មែរ','reel'],['🙌','A testimony in one minute','ទីបន្ទាល់ក្នុងមួយនាទី','reel'],['🎬','A day in our ministry','មួយថ្ងៃក្នុងផ្នែករបស់យើង','reel'],['🌙','Come to Community Night','មក Community Night','photo'],['🔥','DTS: who should join?','DTS៖ អ្នកណាគួរចូលរួម?','reel'],['📖','A verse for the week','ខគម្ពីរសម្រាប់សប្តាហ៍','photo']];
 var MD_KINDS=['reel','photo','album','story','live','text'], MD_STAGES=['idea','making','ready','posted'], MD_KIC={ reel:'🎬', photo:'🖼️', album:'🖼️', story:'⭕', live:'🔴', text:'📝', shoot:'🎥' };
 function md_(k, v){ var x=MD_TX[k]||{ en:k }, s=LANG==='km' && x.km ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
-function mdFresh_(){ return { user:'', d:null, err:'', busy:'', page:'all', win:28, metric:'views', sort:'best', n:4, tip:null, wk:0, f:null, ai:'', goal:false, goalV:'', kf:null, take:null }; }
+function mdFresh_(){ return { user:'', d:null, err:'', busy:'', page:'all', win:28, metric:'views', sort:'best', n:4, tip:null, wk:0, f:null, ai:'', goal:false, goalV:'', kf:null, take:null, look:'week', mo:0, day:'', pic:null }; }
 S.md=mdFresh_();
 function mdT_(){ var u=(S.auth && S.auth.user)||''; if(S.md.user!==u){ S.md=mdFresh_(); S.md.user=u; } return S.md; }
 function mdShows_(){ return S.view==='ministry' && !!document.querySelector('.mdPage'); }
 function mdCall_(fn, args, done, bad){
-  var T=mdT_(); run(fn,[S.auth.user,S.auth.pin].concat(args||[]),function(d){ if(d && Array.isArray(d.pages)) T.d=d; done(d); if(mdShows_() || T.f) render(); }, function(){ if(bad) bad(); if(mdShows_()) render(); });
+  var T=mdT_(); run(fn,[S.auth.user,S.auth.pin].concat(args||[]),function(d){ if(d && Array.isArray(d.pages)){ T.d=d; mdMineTake_(d); } done(d); if(mdShows_() || T.f) render(); }, function(){ if(bad) bad(); if(mdShows_()) render(); });
 }
+function mdMineTake_(d){ var t0=mdToday_(), me=S.me.id, I=d.items||[], asks=I.filter(function(x){ return x.from && x.stage==='idea'; });   // the bell and the Calendar follow without a new boot
+  S.mediaMine={ mine:I.filter(function(x){ return x.stage!=='posted' && !(x.from && x.stage==='idea') && (x.who===me || (x.crew||[]).indexOf(me)>-1) && x.date && x.date>=mdAdd_(t0, -3) && x.date<=mdAdd_(t0, 45); }), gear:((d.kit||{}).gear||[]).filter(function(x){ return x.who===me && x.out && x.until && x.until<=t0; }), asks:mdOurs_(S.me) ? asks.length : 0, askAt:asks.map(function(x){ return String(x.at).slice(0,10); }).sort().pop()||'' }; }
 function mdLoad_(){ var T=mdT_(); if(T.busy || T.d) return; T.busy='load'; T.err=''; mdCall_('getMedia',[],function(d){ T.busy=''; if(!d || !d.ok) T.err='noload'; }, function(){ T.busy=''; T.err='noload'; }); }
 function mdRefresh_(){ var T=mdT_(); if(T.busy) return; T.busy='read'; render(); mdCall_('mediaRefresh',[],function(d){ T.busy=''; if(!d || !d.ok) showMsg(d && d.say ? d.say : md_('fbErr')); }, function(){ T.busy=''; showMsg(md_('noload')); }); }
 
@@ -158,7 +163,7 @@ function mdHtml_(){
     return '<button data-md="metric|'+k+'" data-mdstat="'+k+'" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'"'+(v==null ? ' disabled' : '')+'><small>'+esc(md_(k))+'</small><b>'+(v==null ? '—' : mdNum_(v))+'</b>'+(v==null ? '<i class="mdDelta">'+esc(md_('noDaily'))+'</i>' : mdDeltaHtml_(v, o[k+'0'])||'<i class="mdDelta">&nbsp;</i>')+'</button>'; }).join('')+'</div>'+mdChartHtml_(pages)+'</section>';
   h+='<section class="card" id="mdTips"><h3>💡 '+esc(md_('next'))+'</h3>'+(tips.list.length ? tips.list.map(function(x){ return '<div class="mdTipRow"><span class="mdTipIc" aria-hidden="true">'+x.i+'</span><p>'+esc(x.t)+'</p>'+(x.b ? '<button class="btn small ghost" data-md="'+esc(x.b[0])+'">'+esc(x.b[1])+'</button>' : '')+'</div>'; }).join('')+'<p class="hint mdFrom">'+esc(md_('from',{n:tips.n}))+'</p>' : '<p class="hint">'+esc(md_('tFew'))+'</p>')+'</section>';
   h+=mdPostsHtml_(pages)+'<div class="mdTwo">'+mdKindsHtml_(tips.kinds)+mdWhereHtml_(pages)+'</div>';
-  return h+'<div class="mdEnd"><button class="btn small ghost" data-md="read"'+(T.busy ? ' disabled' : '')+'>↻ '+esc(md_(T.busy==='read' ? 'reading' : 'refresh'))+'</button><button class="btn small ghost" data-md="copy">📋 '+esc(md_('copy'))+'</button><small>'+esc(md_('updated',{when:new Date(d.at).toLocaleString(mdLocale_(), { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' })}))+'</small></div>'+mdSheetHtml_()+'</div>';
+  return h+'<div class="mdEnd"><button class="btn small ghost" data-md="read"'+(T.busy ? ' disabled' : '')+'>↻ '+esc(md_(T.busy==='read' ? 'reading' : 'refresh'))+'</button><button class="btn small ghost" data-md="copy">📋 '+esc(md_('copy'))+'</button><button class="btn small ghost" data-md="pic"'+(T.pic && T.pic.busy ? ' disabled' : '')+'>🖼️ '+esc(md_(T.pic && T.pic.busy ? 'picBusy' : 'picBtn'))+'</button><small>'+esc(md_('updated',{when:new Date(d.at).toLocaleString(mdLocale_(), { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' })}))+'</small></div>'+mdPicHtml_()+mdSheetHtml_()+'</div>';
 }
 function mdFind_(id){ return mdPosts_(mdPages_('all')).filter(function(p){ return p.id===id; })[0]||null; }
 function mdNumsHtml_(p){ return '<div class="mdNums">'+(p.v!=null ? '<span>👁 '+mdNum_(p.v)+'</span>' : '')+'<span>❤️ '+mdNum_(p.l)+'</span><span>💬 '+mdNum_(p.c)+'</span>'+(p.page.kind==='fb' ? '<span>↗ '+mdNum_(p.s)+'</span>' : '')+'</div>'; }
@@ -191,6 +196,14 @@ function mdCopy_(){
 }
 
 /* ---------- the Plan ---------- */
+/* days young Cambodians are already talking about: the same every year, Easter worked out, and the base's own dated holidays (Pchum Ben) */
+var MD_DAYLIST=[['01-01','🎆','New Year’s Day','ចូលឆ្នាំសកល'],['02-14','💛','Valentine’s Day','ថ្ងៃនៃក្តីស្រឡាញ់'],['03-08','💐','Women’s Day','ទិវានារី'],['04-14','💦','Khmer New Year','ចូលឆ្នាំខ្មែរ'],['05-01','🛠️','Labour Day','ទិវាពលកម្ម'],['06-01','🧒','Children’s Day','ទិវាកុមារ'],['09-21','🕊️','Day of Peace','ទិវាសន្តិភាព'],['10-05','👩‍🏫','Teachers’ Day','ទិវាគ្រូបង្រៀន'],['11-09','🇰🇭','Independence Day','បុណ្យឯករាជ្យជាតិ'],['12-25','🎄','Christmas','បុណ្យណូអែល']];
+function mdEaster_(y){ var a=y%19, b=Math.floor(y/100), c=y%100, d=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30, e=(32+2*(b%4)+2*Math.floor(c/4)-d-c%4)%7, f=d+e-7*Math.floor((a+11*d+22*e)/451)+114; return y+'-'+('0'+Math.floor(f/31)).slice(-2)+'-'+('0'+(f%31+1)).slice(-2); }
+function mdSpecial_(from, to){
+  var out=[]; [Number(from.slice(0,4)), Number(to.slice(0,4))].filter(function(y, i, l){ return l.indexOf(y)===i; }).forEach(function(y){ MD_DAYLIST.forEach(function(x){ out.push({ date:y+'-'+x[0], ic:x[1], t:LANG==='km' ? x[3] : x[2] }); }); out.push({ date:mdEaster_(y), ic:'✝️', t:LANG==='km' ? 'បុណ្យអ៊ីស្ទើរ' : 'Easter' }); });
+  ((S.trips && S.trips.holidays)||[]).forEach(function(x){ if(x && x.from && !x.rule) out.push({ date:x.from, ic:'🎉', t:t(x.name) }); });
+  return out.filter(function(x, i){ return x.date>=from && x.date<=to && !out.some(function(y, j){ return j<i && y.date===x.date; }); }).sort(function(a,b){ return a.date<b.date ? -1 : 1; });
+}
 function mdMon_(iso){ var w=new Date(iso+'T00:00:00Z').getUTCDay(); return mdAdd_(iso, -((w+6)%7)); }
 function mdItem_(id){ return ((mdT_().d||{}).items||[]).filter(function(x){ return x.id===id; })[0]||null; }
 function mdName_(id){ var r=personOf(id); return r ? String(r.name).split(' ')[0] : ''; }
@@ -210,18 +223,21 @@ function mdPlanHtml_(){
     (d.canGoal ? (T.goal ? '<div class="soRow"><input type="number" inputmode="numeric" min="0" max="50" data-mdin="goalV" value="'+esc(T.goalV!=='' ? T.goalV : G||'')+'" placeholder="'+esc(md_('goalQ'))+'" aria-label="'+esc(md_('goalQ'))+'"><button class="btn small" data-md="goalSave">'+esc(md_('save'))+'</button></div><p class="hint" style="margin:4px 0 0">'+esc(md_('goalQ'))+'</p>' : '<button class="linkbtn inline" data-md="goal">'+esc(md_(G ? 'chGoal' : 'setGoal'))+'</button>') : '')+'</div>';
   h+='<div class="mdAdd"><button class="btn" data-md="new" id="mdNew">＋ '+esc(md_('newPost'))+'</button><button class="btn ghost" data-md="shoot" id="mdShoot">🎥 '+esc(md_('newShoot'))+'</button></div>';
   var mine=I.filter(function(x){ return x.stage!=='posted' && !(x.from && x.stage==='idea') && (x.who===S.me.id || (x.crew||[]).indexOf(S.me.id)>-1) && x.date && x.date<=mdAdd_(today, 7); }).sort(function(a,b){ return a.date<b.date ? -1 : 1; });
-  if(mine.length && T.wk===0) h+='<section class="card" id="mdMine"><h3>🙋 '+esc(md_('mine'))+' · '+mine.length+'</h3>'+mine.map(function(x){ return '<div class="mdWhen">'+esc(mdDate_(x.date, { weekday:'long', day:'numeric', month:'short' }))+'</div>'+mdItemHtml_(x); }).join('')+'</section>';
+  if(mine.length && T.wk===0 && T.look==='week') h+='<section class="card" id="mdMine"><h3>🙋 '+esc(md_('mine'))+' · '+mine.length+'</h3>'+mine.map(function(x){ return '<div class="mdWhen">'+esc(mdDate_(x.date, { weekday:'long', day:'numeric', month:'short' }))+'</div>'+mdItemHtml_(x); }).join('')+'</section>';
   var asks=I.filter(function(x){ return x.from && x.stage==='idea'; });
   if(asks.length) h+='<section class="card mdAsks" id="mdStories"><h3>💌 '+esc(md_('asks'))+' · '+asks.length+'</h3><p class="hint" style="margin:0 0 8px">'+esc(md_('asksSub'))+'</p>'+asks.map(function(x){ return (x.date ? '<div class="mdWhen">'+esc(mdDate_(x.date, { weekday:'long', day:'numeric', month:'short' }))+'</div>' : '')+mdItemHtml_(x); }).join('')+'</section>';
-  h+='<div class="card mdWeek" id="mdWeek">'; for(var i=0; i<7; i++){ var day=mdAdd_(mon, i), L=I.filter(function(x){ return x.date===day && !(x.from && x.stage==='idea'); }).sort(function(a,b){ return (a.time||'99')<(b.time||'99') ? -1 : 1; }), linked={}; I.forEach(function(x){ if(x.postId) linked[x.postId]=1; });
+  h+='<div class="mdSeg" role="group">'+['week','month'].map(function(k){ return '<button data-md="look|'+k+'" class="'+(T.look===k ? 'on' : '')+'" aria-pressed="'+(T.look===k)+'">'+esc(md_('look_'+k))+'</button>'; }).join('')+'</div>';
+  if(T.look==='month') h+=mdMonthHtml_(I); else { var spec=mdSpecial_(mon, sun); h+='<div class="card mdWeek" id="mdWeek">'; for(var i=0; i<7; i++){ var day=mdAdd_(mon, i), L=I.filter(function(x){ return x.date===day && !(x.from && x.stage==='idea'); }).sort(function(a,b){ return (a.time||'99')<(b.time||'99') ? -1 : 1; }), linked={}; I.forEach(function(x){ if(x.postId) linked[x.postId]=1; });
     var auto=out.filter(function(p){ return p.day===day && !linked[p.id]; });
-    h+='<div class="mdDay'+(day===today ? ' today' : '')+'" data-mdday="'+day+'"><div class="mdDayH"><b>'+esc(mdDate_(day, { weekday:'long' }))+'</b><span>'+esc(mdDate_(day))+'</span>'+(day>=today ? '<button class="mdPlus" data-md="new||'+day+'" aria-label="'+esc(md_('addDay',{d:mdDate_(day)}))+'">＋</button>' : '')+'</div>'+L.map(mdItemHtml_).join('')+
+    h+='<div class="mdDay'+(day===today ? ' today' : '')+'" data-mdday="'+day+'"><div class="mdDayH"><b>'+esc(mdDate_(day, { weekday:'long' }))+'</b><span>'+esc(mdDate_(day))+'</span>'+spec.filter(function(x){ return x.date===day; }).map(function(x){ return '<em class="mdSpec">'+x.ic+' '+esc(x.t)+'</em>'; }).join('')+(day>=today ? '<button class="mdPlus" data-md="new||'+day+'" aria-label="'+esc(md_('addDay',{d:mdDate_(day)}))+'">＋</button>' : '')+'</div>'+L.map(mdItemHtml_).join('')+
       auto.map(function(p){ return '<div class="mdAuto">✅ '+mdIcon_(p.page)+' '+esc(p.page.name)+': '+esc(mdCut_(p.text, 44)||md_('noText'))+' <small>'+(p.v!=null ? '👁 '+mdNum_(p.v) : '❤️ '+mdNum_(p.l))+'</small></div>'; }).join('')+'</div>'; }
-  h+='</div>';
+  h+='</div>'; }
   var late=I.filter(function(x){ return x.date && x.date<mon && x.stage!=='posted' && x.kind!=='shoot' && !(x.from && x.stage==='idea') && T.wk===0; }), my=I.filter(function(x){ return !x.date && x.stage!=='posted' && !(x.from && x.stage==='idea'); });
   if(late.length) h+='<div class="card" id="mdLate"><h3>⏰ '+esc(md_('late'))+' · '+late.length+'</h3>'+late.map(mdItemHtml_).join('')+'</div>';
   h+='<div class="card" id="mdIdeas"><h3>💡 '+esc(md_('ideas'))+(my.length ? ' · '+my.length : '')+'</h3><p class="hint" style="margin:0 0 8px">'+esc(md_(my.length ? 'ideasSub' : 'noIdeas'))+'</p>'+my.map(mdItemHtml_).join('')+
     '<div class="mdStart" aria-label="'+esc(md_('starters'))+'">'+MD_START.map(function(s, i){ return '<button class="chip" data-md="start|'+i+'">'+s[0]+' '+esc(LANG==='km' ? s[2] : s[1])+'</button>'; }).join('')+'</div></div>';
+  var sp=mdSpecial_(today, mdAdd_(today, 60)).slice(0, 5);
+  if(sp.length) h+='<section class="card" id="mdDays"><h3>🗓️ '+esc(md_('days'))+'</h3><p class="hint">'+esc(md_('daysSub'))+'</p>'+sp.map(function(x){ var has=I.some(function(i){ return i.date && i.date>=mdAdd_(x.date, -3) && i.date<=x.date && i.kind!=='shoot' && !(i.from && i.stage==='idea'); }); return '<div class="mdTipRow"><span class="mdTipIc" aria-hidden="true">'+x.ic+'</span><p>'+esc(x.t)+'<small>'+esc(mdDate_(x.date, { weekday:'short', day:'numeric', month:'short' }))+'</small></p>'+(has ? '<small class="mdSt">✓ '+esc(md_('planned'))+'</small>' : '<button class="btn small ghost" data-md="spec|'+x.date+'">'+esc(md_('plan1'))+'</button>')+'</div>'; }).join('')+'</section>';
   if(typeof calHomeLoad_==='function') calHomeLoad_();
   var ev=((S.calHome && S.calHome.ok && S.calHome.events)||[]).filter(function(e){ return e.date>=today; }).slice(0, 6);
   if(ev.length) h+='<div class="card" id="mdComing"><h3>📅 '+esc(md_('coming'))+'</h3>'+ev.map(function(e, i){ return '<div class="mdTipRow"><p>'+esc(e.title)+' <small>'+esc(mdDate_(e.date, { weekday:'short', day:'numeric', month:'short' }))+'</small></p><button class="btn small ghost" data-md="event|'+i+'">'+esc(md_('plan1'))+'</button></div>'; }).join('')+'</div>';
@@ -229,6 +245,61 @@ function mdPlanHtml_(){
   if(dn.length) h+='<details class="card" id="mdDone"><summary>✅ '+esc(md_('doneT'))+' · '+dn.length+'</summary>'+dn.map(mdItemHtml_).join('')+'</details>';
   return h+mdSheetHtml_()+'</div>';
 }
+
+/* a month at a glance: what is planned, what went out, and the days worth a post; a tap shows the day under it */
+function mdMonthHtml_(I){
+  var T=mdT_(), today=mdToday_(), y=Number(today.slice(0,4)), m=Number(today.slice(5,7))-1+T.mo, first=new Date(Date.UTC(y, m, 1)).toISOString().slice(0,10), last=new Date(Date.UTC(y, m+1, 0)).toISOString().slice(0,10), from=mdMon_(first), spec=mdSpecial_(first, last), out={}, linked={}, i, h;
+  if(!(T.day>=first && T.day<=last)) T.day=today>=first && today<=last ? today : first;
+  I.forEach(function(x){ if(x.postId) linked[x.postId]=1; });
+  mdPosts_(T.d.pages).forEach(function(p){ if(!linked[p.id]) (out[p.day]=out[p.day]||[]).push(p); });
+  var on=function(d){ return I.filter(function(x){ return x.date===d && !(x.from && x.stage==='idea'); }).sort(function(a,b){ return (a.time||'99')<(b.time||'99') ? -1 : 1; }); };
+  h='<section class="card" id="mdMonth"><div class="mdWk"><button class="btn small ghost" data-md="mo|-1" aria-label="‹">‹</button><b>'+esc(mdDate_(first, { month:'long', year:'numeric' }))+'</b><button class="btn small ghost" data-md="mo|1" aria-label="›">›</button></div><div class="mdCal">';
+  for(i=0; i<7; i++) h+='<small aria-hidden="true">'+esc(mdDate_(mdAdd_(from, i), { weekday:'narrow' }))+'</small>';
+  for(var d=from; d<=last || new Date(d+'T00:00:00Z').getUTCDay()!==1; d=mdAdd_(d, 1)){
+    if(d<first || d>last){ h+='<span></span>'; continue; }
+    var L=on(d), O=out[d]||[], S0=spec.filter(function(x){ return x.date===d; })[0], n=L.length+O.length;
+    h+='<button data-md="day|'+d+'" class="'+(d===today ? 'today ' : '')+(d===T.day ? 'on' : '')+'" aria-label="'+esc(mdDate_(d)+(S0 ? ', '+S0.t : '')+(n ? ', '+n : ''))+'"><b>'+Number(d.slice(8))+'</b><i>'+(S0 ? S0.ic : '')+'</i><span class="mdDots">'+L.map(function(x){ return '<u class="'+(x.kind==='shoot' ? 'film' : x.stage)+'"></u>'; }).concat(O.map(function(){ return '<u class="posted"></u>'; })).slice(0, 4).join('')+'</span></button>'; }
+  h+='</div><p class="hint mdKey"><u class="making"></u> '+esc(md_('st_making'))+' <u class="ready"></u> '+esc(md_('st_ready'))+' <u class="posted"></u> '+esc(md_('st_posted'))+' <u class="film"></u> '+esc(md_('s_shoot'))+'</p>';
+  var s1=spec.filter(function(x){ return x.date===T.day; })[0], a=on(T.day), b=out[T.day]||[];
+  return h+'<div class="mdDay" data-mdday="'+T.day+'"><div class="mdDayH"><b>'+esc(mdDate_(T.day, { weekday:'long' }))+'</b><span>'+esc(mdDate_(T.day))+'</span>'+(s1 ? '<em class="mdSpec">'+s1.ic+' '+esc(s1.t)+'</em>' : '')+(T.day>=today ? '<button class="mdPlus" data-md="new||'+T.day+'" aria-label="'+esc(md_('addDay',{d:mdDate_(T.day)}))+'">＋</button>' : '')+'</div>'+
+    (a.length+b.length ? a.map(mdItemHtml_).join('')+b.map(function(p){ return '<div class="mdAuto">✅ '+mdIcon_(p.page)+' '+esc(p.page.name)+': '+esc(mdCut_(p.text, 60)||md_('noText'))+' <small>'+(p.v!=null ? '👁 '+mdNum_(p.v) : '❤️ '+mdNum_(p.l))+'</small></div>'; }).join('') : '<p class="hint">'+esc(md_('nothing'))+'</p>')+'</div></section>';
+}
+
+/* ---------- the bell and the GP Calendar (the boot's `media`) ---------- */
+function mdNotifItems_(){
+  var M=S.mediaMine, today=mdToday_(), out=[]; if(!M || S.student || S.guest || S.board) return out;
+  var btn='<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gomedia="1">'+esc(md_('open'))+'</button>';
+  (M.mine||[]).filter(function(x){ return x.date<=mdAdd_(today, 1) && !(x.kind==='shoot' && x.date<today); }).forEach(function(x){ out.push({ when:x.date<=today ? x.date : today, key:'md|'+x.id+'|'+x.date, text:x.date<today ? '📣 '+md_('b_late',{t:x.title}) : (x.kind==='shoot' ? '🎥 '+md_('b_film',{t:x.title, d:md_(x.date===today ? 'tod' : 'tom')}) : '📣 '+md_('b_post',{t:x.title, d:md_(x.date===today ? 'tod' : 'tom')}))+(x.time ? ' · '+mdClock_(x.time) : '')+(x.place ? ' · '+x.place : ''), actions:btn }); });
+  (M.gear||[]).forEach(function(x){ out.push({ when:x.until, key:'mdg|'+x.id+'|'+x.until, text:'📷 '+md_('b_gear',{t:x.name}), actions:'' }); });
+  if(M.asks) out.push({ when:M.askAt||today, key:'mda|'+M.asks+'|'+M.askAt, text:'💌 '+md_('b_asks',{n:M.asks}), actions:btn });
+  return out;
+}
+function mdCalEvents_(from, to){
+  var M=S.mediaMine; if(!M || S.student) return [];
+  return (M.mine||[]).filter(function(x){ return x.date>=from && x.date<=to; }).map(function(x){ return { cal:'media', calName:'GP Media', color:'rose', title:(MD_KIC[x.kind]||'📣')+' '+x.title, where:x.place||'', notes:'', date:x.date, time:x.time||'', endTime:'', allDay:!x.time, endDate:'' }; });
+}
+
+/* ---------- a picture of these days, to send to leaders and supporters: drawn on the phone ---------- */
+function mdPicMake_(){
+  var T=mdT_(), pages=mdPages_(T.page), o=mdTotals_(pages, T.win), from=mdAdd_(mdToday_(), -T.win+1), best=mdPosts_(pages).filter(function(p){ return p.day>=from && p.pic; }).sort(function(a,b){ return b.x-a.x; })[0];
+  T.pic={ busy:true }; render();
+  var load=function(u){ return new Promise(function(r){ if(!u) return r(null); var i=new Image(), done=function(x){ clearTimeout(tm); r(x); }, tm=setTimeout(function(){ r(null); }, 9000); i.crossOrigin='anonymous'; i.onload=function(){ done(i); }; i.onerror=function(){ done(null); }; i.src=u; }); };
+  Promise.all([load(best && best.pic), load(typeof GP_LOGO==='string' ? GP_LOGO : '')]).then(function(im){
+    var W=1080, H=1350, c=document.createElement('canvas'), g; c.width=W; c.height=H; g=c.getContext('2d'); var F=getComputedStyle(document.body).fontFamily||'sans-serif', cs=getComputedStyle(document.documentElement);
+    var tx=function(s, x, y, size, w, col, al){ g.font=w+' '+size+'px '+F; g.fillStyle=col; g.textAlign=al||'left'; g.fillText(s, x, y); }, box=function(x, y, w, h, r){ g.beginPath(); g.moveTo(x+r, y); g.arcTo(x+w, y, x+w, y+h, r); g.arcTo(x+w, y+h, x, y+h, r); g.arcTo(x, y+h, x, y, r); g.arcTo(x, y, x+w, y, r); g.closePath(); };
+    var blue=(cs.getPropertyValue('--mdPicBlue')||'').trim()||'royalblue'; g.fillStyle=blue; g.fillRect(0, 0, W, H);
+    var gl=g.createRadialGradient(120, 60, 40, 120, 60, 1100); gl.addColorStop(0, 'rgba(255,255,255,.16)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle=gl; g.fillRect(0, 0, W, H);
+    tx(T.page==='all' ? 'YWAM GP · GP Media' : pages[0].name, 70, 118, 40, 700, 'white'); tx(md_('picLast',{n:T.win}), 70, 170, 34, 400, 'rgba(255,255,255,.88)');
+    if(im[1]) g.drawImage(im[1], W-170, 56, 104, 104);
+    tx(Number(o.n).toLocaleString('en-US'), 64, 330, 150, 800, 'white'); tx(md_('followers')+(o.gained>0 ? '  ·  +'+o.gained.toLocaleString('en-US') : ''), 70, 392, 40, 700, 'white');
+    var px=70, py=440, pw=W-140, ph=520; g.save(); box(px, py, pw, ph, 36); g.clip(); g.fillStyle='rgba(0,0,0,.2)'; g.fillRect(px, py, pw, ph);
+    if(im[0]){ var k=Math.max(pw/im[0].width, ph/im[0].height), iw=im[0].width*k, ih=im[0].height*k; g.drawImage(im[0], px+(pw-iw)/2, py+(ph-ih)*0.3, iw, ih); } g.restore();
+    [['views', o.views], ['inter', o.inter], ['posts', o.posts]].filter(function(x){ return x[1]!=null; }).forEach(function(x, i, l){ var w=(pw-24*(l.length-1))/l.length, X=px+i*(w+24); g.fillStyle='white'; box(X, 1000, w, 178, 28); g.fill(); tx(mdNum_(x[1]), X+w/2, 1092, 68, 800, 'rgb(23,21,15)', 'center'); tx(md_(x[0]), X+w/2, 1144, 32, 700, 'rgb(90,85,72)', 'center'); });
+    tx(md_('picThanks'), W/2, 1268, 36, 700, 'white', 'center');
+    c.toBlob(function(b){ if(!T.pic) return; if(!b){ T.pic=null; showMsg(md_('picNo')); render(); return; } T.pic={ blob:b, url:URL.createObjectURL(b) }; render(); }, 'image/png');
+  }).catch(function(){ T.pic=null; showMsg(md_('picNo')); render(); });
+}
+function mdPicHtml_(){ var P=mdT_().pic; if(!P || !P.url) return ''; return '<div class="scrim" data-md="picShut"></div><div class="gtSheet mdSheet" id="mdPicSheet" role="dialog" aria-label="'+esc(md_('picBtn'))+'"><img src="'+P.url+'" alt="'+esc(md_('picBtn'))+'"><button class="btn" data-md="picShare">'+esc(md_('picShare'))+'</button><button class="btn ghost" data-md="picShut">'+esc(md_('close'))+'</button></div>'; }
 
 /* ---------- a post's sheet ---------- */
 function mdRid_(){ return 'md'+Date.now().toString(36)+Math.random().toString(36).slice(2, 8); }
@@ -328,6 +399,7 @@ function mdTipShow_(b){ var el=document.getElementById('mdTip'), c=document.getE
   var x=c.querySelector('.mdBar[data-mdi="'+b.getAttribute('data-mdtip')+'"]'); if(x) x.classList.add('on'); el.textContent=b.getAttribute('data-t'); el.hidden=false; var r=b.getBoundingClientRect(), C=c.getBoundingClientRect(), w=el.offsetWidth; el.style.left=Math.max(0, Math.min(C.width-w, r.left-C.left+r.width/2-w/2))+'px'; }
 ['pointerover','focusin','pointerdown'].forEach(function(n){ document.addEventListener(n, function(e){ var b=e.target && e.target.closest && e.target.closest('[data-mdtip]'); if(b) mdTipShow_(b); else if(n==='pointerdown' || (n==='pointerover' && !(e.target.closest && e.target.closest('#mdChart')))) { var t0=document.getElementById('mdTip'); if(t0 && !t0.hidden) mdTipShow_(null); } }); });
 document.addEventListener('click', function(e){
+  if(e.target && e.target.closest && e.target.closest('[data-gomedia]')){ gpTap(); S.bellOpen=false; if(typeof renderNotifPanel==='function') renderNotifPanel(); S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='GP Media'; S.mmTab='mediaplan'; render(); window.scrollTo(0,0); return; }
   var b=e.target && e.target.closest ? e.target.closest('[data-md]') : null; if(!b) return;
   var a=b.getAttribute('data-md').split('|'), op=a[0], T=mdT_(), F=T.f, top=function(){ render(); window.scrollTo(0,0); }; gpTap();
   if(op==='load'){ T.err=''; T.d=null; render(); }
@@ -343,6 +415,13 @@ document.addEventListener('click', function(e){
   else if(op==='goal'){ T.goal=true; T.goalV=''; render(); }
   else if(op==='goalSave') mdSave_({ goal:Number(T.goalV!=='' ? T.goalV : T.d.goal)||0 }, function(){ T.goal=false; });
   else if(op==='new') mdNew_(Object.assign({}, a[1] ? { pages:[a[1]] } : {}, a[2] ? { date:a[2], stage:'making' } : {}));
+  else if(op==='look'){ T.look=a[1]; render(); }
+  else if(op==='mo'){ T.mo+=Number(a[1]); render(); }
+  else if(op==='day'){ T.day=a[1]; render(); }
+  else if(op==='spec'){ var sx=mdSpecial_(a[1], a[1])[0]; if(sx) mdNew_({ title:sx.ic+' '+sx.t, date:sx.date, stage:'making' }); }
+  else if(op==='pic') mdPicMake_();
+  else if(op==='picShut'){ if(T.pic && T.pic.url) URL.revokeObjectURL(T.pic.url); T.pic=null; render(); }
+  else if(op==='picShare' && T.pic && T.pic.blob) dutyShare(T.pic.blob, 'gp-media-'+mdToday_()+'.png', 'GP Media');
   else if(op==='shoot') mdNew_({ kind:'shoot', stage:'making', pages:[], crew:[S.me.id], who:'' });
   else if(op==='crewRm' && F){ F.crew=F.crew.filter(function(id){ return id!==a[1]; }); render(); }
   else if(op==='addWords' && F){ var ww=T.d.kit.words.filter(function(x){ return x.id===a[1]; })[0]; if(ww){ var pt=F.note.split('\n———\n'); pt[0]=(pt[0].trim()+'\n\n'+ww.text).trim(); F.note=pt.join('\n———\n').slice(0, 3000); render(); } }

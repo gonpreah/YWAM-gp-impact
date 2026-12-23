@@ -106,6 +106,18 @@ await p.click('[data-md="kNew|words"]'); await p.fill('[data-mdkf="name"]', 'Our
 await tab(p, 'mediaplan'); await p.click('#mdNew'); await p.click('[data-md^="addWords|"]'); ok('saved words go into any caption', /#MangoBase/.test(await p.inputValue('#mdF_note'))); await p.click('#mdSheet [data-md="shut"]');
 await tab(p, 'mediakit'); await p.click('[data-md^="gBack|"]'); await p.waitForTimeout(300); ok('and it is back on the shelf', /On the shelf/.test(await txt(p, '#mdGear')));
 
+/* ---- the month, the days worth a post, the picture, the bell and the calendar ---- */
+await tab(p, 'mediaplan'); await p.click('[data-md="look|month"]'); await p.click('[data-md="day|' + iso(-1) + '"]').catch(async () => { await p.click('[data-md="mo|1"]'); await p.click('[data-md="day|' + iso(-1) + '"]'); });
+ok('a month at a glance, a day opened under it', /Film the baptism/.test(await txt(p, '#mdMonth .mdDay')) && (await p.$$('#mdMonth .mdCal button')).length >= 28 && !!(await p.$('.mdCal .mdDots .film')), await txt(p, '#mdMonth .mdDay')); await shot(p, 'month');
+const sp = await p.evaluate(() => [mdSpecial_('2027-01-01', '2027-12-31').map((x) => x.date + ' ' + x.t).join('; '), mdEaster_(2027), mdEaster_(2030)]);
+ok('days worth a post: Khmer New Year, Easter worked out', /2027-04-14 Khmer New Year/.test(sp[0]) && sp[1] === '2027-03-28' && sp[2] === '2030-04-21', sp);
+await p.click('#mdDays [data-md^="spec|"]'); ok('one tap plans it on its day', (await p.inputValue('#mdF_title')).length > 3 && !!(await p.inputValue('#mdF_date'))); await p.click('#mdSheet [data-md="shut"]');
+const bell = await p.evaluate(() => mdNotifItems_().map((x) => x.text).join(' | ')); ok('the bell: what I film tomorrow, and what waits for the team', /You are filming “Film the baptism” tomorrow · The river/.test(bell) && /1 waiting for GP Media/.test(bell), bell);
+ok('and it is on my GP Calendar', await p.evaluate((d) => mdCalEvents_(d, d).some((e) => /Film the baptism/.test(e.title) && e.where === 'The river'), iso(-1)));
+await tab(p, 'mediadash'); await p.click('[data-md="pic"]'); await p.waitForSelector('#mdPicSheet img', { timeout: 9000 }); ok('a picture to share, made on the phone', (await p.$eval('#mdPicSheet img', (i) => i.decode().then(() => i.naturalWidth + 'x' + i.naturalHeight))) === '1080x1350');
+if (SHOTS) fs.writeFileSync(SHOTS + '/picture.png', Buffer.from(await p.evaluate(async () => { const b = new Uint8Array(await S.md.pic.blob.arrayBuffer()); let s = ''; b.forEach((x) => { s += String.fromCharCode(x); }); return btoa(s); }), 'base64')); await p.click('#mdPicSheet [data-md="picShut"]');
+await t.goto(BASE + '/teams.html'); await t.waitForTimeout(700); ok('a ministry’s own staff hear nothing of the team’s list', await t.evaluate(() => !S.mediaMine));
+
 /* ---- Khmer, dark, 320px, a computer ---- */
 const k = await open('vee', { lang: 'km', theme: 'dark', w: 320 });
 ok('Khmer', /ផ្ទាំងគ្រប់គ្រង/.test(await txt(k, '.mmTabs')) && /អ្នកតាមដាន/.test(await txt(k, '#mdHero')));

@@ -160,6 +160,14 @@ const kThu = sent.find((x) => x.url === k.sub.endpoint), kThuB = kThu ? decrypt(
 ok('Thursday: Kanha hears her roles next week — leader, Keys (by id), Vocals at the event (by name)', /Next week on the worship team: Worship leader, Keys, Vocals/.test(kThuB), kThuB.replace(/\n/g, ' / '));
 delete mem['whub:siemreap:app/state'];
 
+/* ---------- 4c. GP Media's plan: what I film or post today, and a camera to bring back ---------- */
+mem['mediaPlan:siemreap'] = { items: [{ id: 'md_1', title: 'The river', kind: 'shoot', stage: 'making', date: '2026-10-21', time: '16:00', place: 'Tonle', crew: ['st2'] }, { id: 'md_2', title: 'Tomorrow only', kind: 'reel', stage: 'ready', date: '2026-10-22', who: 'st2' }, { id: 'md_3', title: 'Already out', kind: 'reel', stage: 'posted', date: '2026-10-21', who: 'st2' }],
+  kit: { gear: [{ id: 'mk_1', name: 'Camera A', who: 'st2', out: '2026-10-19', until: '2026-10-21' }] } };
+sent = []; await api.runReminders(new Date('2026-10-21T02:01:00Z')); if (!sent.length) { mem.pushRun = {}; await api.runReminders(new Date('2026-10-21T02:01:00Z')); }
+const kMed = sent.find((x) => x.url === k.sub.endpoint), kMedB = kMed ? decrypt(k, kMed.opts.body).body : '';
+ok('GP Media: filming today and the camera due back, not tomorrow’s nor what is out', /Filming today: “The river” 16:00 · Tonle/.test(kMedB) && /bring back: Camera A/.test(kMedB) && !/Tomorrow only|Already out/.test(kMedB), kMedB);
+delete mem['mediaPlan:siemreap']; mem.pushRun = {};
+
 /* ---------- 5. a phone that's gone ---------- */
 await call('savePushPrefs', ['kanha', '1234', { hour: 10 }]);
 mem.dailyLogs = [];

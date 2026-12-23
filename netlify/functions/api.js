@@ -8331,6 +8331,9 @@ const CHECKIN_DOW = 2;
 const PUSH_TEXT = {
   mediaGive: { en: '{name} gave you a post to make: {title}', km: '{name} បានប្រគល់ការបង្ហោះឲ្យអ្នកធ្វើ៖ {title}' },
   mediaStory: { en: 'A story for GP Media from {name}: {title}', km: 'រឿងសម្រាប់ GP Media ពី {name}៖ {title}' },
+  mediaDay: { en: 'To post today: “{title}” {at}', km: 'ត្រូវបង្ហោះថ្ងៃនេះ៖ «{title}» {at}' },
+  mediaFilm: { en: 'Filming today: “{title}” {at}', km: 'ថតថ្ងៃនេះ៖ «{title}» {at}' },
+  mediaGear: { en: 'Please bring back: {name}', km: 'សូមយកមកវិញ៖ {name}' },
   mediaYes: { en: 'GP Media said yes: “{title}”. They’re on it.', km: 'GP Media យល់ព្រម៖ «{title}»។ ពួកគេកំពុងធ្វើ។' },
   mediaOut: { en: '“{title}” is out! Have a look and share it.', km: '«{title}» បានបង្ហោះហើយ! សូមមើល និងចែករំលែក។' },
   libMonthNew: { en: 'This month’s book: {title}. Ten minutes in the Library.', km: 'សៀវភៅប្រចាំខែនេះ៖ {title}។ ដប់នាទីនៅក្នុងបណ្ណាល័យ។' },
@@ -8569,6 +8572,10 @@ function reminderItems_(s, ctx) {
   const wa = ctx.whub && ctx.whub[s.campus], wr = wa ? whubRolesFor_(wa, s) : [];
   if (p.daily && wr.length) out.push({ key: 'wsWeek', params: { roles: wr.join(', ') } });
   if (s.worshipOnly) return out;   // a worship-team-only account hears only this
+  if (p.daily && ctx.media && ctx.media[s.campus]) {
+    medMine_(ctx.media[s.campus], s.id, ctx.today, ctx.today).slice(0, 3).forEach(function (i) { out.push({ key: i.kind === 'shoot' ? 'mediaFilm' : 'mediaDay', params: { title: i.title, at: [i.time, i.kind === 'shoot' ? i.place : ''].filter(Boolean).join(' · ') } }); });
+    medGearDue_(ctx.media[s.campus], s.id, ctx.today).slice(0, 2).forEach(function (x) { out.push({ key: 'mediaGear', params: { name: x.name } }); });
+  }
   if (p.daily && !ctx.loggedToday[s.id]) out.push({ key: 'daily' });
   /* the weekly health check-in is done together at Tuesday's staff meeting (Nov 2026, Andrew): from Tuesday
      to the end of the week, while this week's isn't in (the anonymous token only — nobody else learns who) */
@@ -8680,6 +8687,8 @@ async function runReminders(now) {
         if (st) ctx.whub[c] = whubWeekAhead_(st, nextMon);
       }
     }
+    ctx.today = today; ctx.media = {};   // GP Media's plan: what is due today, and gear to bring back
+    for (const c of CAMPUS_IDS_) ctx.media[c] = medPlan_(await readJSON('mediaPlan:' + c, {}));
     let sent = 0, people = 0, gone = [];
     for (const s of staff) {
       if (s.active === false || s.archived) continue;
@@ -8810,7 +8819,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -9297,6 +9306,7 @@ async function getMyBoot(username, pin) {
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
     rota: await part(function () { return rotaMine_(s); }),
     cafeEvents: await part(function () { return cevGlance_(s); }),   // the Cafe's events in the next 30 days, and whether I'm joining
+    media: await part(function () { return medGlance_(s); }),   // GP Media: what I'm to make or film, a camera I have, what waits for its team (teams/76-media.js)
     localOut: await part(function () { return loGlance_(s); }),   // local outreach: the next 45 days, and the days I'm going (teams/44-localout.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     cnInv: await part(function () { return cnInvGlance_(s); }),   // my Community Night invites of the last week and the weeks ahead (teams/46-cninvite.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     votd: await part(function () { return votdGlance_(s); }),
@@ -27981,6 +27991,18 @@ async function medOut_(g) {
   const D = await readJSON('mediaDash:' + g.campus, {}), P = medPlan_(await readJSON('mediaPlan:' + g.campus, {})), from = addDays_(baseToday_(), -120);
   return { ok: true, campus: g.campus, today: baseToday_(), set: socKeys_(g.campus).meta, at: (D && D.at) || '', pages: (D && Array.isArray(D.pages) && D.pages) || [], goal: Number(P.goal) || 0, kit: medKitFix_(P.kit), ai: voiceOn_(),
     canGoal: socOut_(g.s, g.campus, {}).canEdit, items: P.items.filter(function (i) { return i && (i.stage !== 'posted' || String(i.date || i.updated || '').slice(0, 10) >= from); }) };
+}
+/* the boot's `media`: what I am to make or film from three days ago to 45 days ahead, gear I have that is due, and, for GP Media's own people,
+   how many stories wait. Null when there is nothing. */
+function medMine_(P, id, from, to) { return P.items.filter(function (i) { return i && i.stage !== 'posted' && !(i.from && i.stage === 'idea') && (i.who === id || (i.crew || []).indexOf(id) > -1) && i.date && i.date >= from && i.date <= to; }); }
+function medGearDue_(P, id, today) { return medKitFix_(P.kit).gear.filter(function (x) { return x && x.who === id && x.out && x.until && x.until <= today; }); }
+async function medGlance_(s) {
+  if (!s || isApplicant_(s)) return null;
+  const P = medPlan_(await readJSON('mediaPlan:' + s.campus, {})), t = baseToday_();
+  const mine = medMine_(P, s.id, addDays_(t, -3), addDays_(t, 45)).map(function (i) { return { id: i.id, title: i.title, kind: i.kind, date: i.date, time: i.time || '', place: i.place || '' }; });
+  const gear = medGearDue_(P, s.id, t).map(function (x) { return { id: x.id, name: x.name, until: x.until }; });
+  const asks = memberOf_(s, SOC_DEPT, SOC_MIN) || isLeaderOf_(s, SOC_DEPT, SOC_MIN) ? P.items.filter(function (i) { return i && i.from && i.stage === 'idea'; }).map(function (i) { return String(i.at).slice(0, 10); }).sort() : [];
+  return mine.length || gear.length || asks.length ? { mine: mine, gear: gear, asks: asks.length, askAt: asks[asks.length - 1] || '' } : null;
 }
 async function getMedia(username, pin) { const g = await socGate_(username, pin); return g.err ? g.err : medOut_(g); }
 /* ↻ : at most one read in two minutes, however many tap it */

@@ -993,6 +993,7 @@ function applyBoot(d, fromCache){
   S.structReady = d.structReady || null;   // Campus Leadership: this quarter's structure is arranged and not live yet (23-structure.js)
   S.qstory = d.qstory || null;   // the quarterly report: ministries I lead with no story written yet (29-report.js)
   if(d.socialAuto && typeof d.socialAuto==='object') SOCIAL_AUTO=d.socialAuto;   // GP Media's followers that count themselves (31-today.js "Our socials")
+  S.mediaMine = d.media || null;   // GP Media: what I'm to make or film, gear to bring back, stories waiting (76-media.js): the bell and the Calendar
   S.localOut = d.localOut || null;   // local outreach: the next 45 days and the days I'm going (44-localout.js): the bell and the Calendar
   S.cnInvMine = Array.isArray(d.cnInv) ? d.cnInv : [];   // my Community Night invites (46-cninvite.js): the bell asks who came
   S.cafeEv = d.cafeEvents || null;   // the Cafe's events in the next 30 days, and whether I'm joining (50-cafeev.js)
