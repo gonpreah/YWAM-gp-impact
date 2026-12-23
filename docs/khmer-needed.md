@@ -10899,3 +10899,6 @@ The page's own words are beside their English in public/teams/77-tech.js (TC_TX)
 - A/C filters rinsed and full cleans done this week (counts itself).
 - A/Cs on Schedule (%)
 - A/Cs whose cleaning is not late, out of every A/C on the base (counts itself).
+
+## 296. Church Partnerships: Dashboard and Churches
+The page's own words are beside their English in public/teams/80-churchp.js (CPT_TX) — drafts. "Visit" is ទៅលេង throughout: check it is respectful enough for a visit to a pastor.

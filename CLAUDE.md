@@ -5976,6 +5976,33 @@ hospitality". Live, not beta. Tabs `tcTabs_` (six: two rows of three on a phone)
 - The Scorecard gains A/Cs Cleaned and A/Cs on Schedule (%) (`ST_AUTO`); Monday's reminder `techWeek` counts A/Cs and checks (rooms too).
 - Words inline {en, km} (`TC_TX`), Khmer a draft. tests/test-tech.mjs, test-tech-ui.mjs (`TC_SHOTS=<folder>`). Khmer §295. sw.js SHELL v90.
 
+## Church Partnerships: Dashboard and Churches (teams/80-churchp.js; api.js "Church Partnerships", Dec 2026)
+The heart of it is keeping up with our partner churches, so nobody is forgotten. Leadership Development › Church Partnerships, both campuses,
+live. Tabs `cptTabs_`: **Dashboard** (`cptdash`) · **Churches** (`cptlist`) · Scorecard / Our plan. One `cptGet` when a tab opens (`S.cpt`, kept
+for one person on one campus); every change is `cptSave(user, pin, op, x)` and answers the whole page. Nothing on the boot, no call on open.
+- **Dashboard** (`cptDashHtml_`): how many churches wait for a visit and **I visited a church**; How did it go? (a planned day that has come);
+  Waiting for a visit (never written down first, then the longest ago; one with a visit planned isn't waiting); Coming up (two weeks, else the
+  next one); What they asked for; Pray for these three this week (`cptPray_`: round and round by week, names only, Copy / Telegram); the year.
+- **Churches** (`cptListHtml_`, a church's page `cptOneHtml_`): how it stands in words (`cptState_`: rest | how | plan | late | soon | ok), a
+  search, who looks after it, how often to visit (`CPT_EVERY` 30 / 61 / 91 / 182 days), support | lead | friend. At rest: no reminders, planned
+  visits come off, history kept; only one with no visits or needs can be removed (`in_use`).
+- **A church on the base's list is linked, never copied** (`churches:<campus>`, 51-churches.js): `link` is its id; name, place, map, times and
+  language are read from there each time and changed there. A typed name that is on that list links it. Taken off the list, it keeps its name here.
+- **A visit**: planned → a GP Task for each person going, with its day and time (`cptTasks_`, found by `cptVisit`), so it is in their Inbox and on
+  their Calendar with nothing new to load; changed, done or removed, the task follows. Ticking the task doesn't say how it went: the Dashboard
+  asks. Done: about how many were there (the church's size), salvations, baptisms, what happened, what they asked for, the next visit.
+- **A need** is open | doing | done; one for a team goes to Outreach Teams as a request (`cptNeedTeam_` → saveGpTask askMin, once), and their
+  answer is read from that task.
+- **Store** `churchp:<campus>` = {churches, visits, needs} (`mutateKey_`, `cptOp_`); `kinds` and `sizes` keep what was true from which day.
+- **Who**: `canLogFor_` writes; Campus Leadership of the campus reads. **A pastor's phone** (`contact`, and the list's own contact line) goes
+  only to `cptContact_`: the ministry's people and leaders, the Leadership Development director, admins — not the rest of leadership, nor the
+  Finances leader, whose save can't wipe it unseen. Never in a task, the boot, the roster, getData or a report.
+- **The numbers count themselves** (`cptSync_`, `tool:cp`, after each save and hourly in runDtsSync; `CPT_AUTO` = taxonomy.js `CPT_AUTO_METRICS`):
+  Partner Churches Supported, Churches Being Led and Combined Congregation Attendance are levels as each week ended (a church is supported or
+  led, never both; a new friend is neither), Salvations and Baptisms each visit's. Never over a typed number. New Churches Planted has no tool.
+- Words inline {en, km} (`CPT_TX`), Khmer a draft. tests/test-church-partners.mjs, test-church-partners-ui.mjs (`CPT_SHOTS=<folder>`). Khmer §296.
+  sw.js SHELL v91.
+
 ## Hospitality's finances (teams/52-hospfin.js; api.js "Hospitality Finance", Dec 2026, Uriah)
 "A finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no budget."
 - **A top tab, 💰 Finance** (`hfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Skills Training › Hospitality, for `hfCanClient_()`

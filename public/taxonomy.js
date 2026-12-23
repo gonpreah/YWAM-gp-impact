@@ -172,6 +172,8 @@ var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinne
 var CAFE_TOOL_METRICS = ['Days Open', 'Cups Sold', 'Customers Served', 'Gospel Conversations', 'Salvations', 'Events Hosted', 'Weekly Income ($)', 'Weekly Profit ($)', 'Weekly Expenses ($)'];
 /* SOMD counts who is in their first 90 days and who finished (api.js SOMD_AUTO, teams/74-somd.js) — keep the two the same */
 var SOMD_AUTO_METRICS = ['Students Enrolled', 'Students Graduated'];
+/* Church Partnerships counts its churches and visits (api.js CPT_AUTO, teams/80-churchp.js) — keep the two the same */
+var CPT_AUTO_METRICS = ['Partner Churches Supported', 'Churches Being Led', 'Combined Congregation Attendance', 'Salvations', 'Baptisms'];
 function toolMetricsFor(campus, dept, ministry) {
   if (dept === 'Leadership Development' && ministry === 'SOMD') return SOMD_AUTO_METRICS.slice();
   if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return ST_AUTO_METRICS[ministry].slice();
@@ -186,6 +188,7 @@ function toolMetricsFor(campus, dept, ministry) {
 }
 function autoNumsOn_() { return typeof featureOn_ !== 'function' || featureOn_('autonums'); }
 function autoMetricsFor(campus, dept, ministry) {
+  if (dept === 'Leadership Development' && ministry === 'Church Partnerships') return CPT_AUTO_METRICS.slice();
   if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return autoNumsOn_() ? ST_AUTO_METRICS[ministry].slice() : [];
   if (CS_AUTO_METRICS[ministry] && (dept === 'Community Service' || dept === 'Leadership Development')) return autoNumsOn_() ? CS_AUTO_METRICS[ministry].slice() : [];
   if (dept === 'Youth Education' && ministry === 'GP Media') return (SOCIAL_AUTO[campus] || []).slice();   // the followers its socials brought in (set from the boot; teams/31-today.js "Our socials")
