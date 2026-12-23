@@ -8896,8 +8896,9 @@ async function getRecap(username, pin, year) {
   for (const c of ['poipet', 'siemreap']) {
     try {
       const doc = await readJSON('mbook:' + c, { mins: {} });
+      const autos = {}; for (const key of Object.keys(MB_PER)) autos[key] = await mbAuto_(c, key);
       Object.keys(MB_PER).forEach(function (key) {
-        const v = mbYearOf_(key, mbBook_(((doc && doc.mins) || {})[key]), y); if (!Object.keys(v).length) return;
+        const v = mbYearOf_(key, mbBook_(((doc && doc.mins) || {})[key]), y, autos[key]); if (!Object.keys(v).length) return;
         const min = key.split('|')[1]; qbook[min] = qbook[min] || {};
         Object.keys(v).forEach(function (k) { qbook[min][k] = (qbook[min][k] || 0) + v[k]; });
         qbookBy[c][min] = Object.assign({}, v);
@@ -27701,8 +27702,8 @@ async function qrGlance_(s) {
 
 /* ==================== GP Media: our socials count themselves (Nov 2026, Uriah: "can you connect to our socials") ====================
    GP Media's core numbers are its followers (taxonomy.js CORE_METRICS). Three of the four platforms can be read:
-   - Facebook and Instagram from Meta's Graph API with a PAGE access token, one per campus, kept only in Netlify's
-     environment: GP_META_TOKEN_SIEMREAP / GP_META_TOKEN_POIPET. A page token's /me is the page itself, so nothing else
+   - Facebook and Instagram from Meta's Graph API with PAGE access tokens, kept only in Netlify's environment:
+     GP_META_TOKEN_SIEMREAP / GP_META_TOKEN_POIPET, one a page with commas between (a base's pages are added together). A page token's /me is the page itself, so nothing else
      is needed: its followers, and the Instagram business account linked to it (instagram_business_account).
    - YouTube from the YouTube Data API with one key, GP_YOUTUBE_KEY, and each campus's channel (a link, an @handle or a
      channel id), which GP Media's leader types in the app. Subscribers are public, so the key needs no sign-in.
@@ -27713,11 +27714,11 @@ async function qrGlance_(s) {
    The tokens and the key never leave the server: the page is told only whether each is set. */
 const SOC_DEPT = 'Youth Education', SOC_MIN = 'GP Media', SOC_TAG = 'tool:socials';
 const SOC_METRIC = { facebook: 'Facebook Followers', instagram: 'Instagram Followers', youtube: 'YouTube Followers' };
-function socMetaToken_(campus) { return process.env['GP_META_TOKEN_' + String(campus || '').toUpperCase()] || ''; }
+function socMetaTokens_(campus) { return String(process.env['GP_META_TOKEN_' + String(campus || '').toUpperCase()] || '').split(/[\s,]+/).filter(Boolean).slice(0, 8); }   // one key a page, commas between
 function socYtKey_() { return process.env.GP_YOUTUBE_KEY || ''; }
-function socGraph_() { return process.env.GP_SOCIAL_GRAPH_BASE || 'https://graph.facebook.com/v21.0'; }
+function socGraph_() { return process.env.GP_SOCIAL_GRAPH_BASE || 'https://graph.facebook.com/v27.0'; }
 function socYt_() { return process.env.GP_SOCIAL_YT_BASE || 'https://www.googleapis.com/youtube/v3'; }
-function socKeys_(campus) { return { meta: !!socMetaToken_(campus), youtube: !!socYtKey_() }; }
+function socKeys_(campus) { return { meta: socMetaTokens_(campus).length > 0, youtube: !!socYtKey_() }; }
 /* a channel as people paste it: a link (…/channel/UC…, …/@name), an @handle, or a channel id */
 function cleanSocChannel_(v) {
   v = String(v == null ? '' : v).trim().slice(0, 200);
@@ -27728,26 +27729,32 @@ function cleanSocChannel_(v) {
   return m ? '@' + m[1] : null;
 }
 function socErr_(what, e) { return (what + ': ' + String((e && e.message) || e || 'failed')).replace(/access_token=[^&\s]+/g, 'access_token=…').slice(0, 180); }
-async function socFetch_(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+/* the key goes in the header, never in the address */
+function socMeta_(tok, path, q) { return socFetch_(socGraph_() + '/' + path + '?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&'), { authorization: 'Bearer ' + tok }); }
+async function socFetch_(url, headers) {
+  const r = await fetch(url, { headers: headers || {}, signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
   let j = null; try { j = await r.json(); } catch (e) { j = null; }
   if (!r.ok || !j || j.error) throw new Error((j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status));
   return j;
 }
 async function socRead_(campus, cfg) {
-  const counts = {}, names = {}, errs = {};
-  const tok = socMetaToken_(campus);
-  if (tok) {
-    try {
-      const j = await socFetch_(socGraph_() + '/me?fields=name,followers_count,fan_count,instagram_business_account%7Busername,followers_count%7D&access_token=' + encodeURIComponent(tok));
-      const fb = finiteNum_(j.followers_count != null ? j.followers_count : j.fan_count, 0, 1e10);
-      if (fb !== null) { counts[SOC_METRIC.facebook] = Math.round(fb); names.facebook = String(j.name || '').slice(0, 80); }
-      const ig = j.instagram_business_account;
-      if (ig) {
-        const n = finiteNum_(ig.followers_count, 0, 1e10);
-        if (n !== null) { counts[SOC_METRIC.instagram] = Math.round(n); names.instagram = String(ig.username || '').slice(0, 80); }
-      } else errs.instagram = 'No Instagram business account is linked to this Facebook page.';
-    } catch (e) { errs.facebook = socErr_('Facebook', e); }
+  const counts = {}, names = {}, errs = {}, pages = [], toks = socMetaTokens_(campus);
+  if (toks.length) {   // every page of this base's, side by side; a base's figure is all of its pages together
+    const got = await Promise.all(toks.map(async function (tok) {
+      try { return { tok: tok, j: await socMeta_(tok, 'me', { fields: 'id,name,followers_count,fan_count,instagram_business_account{id,username,followers_count}' }) }; }
+      catch (e) { return { err: socErr_('Facebook', e) }; }
+    }));
+    got.forEach(function (g) {
+      if (g.err) { errs.facebook = g.err; return; }
+      const j = g.j, ig = j.instagram_business_account;
+      pages.push({ tok: g.tok, id: String(j.id || ''), name: String(j.name || '').slice(0, 80), n: finiteNum_(j.followers_count != null ? j.followers_count : j.fan_count, 0, 1e10),
+        ig: ig ? { id: String(ig.id || ''), name: String(ig.username || '').slice(0, 80), n: finiteNum_(ig.followers_count, 0, 1e10) } : null });
+    });
+    if (!errs.facebook) {   // one page missing would make the total drop, so then it is left as it was
+      const add = function (l, m, k) { l = l.filter(function (x) { return x && x.n !== null; }); if (!l.length) return false; counts[m] = l.reduce(function (t, x) { return t + Math.round(x.n); }, 0); names[k] = l.map(function (x) { return x.name; }).join(' · '); return true; };
+      add(pages, SOC_METRIC.facebook, 'facebook');
+      if (!add(pages.map(function (p) { return p.ig; }), SOC_METRIC.instagram, 'instagram')) errs.instagram = 'No Instagram business account is linked to ' + (toks.length > 1 ? 'these Facebook pages.' : 'this Facebook page.');
+    }
   }
   const key = socYtKey_(), ch = cfg.youtube;
   if (key && ch) {
@@ -27763,9 +27770,67 @@ async function socRead_(campus, cfg) {
       }
     } catch (e) { errs.youtube = socErr_('YouTube', e).replace(/key=[^&\s]+/g, 'key=…'); }
   }
-  return { counts: counts, names: names, errs: errs };
+  return { counts: counts, names: names, errs: errs, pages: pages };
 }
-async function socSync_(campus) {
+/* ---- a quarter's views, interactions and posts, from the same pages (Dec 2026, Uriah) ----
+   Facebook: page_media_view and page_post_engagements a day at a time (a quarter fits one ask), and the posts published.
+   Instagram: the posts; its views and interactions only once the key also has instagram_manage_insights (refused quietly until
+   then). Reach is never added up: the same people come back, so it stays typed. Kept in socials:<campus>.q['YYYY-Qn'] = {v, sig, at,
+   final} and read by GP Media's By quarter book (mbAuto_), where a typed number wins. This quarter is read every time; an earlier one
+   once, a few days after it ends, and again only if the pages change (sig). */
+const SOC_QFROM = '2026-Q1', SOC_POST_PAGES = 12;
+function socQDays_(q) { const y = Number(q.slice(0, 4)), n = Number(q.slice(6)), d = function (yy, k) { return yy + '-' + String((k - 1) * 3 + 1).padStart(2, '0') + '-01'; }; return { from: d(y, n), to: n === 4 ? d(y + 1, 1) : d(y, n + 1) }; }
+async function socPosts_(tok, path, field, from, to) {   // how many were published from `from` up to, not including, `to` (Cambodia's days)
+  const a = Date.parse(from + 'T00:00:00+07:00'), b = Date.parse(to + 'T00:00:00+07:00'); let n = 0, after = '';
+  for (let i = 0; i < SOC_POST_PAGES; i++) {
+    const p = { fields: field, limit: 100 }; if (field === 'created_time') { p.since = Math.floor(a / 1000); p.until = Math.floor(b / 1000); } if (after) p.after = after;
+    const j = await socMeta_(tok, path, p), l = j.data || []; let older = false;
+    l.forEach(function (x) { const t = Date.parse(x[field]); if (t >= a && t < b) n++; else if (t < a) older = true; });
+    after = j.paging && j.paging.next && j.paging.cursors ? j.paging.cursors.after : ''; if (!after || !l.length || older) return n;
+  }
+  throw new Error('too many posts to count');
+}
+async function socQuarter_(pages, q) {
+  const D = socQDays_(q), end = [D.to, addDays_(baseToday_(), 1)].sort()[0], v = {}, bad = {};
+  const add = function (k, n) { v[k] = (v[k] || 0) + n; };
+  const part = function (keys, f) { return f().catch(function () { keys.forEach(function (k) { bad[k] = 1; }); }); };   // one page failing leaves the figure as it was, never a smaller one
+  await Promise.all([].concat.apply([], pages.map(function (p) {
+    const w = [part(['fbViews', 'fbInter'], async function () {
+      const j = await socMeta_(p.tok, p.id + '/insights', { metric: 'page_media_view,page_post_engagements', period: 'day', since: D.from, until: end }), sum = {};
+      (j.data || []).forEach(function (m) { sum[m.name] = (m.values || []).reduce(function (t, x) { return t + (Number(x.value) || 0); }, 0); });
+      if (sum.page_media_view == null || sum.page_post_engagements == null) throw new Error('no figures');
+      add('fbViews', sum.page_media_view); add('fbInter', sum.page_post_engagements);
+    }), part(['fbPosts'], async function () { add('fbPosts', await socPosts_(p.tok, p.id + '/published_posts', 'created_time', D.from, end)); })];
+    if (p.ig && p.ig.id) {
+      w.push(part(['igPosts'], async function () { add('igPosts', await socPosts_(p.tok, p.ig.id + '/media', 'timestamp', D.from, end)); }));
+      w.push(part(['igViews', 'igInter'], async function () {
+        const s = { views: 0, total_interactions: 0 };
+        for (let d = D.from; d < end; d = addDays_(d, 30)) {   // thirty days at a time is all it gives
+          const j = await socMeta_(p.tok, p.ig.id + '/insights', { metric: 'views,total_interactions', period: 'day', metric_type: 'total_value', since: d, until: [addDays_(d, 30), end].sort()[0] });
+          (j.data || []).forEach(function (m) { s[m.name] += Number(m.total_value && m.total_value.value) || 0; });
+        }
+        add('igViews', s.views); add('igInter', s.total_interactions);
+      }));
+    }
+    return w;
+  })));
+  Object.keys(bad).forEach(function (k) { delete v[k]; });
+  return v;
+}
+/* this quarter, then earlier ones not read yet, while there is time */
+async function socQuarters_(campus, pages, until) {
+  const cfg = await readJSON('socials:' + campus, {}), have = cfg.q && typeof cfg.q === 'object' ? cfg.q : {}, sig = pages.map(function (p) { return p.id; }).sort().join(','), now = mbQuarterNow_(), done = {};
+  const list = mbQuarters_().filter(function (q) { return q >= SOC_QFROM; }).reverse().filter(function (q) { const h = have[q]; return q === now || !(h && h.final && h.sig === sig); });
+  for (const q of list) {
+    if (q !== now && Date.now() > until) break;
+    const v = await socQuarter_(pages, q), h = have[q], all = v.fbViews != null && v.fbPosts != null;
+    if (!Object.keys(v).length) continue;
+    done[q] = { v: Object.assign({}, h && h.sig === sig ? h.v : {}, v), sig: sig, at: new Date().toISOString(), final: all && addDays_(socQDays_(q).to, 3) <= baseToday_() };
+  }
+  if (Object.keys(done).length) await mutateKey_('socials:' + campus, {}, function (d) { d.q = Object.assign({}, d.q || {}, done); return { ok: true }; });
+}
+async function socSync_(campus, ms) {
+  const until = Date.now() + (ms || 3000);
   const cfg = await readJSON('socials:' + campus, {});
   const got = await socRead_(campus, cfg);
   const week = isoWeek_(baseToday_()), yr = thisWeekYear_();
@@ -27779,6 +27844,7 @@ async function socSync_(campus) {
   if (Object.keys(values).length) await toolSync_(campus, SOC_DEPT, SOC_MIN, week, values, SOC_TAG, yr);
   const last = { counts: got.counts, names: got.names, errs: got.errs, skipped: skipped, at: new Date().toISOString() };
   await mutateKey_('socials:' + campus, {}, function (d) { d.last = last; return { ok: true }; });
+  if (got.pages.length && !got.errs.facebook) try { await socQuarters_(campus, got.pages, until); } catch (e) { console.error('socials quarter', socErr_('', e)); }
   return last;
 }
 function socOut_(s, campus, cfg) {
@@ -27829,7 +27895,7 @@ async function runSocialsSync() {
   for (const c of CAMPUS_IDS_) {
     const cfg = await readJSON('socials:' + c, {}), k = socKeys_(c);
     if (!k.meta && !(k.youtube && cfg.youtube)) { done[c] = 'not set up'; continue; }
-    try { const l = await socSync_(c); done[c] = { counts: l.counts, errs: l.errs }; } catch (e) { done[c] = 'failed: ' + socErr_('', e); }
+    try { const l = await socSync_(c, 9000); done[c] = { counts: l.counts, errs: l.errs }; } catch (e) { done[c] = 'failed: ' + socErr_('', e); }
   }
   return done;
 }
@@ -28085,8 +28151,8 @@ const MB_FIELDS = {
      (period 'YYYY'). mode: sum (the year adds its quarters), level (the year is its latest quarter: how many students, who passed),
      each (never added up — reach: the same people come back each quarter; the year only from a whole-year entry). */
   'Youth Education|YDC': [{ k: 'students', mode: 'level' }, { k: 'passed', mode: 'level' }, { k: 'failed', mode: 'level' }],
-  'Youth Education|GP Media': [{ k: 'fbViews' }, { k: 'fbInter' }, { k: 'fbPosts' }, { k: 'igViews' }, { k: 'igReach', mode: 'each' },
-    { k: 'igInter' }, { k: 'igPosts' }]
+  'Youth Education|GP Media': [{ k: 'fbViews', auto: 'soc' }, { k: 'fbInter', auto: 'soc' }, { k: 'fbPosts', auto: 'soc' }, { k: 'igViews', auto: 'soc' }, { k: 'igReach', mode: 'each' },
+    { k: 'igInter', auto: 'soc' }, { k: 'igPosts', auto: 'soc' }]
 };
 const MB_PER = { 'Youth Education|YDC': 'q', 'Youth Education|GP Media': 'q' };   // a quarter at a time, both campuses
 const MB_QFROM = 2025;   // the first year a quarter (or a whole year) can be entered
@@ -28122,7 +28188,10 @@ async function mbAuth_(username, pin, dept, ministry, write) {
 }
 /* what the app already knows, month by month: { 'YYYY-MM': { field: n } } */
 async function mbAuto_(campus, key) {
-  if (MB_PER[key]) return {};   // nothing counted yet: the socials and YDC's report cards come next
+  if (key === SOC_DEPT + '|' + SOC_MIN) {   // our socials, quarter by quarter
+    const q = (await readJSON('socials:' + campus, {})).q || {}, o = {}; Object.keys(q).forEach(function (k) { if (q[k] && q[k].v) o[k] = q[k].v; }); return o;
+  }
+  if (MB_PER[key]) return {};   // YDC's report cards come next
   const want = {}; MB_FIELDS[key].forEach(function (f) { if (f.auto) want[f.auto] = f.k; });
   const out = {}; const add = function (m, k, n) { if (!n || m < MB_FROM) return; out[m] = out[m] || {}; out[m][k] = (out[m][k] || 0) + n; };
   if (want.kfMeals) {
@@ -28160,8 +28229,9 @@ async function mbAuto_(campus, key) {
   return out;
 }
 /* a quarterly book's year: a whole-year entry where there is one, else its quarters by each field's mode */
-function mbYearOf_(key, book, y) {
-  const m = (book && book.m) || {}, whole = m[String(y)], out = {};
+function mbYearOf_(key, book, y, auto) {   // auto: what the app counted; a typed number wins
+  const m = Object.assign({}, (book && book.m) || {}); Object.keys(auto || {}).forEach(function (q) { m[q] = Object.assign({}, m[q], { v: Object.assign({}, auto[q], (m[q] && m[q].v) || {}) }); });
+  const whole = m[String(y)], out = {};
   (MB_FIELDS[key] || []).forEach(function (f) {
     if (whole && whole.v && whole.v[f.k] != null) { out[f.k] = Number(whole.v[f.k]) || 0; return; }
     let sum = null, last = null;

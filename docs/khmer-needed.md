@@ -10871,3 +10871,8 @@ Short names on a ministry's Scorecard, each with its one-line explanation under 
 - Scorecard check
 - Which ministries’ numbers fill themselves in, and which have nothing yet
 - Finish a job here or in GP Tasks and it counts by itself: one another ministry asked for is a repair, our own is a project.
+
+## 293. Our socials: several pages, and each quarter
+- Followers come in by themselves every morning, and Facebook’s views, interactions and posts for each quarter (see By quarter). Nobody types them. TikTok is still typed.
+- a long-lived Page access token for each of this campus’s Facebook pages, with commas between (Meta for Developers → Graph API Explorer). An Instagram must be a business or creator account linked to its page.
+- Our socials counted {n}. A number typed here replaces it.

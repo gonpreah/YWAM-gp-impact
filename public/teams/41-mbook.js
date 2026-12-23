@@ -25,6 +25,7 @@ function mbLabel_(k){ return t(({ meals:'Meals prepared', beds:'Beds made', nigh
 function mbIcon_(k){ return ({ meals:'🍲', beds:'🛏️', nights:'🌙', repairs:'🔧', projects:'🏗️', hours:'⏱️', cups:'☕', events:'🎉',
   students:'🎓', passed:'✅', failed:'✖️', rate:'📈', fbViews:'📘', fbInter:'👍', fbPosts:'🎞️', igViews:'📸', igReach:'📣', igInter:'❤️', igPosts:'🖼️', totViews:'🌏', totInter:'💬', totPosts:'📝' })[k] || '•'; }
 function mbAutoHint_(f, n){
+  if(f.auto==='soc') return n ? gpT('Our socials counted {n}. A number typed here replaces it.',{n:fmtN_(n)}) : '';
   if(f.auto==='kfMeals') return gpT('Kitchen Finance counts {n} meals from the people at each meal. A number typed here replaces it.',{n:fmtN_(n)});
   if(f.auto==='hospBeds') return gpT('SR Hospitality has {n} beds made for the bookings that arrived. Type only the beds made for people who weren’t booked there — it is added.',{n:fmtN_(n)});
   if(f.auto==='hospNights') return gpT('SR Hospitality has {n} nights hosted (beds × nights). Type only the nights for people who weren’t booked there — it is added.',{n:fmtN_(n)});
@@ -51,7 +52,7 @@ function mbVal_(d, m, f){
 function mbMonthName_(m){ if(/^\d{4}$/.test(m)) return gpT('{year} — the whole year',{year:m}); if(/^\d{4}-Q[1-4]$/.test(m)) return m.slice(5)+' '+m.slice(0,4);
   var y=+m.slice(0,4), mo=+m.slice(5,7)-1; try { return new Date(Date.UTC(y, mo, 1)).toLocaleString(LANG==='km' ? 'km-KH' : 'en-GB', { month:'long', timeZone:'UTC' }); } catch(e){ return m; } }
 /* a quarterly book's figures for a period (a quarter, or the whole-year entry) or the year */
-function mbQVals_(d, m){ var r=(d.book.m||{})[m]; return (r && r.v) || null; }
+function mbQVals_(d, m){ var r=(d.book.m||{})[m], a=(d.auto||{})[m]; return a ? Object.assign({}, a, (r && r.v)||{}) : (r && r.v) || null; }
 function mbQYear_(d, y){
   var whole=mbQVals_(d, String(y)), out={};
   d.fields.forEach(function(f){
@@ -85,10 +86,10 @@ function mbQHtml_(st){
     var rec=(d.book.m||{})[m], isYear=/^\d{4}$/.test(m);
     if(st.open===m && d.can.write){ h+=mbFormHtml_(st, m); return; }
     if(isYear && !rec && !d.can.write) return;
-    var v=rec && rec.v, der=mbDerived_(v||{});
-    h+='<div class="mbRow'+(rec ? ' in' : '')+(isYear ? ' mbWhole' : '')+'" data-mbrow="'+m+'"><div class="mbRowHead"><b>'+esc(mbMonthName_(m))+'</b>'+
-      '<small>'+esc(rec ? t('Entered') : isYear ? t('Only if you have just the year’s total') : t('Not entered yet'))+'</small></div>'+
-      (rec ? '<div class="mbRowVals">'+der.map(function(x){ return '<span>'+mbIcon_(x[0])+' <b>'+esc(x[1])+'</b> '+esc(mbLabel_(x[0]))+'</span>'; }).join('')+
+    var v=isYear ? rec && rec.v : mbQVals_(d, m), auto=!rec && !!v, der=mbDerived_(v||{});   // auto: only what our socials counted
+    h+='<div class="mbRow'+(rec ? ' in' : auto ? ' auto' : '')+(isYear ? ' mbWhole' : '')+'" data-mbrow="'+m+'"><div class="mbRowHead"><b>'+esc(mbMonthName_(m))+'</b>'+
+      '<small>'+esc(rec ? t('Entered') : auto ? t('From the app') : isYear ? t('Only if you have just the year’s total') : t('Not entered yet'))+'</small></div>'+
+      (rec || auto ? '<div class="mbRowVals">'+der.map(function(x){ return '<span>'+mbIcon_(x[0])+' <b>'+esc(x[1])+'</b> '+esc(mbLabel_(x[0]))+'</span>'; }).join('')+
         F.filter(function(f){ return v && v[f.k]!=null; }).map(function(f){ return '<span>'+mbIcon_(f.k)+' <b>'+fmtN_(v[f.k])+'</b> '+esc(mbLabel_(f.k))+'</span>'; }).join('')+'</div>' : '')+
       (rec && rec.note ? '<p class="mbNote">'+esc(rec.note)+'</p>' : '')+
       (d.can.write ? '<button class="linkbtn" data-mbedit="'+m+'">'+esc(rec ? t('Edit') : t('Enter'))+'</button>' : '')+'</div>';

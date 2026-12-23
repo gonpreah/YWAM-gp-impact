@@ -2464,6 +2464,14 @@ list, so Today has no tile for them and the Scorecard no box (`#toolAutoHint`); 
   `runSocialsSync`). Nothing is called for a campus with no token or channel (`not_set_up`). **The tokens and the key
   never leave the server**: `socOut_` says only whether each is set; an error from Meta or Google is passed on with any
   token or key cut out.
+- **Several pages a base, and each quarter's views** (Dec 2026, Uriah): the env var holds one page key a page, commas between
+  (`socMetaTokens_`); the base's figure is all of them added up, and when one page can't be read nothing is changed (never a smaller
+  total). Siem Reap: YWAM Siem Reap. Poipet: YDC Poipet, UofN Poipet, GP DTS (his choice). `socQuarters_` reads views, interactions and
+  posts for each calendar quarter from `SOC_QFROM` into `socials:<campus>.q` (this quarter every time, an earlier one once it is over,
+  again if the pages change); GP Media's By quarter book shows them (`auto:'soc'`, `mbAuto_`), a typed number wins, and Our year reads
+  both (`mbYearOf_`'s `auto`). Instagram's views need `instagram_manage_insights` on the key; reach stays typed (it can't be added up).
+  The key goes in the Authorization header. **Facebook's data access runs out about every 90 days** (the keys of 23 Dec 2026: 23 Mar
+  2027): a new key is made then, and the page says so when Facebook refuses.
 - The page: GP Media's Our tools → **📲 Our socials** (`socHtml_` / `bindSoc_`, `#socPage`, `[data-socrow]`, `#socYt` /
   `#socYtSave`, `#socSync`, `#socWhen`, and for an admin the folded setup steps `#socHow`). The boot's `socialAuto`
   (`socAutoAll_`: per campus, the followers its last read brought in within 8 days) fills `SOCIAL_AUTO` (taxonomy.js), so

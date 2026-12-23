@@ -710,7 +710,7 @@ function socHtml_(sel){
       '<span class="socN">'+(n!=null ? esc(Number(n).toLocaleString()) : '—')+'</span></div>';
   };
   var h='<div class="card" id="socPage"><h3 style="margin-top:0">📲 '+esc(t('Our socials'))+'</h3>'+
-    '<p class="hint">'+esc(t('Facebook, Instagram and YouTube followers come in by themselves every morning — nobody types them. TikTok is still typed on the Scorecard.'))+'</p>'+
+    '<p class="hint">'+esc(t('Followers come in by themselves every morning, and Facebook’s views, interactions and posts for each quarter (see By quarter). Nobody types them. TikTok is still typed.'))+'</p>'+
     row('facebook', '📘', 'Facebook', d.keys.meta, t('Not connected yet — an admin adds the Facebook page’s key.'))+
     row('instagram', '📸', 'Instagram', d.keys.meta, t('Comes with the Facebook page, once the Instagram account is linked to it.'))+
     row('youtube', '▶️', 'YouTube', d.keys.youtube && !!d.youtube, !d.keys.youtube ? t('Not connected yet — an admin adds the YouTube key.') : t('Add our channel below.'))+
@@ -722,7 +722,7 @@ function socHtml_(sel){
   if(L.at) h+='<p class="hint" id="socWhen">'+esc(gpT('Last brought in {when}.',{when:new Date(L.at).toLocaleString()}))+(L.skipped && L.skipped.length ? ' '+esc(t('A number someone typed this week is kept, not replaced.')) : '')+'</p>';
   if(S.me.isAdmin && (!d.keys.meta || !d.keys.youtube)) h+='<details class="socHow" id="socHow"><summary>'+esc(t('For an admin: how to connect them'))+'</summary>'+
     '<p class="hint">'+esc(t('In Netlify → Site configuration → Environment variables, add:'))+'</p><ul class="hint">'+
-    (!d.keys.meta ? '<li><code>GP_META_TOKEN_'+esc(c.toUpperCase())+'</code> — '+esc(t('a long-lived Page access token for this campus’s Facebook page (Meta for Developers → Graph API Explorer). Its Instagram must be a business or creator account linked to the page.'))+'</li>' : '')+
+    (!d.keys.meta ? '<li><code>GP_META_TOKEN_'+esc(c.toUpperCase())+'</code> — '+esc(t('a long-lived Page access token for each of this campus’s Facebook pages, with commas between (Meta for Developers → Graph API Explorer). An Instagram must be a business or creator account linked to its page.'))+'</li>' : '')+
     (!d.keys.youtube ? '<li><code>GP_YOUTUBE_KEY</code> — '+esc(t('an API key from Google Cloud with the YouTube Data API v3 turned on.'))+'</li>' : '')+
     '</ul><p class="hint">'+esc(t('Then redeploy. The keys never go in the app, the chat or the code.'))+'</p></details>';
   return h+'</div>';

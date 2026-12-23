@@ -30,6 +30,7 @@ const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = o => Object.assign({ active: true, campus: 'siemreap', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem['socials:poipet'] = { q: { '2026-Q4': { v: { fbViews: 1328626, fbInter: 205777, fbPosts: 52 } } } };
 mem.staff = [
   mk({ id: 'st_t', name: 'Tom Tech', username: 'tom', email: 't@e.com', dept: 'Skills Training', ministry: 'Technical', leads: ['Skills Training|Technical'] }),
   mk({ id: 'st_h', name: 'Hana Host', username: 'hana', email: 'h@e.com', dept: 'Skills Training', ministry: 'Hospitality' }),
@@ -166,6 +167,8 @@ await ctx.close();
 ({ ctx, page } = await open('pov'));
 await toMin(page, 'Youth Education', 'GP Media');
 ok('Poipet\'s GP Media has it too', (await tabs(page)).includes('mbook'));
+await page.click('.mmTabs [data-mmtab="mbook"]'); await page.waitForSelector('#mbMonths .mbRow.auto');
+ok('what our socials counted shows by itself, in the quarter and the year', /From the app/.test(await txt(page, '#mbMonths .mbRow.auto')) && /1,328,626/.test(await txt(page, '#mbMonths .mbRow.auto')) && /1\.3M/.test(await txt(page, '#mbYear [data-mbtile="fbViews"]')), await txt(page, '#mbMonths .mbRow.auto'));
 await ctx.close();
 
 console.log('=== Khmer, 320px ===');

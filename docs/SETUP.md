@@ -115,7 +115,9 @@ audio)
 
 **Your social media followers** (GP Media's numbers count themselves)
 - `GP_META_TOKEN_SIEMREAP`, `GP_META_TOKEN_POIPET` — a Facebook Page access token for
-  each campus (Instagram must be linked to that page).
+  each of the campus's pages, with commas between them (an Instagram must be linked to its page).
+  Permissions: `pages_show_list`, `pages_read_engagement`, `read_insights`, `instagram_basic`,
+  and `instagram_manage_insights` for Instagram's views and interactions.
 - `GP_YOUTUBE_KEY` — a YouTube Data API key.
 
 **QuickBooks Online** (the finance office's reports straight from the books)

@@ -2,6 +2,8 @@
    stand-in Facebook Graph API and YouTube Data API on a local port — no test calls Meta or Google. Who may read, save and
    bring the numbers in; that nothing is called without a key; the counts written as tool:socials rows, never over a typed
    number; the channel cleaned; the tokens never sent to the page; the boot's socialAuto; the morning run. */
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-12-23T10:00:00+07:00');
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -26,11 +28,26 @@ for (const f of ['api.js', 'team-seed.js', 'portal-forms-default.js', 'legal-doc
 /* the stand-in: Graph /me for a page token, YouTube /channels by handle or id */
 const seen = [];
 let fbFollowers = 1520, ig = { username: 'ywamgp_sr', followers_count: 3400 }, ytSubs = '812';
+const PAGES = { 'PAGE-TOKEN-SR': { id: '111', views: 100, inter: 10, posts: ['2026-12-31T16:59:00+0000', '2026-12-31T17:01:00+0000', '2026-08-02T03:00:00+0000'] },
+  'PAGE-YDC': { id: '301', name: 'YDC Poipet', n: 1000, views: 5, inter: 2, posts: ['2026-11-02T03:00:00+0000'] }, 'PAGE-UOFN': { id: '302', name: 'UofN Poipet', n: 200, views: 3, inter: 1, posts: ['2026-11-03T03:00:00+0000'] } };
+let igInsights = false, insightsDown = false;
+/* one figure a day, `until` left out — as Facebook answers */
+function graph(res, u, m, P) {
+  const q = u.searchParams, err = (t) => { res.statusCode = 400; res.end(JSON.stringify({ error: { message: t } })); }, days = (Date.parse(q.get('until')) - Date.parse(q.get('since'))) / 864e5;
+  if (m[2] === 'insights' && m[1] === '222') return igInsights ? (days > 30 ? err('30 days at most') : res.end(JSON.stringify({ data: [{ name: 'views', total_value: { value: days * 7 } }, { name: 'total_interactions', total_value: { value: days } }] }))) : err('Application does not have permission for this action');
+  if (m[2] === 'insights') return insightsDown && P.id === '302' ? err('Please retry') : res.end(JSON.stringify({ data: [['page_media_view', P.views], ['page_post_engagements', P.inter]].map(([name, v]) => ({ name, values: Array.from({ length: days }, () => ({ value: v })) })) }));
+  if (m[2] === 'media') return res.end(JSON.stringify({ data: [{ timestamp: '2026-11-04T03:00:00+0000' }, { timestamp: '2026-08-04T03:00:00+0000' }] }));
+  const l = P.posts.filter((t) => Date.parse(t) >= q.get('since') * 1000 && Date.parse(t) < q.get('until') * 1000).map((t) => ({ created_time: t })), at = Number(q.get('after') || 0);
+  res.end(JSON.stringify({ data: l.slice(at, at + 1), paging: { cursors: { after: String(at + 1) }, ...(at + 1 < l.length ? { next: 'x' } : {}) } }));
+}
 const srv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'); seen.push(u.pathname + '?' + u.searchParams.toString());
   res.setHeader('content-type', 'application/json');
+  const key = String(req.headers.authorization || '').replace('Bearer ', ''), m = u.pathname.match(/^\/graph\/(\w+)\/(insights|published_posts|media)$/), P = PAGES[key];
+  if (m && P) return graph(res, u, m, P);
   if (u.pathname === '/graph/me') {
-    if (u.searchParams.get('access_token') !== 'PAGE-TOKEN-SR') { res.statusCode = 400; return res.end(JSON.stringify({ error: { message: 'Invalid OAuth access token.' } })); }
+    if (!PAGES[key]) { res.statusCode = 400; return res.end(JSON.stringify({ error: { message: 'Invalid OAuth access token.' } })); }
+    if (P.id !== '111') return res.end(JSON.stringify({ id: P.id, name: P.name, followers_count: P.n }));
     return res.end(JSON.stringify({ id: '111', name: 'YWAM GP Siem Reap', followers_count: fbFollowers, ...(ig ? { instagram_business_account: { id: '222', ...ig } } : {}) }));
   }
   if (u.pathname === '/yt/channels') {
@@ -127,6 +144,24 @@ ok('an admin may open the other campus', r.ok && r.campus === 'poipet' && r.canE
 fbFollowers = 1700;
 const run = await api.runSocialsSync();
 ok('the morning run reads Siem Reap and skips Poipet (not set up)', run.siemreap && run.siemreap.counts['Facebook Followers'] === 1700 && run.poipet === 'not set up', JSON.stringify(run));
+
+console.log('=== several pages a base; each quarter\'s views, interactions and posts ===');
+const book = async (who) => (await call('mbookGet', [who, '1234', 'Youth Education', 'GP Media'])).body;
+let a = (await book('mo')).auto;
+ok('this quarter so far: views and interactions a day at a time, posts by Cambodia\'s day', a['2026-Q4'].fbViews === 84 * 100 && a['2026-Q4'].fbInter === 840 && a['2026-Q3'].fbPosts === 1 && a['2026-Q4'].fbPosts === 0, JSON.stringify(a));
+ok('… and the quarters before, from the start of the year', ['2026-Q1', '2026-Q2', '2026-Q3'].every((q) => a[q]) && a['2026-Q1'].fbViews === 9000 && a['2026-Q3'].fbViews === 9200 && !a['2025-Q4']);
+ok('Instagram\'s views wait for the permission, and nothing breaks', a['2026-Q4'].igViews === undefined && a['2026-Q4'].fbViews > 0);
+ig = { username: 'ywamgp_sr', followers_count: 3400 }; igInsights = true; await call('socialsSyncNow', ['lina', '1234', 'siemreap']); a = (await book('mo')).auto;
+ok('… once it is given: thirty days at a time, added up', a['2026-Q4'].igViews === 84 * 7 && a['2026-Q4'].igInter === 84 && a['2026-Q4'].igPosts === 1, JSON.stringify(a['2026-Q4']));
+const n0 = seen.length; await call('socialsSyncNow', ['lina', '1234', 'siemreap']); ok('a quarter that is over is read once', !seen.slice(n0).some((x) => /2026-07-01/.test(x)));
+process.env.GP_META_TOKEN_POIPET = 'PAGE-YDC, PAGE-UOFN';
+r = (await call('socialsSyncNow', ['poi', '1234'])).body; ok('Poipet\'s two pages are added together, each named', r.last.counts['Facebook Followers'] === 1200 && r.last.names.facebook === 'YDC Poipet · UofN Poipet' && /these Facebook pages/.test(r.last.errs.instagram), JSON.stringify(r.last));
+a = (await book('poi')).auto; ok('… their quarter too', a['2026-Q4'].fbViews === 84 * 8 && a['2026-Q4'].fbPosts === 2, JSON.stringify(a['2026-Q4']));
+insightsDown = true; PAGES['PAGE-YDC'].views = 50; await call('socialsSyncNow', ['poi', '1234']); a = (await book('poi')).auto; ok('one page not answering never makes the total smaller', a['2026-Q4'].fbViews === 84 * 8 && a['2026-Q4'].fbPosts === 2);
+process.env.GP_META_TOKEN_POIPET = 'PAGE-YDC,BAD'; r = (await call('socialsSyncNow', ['poi', '1234'])).body; ok('… nor a key that stopped working: the followers stay', r.last.counts['Facebook Followers'] === undefined && /Invalid OAuth/.test(r.last.errs.facebook) && mem.entries.find((x) => x.campus === 'poipet' && x.metric === 'Facebook Followers').value === 1200);
+await call('mbookSave', ['mo', '1234', 'Youth Education', 'GP Media', '2026-Q1', { v: { fbViews: 5 } }]); mem.beta = { open: { recap: { at: 'x' } } };
+const rc = (await call('getRecap', ['mo', '1234', 2026])).body; ok('Our year reads them, a typed number winning', rc.qbookBy.siemreap['GP Media'].fbViews === 5 + 9100 + 9200 + 8400 && rc.qbook['GP Media'].fbViews > rc.qbookBy.siemreap['GP Media'].fbViews, JSON.stringify(rc.qbookBy));
+ok('no key is ever sent out or put in an address', !seen.some((x) => /PAGE-/.test(x)) && !JSON.stringify([rc, r, a]).includes('PAGE-'));
 
 srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
