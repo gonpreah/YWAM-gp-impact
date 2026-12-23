@@ -128,7 +128,7 @@ var CORE_METRICS = {
   'Leadership Development|Evangelism': ['Evangelistic Events Held', 'People Reached with Gospel', 'Salvations'],
   'Leadership Development|Church Partnerships': ['Partner Churches Supported', 'Combined Congregation Attendance', 'Salvations'],
   'Skills Training|Hospitality': ['Guests Welcomed', 'Trainees in Track', 'Training Hours Delivered'],
-  'Skills Training|Technical': ['Projects Completed', 'Trainees in Track', 'Training Hours Delivered'],
+  'Skills Training|Technical': ['Projects Completed', 'Repairs Completed', 'Repairs Waiting', 'Average Days to Fix', 'A/Cs Cleaned', 'A/Cs on Schedule (%)', 'Maintenance Checks Done', 'Trainees in Track', 'Training Hours Delivered'],
   'Skills Training|Culinary': ['People Cooked For', 'Trainees in Track', 'Training Hours Delivered'],
   'Leadership Development|Community Night': ['Community Nights Held', 'People Attended', 'Salvations']
 };
@@ -161,7 +161,7 @@ var CS_AUTO_METRICS = { Evangelism: ['Local Outreaches Held', 'People Reached in
    candidates, the Admin office's tasks and documents. */
 var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served', 'New Meals Tried', 'Food Cost per Meal ($)'],
   Hospitality: ['Beds Made', 'Guests Welcomed', 'Guest Nights', 'Occupancy Rate (%)'],
-  Technical: ['Projects Completed', 'Repairs Completed', 'Projects in Process', 'Repairs Waiting', 'Average Days to Fix', 'Maintenance Checks Done'],
+  Technical: ['A/Cs Cleaned', 'A/Cs on Schedule (%)', 'Projects Completed', 'Repairs Completed', 'Projects in Process', 'Repairs Waiting', 'Average Days to Fix', 'Maintenance Checks Done'],
   HR: ['Contracts Signed', 'Candidates Followed Up', 'Interviews Held', 'New Staff Welcomed'],
   Admin: ['Requests Handled', 'Documents Processed'] };
 /* The ones added in Dec 2026 (schools, Community Service, Skills Training) are in beta (teams/59-beta.js 'autonums'): until it is
@@ -242,7 +242,7 @@ function getBaselineDepartments(campusId){
       'Hospitality': ['Training Hours Delivered','Trainees in Track','Beds Made','Guests Welcomed','Guest Nights','Occupancy Rate (%)',
         'Welcome Gifts Given','Base Hospitality Feel (1-10)','Improvement Projects in Progress'],
       'Technical': ['Training Hours Delivered','Trainees in Track','Projects Completed',
-        'Projects in Process','Repairs Completed','Repairs Waiting','Average Days to Fix','Maintenance Checks Done','Base Upkeep Score (1-10)'],
+        'Projects in Process','Repairs Completed','Repairs Waiting','Average Days to Fix','Maintenance Checks Done','A/Cs Cleaned','A/Cs on Schedule (%)','Base Upkeep Score (1-10)'],
       'Culinary': ['Training Hours Delivered','Trainees in Track','People Cooked For',
         'Breakfasts Served','Lunches Served','Dinners Served','New Meals Tried','Food Cost per Meal ($)',
         'Food Taste (1-10)','Food On Time (1-10)','Food On Budget (1-10)'],

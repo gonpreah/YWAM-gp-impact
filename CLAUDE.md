@@ -5956,6 +5956,26 @@ automatically track everything … simplify it, very simple, easy to use … red
   team, dishes, beds, birthdays, events, projects, hours, checks), so Our year shows them. The old ST_AUTO weekly rows are unchanged.
 - tests/test-ops.mjs (server), tests/test-ops-ui.mjs. Words inline {en, km} (`OPS_TX`), Khmer a draft. sw.js SHELL v77.
 
+## Technical: Dashboard, Jobs, Schedule, Rooms, Tools (teams/77-tech.js; api.js "Technical: every A/C on the base", Dec 2026, Uriah)
+"Now work on the technical teams ministry page" · "Include all a/cs in the base cleaning and maintenance schedule" · "Also list of all power
+tools and their status" · "Add a room check status for sinks drains and all electric status … using toilets as well … Use room info from
+hospitality". Live, not beta. Tabs `tcTabs_` (six: two rows of three on a phone): techdash · opsproj (Jobs, 65-ops.js as it was) · opsmaint
+(Schedule) · **techrooms** · techtools · Scorecard / Our plan. All of it is `opsGet` / `opsSave` (`TC_OPS`, `tcOp_`, `tcOut_`) on `ops:<campus>`:
+`canLogFor_` Technical writes, Campus Leadership reads.
+- **A/Cs** (`acs`, `acEvery`): two jobs each, rinse the filter (30 days) and a full clean (182; it washes the filter too), `TC_DAYS` to choose
+  from. Added from SR Hospitality's rooms (untick those without) or a typed place; `tcSpread_` spreads the first cleanings, never on a
+  weekend. A tile an A/C by building, late / this week / fine / not working; tap several, one Done, Undo; the next eight weeks; printed for the wall.
+- **Rooms** (`tcRoomsHtml_`): the rooms are SR Hospitality's own (`hosp:<campus>`, read each time — a rename, a new room, one taken off all
+  follow); `roomChecks[roomId]` keeps only what was found: toilet, sink, drain · light, fan, plug, heater (`TC_ITEMS` / `TC_RI`), each ok | fix
+  | none (hasn't one). "Everything works" is one tap; Save goes on to the next room waiting. Only a check with every item answered counts as
+  a check (`last`, due again after `roomEvery` 30 / 90 / 182 days; it adds to Maintenance Checks Done). Whether someone sleeps there tonight
+  is a yes or no — never who.
+- **Something not working is a repair** (an A/C, a room's sink): a project of kind repair and a GP Task (`tcRepair_`). Finished on Jobs, ticked in
+  GP Tasks (`tcTaskTicked_`, from saveGpTask) or "It works again" on the tile — any of the three closes all of them (`tcRepaired_`, `tcCleared_`).
+- **Tools**: power tools with a status (ok | service | broken | lost, since when, who said), what to buy, the other tools, who has which.
+- The Scorecard gains A/Cs Cleaned and A/Cs on Schedule (%) (`ST_AUTO`); Monday's reminder `techWeek` counts A/Cs and checks (rooms too).
+- Words inline {en, km} (`TC_TX`), Khmer a draft. tests/test-tech.mjs, test-tech-ui.mjs (`TC_SHOTS=<folder>`). Khmer §295. sw.js SHELL v90.
+
 ## Hospitality's finances (teams/52-hospfin.js; api.js "Hospitality Finance", Dec 2026, Uriah)
 "A finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no budget."
 - **A top tab, 💰 Finance** (`hfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Skills Training › Hospitality, for `hfCanClient_()`

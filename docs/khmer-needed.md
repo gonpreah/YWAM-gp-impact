@@ -10859,7 +10859,7 @@ Short names on a ministry's Scorecard, each with its one-line explanation under 
 - Average Days to Fix
 - Days from when a repair was asked for to when it was done, on average, for this week’s repairs (counts itself).
 - Maintenance Checks Done
-- Maintenance checks ticked this week on Technical’s Maintenance page (counts itself).
+- Checks ticked and rooms checked this week on Technical’s page (counts itself).
 - Food Cost per Meal ($)
 - Food money spent in a finished week divided by the meals served, from Kitchen Finance (counts itself).
 - Attendance Rate (%)
@@ -10891,3 +10891,11 @@ The page's own words are beside their English in public/teams/76-media.js (MD_TX
 - Likes and comments on the Instagram posts that went out this week (counts itself).
 - Stories Told for Ministries
 - Stories other ministries sent GP Media that went out this week (counts itself).
+
+## 295. Technical: every A/C, tools and what to buy
+The page's own words are beside their English in public/teams/77-tech.js (TC_TX) — drafts.
+
+- A/Cs Cleaned
+- A/C filters rinsed and full cleans done this week (counts itself).
+- A/Cs on Schedule (%)
+- A/Cs whose cleaning is not late, out of every A/C on the base (counts itself).

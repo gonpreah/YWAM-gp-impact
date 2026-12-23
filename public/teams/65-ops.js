@@ -71,7 +71,7 @@ var OPS_TX={
   saved:{en:'Saved',km:'បានរក្សាទុក'}, notSaved:{en:'Could not save',km:'មិនអាចរក្សាទុកបានទេ'}, readOnly:{en:'Read only — the team enters these.',km:'អានប៉ុណ្ណោះ — ក្រុមបញ្ចូលទាំងនេះ។'},
   askDel:{en:'Remove this?',km:'ដកចេញនេះ?'}, yearSoFar:{en:'{y} so far',km:'{y} រហូតមកដល់ពេលនេះ'}
 };
-var OPS_COMMON=[['AC filters cleaned','Every room',30],['Lights and switches','Every room',30],['Water filter changed','Kitchen',90],['Fire extinguishers','Every building',365],['Generator run','',30],['Water pump','',90],['Roof and gutters','',182]];
+var OPS_COMMON=[['Lights and switches','Every room',30],['Water filter changed','Kitchen',90],['Fire extinguishers','Every building',365],['Generator run','',30],['Water pump','',90],['Roof and gutters','',182]];
 function op_(k, p){ var x=OPS_TX[k]; var s=x ? (LANG==='km' && x.km ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
 function opsKind_(sel){ return sel ? OPS_KEYS_C[sel.dept+'|'+sel.min] || '' : ''; }
 /* for everyone (Dec 2026, Andrew: "no need to put it in beta"); a test browser keeps the old pages unless it sets gp-ops-test, as
@@ -80,7 +80,7 @@ function opsOn_(sel){ if(!opsKind_(sel)) return false; try { if(navigator.webdri
 /* the tabs, fewest possible: the home, then the money last; Technical: Projects · Maintenance */
 function opsTabs_(sel){
   var k=opsKind_(sel);
-  if(k==='tech') return [['opsproj',op_('tabProjects')],['opsmaint',op_('tabMaint')]];
+  if(k==='tech') return tcTabs_();   // Dashboard · Jobs · Schedule · Tools · the Scorecard (teams/77-tech.js)
   if(k==='kitchen') return [['opshome',t('Today')],['kfin',t('Kitchen Finance')]];
   /* Hospitality (Dec 2026, Andrew: "add a dashboard … not the today thing … have all the things … dashboard, our tools, our plan,
      finance at the end"): Dashboard · Our tools (SR Booking, the morning chores) · Our plan (the Scorecard, as it is) · Finance */
