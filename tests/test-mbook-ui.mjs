@@ -144,8 +144,9 @@ await ctx.close();
 console.log('=== By quarter: GP Media and YDC (Dec 2026) ===');
 ({ ctx, page } = await open('mey', { notype: true }));
 await toMin(page, 'Youth Education', 'GP Media');
-ok('GP Media has By quarter, even with typing switched off', (await tabs(page)).includes('mbook') && /By quarter/.test(await txt(page, '.mmTabs')), (await tabs(page)).join());
-await page.click('.mmTabs [data-mmtab="mbook"]'); await page.waitForSelector('#mbBook.mbQBook');
+await page.click('.mmTabs [data-mmtab="mmtools"]');
+ok('GP Media has By quarter on Our tools, even with typing switched off', /By quarter/.test(await txt(page, '#mmTools')));
+await page.click('#mmTools [data-mmtab="mbook"]'); await page.waitForSelector('#mbBook.mbQBook');
 ok('this year\'s four quarters to enter (Q4 first), then the whole year', (await page.$$eval('[data-mbrow]', r => r.map(x => x.getAttribute('data-mbrow')).join())) === '2026-Q4,2026-Q3,2026-Q2,2026-Q1,2026');
 await page.click('[data-mbedit="2026"]'); await page.waitForSelector('#mbForm');
 ok('the whole year\'s boxes: Facebook and Instagram', !!(await page.$('#mbIn_fbViews')) && !!(await page.$('#mbIn_igReach')) && /highlights/i.test(await txt(page, '#mbForm')));
@@ -166,8 +167,9 @@ ok('Q4: 26 students, 96% passed', /96%/.test(await txt(page, '[data-mbrow="2026-
 await ctx.close();
 ({ ctx, page } = await open('pov'));
 await toMin(page, 'Youth Education', 'GP Media');
-ok('Poipet\'s GP Media has it too', (await tabs(page)).includes('mbook'));
-await page.click('.mmTabs [data-mmtab="mbook"]'); await page.waitForSelector('#mbMonths .mbRow.auto');
+await page.click('.mmTabs [data-mmtab="mmtools"]');
+ok('Poipet\'s GP Media has it too', !!(await page.$('#mmTools [data-mmtab="mbook"]')));
+await page.click('#mmTools [data-mmtab="mbook"]'); await page.waitForSelector('#mbMonths .mbRow.auto');
 ok('what our socials counted shows by itself, in the quarter and the year', /From the app/.test(await txt(page, '#mbMonths .mbRow.auto')) && /1,328,626/.test(await txt(page, '#mbMonths .mbRow.auto')) && /1\.3M/.test(await txt(page, '#mbYear [data-mbtile="fbViews"]')), await txt(page, '#mbMonths .mbRow.auto'));
 await ctx.close();
 

@@ -878,7 +878,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['somdhr','somdhelp','teamsdb','stus','evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scgrade','scplace','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['mediadash','mediaplan','mediakit','somdhr','somdhelp','teamsdb','stus','evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scgrade','scplace','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');
 MM_SHELL_KEYS.push('opshome','opsproj','opsmaint','opsdash');   // Kitchen, Hospitality, Technical (teams/65-ops.js)   // Evangelism's week (teams/49-evhub.js)
@@ -910,6 +910,8 @@ function mmTabsFor_(sel, mine, schedH){
     out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
   } else if(typeof opsOn_==='function' && opsOn_(sel)){
     out=opsTabs_(sel);   // Kitchen, Hospitality, Technical in beta: one simple page each, fewer tabs (teams/65-ops.js)
+  } else if(isSocMinistry_(sel.dept, sel.min)){
+    out=[['mediadash',md_('dash')],['mediaplan',md_('plan')],['mediakit',md_('kit')]].concat(isMbookMin_(sel) ? [['mbook',mbTabLabel_(sel)]] : [], [['numbers',t('Scorecard')]]);   // GP Media: what works, the week's posts, who has which camera (teams/76-media.js); By quarter is on Our tools
   } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], isHospMin_(sel.dept, sel.min) && hfCanClient_() ? [['hfin',t('Finance')]] : [], isMbookMin_(sel) ? [['mbook',mbTabLabel_(sel)]] : [], [['numbers',t('Scorecard')]]);   // By month: Train's numbers a month at a time (teams/41-mbook.js)   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
   var opsP=typeof opsOn_==='function' && opsOn_(sel);   // the Operations page has the schedule and SR Hospitality on it
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min) && !opsP) out.push(['sched',t('Schedule')]);
@@ -939,11 +941,13 @@ function mmTabsFor_(sel, mine, schedH){
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
-var MM_TOP_X=['teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint','somdhr','somdhelp'];   // a top tab of its own, never a button on Our tools
+var MM_TOP_X=['teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint','somdhr','somdhelp','mediaplan','mediakit'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
 function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
+  if(isSocMinistry_(sel.dept, sel.min)) return MM_TOP_X.filter(function(k){ return k!=='mbook'; });   // GP Media's quarters fill themselves in: on Our tools
   return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched']) : MM_TOP_X; }
 var MM_TOOL_INFO={
+  mbook:['📅','Each quarter’s views, interactions and posts'],
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],
   stus:['🎓','Every student, their mentor and strengths, and the class link'],
   till:['🧾','Take orders and count the day’s sales'], rota:['🗓️','Who is on which shift'], week:['📈','The week’s cups, sales and best sellers'], setup:['⚙️','Menu, checklists and shifts'],
@@ -1104,7 +1108,7 @@ function myMinistryHtml(){
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='opsproj' || tabs[0][0]==='opsdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab, endX), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='mediadash' || tabs[0][0]==='opsproj' || tabs[0][0]==='opsdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab, endX), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
@@ -1113,6 +1117,9 @@ function myMinistryHtml(){
   if(cur===tabs[0][0] && cur!=='evhub' && typeof orComingHtml_==='function') mmTop+=orComingHtml_(sel);   // teams coming to help this ministry (teams/36-outreach.js)   // a ministry with its own daily home: the streak, the ring, the win of the day on top of it (teams/31-today.js)
   S.orEv=typeof isEvMinistry_==='function' && isEvMinistry_(sel.dept, sel.min);   // Evangelism's page highlights evangelism on the teams' calendar (36-outreach.js orEvHi_)
   if(cur==='mmtoday') pane=todayPaneHtml_(sel);
+  else if(cur==='mediadash') pane=mdHtml_();   // GP Media (teams/76-media.js)
+  else if(cur==='mediaplan') pane=mdPlanHtml_();
+  else if(cur==='mediakit') pane=mdKitHtml_();
   else if(cur==='evhub') pane=evHubHtml_(sel);   // Evangelism's week: teams, visits, ministries to ask, transport (teams/49-evhub.js)   // Today: tap counters, the week's ring, the streak, the win of the day, the Friday wrap
   else if(DTS_TABS.indexOf(cur)>-1) pane=dtsPaneHtml_(cur);
   else if(whTabKey_(cur)) pane=wsHubHtml_();   // Worship Hub (teams/35-worshiphub.js)

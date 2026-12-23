@@ -10876,3 +10876,8 @@ Short names on a ministry's Scorecard, each with its one-line explanation under 
 - Followers come in by themselves every morning, and Facebook’s views, interactions and posts for each quarter (see By quarter). Nobody types them. TikTok is still typed.
 - a long-lived Page access token for each of this campus’s Facebook pages, with commas between (Meta for Developers → Graph API Explorer). An Instagram must be a business or creator account linked to its page.
 - Our socials counted {n}. A number typed here replaces it.
+
+## 294. GP Media: Dashboard, Posts, Gear
+The page's own words are beside their English in public/teams/76-media.js (MD_TX) — drafts. Check "មក Community Night" and the ideas to start from (MD_START) first: young followers may read words like these.
+
+- Each quarter’s views, interactions and posts

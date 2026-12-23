@@ -2478,6 +2478,29 @@ list, so Today has no tile for them and the Scorecard no box (`#toolAutoHint`); 
   `autoMetricsFor` leaves those boxes off Today and the Scorecard, which says so (`#socAutoHint`).
 - tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §163.
 
+## GP Media's own page: Dashboard · Posts · Gear (teams/76-media.js; api.js "GP Media: its Dashboard and its Plan", Dec 2026, Uriah)
+"Improve the media ministry page work hard and long … Media team what would they need build it all … Layout dashboard clearly … Make it beautiful." Both
+campuses, live (ministry pages change live, not in beta). It replaces the shared Today for GP Media; By quarter and Our socials are on Our tools.
+- **Dashboard** (`mediadash`, `mdHtml_`, `#mdDash`, the first tab): one row of choices for everything under it (7 · 28 · 90 days `[data-md="win|n"]`; all our
+  pages or one `[data-md="page|id"]`, 😴 on one quiet 10 days), the head (followers, new ones, the last three posts' pictures), **four tiles** (views, new
+  followers, interactions, posts, each against the days before) where the one picked IS the chart under them (`mdChartHtml_`: a column a day, a week at
+  90 days; tooltip, table twin, today left out), **What to do next** (`mdTips_`), **Best posts** as pictures (`mdPostsHtml_`, "＋ Make one like it"), what
+  kind works, where followers live, Copy a summary. "Better" is always against that page's OWN usual post (the median) and never from fewer than
+  `MD_MIN` posts; Instagram's views aren't given to the key, so its likes + comments stand in, only ever against its own.
+- **Posts** (`mediaplan`, `mdPlanHtml_`, `?view=media`): Yours to do, **Sent to us** (stories and filming other ministries asked for), the week day by day
+  against the goal of posts a week (its leader sets it), ideas, Coming up at the base (`S.calHome`). One sheet (`mdSheetHtml_`): a post (idea → making →
+  ready → posted, kind, pages, day, who, caption with ✨ **Write a caption** in Khmer and English through Claude, saved words, "everyone in it said
+  yes") or a **filming day** (kind `shoot`: place and crew). Posted → pick which post it became, and its results show on the plan. Nothing is posted
+  to Facebook from here.
+- **Gear** (`mediakit`, `mdKitHtml_`): who has which camera and until when, our files and links (https only), words we use again.
+- **Tell GP Media a story** (☰ → Operations, `mediastory`, every staff member; `mdStoryOpen_`, `#mdStory`): a story, or **Come and film** with a day and place.
+  The sender's phone hears when it is taken on (`mediaYes`) and when it is out (`mediaOut`), once each.
+- **Server**: `mediaDash:<campus>` (read every morning with the socials and on ↻, at most every two minutes; `medSync_`; a page Facebook wouldn't answer for
+  stays three days) and `mediaPlan:<campus>` = {goal, items, kit}. `getMedia`, `mediaRefresh`, `mediaSave`, `mediaKit`, `mediaCaption` — GP Media's people,
+  its overseers and admins (`socGate_`); `mediaStory` any staff. Counts only, never who followed or wrote. The page keys never leave the server.
+- tests/test-media.mjs (a stand-in Facebook), tests/test-media-ui.mjs (`MD_SHOTS=<folder>`). **Never commit our real pages' figures or posts.** Khmer §294.
+  sw.js SHELL v89.
+
 ## SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026, Andrew)
 "Simplify the user experience for the ministry leaders … start fresh … how many students are in their schools with breakdowns
 of age and male or female, how many schools they are running with the name of the school, broken down by quarter and at the

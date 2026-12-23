@@ -71,14 +71,14 @@ async function menuOf(who) {
    Leadership (and those who use them); Jobs & your plan shows October to February. */
 const J = [9, 10, 11, 0, 1].includes(new Date().getMonth()) ? ' jobs' : '';
 const EXPECT = {
-  staff: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched',
-  hosp: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched hosp',
-  hospLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched hosp',
-  teamsLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched # Applications portal portalapp',
-  cafeLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched',
-  hr: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched # Admin hr',
-  lead: 'base caltasks ywamgp qreport bible p360 tests health jobs goals mentor # Operations sched # Admin adminoffice hr',   // Campus Leadership: HR (Nov 2026)
-  admin: 'base caltasks ywamgp bdhub qreport bible p360 tests health jobs goals mentor # Operations sched hosp # Applications portal portalapp # Admin adminoffice hr admin dtscoach kmreview',   // bdhub: 🛡️ Advisory Board
+  staff: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched mediastory',
+  hosp: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched mediastory hosp',
+  hospLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched mediastory hosp',
+  teamsLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched mediastory # Applications portal portalapp',
+  cafeLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched mediastory',
+  hr: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched mediastory # Admin hr',
+  lead: 'base caltasks ywamgp qreport bible p360 tests health jobs goals mentor # Operations sched mediastory # Admin adminoffice hr',   // Campus Leadership: HR (Nov 2026)
+  admin: 'base caltasks ywamgp bdhub qreport bible p360 tests health jobs goals mentor # Operations sched mediastory hosp # Applications portal portalapp # Admin adminoffice hr admin dtscoach kmreview',   // bdhub: 🛡️ Advisory Board
 };
 /* Accomplishments (wins) and Community Night's items (cninv, cnrota) are in beta since Dec 2026 (Andrew): not in the live menu */
 const WHOS = {};

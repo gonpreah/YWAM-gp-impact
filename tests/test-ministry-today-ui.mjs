@@ -40,6 +40,7 @@ mem.staff = [
   mk({ id: 'dara', name: 'Dara Sok', username: 'dara' }),
   mk({ id: 'ada', name: 'Ada Min', username: 'ada', dept: 'Skills Training', ministry: 'Technical', isAdmin: true }),
   mk({ id: 'cora', name: 'Cora Cup', username: 'cora', dept: 'Community Service', ministry: 'Cafe' }),
+  mk({ id: 'cho', name: 'Cho Church', username: 'cho', dept: 'Leadership Development', ministry: 'Church Partnerships' }),
   mk({ id: 'vee', name: 'Vee Film', username: 'vee', dept: 'Youth Education', ministry: 'GP Media' }),
   mk({ id: 'tom', name: 'Tom Fixit', username: 'tom', dept: 'Skills Training', ministry: 'Technical' }),
   mk({ id: 'hana', name: 'Hana Host', username: 'hana', dept: 'Skills Training', ministry: 'Hospitality' })
@@ -310,10 +311,8 @@ console.log('=== each ministry’s own prompt, tile order and icons ===');
   const names = await page.evaluate(() => { const out = []; Object.keys(TD_MIN).forEach((k) => { const i = k.indexOf('|'), d = k.slice(0, i), m = k.slice(i + 1); const have = [].concat(metricsFor('siemreap', d, m), metricsFor('poipet', d, m)); TD_MIN[k].lead.concat(Object.keys(TD_MIN[k].icons)).forEach((x) => { if (have.indexOf(x) === -1) out.push(k + ' → ' + x); }); }); return out; });
   ok('the table names only metrics the taxonomy has — nothing invented', names.length === 0, names);
   await ctx.close();
-  const g = await open('vee');
-  ok('a ministry in the table gets its line (GP Media)', /Tap when something goes out/.test(await txt(g.page, '#tdPrompt')));
-  const gOrder = await g.page.$$eval('#tdTiles [data-tdtile]', (x) => x.map((e) => e.getAttribute('data-tdtile')));
-  ok('… and its tiles in its own order: what went out on each platform first', gOrder.join('|') === 'Instagram Pieces Published|Facebook Pieces Published|YouTube Pieces Published|TikTok Pieces Published', gOrder);
+  const g = await open('cho');
+  ok('a ministry in the table gets its line (Church Partnerships)', /After each church visit, share a win/.test(await txt(g.page, '#tdPrompt')));
   await g.ctx.close();
 }
 
@@ -401,10 +400,15 @@ console.log('=== phase one: the core numbers ===');
   await ctx.close();
 }
 {
-  const { ctx, page } = await open('vee', { core: true });
-  ok('GP Media (nothing to count day by day) has the week’s numbers on Today on a Wednesday', /This week’s numbers/.test(await txt(page, '#tdWrap')) && /any day/.test(await txt(page, '#tdCalm')), await txt(page, '#tdToday'));
+  const { ctx, page } = await open('cho', { core: true });
+  ok('Church Partnerships (nothing to count day by day) has the week’s numbers on Today on a Wednesday', /This week’s numbers/.test(await txt(page, '#tdWrap')) && /any day/.test(await txt(page, '#tdCalm')), await txt(page, '#tdToday'));
   await page.click('#tdWrapOpen'); await page.waitForTimeout(300);
-  ok('… and it opens on its four follower counts', (await page.$$('#tdWrap [data-tdweek]')).length === 4, (await page.$$('#tdWrap [data-tdweek]')).length);
+  ok('… and it opens on its core numbers', (await page.$$('#tdWrap [data-tdweek]')).length === 2, (await page.$$('#tdWrap [data-tdweek]')).length);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('vee', { core: true });
+  ok('GP Media opens on its own Dashboard, not Today (test-media-ui.mjs has the rest)', !!(await page.$('.mdPage')) && !(await page.$('#tdToday')));
   await mmGo(page, 'socials'); await page.waitForTimeout(600);
   ok('Our tools → Our socials: Facebook, Instagram, YouTube and TikTok, nothing connected yet', await page.$$eval('#socPage [data-socrow]', (r) => r.map((x) => x.getAttribute('data-socrow')).join()) === 'facebook,instagram,youtube' && /Not connected yet/.test(await txt(page, '#socPage')) && /TikTok/.test(await txt(page, '#socPage')));
   ok('… a member sees no channel box (only the leader sets it)', !(await page.$('#socYt')));
