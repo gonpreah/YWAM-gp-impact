@@ -15,7 +15,24 @@
    outreach weeks. Server: dtsBoard / dtsMark / dtsToStaff / dtsSaveLecture / dtsDbSave / dtsDbDelete /
    dtsStudentSave / dtsSavePast (api.js, "GPDTS"). Siem Reap's GPDTS only for now (DTS_TOOL). */
 var DTS_TABS=['dtsdash','dtsdb','dtsfin'];
-function isDtsMinistry_(dept, min){ return dept==='Leadership Development' && !!min && (min===dtsToolMin(S.me && S.me.campus) || (min==='GPDTS' && !(S.me && S.me.campus))) && typeof autoMetricsFor==='function' && autoMetricsFor(S.me && S.me.campus, dept, min).length>0; }
+/* ---- The other schools, on the same page (Dec 2026, Uriah: DBS, BCS, SMS and SOMD need "the speakers, fees, budget and outreach
+   tools GPDTS already has"): the very same code, with S.dtsFor saying whose school it is ('' = the DTS). Each school's state is
+   put aside when another is opened (dtsSwap_), its calls go through schoolTool (run() in 01-core.js → api.js dtsScope), and words
+   that say DTS say its name (dt_). A school that takes no applications in the portal (SOMD) has no students or fees of its own. */
+var STT_KEYS={ DBS:'dbs', BCS:'bcs', SMS:'sms', SOMD:'somd' };
+var STT_FNS_C={ dtsBoard:1, dtsMark:1, dtsSaveLecture:1, dtsDeleteLecture:1, dtsSaveOutreach:1, dtsDeleteOutreach:1, dtsSavePast:1, dtsDbSave:1, dtsDbDelete:1, dtsStudentSave:1, dtsFinSave:1, dtsFinDelete:1, dtsFinBudgetSave:1, dtsAdvSpendsSave:1, dtsToStaff:1 };
+function sttKey_(min){ return Object.prototype.hasOwnProperty.call(STT_KEYS, min||'') ? STT_KEYS[min] : ''; }
+function sttOn_(){ return sttKey_(S.dtsFor); }
+function sttStudents_(){ return !sttOn_() || !!(S.dts && S.dts.tool && S.dts.tool.students); }   // takes applications in the portal
+function dt_(s){ return sttOn_() ? String(s).replace(/GP ?DTS|DTS/g, S.dtsFor) : s; }
+function dtsSwap_(min){
+  var to=sttKey_(min) ? min : ''; if((S.dtsFor||'')===to) return;
+  var st=S.dtsStash || (S.dtsStash={}), keys=Object.keys(S).filter(function(k){ return /^dts/.test(k) && k!=='dtsFor' && k!=='dtsStash'; }), was={};
+  keys.forEach(function(k){ was[k]=S[k]; delete S[k]; }); was.dtsLoading=false; was.dtsBusy=false; st[S.dtsFor||'']=was;
+  var now=st[to]||{}; Object.keys(now).forEach(function(k){ S[k]=now[k]; }); S.dtsFor=to; _dtsHere=false;
+}
+
+function isDtsMinistry_(dept, min){ return dept==='Leadership Development' && !!min && (!!sttKey_(min) || (min===dtsToolMin(S.me && S.me.campus) || (min==='GPDTS' && !(S.me && S.me.campus))) && typeof autoMetricsFor==='function' && autoMetricsFor(S.me && S.me.campus, dept, min).length>0); }
 function dtsTabs_(){ return [['dtsdash',t('Dashboard')],['dtsdb',t('Database')],['dtsfin',t('Finances')]]; }
 var DTS_COLS=[['lead','Reaching out','🌱'],['contacted','Contacted','💬'],['applied','Applied','📝'],['accepted','Accepted','✅'],['arrived','Here now','🏠'],['graduated','Graduated this year','🎓']];
 function dtsLoadHtml_(){
@@ -23,7 +40,7 @@ function dtsLoadHtml_(){
     '<button class="btn ghost" id="dtsRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
   return '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
 }
-function dtsPortalUrl_(extra){ return 'portal.html?what=dts'+(extra||''); }
+function dtsPortalUrl_(extra){ return 'portal.html?what='+(sttOn_()||'dts')+(extra||''); }
 function dtsPaneHtml_(cur){
   var d=S.dts;
   if(!d) return dtsLoadHtml_();
@@ -34,16 +51,23 @@ function dtsPaneHtml_(cur){
 /* ---- Dashboard ---- */
 function dtsDashHtml_(d){
   var c=d.counts||{};
+  if(!sttStudents_()) return sttNoStudentsHtml_()+dtsYearHtml_(d)+dtsFinDashHtml_();
   var h='<div class="card dtsPipe" id="dtsPipe"><h3 style="margin-top:0">🔥 '+esc(t('Where everyone is'))+'</h3>'+
     '<div class="dtsSteps">'+DTS_COLS.map(function(x){
       var v=c[x[0]]||{ khmer:0, international:0 }, n=(v.khmer||0)+(v.international||0);
       return '<div class="dtsStep'+(n?'':' empty')+'" data-dtscol="'+x[0]+'"><div class="dtsStepTop">'+x[2]+' <span class="dtsStepNum">'+n+'</span></div>'+
         '<div class="dtsStepName">'+esc(t(x[1]))+'</div><div class="dtsStepSplit">'+esc(gpT('{k} Khmer · {i} intl',{k:v.khmer||0, i:v.international||0}))+'</div></div>';
     }).join('')+'</div>'+
-    '<p class="hint" style="margin:8px 0 0">'+esc(t('From the portal: DTS applications, and the people you add there and reach out to. Applied, accepted, enrolled, graduated, potential staff and students contacted are counted from it — nobody types them.'))+'</p></div>';
+    '<p class="hint" style="margin:8px 0 0">'+esc(dt_(t('From the portal: DTS applications, and the people you add there and reach out to. Applied, accepted, enrolled, graduated, potential staff and students contacted are counted from it — nobody types them.')))+'</p></div>';
   h+=dtsYearHtml_(d);
   h+=dtsFinDashHtml_();
   return h;
+}
+/* SOMD: its people are our own new staff, kept in HR's list — here, the school itself */
+function sttNoStudentsHtml_(){
+  var sch=dtsCurSchool_(), L=sch ? dtsLectsIn_(sch).filter(function(l){ return (l.end||l.date)>=((S.dts && S.dts.today)||todayStr()); }) : [], nx=L[0];
+  return '<div class="card" id="sttNext"><h3 style="margin-top:0">🎤 '+esc(t('Coming up'))+'</h3>'+(nx ? '<p class="sub" style="margin:0"><b>'+esc(nx.topic||nx.speaker)+'</b><br>'+esc([fmtDayShort_(nx.date), nx.topic ? nx.speaker : ''].filter(Boolean).join(' · '))+'</p>' : '<p class="sub" style="margin:0">'+esc(t('No topics yet'))+'</p>')+
+    '<div class="dtsBtns"><button class="btn small ghost" data-mmtab="dtsdb">'+esc(t('Speaker schedule'))+' ›</button></div></div>';
 }
 /* the follow-ups due (from the portal's next steps) — on the Database tab since Nov 2026 (Andrew: "I want the
    dashboard to only have the metric informations") */
@@ -63,16 +87,37 @@ function dtsDueHtml_(d){
 }
 /* the portal's DTS list and ＋ Add a contact, at the top of the Database tab */
 function dtsPortalBarHtml_(d){
-  return d.portal ? '<div class="dtsBtns dtsPortalBar" id="dtsPortalBar"><a class="btn small" id="dtsOpenPortal" href="'+esc(dtsPortalUrl_(''))+'" target="_blank" rel="noopener">🛂 '+esc(t('Open the DTS list in the portal'))+'</a>'+
+  return d.portal && sttStudents_() ? '<div class="dtsBtns dtsPortalBar" id="dtsPortalBar"><a class="btn small" id="dtsOpenPortal" href="'+esc(dtsPortalUrl_(''))+'" target="_blank" rel="noopener">🛂 '+esc(dt_(t('Open the DTS list in the portal')))+'</a>'+
     '<a class="btn ghost small" href="'+esc(dtsPortalUrl_(''))+'" target="_blank" rel="noopener">＋ '+esc(t('Add a contact'))+'</a></div>' : '';
 }
 /* ---- the school by year: this year from the weekly rows, earlier years typed in (dtsSavePast) ---- */
+/* fees: another school sets its own prices, one a country category */
+function sttPricesHtml_(){
+  var p=(S.dts && S.dts.fees)||{}, F=S.dtsPrices, none=!p.A && !p.B && !p.C;
+  if(!F && !none) return '<button class="linkbtn inline" id="sttPriceEdit">✏️ '+esc(t('Change the prices'))+'</button>';
+  F=F||{ A:p.A||'', B:p.B||'', C:p.C||'' };
+  return '<div class="dtsPastForm" id="sttPrices">'+(none ? '<p class="sub" style="margin:0 0 6px">'+esc(t('Set what this school costs for students from country A, B and C (US$). Then the total counts itself.'))+'</p>' : '')+'<div class="dtsPastGrid">'+['A','B','C'].map(function(c){ return '<label class="dtsPastBox"><span><span class="dtsCat cat'+c+'">'+c+'</span></span><input type="number" min="0" max="20000" inputmode="numeric" data-sttprice="'+c+'" value="'+esc(String(F[c]))+'" aria-label="'+esc(c+' US$')+'"></label>'; }).join('')+'</div><div class="dtsBtns"><button class="btn small" id="sttPriceSave">'+esc(t('Save'))+'</button>'+(none ? '' : '<button class="btn ghost small" id="sttPriceNo">'+esc(t('Cancel'))+'</button>')+'</div></div>';
+}
+function bindStt_(){
+  var e=document.getElementById('sttPriceEdit'); if(e) e.onclick=function(){ var p=S.dts.fees||{}; S.dtsPrices={ A:p.A||'', B:p.B||'', C:p.C||'' }; render(); };
+  var n=document.getElementById('sttPriceNo'); if(n) n.onclick=function(){ S.dtsPrices=null; render(); };
+  document.querySelectorAll('[data-sttprice]').forEach(function(el){ el.oninput=function(){ (S.dtsPrices=S.dtsPrices||{ A:'', B:'', C:'' })[el.getAttribute('data-sttprice')]=el.value; }; });
+  var sv=document.getElementById('sttPriceSave'); if(sv) sv.onclick=function(){ var F={}; document.querySelectorAll('[data-sttprice]').forEach(function(el){ F[el.getAttribute('data-sttprice')]=Number(el.value)||0; }); gpTap();
+    run('dtsDbSave',[S.auth.user,S.auth.pin,'prices',F],function(d){ if(d && d.ok){ S.dts.fees=d.prices; S.dtsPrices=null; showMsg(t('Saved')); render(); } else showMsg(t('Could not save')); }); };
+}
 var DTS_STU_M=[['Local Students Contacted','Contacted (local)'],['Intl Students Contacted','Contacted (international)'],['Students Applied','Applied'],['Students Accepted','Accepted'],['Students Enrolled','Enrolled'],['Students Graduated','Graduated'],['Potential Staff','Potential staff']];
 var DTS_FRUIT_M=[['People Heard the Gospel','Heard the gospel','📣','gospel'],['Healings','Healings','✨','healings'],['Salvations','Salvations','❤️','salvations'],['Baptisms','Baptisms','💧','baptisms']];
 var DTS_LEVEL_M=['Students Enrolled','Potential Staff'];   // the most at once, not a sum
 function dtsYearVals_(d, y){
   if(String(y)===String(d.year)){
     var e=(d.data && d.data.entries)||{}, out={};
+    if(d.tool){   // another school: its students as the server counted them, what God did from its own lectures and outreach
+      var src=dtsFruitSrc_(d); if(d.tool.students) Object.keys(d.tool.year||{}).forEach(function(k){ out[k]=d.tool.year[k]; });
+      DTS_FRUIT_M.forEach(function(m){ out[m[0]]=(src.lect[m[3]]||0)+(src.out[m[3]]||0); });
+      var en=e['Students Enrolled']||{}, ek=Object.keys(en); if(ek.length) out['Students Enrolled']=Math.max.apply(null, ek.map(function(k){ return Number(en[k])||0; }));
+      if(!d.tool.students){ var gr=e['Students Graduated']||{}; out['Students Graduated']=Object.keys(gr).reduce(function(a,k){ return a+(Number(gr[k])||0); }, 0); }
+      return out;
+    }
     DTS_STU_M.concat(DTS_FRUIT_M).forEach(function(m){
       var w=e[m[0]]||{}, ks=Object.keys(w); if(!ks.length) return;
       out[m[0]] = DTS_LEVEL_M.indexOf(m[0])>-1 ? Math.max.apply(null, ks.map(function(k){ return Number(w[k])||0; })) : ks.reduce(function(a,k){ return a+(Number(w[k])||0); }, 0);
@@ -107,11 +152,11 @@ function dtsYearHtml_(d){
     var p=(d.past||{})[y]||{};
     h+='<p class="hint" style="margin:4px 0 8px">'+esc(t('Typed in for a past school.'))+(p.notes?' '+esc(p.notes):'')+' <button class="linkbtn inline" id="dtsPastEditBtn" data-dtspastedit="'+esc(y)+'">'+esc(t('Edit these numbers'))+'</button></p>';
   }
-  h+='<div class="dtsGroupH">🎓 '+esc(t('Students'))+'</div><div class="mmGrid dtsTiles">'+DTS_STU_M.map(function(m){ return dtsTile_(t(m[1]), v[m[0]], '', ' data-dtsm="'+esc(m[0])+'"'); }).join('')+'</div>';
+  h+='<div class="dtsGroupH">🎓 '+esc(t('Students'))+'</div><div class="mmGrid dtsTiles">'+DTS_STU_M.filter(function(m){ return sttStudents_() || /Enrolled|Graduated/.test(m[0]); }).map(function(m){ return dtsTile_(t(m[1]), v[m[0]], '', ' data-dtsm="'+esc(m[0])+'"'); }).join('')+'</div>';
   h+='<div class="dtsGroupH">🙏 '+esc(t('What God did'))+'</div><div class="mmGrid dtsTiles">'+DTS_FRUIT_M.map(function(m){
     var sub = src ? gpT('Lectures {a} · Outreach {b}',{a:src.lect[m[3]]||0, b:src.out[m[3]]||0}) : '';
     return dtsTile_(m[2]+' '+t(m[1]), v[m[0]], sub, ' data-dtsm="'+esc(m[0])+'"'); }).join('')+'</div>';
-  if(cur) h+='<p class="hint" style="margin:6px 0 0">'+esc(t('Students count themselves from the portal; what God did, from Lectures and Outreach. Enrolled and potential staff are the most at once.'))+'</p>';
+  if(cur && sttStudents_()) h+='<p class="hint" style="margin:6px 0 0">'+esc(t('Students count themselves from the portal; what God did, from Lectures and Outreach. Enrolled and potential staff are the most at once.'))+'</p>';
   if(years.length>1){
     h+='<div class="dtsYearsWrap"><table class="dtsYears" id="dtsYears"><thead><tr><th></th>'+years.map(function(x){ return '<th>'+esc(x)+'</th>'; }).join('')+'</tr></thead><tbody>'+
       DTS_STU_M.concat(DTS_FRUIT_M).map(function(m){
@@ -187,7 +232,7 @@ function dtsLoad_(){
   S.dtsLoading=true; S.dtsErr='';
   run('dtsBoard',[S.auth.user,S.auth.pin],function(d){
     S.dtsLoading=false;
-    if(!dtsApply_(d)){ S.dtsErr = d && d.err==='not_authorized' ? t('Only GPDTS’s team can open this.') : (d && d.err) || t('The server answered without the school.'); S.ovError[S.mmBrowseMinistry]=S.dtsErr; }
+    if(!dtsApply_(d)){ S.dtsErr = d && d.err==='not_authorized' ? dt_(t('Only GPDTS’s team can open this.')) : (d && d.err) || t('The server answered without the school.'); S.ovError[S.mmBrowseMinistry]=S.dtsErr; }
     render();
   }, function(e){ S.dtsLoading=false; S.dtsErr=(e && e.message) || t('Connection problem — try again.'); render(); });
 }
@@ -228,11 +273,13 @@ document.addEventListener('visibilitychange',function(){
   dtsFreshen_();
 });
 function bindDts_(){
+  if(S.view==='ministry' && isDtsMinistry_(S.mmBrowseDept, S.mmBrowseMinistry)) dtsSwap_(S.mmBrowseMinistry);
   if(S.view!=='ministry' || !isDtsMinistry_(S.mmBrowseDept, S.mmBrowseMinistry)){ _dtsHere=false; return; }
   if(!_dtsHere){ _dtsHere=true; dtsFreshen_(true); }
   if(!S.dts && !S.dtsLoading && !S.dtsErr){ _dtsAt=Date.now(); dtsLoad_(); }
   var rt=document.getElementById('dtsRetry'); if(rt) rt.onclick=function(){ S.dtsErr=''; S.ovError[S.mmBrowseMinistry]=''; dtsLoad_(); render(); };
   if(!S.dts) return;
+  bindStt_();
   // This school
   document.querySelectorAll('[data-dtssel]').forEach(function(cb){ cb.onchange=function(){ (S.dtsSel=S.dtsSel||{})[cb.getAttribute('data-dtssel')]=cb.checked; render(); }; });
   var all=document.getElementById('dtsSelAll');
@@ -375,8 +422,8 @@ function dtsDbBodyHtml_(d){
     /* no school yet: say what one is, and the one way to start */
     h+='<div class="card" id="dtsSchoolPick"><h3 style="margin-top:0">🏫 '+esc(t('Which school'))+'</h3>';
     h+=S.dtsSchoolEdit ? dtsSchoolFormHtml_(S.dtsSchoolEdit) :
-      '<p class="sub" style="margin:0 0 8px">'+esc(t('Start with the school: its year and name, like 2027 · January DTS. Its lectures, students, events, outreach, responsibilities and resources all sit under it.'))+'</p><button class="btn small" id="dtsSchoolAdd">＋ '+esc(t('Add the school'))+'</button>';
-    return h+'</div>'+dtsDueHtml_(d);
+      '<p class="sub" style="margin:0 0 8px">'+esc(dt_(t('Start with the school: its year and name, like 2027 · January DTS. Its lectures, students, events, outreach, responsibilities and resources all sit under it.')))+'</p><button class="btn small" id="dtsSchoolAdd">＋ '+esc(t('Add the school'))+'</button>';
+    return h+'</div>'+(sttStudents_() ? dtsDueHtml_(d) : '');
   }
   /* the school, on one line; the picker only when asked for */
   var picking=S.dtsPickOpen || S.dtsSchoolEdit;
@@ -391,7 +438,7 @@ function dtsDbBodyHtml_(d){
   }
   h+='</div>';
   var sec=S.dtsSec||'';
-  if(!sec) return h+dtsHomeHtml_(d, sch)+dtsDueHtml_(d);
+  if(!sec) return h+dtsHomeHtml_(d, sch)+(sttStudents_() ? dtsDueHtml_(d) : '');
   var meta=DTS_SECS.filter(function(x){ return x[0]===sec; })[0]||DTS_SECS[0];
   h+='<div class="dtsPageHead"><button class="dtsBack" id="dtsHome">← '+esc(t('Back'))+'</button><h2 class="dtsPageTitle">'+meta[1]+' '+esc(t(meta[2]))+'</h2></div>';
   if(sec==='out') return h+dtsOutSecHtml_(d, sch);
@@ -426,7 +473,7 @@ function dtsHomeHtml_(d, sch){
     res: [res ? gpT('{n} saved',{n:res}) : t('Nothing here yet.'), ''],
     policy: [gpT('{n} rules',{n:rules}), '']
   };
-  return '<div class="dtsHome" id="dtsHome0">'+DTS_SECS.map(function(x){
+  return '<div class="dtsHome" id="dtsHome0">'+DTS_SECS.filter(function(x){ return sttStudents_() || (x[0]!=='students' && x[0]!=='fees'); }).map(function(x){
     var l=line[x[0]]||['',''];
     return '<button class="dtsTile" data-dtssec="'+x[0]+'"><span class="dtsTileIc" aria-hidden="true">'+x[1]+'</span><span class="dtsTileTxt"><b>'+esc(t(x[2]))+'</b>'+
       '<span class="dtsTileLine'+(l[1]?' '+l[1]:'')+'">'+esc(l[0])+'</span></span><span class="dtsTileGo" aria-hidden="true">›</span></button>';
@@ -434,7 +481,7 @@ function dtsHomeHtml_(d, sch){
 }
 function dtsSchoolFormHtml_(f){
   return '<div id="dtsSchoolForm" class="dtsForm"><div class="dtsTwo"><div><label class="f" for="ds_year">'+esc(t('Year'))+'</label><input type="number" id="ds_year" data-ds="year" min="2000" max="2100" value="'+esc(f.year||'')+'"></div>'+
-    '<div><label class="f" for="ds_name">'+esc(t('Name'))+'</label><input type="text" id="ds_name" data-ds="name" maxlength="80" placeholder="'+esc(t('e.g. January DTS'))+'" value="'+esc(f.name||'')+'"></div></div>'+
+    '<div><label class="f" for="ds_name">'+esc(t('Name'))+'</label><input type="text" id="ds_name" data-ds="name" maxlength="80" placeholder="'+esc(dt_(t('e.g. January DTS')))+'" value="'+esc(f.name||'')+'"></div></div>'+
     '<div class="dtsTwo"><div><label class="f" for="ds_from">'+esc(t('Starts'))+'</label><input type="date" id="ds_from" data-ds="from" value="'+esc(f.from||'')+'"></div>'+
     '<div><label class="f" for="ds_to">'+esc(t('Ends'))+'</label><input type="date" id="ds_to" data-ds="to" value="'+esc(f.to||'')+'"></div></div>'+
     '<p class="hint" style="margin:6px 0 0">'+esc(t('Students who applied before it starts are put in it by themselves — you can move anyone.'))+'</p>'+
@@ -491,7 +538,7 @@ function dtsFeesHtml_(d, sch){
     (f.unknown ? '<tr class="warn" data-dtsfeecat="unknown"><td>'+esc(t('Country not known'))+'</td><td>'+f.unknown+'</td><td>—</td><td>—</td></tr>' : '')+
     '</tbody><tfoot><tr><td>'+esc(t('Total'))+'</td><td>'+n+'</td><td></td><td><b>'+esc(dtsMoney_(f.total))+'</b></td></tr></tfoot></table></div>'+
     (f.applying ? '<p class="hint" style="margin:8px 0 0" id="dtsFeeIfAll">'+esc(gpT('{n} more have applied and are waiting. If they are all accepted: {money}.',{n:f.applying, money:dtsMoney_(f.ifAll)}))+'</p>' : '')+
-    '<p class="hint" style="margin:8px 0 0">'+esc(t('Counted from the portal: every student accepted for this school — accepted, getting ready, here or graduated — at the price for the country they are from (A, B or C). It changes by itself as students are accepted. The Finances office sees the same on its dashboard.'))+'</p></div>';
+    '<p class="hint" style="margin:8px 0 0">'+esc(sttOn_() ? t('Counted from the portal: every student accepted for this school, at the price for the country they are from. It changes by itself as students are accepted.') : t('Counted from the portal: every student accepted for this school — accepted, getting ready, here or graduated — at the price for the country they are from (A, B or C). It changes by itself as students are accepted. The Finances office sees the same on its dashboard.'))+(sttOn_() ? '</p><p style="margin:8px 0 0">'+sttPricesHtml_() : '')+'</p></div>';
   if(f.unknown) h+='<div class="card dtsFeeWarn" id="dtsFeeUnknown"><p class="sub" style="margin:0">⚠️ '+esc(t('These students’ country isn’t on the A/B/C list, so their fee isn’t counted yet. Fix the country on their record in the portal.'))+'</p>'+
     acc.filter(function(x){ return !x.feeCat; }).map(function(x){
       var row='<b>'+esc(x.name)+'</b><span class="rowSub">'+esc(x.country || t('No country given'))+'</span>';
@@ -513,12 +560,12 @@ function dtsStudentsHtml_(d, sch){
   var groups=[['arrived','🏠'],['accepted','✅'],['applied','📝'],['graduated','🎓']];
   var h='<div class="mmGrid">'+groups.map(function(g){ return '<div class="mmTile"><div class="mmTileName">'+g[1]+' '+esc(t(DTS_COL_WORD[g[0]]))+'</div><div class="mmTileNum">'+list.filter(function(x){ return x.column===g[0]; }).length+'</div></div>'; }).join('')+'</div>';
   h+='<div class="card" id="dtsStudents"><h3 style="margin-top:0">🎓 '+esc(gpT('Students — {school}',{school:dtsSchoolName_(sch)}))+'</h3>'+
-    '<p class="hint" style="margin:0 0 8px">'+esc(t('From the portal’s DTS applications. Tap a student for their details and their 1-on-1.'))+'</p>';
+    '<p class="hint" style="margin:0 0 8px">'+esc(dt_(t('From the portal’s DTS applications. Tap a student for their details and their 1-on-1.')))+'</p>';
   if(!list.length) h+='<p class="sub" style="margin:0">'+esc(t('No applications for this school yet.'))+'</p>';
   /* graduating is for those here: say so when nobody is yet (Nov 2026, Andrew: "I don't see the option to graduate") */
   var accN=list.filter(function(x){ return x.column==='accepted'; }).length;
   if(!here.length && list.length) h+='<p class="hint dtsGradHow" id="dtsGradHow">🎓 '+esc(accN ? gpT('To graduate students, they need to be here first: mark each one Arrived in the portal ({n} accepted, not marked arrived yet). Then tick them here and tap Graduated.',{n:accN}) : t('To graduate students, they need to be here first: mark each one Arrived in the portal. Then tick them here and tap Graduated.'))+
-    (d.portal ? ' <a href="'+esc(dtsPortalUrl_(''))+'" target="_blank" rel="noopener">'+esc(t('Open the DTS list in the portal'))+' ↗</a>' : '')+'</p>';
+    (d.portal ? ' <a href="'+esc(dtsPortalUrl_(''))+'" target="_blank" rel="noopener">'+esc(dt_(t('Open the DTS list in the portal')))+' ↗</a>' : '')+'</p>';
   if(here.length) h+='<div class="dtsClassBar"><label class="dtsAll"><input type="checkbox" id="dtsSelAll"'+(nSel && nSel===here.length?' checked':'')+'> '+esc(t('Select everyone here'))+'</label>'+
     (nSel ? '<span class="dtsGradBox"><input type="date" id="dtsGradDate" max="'+esc(d.today||todayStr())+'" value="'+esc(S.dtsGradDate||d.today||todayStr())+'">'+
       '<button class="btn small" id="dtsMarkGrad">🎓 '+esc(gpT('Graduated ({n})',{n:nSel}))+'</button></span>' : '<span class="hint">'+esc(t('Tick students to mark them graduated together.'))+'</span>')+'</div>';
@@ -554,7 +601,7 @@ function dtsOoPickHtml_(x){
   var h='<div class="dtsOneOnOne" id="dtsStuOO"><div class="dtsOoHead"><span class="f">🤝 '+esc(t('Their 1-on-1'))+'</span>'+
     (cur ? '<span class="dtsOoNow"><b>'+esc(cur)+'</b> <button class="linkbtn inline" id="dtsOoClear">'+esc(t('Remove'))+'</button></span>' : '<span class="hint">'+esc(t('No 1-on-1 yet'))+'</span>')+'</div>';
   h+= team.length ? '<div class="chips dtsOoChips">'+team.map(function(r){ return '<button class="chip'+(x.oneOnOne===r.id?' on':'')+'" data-dtsoo="'+esc(r.id)+'">'+esc(r.name)+'</button>'; }).join('')+'</div>'
-    : '<p class="hint" style="margin:4px 0">'+esc(t('Nobody is on GPDTS in the app yet — type a name below.'))+'</p>';
+    : '<p class="hint" style="margin:4px 0">'+esc(dt_(t('Nobody is on GPDTS in the app yet — type a name below.')))+'</p>';
   h+='<div class="dtsOoType"><input type="text" id="dtsStuOOName" maxlength="120" placeholder="'+esc(t('Someone else? Type their name'))+'" value="'+esc(S.dtsOoType||'')+'">'+
     '<button class="btn small" id="dtsStuOOSave"'+(S.dtsBusy?' disabled':'')+'>'+esc(t('Save'))+'</button></div></div>';
   return h;
@@ -637,7 +684,7 @@ function dtsPolicyHtml_(){
     '<p class="hint" style="margin:0 0 6px">'+esc(t('A number starts a heading (“3. Participation”); a line starting with * is a point under it.'))+'</p>'+
     '<textarea id="dtsPolText" rows="18" maxlength="8000">'+esc(S.dtsPol)+'</textarea>'+
     '<div class="dtsBtns"><button class="btn small" id="dtsPolSave"'+(S.dtsBusy?' disabled':'')+'>'+esc(S.dtsBusy ? t('Saving…') : t('Save'))+'</button><button class="btn ghost small" id="dtsPolCancel">'+esc(t('Cancel'))+'</button></div></div>';
-  return '<div class="card dtsPolicy" id="dtsPolicy"><p class="hint" style="margin:0 0 8px">'+esc(t('For every DTS on this campus.'))+'</p>'+
+  return '<div class="card dtsPolicy" id="dtsPolicy"><p class="hint" style="margin:0 0 8px">'+esc(dt_(t('For every DTS on this campus.')))+'</p>'+
     dtsPolicyBody_(db.policy)+'<div class="dtsBtns"><button class="btn small ghost" id="dtsPolEdit">✏️ '+esc(t('Edit the policy'))+'</button></div></div>';
 }
 /* ---- Outreach: teams, each with a short (2 weeks) and a long (8 weeks) outreach ---- */
@@ -714,7 +761,7 @@ function dtsTeamFormHtml_(f, sch){
       h+='<tr><th>'+esc(gpT('Week {n}',{n:i+1}))+(wd ? '<span class="rowSub">'+esc(wd)+'</span>' : '')+(k==='long' ? '<span class="rowSub dtsWeekPlace" data-dtwp="'+i+'">'+(wp ? '📍 '+esc(wp) : '')+'</span>' : '')+'</th>'+DTS_REACH.map(function(r){ return '<td><input type="number" min="0" inputmode="numeric" data-dtpw="'+k+'|'+i+'|'+r[0]+'" value="'+esc(w[r[0]] ? String(w[r[0]]) : '')+'" aria-label="'+esc(t(r[1])+' · '+gpT('Week {n}',{n:i+1}))+'"></td>'; }).join('')+'</tr>';
     }
     h+='</tbody><tfoot><tr><th>'+esc(t('Total'))+'</th>'+DTS_REACH.map(function(r){ return '<td>'+(tot[r[0]]||0)+'</td>'; }).join('')+'</tr></tfoot></table></div>'+
-      (p.from ? '' : '<p class="hint" style="margin:4px 0 0">'+esc(t('Set the dates and these numbers count in GPDTS’s totals week by week.'))+'</p>')+'</details></div></details>';
+      (p.from ? '' : '<p class="hint" style="margin:4px 0 0">'+esc(dt_(t('Set the dates and these numbers count in GPDTS’s totals week by week.')))+'</p>')+'</details></div></details>';
     return h;
   };
   return '<div class="card" id="dtsTeamForm">'+
@@ -849,7 +896,7 @@ function bindDtsDb_(){
   // the school
   all('[data-dtsdbyear]', function(b){ S.dtsDbYear=b.getAttribute('data-dtsdbyear'); S.dtsSchool=''; S.dtsSchoolEdit=null; var first=(dtsDb_().schools||[]).filter(function(s){ return String(s.year)===S.dtsDbYear; })[0]; if(first) S.dtsSchool=first.id; dtsCloseForms_(); render(); });
   all('[data-dtsschool]', function(b){ S.dtsSchool=b.getAttribute('data-dtsschool'); S.dtsSchoolEdit=null; S.dtsPickOpen=false; dtsCloseForms_(); render(); });
-  document.querySelectorAll('#dtsSchoolAdd').forEach(function(b){ b.onclick=function(){ var td=(S.dts.today||todayStr()), y=Number(td.slice(0,4))+(Number(td.slice(5,7))>=7?1:0); S.dtsSchoolEdit={ year:y, name:t('January DTS'), from:'', to:'' }; render(); var n=document.getElementById('ds_name'); if(n) n.focus(); }; });
+  document.querySelectorAll('#dtsSchoolAdd').forEach(function(b){ b.onclick=function(){ var td=(S.dts.today||todayStr()), y=Number(td.slice(0,4))+(Number(td.slice(5,7))>=7?1:0); S.dtsSchoolEdit={ year:y, name:dt_(t('January DTS')), from:'', to:'' }; render(); var n=document.getElementById('ds_name'); if(n) n.focus(); }; });
   on('dtsSchoolEditBtn', function(){ var s=dtsCurSchool_(); if(s){ S.dtsSchoolEdit=Object.assign({}, s); render(); } });
   on('dtsSchoolCancel', function(){ S.dtsSchoolEdit=null; render(); });
   var keepSchool=function(){ document.querySelectorAll('[data-ds]').forEach(function(el){ S.dtsSchoolEdit[el.getAttribute('data-ds')]=el.value; }); };
@@ -960,7 +1007,7 @@ function dtsCloseForms_(){ S.dtsLect=null; S.dtsEv=null; S.dtsTeam=null; S.dtsRe
    school's own, so what was saved before reads as DTS ABA / DTS Cash. */
 var DTS_FIN_METHODS=[['aba','DTS ABA'],['cash','DTS Cash'],['base','Base ABA/Cash'],['subsplash','Subsplash/US']];
 var DTS_FIN_CATS=[['honorarium','Honorarium'],['supplies','Supplies'],['coffee','Coffee'],['food','Food / snacks'],['transport','Transport'],['housing','Housing / base fee'],['other','Other']];
-function dtsFinWord_(list, id){ var hit=list.filter(function(x){ return x[0]===id; })[0]; return hit ? t(hit[1]) : id; }
+function dtsFinWord_(list, id){ var hit=list.filter(function(x){ return x[0]===id; })[0]; return hit ? dt_(t(hit[1])) : id; }
 function dtsMoney2_(n){ n=Math.round((Number(n)||0)*100)/100; return '$'+n.toLocaleString('en-US',{ minimumFractionDigits:n%1?2:0, maximumFractionDigits:2 }); }
 /* what is spent from an advance is an expense the moment it is logged (18 Dec 2026, Uriah: "when i've logged an expense it should
    then go into the expenses"): each spend of an advance not yet turned into expenses (the office settles it → dtsAdvConvert_ on
@@ -981,7 +1028,7 @@ function dtsFinAll_(){
 }
 function dtsFinIn_(phase, kind){ var id=S.dtsSchool; return dtsFinAll_().filter(function(e){ return e.schoolId===id && e.phase===phase && (!kind || e.kind===kind); }); }
 function dtsFinSum_(list){ return Math.round(list.reduce(function(a, e){ return a+(Number(e.amount)||0); }, 0)*100)/100; }
-function dtsFinStuName_(id){ if(!id) return t('General DTS pool'); var x=dtsStudent_(id); return x ? x.name : t('A student no longer listed'); }
+function dtsFinStuName_(id){ if(!id) return dt_(t('General DTS pool')); var x=dtsStudent_(id); return x ? x.name : t('A student no longer listed'); }
 /* the money of the school on show, for the tab and the dashboard's card */
 function dtsFinNums_(){
   var studs=dtsStudents_(), fees=dtsFees_(studs);
@@ -1008,7 +1055,7 @@ function dtsFinDashHtml_(){
 }
 function dtsFinHtml_(d){
   var db=dtsDb_(), sch=dtsCurSchool_();
-  if(!sch) return '<div class="card"><p class="sub" style="margin:0">'+esc(t('Start with the school on the Database tab: its year and name, like 2027 · January DTS. Its money is kept under it.'))+'</p></div>';
+  if(!sch) return '<div class="card"><p class="sub" style="margin:0">'+esc(dt_(t('Start with the school on the Database tab: its year and name, like 2027 · January DTS. Its money is kept under it.')))+'</p></div>';
   var phase=S.dtsFinPhase==='outreach' ? 'outreach' : 'lecture';
   var secs=phase==='lecture' ? [['overview','📊','Overview'],['budget','📋','Budget'],['advances','💳','Advances'],['income','💵','Income'],['expenses','🧾','Expenses'],['students','🎓','Students']] : [['overview','📊','Overview'],['income','💵','Income'],['students','🎓','Students']];
   var sec=secs.some(function(x){ return x[0]===S.dtsFinSec; }) ? S.dtsFinSec : 'overview';
@@ -1020,7 +1067,7 @@ function dtsFinHtml_(d){
   var n=dtsFinNums_();
   if(phase==='lecture') h+='<div class="mmGrid" id="dtsFinTiles">'+dtsFinTile_(t('Left in the budget'), n.left, gpT('{money} in hand',{money:dtsMoney2_(n.inHand)}), n.left<0 ? 'dtsFinNeg' : '')+
     dtsFinTile_(t('Budget'), n.budget, t('the fees of the students accepted'))+dtsFinTile_(t('Received'), n.received)+dtsFinTile_(t('Spent'), n.spent)+'</div>';
-  else h+='<div class="mmGrid" id="dtsFinTiles">'+dtsFinTile_(t('Received'), n.oReceived)+dtsFinTile_(t('For students'), n.oReceived-n.oPool)+dtsFinTile_(t('General DTS pool'), n.oPool)+'</div>';
+  else h+='<div class="mmGrid" id="dtsFinTiles">'+dtsFinTile_(t('Received'), n.oReceived)+dtsFinTile_(t('For students'), n.oReceived-n.oPool)+dtsFinTile_(dt_(t('General DTS pool')), n.oPool)+'</div>';
   /* where money is typed in stands apart (Nov 2026, Andrew: "separate the income and expenses a bit since they are the
      ones where you input the amount"): the pages to read in one row, then "Enter money" — Income in green, Expenses
      in red — each with its total so far */
@@ -1055,7 +1102,7 @@ function dtsFinOverviewHtml_(phase){
   var byMethod=DTS_FIN_METHODS.map(function(m){ return [t(m[1]), dtsFinSum_(inc.filter(function(e){ return e.method===m[0]; })), m[0]]; });
   var src='<div class="card" id="dtsFinFrom"><h3 style="margin-top:0">💵 '+esc(t('Where the money came from'))+(received ? ' · '+esc(dtsMoney2_(received)) : '')+'</h3>';
   if(!inc.length) src+='<p class="sub" style="margin:0">'+esc(t('Nothing in yet.'))+'</p>';
-  else src+=dtsFinBars_(byMethod, 'data-dtsfinmethod')+'<div class="dtsFinSplit">'+dtsFinBars_([[t('For students'), Math.round((received-pool)*100)/100, 'students'],[t('General DTS pool'), pool, 'pool']], 'data-dtsfinfor')+'</div>';
+  else src+=dtsFinBars_(byMethod, 'data-dtsfinmethod')+'<div class="dtsFinSplit">'+dtsFinBars_([[t('For students'), Math.round((received-pool)*100)/100, 'students'],[dt_(t('General DTS pool')), pool, 'pool']], 'data-dtsfinfor')+'</div>';
   src+='</div>';
   if(phase==='outreach'){
     var given={}; inc.forEach(function(e){ if(e.studentId) given[e.studentId]=(given[e.studentId]||0)+e.amount; });
@@ -1098,8 +1145,8 @@ function dtsFinIncFormHtml_(f, phase){
   return '<div class="card dtsForm" id="dtsFinIncForm"><h3 style="margin-top:0">'+esc(f.id ? t('Edit the income') : t('Add income'))+'</h3>'+
     '<div class="dtsTwo"><div><label class="f" for="dfi_date">'+esc(t('Date'))+'</label><input type="date" id="dfi_date" data-dfi="date" value="'+esc(f.date||'')+'"></div>'+
     '<div><label class="f" for="dfi_amount">'+esc(t('Amount (US$)'))+'</label><input type="number" id="dfi_amount" data-dfi="amount" min="0" step="0.01" inputmode="decimal" value="'+esc(f.amount ? String(f.amount) : '')+'"></div></div>'+
-    '<label class="f">'+esc(t('Came in through'))+'</label><div class="chips" id="dfi_method">'+DTS_FIN_METHODS.map(function(m){ return '<button type="button" class="chip'+(f.method===m[0]?' on':'')+'" data-dfimethod="'+m[0]+'">'+esc(t(m[1]))+'</button>'; }).join('')+'</div>'+
-    '<label class="f" for="dfi_student">'+esc(t('Who it is for'))+'</label><select id="dfi_student" data-dfi="studentId"><option value="">'+esc(t('General DTS pool'))+'</option>'+
+    '<label class="f">'+esc(t('Came in through'))+'</label><div class="chips" id="dfi_method">'+DTS_FIN_METHODS.map(function(m){ return '<button type="button" class="chip'+(f.method===m[0]?' on':'')+'" data-dfimethod="'+m[0]+'">'+esc(dt_(t(m[1])))+'</button>'; }).join('')+'</div>'+
+    '<label class="f" for="dfi_student">'+esc(t('Who it is for'))+'</label><select id="dfi_student" data-dfi="studentId"><option value="">'+esc(dt_(t('General DTS pool')))+'</option>'+
       studs.map(function(x){ return '<option value="'+esc(x.id)+'"'+(f.studentId===x.id?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select>'+
     '<p class="hint" style="margin:4px 0 0">'+esc(phase==='lecture' ? t('Given for one student, it lowers what they still owe for the lecture phase.') : t('Given for one student, it shows against them under Students.'))+'</p>'+
     '<label class="f" for="dfi_note">'+esc(t('Note (optional)'))+'</label><input type="text" id="dfi_note" data-dfi="note" maxlength="300" placeholder="'+esc(t('e.g. from their home church'))+'" value="'+esc(f.note||'')+'">'+
@@ -1112,7 +1159,7 @@ function dtsFinIncHtml_(phase, sch){
   h+='<div class="card dtsFinInCard" id="dtsFinIncome"><h3 style="margin-top:0">💵 '+esc(t('Income'))+(list.length ? ' · '+esc(dtsMoney2_(dtsFinSum_(list))) : '')+'</h3>';
   if(!list.length) return h+'<p class="sub" style="margin:0">'+esc(t('Nothing in yet. Add each gift as it comes in — the day, how it came, who it is for and how much.'))+'</p></div>';
   var by={}; DTS_FIN_METHODS.forEach(function(m){ var s=dtsFinSum_(list.filter(function(e){ return e.method===m[0]; })); if(s) by[m[0]]=s; });
-  h+='<p class="hint" style="margin:0 0 6px">'+DTS_FIN_METHODS.filter(function(m){ return by[m[0]]; }).map(function(m){ return esc(t(m[1]))+' '+esc(dtsMoney2_(by[m[0]])); }).join(' · ')+'</p>';
+  h+='<p class="hint" style="margin:0 0 6px">'+DTS_FIN_METHODS.filter(function(m){ return by[m[0]]; }).map(function(m){ return esc(dt_(t(m[1])))+' '+esc(dtsMoney2_(by[m[0]])); }).join(' · ')+'</p>';
   return h+list.map(function(e){
     return '<button class="dtsFinRow" data-dtsfinedit="'+esc(e.id)+'"><span class="dtsFinWhen">'+esc(fmtDayShort_(e.date))+'</span><span class="dtsFinTxt"><b>'+esc(dtsFinStuName_(e.studentId))+'</b>'+
       '<span class="rowSub">'+esc([dtsFinWord_(DTS_FIN_METHODS, e.method), e.note].filter(Boolean).join(' · '))+'</span></span><span class="dtsFinAmt">'+esc(dtsMoney2_(e.amount))+'</span></button>';
@@ -1169,7 +1216,7 @@ function dtsFinStuRows_(phase){
 function dtsFinStuHtml_(phase, sch){
   var rows=dtsFinStuRows_(phase), pool=dtsFinSum_(dtsFinIn_(phase,'income').filter(function(e){ return !e.studentId; }));
   var h='<div class="card" id="dtsFinStudents"><h3 style="margin-top:0">🎓 '+esc(phase==='lecture' ? t('Each student’s lecture fee') : t('What came in for each student'))+'</h3>';
-  if(!rows.length) return h+'<p class="sub" style="margin:0">'+esc(t('No student accepted for this school yet.'))+'</p>'+(pool ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('General DTS pool: {money}',{money:dtsMoney2_(pool)}))+'</p>' : '')+'</div>';
+  if(!rows.length) return h+'<p class="sub" style="margin:0">'+esc(t('No student accepted for this school yet.'))+'</p>'+(pool ? '<p class="hint" style="margin:6px 0 0">'+esc(dt_(gpT('General DTS pool: {money}',{money:dtsMoney2_(pool)})))+'</p>' : '')+'</div>';
   var tot={ fee:0, paid:0, owes:0 }; rows.forEach(function(r){ tot.fee+=r.fee; tot.paid+=r.paid; tot.owes+=r.owes; });
   if(phase==='lecture'){
     h+='<p class="hint" style="margin:0 0 6px">'+esc(t('The fee is the lecture price for their country (A, B or C). What came in for them comes off it.'))+'</p>'+
@@ -1182,7 +1229,7 @@ function dtsFinStuHtml_(phase, sch){
       rows.map(function(r){ return '<tr data-dtsfinstu="'+esc(r.id)+'"><td><b>'+esc(r.name)+'</b></td><td>'+esc(dtsMoney2_(r.paid))+'</td></tr>'; }).join('')+
       '</tbody><tfoot><tr><td>'+esc(t('Total'))+'</td><td>'+esc(dtsMoney2_(tot.paid))+'</td></tr></tfoot></table></div>';
   }
-  h+='<p class="hint" style="margin:8px 0 0" id="dtsFinPool">'+esc(gpT('General DTS pool: {money}',{money:dtsMoney2_(pool)}))+' — '+esc(t('given to the school, not to one student.'))+'</p>';
+  h+='<p class="hint" style="margin:8px 0 0" id="dtsFinPool">'+esc(dt_(gpT('General DTS pool: {money}',{money:dtsMoney2_(pool)})))+' — '+esc(t('given to the school, not to one student.'))+'</p>';
   return h+'<div class="dtsBtns"><button class="btn small ghost" id="dtsFinCsvStu">⬇ '+esc(t('Download (CSV)'))+'</button></div></div>';
 }
 function dtsFinCsv_(name, head, rows){
@@ -1195,7 +1242,7 @@ function dtsFinPut_(d, msg){
   S.dtsBusy=false;
   if(d && d.ok){ S.dts.fin=d.fin||[]; S.dtsFinForm=null; if(msg) showMsg(msg); return true; }
   var err=d && d.err;
-  showMsg(err==='bad_amount' ? t('Put in the amount in US$.') : err==='bad_date' ? t('Pick the day first.') : err==='bad_method' ? t('Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US.') :
+  showMsg(err==='bad_amount' ? t('Put in the amount in US$.') : err==='bad_date' ? t('Pick the day first.') : err==='bad_method' ? dt_(t('Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US.')) :
     err==='bad_category' ? t('Pick a category.') : err==='no_memo' ? t('Write what it was for.') : t('Could not save'));
   return false;
 }
@@ -1231,7 +1278,7 @@ function bindDtsFin_(){
   if(sv) sv.onclick=function(){
     dtsFinKeep_(); var f=S.dtsFinForm; if(!f || S.dtsBusy) return;
     if(!(Number(f.amount)>0)){ showMsg(t('Put in the amount in US$.')); return; }
-    if(f.kind==='income' && !f.method){ showMsg(t('Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US.')); return; }
+    if(f.kind==='income' && !f.method){ showMsg(dt_(t('Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US.'))); return; }
     if(f.kind==='expense' && !f.category){ showMsg(t('Pick a category.')); return; }
     if(f.kind==='expense' && !String(f.memo||'').trim()){ showMsg(t('Write what it was for.')); return; }
     var rec=Object.assign({}, f, { schoolId:S.dtsSchool, amount:Number(f.amount) });
@@ -1526,7 +1573,7 @@ function dtsBudHtml_(sch){
     return '<div class="card" id="dtsBudStart"><h3 style="margin-top:0">📋 '+esc(gpT('A budget for {school}',{school:dtsSchoolName_(sch)}))+'</h3>'+
       '<p class="sub" style="margin:0 0 10px">'+esc(t('Plan the lecture phase line by line — materials, hospitality, honorariums and the rest — then pick the line each expense was for, to see what is left on each one.'))+'</p>'+
       '<div class="dtsBtns" style="flex-direction:column;align-items:stretch">'+
-      '<button class="btn small" id="dtsBudTemplate">'+esc(t('Start from last year’s DTS budget'))+'</button>'+
+      (sttOn_() ? '' : '<button class="btn small" id="dtsBudTemplate">'+esc(t('Start from last year’s DTS budget'))+'</button>')+
       others.map(function(s){ return '<button class="btn small ghost" data-dtsbudcopy="'+esc(s.id)+'">'+esc(gpT('Copy the budget of {school}',{school:dtsSchoolName_(s)}))+'</button>'; }).join('')+
       '<button class="btn small ghost" id="dtsBudEmpty">'+esc(t('Start with an empty budget'))+'</button></div></div>';
   }
@@ -1562,7 +1609,7 @@ function dtsBudHtml_(sch){
         ['A','B','C'].map(function(c){ return '<span data-dtsbudcat="'+c+'"><span class="dtsCat cat'+c+'">'+c+'</span> <b>'+(B.cats[c]||0)+'</b></span>'; }).join('')+
         '</div><p class="hint" style="margin:0 0 6px" id="dtsBudHousingNote">'+esc(t('The base fee each student pays for housing and food for the 3 months, by their fee category, passed on to the base. It comes in with the students, so in the plan it balances out.'))+
         (B.cats.unknown ? ' ⚠️ '+esc(gpT('{n} accepted students have no category yet, so their base fee isn’t counted.',{n:B.cats.unknown})) : '')+'</p>' : '')+
-      (!g.lines.length && DTS_BUD_TEMPLATE.lines.some(function(x){ return x[0]===g.id; }) ? '<button class="btn small dtsAdd" data-dtsbudtpl="'+g.id+'">'+esc(t('Add last year’s lines'))+'</button> ' : '')+(g.lines.length ? '<div class="dtsTblWrap"><table class="dtsTbl dtsBudTbl"><thead><tr><th>'+esc(t('Line'))+'</th><th>'+esc(t('Planned'))+'</th><th>'+esc(t('Spent'))+'</th><th>'+esc(t('Left'))+'</th></tr></thead><tbody>'+
+      (!sttOn_() && !g.lines.length && DTS_BUD_TEMPLATE.lines.some(function(x){ return x[0]===g.id; }) ? '<button class="btn small dtsAdd" data-dtsbudtpl="'+g.id+'">'+esc(t('Add last year’s lines'))+'</button> ' : '')+(g.lines.length ? '<div class="dtsTblWrap"><table class="dtsTbl dtsBudTbl"><thead><tr><th>'+esc(t('Line'))+'</th><th>'+esc(t('Planned'))+'</th><th>'+esc(t('Spent'))+'</th><th>'+esc(t('Left'))+'</th></tr></thead><tbody>'+
         g.lines.map(function(x){
           return '<tr data-dtsbudline="'+esc(x.l.id)+'" tabindex="0"'+(x.left<0 ? ' class="dtsBudOver"' : '')+'><td><b>'+esc(x.l.name)+'</b><span class="rowSub">'+esc(dtsBudHow_(x.l, x.n))+'</span></td>'+
             '<td>'+esc(dtsMoney2_(x.planned))+'</td><td>'+esc(dtsMoney2_(x.spent))+'</td><td><b'+(x.left<0?' class="dtsNegTxt"':'')+'>'+esc(dtsMoney2_(x.left))+'</b></td></tr>'+

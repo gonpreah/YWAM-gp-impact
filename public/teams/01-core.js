@@ -348,6 +348,14 @@ function run(fn, args, onOk, onErr, again){
     onErr=er0 ? function(e){ if(brOn_()===inRoom) er0(e); } : er0;
     if(inRoom){ var ba=bdAuth_(); return run('boardRoom', [ba.user, ba.pin, fn, args.slice(2)], onOk, onErr); }
   }
+  /* DBS, BCS, SMS and SOMD use GPDTS's page and handlers (16-dts.js): their calls name the school, and an answer that lands after
+     another school was opened is let go */
+  if(typeof STT_FNS_C!=='undefined' && STT_FNS_C[fn]){
+    var stFor=S.dtsFor||'', stOk=onOk, stEr=onErr;
+    onOk=function(d){ if((S.dtsFor||'')===stFor && stOk) stOk(d); };
+    onErr=stEr ? function(e){ if((S.dtsFor||'')===stFor) stEr(e); } : stEr;
+    if(sttKey_(stFor)) return run('schoolTool', [args[0], args[1], sttKey_(stFor), fn, args.slice(2)], onOk, onErr);
+  }
   var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
   var settled = false;
   var timer = setTimeout(function(){ if(!settled && ctl) ctl.abort(); }, REQUEST_TIMEOUT_MS);

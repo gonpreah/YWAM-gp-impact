@@ -15145,8 +15145,34 @@ function dtsFruit_(o) {
 const DTS_LEVELS = ['Students Enrolled', 'Potential Staff'];
 const DTS_TAG = 'tool:dts';
 const DTS_DUE_DAYS = 7, DTS_LECT_MAX = 300, DTS_MARK_MAX = 100, DTS_SCHOOL_DAYS = 180;
-function dtsMin_(campus) { return Object.prototype.hasOwnProperty.call(DTS_TOOL, campus) ? DTS_TOOL[campus] : ''; }
-function isDtsCand_(c, campus) { return !!(c && c.type === 'student' && String(c.school || '').toLowerCase() === 'dts' && (!campus || c.campus === campus)); }
+/* ---- The other schools use the same tool (Dec 2026, Uriah: "DBS, BCS, SMS and SOMD: the speakers, fees, budget and outreach tools
+   GPDTS already has"). Not a copy: schoolTool runs GPDTS's own handlers with the school set for that one request (dtsScope), so the
+   lists they read and write are that school's (dtsDb:<campus>:dbs …), its students are its own applications, and the door is its own
+   people, leaders and the Leadership Development director. Outside the scope everything here is the DTS, as before.
+   What a school adds counts: its students through the portal count (pipeSync_), what God did (lectures, outreach weeks) as
+   'tool:stt' rows. SOMD takes no applications (`students` false): its people are staff, in HR's SOMD list. */
+const dtsScope = new AsyncLocalStorage();
+const STT_MINS = { dbs: 'DBS', bcs: 'BCS', sms: 'SMS', somd: 'SOMD' };
+const STT_FNS = ['dtsBoard', 'dtsMark', 'dtsSaveLecture', 'dtsDeleteLecture', 'dtsSaveOutreach', 'dtsDeleteOutreach', 'dtsSavePast', 'dtsDbSave', 'dtsDbDelete', 'dtsStudentSave', 'dtsFinSave', 'dtsFinDelete', 'dtsFinBudgetSave', 'dtsAdvSpendsSave', 'dtsToStaff'];
+const STT_TAG = 'tool:stt', STT_FRUIT = { SMS: ['Salvations'] };
+function sttHas_(campus, key) { return key !== 'somd' && (PORTAL_CAMPUSES[campus] || []).indexOf(key) > -1; }   // takes applications in the portal
+function dtsKey_(base, campus) { const sc = dtsScope.getStore(); return base + ':' + campus + (sc ? ':' + sc.key : ''); }
+async function schoolTool(username, pin, key, fn, args) {
+  if (!Object.prototype.hasOwnProperty.call(STT_MINS, key) || STT_FNS.indexOf(fn) < 0 || dtsScope.getStore()) return { ok: false, err: 'not_allowed' };
+  return dtsScope.run({ key: key, min: STT_MINS[key] }, function () { return HANDLERS[fn]([username, pin].concat(Array.isArray(args) ? args : [])); });
+}
+/* what God did at a school, week by week (its students are counted by pipeSync_, SOMD's by somdSync_) */
+async function sttSync_(campus, sc) {
+  const yr = thisWeekYear_(), ms = STT_FRUIT[sc.min] || Object.keys(DTS_FRUIT).map(function (k) { return DTS_FRUIT[k]; }), all = {}, want = {};
+  Object.keys(DTS_FRUIT).forEach(function (k) { all[DTS_FRUIT[k]] = {}; });
+  await dtsFruitWeeks_(campus, baseToday_(), yr, all);
+  want[sc.min] = {}; ms.forEach(function (m) { want[sc.min][m] = all[m]; });
+  const map = {}; map[sc.min] = ms;
+  const a = await autoWrite_(campus, map, want, STT_TAG, yr, function () { return DTS_DEPT; });
+  return (!sc.fruitOnly && sttHas_(campus, sc.key) && await pipeSync_(campus)) || a;
+}
+function dtsMin_(campus) { const sc = dtsScope.getStore(); if (sc) return CAMPUS_IDS_.indexOf(campus) > -1 ? sc.min : ''; return Object.prototype.hasOwnProperty.call(DTS_TOOL, campus) ? DTS_TOOL[campus] : ''; }
+function isDtsCand_(c, campus) { const sc = dtsScope.getStore(); return !!(c && c.type === 'student' && String(c.school || '').toLowerCase() === (sc ? sc.key : 'dts') && (!campus || c.campus === campus)); }
 /* the DTS team: GPDTS's own people and leaders, and the Leadership Development director */
 function dtsTeam_(s) {
   if (!s || isApplicant_(s) || s.active === false) return false;
@@ -15174,9 +15200,33 @@ function dtsContacted_(c) {
   return days.filter(Boolean).sort()[0] || '';
 }
 function dtsMarks_(c) { return c.dts && typeof c.dts === 'object' ? c.dts : {}; }
+/* what God did, from the lectures and the outreach, added to `want` = {metric: {week: n}} */
+async function dtsFruitWeeks_(campus, today, yr, want) {
+  const addFruit = function (f, day) {
+    Object.keys(DTS_FRUIT).forEach(function (k) { const n = Number(f && f[k]) || 0; if (n > 0 && day && weekYear_(day) === yr) { const w = isoWeek_(day); want[DTS_FRUIT[k]][w] = (want[DTS_FRUIT[k]][w] || 0) + n; } });
+  };
+  ((await readJSON(dtsKey_('dtsLect', campus), { lectures: [] })).lectures || []).forEach(function (l) { if (l && l.date <= today) addFruit(l.fruit, l.date); });
+  ((await readJSON(dtsKey_('dtsOut', campus), { outreaches: [] })).outreaches || []).forEach(function (o) {
+    (Array.isArray(o && o.reports) ? o.reports : []).forEach(function (r) { if (r && r.date <= today) addFruit(r.fruit, r.date); });
+  });
+  /* the Database's outreach teams: each week of the short and the long outreach counts in its own week,
+     from the outreach's first day — once that week has begun */
+  (dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)).teams || []).forEach(function (t) {
+    ['short', 'long'].forEach(function (k) {
+      const ph = t && t[k]; if (!ph || !ph.from || !Array.isArray(ph.weeks)) return;
+      ph.weeks.forEach(function (w, i) {
+        const day = dayOfNo_(dayNo_(ph.from) + 7 * i);
+        if (day > today) return;
+        const f = {}; Object.keys(DTS_REACH_FRUIT).forEach(function (rk) { if (w && w[rk]) f[rk] = w[rk]; });
+        Object.keys(f).forEach(function (rk) { const m = DTS_REACH_FRUIT[rk], wk = weekYear_(day) === yr ? isoWeek_(day) : 0; if (wk) want[m][wk] = (want[m][wk] || 0) + f[rk]; });
+      });
+    });
+  });
+}
 async function dtsSync_(campus) {
-  const min = dtsMin_(campus);
+  const min = dtsMin_(campus), sc = dtsScope.getStore();
   if (!min) return false;
+  if (sc) return sttSync_(campus, sc);
   const yr = thisWeekYear_(), today = baseToday_(), curWk = isoWeek_(today);
   const cands = (await getCandidates_()).filter(function (c) { return isDtsCand_(c, campus); });
   const want = {}; DTS_AUTO.forEach(function (m) { want[m] = {}; });
@@ -15188,26 +15238,7 @@ async function dtsSync_(campus) {
     const ct = dtsContacted_(c);
     if (ct) add(audienceOf_(c) === 'khmer' ? 'Local Students Contacted' : 'Intl Students Contacted', ct);
   });
-  const addFruit = function (f, day) {
-    Object.keys(DTS_FRUIT).forEach(function (k) { const n = Number(f && f[k]) || 0; if (n > 0 && day && weekYear_(day) === yr) { const w = isoWeek_(day); want[DTS_FRUIT[k]][w] = (want[DTS_FRUIT[k]][w] || 0) + n; } });
-  };
-  ((await readJSON('dtsLect:' + campus, { lectures: [] })).lectures || []).forEach(function (l) { if (l && l.date <= today) addFruit(l.fruit, l.date); });
-  ((await readJSON('dtsOut:' + campus, { outreaches: [] })).outreaches || []).forEach(function (o) {
-    (Array.isArray(o && o.reports) ? o.reports : []).forEach(function (r) { if (r && r.date <= today) addFruit(r.fruit, r.date); });
-  });
-  /* the Database's outreach teams: each week of the short and the long outreach counts in its own week,
-     from the outreach's first day — once that week has begun */
-  (dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)).teams || []).forEach(function (t) {
-    ['short', 'long'].forEach(function (k) {
-      const ph = t && t[k]; if (!ph || !ph.from || !Array.isArray(ph.weeks)) return;
-      ph.weeks.forEach(function (w, i) {
-        const day = dayOfNo_(dayNo_(ph.from) + 7 * i);
-        if (day > today) return;
-        const f = {}; Object.keys(DTS_REACH_FRUIT).forEach(function (rk) { if (w && w[rk]) f[rk] = w[rk]; });
-        Object.keys(f).forEach(function (rk) { const m = DTS_REACH_FRUIT[rk], wk = weekYear_(day) === yr ? isoWeek_(day) : 0; if (wk) want[m][wk] = (want[m][wk] || 0) + f[rk]; });
-      });
-    });
-  });
+  await dtsFruitWeeks_(campus, today, yr, want);
   const level = {
     'Students Enrolled': function (c, end) {
       const arr = dtsReached_(c, 'arrived'), g = dtsMarks_(c).graduated, gone = c.archived ? pnpDay_(c.archived.at) : '';
@@ -15255,6 +15286,7 @@ async function runDtsSync() {
   return requestScope.run(new Map(), async function () {
     const out = {};
     for (const c of Object.keys(DTS_TOOL)) out[c] = await dtsSyncSafe_(c);
+    for (const c of CAMPUS_IDS_) for (const k of Object.keys(STT_MINS)) await dtsScope.run({ key: k, min: STT_MINS[k], fruitOnly: true }, function () { return dtsSyncSafe_(c); });   // a lecture's or an outreach week's day has come
     for (const c of Object.keys(PIPE_SCHOOLS)) out['pipe:' + c] = await pipeSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['cs:' + c] = await csSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['st:' + c] = await stSyncSafe_(c);
@@ -15611,15 +15643,17 @@ async function dtsBoardOut_(g) {
     const sc = byCand[(dtsMarks_(byCand[x.id] || {}) || {}).staffCand];
     if (sc) x.staffCand = { id: sc.id, stage: sc.stage, hired: !!sc.hired, archived: !!sc.archived };
   });
-  const lect = await readJSON('dtsLect:' + g.campus, { lectures: [] });
-  const outr = await readJSON('dtsOut:' + g.campus, { outreaches: [] });
-  const past = await readJSON('dtsPast:' + g.campus, { years: {} });
-  const db = dtsDbOut_(await readJSON('dtsDb:' + g.campus, DTS_DB_FALLBACK));
+  const lect = await readJSON(dtsKey_('dtsLect', g.campus), { lectures: [] });
+  const outr = await readJSON(dtsKey_('dtsOut', g.campus), { outreaches: [] });
+  const past = await readJSON(dtsKey_('dtsPast', g.campus), { years: {} });
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK));
   const schoolsSorted = dtsSortSchools_(db.schools.slice());
   const students = cands.filter(dtsIsStudent_).map(function (c) { return dtsStudentOut_(c, schoolsSorted); })
     .sort(function (a, b) { return a.name.localeCompare(b.name); });
+  const sc = dtsScope.getStore();
   return {
-    db: db, students: students, fees: DTS_FEE_PRICE, fin: await dtsFinList_(g.campus), finBudgets: await dtsFinBudgets_(g.campus),
+    tool: sc ? { key: sc.key, min: sc.min, students: sttHas_(g.campus, sc.key), year: sttYear_(cands, yr) } : null,
+    db: db, students: students, fees: sc ? sttPrices_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK)) : DTS_FEE_PRICE, fin: await dtsFinList_(g.campus), finBudgets: await dtsFinBudgets_(g.campus),
     finAdvances: await dtsFinAdvances_(g.campus),
     ok: true, campus: g.campus, ministry: g.min, today: today, counts: counts, due: due.slice(0, 40), dueMore: Math.max(0, due.length - 40),
     school: school, lectures: Array.isArray(lect.lectures) ? lect.lectures : [], portal: canPortal_(g.s),
@@ -15628,6 +15662,14 @@ async function dtsBoardOut_(g) {
     year: thisWeekYear_(),
     data: await withNumbers_(await ministryDataFor2_(g.campus, DTS_DEPT, g.min), g.s)
   };
+}
+/* another school sets its own lecture fee for countries A, B and C (the DTS's are fixed) */
+function sttPrices_(doc) { const p = (doc && doc.prices) || {}, o = {}; ['A', 'B', 'C'].forEach(function (c) { const n = Math.round(Number(p[c])); o[c] = n > 0 && n <= 20000 ? n : 0; }); return o; }
+/* its students this year, counted from their applications as the DTS's are */
+function sttYear_(cands, yr) {
+  const o = { 'Students Applied': 0, 'Students Accepted': 0, 'Students Graduated': 0, 'Potential Staff': 0, 'Local Students Contacted': 0, 'Intl Students Contacted': 0 }, on = function (m, day) { if (day && weekYear_(day) === yr) o[m]++; };
+  cands.forEach(function (c) { on('Students Applied', dtsApplied_(c)); on('Students Accepted', dtsReached_(c, 'accepted')); on('Students Graduated', pipeGraduated_(c)); on('Potential Staff', dtsMarks_(c).potentialStaff); on(audienceOf_(c) === 'khmer' ? 'Local Students Contacted' : 'Intl Students Contacted', dtsContacted_(c)); });
+  return o;
 }
 async function dtsBoard(username, pin) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
@@ -15681,13 +15723,13 @@ function cleanLecture_(l, prev, me) {
 }
 async function dtsSaveLecture(username, pin, lec) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
-  const key = 'dtsLect:' + g.campus, doc = await readJSON(key, { lectures: [] });
+  const key = dtsKey_('dtsLect', g.campus), doc = await readJSON(key, { lectures: [] });
   const list = Array.isArray(doc.lectures) ? doc.lectures : [];
   const id = str_(lec && lec.id, 60), at = id ? list.findIndex(function (x) { return x && x.id === id; }) : -1;
   if (id && at === -1) return { ok: false, err: 'not_found' };
   const rec = cleanLecture_(lec, at > -1 ? list[at] : null, g.s);
   if (!rec) return { ok: false, err: 'bad_lecture' };
-  if (rec.schoolId && !dtsDbOut_(await readJSON('dtsDb:' + g.campus, DTS_DB_FALLBACK)).schools.some(function (x) { return x.id === rec.schoolId; })) return { ok: false, err: 'bad_school' };
+  if (rec.schoolId && !dtsDbOut_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK)).schools.some(function (x) { return x.id === rec.schoolId; })) return { ok: false, err: 'bad_school' };
   if (at > -1) list[at] = rec; else { if (list.length >= DTS_LECT_MAX) return { ok: false, err: 'too_many' }; list.push(rec); }
   list.sort(function (a, b) { const x = a.date || '9999', y = b.date || '9999'; return x < y ? -1 : x > y ? 1 : 0; });   // no dates yet: last
   await writeJSON(key, { lectures: list });
@@ -15696,7 +15738,7 @@ async function dtsSaveLecture(username, pin, lec) {
 }
 async function dtsDeleteLecture(username, pin, id) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
-  const key = 'dtsLect:' + g.campus, doc = await readJSON(key, { lectures: [] });
+  const key = dtsKey_('dtsLect', g.campus), doc = await readJSON(key, { lectures: [] });
   const list = (Array.isArray(doc.lectures) ? doc.lectures : []).filter(function (x) { return x && x.id !== str_(id, 60); });
   await writeJSON(key, { lectures: list });
   await dtsSyncSafe_(g.campus);
@@ -15724,7 +15766,7 @@ function cleanOutreach_(o, prev, me) {
 }
 async function dtsSaveOutreach(username, pin, o) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
-  const key = 'dtsOut:' + g.campus, doc = await readJSON(key, { outreaches: [] });
+  const key = dtsKey_('dtsOut', g.campus), doc = await readJSON(key, { outreaches: [] });
   const list = Array.isArray(doc.outreaches) ? doc.outreaches : [];
   const id = str_(o && o.id, 60), at = id ? list.findIndex(function (x) { return x && x.id === id; }) : -1;
   if (id && at === -1) return { ok: false, err: 'not_found' };
@@ -15738,7 +15780,7 @@ async function dtsSaveOutreach(username, pin, o) {
 }
 async function dtsDeleteOutreach(username, pin, id) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
-  const key = 'dtsOut:' + g.campus, doc = await readJSON(key, { outreaches: [] });
+  const key = dtsKey_('dtsOut', g.campus), doc = await readJSON(key, { outreaches: [] });
   const list = (Array.isArray(doc.outreaches) ? doc.outreaches : []).filter(function (x) { return x && x.id !== str_(id, 60); });
   await writeJSON(key, { outreaches: list });
   await dtsSyncSafe_(g.campus);
@@ -15751,7 +15793,7 @@ async function dtsSavePast(username, pin, year, values, notes) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
   const y = Math.round(Number(year));
   if (!(y >= DTS_PAST_FROM && y < thisWeekYear_())) return { ok: false, err: 'bad_year' };
-  const key = 'dtsPast:' + g.campus, doc = await readJSON(key, { years: {} });
+  const key = dtsKey_('dtsPast', g.campus), doc = await readJSON(key, { years: {} });
   const years = doc.years && typeof doc.years === 'object' && !Array.isArray(doc.years) ? doc.years : {};
   if (values === null) delete years[String(y)];
   else {
@@ -15828,9 +15870,9 @@ const DTS_POLICY_DEFAULT = [
   '* Live as brothers and sisters in Jesus Christ'
 ].join('\n');
 function dtsDbOut_(doc) {
-  const o = {};
+  const o = {}, sc = dtsScope.getStore(), own = sc ? DTS_POLICY_DEFAULT.replace(/\bDTS\b/g, sc.min) : DTS_POLICY_DEFAULT;
   Object.keys(DTS_DB_FALLBACK).forEach(function (k) { o[k] = Array.isArray(doc && doc[k]) ? doc[k] : []; });
-  o.policy = doc && typeof doc.policy === 'string' ? doc.policy : DTS_POLICY_DEFAULT;
+  o.policy = doc && typeof doc.policy === 'string' ? doc.policy : own;
   o.policyIsDefault = !(doc && typeof doc.policy === 'string');
   return o;
 }
@@ -15863,7 +15905,7 @@ function dtsPicked_(c) {
   const p = c && c.portal, a = (p && ((p.form && p.form.answers) || p.draft)) || {};
   return typeof a.dtsSchool === 'string' ? a.dtsSchool : '';
 }
-async function dtsSchoolsAt_(campus) { return dtsSortSchools_(dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)).schools.slice()); }
+async function dtsSchoolsAt_(campus) { return dtsSortSchools_(dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)).schools.slice()); }
 function dtsSchoolOut_(sc) { return { id: sc.id, label: dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '', year: String(sc.year || String(sc.from || '').slice(0, 4) || '') }; }
 function dtsOpenSchools_(schools, keep) {
   const today = pnpToday_();
@@ -15880,8 +15922,14 @@ async function dtsKeepPick_(cand, raw, out, need) {
 }
 function dtsSex_(v) { v = String(v || '').toLowerCase(); return /^m|ប្រុស|male/.test(v) && !/female/.test(v) ? 'm' : /^f|ស្រី|female/.test(v) ? 'f' : ''; }
 function dtsSchoolLabel_(sc) { const n = String(sc.name || '').trim(); return /\b(19|20)\d\d\b/.test(n) ? n : (n + ' ' + (sc.year || '')).trim(); }
+/* the DTS's schools, then the other schools that take applications: all of them groups to SR Hospitality and the weekly schedules */
 async function schoolGroups_(campus, cands) {
-  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK));
+  let out = await schoolGroupsOf_(campus, cands);
+  if (!dtsScope.getStore()) for (const k of Object.keys(STT_MINS)) if (sttHas_(campus, k)) out = out.concat(await dtsScope.run({ key: k, min: STT_MINS[k] }, function () { return schoolGroupsOf_(campus, cands); }));
+  return out;
+}
+async function schoolGroupsOf_(campus, cands) {
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK));
   const all = dtsSortSchools_(db.schools.slice());
   const out = all.filter(function (sc) { return sc && sc.from && sc.to; }).map(function (sc) { return { school: sc, label: dtsSchoolLabel_(sc), accepted: [], applied: 0 }; });
   if (!out.length) return [];
@@ -15978,7 +16026,7 @@ function dtsLectureFees_(students) {
    the latest), its total and who is in it — names, country and category only, nothing from the application */
 async function dtsFeesForFinance_(campus) {
   if (!dtsMin_(campus)) return null;
-  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK));
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK));
   const schools = dtsSortSchools_(db.schools.slice());
   if (!schools.length) return { prices: DTS_FEE_PRICE, schools: [] };
   const cands = (await getCandidates_()).filter(function (c) { return isDtsCand_(c, campus) && dtsIsStudent_(c); });
@@ -16117,7 +16165,7 @@ function cleanDtsFin_(rec, ctx) {
   return out;
 }
 async function dtsFinList_(campus) {
-  const doc = await readJSON('dtsFin:' + campus, { entries: [] });
+  const doc = await readJSON(dtsKey_('dtsFin', campus), { entries: [] });
   return (Array.isArray(doc.entries) ? doc.entries : []).filter(function (e) { return e && e.id; })
     .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.at < b.at ? 1 : -1); });
 }
@@ -16162,7 +16210,7 @@ function dtsBudPlanned_(b, cats) {
   return b ? Math.round((b.lines || []).reduce(function (a, l) { return a + l.each * dtsBudCount_(b, l, cats); }, 0) * 100) / 100 : 0;
 }
 async function dtsFinBudgets_(campus) {
-  const doc = await readJSON('dtsFin:' + campus, { entries: [] });
+  const doc = await readJSON(dtsKey_('dtsFin', campus), { entries: [] });
   return doc.budgets && typeof doc.budgets === 'object' && !Array.isArray(doc.budgets) ? doc.budgets : {};
 }
 /* the whole budget of one school at a time; null takes it away (expenses keep their line id and show as
@@ -16170,12 +16218,12 @@ async function dtsFinBudgets_(campus) {
 async function dtsFinBudgetSave(username, pin, schoolId, b) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
   schoolId = str_(schoolId, 60);
-  const db = dtsDbOut_(await readJSON('dtsDb:' + g.campus, DTS_DB_FALLBACK));
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK));
   if (!db.schools.some(function (s) { return s.id === schoolId; })) return { ok: false, err: 'no_school' };
   const clean = b === null ? null : cleanDtsBudget_(b);
   if (b !== null && !clean) return { ok: false, err: 'bad_budget' };
   const now = new Date().toISOString();
-  const r = await mutateKey_('dtsFin:' + g.campus, { entries: [] }, function (doc) {
+  const r = await mutateKey_(dtsKey_('dtsFin', g.campus), { entries: [] }, function (doc) {
     if (!doc.budgets || typeof doc.budgets !== 'object' || Array.isArray(doc.budgets)) doc.budgets = {};
     if (clean === null) delete doc.budgets[schoolId];
     else doc.budgets[schoolId] = Object.assign(clean, { at: now, by: g.s.id });
@@ -16186,7 +16234,7 @@ async function dtsFinBudgetSave(username, pin, schoolId, b) {
 }
 async function dtsFinSave(username, pin, rec) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
-  const db = dtsDbOut_(await readJSON('dtsDb:' + g.campus, DTS_DB_FALLBACK));
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK));
   const ctx = { schools: db.schools, staffOk: await dtsCampusStaff_(g.campus), candOk: {} };
   (await getCandidates_()).forEach(function (c) { if (isDtsCand_(c, g.campus)) ctx.candOk[c.id] = 1; });
   const bud = (await dtsFinBudgets_(g.campus))[str_(rec && rec.schoolId, 60)];
@@ -16194,7 +16242,7 @@ async function dtsFinSave(username, pin, rec) {
   const clean = cleanDtsFin_(rec, ctx);
   if (clean.err) return { ok: false, err: clean.err };
   const id = str_(rec && rec.id, 60), now = new Date().toISOString();
-  const r = await mutateKey_('dtsFin:' + g.campus, { entries: [] }, function (doc) {
+  const r = await mutateKey_(dtsKey_('dtsFin', g.campus), { entries: [] }, function (doc) {
     const list = Array.isArray(doc.entries) ? doc.entries : (doc.entries = []);
     const at = id ? list.findIndex(function (x) { return x && x.id === id; }) : -1;
     if (id && at === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -16211,7 +16259,7 @@ async function dtsFinSave(username, pin, rec) {
 async function dtsFinDelete(username, pin, id) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
   id = str_(id, 60);
-  const r = await mutateKey_('dtsFin:' + g.campus, { entries: [] }, function (doc) {
+  const r = await mutateKey_(dtsKey_('dtsFin', g.campus), { entries: [] }, function (doc) {
     const list = Array.isArray(doc.entries) ? doc.entries : [];
     const at = list.findIndex(function (x) { return x && x.id === id; });
     if (at === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -16228,14 +16276,17 @@ async function dtsFinDelete(username, pin, id) {
    category, hasReceipt, expenseId?}], converted } }. Once the office settles the advance, each spend becomes one
    lecture expense of that school, once (dtsAdvConvert_, from dtsBoard and after every fin2Save). ---- */
 const DTS_ADV_FUND = 'min|DTS', DTS_ADV_MAX_SPENDS = 200;
+/* each school's fund in the finance tool; BCS and SMS share its Other Schools */
+const STT_FUND = { dbs: 'min|DBS', somd: 'min|SOMD', bcs: 'min|Other Schools', sms: 'min|Other Schools' };
+function dtsAdvFund_() { const sc = dtsScope.getStore(); return sc ? STT_FUND[sc.key] : DTS_ADV_FUND; }
 async function dtsAdvRaw_(campus) {
   const d = await readJSON(fin2Key_(campus), {});
   const list = d && d.state && Array.isArray(d.state.advances) ? d.state.advances : [];
-  return list.filter(function (a) { return a && a.id && a.fund === DTS_ADV_FUND; });
+  return list.filter(function (a) { return a && a.id && a.fund === dtsAdvFund_(); });
 }
 async function dtsFinAdvances_(campus) {
   const raw = await dtsAdvRaw_(campus);
-  const doc = await readJSON('dtsFin:' + campus, { entries: [] });
+  const doc = await readJSON(dtsKey_('dtsFin', campus), { entries: [] });
   const sp = doc.advSpends && typeof doc.advSpends === 'object' && !Array.isArray(doc.advSpends) ? doc.advSpends : {};
   return raw.map(function (a) {
     const st = a.settled && typeof a.settled === 'object' ? a.settled : null;
@@ -16252,10 +16303,10 @@ async function dtsFinAdvances_(campus) {
 async function dtsAdvConvert_(campus) {
   const raw = await dtsAdvRaw_(campus), settled = {};
   raw.forEach(function (a) { if (a.settled) settled[a.id] = a; });
-  const doc = await readJSON('dtsFin:' + campus, { entries: [] }), sp = doc.advSpends || {};
+  const doc = await readJSON(dtsKey_('dtsFin', campus), { entries: [] }), sp = doc.advSpends || {};
   if (!Object.keys(settled).some(function (id) { return sp[id] && !sp[id].converted; })) return 0;
   const now = new Date().toISOString();
-  const r = await mutateKey_('dtsFin:' + campus, { entries: [] }, function (d) {
+  const r = await mutateKey_(dtsKey_('dtsFin', campus), { entries: [] }, function (d) {
     const list = Array.isArray(d.entries) ? d.entries : (d.entries = []), all = d.advSpends || {};
     let n = 0;
     Object.keys(settled).forEach(function (id) {
@@ -16283,7 +16334,7 @@ async function dtsAdvSpendsSave(username, pin, advanceId, p) {
   if (!adv) return { ok: false, err: 'not_found' };
   if (adv.settled) return { ok: false, err: 'settled' };
   const schoolId = str_(p.schoolId, 60);
-  const db = dtsDbOut_(await readJSON('dtsDb:' + g.campus, DTS_DB_FALLBACK));
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK));
   if (!db.schools.some(function (s) { return s.id === schoolId; })) return { ok: false, err: 'no_school' };
   const bud = (await dtsFinBudgets_(g.campus))[schoolId], lines = {};
   ((bud && bud.lines) || []).forEach(function (l) { lines[l.id] = 1; });
@@ -16302,7 +16353,7 @@ async function dtsAdvSpendsSave(username, pin, advanceId, p) {
     spends.push({ id: id, date: date, amount: amount, memo: memo, lineId: lines[line] ? line : '', category: cat, hasReceipt: !!e.hasReceipt });
   }
   const now = new Date().toISOString();
-  const r = await mutateKey_('dtsFin:' + g.campus, { entries: [] }, function (doc) {
+  const r = await mutateKey_(dtsKey_('dtsFin', g.campus), { entries: [] }, function (doc) {
     if (!doc.advSpends || typeof doc.advSpends !== 'object' || Array.isArray(doc.advSpends)) doc.advSpends = {};
     if (doc.advSpends[advanceId] && doc.advSpends[advanceId].converted) return { abort: true, ok: false, err: 'settled' };
     doc.advSpends[advanceId] = { schoolId: schoolId, spends: spends, converted: false, at: now, by: g.s.id };
@@ -16326,8 +16377,12 @@ function dtsFinSums_(entries, schoolId, budget, cats) {
 }
 async function dtsDbSave(username, pin, kind, rec) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
+  if (kind === 'prices' && dtsScope.getStore()) {
+    const pr = sttPrices_({ prices: rec }), w = await mutateKey_(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK, function (doc) { doc.prices = pr; return { ok: true }; });
+    return w && w.ok ? { ok: true, prices: pr, db: dtsDbOut_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK)) } : w || { ok: false };
+  }
   if (DTS_DB_KINDS.indexOf(kind) === -1) return { ok: false, err: 'bad_kind' };
-  const key = 'dtsDb:' + g.campus;
+  const key = dtsKey_('dtsDb', g.campus);
   if (kind === 'policy') {
     const text = rec && rec.reset ? null : String(rec && rec.text != null ? rec.text : '').trim().slice(0, 8000);
     if (text === '') return { ok: false, err: 'empty' };
@@ -16362,10 +16417,10 @@ async function dtsDbDelete(username, pin, kind, id) {
   const listKey = DTS_DB_LIST[kind];
   if (!listKey) return { ok: false, err: 'bad_kind' };
   id = str_(id, 60);
-  const key = 'dtsDb:' + g.campus;
+  const key = dtsKey_('dtsDb', g.campus);
   /* a school with anything in it stays: its lectures, events, teams, responsibilities or resources would be left nowhere */
   if (kind === 'school') {
-    const doc = dtsDbOut_(await readJSON(key, DTS_DB_FALLBACK)), lect = await readJSON('dtsLect:' + g.campus, { lectures: [] });
+    const doc = dtsDbOut_(await readJSON(key, DTS_DB_FALLBACK)), lect = await readJSON(dtsKey_('dtsLect', g.campus), { lectures: [] });
     const used = ['events', 'resp', 'resources', 'teams'].some(function (k) { return doc[k].some(function (x) { return x && x.schoolId === id; }); }) ||
       (Array.isArray(lect.lectures) ? lect.lectures : []).some(function (l) { return l && l.schoolId === id; }) ||
       (await dtsFinList_(g.campus)).some(function (e) { return e.schoolId === id; });
@@ -16387,7 +16442,7 @@ async function dtsDbDelete(username, pin, kind, id) {
 async function dtsStudentSave(username, pin, candId, p) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
   p = p && typeof p === 'object' ? p : {};
-  const db = dtsDbOut_(await readJSON('dtsDb:' + g.campus, DTS_DB_FALLBACK));
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', g.campus), DTS_DB_FALLBACK));
   if (p.schoolId !== undefined && p.schoolId !== '' && !db.schools.some(function (s) { return s.id === p.schoolId; })) return { ok: false, err: 'bad_school' };
   if (p.oneOnOne !== undefined && p.oneOnOne !== '' && !(await dtsCampusStaff_(g.campus))[str_(p.oneOnOne, 60)]) return { ok: false, err: 'bad_staff' };
   const rows = await getCandidates_(), id = str_(candId, 60);
@@ -16406,7 +16461,7 @@ async function dtsStudentSave(username, pin, candId, p) {
     m.profile = pr; notes.push('School details updated');
   }
   c.dts = m;
-  c.log = (Array.isArray(c.log) ? c.log : []).concat(notes.map(function (t) { return { at: now, by: g.s.id, kind: 'note', text: 'GPDTS: ' + t }; })).slice(-CAND_LOG_MAX);
+  c.log = (Array.isArray(c.log) ? c.log : []).concat(notes.map(function (t) { return { at: now, by: g.s.id, kind: 'note', text: ((dtsScope.getStore() || {}).min || 'GPDTS') + ': ' + t }; })).slice(-CAND_LOG_MAX);
   c.updated = now; c.updatedBy = g.s.id;
   await writeJSON('candidates', rows);
   return { ok: true, student: dtsStudentOut_(c, dtsSortSchools_(db.schools.slice())) };
@@ -16430,10 +16485,10 @@ async function dtsToStaff(username, pin, ids) {
     if (rows.length >= CAND_MAX) return;
     const sc = {
       id: hrId_('cd'), campus: c.campus, name: c.name, type: 'staff', stage: 'new', subtype: '', school: '',
-      email: c.email || '', phone: c.phone || '', country: c.country || '', source: 'GPDTS graduate',
+      email: c.email || '', phone: c.phone || '', country: c.country || '', source: ((dtsScope.getStore() || {}).min || 'GPDTS') + ' graduate',
       assignedTo: '', nextStep: '', nextDate: '', expected: '', notes: '', staffId: c.staffId || '',
       messenger: c.messenger || '', portal: c.staffId ? { createdAt: now } : null, fromDts: c.id,
-      log: [{ at: now, by: g.s.id, kind: 'note', text: 'From GPDTS: graduated ' + m.graduated + ', potential staff' }],
+      log: [{ at: now, by: g.s.id, kind: 'note', text: 'From ' + ((dtsScope.getStore() || {}).min || 'GPDTS') + ': graduated ' + m.graduated + ', potential staff' }],
       archived: null, created: now, createdBy: g.s.id, updated: now, updatedBy: g.s.id
     };
     rows.push(sc);
@@ -16453,7 +16508,7 @@ async function dtsToStaff(username, pin, ids) {
         if (!r) return;
         const prev = r.applicant || {};
         r.applicant = { type: 'staff', school: '', candidateId: x.staffCand,
-          history: (Array.isArray(prev.history) ? prev.history : []).concat([{ type: prev.type || 'student', school: prev.school || 'dts', candidateId: prev.candidateId || x.dts, at: now }]).slice(-10) };
+          history: (Array.isArray(prev.history) ? prev.history : []).concat([{ type: prev.type || 'student', school: prev.school || (dtsScope.getStore() || {}).key || 'dts', candidateId: prev.candidateId || x.dts, at: now }]).slice(-10) };
         r.updated = now;
       });
       return { ok: true };
@@ -18386,7 +18441,7 @@ function huntGameSummary_(g, list) {
 const SCHOOL_LINK_KINDS = ['dbs', 'bcs', 'sms'];
 async function appGroups_(campus, cands) {
   cands = cands || await getCandidates_();
-  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK));
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK));
   const schools = dtsSortSchools_(db.schools.slice());
   const live = function (c) {   // a current applicant: applied (or further), not closed, not graduated
     return !!(c && c.type === 'student' && (c.campus || PORTAL_DEFAULT_CAMPUS) === campus && !c.archived && !dtsMarks_(c).graduated &&
@@ -18435,7 +18490,7 @@ async function appGroupFor_(campus, key, cands) {
   if (key === 'dts' && ok.indexOf('dts') > -1) return { key: 'dts', school: 'dts', label: 'DTS', from: '', to: '', members: [] };
   if (SCHOOL_LINK_KINDS.indexOf(key) > -1 && ok.indexOf(key) > -1) return { key: key, school: key, label: key.toUpperCase(), from: '', to: '', members: [] };
   if (String(key || '').indexOf('dts:') === 0 && ok.indexOf('dts') > -1) {
-    const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), sc = db.schools.find(function (x) { return 'dts:' + x.id === key; });
+    const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)), sc = db.schools.find(function (x) { return 'dts:' + x.id === key; });
     if (sc) return { key: key, school: 'dts', label: 'DTS · ' + dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '', members: [] };
   }
   return null;
@@ -18603,7 +18658,7 @@ async function adminAddStudents(username, pin, p) {
      … for the poipet DTS, it's the 2026 October DTS") — the names go into that school, not just "DTS" */
   let dtsId = '';
   if (String(p.school || '').indexOf('dts:') === 0) {
-    const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), id = String(p.school).slice(4);
+    const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)), id = String(p.school).slice(4);
     if (!db.schools.some(function (x) { return x.id === id; })) return { ok: false, err: 'school' };
     dtsId = id; p = Object.assign({}, p, { school: 'dts' });
   }
@@ -18650,7 +18705,7 @@ async function stuDtsSchool(username, pin, campus, rec) {
   const year = Math.round(Number(rec.year)) || (from ? Number(from.slice(0, 4)) : 0);
   const clean = cleanDtsRec_('school', { name: rec.name, year: year, from: from, to: rec.to }, { schools: [] });
   if (!clean) return { ok: false, err: 'bad_school' };
-  const key = 'dtsDb:' + campus, now = new Date().toISOString();
+  const key = dtsKey_('dtsDb', campus), now = new Date().toISOString();
   const made = await mutateKey_(key, DTS_DB_FALLBACK, function (doc) {
     const list = Array.isArray(doc.schools) ? doc.schools : (doc.schools = []);
     if (list.length >= DTS_DB_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
@@ -18736,7 +18791,7 @@ function dtsTeamOut_(t, people, meId, coach, ids) {
       .sort(function (a, b) { return (a.role === 'leader' ? 0 : 1) - (b.role === 'leader' ? 0 : 1) || a.name.localeCompare(b.name); }) };
 }
 async function dtsCoachTeams_(campus, filter, meId, coach, ids) {
-  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), today = baseToday_();
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)), today = baseToday_();
   const schools = dtsSortSchools_(db.schools.slice()).filter(function (sc) { return !sc.to || sc.to >= addDays_(today, -120); });
   const live = {}; schools.forEach(function (sc) { live[sc.id] = 1; });
   const cands = await getCandidates_(), cById = {}; cands.forEach(function (c) { if (c) cById[c.id] = c; });
@@ -18763,7 +18818,7 @@ async function dtsCoach(username, pin, campus) {
    or already on a team — and the campus's staff to pick leaders from; dtsTeamsArrange writes who is on which team. A team keeps
    its places, dates and weekly numbers; its students and leaders become the same for the short and the long outreach. */
 async function dtsArrangeData_(campus, schools) {
-  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), live = {}; schools.forEach(function (sc) { live[sc.id] = 1; });
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)), live = {}; schools.forEach(function (sc) { live[sc.id] = 1; });
   const onTeam = {}; (db.teams || []).forEach(function (t) { if (!t || !live[t.schoolId]) return; ['short', 'long'].forEach(function (k) { ((t[k] || {}).students || []).forEach(function (id) { onTeam[id] = t.schoolId; }); }); });
   /* a student in no school (added by hand after it began) counts in the school running now, else the next one */
   const today = baseToday_(), begun = schools.filter(function (sc) { return sc.from && sc.from <= today; }), fallback = (begun[begun.length - 1] || schools[0] || {}).id || '';
@@ -18791,7 +18846,7 @@ async function dtsTeamsArrange(username, pin, campus, schoolId, teams) {
   const min = dtsMin_(campus); if (!min) return { ok: false, err: 'no_dts' };
   if (!(s.isAdmin || (s.campus === campus && (canLogFor_(s, campus, DTS_DEPT, min) || dtsTeam_(s))))) return { ok: false, err: 'not_authorized' };
   schoolId = str_(schoolId, 60);
-  const key = 'dtsDb:' + campus, cur = dtsDbOut_(await readJSON(key, DTS_DB_FALLBACK));
+  const key = dtsKey_('dtsDb', campus), cur = dtsDbOut_(await readJSON(key, DTS_DB_FALLBACK));
   if (!cur.schools.some(function (sc) { return sc.id === schoolId; })) return { ok: false, err: 'bad_school' };
   const staffOk = await dtsCampusStaff_(campus), candOk = {};
   (await getCandidates_()).forEach(function (c) { if (isDtsCand_(c, campus)) candOk[c.id] = 1; });
@@ -18841,7 +18896,7 @@ async function dtsCoachCan_(s) {
   if (s.isAdmin) return true;
   if (DTS_COACH_CAMPUSES.indexOf(s.campus) === -1 || !dtsMin_(s.campus)) return false;
   if (canLogFor_(s, s.campus, DTS_DEPT, dtsMin_(s.campus)) || dtsTeam_(s)) return true;
-  const db = dtsDbOut_(await readJSON('dtsDb:' + s.campus, DTS_DB_FALLBACK));
+  const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', s.campus), DTS_DB_FALLBACK));
   return (db.teams || []).some(function (t) { return t && dtsLeadsTeam_(t, s.id); });
 }
 /* a student's own outreach team(s), in their app */
@@ -19029,7 +19084,7 @@ async function soRoster_(campus, cand) {
   const person = function (cid) { const c = cById[cid]; if (!c) return null; const acct = c.staffId ? byId[c.staffId] : null; return { cand: cid, acct: acct ? acct.id : '', name: (acct && acct.name) || c.name || '' }; };
   const teams = [], placed = {};
   if (DTS_COACH_CAMPUSES.indexOf(campus) > -1) {
-    const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), today = baseToday_(), live = {};
+    const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)), today = baseToday_(), live = {};
     db.schools.forEach(function (sc) { if (!sc.to || sc.to >= addDays_(today, -120)) live[sc.id] = 1; });
     const has = function (t, cid) { return ['short', 'long'].some(function (k) { return ((t[k] || {}).students || []).indexOf(cid) > -1; }); };
     let list = (db.teams || []).filter(function (t) { return t && live[t.schoolId]; });
@@ -27651,7 +27706,7 @@ async function qrTools_(campus, R, want, today) {
   });
   /* GPDTS: the outreach teams' weeks that began in the quarter */
   if (DTS_TOOL[campus]) await part(DTS_DEPT + '|' + DTS_TOOL[campus], async function () {
-    const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), sum = { male: 0, female: 0, salvations: 0, healings: 0, gospel: 0 }, places = {}, teams = {};
+    const db = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)), sum = { male: 0, female: 0, salvations: 0, healings: 0, gospel: 0 }, places = {}, teams = {};
     (db.teams || []).forEach(function (tm) { Object.keys(DTS_PHASES).forEach(function (ph) {
       const p = tm[ph]; if (!p || !p.from) return;
       (p.weeks || []).forEach(function (w, i) {
@@ -31641,6 +31696,7 @@ const HANDLERS = {
   hrCandidateNote: function (a) { return hrCandidateNote(a[0], a[1], a[2], a[3]); },
   hrCandidateCall: function (a) { return hrCandidateCall(a[0], a[1], a[2], a[3]); },
   hrArchiveCandidate: function (a) { return hrArchiveCandidate(a[0], a[1], a[2], a[3]); },
+  schoolTool: function (a) { return schoolTool(a[0], a[1], a[2], a[3], a[4]); },
   dtsBoard: function (a) { return dtsBoard(a[0], a[1]); },
   dtsMark: function (a) { return dtsMark(a[0], a[1], a[2], a[3]); },
   dtsSaveLecture: function (a) { return dtsSaveLecture(a[0], a[1], a[2]); },

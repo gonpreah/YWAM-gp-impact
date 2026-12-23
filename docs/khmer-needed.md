@@ -10899,3 +10899,10 @@ The page's own words are beside their English in public/teams/77-tech.js (TC_TX)
 - A/C filters rinsed and full cleans done this week (counts itself).
 - A/Cs on Schedule (%)
 - A/Cs whose cleaning is not late, out of every A/C on the base (counts itself).
+
+## 296. DBS, BCS, SMS and SOMD on GPDTS’s page (public/teams/16-dts.js, Dec 2026)
+The lecture fee a school sets for itself (Database → Lecture fees).
+
+- Set what this school costs for students from country A, B and C (US$). Then the total counts itself.
+- Change the prices
+- Counted from the portal: every student accepted for this school, at the price for the country they are from. It changes by itself as students are accepted.

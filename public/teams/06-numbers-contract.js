@@ -905,7 +905,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(isWorshipMinistry_(sel.dept, sel.min)){
     return whTabs_();   // Worship Hub replaces the rota tool (Dec 2026): Plans · Songs · Admin, its own pages and nothing else (teams/35-worshiphub.js)
   } else if(isDtsMinistry_(sel.dept, sel.min)){
-    out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js)
+    out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js); DBS, BCS, SMS and SOMD have the same, and keep their Scorecard
   } else if(isSchoolMinistry_(sel.dept, sel.min)){
     out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
   } else if(typeof opsOn_==='function' && opsOn_(sel)){
@@ -918,7 +918,8 @@ function mmTabsFor_(sel, mine, schedH){
   /* Evangelism's local outreach is in its Calendar tab now (49-evhub.js evCalHtml_) */   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
   if(evToolFor_(sel)) out.push(['evpage',t('Invite page')]);
-  if(typeof stuMinFor_==='function' && stuMinFor_(sel)) out.push(['stus',t('Our students')]);   // the school's students, their class link (62-students.js)   // the invite QR's page and scans (47-invite.js)
+  if(typeof stuMinFor_==='function' && stuMinFor_(sel)) out.push(['stus',t('Our students')]);
+  if(sel.dept==='Leadership Development' && sttKey_(sel.min)) out.push(['numbers',t('Scorecard')]);   // the school's students, their class link (62-students.js)   // the invite QR's page and scans (47-invite.js)
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Community Night') out.push(['cninv',t('Invites')]);   // who invited whom, and who came (teams/46-cninvite.js)   // who does each job at Community Night (teams/40-rota.js)
   if(sel.dept==='Skills Training' && sel.min==='HR' && soOn_()) out.push(['somdhr','SOMD'],['somdhelp',so_('helpTab')]);   // HR's two lists (74-somd.js)
   if(isSocMinistry_(sel.dept, sel.min)) out.push(['socials',t('Our socials')]);   // Facebook, Instagram and YouTube followers count themselves (31-today.js)
@@ -1121,7 +1122,7 @@ function myMinistryHtml(){
   else if(cur==='mediaplan') pane=mdPlanHtml_();
   else if(cur==='mediakit') pane=mdKitHtml_();
   else if(cur==='evhub') pane=evHubHtml_(sel);   // Evangelism's week: teams, visits, ministries to ask, transport (teams/49-evhub.js)   // Today: tap counters, the week's ring, the streak, the win of the day, the Friday wrap
-  else if(DTS_TABS.indexOf(cur)>-1) pane=dtsPaneHtml_(cur);
+  else if(DTS_TABS.indexOf(cur)>-1){ dtsSwap_(sel.min); pane=dtsPaneHtml_(cur); }
   else if(whTabKey_(cur)) pane=wsHubHtml_();   // Worship Hub (teams/35-worshiphub.js)
   else if(WS_TABS.indexOf(cur)>-1) pane=wsPaneHtml_(cur);
   else if(SRQ_TABS.indexOf(cur)>-1) pane=srqPaneHtml_(cur);   // SR Ministries' quarter book (38-srmin.js)

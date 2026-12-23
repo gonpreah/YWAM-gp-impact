@@ -5956,6 +5956,22 @@ automatically track everything … simplify it, very simple, easy to use … red
   team, dishes, beds, birthdays, events, projects, hours, checks), so Our year shows them. The old ST_AUTO weekly rows are unchanged.
 - tests/test-ops.mjs (server), tests/test-ops-ui.mjs. Words inline {en, km} (`OPS_TX`), Khmer a draft. sw.js SHELL v77.
 
+## DBS, BCS, SMS and SOMD on GPDTS's page (teams/16-dts.js `S.dtsFor`; api.js `schoolTool` / `dtsScope`, Dec 2026, Uriah)
+"What GPDTS has: speakers, fees and budget, outreach, graduates" — for the other schools, both campuses. **Not a copy**: the same page and the
+same handlers, told whose school it is. Tabs Dashboard · Database · Finances (· Our students) · Scorecard, Tasks · Rocks for leaders.
+- **Server**: `schoolTool(user, pin, key, fn, args)` (key `STT_MINS` dbs | bcs | sms | somd, fn in `STT_FNS`) runs GPDTS's handler inside `dtsScope`:
+  `dtsKey_` adds the school to every blob (`dtsDb:siemreap:dbs`, `dtsLect` / `dtsOut` / `dtsPast` / `dtsFin` alike), `dtsMin_` / `isDtsCand_` /
+  `dtsTeam_` / `dtsGate_` mean THAT school (its people, its leader, the Leadership Development director, admins). Outside the scope it is the DTS, as before —
+  **a new dts handler must build its keys with `dtsKey_`** and be added to `STT_FNS` and the page's `STT_FNS_C`.
+- **Its own**: school policy (the DTS's wording in its name until edited), lecture fees (`prices` on dtsDb, set on Database → Lecture fees; the DTS's stay
+  fixed), advances from its own fund in the finance tool (`STT_FUND`; BCS and SMS share Other Schools), students from its own portal applications.
+  SOMD takes no applications (`tool.students` false): no Students or Lecture fees, its Dashboard leads with the next lecture.
+- **Counts by itself**: students as before (pipeSync_), and what God did from its lectures and outreach weeks (`sttSync_`, `tool:stt`; SMS only Salvations), hourly too.
+- **Every school with dates is a group** to SR Hospitality and the weekly schedules (`schoolGroups_` runs `schoolGroupsOf_` for each).
+- **Page**: `dtsSwap_(min)` puts one school's state (every `S.dts…` key) aside and takes the other's; `run()` sends the calls through schoolTool and drops an
+  answer that lands after another school was opened; `dt_()` turns "DTS" in a phrase into the school's name.
+- tests/test-school-tools.mjs, test-school-tools-ui.mjs (`STT_SHOTS=<folder>`). Khmer §296.
+
 ## Technical: Dashboard, Jobs, Schedule, Rooms, Tools (teams/77-tech.js; api.js "Technical: every A/C on the base", Dec 2026, Uriah)
 "Now work on the technical teams ministry page" · "Include all a/cs in the base cleaning and maintenance schedule" · "Also list of all power
 tools and their status" · "Add a room check status for sinks drains and all electric status … using toilets as well … Use room info from

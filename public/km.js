@@ -21,6 +21,9 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Set what this school costs for students from country A, B and C (US$). Then the total counts itself.":"ដាក់តម្លៃសាលានេះសម្រាប់សិស្សមកពីប្រទេសក្រុម A, B និង C (ដុល្លារ)។ បន្ទាប់មកចំនួនសរុបគណនាដោយខ្លួនឯង។",
+  "Change the prices":"ប្តូរតម្លៃ",
+  "Counted from the portal: every student accepted for this school, at the price for the country they are from. It changes by itself as students are accepted.":"រាប់ពីផតថល៖ សិស្សគ្រប់រូបដែលបានទទួលចូលសាលានេះ តាមតម្លៃនៃប្រទេសរបស់ពួកគេ។ វាផ្លាស់ប្តូរដោយខ្លួនឯង ពេលមានសិស្សត្រូវបានទទួល។",
   "A/Cs Cleaned":"ម៉ាស៊ីនត្រជាក់ដែលបានលាង",
   "A/C filters rinsed and full cleans done this week (counts itself).":"តម្រងម៉ាស៊ីនត្រជាក់ដែលបានលាង និងការលាងទាំងស្រុងសប្តាហ៍នេះ (រាប់ដោយខ្លួនឯង)។",
   "A/Cs on Schedule (%)":"ម៉ាស៊ីនត្រជាក់តាមកាលវិភាគ (%)",
