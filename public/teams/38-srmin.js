@@ -372,7 +372,7 @@ function bindSrq_(){
     srqPaint_();
   }
   /* schools and age groups */
-  on('srqSAdd', function(){ srqEditSchool_(st, 'new'); render(); setTimeout(function(){ var n=document.getElementById('srqSName'); if(n) n.focus(); }, 30); });
+  on('srqSAdd', function(){ srqEditSchool_(st, 'new'); render(); setTimeout(function(){ var n=document.getElementById('srqSName'), a=document.activeElement; if(n && !(a && a.closest && a.closest('#srqSForm'))) n.focus(); }, 30); });   // never out of a box someone is already typing in
   document.querySelectorAll('[data-srqsedit]').forEach(function(b){ b.onclick=function(){ srqEditSchool_(st, b.getAttribute('data-srqsedit')); render(); }; });
   on('srqSCancel', function(){ st.edit={}; render(); });
   /* the form keeps what is typed in st.edit, so adding or moving a class never loses it */

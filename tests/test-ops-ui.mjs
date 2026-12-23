@@ -135,7 +135,7 @@ await ctx.close();
 console.log('=== Technical ===');
 ({ ctx, page } = await open('tom'));
 await toMin(page, 'Skills Training', 'Technical');
-ok('Technical: Dashboard, Jobs, Schedule, Tools, then the Scorecard (test-tech-ui.mjs has the new ones)', (await tabs(page)).join().startsWith('techdash,opsproj,opsmaint,techtools'), (await tabs(page)).join());
+ok('Technical: Dashboard, Jobs, Schedule, Rooms, Tools, then the Scorecard (test-tech-ui.mjs has the new ones)', (await tabs(page)).join().startsWith('techdash,opsproj,opsmaint,techrooms,techtools'), (await tabs(page)).join());
 await page.click('.mmTabs [data-mmtab="opsproj"]'); await page.waitForSelector('#opsGoal');
 ok('the box to add a project is there from the start (no button to find)', !!(await page.$('#opsQuick, #opsForm_proj #opsProjTitle')) && await page.isVisible('#opsProjTitle'));
 await page.click('#opsGoalEdit'); await page.fill('#opsGoalIn', '12'); await page.click('#opsGoalSave'); await page.waitForTimeout(700);
