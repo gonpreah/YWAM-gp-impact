@@ -1173,6 +1173,33 @@ schools and colleges … English corners … game nights … use our base as a m
   campus; nothing is written into `entries`, so it never counts twice with a Scorecard.
 - tests/test-localout.mjs (server and page). Khmer §213, §214. sw.js SHELL v52.
 
+## Community Night: this week's night, the door, following up new friends (teams/79-cnight.js; api.js "Community Night's own page", Dec 2026, Uriah)
+The rota, the invites and the door were three tools; this is the one page of the week, on Community Night's My Ministry (Community Service
+in Siem Reap, Leadership Development in Poipet). Tabs: **This Thursday** (`cnhome`, named after the rota's own weekday, `cnhTabName_`) ·
+**Follow up** (`cnfollow`) · **Rota** (`cnrota`, a top tab here) · Our tools (Invites) · Our plan / Scorecard.
+- **This Thursday** (`cnhHtml_`, `#cnhPage[data-cnhpart]`) changes with the moment (`cnhPart_`, Cambodia's clock; `[data-cnh="part|…"]`
+  picks another): **Getting ready** — each job, "Nobody yet" in words, a tap opening the rota's own form in place (`rotaFormHtml_` in a
+  `#rotaPage`, saved by `rotaSaveDate`), who is invited by ministry, my QR, the list to get ready (`#cnhReady`, ticks belong to that
+  night, the list is the team's to change), the message for the team (`#cnhMsg`), the worship plan for whoever can open GP Music. **The door**
+  (45 minutes before to half an hour after) — one big count (＋ / −, sent together 700 ms later as `add` with a one-time `rid`, so two
+  phones add up and a resend counts once; kept on the phone offline, `gp-cnh-count`), a new friend, the invited (`cnInvCame`), friends
+  from before who came back. **How it went** (that night and two days) — came / first time / said yes, one line. Friends nobody is
+  contacting, or late, lead it all week (`#cnhLead`); under it the last 12 nights, new friends, who came again, which ministries bring people
+  (`#cnhTime`, a table under it). It asks again every 45 s while nobody is writing in it.
+- **A new friend is a guest, sometimes a child**: kept in `cnHub:<campus>` = {ready, ticks: {date: {id: {by, at}}}, friends: [{id, date, name,
+  minor, contact | guardian, by, notes ≤200, who, due, st todo | contacted | again | church | stop, back, stAt, touched}]}. **Under 18 no contact of
+  the child is kept** (the server drops it; a parent's or guardian's is asked for, with how to make contact). A phone number in the name or
+  notes is refused (`no_number`). The contact goes at once on "No more contact", 90 days after "In a church", and 180 days after anyone last did
+  anything (`cnhFade_`, on the next write; hidden straight away). **Who sees them** (`cnhCan_`): Community Night's people and leaders, the
+  department's director, admins — not the Finances leader (narrower than `cnDoorCan_`), Campus Directors or Evangelism; in no boot, report or log.
+- **A follow-up is a GP Task** in Community Night's list, given to that person (`cnh` on the task; one a friend), titled "Contact your new friend
+  from Community Night" — **no name, no number**, because Campus Leadership reads every list, and `twRun_` never sends it to Claude. It opens
+  **My new friends** (`S.view='cnfriend'`, `cnhMine`: only their own). Ticked in GP Tasks → contacted here; said here → ticked there.
+- **The numbers count themselves** (`csSync_`): the door's record as before, First-Time Guests never fewer than the new friends written down
+  that night; never over a typed number. The door's own taps wait for the hourly count.
+- Server: `cnhGet`, `cnhSave(user, pin, campus, op, x)` (tick, ready, count, nums, friend, give, st, back, friendDel), `cnhMine(user, pin, id?, st?)`.
+  Words inline {en, km} (`CNH_TX`), Khmer a draft. tests/test-cn-hub.mjs, test-cn-hub-ui.mjs (`CNH_SHOTS=<folder>`). sw.js SHELL v91.
+
 ## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
 "Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
 leadership development because it's an evangelistic ministry … and then the Friday morning staff development … the international
