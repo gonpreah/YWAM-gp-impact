@@ -792,6 +792,7 @@ function gpViewFromUrl_(){
     else if(v==='base' || v==='dashboard') S.view='base';
     else if(v==='tasks'){ S.view='tasks'; S.gptFrom='week'; }   // a phone notification about a task opens GP Tasks
     else if(v==='projects' || v==='issues'){ S.view='projects'; pjT_().part=v; }   // projects and issues (71-projects.js)
+    else if(v==='deptmeet') S.view='deptmeet';
     else if(v==='mentor'){ S.view='mentor'; S.mentee=null; }
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
     else if(v==='localout'){ S.view='localout'; }   // a phone notification: you lead a local outreach (44-localout.js)
@@ -1276,6 +1277,8 @@ function render(){
   else if(S.view==='health') m.innerHTML=healthHtml();
   else if(S.view==='projects' && pjOn_()) m.innerHTML=pjPageHtml_();   // projects and issues (71-projects.js)
   else if(S.view==='projects'){ S.view='week'; m.innerHTML=homeHtml(); }
+  else if(S.view==='deptmeet' && dmOn_()) m.innerHTML=dmHtml_(dmT_().dept||'');   // a department's meeting (72-deptmeet.js)
+  else if(S.view==='deptmeet'){ S.view='week'; m.innerHTML=homeHtml(); }
   else if(S.view==='tasks') m.innerHTML=gptPageHtml_(S.gptPageScope||null);
   else if(S.view==='calendar') m.innerHTML=calendarHtml_();
   else if(S.view==='whoshere') m.innerHTML=whosHereHtml_();

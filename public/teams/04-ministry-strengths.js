@@ -36,7 +36,7 @@ var LW_ROLES={
     kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
   ncd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','money'],
     kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
-  dept:{ tabs:['base','vision','board','okrs','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
+  dept:{ tabs:['base','vision','board','dmeet','okrs','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
     kinds:['deptmeeting','oneonone','meeting','teaching','gospel','partner','church','base'] },
   cd:{ tabs:['base','vision','board','okrs','struct','money'], focus:'', tiles:['leaders','away','money'], kinds:[] }
   /* (Nov 2026) no "Tuesday" tile any more: the Overview's meeting card says the day and who leads, once */
@@ -45,7 +45,7 @@ function lwRole_(){
   var tt=typeof orgTitleOf_==='function' ? orgTitleOf_(S.me) : '';
   return tt==='International Campus Director' ? 'icd' : tt==='National Campus Director' ? 'ncd' : /^Director of /.test(tt) ? 'dept' : 'cd';
 }
-function lwTabKept_(){ try{ var v=sessionStorage.getItem('gp-lw-tab'); return ['base','vision','okrs','week','board','struct','money','sdev','cnrota'].indexOf(v)>-1 ? v : null; }catch(e){ return null; } }
+function lwTabKept_(){ try{ var v=sessionStorage.getItem('gp-lw-tab'); return ['base','vision','okrs','week','board','struct','money','sdev','cnrota','dmeet'].indexOf(v)>-1 ? v : null; }catch(e){ return null; } }
 function lwTabKeep_(v){ try{ sessionStorage.setItem('gp-lw-tab', v); }catch(e){} }
 /* The tab to show: the one chosen this visit, else the role's first. */
 function lwTabNow_(){ var R=LW_ROLES[lwRole_()]; return R.tabs.indexOf(S.lwTab)>-1 ? S.lwTab : R.tabs[0]; }

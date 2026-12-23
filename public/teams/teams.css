@@ -8396,3 +8396,12 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 .pjIssue .lmAddRow { margin-top:8px; }
 .pjClosed { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--line); padding:8px 4px; } .pjClosed b { display:block; font-size:14px; } .pjClosed small { color:var(--muted); font-size:13px; }
 .pjLeftRow { border-top:1px solid var(--line); padding:8px 0; margin-top:8px; overflow-wrap:anywhere; } .pjLeftRow small { color:var(--muted); }
+
+/* ===== The department meeting — beta (teams/72-deptmeet.js) ===== */
+.dmHow{ display:flex; flex-wrap:wrap; gap:8px; }
+.dmOr{ text-align:center; margin:6px 0; }
+.dmWork textarea{ margin-top:8px; }
+.dmWayIn{ display:block; text-align:left; text-decoration:none; padding:8px 0; font-weight:700; }
+#dmScore .hospChip{ margin-top:6px; }
+body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, body:has(#dmRun) .mmTabs, body:has(#dmRun) #lwTileBack, body:has(#dmRun) .lwFocus{ display:none; }
+@media (max-width:899px){ body:has(#dmRun) nav.bottom{ display:none; } }

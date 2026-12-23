@@ -3612,9 +3612,30 @@ leaves others as just projects, also … an issues list … issues can become pr
   `#hmToday`) · Weekly goals · Issues (`pjIssueBox_`, opens the list) · Scorecard. The boot's `proj` = {mine, issues, issueN, up}.
 - **Weekly goals from the list**: `#goalPick` on the goals card → a goal with `ref` 'rock|id' / 'project|id' / 'task|id' (`[data-goalref]` opens it). A task's goal and the
   task finish together (`goalTicksTasks_`, `goalFollowsTask_`); a rock's or project's goal has its own slider — the week's part of it.
-- **Not built**: a department's own weekly meeting. Its rocks and the issues pushed up to its leader are ready for one; the meeting itself is Campus Leadership's and the board's.
+- A department's own weekly meeting reads this same list: see "The department meeting".
 - `rocktasks` (the leadership Rocks tab's own views) is unchanged and can go once this is opened.
 - tests/test-projects.mjs, tests/test-projects-ui.mjs (`PJ_SHOTS=<folder>`). Words inline {en, km}, Khmer a draft. sw.js SHELL v84.
+
+## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
+"Make department meetings in the department directors tabs for their ministries to run a mini eos" — and "make sure that the meetings
+interface uses all the same issues, rocks, scorecards … make sure they're linked". The leadership meeting's seven parts in 30, 45 (default) or
+60 minutes, for a department's director and the leaders of its ministries.
+- **Nothing is a copy**: rocks = the `rocks` store (the department's and each ministry's, `saveRock`); issues = the `projects` blob's (the Issues
+  page); numbers = the director's own scorecard (`myScoreBuild_`, so a ⭐ is the same row Campus Leadership's meeting shows); tasks = GP Tasks in the
+  department's list. Blob `deptMeet:<campus>` = {depts: {dept: {day, len, headlines, run, past, todos: [task ids]}}} holds only the meeting itself.
+- **Issues travel up**: ministry → ↑ department leader (`level:'dept'`, seen by the director alone under "Pushed up to you") → **Bring it in**
+  (`dm`, then everyone in the meeting sees it) → decided / project / rock / ↑ Leadership team (a card on their agenda) → what leadership decides is
+  read back under "Sent to the leadership team" (`up`, `projFromCard_`, two weeks).
+- **Who** (`dmCan_`): `run` — the department's director, the campus's Campus Directors, admins; `in` — whoever leads a ministry of it on that campus
+  (read, headlines, issues, tasks, their own rating). Nobody else, and never the other campus. The check-in count and staff debt are left off this
+  scorecard: ministry leaders are in the room.
+- **Server**: `deptMeetGet(user, pin, dept)` ('' with several departments → `glance`, to pick), `deptMeetDo(user, pin, dept, op, x)` (start, update,
+  headline, headlineDel, todo, tick, carry, bring, issue, set, end). Settling goes through saveIssue / projConvert / issueMove, so `projAuth_` also lets
+  `deptmeet` in.
+- **Where**: the `dmeet` tab (or icon) on a director's row, and on their board through Switch ▾; Campus Leadership's Meeting → Department meetings;
+  "{Department} meeting ›" on a ministry leader's own page (`#dmWayIn`); `?view=deptmeet`. To open it to everyone, open `projects` too, or the
+  Issues page and ↑ aren't there for the ministries.
+- Not built: a bell reminder on the day. tests/test-deptmeet.mjs, tests/test-deptmeet-ui.mjs (`DM_SHOTS=<folder>`). sw.js SHELL v85.
 
 ## Rocks and the Scorecard (teams/28-rocks.js, Nov 2026, Uriah)
 "I'm going to move OKRs to rocks. And we're going to move the KPI and numbers things to scorecard across our whole thing, as

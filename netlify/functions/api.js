@@ -8777,7 +8777,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -24509,7 +24509,7 @@ async function projOut_(s, extra) {
 }
 async function projAuth_(username, pin) {
   const s = await gptAuth_(username, pin); if (!s) return { out: { ok: false } };
-  if (!(await betaOk_(s, 'projects'))) return { out: { ok: false, err: 'beta' } };
+  if (!(await betaOk_(s, 'projects')) && !(await betaOk_(s, 'deptmeet'))) return { out: { ok: false, err: 'beta' } };   // the department meeting settles the same issues
   return { s: s };
 }
 /* what My Home shows without a call of its own: my open projects */
@@ -24740,6 +24740,220 @@ async function projConvert(username, pin, x) {
   else if (!past) w = await rockDelete_(s, id);
   if (x.kind === 'issue' && !src.lead && src.by && src.by !== s.id) await pushNow_(src.by, 'issueSettled', { name: s.name, title: src.title }, 'teams.html?view=issues');
   return projOut_(s, { made: { kind: to, id: made }, left: !(w && w.ok), rocks: rocksSeen_(s, await getRocks_()) });
+}
+/* ==================== The department meeting: a mini EOS for a department and its ministries ====================
+   Beta part 'deptmeet' (Dec 2026, Uriah: "make department meetings in the department directors tabs for their ministries to run
+   a mini eos"). The leadership meeting's seven parts, shorter (30, 45 or 60 minutes), run by a department's director with the
+   leaders of its ministries. Nothing is kept twice — it reads and writes what those ministries already use:
+     scorecard  the department's people and its ministries' numbers, counted by the app (myScoreBuild_ as its director sees them)
+     (a number the director starred here is the row Campus Leadership's meeting shows)
+     rocks      the one `rocks` store: the department's own and each ministry's
+     issues     the one `projects` list: the department's own, and a ministry's that was pushed up AND brought in (`dm`)
+     tasks      GP Tasks, in the department's list; this blob only remembers which ones came out of a meeting
+   Blob deptMeet:<campus> = {depts: {'<dept>': {day, len, headlines, run, past, todos: [task ids]}}}.
+   Who runs it (`run`): the department's director, the campus's Campus Directors, admins. Who takes part (`in`): whoever leads a
+   ministry of the department on that campus — they read it, add headlines, issues and tasks, tick tasks and give their own rating.
+   An issue pushed up is still between that ministry and Campus Leadership until the director brings it in (`waiting`, sent to
+   `run` alone). The check-in count and staff debt are never on this scorecard: ministry leaders are in the room. */
+const DM_LEN = { 30: 7, 45: 22, 60: 37 };   // minutes left for the issues; the other six parts are always 23
+const DM_PARTS_MIN = { checkin: 3, score: 5, rocks: 5, headlines: 3, todos: 4, wrap: 3 };
+const DM_MAX = { past: 60, todos: 300, score: 15 };
+function dmKey_(campus) { return 'deptMeet:' + campus; }
+function dmMinutes_(len) { return Object.assign({}, DM_PARTS_MIN, { issues: DM_LEN[len] || DM_LEN[45] }); }
+function dmFix_(d, dept) {   // the department's own part of the blob, in shape, in place
+  if (!d.depts || typeof d.depts !== 'object' || Array.isArray(d.depts)) d.depts = {};
+  const m = d.depts[dept] = (d.depts[dept] && typeof d.depts[dept] === 'object') ? d.depts[dept] : {};
+  ['headlines', 'past', 'todos'].forEach(function (k) { if (!Array.isArray(m[k])) m[k] = []; });
+  m.day = meetDay_(m.day == null ? 3 : m.day); m.len = DM_LEN[m.len] ? Number(m.len) : 45;
+  m.run = m.run && typeof m.run === 'object' ? m.run : null;
+  return m;
+}
+/* the departments this person may open, and what they may do there: {dept: 'run' | 'in'} */
+function dmCan_(s, staff) {
+  const out = {};
+  if (!s || !s.campus || s.active === false || s.archived) return out;
+  leadsOf_(s).forEach(function (k) { const dp = k.split('|')[0]; if (dp && dp !== LEADERSHIP_DEPT) out[dp] = 'in'; });
+  const bl = deptOf_(s) === LEADERSHIP_DEPT;
+  if (s.isAdmin || (bl && s.ministry === 'Campus Director')) staff.forEach(function (p) {
+    if (p.campus !== s.campus || p.active === false || p.archived || isApplicant_(p)) return;
+    const dp = deptOf_(p) === LEADERSHIP_DEPT ? (p.ministry === 'Campus Director' ? '' : p.ministry) : deptOf_(p);
+    if (dp) out[dp] = 'run';
+  });
+  else if (bl && s.ministry) out[s.ministry] = 'run';
+  return out;
+}
+async function dmAuth_(username, pin, dept) {
+  const s = await gptAuth_(username, pin); if (!s) return { out: { ok: false } };
+  if (!(await betaOk_(s, 'deptmeet'))) return { out: { ok: false, err: 'beta' } };
+  const staff = await getStaff_(), can = dmCan_(s, staff), mine = Object.keys(can);
+  if (!mine.length) return { out: { ok: false, err: 'not_authorized' } };
+  const want = str_(dept, 80) || '', dp = want ? normDept_(want, null, s.campus) : (mine.length === 1 ? mine[0] : '');
+  if (dp && !can[dp]) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, staff: staff, can: can, dept: dp, run: can[dp] === 'run', campus: s.campus };
+}
+/* who sits in it: the director, then the ministries' leaders */
+function dmTeam_(a) {
+  const here = a.staff.filter(function (p) { return p.campus === a.campus && p.active !== false && !p.archived && !isApplicant_(p); });
+  const dirs = here.filter(function (p) { return deptOf_(p) === LEADERSHIP_DEPT && p.ministry === a.dept; }).map(function (p) { return { id: p.id, name: p.name || '', director: true, mins: [] }; });
+  const leaders = [];
+  here.forEach(function (p) {
+    const mins = leadsOf_(p).filter(function (k) { return k.split('|')[0] === a.dept; }).map(function (k) { return k.split('|')[1]; });
+    if (mins.length && !dirs.some(function (x) { return x.id === p.id; })) leaders.push({ id: p.id, name: p.name || '', mins: mins });
+  });
+  return dirs.concat(leaders.sort(function (x, y) { return x.name.localeCompare(y.name); }));
+}
+function dmSince_(m) { const last = m.past[m.past.length - 1]; return (last && last.endedAt) || new Date(Date.now() - 7 * 864e5).toISOString(); }
+/* the tasks that came out of these meetings: `due` = the ones to read out now (done since last time, or open and due), never
+   one made in the meeting going on */
+function dmTodos_(m, tasks) {
+  const by = {}, since = dmSince_(m), today = baseToday_(), skip = (m.run && m.run.todos) || [];
+  tasks.forEach(function (t) { by[t.id] = t; });
+  return m.todos.map(function (id) { return by[id]; }).filter(function (t) { return t && t.status !== 'declined'; }).map(function (t) {
+    const now = skip.indexOf(t.id) > -1;
+    return { id: t.id, title: t.title, due: t.due || '', done: !!t.done, owner: (t.assignees || [])[0] || '', fresh: now,
+      read: !now && (t.done ? String(t.doneAt || '') >= since : (!t.due || t.due <= today)) };
+  }).filter(function (t) { return t.fresh || t.read || !t.done; });
+}
+function dmTodoSum_(list) { const l = list.filter(function (t) { return t.read; }), d = l.filter(function (t) { return t.done; }).length; return { done: d, total: l.length, pct: l.length ? Math.round(100 * d / l.length) : null }; }
+async function dmScore_(a) {
+  const weeks = meetWeeks_(), dir = a.staff.find(function (p) { return p.campus === a.campus && p.active !== false && !p.archived && deptOf_(p) === LEADERSHIP_DEPT && p.ministry === a.dept; });
+  const one = (await myScoreBuild_(a.campus, [dir || { id: '_dept', campus: a.campus, dept: LEADERSHIP_DEPT, ministry: a.dept, active: true }], weeks))[0], last = weeks[1].key;
+  const rows = one.rows.filter(function (r) { return r.what !== 'checkin' && r.what !== 'debt' && (r.fixed || r.vals[last] != null); });
+  const rank = function (r) { return r.kind === 'metric' ? (r.fixed ? 0 : 2) : 1; };   // the ministries' own goals first, then the people, then the rest
+  return { weeks: weeks.map(function (w) { return { key: w.key, week: w.week }; }),
+    rows: rows.map(function (r, i) { return [rank(r), i, r]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).slice(0, DM_MAX.score)
+      .map(function (x) { const r = x[2]; return { key: r.key, kind: r.kind, what: r.what || '', ministry: r.ministry || '', metric: r.metric || '', goal: r.goal, dir: r.dir, auto: !!r.auto, star: !!r.star, vals: r.vals }; }) };
+}
+async function dmOut_(a, extra, full) {
+  const doc = await readJSON(dmKey_(a.campus), {}), out = { ok: true, campus: a.campus, now: new Date().toISOString(), can: a.can, dept: a.dept };
+  if (!a.dept) {   // more than one department: how each is doing, to pick from
+    out.glance = {};
+    Object.keys(a.can).forEach(function (dp) { const m = dmFix_(doc, dp), l = m.past[m.past.length - 1]; out.glance[dp] = { day: m.day, running: !!m.run, last: l ? { date: l.date, avg: l.avg, todo: l.todo ? l.todo.pct : null, solved: (l.solved || []).length } : null }; });
+    return Object.assign(out, extra || {});
+  }
+  const m = dmFix_(doc, a.dept), P = await getProj_();
+  const open = P.issues.filter(function (x) { return x.campus === a.campus && x.dept === a.dept && x.status === 'open' && x.level !== 'lead'; });
+  const line = function (x) { return { id: x.id, title: x.title, note: x.note || '', ministry: x.ministry || '', by: x.by || '', at: x.at || '' }; };
+  Object.assign(out, { run: m.run, canRun: a.run, day: m.day, len: m.len, minutes: dmMinutes_(m.len), headlines: m.headlines, past: m.past.slice(-20), team: dmTeam_(a),
+    issues: open.filter(function (x) { return !x.ministry || (x.level === 'dept' && x.dm); }).map(line),
+    todos: dmTodos_(m, (await getGpt_()).tasks) });
+  /* what this team sent up: on leadership's agenda now, or decided there in the last two weeks — read back from the same card */
+  const up = P.issues.filter(function (x) { return x.campus === a.campus && x.dept === a.dept && x.level === 'lead' && x.status === 'open' && (a.run || !x.ministry || x.dm); });
+  const board = up.length ? await readJSON(leadKey_(a.campus), {}) : null, fresh = new Date(Date.now() - 14 * 864e5).toISOString();
+  out.up = up.map(function (x) { return projFromCard_(x, board); }).filter(function (x) { return x.status === 'open' || String(x.closedAt || '') > fresh; })
+    .map(function (x) { return Object.assign(line(x), { status: x.status, decision: x.decision || '', became: x.became ? x.became.kind : '' }); });
+  if (a.run) out.waiting = open.filter(function (x) { return x.ministry && x.level === 'dept' && !x.dm; }).map(line);
+  if (full) { out.score = await dmScore_(a); out.rocks = rocksSeen_(a.s, await getRocks_()); }
+  return Object.assign(out, extra || {});
+}
+async function deptMeetGet(username, pin, dept) { const a = await dmAuth_(username, pin, dept); return a.out || dmOut_(a, null, true); }
+async function deptMeetDo(username, pin, dept, op, x) {
+  const a = await dmAuth_(username, pin, dept); if (a.out) return a.out;
+  if (!a.dept) return { ok: false, err: 'bad_dept' };
+  x = x && typeof x === 'object' ? x : {};
+  const s = a.s, now = new Date().toISOString(), names = {};
+  a.staff.forEach(function (p) { if (p.campus === a.campus && p.active !== false && !isApplicant_(p)) names[p.id] = p.name || ''; });
+  const save = function (fn) { return mutateKey_(dmKey_(a.campus), {}, function (d) { const r = fn(dmFix_(d, a.dept)); return r || { ok: true }; }); };
+  const no = function (err) { return { abort: true, ok: false, err: err }; };
+  const back = async function (w, extra, full) { return w && w.ok ? dmOut_(a, extra, full) : (w || { ok: false, err: 'busy' }); };
+  if (['start', 'issue', 'bring', 'set', 'end'].indexOf(op) > -1 && !a.run) return { ok: false, err: 'not_authorized' };
+
+  if (op === 'start') return back(await save(function (m) {
+    if (m.run) return { ok: true };   // a second Start joins the one going on
+    m.run = { date: baseToday_(), startedAt: now, by: s.id, part: 0, partAt: now, spent: {}, present: [s.id], top: [], solved: [], todos: [], ratings: {} };
+  }), null, true);
+
+  if (op === 'update') return back(await save(function (m) {
+    const r = m.run; if (!r) return no('no_meeting');
+    if (a.run) {
+      if (x.part != null) {
+        const p = Number(x.part); if (!Number.isInteger(p) || p < 0 || p >= MEET_PARTS.length) return no('bad_part');
+        if (p !== r.part) { meetSpend_(r, Date.now()); r.part = p; }
+      }
+      const ids = function (l, max, ok) { return l.filter(function (id, i) { return typeof id === 'string' && id && id.length <= 60 && ok(id) && l.indexOf(id) === i; }).slice(0, max); };
+      if (Array.isArray(x.present)) r.present = ids(x.present, MEET_MAX.present, function (id) { return names[id] != null; });
+      if (Array.isArray(x.top)) r.top = ids(x.top, 3, function () { return true; });
+    }
+    const rate = function (id, v) { if (names[id] == null) return; const n = finiteNum_(v, 1, 10); if (v === '' || v == null) delete r.ratings[id]; else if (n != null) r.ratings[id] = Math.round(n); };
+    if ('rating' in x) rate(s.id, x.rating);
+    if (a.run && x.ratings && typeof x.ratings === 'object') Object.keys(x.ratings).slice(0, MEET_MAX.present).forEach(function (id) { rate(id, x.ratings[id]); });
+  }));
+
+  if (op === 'headline') {
+    const text = dutyText_(x.text, 200); if (!text) return { ok: false, err: 'bad_text' };
+    return back(await save(function (m) { if (m.headlines.length >= MEET_MAX.headlines) return no('too_many'); m.headlines.push({ id: meetId_('hl_'), text: text, kind: x.kind === 'hard' ? 'hard' : 'good', by: s.id, at: now }); }));
+  }
+  if (op === 'headlineDel') return back(await save(function (m) {
+    const h = m.headlines.find(function (y) { return y.id === x.id; }); if (!h) return no('not_found');
+    if (h.by !== s.id && !a.run) return no('not_authorized');
+    m.headlines = m.headlines.filter(function (y) { return y !== h; });
+  }));
+
+  if (op === 'set') return back(await save(function (m) { if (x.day != null) m.day = meetDay_(x.day); if (DM_LEN[x.len]) m.len = Number(x.len); }));
+
+  if (op === 'todo') {   // one action, one person, seven days — a GP Task in the department's list
+    const text = dutyText_(x.text, 200); if (!text) return { ok: false, err: 'bad_task' };
+    let L = gptMinList_(await getGpt_(), a.campus, a.dept, '', s.id);
+    if (L.made) { const w = await mutateKey_('gpTasks', {}, function (d) { ['lists', 'tasks'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); L = gptMinList_(d, a.campus, a.dept, '', s.id); return L.made ? { ok: true } : { abort: true, ok: true }; }); if (!w || !w.ok) return w || { ok: false, err: 'busy' }; }
+    if (!L.list) return { ok: false, err: 'no_list' };
+    const t = await saveGpTask(username, pin, { listId: L.list.id, title: text, due: isoDate_(x.due) || addDays_(baseToday_(), 7), assignees: names[x.owner] != null ? [x.owner] : [], rid: x.rid });
+    if (!t || !t.ok) return t || { ok: false };
+    return back(await save(function (m) {
+      if (m.todos.indexOf(t.saved) === -1) m.todos = m.todos.concat([t.saved]).slice(-DM_MAX.todos);
+      if (m.run && m.run.todos.indexOf(t.saved) === -1) m.run.todos.push(t.saved);
+    }));
+  }
+  if (op === 'tick' || op === 'carry') {
+    const m0 = dmFix_(await readJSON(dmKey_(a.campus), {}), a.dept); if (m0.todos.indexOf(x.id) === -1) return { ok: false, err: 'not_found' };
+    const t = await saveGpTask(username, pin, op === 'tick' ? { id: x.id, done: !!x.done } : { id: x.id, due: addDays_(baseToday_(), 7) });
+    if (!t || !t.ok) return t || { ok: false };
+    if (op === 'carry' && m0.run) await save(function (m) { if (m.run) m.run.carried = (m.run.carried || []).filter(function (id) { return id !== x.id; }).concat([x.id]); });
+    return dmOut_(a);
+  }
+
+  if (op === 'bring') {   // an issue pushed up to the director, put before the whole team — or taken back off
+    return back(await mutateKey_('projects', {}, function (d) {
+      projFix_(d); const it = d.issues.find(function (y) { return y.id === x.id; });
+      if (!it || it.campus !== a.campus || it.dept !== a.dept || it.level !== 'dept' || it.status !== 'open') return no('not_found');
+      if (x.on === false) delete it.dm; else it.dm = true; return { ok: true };
+    }));
+  }
+  if (op === 'issue') {   // settle one: decided, a project, a rock, or up to Campus Leadership's meeting
+    const it = (await getProj_()).issues.find(function (y) { return y.id === x.id; });
+    if (!it || it.campus !== a.campus || it.dept !== a.dept || (it.ministry && it.level !== 'dept')) return { ok: false, err: 'not_found' };
+    const how = ['solved', 'project', 'rock', 'up'].indexOf(x.how) > -1 ? x.how : '', decision = dutyText_(x.decision, 600);
+    if (!how) return { ok: false, err: 'bad_how' };
+    if (how === 'solved' && !decision) return { ok: false, err: 'bad_decision' };
+    const w = how === 'solved' ? await saveIssue(username, pin, { id: it.id, status: 'solved', decision: decision })
+      : how === 'up' ? await issueMove(username, pin, it.id, 'up') : await projConvert(username, pin, { kind: 'issue', id: it.id, to: how, owner: '' });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    return back(await save(function (m) { const r = m.run; if (!r) return;
+      r.solved = r.solved.filter(function (y) { return y.id !== it.id; }).concat([{ id: it.id, title: it.title, how: how, decision: decision }]).slice(-MEET_MAX.solved);
+      r.top = (r.top || []).filter(function (id) { return id !== it.id; }); }), w.rocks ? { rocks: w.rocks } : null);
+  }
+
+  if (op === 'end') {
+    const tasks = (await getGpt_()).tasks, by = {}; tasks.forEach(function (t) { by[t.id] = t; });
+    let ended = '';
+    const w = await save(function (m) {
+      const r = m.run; if (!r) return no('no_meeting');
+      if (x.cancel) { m.run = null; return; }
+      const ms = Date.now(), list = dmTodos_(m, tasks), sum = dmTodoSum_(list.map(function (t) { return (r.carried || []).indexOf(t.id) > -1 && !t.done ? Object.assign({}, t, { read: true }) : t; }));   // carried on a week is still not done
+      meetSpend_(r, ms);
+      let total = 0; MEET_PARTS.forEach(function (k) { total += Number(r.spent[k]) || 0; });
+      const rs = Object.keys(r.ratings).map(function (id) { return Number(r.ratings[id]); });
+      ended = meetId_('dm_');
+      m.past.push({ id: ended, date: r.date, startedAt: r.startedAt, endedAt: new Date(ms).toISOString(), leader: names[r.by] || '', present: r.present.map(function (id) { return names[id] || ''; }).filter(Boolean),
+        total: Math.round(total / 60), planned: MEET_PARTS.reduce(function (n, k) { return n + dmMinutes_(m.len)[k]; }, 0), todo: sum,
+        solved: r.solved.map(function (y) { return { title: y.title, how: y.how, decision: y.decision }; }),
+        newTodos: r.todos.map(function (id) { const t = by[id]; return t ? { text: t.title, owner: names[(t.assignees || [])[0]] || '', due: t.due || '' } : null; }).filter(Boolean),
+        headlines: m.headlines.map(function (h) { return { text: h.text, kind: h.kind, by: names[h.by] || '' }; }), avg: rs.length ? Math.round(rs.reduce(function (n, v) { return n + v; }, 0) / rs.length * 10) / 10 : null, by: s.id });
+      if (m.past.length > DM_MAX.past) m.past.splice(0, m.past.length - DM_MAX.past);
+      m.headlines = []; m.run = null;
+    });
+    return back(w, { ended: ended });
+  }
+  return { ok: false, err: 'bad_op' };
 }
 function gptDue_(v) { return isDate_(v) ? v : ''; }
 function gptTime_(v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? v : ''; }
@@ -29905,6 +30119,8 @@ const HANDLERS = {
   deleteProject: function (a) { return deleteProject(a[0], a[1], a[2]); },
   saveIssue: function (a) { return saveIssue(a[0], a[1], a[2]); },
   issueMove: function (a) { return issueMove(a[0], a[1], a[2], a[3]); },
+  deptMeetGet: function (a) { return deptMeetGet(a[0], a[1], a[2]); },
+  deptMeetDo: function (a) { return deptMeetDo(a[0], a[1], a[2], a[3], a[4]); },
   deleteIssue: function (a) { return deleteIssue(a[0], a[1], a[2]); },
   projConvert: function (a) { return projConvert(a[0], a[1], a[2]); },
   rockStar: function (a) { return rockStar(a[0], a[1], a[2], a[3]); },

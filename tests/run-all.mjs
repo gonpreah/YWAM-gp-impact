@@ -57,7 +57,7 @@ const SERVER = [
   'test-week-auth.mjs',  // weekly health: anonymity + mentor visibility
   'test-okr-auth.mjs',   // OKR writes stay inside your campus + department
   'test-okr-easy.mjs',   // (was the OKR editor) the OKR pages are gone from the page's code and its words; the stored objectives and their handlers stay
-  'test-rock-tasks.mjs', 'test-projects.mjs',      // Rocks and tasks, joined (beta): a task under a rock, the rock's progress from its tasks, the meeting's task for a rock
+  'test-rock-tasks.mjs', 'test-projects.mjs', 'test-deptmeet.mjs',      // Rocks and tasks, joined (beta): a task under a rock, the rock's progress from its tasks, the meeting's task for a rock
   'test-rocks.mjs',      // Rocks: who writes which (campus and department from the staff record), every staff member reads; objectives and the meeting's rocks move across once; the Scorecard's goals
   'test-ministry-today.mjs',   // My Ministry → Today on the server: the win of the day (who writes, one line of 200, ten a day, 60 days), the day's own value saved twice is saved once, the days a ministry was active, a page open writes nothing
   'test-year.mjs',       // weeks belong to a year; writing numbers needs a name
@@ -274,7 +274,7 @@ const BROWSER = [
   'test-ministry-kpis.mjs', // the ministry's whole log form on My week: which card, and carry-forward
   'test-mentor-health.mjs', // a mentor sees a mentee by name
   'test-mentor-weeks.mjs',  // a mentor can look back at any week: picker, check-in, habits, goals, logs
-  'test-rock-tasks-ui.mjs', 'test-projects-ui.mjs',      // Rocks and tasks, joined (beta) on the page: a rock opens to its tasks, a tick moves it, List | Board | Timeline, the task sheet's rock picker
+  'test-rock-tasks-ui.mjs', 'test-projects-ui.mjs', 'test-deptmeet-ui.mjs',      // Rocks and tasks, joined (beta) on the page: a rock opens to its tasks, a tick moves it, List | Board | Timeline, the task sheet's rock picker
   'test-rocks-ui.mjs',      // Rocks and the Scorecard on the page: a ministry's Rocks tab (add in a line, on / off / done, a note, next quarter), the Scorecard with goals and ✓ / ✗, Campus Leadership and its meeting, a teammate's page, Khmer, 320px, dark
   'test-ministry-today-ui.mjs',   // My Ministry opens on Today: tap +1 (three taps, one save), undo, a long press to type, faith numbers plain, the ring, the streak, the win of the day, the Friday wrap, offline then back, read-only, a tool ministry's strip, Khmer, 320px
   'test-notif-bell-actions.mjs', // an action button drawn in the bell drawer actually works, not just the inline card

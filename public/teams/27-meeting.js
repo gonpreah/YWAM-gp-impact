@@ -209,6 +209,7 @@ function lmHubHtml_(){
   h+=row('data-lmsec="todos"', '☑️', t('Tasks'), tw.total ? gpT('{d} of {n} done since last time',{d:tw.done, n:tw.total}) : t('Nothing due'));
   h+=row('data-lmsec="headlines"', '📣', t('Headlines'), (M.headlines||[]).length ? gpT('{n} this week',{n:M.headlines.length}) : t('None yet'));
   if(!br) h+=row('data-leadtab="tues"', '🎤', t('Who leads each week'), leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'));
+  if(!br) h+=dmHubRowHtml_();   // each department's own meeting (72-deptmeet.js)
   h+=row('data-leadtab="notes"', '📝', t('Notes'), '');
   h+=row('data-lmsec="past"', '🗂️', t('Past meetings'), (M.past||[]).length ? String(M.past.length) : t('None yet'));
   return h+'</div>';
