@@ -107,6 +107,21 @@ const gt = mem.gpTasks.tasks.find((x) => x.title === 'Call the van owner'), L = 
 ok('a task is a GP Task in the department’s list, theirs, due in seven days', gt && L.dept === CS && L.scope === 'dept' && gt.assignees[0] === 'st_e' && gt.due === '2026-11-27', gt);
 await doit('cam', 'todo', { text: 'Call the van owner', owner: 'st_e', rid: 'aaaaaa1' });
 ok('the same tap twice is one task', mem.gpTasks.tasks.filter((x) => x.title === 'Call the van owner').length === 1);
+console.log('=== the big 3 ===');
+const G = (id) => mem.goals && mem.goals.filter((g) => g.staffId === id), gid = gt.id;
+ok('only the director, or the owner, puts it there', (await doit('cam', 'big3', { id: gid, on: true })).err === 'not_authorized');
+r = await doit('oli', 'big3', { id: gid, on: true });   // 20 Nov 2026 is a Friday
+ok('into the owner’s goals — from Friday, next week’s', r.big3[gid] === true && r.big3Next === true && G('st_e').length === 1 && G('st_e')[0].week === 48 && G('st_e')[0].items[0].ref === 'task|' + gid, G('st_e'));
+await doit('oli', 'big3', { id: gid, on: true });
+ok('twice is once', G('st_e')[0].items.length === 1);
+r = await doit('eve', 'big3', { id: gid, on: false });
+ok('the owner can take it back out', !r.big3[gid] && G('st_e')[0].items.length === 0);
+await call('saveGoals', [...P('eve'), 48, [{ text: 'a' }, { text: 'b' }, { text: 'c' }]]);
+ok('three of their own are never moved', (await doit('oli', 'big3', { id: gid, on: true })).err === 'goals_full' && G('st_e')[0].items.map((i) => i.text).join('') === 'abc');
+await call('saveGoals', [...P('eve'), 48, [{ text: 'a' }]]);
+await doit('oli', 'big3', { id: gid, on: true });
+ok('beside one they wrote', G('st_e')[0].items.map((i) => i.text).join() === 'a,Call the van owner');
+
 ok('decided needs the decision', (await doit('oli', 'issue', { id: fridge, how: 'solved' })).err === 'bad_decision');
 r = await doit('oli', 'issue', { id: fridge, how: 'solved', decision: 'Buy a new one' });
 ok('decided: off the list, in the record', !is(r, 'Fridge broke') && r.run.solved[0].decision === 'Buy a new one');
@@ -118,6 +133,17 @@ const card = mem['leadBoard:siemreap'].cards.find((c) => c.title === 'No van on 
 await call('leadMeetStart', P('dee')); await call('leadMeetSolve', [...P('dee'), { cardId: card, decision: 'Share the YDC van' }]);
 r = await get('eve');
 ok('what leadership decides is read back in the department’s meeting', r.up.length === 1 && r.up[0].status === 'solved' && r.up[0].decision === 'Share the YDC van', r.up);
+r = await call('leadMeetTodo', [...P('dee'), { text: 'Ask YDC', owner: 'st_o' }]);
+const lt = r.todo;
+ok('there it is in beta with the projects', (await call('leadMeetBig3', [...P('dee'), lt, true])).err === 'beta');
+await call('betaRelease', [...P('ada'), 'projects', true]);
+r = await call('leadMeetBig3', [...P('dee'), lt, true]);
+ok('the leadership meeting does the same', r.ok && r.big3[lt] === true && G('st_o')[0].items[0].text === 'Ask YDC', r);
+r = await call('leadMeetTodo', [...P('dee'), { text: 'Everyone pray' }]);
+ok('a task with nobody named has nobody’s big 3', (await call('leadMeetBig3', [...P('dee'), r.todo, true])).err === 'no_owner');
+ok('not for anyone outside leadership', (await call('leadMeetBig3', [...P('cam'), lt, true])).err === 'not_authorized');
+await call('saveGoals', [...P('oli'), 48, [Object.assign({}, G('st_o')[0].items[0], { pct: 100 })]]);
+ok('the goal finished, the task is done in GP Tasks and on the board', mem.gpTasks.tasks.find((x) => x.leadId === lt).done && mem['leadBoard:siemreap'].cards.some((c) => (c.tasks || []).some((k) => k.id === lt && k.done)));
 r = await call('saveIssue', [...P('eve'), { campus: 'siemreap', dept: CS, ministry: '', title: 'Too few volunteers' }]);
 r = await doit('oli', 'issue', { id: is(r, 'Too few volunteers').id, how: 'rock' });
 ok('an issue becomes the department’s rock', r.ok && r.rocks.some((x) => x.title === 'Too few volunteers' && x.dept === CS && !x.ministry), r);
@@ -132,6 +158,7 @@ const tid = gt.id;
 ok('last week’s task isn’t due yet', !(await get('oli')).todos.find((x) => x.id === tid).read);
 await call('saveGpTask', [...P('eve'), { id: tid, done: true }]);
 r = await get('oli');
+ok('… and so is the goal', G('st_e')[0].items[1].pct === 100, G('st_e'));
 ok('ticked in GP Tasks, it is done here', r.todos.find((x) => x.id === tid).done && r.todos.find((x) => x.id === tid).read);
 ok('only tasks from these meetings can be ticked here', (await doit('cam', 'tick', { id: 'tk_other', done: true })).err === 'not_found');
 await doit('oli', 'start');

@@ -3635,6 +3635,11 @@ interface uses all the same issues, rocks, scorecards … make sure they're link
 - **Where**: the `dmeet` tab (or icon) on a director's row, and on their board through Switch ▾; Campus Leadership's Meeting → Department meetings;
   "{Department} meeting ›" on a ministry leader's own page (`#dmWayIn`); `?view=deptmeet`. To open it to everyone, open `projects` too, or the
   Issues page and ↑ aren't there for the ministries.
+- **⭐ Big 3 from the meeting** (Uriah: "assign our big 3 weekly goals for each person directly from the meeting outcome"): in the wrap-up of
+  this meeting (`op 'big3'`, the director or the owner) and the leadership one (`leadMeetBig3`, beta part `projects`), a button on each new
+  task with an owner puts it in that person's weekly goals (`big3Set_`: this week's, from Friday next week's — `big3Week_`), linked `task|id`, so
+  finishing either finishes the other (`goalFollowsTask_` follows whoever has the task; `goalTicksTasks_` ticks the leadership board too).
+  A free place only: three of their own → `goals_full`, nothing moved. Someone not in the meeting is told on their phone (`big3`).
 - Not built: a bell reminder on the day. tests/test-deptmeet.mjs, tests/test-deptmeet-ui.mjs (`DM_SHOTS=<folder>`). sw.js SHELL v85.
 
 ## Rocks and the Scorecard (teams/28-rocks.js, Nov 2026, Uriah)

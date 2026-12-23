@@ -10839,3 +10839,8 @@ After a guest or speaker sends the stay form with an email, the thank-you says o
 - "No email given — call or message them to say their room is booked."
 - "Booking saved — {name} has been emailed that their room is booked", "Booking saved — but the email to them could not be sent", "Email sent" (messages)
 - "Emails aren’t set up for the app yet.", "They didn’t give an email.", "Book their beds first.", "The email could not be sent — try again." (errors)
+
+## 291. A meeting's task into someone's big 3
+The message when the person's three weekly goals are already full.
+
+- They already have three goals that week. It stays in their tasks.

@@ -3452,28 +3452,62 @@ async function goalTicksTasks_(s, items) {
   try {
     const ids = items.filter(function (i) { return i.done && i.ref.indexOf('task|') === 0; }).map(function (i) { return i.ref.slice(5); });
     if (!ids.length) return [];
-    let hit = [], rocks = [];
+    let hit = [], rocks = [], boards = [];
     await mutateKey_('gpTasks', {}, function (d) {
-      hit = []; rocks = [];
+      hit = []; rocks = []; boards = [];
       (Array.isArray(d.tasks) ? d.tasks : []).forEach(function (t) {
-        if (ids.indexOf(t.id) === -1 || t.done || t.leadId || t.status === 'request' || t.status === 'declined' || !((t.assignees || []).indexOf(s.id) > -1 || t.by === s.id)) return;
-        t.done = true; t.doneAt = t.updated = new Date().toISOString(); t.doneBy = s.id; hit.push(t.id); if (t.rockId) rocks.push(t.rockId);
+        if (ids.indexOf(t.id) === -1 || t.done || t.status === 'request' || t.status === 'declined' || !((t.assignees || []).indexOf(s.id) > -1 || t.by === s.id)) return;
+        t.done = true; t.doneAt = t.updated = new Date().toISOString(); t.doneBy = s.id; hit.push(t.id); if (t.rockId) rocks.push(t.rockId); if (t.leadId) boards.push(t.leadId);
       });
       return hit.length ? { ok: true } : { abort: true, ok: true };
     });
     if (rocks.length) await rockTasksSync_(await getGpt_(), rocks);
+    for (const id of boards) await gptLeadDone_(s.campus, id, true, s.id);   // a leadership meeting's task: done on its board too
     return hit;
   } catch (e) { return []; }
 }
 async function goalFollowsTask_(s, t) {
   try {
-    const ref = 'task|' + t.id, wk = isoWeek_(baseToday_()), yr = weekYear_(baseToday_()), mine = function (r) { return r.staffId === s.id && Number(r.week) === wk && yearOf_(r) === yr; };
+    /* whoever ticked it and whoever it was given to (ticked for them in a meeting), this week's goals and next week's */
+    const ref = 'task|' + t.id, who = [s.id].concat(t.assignees || []), wks = [baseToday_(), addDays_(baseToday_(), 7)].map(function (d) { return weekYear_(d) + '-' + isoWeek_(d); });
+    const mine = function (r) { return who.indexOf(r.staffId) > -1 && wks.indexOf(yearOf_(r) + '-' + Number(r.week)) > -1; };
     const want = function (rows) { return rows.some(function (r) { return mine(r) && (r.items || []).some(function (i) { return i.ref === ref && !!i.done !== !!t.done; }); }); };
     if (!want(await getGoals_())) return null;
     let rows = [];
     await mutateKey_('goals', [], function (all) { all.forEach(function (r) { if (mine(r)) (r.items || []).forEach(function (i) { if (i.ref === ref) { i.done = !!t.done; i.pct = t.done ? 100 : 0; } }); }); rows = all; return { ok: true }; });
     return goalsFor_(rows, s.id);
   } catch (e) { return null; }
+}
+
+/* A meeting's task, put straight into its owner's big 3 (Dec 2026, Uriah: "could we assign our big 3 weekly goals for each person
+   directly from the meeting outcome"). This week's goals; from Friday on, next week's. It takes a free place and never moves a
+   goal the person wrote: three already → 'goals_full'. On and off again, only this task's own line. The goal is linked
+   (`ref: 'task|id'`), so finishing either finishes the other; `from` says who put it there. */
+function big3Week_() { const today = baseToday_(), dow = new Date(today + 'T12:00:00Z').getUTCDay(), next = dow === 0 || dow >= 5, d = next ? addDays_(today, dow === 0 ? 1 : 8 - dow) : today; return { week: isoWeek_(d), year: weekYear_(d), next: next }; }
+async function big3Set_(s, t, on, tell) {
+  const owner = (t.assignees || [])[0], W = big3Week_(), ref = 'task|' + t.id, now = new Date().toISOString();
+  const p = owner && (await getStaff_()).find(function (r) { return r.id === owner && r.active !== false && !r.archived && !isApplicant_(r); });
+  if (!p) return { ok: false, err: 'no_owner' };
+  const w = await mutateKey_('goals', [], function (all) {
+    let r = all.find(function (y) { return y.staffId === owner && Number(y.week) === W.week && yearOf_(y) === W.year; });
+    const items = (r && Array.isArray(r.items) ? r.items : []).filter(function (i) { return i && i.text; }), at = items.findIndex(function (i) { return i.ref === ref; });
+    if ((at > -1) === !!on) return { abort: true, ok: true, same: true };
+    if (on) {
+      if (items.length >= MAX_GOALS) return { abort: true, ok: false, err: 'goals_full' };
+      items.push({ text: String(t.title || '').slice(0, 200), pct: t.done ? 100 : 0, done: !!t.done, metricKey: '', ref: ref, from: s.id });
+    } else items.splice(at, 1);
+    if (!r) { r = { staffId: owner, week: W.week, year: W.year }; all.push(r); }
+    r.items = items; r.updated = now; return { ok: true };
+  });
+  if (w && w.ok && on && !w.same && tell && owner !== s.id) await pushNow_(owner, 'big3', { name: s.name, title: t.title }, 'teams.html');
+  return w || { ok: false, err: 'busy' };
+}
+/* which of these tasks are in their owner's big 3 for the week a meeting fills now */
+async function big3Of_(tasks) {
+  const out = {}; if (!tasks.length) return out;
+  const W = big3Week_(), rows = (await getGoals_()).filter(function (r) { return Number(r.week) === W.week && yearOf_(r) === W.year; });
+  tasks.forEach(function (t) { const o = (t.assignees || [])[0]; if (o && rows.some(function (r) { return r.staffId === o && (r.items || []).some(function (i) { return i && i.ref === 'task|' + t.id; }); })) out[t.id] = true; });
+  return out;
 }
 
 /* Each person's survey token: a random id on their own staff record, never in
@@ -8324,6 +8358,7 @@ const PUSH_TEXT = {
   p360plan: { en: 'Your 360 action plan’s {q} review is due.', km: 'ដល់ពេលពិនិត្យផែនការសកម្មភាព 360 របស់អ្នកសម្រាប់ {q} ហើយ។' },
   hr: { en: '{n} contracts end soon.', km: 'កិច្ចសន្យា {n} នឹងផុតកំណត់ឆាប់ៗនេះ។' },
   listShared: { en: '{name} shared a task list with you: {title}', km: '{name} បានចែករំលែកបញ្ជីកិច្ចការជាមួយអ្នក៖ {title}' },
+  big3: { en: '{name} put this in your big 3 goals: {title}', km: '{name} បានដាក់នេះក្នុងគោលដៅធំទាំង ៣ របស់អ្នក៖ {title}' },
   taskAssigned: { en: '{name} gave you a task: {title}', km: '{name} បានផ្តល់ភារកិច្ចមួយដល់អ្នក៖ {title}' },
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
   issueUp: { en: '{name} ({from}) pushed an issue up to you: {title}', km: '{name} ({from}) បានបញ្ជូនបញ្ហាមួយមកអ្នក៖ {title}' },
@@ -13168,7 +13203,13 @@ async function meetOut_(campus, d, extra) {
   const weeks = meetWeeks_();
   const score = await meetScoreRows_(campus, d, weeks);
   const n = meetNow_(), allRocks = await getRocks_();
-  return Object.assign({ ok: true, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
+  /* the tasks this meeting made that are in their owner's big 3: {board task id: true} */
+  const big3 = {};
+  if (d.run && campus !== BOARD_ROOM && (d.run.todos || []).length) {
+    const mine = (await getGpt_()).tasks.filter(function (t) { return t.leadId && d.run.todos.indexOf(t.leadId) > -1; }), has = await big3Of_(mine);
+    mine.forEach(function (t) { if (has[t.id]) big3[t.leadId] = true; });
+  }
+  return Object.assign({ ok: true, big3: big3, big3Next: big3Week_().next, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
     score: score, appScore: Object.keys(MEET_APP).map(function (k) { return { key: k, name: MEET_APP[k] }; }), rocks: allRocks.filter(function (r) { return isLeadRock_(r, campus); }), starRocks: campus === BOARD_ROOM ? [] : allRocks.filter(function (r) { return r.star && r.campus === campus && !isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
 }
 /* ---- numbers the app counts by itself (Dec 2026, Uriah: the Campus Directors' scorecard in the leadership meeting —
@@ -13978,6 +14019,21 @@ async function leadMeetTodo(username, pin, x) {
     if (made) d.todoCard = made;
     if (d.run) { d.run.todos = (Array.isArray(d.run.todos) ? d.run.todos : []).concat([r.saved.id]).slice(-MEET_MAX.todos); }
   }, { board: r, todo: r.saved.id });
+}
+/* one of this meeting's tasks into its owner's big 3, or back out */
+async function leadMeetBig3(username, pin, taskId, on) {
+  const a = await leadAuth_(username, pin); if (a.out) return a.out;
+  if (a.board) return { ok: false, err: 'not_allowed' };
+  if (!(await betaOk_(a.s, 'projects'))) return { ok: false, err: 'beta' };
+  const d = await getMeetDoc_(a.campus), id = String(taskId || '');
+  if (!d.run) return { ok: false, err: 'no_meeting' };
+  const t = (d.run.todos || []).indexOf(id) > -1 && (await getGpt_()).tasks.find(function (y) { return y.leadId === id; });
+  if (!t) return { ok: false, err: 'not_found' };
+  const card = (await getLeadDoc_(a.campus)).cards.some(function (c) { return (c.tasks || []).some(function (k) { return k.id === id && k.owner; }); });
+  if (!card) return { ok: false, err: 'no_owner' };   // nobody named: it is the whole team's
+  const w = await big3Set_(a.s, t, !!on, (d.run.present || []).indexOf(t.assignees[0]) === -1);
+  if (!w.ok) return w;
+  return meetOut_(a.campus, await getMeetDoc_(a.campus), { goals: goalsFor_(await getGoals_(), a.s.id) });
 }
 /* Solve an issue: the decision is written on its card and the card goes to the finished column —
    through saveLeadCard, so a card that is also a department's task is ticked there too. */
@@ -24349,6 +24405,7 @@ async function gptFromLeadTask_(s, campus, card, rec) {
     const fresh = gptLeadUpsert_(d, campus, card, rec, s.id, now, team);
     await writeJSON('gpTasks', d);
     const mine = d.tasks.find(function (y) { return y.leadId === rec.id; });
+    if (mine) await goalFollowsTask_(s, mine);   // it may be in someone's big 3
     if (mine && mine.rockId) await rockTasksSync_(d, [mine.rockId]);   // a meeting task under a rock: ticked in the meeting, the rock moves
     for (const id of fresh) await pushNow_(id, 'taskAssigned', { name: s.name, title: t_(rec) }, 'teams.html?view=tasks');
   } catch (e) { /* the board saves regardless */ }
@@ -24842,6 +24899,8 @@ async function dmOut_(a, extra, full) {
   const board = up.length ? await readJSON(leadKey_(a.campus), {}) : null, fresh = new Date(Date.now() - 14 * 864e5).toISOString();
   out.up = up.map(function (x) { return projFromCard_(x, board); }).filter(function (x) { return x.status === 'open' || String(x.closedAt || '') > fresh; })
     .map(function (x) { return Object.assign(line(x), { status: x.status, decision: x.decision || '', became: x.became ? x.became.kind : '' }); });
+  const T3 = (await getGpt_()).tasks.filter(function (t) { return m.run && m.run.todos.indexOf(t.id) > -1; });
+  out.big3 = await big3Of_(T3); out.big3Next = big3Week_().next;
   if (a.run) out.waiting = open.filter(function (x) { return x.ministry && x.level === 'dept' && !x.dm; }).map(line);
   if (full) { out.score = await dmScore_(a); out.rocks = rocksSeen_(a.s, await getRocks_()); }
   return Object.assign(out, extra || {});
@@ -24909,6 +24968,15 @@ async function deptMeetDo(username, pin, dept, op, x) {
     if (!t || !t.ok) return t || { ok: false };
     if (op === 'carry' && m0.run) await save(function (m) { if (m.run) m.run.carried = (m.run.carried || []).filter(function (id) { return id !== x.id; }).concat([x.id]); });
     return dmOut_(a);
+  }
+
+  if (op === 'big3') {   // a task from this meeting into its owner's big 3 (the director, or the owner themselves)
+    const m0 = dmFix_(await readJSON(dmKey_(a.campus), {}), a.dept); if (!m0.run) return { ok: false, err: 'no_meeting' };
+    const t = m0.run.todos.indexOf(x.id) > -1 && (await getGpt_()).tasks.find(function (y) { return y.id === x.id; });
+    if (!t) return { ok: false, err: 'not_found' };
+    if (!a.run && (t.assignees || [])[0] !== s.id) return { ok: false, err: 'not_authorized' };
+    const w = await big3Set_(s, t, !!x.on, m0.run.present.indexOf((t.assignees || [])[0]) === -1);
+    return w.ok ? dmOut_(a, { goals: goalsFor_(await getGoals_(), s.id) }) : w;
   }
 
   if (op === 'bring') {   // an issue pushed up to the director, put before the whole team — or taken back off
@@ -30546,6 +30614,7 @@ const HANDLERS = {
   leadMeetUpdate: function (a) { return leadMeetUpdate(a[0], a[1], a[2]); },
   leadMeetTodo: function (a) { return leadMeetTodo(a[0], a[1], a[2]); },
   leadMeetSolve: function (a) { return leadMeetSolve(a[0], a[1], a[2]); },
+  leadMeetBig3: function (a) { return leadMeetBig3(a[0], a[1], a[2], a[3]); },
   leadMeetEnd: function (a) { return leadMeetEnd(a[0], a[1], a[2]); },
   saveLeadTask: function (a) { return saveLeadTask(a[0], a[1], a[2], a[3]); },
   deleteLeadTask: function (a) { return deleteLeadTask(a[0], a[1], a[2], a[3]); },

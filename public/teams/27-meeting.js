@@ -127,7 +127,7 @@ function lmApply_(d){
   if(d.now) S.meetSkew=Date.now()-Date.parse(d.now);
 }
 var LM_ERR={ too_many:'That’s the most this list can hold.', no_meeting:'The meeting has already ended.', bad_decision:'Write the decision first.', linked:'This number fills itself in.',
-  bad_value:'Type a number.', bad_metric:'Pick the department, the ministry and the number.', bad_name:'Give it a name first.', bad_title:'Give it a name first.', bad_task:'Write the task first.' };
+  bad_value:'Type a number.', bad_metric:'Pick the department, the ministry and the number.', bad_name:'Give it a name first.', bad_title:'Give it a name first.', bad_task:'Write the task first.', goals_full:'They already have three goals that week. It stays in their tasks.' };
 function lmCall_(fn, args, after, quiet){
   if(S.meetBusy) return; S.meetBusy=true;
   run(fn,[S.auth.user,S.auth.pin].concat(args||[]),function(d){ S.meetBusy=false;
@@ -495,9 +495,10 @@ function lmWrapHtml_(){
   var M=lmM_(), r=M.run, tasks={}, h='<div id="lmWrap">';
   ((S.lead && S.lead.cards) || []).forEach(function(c){ leadTasks_(c).forEach(function(tk){ tasks[tk.id]=tk; }); });
   var made=(r.todos||[]).map(function(id){ return tasks[id]; }).filter(Boolean);
+  var b3=!brOn_() && typeof featureOn_==='function' && featureOn_('projects');   // a task into its owner's big 3 (in beta, with projects)
   h+='<div class="card" id="lmNewTodos"><div class="goalCardTitle" style="margin-bottom:6px">☑️ '+esc(gpT('New tasks · {n}',{n:made.length}))+'</div>'+
-    (made.length ? made.map(function(tk){ return '<div class="lmLine"><span class="lmLineText">'+esc(tk.text)+'<span class="lmLineBy"> — '+esc(lmFirst_(tk.owner) || t('nobody yet'))+(tk.due ? ' · '+esc(hospDate_(tk.due)) : '')+'</span></span></div>'; }).join('') : '<p class="sub" style="margin:0 0 6px">'+esc(t('None yet. Read back who is doing what.'))+'</p>')+
-    lmTodoAddHtml_('wtodo', '')+'</div>';
+    (made.length ? made.map(function(tk){ return '<div class="lmLine"><span class="lmLineText">'+esc(tk.text)+'<span class="lmLineBy"> — '+esc(lmFirst_(tk.owner) || t('nobody yet'))+(tk.due ? ' · '+esc(hospDate_(tk.due)) : '')+'</span></span>'+(b3 && tk.owner ? big3Btn_('data-lmbig3', tk.id, (M.big3||{})[tk.id]) : '')+'</div>'; }).join('') : '<p class="sub" style="margin:0 0 6px">'+esc(t('None yet. Read back who is doing what.'))+'</p>')+
+    (b3 && made.length ? '<p class="hint" style="margin:4px 0 8px">'+esc(dm_(M.big3Next ? 'big3Next' : 'big3Now'))+'</p>' : '')+lmTodoAddHtml_('wtodo', '')+'</div>';
   h+='<div class="card" id="lmMsgs"><div class="goalCardTitle" style="margin-bottom:6px">📨 '+esc(t('What do we need to tell our teams?'))+'</div>'+
     (r.messages||[]).map(function(x, i){ return '<div class="lmLine"><span class="lmLineText">'+esc(x)+'</span><button class="lwDel" data-lmmsgdel="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
     '<div class="lmAddRow">'+lmIn_('msg', t('One message, in one line'), 200, ' id="lmMsgText"')+'<button class="btn small" id="lmMsgAdd">'+esc(t('Add'))+'</button></div></div>';
@@ -676,6 +677,7 @@ function bindMeeting_(){
   id('lmSolve', function(){ var cid=r.issue, dec=(T.d['decision:'+cid]||'').trim(); if(!dec){ showMsg(t('Write the decision first.')); return; }
     lmCall_('leadMeetSolve',[{ cardId:cid, issue:T.d['identify:'+cid]||'', decision:dec }], function(){ delete T.d['decision:'+cid]; delete T.d['identify:'+cid]; showMsg(lmFun_() ? lf_('decided') : t('Solved. On to the next.')); if(lmFun_()) T.funPop=true; window.scrollTo(0,0); }); });
   /* wrap up */
+  on('[data-lmbig3]', function(b){ var id3=b.getAttribute('data-lmbig3'); lmCall_('leadMeetBig3',[id3, !(M.big3||{})[id3]], function(d){ if(Array.isArray(d.goals)) S.goals=d.goals; }); });
   id('lmMsgAdd', function(){ var v=(T.d.msg||'').trim(); if(!v) return; lmCall_('leadMeetUpdate',[{ messages:(r.messages||[]).concat([v]) }], function(){ T.d.msg=''; }); });
   enter('lmMsgText', 'lmMsgAdd');
   if(document.getElementById('lmStaff') && r){

@@ -130,7 +130,7 @@ await next('todos'); await next('issues');
 await p.click('[data-dmissue="is_w"]'); await p.waitForSelector('[data-dmissue="is_w"][aria-pressed="true"]'); await settle(p);
 await p.click('[data-dmissue="is_v"]'); await p.waitForSelector('[data-dmissue="is_v"][aria-pressed="true"]'); await settle(p);
 await p.click('[data-dmgo="work"]'); await p.waitForSelector('[data-dmwork="is_w"]');
-await p.fill('[data-dmt="itodo"]', 'Buy two whistles'); await p.click('[data-dmtodo="itodo"]'); await p.waitForFunction(() => S.dm.d.run.todos.length === 1); await settle(p);
+await p.fill('[data-dmt="itodo"]', 'Buy two whistles'); await p.evaluate(() => { S.dm.who.itodo = 'kim'; }); await p.click('[data-dmtodo="itodo"]'); await p.waitForFunction(() => S.dm.d.run.todos.length === 1); await settle(p);
 ok('still on the same issue after a task', await p.locator('[data-dmwork="is_w"]').count() === 1);
 await p.fill('[data-dmt="dec"]', 'Each coach keeps one'); await shot(p, '6-work');
 await p.click('[data-dmhow="solved"]'); await p.waitForSelector('#dmSolved'); await settle(p);
@@ -145,6 +145,8 @@ await k.click('#dmWayIn'); await k.waitForSelector('#dmRun[data-dmpartnow="issue
 ok('the same part, with nothing to run', await k.locator('.lmNav').count() === 0 && await k.locator('[data-dmissue]').count() === 0);
 await shot(k, '8-leader');
 await next('wrap');
+await p.click('[data-dmbig3]'); await p.waitForSelector('[data-dmbig3][aria-pressed="true"]'); await settle(p);
+ok('a new task goes into its owner’s big 3', mem.goals.some((g) => g.staffId === 'kim' && g.items.some((i) => i.text === 'Buy two whistles')));
 await p.click('[data-dmrate="9"]'); await p.waitForSelector('[data-dmrate="9"][aria-pressed="true"]'); await settle(p);
 await shot(p, '9-wrap');
 await p.click('[data-dmgo="end"]'); await p.waitForSelector('#dmDone'); await settle(p);

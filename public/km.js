@@ -21,6 +21,7 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  'They already have three goals that week. It stays in their tasks.': 'គាត់មានគោលដៅបីរួចហើយសម្រាប់សប្តាហ៍នោះ។ វានៅតែមានក្នុងកិច្ចការរបស់គាត់។',
   "App problems": "បញ្ហាកម្មវិធី",
   "What broke on people’s phones or on the server — never who": "អ្វីដែលខូចលើទូរស័ព្ទមនុស្ស ឬលើម៉ាស៊ីនមេ — មិនដែលប្រាប់ថានរណាទេ",
   "The email could not be sent — try again.": "មិនអាចផ្ញើអ៊ីមែលបានទេ — សូមព្យាយាមម្តងទៀត។",

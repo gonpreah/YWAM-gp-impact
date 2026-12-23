@@ -8405,3 +8405,4 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 #dmScore .hospChip{ margin-top:6px; }
 body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, body:has(#dmRun) .mmTabs, body:has(#dmRun) #lwTileBack, body:has(#dmRun) .lwFocus{ display:none; }
 @media (max-width:899px){ body:has(#dmRun) nav.bottom{ display:none; } }
+#dmNew .lmLine .big3, #lmNewTodos .lmLine .big3{ flex:none; }

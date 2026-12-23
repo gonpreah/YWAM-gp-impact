@@ -35,6 +35,8 @@ var DM_TX={
   upT:{en:'Sent to the leadership team',km:'បានបញ្ជូនទៅក្រុមដឹកនាំ'}, upOpen:{en:'On their agenda',km:'នៅក្នុងរបៀបវារៈរបស់ពួកគេ'}, upDone:{en:'They decided',km:'ពួកគេបានសម្រេច'}, upProject:{en:'They made it a project',km:'ពួកគេធ្វើវាជាគម្រោង'}, upRock:{en:'They made it a rock',km:'ពួកគេធ្វើវាជាថ្មធំ'}, settled:{en:'Settled today · {n}',km:'បានដោះស្រាយថ្ងៃនេះ · {n}'},
   rate:{en:'Rate the meeting, 1 to 10',km:'ដាក់ពិន្ទុប្រជុំ ១ ដល់ ១០'}, mine:{en:'My rating',km:'ពិន្ទុរបស់ខ្ញុំ'}, avg:{en:'Average {n}',km:'មធ្យម {n}'}, rateOf:{en:'{n}’s rating',km:'ពិន្ទុរបស់ {n}'},
   wrapT:{en:'That’s a wrap!',km:'ចប់ហើយ!'}, wrapS:{en:'{a} issues settled · {b} new tasks · {c} minutes',km:'ដោះស្រាយបញ្ហា {a} · កិច្ចការថ្មី {b} · {c} នាទី'}, ok:{en:'Done',km:'រួចរាល់'}, noPast:{en:'No meetings on record yet.',km:'មិនទាន់មានកំណត់ត្រាប្រជុំ។'}, minOf:{en:'{n} of {m} minutes',km:'{n} នៃ {m} នាទី'}, there:{en:'There: {n}',km:'អ្នកចូលរួម៖ {n}'},
+  big3:{en:'Big 3',km:'ធំទាំង ៣'}, big3Now:{en:'⭐ Big 3 puts a task in that person’s three goals for this week.',km:'⭐ ធំទាំង ៣ ដាក់កិច្ចការទៅក្នុងគោលដៅបីរបស់អ្នកនោះសម្រាប់សប្តាហ៍នេះ។'}, big3Next:{en:'⭐ Big 3 puts a task in that person’s three goals for next week.',km:'⭐ ធំទាំង ៣ ដាក់កិច្ចការទៅក្នុងគោលដៅបីរបស់អ្នកនោះសម្រាប់សប្តាហ៍ក្រោយ។'},
+  big3Full:{en:'They already have three goals that week. It stays in their tasks.',km:'គាត់មានគោលដៅបីរួចហើយសម្រាប់សប្តាហ៍នោះ។ វានៅតែមានក្នុងកិច្ចការរបស់គាត់។'}, big3Own:{en:'Give it to someone first.',km:'សូមប្រគល់ឱ្យនរណាម្នាក់ជាមុន។'},
   leave:{en:'Leave the page (the meeting keeps going)',km:'ចាកចេញពីទំព័រ (ប្រជុំនៅបន្ត)'},
   openN:{en:'{n} open',km:'{n} នៅបើក'}, thisWeek:{en:'{n} this week',km:'{n} សប្តាហ៍នេះ'}, back1:{en:'Department meetings',km:'ប្រជុំតាមផ្នែក'}, backMin:{en:'My Ministry',km:'ការបម្រើរបស់ខ្ញុំ'},
   loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}, noLoad:{en:'Couldn’t load the meeting.',km:'មិនអាចផ្ទុកប្រជុំបានទេ។'}, retry:{en:'Try again',km:'ព្យាយាមម្តងទៀត'}, no:{en:'This meeting is for the department’s director and ministry leaders.',km:'ប្រជុំនេះសម្រាប់នាយកផ្នែក និងអ្នកដឹកនាំការបម្រើ។'},
@@ -60,6 +62,7 @@ function dmLoad_(){
 function dmTake_(d){
   var T=dmT_(), was=T.d||{}; if(Array.isArray(d.rocks)) rocksTake_(d.rocks);
   if(!d.score && was.score && was.dept===d.dept) d.score=was.score;   // the numbers come with a full load only
+  if(Array.isArray(d.goals)){ S.goals=d.goals; delete d.goals; }
   T.d=d; if(d.now) T.skew=Date.now()-Date.parse(d.now);
   if(T.work && !(d.issues||[]).some(function(i){ return i.id===T.work; })) T.work='';
 }
@@ -67,7 +70,7 @@ function dmDo_(op, x, after){
   var T=dmT_(); if(T.busy) return; T.busy=true; var dept=T.dept;
   run('deptMeetDo',[S.auth.user,S.auth.pin,T.d.dept,op,x||{}],function(d){ T.busy=false; if(T.dept!==dept) return;
     if(d && d.ok){ dmTake_(d); if(op==='todo' || op==='tick' || op==='carry') S.gpt=null; if((op==='issue' || op==='bring') && S.pj) S.pj.d=null; if(op==='issue') S.lead=S.meet=null; if(after) after(d); }   // the pages these belong to ask again
-    else { showMsg(dm_(d && d.err==='no_meeting' ? 'ended' : d && d.err==='dept_full' ? 'fullRock' : d && (d.err==='gone' || d.err==='not_found') ? 'gone' : d && d.err==='bad_decision' ? 'needDec' : 'failed')); if(d && (d.err==='no_meeting' || d.err==='gone' || d.err==='not_found')){ T.d=null; } }
+    else { showMsg(dm_(d && d.err==='no_meeting' ? 'ended' : d && d.err==='dept_full' ? 'fullRock' : d && d.err==='goals_full' ? 'big3Full' : d && (d.err==='gone' || d.err==='not_found') ? 'gone' : d && d.err==='bad_decision' ? 'needDec' : 'failed')); if(d && (d.err==='no_meeting' || d.err==='gone' || d.err==='not_found')){ T.d=null; } }
     render(); },
     function(){ T.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
 }
@@ -160,7 +163,7 @@ function dmCheckinHtml_(){
 }
 function dmWrapHtml_(){
   var D=dmT_().d, r=D.run, made=(D.todos||[]).filter(function(x){ return x.fresh; }), ids=Object.keys(r.ratings||{}), sum=ids.reduce(function(n, id){ return n+Number(r.ratings[id]); }, 0), my=Number((r.ratings||{})[S.me.id])||0;
-  return '<div class="card" id="dmNew"><div class="goalCardTitle" style="margin-bottom:6px">☑️ '+esc(dm_('newN',{n:made.length}))+'</div>'+(made.length ? made.map(function(x){ return '<div class="lmLine"><span class="lmLineText">'+esc(x.title)+'<span class="lmLineBy"> — '+esc(firstName_(staffName_(x.owner)||'') || t('nobody yet'))+(x.due ? ' · '+esc(hospDate_(x.due)) : '')+'</span></span></div>'; }).join('') : '<p class="sub" style="margin:0 0 6px">'+esc(dm_('noNew'))+'</p>')+dmTodoAddHtml_('wtodo')+'</div>'+
+  return '<div class="card" id="dmNew"><div class="goalCardTitle" style="margin-bottom:6px">☑️ '+esc(dm_('newN',{n:made.length}))+'</div>'+(made.length ? made.map(function(x){ return '<div class="lmLine"><span class="lmLineText">'+esc(x.title)+'<span class="lmLineBy"> — '+esc(firstName_(staffName_(x.owner)||'') || t('nobody yet'))+(x.due ? ' · '+esc(hospDate_(x.due)) : '')+'</span></span>'+(x.owner && (D.canRun || x.owner===S.me.id) ? big3Btn_('data-dmbig3', x.id, (D.big3||{})[x.id]) : '')+'</div>'; }).join('') : '<p class="sub" style="margin:0 0 6px">'+esc(dm_('noNew'))+'</p>')+(made.length ? '<p class="hint" style="margin:4px 0 8px">'+esc(dm_(D.big3Next ? 'big3Next' : 'big3Now'))+'</p>' : '')+dmTodoAddHtml_('wtodo')+'</div>'+
     '<div class="card" id="dmRate"><div class="lmRowHead"><div class="goalCardTitle">⭐ '+esc(dm_('rate'))+'</div><b>'+(ids.length ? esc(dm_('avg',{n:Math.round(sum/ids.length*10)/10})) : '—')+'</b></div><div class="lfRateRow" role="group" aria-label="'+esc(dm_('mine'))+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<button data-dmrate="'+n+'" class="lfRate'+(my===n?' on':'')+'" aria-pressed="'+(my===n)+'">'+n+'</button>'; }).join('')+'</div>'+
     (D.canRun ? (r.present||[]).filter(function(id){ return id!==S.me.id; }).map(function(id){ var nm=firstName_(staffName_(id)||'—'), v=(r.ratings||{})[id]; return '<div class="lmSetRow"><span>'+esc(nm)+'</span><select data-dmrateof="'+esc(id)+'" aria-label="'+esc(dm_('rateOf',{n:nm}))+'"><option value="">—</option>'+[1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option'+(Number(v)===n?' selected':'')+'>'+n+'</option>'; }).join('')+'</select></div>'; }).join('') : '')+'</div>';
 }
@@ -207,6 +210,8 @@ function dmRunHtml_(D){
     '<div class="lmLedBy run">🎤 '+esc(dm_('ledBy',{n:staffName_(r.by)||'—'}))+' · <button class="linkbtn inline" data-dmgo="retry">↻ '+esc(dm_('again'))+'</button></div><p class="lfTag">'+esc(dm_('h_'+k))+'</p>'+dmPartHtml_(k)+
     (D.canRun ? '<div class="btnRow lmNav">'+(r.part>0 ? '<button class="btn ghost" data-dmpart="'+(r.part-1)+'">‹ '+esc(dm_('back'))+'</button>' : '')+(last ? '<button class="btn" data-dmgo="end">🏁 '+esc(dm_('end'))+'</button>' : '<button class="btn" data-dmpart="'+(r.part+1)+'">'+esc(dm_('next',{p:dm_(DM_PARTS[r.part+1])}))+' ›</button>')+'</div><div class="lmFoot"><button class="linkbtn inline teamDelete" data-dmgo="cancel">'+esc(dm_('cancel'))+'</button></div>' : '')+'</div>';
 }
+/* a meeting's task into its owner's big 3 — the same button in this meeting's wrap-up and the leadership one's (27-meeting.js) */
+function big3Btn_(attr, id, on){ return '<button class="hospChip big3'+(on?' on':'')+'" '+attr+'="'+esc(id)+'" aria-pressed="'+!!on+'">⭐ '+esc(dm_('big3'))+(on?' ✓':'')+'</button>'; }
 /* a way in for the ones who lead a ministry of the department, on that ministry's own page */
 function dmWayInHtml_(sel){
   if(!dmOn_() || !sel || sel.dept===BL_DEPT || dmMine_().indexOf(sel.dept)<0) return '';
@@ -256,6 +261,7 @@ function dmTick_(){
     if((b=at(e, 'data-dmheaddel'))){ dmDo_('headlineDel', { id:b.getAttribute('data-dmheaddel') }); return; }
     if((b=at(e, 'data-dmtodo'))){ gpTap(); todo(b.getAttribute('data-dmtodo')); return; }
     if((b=at(e, 'data-dmcarry'))){ gpTap(); dmDo_('carry', { id:b.getAttribute('data-dmcarry') }); return; }
+    if((b=at(e, 'data-dmbig3'))){ gpTap(); v=b.getAttribute('data-dmbig3'); dmDo_('big3', { id:v, on:!(D.big3||{})[v] }); return; }
     if((b=at(e, 'data-dmbring'))){ gpTap(); dmDo_('bring', { id:b.getAttribute('data-dmbring') }); return; }
     if((b=at(e, 'data-dmissue'))){ v=b.getAttribute('data-dmissue'); gpTap(); if(!r){ T.work=v; T.t.dec=''; render(); return; }
       var tp=(r.top||[]).filter(function(x){ return D.issues.some(function(y){ return y.id===x; }); }), n=tp.indexOf(v); if(n>-1) tp.splice(n,1); else if(tp.length>=3){ showMsg(dm_('three')); return; } else tp.push(v); dmDo_('update', { top:tp }); return; }
