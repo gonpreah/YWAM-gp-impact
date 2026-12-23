@@ -81,7 +81,8 @@ function hwWidgetsHtml_(){
      there, just so that you can see it … when you click on it, it enlarges it and you can edit it"): three lines each, the rest counted */
   var more=function(n){ return n>0 ? '<div class="hwMore">'+esc(hw_('more',{n:n}))+'</div>' : ''; };
   var rkCol=function(r){ return r.status==='off' ? 'var(--bad)' : r.status==='done' ? 'var(--accent)' : 'var(--good)'; };
-  h+='<button class="hwW hwText" data-hmw="rocks"><div class="hwTop"><span class="hwName">🪨 '+esc(hw_('rocks'))+'</span>'+(R.list.length ? '<span class="hwChip">'+R.on+'/'+R.list.length+'</span>' : '')+'</div>'+
+  var pjo=typeof pjOn_==='function' && pjOn_();   // Projects · Weekly goals · Issues · Scorecard, in beta (71-projects.js)
+  h+=pjo ? pjHomeBox_(R, T, more) : '<button class="hwW hwText" data-hmw="rocks"><div class="hwTop"><span class="hwName">🪨 '+esc(hw_('rocks'))+'</span>'+(R.list.length ? '<span class="hwChip">'+R.on+'/'+R.list.length+'</span>' : '')+'</div>'+
     (R.list.length ? '<div class="hwLines">'+R.list.slice(0,3).map(function(r){ var p=rockPctOf_(r);
         return '<div class="hwLine" data-hwrock><span class="hwLDot" style="background:'+rkCol(r)+'"></span><span class="hwLTxt">'+esc(r.title)+'</span><span class="hwLBar"><i style="width:'+p+'%;background:'+rkCol(r)+'"></i></span></div>'; }).join('')+'</div>'+more(R.list.length-3)
       : '<div class="hwEmpty">'+esc(hw_('noRocks'))+'<small>'+esc(hw_('addRock'))+'</small></div>')+
@@ -92,7 +93,7 @@ function hwWidgetsHtml_(){
       : '<div class="hwEmpty">'+esc(hw_('noGoals'))+'</div>')+
     (G.n ? '<div class="hwSub">'+esc(hw_('goalsDone',{d:G.done, n:G.n}))+'</div>' : '')+'</button>';
   var today=todayStr(), tl=T.list;
-  h+='<button class="hwW hwText" data-hmw="tasks"><div class="hwTop"><span class="hwName">'+(typeof gptIc_==='function' ? gptIc_('tasks','hmTaskIc')+' ' : '')+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
+  h+=pjo ? pjIssueBox_(more) : '<button class="hwW hwText" data-hmw="tasks"><div class="hwTop"><span class="hwName">'+(typeof gptIc_==='function' ? gptIc_('tasks','hmTaskIc')+' ' : '')+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
     (tl.length ? '<div class="hwLines">'+tl.slice(0,3).map(function(x){ var late=x.due && x.due<today, when=!x.due ? '' : late ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due);
         return '<div class="hwLine'+(late?' late':'')+'" data-hwtask><span class="hwLChk"></span><span class="hwLTxt">'+esc(x.title)+'</span><span class="hwLWhen">'+esc(when)+'</span></div>'; }).join('')+'</div>'+more(tl.length-3)
       : '<div class="hwEmpty">'+esc(hw_('noTasks'))+'</div>')+
@@ -111,6 +112,7 @@ function hwWidgetsHtml_(){
   return h+'</div>';
 }
 function hwPageBody_(k){
+  if(k==='rocks' && typeof pjOn_==='function' && pjOn_()) return '<button class="btn" data-pjgo="" style="margin:0 0 12px">▦ '+esc(pj_('openBoard'))+'</button>'+hmTodayHtml_().replace(/<div class="hmHabits">[\s\S]*<\/div><\/div>$/, '</div>')+hmQuarterHtml_();
   if(k==='rocks') return hmQuarterHtml_();
   if(k==='goals') return goalsCardHtml(goalsViewWeek(), true);
   if(k==='tasks'){ var today=todayStr(), end=hmWeekEnd_(), wkList=hmTodo_().filter(function(x){ return x.due && x.due>today && x.due<=end; });
@@ -132,7 +134,7 @@ function hwPageBody_(k){
   return '';
 }
 function hwFullHtml_(){ var k=S.hmOpen;
-  return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(hw_(k))+'</h2>'+(k==='score' && typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '')+hwPageBody_(k)+'</div>'; }
+  return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(k==='rocks' && typeof pjOn_==='function' && pjOn_() ? pj_('projects') : hw_(k))+'</h2>'+(k==='score' && typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '')+hwPageBody_(k)+'</div>'; }
 function homeWidgetsHtml_(){
   if(S.hmOpen) return hwFullHtml_();
   var h=ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
@@ -175,12 +177,13 @@ function hwDone_(fn, a, ms){ var did=false, go=function(){ if(did) return; did=t
 /* the Tasks widget opens GP Tasks itself, the whole list (Dec 2026, Andrew: "when I click on tasks, have it open the all tasks part") */
 function hwToTasks_(){ S.gptFrom='week'; S.gptPageScope=null; S.view='tasks'; S.gptOpen=null; S.gptDraft=null; S.gptHw=true; }
 function hwOpenApp_(b){
-  if(S.hwAnim) return; var k=b.getAttribute('data-hmw'), toTasks=k==='tasks' && typeof gptPageHtml_==='function'; gpTap();
+  if(S.hwAnim) return; var k=b.getAttribute('data-hmw'), toTasks=k==='tasks' && typeof gptPageHtml_==='function', toIss=k==='issues'; gpTap();
   S.hmScrollY=window.scrollY||0; S.hmFrom={ k:k };
-  var land=function(){ if(toTasks) hwToTasks_(); else S.hmOpen=k; };
+  var land=function(){ if(toIss) pjToIssues_(); else if(toTasks) hwToTasks_(); else S.hmOpen=k; };
   if(!hwCanAnim_()){ land(); window.scrollTo(0,0); render(); return; }
   var r=b.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight, html;
   if(toTasks){ var keep={ v:S.view, f:S.gptFrom, sc:S.gptPageScope }; try { S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; html=gptPageHtml_(null); } finally { S.view=keep.v; S.gptFrom=keep.f; S.gptPageScope=keep.sc; } }
+  else if(toIss){ var kv=S.view; try { pjToIssues_(); html=pjPageHtml_(); } finally { S.view=kv; } }
   else { S.hmOpen=k; try { html=hwFullHtml_(); } finally { S.hmOpen=null; } }
   var L=hwLayer_(html, 0), B=hwBox_(r, W, H), g=hwGhost_(L, b, r, B.s), inner=L.firstChild;
   S.hwAnim=true; b.style.visibility='hidden';

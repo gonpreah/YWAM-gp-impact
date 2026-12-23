@@ -218,6 +218,7 @@ async function open(user, beta) {
   await ctx.close();
 }
 {
+  mem.beta = Object.assign({}, mem.beta, { off: Object.assign({}, (mem.beta || {}).off, { projects: true }) });   // the boxes as they are without Projects (tests/test-projects-ui.mjs has them with it)
   const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'week'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(400);
   ok('My Home in beta: four widgets, the habit row in the dashboard, the verse on top as in the live view', (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !!(await page.$('.miniDash #sec-habits, .miniDash .dashHabits, [data-dashblock="row:habits"]')) && await page.evaluate(() => { const v = document.getElementById('votdStrip'), c = document.querySelector('.myHero'); return !!v && !!c && !c.contains(v) && !!(v.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }) && !(await page.$('#hmQuarter')));

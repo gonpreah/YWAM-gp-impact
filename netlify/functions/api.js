@@ -3396,7 +3396,7 @@ function goalsFor_(rows, staffId, year) {
     .map(function (r) {
       const items = (r.items || []).map(function (i) {
         const pct = goalItemPct_(i);
-        return { text: i.text || '', pct: pct, done: pct >= 100, metricKey: i.metricKey || '' };
+        return { text: i.text || '', pct: pct, done: pct >= 100, metricKey: i.metricKey || '', ref: i.ref || '' };
       });
       return { week: Number(r.week), items: items, pct: goalPct_(items), updated: r.updated };
     });
@@ -3426,7 +3426,8 @@ async function saveGoals(username, pin, week, items) {
       pct: goalItemPct_(i), done: goalItemPct_(i) >= 100,
       // Optional "dept|ministry|metric" — links a goal to the KPI it moves, so
       // personal follow-through and ministry output read as one thing.
-      metricKey: str_(i && i.metricKey, 200) || ''
+      metricKey: str_(i && i.metricKey, 200) || '',
+      ref: /^(rock|project|task)\|[\w-]{1,120}$/.test(String((i && i.ref) || '')) ? String(i.ref) : ''   // picked from my projects and tasks (71-projects.js)
     };
   });
   const yr = yearForWeek_(wk);
@@ -3441,7 +3442,38 @@ async function saveGoals(username, pin, week, items) {
     return { ok: true };
   });
   if (!kept.ok) return kept;
-  return { ok: true, goals: goalsFor_(rows, s.id) };
+  const ticked = await goalTicksTasks_(s, clean);
+  return { ok: true, goals: goalsFor_(rows, s.id), ticked: ticked.length ? ticked : undefined };
+}
+
+/* A weekly goal picked from my tasks and brought to 100% ticks the task; a task ticked in GP Tasks brings its goal this week to
+   100% (and back) — goalFollowsTask_. Neither ever fails the save it follows. */
+async function goalTicksTasks_(s, items) {
+  try {
+    const ids = items.filter(function (i) { return i.done && i.ref.indexOf('task|') === 0; }).map(function (i) { return i.ref.slice(5); });
+    if (!ids.length) return [];
+    let hit = [], rocks = [];
+    await mutateKey_('gpTasks', {}, function (d) {
+      hit = []; rocks = [];
+      (Array.isArray(d.tasks) ? d.tasks : []).forEach(function (t) {
+        if (ids.indexOf(t.id) === -1 || t.done || t.leadId || t.status === 'request' || t.status === 'declined' || !((t.assignees || []).indexOf(s.id) > -1 || t.by === s.id)) return;
+        t.done = true; t.doneAt = t.updated = new Date().toISOString(); t.doneBy = s.id; hit.push(t.id); if (t.rockId) rocks.push(t.rockId);
+      });
+      return hit.length ? { ok: true } : { abort: true, ok: true };
+    });
+    if (rocks.length) await rockTasksSync_(await getGpt_(), rocks);
+    return hit;
+  } catch (e) { return []; }
+}
+async function goalFollowsTask_(s, t) {
+  try {
+    const ref = 'task|' + t.id, wk = isoWeek_(baseToday_()), yr = weekYear_(baseToday_()), mine = function (r) { return r.staffId === s.id && Number(r.week) === wk && yearOf_(r) === yr; };
+    const want = function (rows) { return rows.some(function (r) { return mine(r) && (r.items || []).some(function (i) { return i.ref === ref && !!i.done !== !!t.done; }); }); };
+    if (!want(await getGoals_())) return null;
+    let rows = [];
+    await mutateKey_('goals', [], function (all) { all.forEach(function (r) { if (mine(r)) (r.items || []).forEach(function (i) { if (i.ref === ref) { i.done = !!t.done; i.pct = t.done ? 100 : 0; } }); }); rows = all; return { ok: true }; });
+    return goalsFor_(rows, s.id);
+  } catch (e) { return null; }
 }
 
 /* Each person's survey token: a random id on their own staff record, never in
@@ -8294,6 +8326,8 @@ const PUSH_TEXT = {
   listShared: { en: '{name} shared a task list with you: {title}', km: '{name} បានចែករំលែកបញ្ជីកិច្ចការជាមួយអ្នក៖ {title}' },
   taskAssigned: { en: '{name} gave you a task: {title}', km: '{name} បានផ្តល់ភារកិច្ចមួយដល់អ្នក៖ {title}' },
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
+  issueUp: { en: '{name} ({from}) pushed an issue up to you: {title}', km: '{name} ({from}) បានបញ្ជូនបញ្ហាមួយមកអ្នក៖ {title}' },
+  issueSettled: { en: '{name} settled your issue: {title}', km: '{name} បានដោះស្រាយបញ្ហារបស់អ្នក៖ {title}' },
   taskDeclined: { en: '{name} can’t take on: {title}', km: '{name} មិនអាចទទួលយក៖ {title}' },
   orVisit: { en: 'A team is coming to {ministry}: {team}, from {date} — see your Calendar', km: 'ក្រុមមួយនឹងមក {ministry}៖ {team} ចាប់ពី {date} — មើលប្រតិទិនរបស់អ្នក' },
   taskAskDone: { en: 'Done — {name} finished what you asked for: {title}', km: 'រួចរាល់ — {name} បានធ្វើអ្វីដែលអ្នកបានស្នើសុំ៖ {title}' },
@@ -24400,7 +24434,11 @@ async function getRocksNow(username, pin) {
    back into a project, and carries last quarter's unfinished rock on — its tasks go with it.
    Who sees and changes a project or an issue: its team (as its GP Tasks list: gptIn_), Campus Leadership of the campus and admins;
    someone's own ('_me') only they do. **Campus Leadership's issues are the meeting's own agenda cards** (ids 'lc:<card>'), read and
-   settled on the board, so there is one list; the board's project cards show here to read (`lead: true`). */
+   settled on the board, so there is one list; the board's project cards show here to read (`lead: true`).
+   **Pushing an issue up** (Uriah: "push the issue up to the department leader if needed and the department leaders can push that
+   issue up to the campus leadership team"): `level` '' → 'dept' (its team; the department's director is told) → 'lead' (Campus
+   Leadership only: a card on the meeting's agenda, `cardId`; what the meeting decides is read back from the card, so the team
+   sees it). Who sees it never widens to the department's other ministries: it is still its own team's, and Campus Leadership's. */
 const PROJ_MAX = { title: 120, note: 1200, projects: 6000, issues: 4000, openTeam: 60 };
 const PROJ_STATUS = ['todo', 'doing', 'stuck', 'done'];
 function projFix_(d) {
@@ -24438,10 +24476,31 @@ function projLeadCards_(d, campus) {
   });
   return { issues: issues, projects: projects };
 }
+/* an issue the leadership team has: open until its card is finished on the board, then settled, with the line saying how */
+function projFromCard_(x, d) {
+  const cols = Array.isArray(d.cols) && d.cols.length ? d.cols : LEAD_DEFAULT.cols, c = (Array.isArray(d.cards) ? d.cards : []).find(function (y) { return y.id === x.cardId; });
+  if (c && !cols.some(function (y) { return y.id === c.col && y.done; })) return x;
+  const line = c ? String(c.notes || '').split('\n').filter(function (l) { return /^(✅|🪨|📁)/.test(l); }).pop() || '' : '', kind = /^🪨/.test(line) ? 'rock' : /^📁/.test(line) ? 'project' : '';
+  return Object.assign({}, x, { status: kind ? 'became' : 'solved', became: kind ? { kind: kind } : undefined, decision: kind ? '' : (line.indexOf(' — ') > -1 ? line.slice(line.indexOf(' — ') + 3) : ''), closedAt: (c && c.doneAt) || x.updated || x.at });
+}
+/* 'Dept|Ministry' of the teams that are this person's own (the page's pjOwn_) */
+function projOwn_(s) {
+  if (gpHome_(s)) return [];
+  if (deptOf_(s) === LEADERSHIP_DEPT) return [LEADERSHIP_DEPT + '|'].concat(s.ministry && s.ministry !== 'Campus Director' ? [s.ministry + '|'] : []);
+  return [deptOf_(s) + '|' + (s.ministry || ''), deptOf_(s) + '|'].concat(ministriesOf_(s), leadsOf_(s));
+}
+function projDirectors_(staff, campus, dept) {   // who leads the department on the campus; nobody yet → its Campus Directors
+  const bl = staff.filter(function (r) { return r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus && deptOf_(r) === LEADERSHIP_DEPT; });
+  const own = bl.filter(function (r) { return r.ministry === dept; });
+  return (own.length ? own : bl.filter(function (r) { return r.ministry === 'Campus Director'; })).map(function (r) { return r.id; });
+}
 async function projOut_(s, extra) {
   const d = await getProj_(), n = projCounts_((await getGpt_()).tasks), old = new Date(Date.now() - 60 * 864e5).toISOString();
   const projects = d.projects.filter(function (x) { return projTeam_(s, x); }).map(function (x) { const c = n[x.id] || { n: 0, done: 0 }; return Object.assign({}, x, { taskN: c.n, taskDone: c.done }); });
-  const issues = d.issues.filter(function (x) { return projTeam_(s, x) && (x.status === 'open' || String(x.closedAt || '') > old); });
+  let issues = d.issues.filter(function (x) { return projTeam_(s, x) && (x.status === 'open' || String(x.closedAt || '') > old); });
+  const at = {}; issues.forEach(function (x) { if (x.level === 'lead' && x.status === 'open') at[x.campus] = 1; });
+  for (const c of Object.keys(at)) at[c] = await readJSON(leadKey_(c), {});
+  issues = issues.map(function (x) { return x.level === 'lead' && x.status === 'open' ? projFromCard_(x, at[x.campus]) : x; }).filter(function (x) { return x.status === 'open' || String(x.closedAt || '') > old; });
   if (canLead_(s) && CAMPUS_IDS_.indexOf(s.campus) > -1) {
     const L = projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus);
     projects.push.apply(projects, L.projects); issues.push.apply(issues, L.issues);
@@ -24456,8 +24515,13 @@ async function projAuth_(username, pin) {
 /* what My Home shows without a call of its own: my open projects */
 async function projGlance_(s) {
   if (!(await betaOk_(s, 'projects'))) return null;
-  const n = projCounts_((await getGpt_()).tasks);
-  return { mine: (await getProj_()).projects.filter(function (x) { return x.owner === s.id && x.status !== 'done' && projTeam_(s, x); }).slice(0, 20)
+  const n = projCounts_((await getGpt_()).tasks), own = projOwn_(s), d = await getProj_();
+  let iss = d.issues.filter(function (x) { return x.status === 'open' && x.level !== 'lead' && x.campus === s.campus && projTeam_(s, x) && (own.indexOf(x.dept + '|' + (x.ministry || '')) > -1 || (x.level === 'dept' && own.indexOf(x.dept + '|') > -1)); })
+    .map(function (x) { return { id: x.id, title: x.title, level: x.level || '', ministry: x.ministry || x.dept, by: x.by, at: (x.level === 'dept' && x.upAt) || x.at }; });
+  const up = deptOf_(s) === LEADERSHIP_DEPT ? iss.filter(function (x) { return x.level === 'dept' && x.by !== s.id; }).slice(-20) : [];
+  if (deptOf_(s) === LEADERSHIP_DEPT && canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
+  iss.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+  return { issueN: iss.length, issues: iss.slice(0, 6), up: up, mine: d.projects.filter(function (x) { return x.owner === s.id && x.status !== 'done' && projTeam_(s, x); }).slice(0, 20)
     .map(function (x) { const c = n[x.id] || { n: 0, done: 0 }; return { id: x.id, title: x.title, status: x.status, due: x.due || '', taskN: c.n, taskDone: c.done }; }) };
 }
 async function getProjects(username, pin) { const a = await projAuth_(username, pin); return a.out || projOut_(a.s); }
@@ -24549,8 +24613,9 @@ async function saveIssue(username, pin, x) {
     });
     return w && w.ok ? projOut_(s) : (w || { ok: false, err: 'busy' });
   }
+  let told = null;
   const w = await mutateKey_('projects', {}, function (d) {
-    projFix_(d);
+    projFix_(d); told = null;
     if (!id) {
       if (rid && d.issues.some(function (y) { return y.rid === rid && y.by === s.id; })) return { abort: true, ok: true };
       if (d.issues.length >= PROJ_MAX.issues) return { abort: true, ok: false, err: 'too_many' };
@@ -24559,12 +24624,14 @@ async function saveIssue(username, pin, x) {
     }
     const it = d.issues.find(function (y) { return y.id === id; });
     if (!it || !projTeam_(s, it)) return { abort: true, ok: false, err: 'not_found' };
+    if (it.level === 'lead' && it.status === 'open') return { abort: true, ok: false, err: 'with_lead' };   // the meeting has it
     if (title) it.title = title;
     if (x.note !== undefined) it.note = dutyText_(x.note, PROJ_MAX.note);
-    if (x.status === 'solved' && it.status === 'open') { it.status = 'solved'; it.decision = decision; it.closedAt = now; it.closedBy = s.id; }
+    if (x.status === 'solved' && it.status === 'open') { it.status = 'solved'; it.decision = decision; it.closedAt = now; it.closedBy = s.id; told = it; }
     if (x.status === 'open' && it.status === 'solved') { it.status = 'open'; delete it.closedAt; delete it.closedBy; }
     it.updated = now; return { ok: true };
   });
+  if (w && w.ok && told && told.by && told.by !== s.id) await pushNow_(told.by, 'issueSettled', { name: s.name, title: told.title }, 'teams.html?view=issues');
   return w && w.ok ? projOut_(s) : (w || { ok: false, err: 'busy' });
 }
 async function deleteIssue(username, pin, id) {
@@ -24577,6 +24644,41 @@ async function deleteIssue(username, pin, id) {
     d.issues.splice(i, 1); return { ok: true };
   });
   return w && w.ok ? projOut_(a.s) : (w || { ok: false, err: 'busy' });
+}
+/* An issue, one step up — its team's to the department's leader, theirs to Campus Leadership's meeting — or given back. */
+async function issueMove(username, pin, id, dir) {
+  const a = await projAuth_(username, pin); if (a.out) return a.out;
+  const s = a.s; id = String(id || '');
+  const it = (await getProj_()).issues.find(function (y) { return y.id === id; }), now = new Date().toISOString();
+  if (!it || !projTeam_(s, it) || it.campus === GP_CAMPUS) return { ok: false, err: 'not_found' };
+  if (it.status !== 'open' || it.level === 'lead') return { ok: false, err: 'gone' };
+  const atDept = it.level === 'dept' || !it.ministry, leads = canLead_(s) && (s.campus === it.campus || !!s.isAdmin);
+  let to = '', cardId = '';
+  if (dir === 'back') { if (it.level !== 'dept') return { ok: false, err: 'gone' }; if (!leads) return { ok: false, err: 'not_authorized' }; }
+  else if (!atDept) to = 'dept';
+  else {
+    if (!leads) return { ok: false, err: 'not_authorized' };
+    to = 'lead';
+    const who = (await getStaff_()).find(function (r) { return r.id === it.by; });
+    const w = await mutateKey_(leadKey_(it.campus), {}, function (d) {
+      if (!Array.isArray(d.cards)) d.cards = [];
+      const had = d.cards.find(function (c) { return c.fromIssue === id; }); if (had) { cardId = had.id; return { abort: true, ok: true }; }
+      if (d.cards.length >= LEAD_MAX.cards) return { abort: true, ok: false, err: 'too_many' };
+      const cols = Array.isArray(d.cols) && d.cols.length ? d.cols : LEAD_DEFAULT.cols; cardId = 'lc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      d.cards.push({ id: cardId, title: it.title, notes: ((it.note ? it.note + '\n' : '') + '↑ ' + (it.ministry || it.dept) + (who ? ' · ' + who.name : '')).slice(0, 2000), type: 'agenda', topic: 'issue', col: cols[0].id, area: '', owner: '', due: '', okrId: '', meeting: '', rockId: '', taskMin: '', tasks: [], fromIssue: id, created: now, createdBy: s.id, updated: now, updatedBy: s.id });
+      return { ok: true };
+    });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  }
+  const w = await mutateKey_('projects', {}, function (d) {
+    projFix_(d); const y = d.issues.find(function (z) { return z.id === id; });
+    if (!y || y.status !== 'open' || (y.level || '') !== (it.level || '')) return { abort: true, ok: false, err: 'gone' };
+    if (to) { y.level = to; y.upAt = now; y.upBy = s.id; if (cardId) y.cardId = cardId; } else { delete y.level; delete y.upAt; delete y.upBy; }
+    y.updated = now; return { ok: true };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  if (to === 'dept') for (const sid of projDirectors_(await getStaff_(), it.campus, it.dept)) if (sid !== s.id) await pushNow_(sid, 'issueUp', { name: s.name, from: it.ministry, title: it.title }, 'teams.html?view=issues');
+  return projOut_(s);
 }
 /* one of the leadership board's cards, settled: into its finished column with a line saying how */
 async function projCardDone_(campus, cardId, s, line) {
@@ -24601,6 +24703,8 @@ async function projConvert(username, pin, x) {
     if (id.indexOf('lc:') === 0) { if (canLead_(s)) src = projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.find(function (y) { return y.id === id; }); }
     else src = d0.issues.find(function (y) { return y.id === id && projTeam_(s, y); });
     if (src && src.status !== 'open') return { ok: false, err: 'gone' };
+    if (src && !src.lead && src.level === 'lead') return { ok: false, err: 'with_lead' };
+    if (src && !src.lead && src.level === 'dept') { if (!canLead_(s)) return { ok: false, err: 'not_authorized' }; src = Object.assign({}, src, { ministry: '' }); }   // pushed up: what it becomes is the department's
   } else if (x.kind === 'project') { src = d0.projects.find(function (y) { return y.id === id && projTeam_(s, y); }); if (src && to === 'project') return { ok: false, err: 'same' }; }
   else if (x.kind === 'rock') {
     src = rocksSeen_(s, await getRocks_()).find(function (y) { return y.id === id; });
@@ -24634,6 +24738,7 @@ async function projConvert(username, pin, x) {
   else if (x.kind === 'issue') w = await mutateKey_('projects', {}, function (d) { projFix_(d); const it = d.issues.find(function (y) { return y.id === id; }); if (!it) return { abort: true, ok: true }; it.status = 'became'; it.became = { kind: to, id: made }; it.closedAt = new Date().toISOString(); it.closedBy = s.id; return { ok: true }; });
   else if (x.kind === 'project') w = await mutateKey_('projects', {}, function (d) { projFix_(d); d.projects = d.projects.filter(function (y) { return y.id !== id; }); return { ok: true }; });
   else if (!past) w = await rockDelete_(s, id);
+  if (x.kind === 'issue' && !src.lead && src.by && src.by !== s.id) await pushNow_(src.by, 'issueSettled', { name: s.name, title: src.title }, 'teams.html?view=issues');
   return projOut_(s, { made: { kind: to, id: made }, left: !(w && w.ok), rocks: rocksSeen_(s, await getRocks_()) });
 }
 function gptDue_(v) { return isDate_(v) ? v : ''; }
@@ -24724,6 +24829,7 @@ async function saveGpTask(username, pin, task) {
     for (const r of to) await pushNow_(r.id, 'taskRequest', { name: s.name, title: t.title }, 'teams.html?view=tasks');
   }
   const out = Object.assign(await getGpTasks(username, pin), { saved: t.id });
+  if (x.done !== undefined && x.id) { const g = await goalFollowsTask_(s, t); if (g) out.goals = g; }   // it was one of this week's goals
   if (rockIds.length) out.rocks = rocksSeen_(s, await getRocks_());   // the rock moved with its task
   if (projWas || t.projId) out.proj = await projOut_(s);   // and the project's count
   return out;
@@ -26424,7 +26530,7 @@ function demoStore_(data) {
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
 /* Admin → User view (Dec 2026) signs in to the same made-up campus as its ministry leader or its Campus Director */
 const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
-const DEMO_WRITES = ['saveRock', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
+const DEMO_WRITES = ['saveRock', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
@@ -29798,6 +29904,7 @@ const HANDLERS = {
   saveProject: function (a) { return saveProject(a[0], a[1], a[2]); },
   deleteProject: function (a) { return deleteProject(a[0], a[1], a[2]); },
   saveIssue: function (a) { return saveIssue(a[0], a[1], a[2]); },
+  issueMove: function (a) { return issueMove(a[0], a[1], a[2], a[3]); },
   deleteIssue: function (a) { return deleteIssue(a[0], a[1], a[2]); },
   projConvert: function (a) { return projConvert(a[0], a[1], a[2]); },
   rockStar: function (a) { return rockStar(a[0], a[1], a[2], a[3]); },

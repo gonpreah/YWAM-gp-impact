@@ -470,7 +470,8 @@ function gpSaveGoals_(wk, written, cb){
   }
   if(!gpOnline_()){ queueOffline(); return; }
   run('saveGoals',[S.auth.user,S.auth.pin,wk,written], function(d){
-    if(d && d.ok) S.goals=d.goals||[]; else showMsg(t('That didn’t save — try again.'));
+    if(d && d.ok){ S.goals=d.goals||[]; (d.ticked||[]).forEach(function(id){ (S.hmDone=S.hmDone||{})[id]=true; ((S.gpt||{}).tasks||[]).forEach(function(x){ if(x.id===id) x.done=true; }); }); }   // a goal picked from a task, finished: so is the task
+    else showMsg(t('That didn’t save — try again.'));
     cb(!!(d && d.ok));
   }, queueOffline);
 }
@@ -790,7 +791,7 @@ function gpViewFromUrl_(){
     if(v==='mycontract'){ S.view='mycontract'; S.myc=null; }
     else if(v==='base' || v==='dashboard') S.view='base';
     else if(v==='tasks'){ S.view='tasks'; S.gptFrom='week'; }   // a phone notification about a task opens GP Tasks
-    else if(v==='projects'){ S.view='projects'; }   // projects and issues (71-projects.js)
+    else if(v==='projects' || v==='issues'){ S.view='projects'; pjT_().part=v; }   // projects and issues (71-projects.js)
     else if(v==='mentor'){ S.view='mentor'; S.mentee=null; }
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
     else if(v==='localout'){ S.view='localout'; }   // a phone notification: you lead a local outreach (44-localout.js)

@@ -142,6 +142,47 @@ ok('solved here is solved there', card.col === 'done' && /Ask early/.test(card.n
 const brd = await call('getLeadBoard', P('dee'));
 ok('the board still opens', brd.ok !== false && JSON.stringify(brd).includes('Visas in January'));
 
+console.log('=== an issue pushed up: ministry → department leader → leadership’s meeting ===');
+r = await call('saveIssue', [...P('cam'), { title: 'No budget for repairs', note: 'Since May' }]); iid = is(r, 'No budget for repairs').id;
+ok('not by another ministry', (await call('issueMove', [...P('mia'), iid, 'up'])).err === 'not_found');
+r = await call('issueMove', [...P('cam'), iid, 'up']);
+ok('its team sends it to the department’s leader', r.ok && is(r, 'No budget for repairs').level === 'dept', r);
+ok('the team can’t send it past them', (await call('issueMove', [...P('cam'), iid, 'up'])).err === 'not_authorized');
+ok('or decide what the department does with it', (await call('projConvert', [...P('cam'), { kind: 'issue', id: iid, to: 'project' }])).err === 'not_authorized');
+r = await call('getMyBoot', P('oli'));
+ok('its director’s Home and bell have it', r.proj.up.length === 1 && r.proj.up[0].ministry === 'Cafe' && r.proj.issues.some((i) => i.id === iid), r.proj);
+ok('still nobody else’s', !is(await call('getProjects', P('mia')), 'No budget for repairs') && !(await call('getMyBoot', P('mia'))).proj.issueN);
+r = await call('issueMove', [...P('oli'), iid, 'back']);
+ok('it can be given back', r.ok && !is(r, 'No budget for repairs').level);
+await call('issueMove', [...P('cam'), iid, 'up']);
+r = await call('issueMove', [...P('oli'), iid, 'up']);
+card = mem['leadBoard:siemreap'].cards.find((c) => c.fromIssue === iid);
+ok('the director puts it on the leadership meeting’s agenda, saying whose it is', r.ok && card && card.col === 'agenda' && /Since May\n↑ Cafe · Cafe Cam/.test(card.notes), card);
+r = await call('getProjects', P('cam'));
+ok('the team sees it is with leadership — and nothing else of the agenda', is(r, 'No budget for repairs').level === 'lead' && is(r, 'No budget for repairs').status === 'open' && !r.issues.some((i) => i.lead));
+ok('and can’t settle it over their heads', (await call('saveIssue', [...P('cam'), { id: iid, status: 'solved' }])).err === 'with_lead' && (await call('projConvert', [...P('oli'), { kind: 'issue', id: iid, to: 'rock' }])).err === 'with_lead');
+r = await call('saveIssue', [...P('dee'), { id: 'lc:' + card.id, status: 'solved', decision: 'Two hundred dollars a month' }]);
+r = await call('getProjects', P('cam'));
+ok('what the meeting decides comes back to the team', is(r, 'No budget for repairs').status === 'solved' && is(r, 'No budget for repairs').decision === 'Two hundred dollars a month', is(r, 'No budget for repairs'));
+r = await call('saveIssue', [...P('cam'), { title: 'Two shifts empty' }]); iid = is(r, 'Two shifts empty').id;
+await call('issueMove', [...P('cam'), iid, 'up']);
+r = await call('projConvert', [...P('oli'), { kind: 'issue', id: iid, to: 'project' }]);
+ok('settled by the director instead: the department’s project', pj(r, 'Two shifts empty').dept === 'Community Service' && pj(r, 'Two shifts empty').ministry === '' && is(r, 'Two shifts empty').status === 'became');
+
+console.log('=== weekly goals from the list ===');
+r = await call('saveGpTask', [...P('cam'), { projId: pj(await call('getProjects', P('cam')), 'New patio').id, title: 'Paint the fence' }]);
+const fence = r.saved; const wkNow = 47;
+r = await call('saveGoals', [...P('cam'), wkNow, [{ text: 'Paint the fence', pct: 0, ref: 'task|' + fence }, { text: 'Call home', pct: 0, ref: 'nonsense' }]]);
+ok('a goal keeps the task it came from; a bad link is dropped', r.goals[0].items[0].ref === 'task|' + fence && r.goals[0].items[1].ref === '', r.goals);
+r = await call('saveGpTask', [...P('cam'), { id: fence, done: true }]);
+ok('the task ticked: the goal is at 100%', r.goals && r.goals[0].items[0].pct === 100 && r.goals[0].items[1].pct === 0, r.goals);
+r = await call('saveGpTask', [...P('cam'), { id: fence, done: false }]);
+ok('unticked: back to 0', r.goals[0].items[0].pct === 0);
+r = await call('saveGoals', [...P('cam'), wkNow, [{ text: 'Paint the fence', pct: 100, ref: 'task|' + fence }]]);
+ok('the goal brought to 100%: the task is done', r.ticked && r.ticked[0] === fence && mem.gpTasks.tasks.find((t) => t.id === fence).done === true, r);
+r = await call('saveGoals', [...P('mia'), wkNow, [{ text: 'Not mine', pct: 100, ref: 'task|' + wood }]]);
+ok('never someone else’s task', !r.ticked);
+
 console.log('=== last quarter’s unfinished rock ===');
 mem.rocks.rocks.push({ id: 'rk_old', ...CAFE, owner: 'st_c', year: 2026, q: 3, title: 'Half done', status: 'on', pct: 40, note: '' });
 mem.gpTasks.tasks.push({ id: 'tk_old', listId: mem.gpTasks.tasks[0].listId, title: 'Finish it', done: false, assignees: [], status: 'open', rockId: 'rk_old', by: 'st_c', created: '2026-08-01' });

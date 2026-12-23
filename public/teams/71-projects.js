@@ -29,6 +29,12 @@ var PJ_TX={
   meeting:{en:'From the leadership meeting',km:'ពីកិច្ចប្រជុំថ្នាក់ដឹកនាំ'}, readOnly:{en:'Change this one on the leadership meeting’s board.',km:'កែវានៅលើក្តារកិច្ចប្រជុំថ្នាក់ដឹកនាំ។'},
   toP:{en:'→ Project',km:'→ គម្រោង'}, toR:{en:'→ Rock',km:'→ ថ្មធំ'}, solved:{en:'✓ Solved',km:'✓ ដោះស្រាយរួច'}, decided:{en:'What did you decide?',km:'តើអ្នកបានសម្រេចអ្វី?'},
   open:{en:'Open',km:'បើក'}, closedIs:{en:'Settled ({n})',km:'បានដោះស្រាយ ({n})'}, becameP:{en:'Now a project',km:'ឥឡូវជាគម្រោង'}, becameR:{en:'Now a rock',km:'ឥឡូវជាថ្មធំ'}, reopen:{en:'Open again',km:'បើកឡើងវិញ'},
+  upDept:{en:'↑ Department leader',km:'↑ អ្នកដឹកនាំផ្នែក'}, upLead:{en:'↑ Leadership team',km:'↑ ក្រុមដឹកនាំ'}, giveBack:{en:'Give it back',km:'ប្រគល់វិញ'},
+  withDept:{en:'With the department leader',km:'នៅអ្នកដឹកនាំផ្នែក'}, withLead:{en:'With the leadership team ({n})',km:'នៅក្រុមដឹកនាំ ({n})'}, fromMin:{en:'↑ From {name}',km:'↑ ពី {name}'},
+  didDept:{en:'Sent up to the department leader',km:'បានបញ្ជូនទៅអ្នកដឹកនាំផ្នែក'}, didLead:{en:'It’s on the leadership meeting’s agenda now',km:'ឥឡូវវានៅក្នុងរបៀបវារៈប្រជុំថ្នាក់ដឹកនាំ'}, didBack:{en:'Given back',km:'បានប្រគល់វិញ'},
+  waitLead:{en:'You will see here what the meeting decides.',km:'អ្នកនឹងឃើញនៅទីនេះនូវអ្វីដែលកិច្ចប្រជុំសម្រេច។'}, bell:{en:'{name} pushed an issue up to you: {title}',km:'{name} បានបញ្ជូនបញ្ហាមួយមកអ្នក៖ {title}'},
+  goalPick:{en:'＋ Pick from my projects and tasks…',km:'＋ ជ្រើសពីគម្រោង និងកិច្ចការរបស់ខ្ញុំ…'}, todoN:{en:'{n} to do',km:'ត្រូវធ្វើ {n}'}, lateN:{en:'{n} late',km:'យឺត {n}'}, openBoard:{en:'Open the board and list',km:'បើកក្តារ និងបញ្ជី'}, noProj:{en:'No projects or tasks yet',km:'មិនទាន់មានគម្រោង ឬកិច្ចការ'}, nIssues:{en:'{n} open',km:'នៅបើក {n}'}, addIssue:{en:'Tap to write one down',km:'ចុចដើម្បីសរសេរមួយ'},
+  aTask:{en:'Task',km:'កិច្ចការ'},
   noIssues:{en:'No open issues.',km:'គ្មានបញ្ហានៅបើកទេ។'},
   carryT:{en:'Not finished last quarter',km:'មិនទាន់រួចកាលពីត្រីមាសមុន'}, carry:{en:'Carry on this quarter',km:'បន្តក្នុងត្រីមាសនេះ'}, carryP:{en:'Just a project',km:'តែជាគម្រោង'},
   part:{en:'Part of a project or rock',km:'ជាផ្នែកនៃគម្រោង ឬថ្មធំ'}, noPart:{en:'Not part of a project',km:'មិនមែនជាផ្នែកនៃគម្រោង'},
@@ -48,7 +54,9 @@ function pjNeed_(){ var T=pjT_(); if(!T.d && !T.loading && !T.err && !S.bootStal
 function pjTake_(d){ if(!d) return; var T=pjT_();
   if(Array.isArray(d.projects)) T.d={ projects:d.projects, issues:d.issues||[] };
   if(Array.isArray(d.rocks)) rocksTake_(d.rocks);
-  if(T.d) S.projGlance={ mine:T.d.projects.filter(function(p){ return p.owner===S.me.id && p.status!=='done' && !p.lead; }) }; }
+  if(T.d) S.projGlance=Object.assign({}, S.projGlance||{}, { up:[] }, pjIssGlance_(), { mine:T.d.projects.filter(function(p){ return p.owner===S.me.id && p.status!=='done' && !p.lead; }) }); }
+function pjIssGlance_(){ var l=(pjT_().d.issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).sort(function(a, b){ return String(b.at||'').localeCompare(String(a.at||'')); });
+  return { issueN:l.length, issues:l.slice(0, 6).map(function(i){ return { id:i.id, title:i.title, level:i.lead ? 'lead' : (i.level||''), ministry:i.ministry||i.dept }; }) }; }
 function pjOpen_(part, team){ var T=pjT_(); T.part=part||'projects'; if(team) T.team=team; T.sheet=null; T.f=null; T.d=null; T.err=false; S.view='projects'; render(); window.scrollTo(0,0); }
 
 /* ---------- teams ---------- */
@@ -95,13 +103,19 @@ function pjLeft_(){
   all.concat((pjT_().d||{}).projects||[]).forEach(function(x){ if(x.fromRock) taken[x.fromRock]=1; });
   return all.filter(function(r){ return r.year===y && r.q===q && r.status!=='done' && !taken[r.id]; }).map(pjRockItem_).filter(function(x){ return x.can && pjShown_(x); });
 }
+/* an issue is on its own team's list, and once pushed up on its department's too */
+function pjIssueShown_(i, team){ var k=team||pjT_().team, dk=i.campus+'|'+i.dept+'|'; if(k==='me') k='mine';
+  if(k!=='mine') return pjKey_(i)===k || (!!i.level && dk===k);
+  if(i.campus===GP_ROCK.campus) return !!S.me.gpHome; var own=pjOwn_();
+  return i.campus===S.me.campus && (own.indexOf(i.dept+'|'+(i.ministry||''))>-1 || (!!i.level && own.indexOf(i.dept+'|')>-1)); }
+function pjLeads_(){ return S.me.dept===BL_DEPT || !!S.me.isAdmin; }
 function pjWho_(x){ return x.owner ? (firstName_(staffName_(x.owner)) || t('Someone who has left')) : pj_('team'); }
 function pjLate_(x){ return x.due && x.col!=='done' && x.due<todayStr(); }
 
 /* ---------- the page ---------- */
 function pjSegHtml_(on){
   if(!pjOn_()) return '';
-  var n=((pjT_().d||{}).issues||[]).filter(function(i){ return i.status==='open' && pjShown_(i); }).length;
+  var n=((pjT_().d||{}).issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i); }).length;
   return '<div class="ctSeg pjSeg" id="pjSeg" role="tablist">'+(calHomeOn_() ? [] : [['calendar','']]).concat([['tasks',gptBadge_(S.gpTaskInfo ? S.gpTaskInfo.inbox : 0)],['projects',''],['issues', n ? ' <span class="pjN">'+n+'</span>' : '']]).map(function(x){
     return '<button class="ctTab'+(on===x[0]?' on':'')+'" role="tab" aria-selected="'+(on===x[0])+'" data-pjpart="'+x[0]+'">'+esc(pj_(x[0]))+x[1]+'</button>'; }).join('')+'</div>';
 }
@@ -182,14 +196,21 @@ function pjTasksHtml_(x){
 }
 
 /* ---------- issues ---------- */
+function pjUpBtns_(i){   // one step up at a time: the team's to the department's leader, theirs to the leadership meeting
+  if(i.lead || i.campus===GP_ROCK.campus) return ''; var dept=i.level==='dept' || !i.ministry;
+  if(!dept) return '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('upDept'))+'</button>';
+  return pjLeads_() ? '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('upLead'))+'</button>'+(i.level==='dept' ? '<button class="linkbtn inline" data-pjup="back|'+esc(i.id)+'">'+esc(pj_('giveBack'))+'</button>' : '') : ''; }
+function pjNotifItems_(){   // the bell: an issue pushed up to me
+  if(!pjOn_()) return []; return ((S.projGlance||{}).up||[]).map(function(i){ return { when:i.at, text:pj_('bell',{name:firstName_(staffName_(i.by)||'')||t(i.ministry), title:i.title}), actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-pjgoissues="1">'+esc(pj_('open'))+'</button>' }; }); }
 function pjIssuesHtml_(){
-  var T=pjT_(), all=(T.d.issues||[]).filter(pjShown_), op=all.filter(function(i){ return i.status==='open'; }).sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); }), cl=all.filter(function(i){ return i.status!=='open'; }), C=rkQ_('now'), N=rkQ_('next');
+  var T=pjT_(), all=(T.d.issues||[]).filter(function(i){ return pjIssueShown_(i); }), op=all.filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead'); }).sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); }), up=all.filter(function(i){ return i.status==='open' && !i.lead && i.level==='lead'; }), cl=all.filter(function(i){ return i.status!=='open'; }), C=rkQ_('now'), N=rkQ_('next');
   var h='<div id="pjIssues">'+(op.length ? op.map(function(i){ var by=firstName_(staffName_(i.by)||'');
-    return '<div class="card pjIssue" data-pjissue="'+esc(i.id)+'">'+(i.lead ? '' : '<button class="gptX pjIsX" data-pjisdel="'+esc(i.id)+'" aria-label="'+esc(pj_('del'))+'">×</button>')+'<b>'+esc(i.title)+'</b>'+(i.note ? '<p>'+esc(i.note)+'</p>' : '')+'<small>'+esc(i.lead ? pj_('meeting') : pjTeamName_(i))+(by ? ' · '+esc(by) : '')+'</small>'+
+    return '<div class="card pjIssue" data-pjissue="'+esc(i.id)+'">'+(i.lead ? '' : '<button class="gptX pjIsX" data-pjisdel="'+esc(i.id)+'" aria-label="'+esc(pj_('del'))+'">×</button>')+'<b>'+esc(i.title)+'</b>'+(i.note ? '<p>'+esc(i.note)+'</p>' : '')+(i.level==='dept' && !i.lead ? '<span class="pjTag up">'+esc(pjLeads_() ? pj_('fromMin',{name:t(i.ministry||i.dept)}) : pj_('withDept'))+'</span> ' : '')+'<small>'+esc(i.lead ? pj_('meeting') : pjTeamName_(i))+(by ? ' · '+esc(by) : '')+'</small>'+
       (T.solve===i.id ? '<div class="lmAddRow"><input type="text" id="pjDecide" maxlength="400" value="'+esc(T.solveTx)+'" placeholder="'+esc(pj_('decided'))+'" aria-label="'+esc(pj_('decided'))+'"><button class="btn small" id="pjDecideOk">'+esc(pj_('save'))+'</button></div><button class="linkbtn inline" id="pjDecideNo">'+esc(pj_('cancel'))+'</button>'
       : T.pick===i.id ? '<div class="pjPick"><b>'+esc(pj_('which'))+'</b><span class="pjBtns"><button class="btn small" data-pjmake="rock|now|'+esc(i.id)+'">'+esc(pj_('qNow',{q:C.q}))+'</button><button class="btn small" data-pjmake="rock|next|'+esc(i.id)+'">'+esc(pj_('qNext',{q:N.q}))+'</button><button class="btn small ghost" id="pjPickNo">'+esc(pj_('cancel'))+'</button></span></div>'
-      : '<div class="pjBtns"><button class="btn small ghost" data-pjmake="project||'+esc(i.id)+'">'+esc(pj_('toP'))+'</button><button class="btn small ghost" data-pjpick="'+esc(i.id)+'">'+esc(pj_('toR'))+'</button><button class="btn small ghost" data-pjsolve="'+esc(i.id)+'">'+esc(pj_('solved'))+'</button></div>')+'</div>'; }).join('')
+      : '<div class="pjBtns">'+(i.level==='dept' && !i.lead && !pjLeads_() ? '' : '<button class="btn small ghost" data-pjmake="project||'+esc(i.id)+'">'+esc(pj_('toP'))+'</button><button class="btn small ghost" data-pjpick="'+esc(i.id)+'">'+esc(pj_('toR'))+'</button>')+'<button class="btn small ghost" data-pjsolve="'+esc(i.id)+'">'+esc(pj_('solved'))+'</button>'+pjUpBtns_(i)+'</div>')+'</div>'; }).join('')
     : '<div class="card"><p class="sub" style="margin:0">'+esc(pj_('noIssues'))+'</p></div>');
+  if(up.length) h+='<div class="card pjUp" id="pjUp"><b>'+esc(pj_('withLead',{n:up.length}))+'</b><p class="hint" style="margin:2px 0 0">'+esc(pj_('waitLead'))+'</p>'+up.map(function(i){ return '<div class="pjClosed"><span><b>'+esc(i.title)+'</b><small>'+esc(pjTeamName_(i))+'</small></span></div>'; }).join('')+'</div>';
   if(cl.length) h+='<details class="pjGroup"><summary class="rtColHead"><b>'+esc(pj_('closedIs',{n:cl.length}))+'</b></summary>'+cl.map(function(i){ var b=i.became, it=b && pjFind_(b.kind, b.id);
     return '<div class="pjClosed"><span><b>'+esc(i.title)+'</b><small>'+esc(b ? pj_(b.kind==='rock' ? 'becameR' : 'becameP') : (i.decision || pj_('solved')))+'</small></span>'+(it ? '<button class="linkbtn inline" data-pjcard="'+esc(b.kind+'|'+b.id)+'">'+esc(pj_('open'))+'</button>' : b ? '' : '<button class="linkbtn inline" data-pjreopen="'+esc(i.id)+'">'+esc(pj_('reopen'))+'</button>')+'</div>'; }).join('')+'</details>';
   return h+'</div>';
@@ -197,9 +218,9 @@ function pjIssuesHtml_(){
 
 /* ---------- saving ---------- */
 function pjErr_(d){ var e=d && d.err; return e==='dept_full' ? pj_('full',{n:d.max||4}) : e==='not_authorized' ? pj_('noWay') : (e==='gone' || e==='not_found') ? pj_('gone') : e==='too_many' ? pj_('many') : pj_('failed'); }
-function pjCall_(fn, x, after){
+function pjCall_(fn, x, after, y){
   var T=pjT_(); if(T.busy) return; T.busy=true;
-  run(fn,[S.auth.user,S.auth.pin,x],function(d){ T.busy=false; if(d && d.ok){ pjTake_(d); if(after) after(d); } else { showMsg(pjErr_(d)); if(d && (d.err==='gone' || d.err==='not_found')) T.d=null; } render(); },
+  run(fn,[S.auth.user,S.auth.pin,x].concat(y===undefined ? [] : [y]),function(d){ T.busy=false; if(d && d.ok){ pjTake_(d); if(after) after(d); } else { showMsg(pjErr_(d)); if(d && (d.err==='gone' || d.err==='not_found')) T.d=null; } render(); },
     function(){ T.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
 }
 /* what was typed in the open sheet and isn't saved yet */
@@ -252,6 +273,31 @@ function pjHomeHtml_(){   // under my rocks on My Home's Rocks page
   if(!pjOn_()) return ''; var l=pjMine_();
   return '<div class="card hmCard" id="pjHome"><div class="hmSub" style="margin-top:0">📁 '+esc(pj_('myP'))+'</div>'+(l.length ? l.map(function(p){ return '<button class="pjRow" data-pjgo="'+esc(p.id)+'"><i class="rtDot pj-'+esc(p.status)+'"></i><span class="pjRowTx"><b>'+esc(p.title)+'</b><small>'+esc(pj_(p.status))+(p.taskN ? ' · '+esc(pj_('nOfM',{d:p.taskDone, n:p.taskN})) : '')+'</small></span><span aria-hidden="true">›</span></button>'; }).join('') : '<p class="sub" style="margin:0 0 8px">'+esc(pj_('none'))+'</p>')+
     '<button class="btn ghost small" data-pjgo="">'+esc(pj_('openAll'))+'</button></div>'; }
+/* weekly goals picked from the master list: a goal keeps where it came from (`ref`) — a task's goal and the task finish together */
+function pjGoalChoices_(){ var out=[], me=S.me; if(!pjOn_()) return out;
+  var C=rkQ_('now'); rocksAll_().forEach(function(r){ if(r.year===C.year && r.q===C.q && r.status!=='done' && r.owner===me.id) out.push({ v:'rock|'+r.id, t:r.title, i:'🪨' }); });
+  pjMine_().forEach(function(p){ out.push({ v:'project|'+p.id, t:p.title, i:'📁' }); });
+  if(typeof hwMyTasks_==='function') hwMyTasks_().forEach(function(x){ out.push({ v:'task|'+x.id, t:x.title, i:'☑' }); }); return out; }
+function pjGoalPickHtml_(written){ var used={}, l; written.forEach(function(g){ if(g.ref) used[g.ref]=1; }); l=pjGoalChoices_().filter(function(x){ return !used[x.v]; });
+  return l.length ? '<select id="goalPick" class="goalPick" aria-label="'+esc(pj_('goalPick'))+'"><option value="">'+esc(pj_('goalPick'))+'</option>'+l.map(function(x){ return '<option value="'+esc(x.v)+'">'+x.i+' '+esc(x.t)+'</option>'; }).join('')+'</select>' : ''; }
+function pjGoalRefHtml_(g){ if(!g.ref || !pjOn_()) return ''; var k=g.ref.split('|')[0]; return '<button class="linkbtn inline goalRef" data-goalref="'+esc(g.ref)+'">'+(k==='rock' ? '🪨 '+esc(pj_('aRock').slice(3)) : k==='project' ? '📁 '+esc(pj_('aProject').slice(3)) : '☑ '+esc(pj_('aTask')))+' ›</button>'; }
+function pjGoalAdd_(ref){ if(S.busy) return; var c=pjGoalChoices_().filter(function(x){ return x.v===ref; })[0], wk=goalsViewWeek(), rec=goalsForWeek(wk), w=(rec && rec.items) ? rec.items.filter(function(i){ return i.text; }).slice() : [];
+  if(!c || w.length>=3) return; w.push({ text:c.t, pct:0, metricKey:'', ref:ref }); S.busy=true; gpTap(); gpSaveGoals_(wk, w, function(){ S.busy=false; render(); }); }
+/* My Home's boxes while this is on: Projects (rocks, projects and to-dos), Weekly goals, Issues, Scorecard */
+function pjHomeBox_(R, T, more){
+  var mine=pjMine_(), today=todayStr(), ln=function(x){ return '<div class="hwLine" data-hw'+x.k+'><span class="'+(x.k==='task' ? 'hwLChk' : 'hwLDot')+'"'+(x.c ? ' style="background:'+x.c+'"' : '')+'></span><span class="hwLTxt">'+esc(x.t)+'</span>'+(x.w || '')+'</div>'; };
+  var big=R.list.map(function(r){ var p=rockPctOf_(r), c=r.status==='off' ? 'var(--bad)' : r.status==='done' ? 'var(--accent)' : 'var(--good)'; return { k:'rock', t:r.title, c:c, w:'<span class="hwLBar"><i style="width:'+p+'%;background:'+c+'"></i></span>' }; })
+    .concat(mine.map(function(p){ return { k:'project', t:'📁 '+p.title, c:p.status==='stuck' ? 'var(--bad)' : p.status==='doing' ? 'var(--good)' : 'var(--faint)' }; }));
+  var td=T.list.map(function(x){ return { k:'task', t:x.title, w:'<span class="hwLWhen">'+esc(!x.due ? '' : x.due<today ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due))+'</span>' }; });
+  var a=big.slice(0, Math.max(2, 4-Math.min(td.length, 2))), b=td.slice(0, 4-a.length), n=big.length+td.length;
+  return '<button class="hwW hwText" data-hmw="rocks"><div class="hwTop"><span class="hwName">📁 '+esc(pj_('projects'))+'</span>'+(R.list.length ? '<span class="hwChip">🪨 '+R.on+'/'+R.list.length+'</span>' : '')+'</div>'+
+    (n ? '<div class="hwLines">'+a.concat(b).map(ln).join('')+'</div>'+more(n-a.length-b.length) : '<div class="hwEmpty">'+esc(pj_('noProj'))+'<small>'+esc(hw_('addRock'))+'</small></div>')+
+    '<div class="hwSub">'+esc(pj_('todoN',{n:T.open}))+(T.late ? ' · <span class="pjLate">'+esc(pj_('lateN',{n:T.late}))+'</span>' : '')+'</div></button>'; }
+function pjIssueBox_(more){ var G=S.projGlance||{}, l=G.issues||[], n=G.issueN||0;
+  return '<button class="hwW hwText" data-hmw="issues"><div class="hwTop"><span class="hwName">⚠️ '+esc(pj_('issues'))+'</span>'+(n ? '<span class="hwChip">'+n+'</span>' : '')+'</div>'+
+    (l.length ? '<div class="hwLines">'+l.slice(0, 3).map(function(i){ return '<div class="hwLine" data-hwissue><span class="hwLDot" style="background:var(--amber)"></span><span class="hwLTxt">'+(i.level==='dept' ? '↑ ' : '')+esc(i.title)+'</span></div>'; }).join('')+'</div>'+more(n-Math.min(3, l.length)) : '<div class="hwEmpty">'+esc(pj_('noIssues'))+'<small>'+esc(pj_('addIssue'))+'</small></div>')+
+    '<div class="hwSub">'+esc(pj_('nIssues',{n:n}))+'</div></button>'; }
+function pjToIssues_(){ var T=pjT_(); T.part='issues'; T.team='mine'; T.sheet=null; T.f=null; T.solve=''; T.pick=''; S.view='projects'; S.pjHw=true; }
 function pjFromRocksHtml_(sel){ return pjOn_() ? '<button class="linkbtn" data-pjteam="'+esc(S.me.campus+'|'+sel.dept+'|'+(sel.dept===BL_DEPT ? '' : sel.min))+'" style="padding-left:0">▦ '+esc(pj_('seeBoard'))+' ›</button>' : ''; }
 
 /* ---------- dragging a card: at once with a mouse, after a hold with a finger ---------- */
@@ -288,8 +334,10 @@ function bindProjects_(){
     if((b=hit(e, 'data-pjpart'))){ v=b.getAttribute('data-pjpart'); gpTap(); T=pjT_(); T.sheet=null; T.f=null; T.pick=''; T.solve=''; if(v===S.view) return; if(v==='calendar'){ S.view='calendar'; if(!S.cal) S.calMonth=null; } else if(v==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; S.view='tasks'; } else { T.part=v; if(v==='issues' && T.team==='me') T.team='mine'; S.view='projects'; } render(); window.scrollTo(0,0); return; }
     if((b=hit(e, 'data-pjgo'))){ v=b.getAttribute('data-pjgo'); gpTap(); S.hmOpen=null; pjOpen_('projects'); if(v) pjT_().sheet={ k:'project', id:v }; return; }
     if((b=hit(e, 'data-pjteam'))){ gpTap(); pjOpen_('projects', b.getAttribute('data-pjteam')); return; }
+    if(hit(e, 'data-pjgoissues')){ gpTap(); S.bellOpen=false; if(typeof renderNotifPanel==='function') renderNotifPanel(); pjOpen_('issues'); return; }
+    if((b=hit(e, 'data-goalref'))){ var gr=ppickSplit_(b.getAttribute('data-goalref')); gpTap(); if(gr[0]==='task'){ S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; S.gptOpen=gr[1]; S.gptDraft=null; S.hmOpen=null; render(); window.scrollTo(0,0); } else { S.hmOpen=null; pjOpen_('projects'); pjT_().sheet={ k:gr[0], id:gr[1] }; } return; }
     if(S.view!=='projects') return; T=pjT_();
-    if(i==='pjBack'){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); return; }
+    if(i==='pjBack'){ if(S.pjHw && T.part==='issues' && typeof hwCloseApp_==='function' && hwOn_()){ hwCloseApp_('issues', function(){ S.view='week'; S.pjHw=false; }); return; } gpTap(); S.pjHw=false; S.view='week'; render(); window.scrollTo(0,0); return; }
     if(i==='pjRetry'){ T.err=false; pjLoad_(); render(); return; }
     if((b=hit(e, 'data-pjlook'))){ T.look=b.getAttribute('data-pjlook'); lsSet('gp-pj-look', T.look); gpTap(); render(); return; }
     if((b=hit(e, 'data-pjkind'))){ T.kind=b.getAttribute('data-pjkind'); gpTap(); render(); return; }
@@ -309,6 +357,7 @@ function bindProjects_(){
     if((b=hit(e, 'data-pjtick'))){ var y=((S.gpt||{}).tasks||[]).filter(function(z){ return z.id===b.getAttribute('data-pjtick'); })[0]; if(y && !T.busy){ gpTap(); pjTask_({ id:y.id, done:!y.done }); } return; }
     if(i==='pjTaskAdd'){ gpTap(); pjTaskAdd_(); return; }
     if((b=hit(e, 'data-pjmake'))){ var m=b.getAttribute('data-pjmake').split('|'); gpTap(); pjMake_('issue', m.slice(2).join('|'), m[0], m[1]); return; }
+    if((b=hit(e, 'data-pjup'))){ var u=ppickSplit_(b.getAttribute('data-pjup')), ui=(T.d.issues||[]).filter(function(z){ return z.id===u[1]; })[0], lead=ui && (ui.level==='dept' || !ui.ministry); gpTap(); pjCall_('issueMove', u[1], function(){ showMsg(pj_(u[0]==='back' ? 'didBack' : lead ? 'didLead' : 'didDept')); }, u[0]); return; }
     if((b=hit(e, 'data-pjpick'))){ T.pick=b.getAttribute('data-pjpick'); T.solve=''; gpTap(); render(); return; }
     if((b=hit(e, 'data-pjsolve'))){ T.solve=b.getAttribute('data-pjsolve'); T.solveTx=''; T.pick=''; gpTap(); render(); var di=document.getElementById('pjDecide'); if(di) di.focus(); return; }
     if(i==='pjDecideNo'){ T.solve=''; render(); return; }
@@ -320,6 +369,7 @@ function bindProjects_(){
     if(x.id==='pjNew'){ T=pjT_(); T.add[T.part==='issues' ? 'issue' : 'title']=x.value; } else if(x.id==='pjTaskNew'){ T=pjT_(); if(T.sheet) T.t[T.sheet.id]=x.value; } else if(x.id==='pjDecide') pjT_().solveTx=x.value;
     else { var f=x.getAttribute('data-pjf'); if(f && pjT_().f) pjT_().f[f]=x.value; } });
   document.addEventListener('change', function(e){ var x=e.target; if(!x) return;
+    if(x.id==='goalPick'){ if(x.value) pjGoalAdd_(x.value); return; }
     if(x.id==='pjTeam'){ pjT_().team=x.value; pjT_().add.team=''; render(); } else if(x.id==='pjAddTeam') pjT_().add.team=x.value;
     else if(x.id==='pjPart' && S.gptDraft){ var p=ppickSplit_(x.value||'|'); S.gptDraft.projId=p[0]==='project' ? p[1] : ''; S.gptDraft.rockId=p[0]==='rock' ? p[1] : ''; } });
   document.addEventListener('keydown', function(e){ if(e.key!=='Enter' || !e.target) return; var i=e.target.id; if(i==='pjNew'){ e.preventDefault(); pjAdd_(); } else if(i==='pjTaskNew'){ e.preventDefault(); pjTaskAdd_(); } else if(i==='pjDecide'){ e.preventDefault(); var b=document.getElementById('pjDecideOk'); if(b) b.click(); } });

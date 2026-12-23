@@ -3603,6 +3603,16 @@ leaves others as just projects, also … an issues list … issues can become pr
   and `mutateKey_`. Who sees and changes (`projTeam_`): the team, as its GP Tasks list (`gptIn_`), Campus Leadership of the campus, admins; `_me` only its owner.
   Turning one into the other makes the new one first, then moves the tasks, then takes the old one away. A task has `rockId` or `projId`, never both; a
   project's task counts are worked out on every read.
+- **Pushing an issue up** (Uriah: "push the issue up to the department leader … and the department leaders … to the campus leadership team"):
+  `issueMove(user, pin, id, 'up'|'back')`, one step at a time. `level` '' → 'dept' (its team; the department's director is pushed `issueUp` and gets a bell
+  item, `pjNotifItems_`; none named → the Campus Directors) → 'lead' (Campus Leadership only: a card on the meeting's agenda, `cardId` / `fromIssue`). It never
+  shows to the department's other ministries. While the meeting has it nobody else settles it (`with_lead`); once its card is finished, the team reads what was
+  decided (`projFromCard_`, worked out on read). At 'dept' only Campus Leadership turns it into something — the department's; the writer is told (`issueSettled`).
+- **My Home's four boxes** while this and `home` are on: Projects (`data-hmw="rocks"`, `pjHomeBox_`: rocks, my projects and to-dos; its page adds
+  `#hmToday`) · Weekly goals · Issues (`pjIssueBox_`, opens the list) · Scorecard. The boot's `proj` = {mine, issues, issueN, up}.
+- **Weekly goals from the list**: `#goalPick` on the goals card → a goal with `ref` 'rock|id' / 'project|id' / 'task|id' (`[data-goalref]` opens it). A task's goal and the
+  task finish together (`goalTicksTasks_`, `goalFollowsTask_`); a rock's or project's goal has its own slider — the week's part of it.
+- **Not built**: a department's own weekly meeting. Its rocks and the issues pushed up to its leader are ready for one; the meeting itself is Campus Leadership's and the board's.
 - `rocktasks` (the leadership Rocks tab's own views) is unchanged and can go once this is opened.
 - tests/test-projects.mjs, tests/test-projects-ui.mjs (`PJ_SHOTS=<folder>`). Words inline {en, km}, Khmer a draft. sw.js SHELL v84.
 

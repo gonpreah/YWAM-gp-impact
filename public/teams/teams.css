@@ -8374,6 +8374,9 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 .pjCardTop { display:block; margin-bottom:4px; }
 .pjTag { flex:none; display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:1px 8px; background:var(--line); color:var(--ink); }
 .pjTag.rock { background:var(--accentSoft); }
+.pjTag.up { background:color-mix(in srgb, var(--amber) 22%, var(--surface)); }
+.goalPick { display:block; width:100%; max-width:100%; margin-top:8px; font:inherit; font-size:16px; min-height:44px; border:1px dashed var(--line); border-radius:12px; background:var(--surface); color:var(--muted); padding:0 10px; }
+.goalRef { display:inline-block; padding:2px 0; }
 .pjSmall { display:block; margin-top:6px; font-size:13px; color:var(--muted); }
 .pjLate { color:var(--bad); font-weight:700; }
 .pjGroup { margin:0 0 14px; } .pjGroup summary { cursor:pointer; list-style:none; }

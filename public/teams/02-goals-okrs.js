@@ -1095,7 +1095,7 @@ function notifItems_(){
         actions: '<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-ooopen="'+esc(o.id)+'">'+esc(t('Open'))+'</button>' });
     }
   });
-  items=items.concat(gptNotifItems_());
+  items=items.concat(gptNotifItems_()); if(typeof pjNotifItems_==='function') items=items.concat(pjNotifItems_());
   if(typeof wsNotifItems_==='function') items=items.concat(wsNotifItems_());   // the day before a worship service I'm on   // GP Tasks: given a task, asked for help, turned down
   (S.trips && S.trips.trips || []).forEach(function(r){
     var range=r.from+(r.to!==r.from?' → '+r.to:'');

@@ -76,7 +76,8 @@ const BASE = 'http://127.0.0.1:' + srv.address().port;
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); } }
 mem.beta = { open: { projects: { at: '', by: 'ada' }, home: { at: '', by: 'ada' } } };   // opened to everyone, as the Beta page does
-mem.projects = { issues: [], projects: [
+mem.gpTasks = { lists: [{ id: 'tl_nel', campus: 'siemreap', scope: 'personal', dept: '', ministry: '', ownerId: 'nel', title: 'Inbox', inboxKept: true, order: 0, created: now.toISOString(), by: 'nel' }], tasks: [{ id: 'tk_tape', listId: 'tl_nel', title: 'Buy tape', done: false, assignees: [], status: 'open', by: 'nel', created: now.toISOString() }] };
+mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
   { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'nel', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
 mem.rocks.rocks.push(rock('old', 'Youth Education', 'Sports', 'kim', 'Paint the court', 'on', '', { q: q - 1, pct: 40 }));
 mem['leadBoard:siemreap'] = { cards: [{ id: 'lc_road', title: 'The road floods', type: 'agenda', col: 'agenda', notes: '', created: now.toISOString(), createdBy: 'dee' }] };
@@ -95,20 +96,35 @@ async function open(user, o) {
   return { ctx, page };
 }
 const col = (page, key) => page.$eval('[data-pjcard="' + key + '"]', (c) => c.closest('[data-pjcol]').getAttribute('data-pjcol')).catch(() => null);
-const go = async (page, part) => { await page.evaluate((p) => pjOpen_(p), part || 'projects'); await page.waitForSelector('#pjBoard, #pjList', { timeout: 8000 }); await page.waitForTimeout(200); };
+const go = async (page, part) => { await page.evaluate((p) => pjOpen_(p), part || 'projects'); await page.waitForSelector('#pjBoard, #pjList, #pjIssues', { timeout: 8000 }); await page.waitForTimeout(200); };
 const settle = (page) => page.waitForFunction(() => !pjT_().busy, null, { timeout: 8000 }).then(() => page.waitForTimeout(200));
 
 async function member() {
   const { ctx, page } = await open('nel');
   ok('an ordinary staff member has the leaders’ Home: the four widgets', (await page.$$('[data-hmw]')).length === 4);
   await page.screenshot({ path: SHOTS + '/home.png' });
-  await page.click('[data-hmw="rocks"]'); await page.waitForSelector('#pjHome', { timeout: 6000 });
-  ok('the Rocks page has my projects too', /Fix the goal nets/.test(await page.textContent('#pjHome')));
+  ok('they are Projects · Weekly goals · Issues · Scorecard', (await page.$$eval('[data-hmw]', (b) => b.map((x) => x.getAttribute('data-hmw')))).join() === 'rocks,goals,issues,score' && /Projects/.test(await page.textContent('[data-hmw="rocks"]')) && /Fix the goal nets/.test(await page.textContent('[data-hmw="rocks"]')) && /Buy tape/.test(await page.textContent('[data-hmw="rocks"]')) && /No whistle/.test(await page.textContent('[data-hmw="issues"]')), await page.$$eval('[data-hmw]', (b) => b.map((x) => x.innerText)));
+  await page.$eval('#hmWidgets', (e) => { e.scrollIntoView(); scrollBy(0, -80); }); await page.waitForTimeout(150); await page.screenshot({ path: SHOTS + '/boxes.png' });
+  await page.click('[data-hmw="goals"]'); await page.waitForSelector('#goalPick', { timeout: 6000 }); await page.waitForTimeout(500);
+  ok('a weekly goal can be picked from my projects and tasks', (await page.$$eval('#goalPick option', (o) => o.map((x) => x.textContent))).filter((x) => /Fix the goal nets|Buy tape/.test(x)).length === 2);
+  await page.selectOption('#goalPick', 'task|tk_tape'); await page.waitForSelector('[data-goalref="task|tk_tape"]', { timeout: 6000 });
+  ok('… it is on the week’s goals, still linked', mem.goals.some((g) => g.staffId === 'nel' && g.items[0].ref === 'task|tk_tape' && g.items[0].text === 'Buy tape'));
+  await page.screenshot({ path: SHOTS + '/goals.png' });
+  await page.click('#hmBack'); await page.waitForTimeout(700);
+  await page.click('[data-hmw="issues"]'); await page.waitForSelector('#pjIssues', { timeout: 6000 }); await page.waitForTimeout(600);
+  ok('the Issues box opens the list', /No whistle/.test(await page.textContent('#pjIssues')));
+  await page.click('[data-pjissue="is_w"] [data-pjup]'); await settle(page);
+  ok('pushed up to the department’s leader', mem.projects.issues[0].level === 'dept' && /With the department leader/.test(await page.textContent('[data-pjissue="is_w"]')) && !(await page.$('[data-pjissue="is_w"] [data-pjup]')));
+  await page.click('#pjBack'); await page.waitForTimeout(700);
+  ok('← Home comes back to the boxes', (await page.$$('#hmWidgets [data-hmw]')).length === 4);
+  await page.click('[data-hmw="rocks"]'); await page.waitForSelector('#pjHome', { timeout: 6000 }); await page.waitForTimeout(500);
+  ok('the Projects page has my to-dos, my rocks and my projects', !!(await page.$('#hmToday')) && !!(await page.$('#hmQuarter')));
+  ok('… and my projects are there', /Fix the goal nets/.test(await page.textContent('#pjHome')));
   await page.click('[data-pjgo="pj_goals"]'); await page.waitForSelector('#pjSheet', { timeout: 6000 });
   ok('… a tap opens it', (await page.$eval('[data-pjf="title"]', (e) => e.value)) === 'Fix the goal nets');
   await page.click('#pjClose'); await page.waitForTimeout(200);
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('#pjSeg', { timeout: 6000 });
-  ok('GP Tasks has one row: Calendar | Tasks | Projects | Issues', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.trim()))).join() === 'Calendar,Tasks,Projects,Issues');
+  ok('GP Tasks has one row: Calendar | Tasks | Projects | Issues', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Calendar,Tasks,Projects,Issues');
   await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjBoard', { timeout: 6000 });
   ok('rocks and projects are on one board, by where they stand', (await col(page, 'rock|r2')) === 'stuck' && (await col(page, 'rock|r1')) === 'todo' && (await col(page, 'project|pj_goals')) === 'todo');
   ok('leadership’s own aren’t among my teams’', !(await page.$('[data-pjcard="rock|r4"]')));
@@ -157,6 +173,12 @@ async function member() {
 }
 async function leader() {
   const { ctx, page } = await open('oli', { wide: true });
+  await page.waitForTimeout(300);
+  ok('the director’s bell has the issue pushed up', await page.evaluate(() => pjNotifItems_().some((n) => /No whistle/.test(n.text))));
+  await go(page, 'issues').catch(() => {}); await page.waitForSelector('[data-pjissue="is_w"]', { timeout: 6000 });
+  await page.screenshot({ path: SHOTS + '/up.png' });
+  await page.click('[data-pjissue="is_w"] [data-pjup^="up"]'); await settle(page);
+  ok('one more tap: on the leadership meeting’s agenda', mem['leadBoard:siemreap'].cards.some((c) => c.title === 'No whistle' && c.fromIssue === 'is_w') && /With the leadership team \(1\)/.test(await page.textContent('#pjUp')));
   await go(page);
   ok('Campus Leadership opens on the leadership team’s and their department’s', !!(await page.$('[data-pjcard="rock|r4"]')) && !!(await page.$('[data-pjcard="rock|r3"]')));
   await page.selectOption('#pjTeam', 'siemreap|Youth Education|Sports'); await page.waitForTimeout(300);

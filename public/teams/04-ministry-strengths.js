@@ -1709,6 +1709,7 @@ function goalsCardHtml(wk, compact){   // compact: My Home's own (56-home.js) �
             : '<div class="wgTop"><span class="wgText">'+esc(g.text)+'</span>'+
               '<span class="wgPct" style="color:'+pctColor(gp)+'">'+gp+'%'+(compact ? '' : ' · '+esc(pctWord(gp)))+'</span></div>')+
           /* condensed (Dec 2026, Andrew): no "Link to a scorecard number" for now — a goal linked before still says so */
+          (typeof pjGoalRefHtml_==='function' ? pjGoalRefHtml_(g) : '')+
           (g.metricKey && !S.student ? '<span class="goalLink" style="display:block">📊 '+esc(t(String(g.metricKey).split('|').pop()))+'</span>' : '')+
           (isNext ? '' : '<input type="range" class="gSlide" min="0" max="100" step="5" value="'+gp+'" data-goalpct="'+i+'"'+
             ' style="'+ringVars(gp)+'"'+
@@ -1734,7 +1735,7 @@ function goalsCardHtml(wk, compact){   // compact: My Home's own (56-home.js) �
       '<input type="text" class="addGoalInput" id="newGoalText" maxlength="200" placeholder="'+esc(isNext ? t('Add a goal for next week…') : t('Add a goal for this week…'))+'">'+
       '<button class="addGoalBtn" id="addGoalBtn" aria-label="'+esc(t('Add goal'))+'">'+
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>'+
-    '</div>';
+    '</div>'+(typeof pjGoalPickHtml_==='function' ? pjGoalPickHtml_(written) : '');   // or picked from my projects and tasks (71-projects.js)
   }
 
   h+=goalsWeekSwitchHtml_(wk);

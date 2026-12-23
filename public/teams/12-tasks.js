@@ -80,6 +80,7 @@ function gptLoad_(){
 function gptTake_(d){
   d.lists=Array.isArray(d.lists) ? d.lists : []; d.tasks=Array.isArray(d.tasks) ? d.tasks : [];
   S.gpt=d;
+  if(Array.isArray(d.goals)){ S.goals=d.goals; delete d.goals; }   // the task was one of this week's goals
   if(d.proj && typeof pjTake_==='function'){ pjTake_(d.proj); delete d.proj; }   // a task under a project counts there (71-projects.js)
   if(Array.isArray(d.rocks) && typeof rocksTake_==='function'){ rocksTake_(d.rocks); delete d.rocks; }   // a task under a rock moved it (69-rocktasks.js)
   var mine=(d.tasks||[]).filter(function(t){ return !t.done && t.status!=='declined' && t.assignees.indexOf(S.me.id)>-1; });
