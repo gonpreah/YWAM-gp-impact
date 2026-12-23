@@ -71,6 +71,7 @@ async function open(who, opts) {
       .concat((opts.gone || []).filter(q => H.bookings.some(k => k.id === q.bookingId)))
       .concat((opts.stays || []).filter(q => !q.declined).map(q => ({ ...q, bookingId: (H.bookings.find(k => k.stayId === q.stayId) || {}).id || '' }))),
     changes: (opts.changes || []).filter(c => !c.done),
+    mail: !!opts.mail,
     away: [{ staffId: 'st_k', name: 'Kim Example', from: hospDay(-2), to: hospDay(3), type: 'personal' }, { staffId: 'st_far', name: 'Sok Away', from: hospDay(12), to: hospDay(16), type: 'outside' }] });
   if (opts.schools) { const base = hospOut; hospOut = () => { const o = base(); o.requests = o.requests.concat(opts.schools.map(q => ({ ...q, bookingId: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).id || '', booked: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).count || 0 }))); return o; }; }
   await ctx.route('**/.netlify/functions/api', r => {
@@ -88,9 +89,12 @@ async function open(who, opts) {
       if (!rec.id) rec.id = kind[0] + 'new' + (++n);
       if (kind === 'room') rec.beds = rec.beds.map((x, i) => ({ ...x, id: x.id || rec.id + '_' + i }));
       const i = list.findIndex(x => x.id === rec.id); if (i > -1) list[i] = rec; else list.push(rec);
-      out = { ...hospOut(), saved: rec };
+      let mailed = '';
+      if (opts.mail && rec.stayId && i === -1) (opts.stays || []).forEach(q => { if (q.stayId === rec.stayId && q.email) { q.mail = { ...(q.mail || {}), booked: NOW.toISOString() }; mailed = 'sent'; } });
+      out = { ...hospOut(), saved: rec }; if (mailed) out.mailed = mailed;
     }
     else if (b.fn === 'hospChangeDone') { (opts.changes || []).forEach(c => { if (b.args[2] === 'all' || c.id === b.args[2]) c.done = true; }); out = hospOut(); }
+    else if (b.fn === 'hospStayMail') out = { ...hospOut(), mailed: 'booked' };
     else if (b.fn === 'hospStayStatus') { (opts.stays || []).forEach(q => { if (q.stayId === b.args[2]) q.declined = b.args[3] === 'declined'; }); out = hospOut(); }
     else if (b.fn === 'hospStaffBeds') {
       const map = b.args[2];
@@ -516,6 +520,42 @@ console.log('=== staff beds ===');
   const dc = sent.filter(b => b.fn === 'hospStayStatus').pop();
   ok('Decline takes a request off the list', dc && dc.args[2] === 'sr_2' && dc.args[3] === 'declined' && !(await page.$('[data-hospreq="sr:sr_2"]')));
   ok('no errors (guest requests)', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+{
+  /* Dec 2026 (Andrew): the guest is emailed — the card says what was sent, and Send again */
+  const stays = [
+    { stayId: 'sr_m1', kind: 'stay', category: 'guest', tripId: '', name: 'Grace Visitor', country: '', from: day(3), to: day(6), size: 2, males: 0, females: 2, couples: null, pending: false, portalStage: '', candidateId: '', people: [{ name: 'Grace Visitor', sex: '' }], phone: '', email: 'grace@example.org', org: '', notes: '', mail: { got: day(0) + 'T02:00:00.000Z' } },
+    { stayId: 'sr_m2', kind: 'stay', category: 'guest', tripId: '', name: 'Phone Only', country: '', from: day(8), to: day(9), size: 1, males: 0, females: 1, couples: null, pending: false, portalStage: '', candidateId: '', people: [{ name: 'Phone Only', sex: '' }], phone: '012 345 678', email: '', org: '', notes: '', mail: {} }];
+  const { ctx, page, errors, sent } = await open(HANA, { stays, mail: true });
+  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
+  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  ok('the card says their request confirmation was emailed', /Request confirmation emailed/.test(await page.$eval('[data-hospreq="sr:sr_m1"] [data-staymail="got"]', e => e.textContent)));
+  ok('… and nothing about a booking email before it is booked', !(await page.$('[data-hospreq="sr:sr_m1"] [data-staymail="booked"]')));
+  await page.click('[data-hospbookreq="sr:sr_m1"]'); await page.waitForTimeout(250);
+  await page.click('#hospSaveBtn'); await page.waitForTimeout(400);
+  ok('saving the booking says they have been emailed', /Grace Visitor has been emailed that their room is booked/.test(await page.evaluate(() => document.body.textContent)));
+  await page.click('[data-hosptab="req"]').catch(() => {}); await page.waitForTimeout(200);
+  const bk = await page.$eval('[data-hospreq="sr:sr_m1"] [data-staymail="booked"]', e => e.textContent);
+  ok('the card then says “Your room is booked” was emailed, with Send again', /Your room is booked” emailed/.test(bk) && /Send again/.test(bk));
+  await page.click('[data-hospstaymail="sr_m1"]'); await page.waitForTimeout(300);
+  const sm = sent.filter(b => b.fn === 'hospStayMail').pop();
+  ok('Send again sends it again', sm && sm.args[2] === 'sr_m1' && sm.args[3] === 'booked');
+  await page.click('[data-hospbookreq="sr:sr_m2"]'); await page.waitForTimeout(250);
+  await page.click('#hospSaveBtn'); await page.waitForTimeout(400);
+  await page.click('[data-hosptab="req"]').catch(() => {}); await page.waitForTimeout(200);
+  ok('one who gave no email: call or message them', /No email given/.test(await page.$eval('[data-hospreq="sr:sr_m2"] [data-staymail="none"]', e => e.textContent)));
+  ok('no errors (guest emails)', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open(HANA, { stays: [{ stayId: 'sr_x', kind: 'stay', category: 'guest', tripId: '', name: 'Off Visitor', country: '', from: day(3), to: day(6), size: 1, males: 1, females: 0, couples: null, pending: false, portalStage: '', candidateId: '', people: [{ name: 'Off Visitor', sex: '' }], phone: '', email: 'o@example.org', org: '', notes: '' }] });
+  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
+  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  ok('with emails not set up, the card says nothing about them', !(await page.$('[data-staymail]')));
   await ctx.close();
 }
 

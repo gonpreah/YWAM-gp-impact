@@ -8867,7 +8867,7 @@ async function recapSongSave(username, pin, part, of, b64, name, mime) {
    picture and the year's goals (each rock may name the goal it serves: `goalId` on a rock, rockSave_). Every staff member
    reads it (the boot's `vision`); YWAM GP's leadership team (anyone holding a YWAM GP role, or whose job is YWAM GP) and
    admins change it. Until first saved it is VISION_DEFAULT, a starting draft marked as one. */
-const VISION_MAX = { line: 600, short: 160, list: 10, goals: 8, values: 8, multiply: 5 };
+const VISION_MAX = { line: 600, short: 160, list: 10, goals: 8, values: 8, multiply: 5, tenGroups: 8, tenLines: 12 };
 const VISION_DEFAULT = {
   draft: true,
   why: 'To raise up young Cambodians who know God and make Him known, as part of UofN Cambodia’s vision to transform one nation in one generation.',
@@ -8884,7 +8884,37 @@ const VISION_DEFAULT = {
     { title: 'Humble', text: 'We honour one another and walk in the light.' },
     { title: 'Tenacious', text: 'We hear, obey and keep going.' }],
   tenYear: 2036,
-  ten: 'YWAM GP helps launch, strengthen and scale campuses around the world, and pioneers one new campus of its own about every five years.',
+  ten: 'YWAM GP serves communities, educates youth and develops leaders in every province of Cambodia, for the transformation of the nation. From here we help launch, strengthen and scale campuses around the world, and pioneer one new campus of our own about every five years.',
+  /* the team's own ten-year goals (its "YWAM 10 Year Goals" board, Dec 2026) */
+  tenGoals: [
+    { title: 'Serve the community', lines: [
+      'We help families by giving 1,000 children free full-time education, with GP Education scholarships of $30 a month that help fund our ministry locations.',
+      'We host 3,000 volunteers with excellence every year.',
+      'We send out 500 inspired volunteers every year.',
+      'A great national teams team looks after the flow of teams, with training and coaching before and after outreach.'] },
+    { title: 'Educate youth', lines: [
+      'A YDC with at least 5 staff runs in every province of Cambodia, with 5,000 students enrolled in all.',
+      'Sports and leadership training runs in every province, serving 10,000 athletes a year.',
+      'YDC Online is the leading provider of free online education in Cambodia.',
+      'The DTS page is the largest Christian page in Cambodia: 1 million followers, reaching 3 million people a month with content that inspires them towards Christ.',
+      '500 leaders are enrolled in the Youth Assistance Program.'] },
+    { title: 'Develop leaders', lines: [
+      'DTS runs in 10 provinces, with 500 students graduating every year.',
+      'Secondary schools run in 7 provinces, with 250 students graduating every year by 2033.',
+      'Community of Light church is a network of 50 churches with 5,000 members.',
+      'The UofN page has 500,000 followers, and we are one of the 5 most respected non-profits in Cambodia, clearly sharing our activities, measurable impact and projects across all provinces.',
+      'We have sent out and support 20 Khmer missionaries working full time outside Cambodia.'] },
+    { title: 'Business and events', lines: [
+      'YWAM GP hosts a leadership event with 10,000 people attending.',
+      'We own and run 20 coffee shops.',
+      'Our businesses give $500,000 to charity every year.',
+      'We have sold over 100,000 GPGK books, 100,000 clothing items and 50,000 planners.'] },
+    { title: 'Nation transformation', lines: [
+      'Cambodia is 5% evangelical Christian.',
+      'Poverty falls to 5%.',
+      'Garbage and litter are reduced by 90%.',
+      'We have helped Cambodia reach middle-income status.',
+      'We work closely with the World Bank and see measurable improvement in school enrollment, health and development, and rural infrastructure, adding our own investment in people in Jesus’ name.'] }],
   threeYear: 2029,
   three: [
     'We train twice as many people every year as we did in 2026: our UofN schools and all our other training.',
@@ -8912,6 +8942,13 @@ function visionPairs_(arr, max) {
     return { title: dutyText_(x.title, VISION_MAX.short), text: dutyText_(x.text, VISION_MAX.line) };
   }).filter(function (x) { return x.title; }).slice(0, max);
 }
+/* the ten-year goals, by theme: [{title, lines}] */
+function visionTen_(arr) {
+  return (Array.isArray(arr) ? arr : []).map(function (g) {
+    g = g && typeof g === 'object' ? g : {};
+    return { title: dutyText_(g.title, VISION_MAX.short), lines: visionList_(g.lines, VISION_MAX.tenLines, VISION_MAX.line) };
+  }).filter(function (g) { return g.title && g.lines.length; }).slice(0, VISION_MAX.tenGroups);
+}
 function cleanVision_(v) {
   v = v && typeof v === 'object' ? v : {};
   const yr = function (n, lo, hi, d) { n = Math.round(Number(n)); return n >= lo && n <= hi ? n : d; };
@@ -8929,12 +8966,14 @@ function cleanVision_(v) {
     multiplyTitle: dutyText_(v.multiplyTitle, VISION_MAX.short), multiply: visionPairs_(v.multiply, VISION_MAX.multiply),
     values: visionPairs_(v.values, VISION_MAX.values),
     tenYear: yr(v.tenYear, now, now + 20, now + 10), ten: dutyText_(v.ten, VISION_MAX.line),
+    tenGoals: visionTen_(v.tenGoals),
     threeYear: yr(v.threeYear, now, now + 6, now + 3), three: visionList_(v.three, VISION_MAX.list, VISION_MAX.line),
     year: yr(v.year, now - 1, now + 2, now + 1), goals: goals
   };
 }
 function visionOut_(s, d) {
-  const doc = d && d.doc ? d.doc : VISION_DEFAULT;
+  let doc = d && d.doc ? d.doc : VISION_DEFAULT;
+  if (!Array.isArray(doc.tenGoals)) doc = Object.assign({}, doc, { tenGoals: VISION_DEFAULT.tenGoals });   // a vision saved before it had ten-year goals by theme
   return { doc: doc, draft: !(d && d.doc), at: d && d.at || null, byName: d && d.byName || '', canEdit: visionEditor_(s) };
 }
 async function getVision(username, pin) {
@@ -8949,6 +8988,9 @@ async function saveVision(username, pin, doc) {
   const clean = cleanVision_(doc);
   if (!clean.why && !clean.multiply.length && !clean.goals.length) return { ok: false, err: 'empty' };
   const out = await mutateKey_('vision', {}, function (d) {
+    if (!doc || !Array.isArray(doc.tenGoals)) {   // a phone still on the older page didn't send them: they stay as they were
+      if (d.doc && Array.isArray(d.doc.tenGoals)) clean.tenGoals = d.doc.tenGoals; else delete clean.tenGoals;
+    }
     d.doc = clean; d.at = new Date().toISOString(); d.by = s.id; d.byName = s.name || '';
     return { ok: true };
   });
@@ -11419,9 +11461,11 @@ async function stayRequest(campus, p) {
   const reqs = (await getStays_(campus)).filter(function (r) { return r.to >= addDays_(today, -30); });
   if (reqs.filter(function (r) { return r.status !== 'declined'; }).length >= STAY_MAX_OPEN) return { ok: false, err: 'too_many' };
   reqs.push({ id: hospId_('sr'), name: name, category: p.category === 'speaker' ? 'speaker' : 'guest', from: from, to: to, males: males, females: females, count: count,
-    email: email, phone: phone, org: str_(p.org, 120), notes: str_(p.notes, 1000), at: new Date().toISOString(), status: 'new' });
+    email: email, phone: phone, org: str_(p.org, 120), notes: str_(p.notes, 1000), lang: p.lang === 'km' ? 'km' : 'en', at: new Date().toISOString(), status: 'new' });
   await writeJSON(stayKey_(campus), { reqs: reqs });
-  return { ok: true };
+  let emailed = false;
+  if (email && mailOn_()) { try { emailed = !!(await stayMailNote_(campus, reqs[reqs.length - 1].id, 'got')).ok; } catch (e) { console.error('stay email', e); } }
+  return { ok: true, emailed: emailed };
 }
 /* Hospitality declines one (it goes off the list) — or brings it back */
 async function hospStayStatus(username, pin, id, status) {
@@ -11431,6 +11475,129 @@ async function hospStayStatus(username, pin, id, status) {
   r.status = status === 'declined' ? 'declined' : 'new'; r.by = a.s.id; r.updated = new Date().toISOString();
   await writeJSON(stayKey_(a.s.campus), { reqs: reqs });
   return getHospitality(username, pin);
+}
+/* ---- Emails to a guest or speaker who asked for a room (Dec 2026, Andrew: "when they send it, they get a confirmation
+   email … once we confirm their booking, it will send an email to them saying that their room is now booked") ----
+   The app's first email. Sent through Resend's API (resend.com) with the site's own key: GP_EMAIL_KEY, and
+   GP_EMAIL_FROM — an address on a domain verified in Resend, e.g. "YWAM Siem Reap <stay@gonpreah.org>".
+   GP_EMAIL_REPLY_TO (optional) is where a guest's reply goes. Without the key and the from address nothing is sent and
+   nothing fails. Two emails, each sent once and noted on the request (r.mail = {got, gotErr, booked, bookedErr}):
+     got     when the request is sent, if they gave an email — "we have it; this isn't a booking yet"
+     booked  when Hospitality first saves a booking from the request — the booking's own dates and beds
+   Hospitality can send either again from the request's card (hospStayMail). Khmer under the English when they filled the
+   form in Khmer. Nothing else in the app sends email. */
+function mailOn_() { return !!(process.env.GP_EMAIL_KEY && process.env.GP_EMAIL_FROM); }
+async function sendMail_(to, subject, text, html) {
+  if (!mailOn_()) return { ok: false, err: 'not_set_up' };
+  if (!cleanEmail_(to)) return { ok: false, err: 'bad_email' };
+  const body = { from: process.env.GP_EMAIL_FROM, to: [to], subject: subject, text: text, html: html };
+  if (cleanEmail_(String(process.env.GP_EMAIL_REPLY_TO || '').replace(/^.*<|>.*$/g, ''))) body.reply_to = process.env.GP_EMAIL_REPLY_TO;
+  const ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 8000);
+  try {
+    const res = await fetch(process.env.GP_EMAIL_URL || 'https://api.resend.com/emails', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'Authorization': 'Bearer ' + process.env.GP_EMAIL_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body) });
+    if (res.ok) return { ok: true };
+    let why = ''; try { const j = await res.json(); why = str_(j && (j.message || j.name), 160) || ''; } catch (e) { /* no body */ }
+    console.error('email refused', res.status, why);
+    return { ok: false, err: res.status === 401 || res.status === 403 ? 'bad_key' : 'refused', why: why };
+  } catch (e) {
+    console.error('email failed', e && e.message);
+    return { ok: false, err: 'network' };
+  } finally { clearTimeout(timer); }
+}
+const MAIL_CAMPUS = { siemreap: { en: 'YWAM Siem Reap', km: 'YWAM សៀមរាប' }, poipet: { en: 'YWAM Poipet', km: 'YWAM ប៉ោយប៉ែត' } };
+const MAIL_MONTHS_KM = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+function mailDay_(iso, km) {
+  const d = new Date(iso + 'T00:00:00Z');
+  if (km) return d.getUTCDate() + ' ' + MAIL_MONTHS_KM[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+/* the words of each email, {en, km}: a list of paragraphs */
+function stayMailWords_(kind, r, campus, extra) {
+  const C = MAIL_CAMPUS[campus] || MAIL_CAMPUS.siemreap, first = String(r.name || '').trim().split(/\s+/)[0] || '';
+  const nights = Math.max(1, Math.round((Date.parse(r.to) - Date.parse(r.from)) / 864e5));
+  const n = Math.max(1, Number(r.count) || 1), beds = Math.max(n, Number(extra && extra.beds) || 0);
+  const reply = !!process.env.GP_EMAIL_REPLY_TO, map = extra && extra.map;
+  if (kind === 'booked') return {
+    subject: { en: 'Your room at ' + C.en + ' is booked', km: 'បន្ទប់របស់អ្នកនៅ ' + C.km + ' បានកក់រួចហើយ' },
+    en: ['Hi ' + first + ',', 'Good news — your stay with us is confirmed.',
+      'Arriving: ' + mailDay_(r.from) + '\nLeaving: ' + mailDay_(r.to) + ' (' + nights + (nights === 1 ? ' night)' : ' nights)') + '\n' +
+        (beds === 1 ? '1 bed' : beds + ' beds') + ' for ' + (n === 1 ? '1 person' : n + ' people'),
+      map ? 'How to find us: ' + map : '',
+      'We look forward to welcoming you. ' + (reply ? 'If your plans change, just reply to this email.' : 'If your plans change, please let the person who invited you know.'),
+      'Blessings,\n' + C.en + ' Hospitality'].filter(Boolean),
+    km: ['សួស្តី ' + first + ',', 'ដំណឹងល្អ — ការស្នាក់នៅរបស់អ្នកជាមួយយើងត្រូវបានបញ្ជាក់ហើយ។',
+      'មកដល់៖ ' + mailDay_(r.from, true) + '\nចាកចេញ៖ ' + mailDay_(r.to, true) + ' (' + nights + ' យប់)\nគ្រែ ' + beds + ' សម្រាប់ ' + n + ' នាក់',
+      map ? 'របៀបរកយើង៖ ' + map : '',
+      'យើងទន្ទឹងរង់ចាំស្វាគមន៍អ្នក។ ' + (reply ? 'បើផែនការរបស់អ្នកផ្លាស់ប្តូរ សូមឆ្លើយតបអ៊ីមែលនេះ។' : 'បើផែនការរបស់អ្នកផ្លាស់ប្តូរ សូមប្រាប់អ្នកដែលបានអញ្ជើញអ្នក។'),
+      'សូមព្រះប្រទានពរ\nក្រុមស្វាគមន៍ ' + C.km].filter(Boolean) };
+  return {
+    subject: { en: 'We have your request to stay at ' + C.en, km: 'យើងបានទទួលសំណើស្នាក់នៅ ' + C.km + ' របស់អ្នក' },
+    en: ['Hi ' + first + ',', 'Thank you for asking to stay with us at ' + C.en + '. Your request has reached our hospitality team:',
+      mailDay_(r.from) + ' to ' + mailDay_(r.to) + ' (' + nights + (nights === 1 ? ' night' : ' nights') + ') · ' + (n === 1 ? '1 person' : n + ' people'),
+      'This is not a booking yet. We will email you again once your room is confirmed.',
+      reply ? 'If anything changes, just reply to this email.' : '',
+      'Blessings,\n' + C.en + ' Hospitality'].filter(Boolean),
+    km: ['សួស្តី ' + first + ',', 'សូមអរគុណដែលបានស្នើសុំស្នាក់នៅជាមួយយើងនៅ ' + C.km + '។ សំណើរបស់អ្នកបានដល់ក្រុមស្វាគមន៍របស់យើងហើយ៖',
+      mailDay_(r.from, true) + ' ដល់ ' + mailDay_(r.to, true) + ' (' + nights + ' យប់) · ' + n + ' នាក់',
+      'នេះមិនទាន់ជាការកក់នៅឡើយទេ។ យើងនឹងផ្ញើអ៊ីមែលទៅអ្នកម្តងទៀត នៅពេលបន្ទប់របស់អ្នកត្រូវបានបញ្ជាក់។',
+      reply ? 'បើមានអ្វីផ្លាស់ប្តូរ សូមឆ្លើយតបអ៊ីមែលនេះ។' : '',
+      'សូមព្រះប្រទានពរ\nក្រុមស្វាគមន៍ ' + C.km].filter(Boolean) };
+}
+function mailEsc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function mailHtml_(paras) {
+  return '<div style="font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#17150F;max-width:560px">' +
+    paras.map(function (p) {
+      if (p === '—') return '<hr style="border:0;border-top:1px solid #ddd;margin:24px 0">';
+      return '<p style="margin:0 0 14px">' + mailEsc_(p).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>') + '</p>';
+    }).join('') + '</div>';
+}
+async function stayMailSend_(kind, r, campus, extra) {
+  if (!r || !r.email) return { ok: false, err: 'no_email' };
+  const w = stayMailWords_(kind, r, campus, extra), km = r.lang === 'km';
+  const paras = km ? w.km.concat(['—'], w.en) : w.en;
+  return sendMail_(r.email, km ? w.subject.km + ' · ' + w.subject.en : w.subject.en, paras.join('\n\n').replace(/\n\n—\n\n/, '\n\n———\n\n'), mailHtml_(paras));
+}
+/* Siem Reap's map link, from the portal's resources (Our campus) — for the "booked" email */
+async function stayMapLink_(campus) {
+  if (campus !== 'siemreap') return '';
+  try { const it = ((await getResources_()).items || []).find(function (x) { return x && x.id === 'r_campus'; }); return it && /^https:\/\//.test(it.value || '') ? it.value : ''; }
+  catch (e) { return ''; }
+}
+/* send one and note it on the request (re-read, so a request saved meanwhile isn't lost) */
+async function stayMailNote_(campus, id, kind, extra) {
+  const reqs = await getStays_(campus), r = reqs.find(function (x) { return x.id === id; });
+  if (!r) return { ok: false, err: 'not_found' };
+  const res = await stayMailSend_(kind, Object.assign({}, r, extra && extra.dates || {}), campus, extra);
+  if (res.err === 'not_set_up' || res.err === 'no_email') return res;
+  const at = new Date().toISOString(), m = Object.assign({}, r.mail || {});
+  if (res.ok) { m[kind] = at; delete m[kind + 'Err']; } else m[kind + 'Err'] = res.err;
+  const fresh = await getStays_(campus), f = fresh.find(function (x) { return x.id === id; });
+  if (f) { f.mail = m; await writeJSON(stayKey_(campus), { reqs: fresh }); }
+  return res;
+}
+/* Hospitality sends one again from the request's card */
+async function hospStayMail(username, pin, id, kind) {
+  const a = await hospAuth_(username, pin); if (a.out) return a.out;
+  if (!mailOn_()) return { ok: false, err: 'not_set_up' };
+  kind = kind === 'got' ? 'got' : 'booked';
+  const campus = a.s.campus, sid = str_(id, 60) || '';
+  const r = (await getStays_(campus)).find(function (x) { return x.id === sid; });
+  if (!r) return { ok: false, err: 'not_found' };
+  if (!r.email) return { ok: false, err: 'no_email' };
+  let extra = {};
+  if (kind === 'booked') {
+    const k = (await getHosp_(campus)).bookings.find(function (b) { return b.stayId === sid; });
+    if (!k) return { ok: false, err: 'not_booked' };
+    extra = { beds: Math.max(Number(k.count) || 0, (k.bedIds || []).length), dates: { from: k.from, to: k.to || r.to }, map: await stayMapLink_(campus) };
+  }
+  const res = await stayMailNote_(campus, sid, kind, extra);
+  if (!res.ok) return res;
+  const out = await getHospitality(username, pin);
+  out.mailed = kind;
+  return out;
 }
 /* Every team in the Teams Database with dates that hasn't left yet is a bed
    request until a booking points at it. */
@@ -11502,7 +11669,7 @@ async function hospRequests_(campus, bookings) {
   }), (await getStays_(campus)).filter(function (r) { return r.status !== 'declined' && r.to >= today; }).map(function (r) {
     return { stayId: r.id, kind: 'stay', category: r.category, tripId: '', name: r.name, country: '', from: r.from, to: r.to, size: r.count,
       males: r.males, females: r.females, couples: null, pending: false, portalStage: '', candidateId: '', bookingId: bookedStay[r.id] || '',
-      people: [{ name: r.name, sex: '' }], email: r.email || '', phone: r.phone || '', org: r.org || '', notes: r.notes || '', at: r.at };
+      people: [{ name: r.name, sex: '' }], email: r.email || '', phone: r.phone || '', org: r.org || '', notes: r.notes || '', at: r.at, mail: r.mail || {} };
   })).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
 }
 /* Every write of a campus's rooms and bookings goes through here, so a team's
@@ -11791,7 +11958,7 @@ async function getHospitality(username, pin) {
   const d = await getHosp_(campus);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }   // catches up teams booked before the step existed; writes only on a change
   return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d),
-    away: await hospAway_(campus), bdays: await hospBdays_(campus) };
+    away: await hospAway_(campus), bdays: await hospBdays_(campus), mail: mailOn_() };
 }
 /* One save for all three kinds — a building, a room (with its beds), a
    booking — so the page has one call to make and one answer to read. */
@@ -11828,8 +11995,21 @@ async function hospSave(username, pin, kind, rec) {
     d.bookings.forEach(function (k) { k.bedIds = (k.bedIds || []).filter(function (id) { return ids[id]; }); });
   }
   await saveHosp_(campus, d);
+  let mailed = '';
+  if (kind === 'booking' && clean.stayId && idx === -1 && mailOn_()) {
+    // the first booking from a guest's request: tell them their room is booked (once; again only by hand)
+    try {
+      const r = (await getStays_(campus)).find(function (x) { return x.id === clean.stayId; });
+      if (r && r.email && !(r.mail && r.mail.booked)) {
+        const res = await stayMailNote_(campus, r.id, 'booked', { beds: Math.max(Number(clean.count) || 0, clean.bedIds.length),
+          dates: { from: clean.from, to: clean.to || r.to }, map: await stayMapLink_(campus) });
+        mailed = res.ok ? 'sent' : 'failed';
+      }
+    } catch (e) { console.error('stay booked email', e); mailed = 'failed'; }
+  }
   const out = await getHospitality(username, pin);
   out.saved = clean;
+  if (mailed) out.mailed = mailed;
   return out;
 }
 /* Staff who live here, set bed by bed. A staff bed is a permanent staff
@@ -29757,6 +29937,7 @@ const HANDLERS = {
   hospSave: function (a) { return hospSave(a[0], a[1], a[2], a[3]); },
   hospDelete: function (a) { return hospDelete(a[0], a[1], a[2], a[3]); },
   hospStayStatus: function (a) { return hospStayStatus(a[0], a[1], a[2], a[3]); },
+  hospStayMail: function (a) { return hospStayMail(a[0], a[1], a[2], a[3]); },
   hospMoveBed: function (a) { return hospMoveBed(a[0], a[1], a[2], a[3], a[4]); },
   hospStaffBeds: function (a) { return hospStaffBeds(a[0], a[1], a[2]); },
   hospChangeDone: function (a) { return hospChangeDone(a[0], a[1], a[2]); },

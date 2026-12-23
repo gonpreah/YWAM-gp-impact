@@ -60,6 +60,16 @@ const call = async (fn, ...args) => { const r = await api.default({ method: 'POS
 console.log('=== the server ===');
 let r = await call('getVision', 'nel', '1234');
 ok('anyone on staff reads it; until saved it is the starting draft', r.ok && r.draft && r.doc.multiplyTitle === 'Multiplying campuses, leaders and movements' && r.doc.goals.length === 5 && r.canEdit === false, r);
+ok('the ten-year goals come by theme', r.doc.tenGoals.length === 5 && r.doc.tenGoals[0].title === 'Serve the community' && r.doc.tenGoals.every((g) => g.lines.length >= 4), r.doc.tenGoals);
+const olderDoc = Object.assign({}, r.doc, { why: 'Older.' }); delete olderDoc.tenGoals;
+let o = await call('saveVision', 'ada', '1234', olderDoc);
+ok('a save from an older page, without them, still shows them', o.ok && o.doc.tenGoals.length === 5 && !('tenGoals' in mem.vision.doc));
+o = await call('saveVision', 'ada', '1234', Object.assign({}, r.doc, { tenGoals: [{ title: 'One', lines: ['a', '', ' b '] }, { title: '', lines: ['x'] }, { title: 'Empty', lines: [] }] }));
+ok('changed ones are tidied and kept', JSON.stringify(o.doc.tenGoals) === '[{"title":"One","lines":["a","b"]}]', o.doc.tenGoals);
+o = await call('saveVision', 'ada', '1234', olderDoc);
+ok('… and an older page saving later doesn’t undo them', o.doc.tenGoals.length === 1 && o.doc.tenGoals[0].title === 'One');
+o = await call('saveVision', 'ada', '1234', Object.assign({}, r.doc, { tenGoals: [] }));
+ok('taking them all out keeps them out', o.ok && o.doc.tenGoals.length === 0);
 ok('a wrong PIN reads nothing', !(await call('getVision', 'nel', '9999')).ok);
 const doc = Object.assign({}, r.doc, { why: 'Our own words.', goals: [{ id: 'g_strong', title: 'Strengthen the campuses', finish: 'Full teams', ways: '' }, { title: 'A new goal', finish: '', ways: '' }, { id: 'g_strong', title: 'Twice', finish: '', ways: '' }, { title: '' }] });
 ok('someone without a YWAM GP role can’t change it, Campus Leadership included', (await call('saveVision', 'dee', '1234', doc)).err === 'not_authorized' && (await call('saveVision', 'nel', '1234', doc)).err === 'not_authorized');
@@ -118,13 +128,18 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'vision'; render(); window.scrollTo(0, 0); });
   await page.waitForTimeout(400);
   ok('the whole page opens on its own, with Edit for an admin', !!(await page.$('#vsPage')) && !!(await page.$('#vsEdit')));
+  ok('the ten-year goals show under the target, a card a theme', (await page.$$('#vsTenGoals [data-vsten]')).length === 5 && /5,000 students enrolled/.test(await page.textContent('[data-vsten="1"]')));
+  if (process.env.VS_SHOTS) { for (const th of ['light', 'dark']) { await page.evaluate((x) => { document.documentElement.setAttribute('data-theme', x); document.getElementById('vsTen').scrollIntoView(); window.scrollBy(0, -70); }, th); await page.waitForTimeout(300); await page.screenshot({ path: process.env.VS_SHOTS + '/ten-' + th + '.png' }); } }
   await page.click('#vsEdit');
+  await page.fill('[data-vsf="tenGoals.0.text"]', 'First line\n\nSecond line');
+  await page.click('[data-vsrm="tenGoals|4"]');
   await page.fill('[data-vsf="why"]', 'Typed on the page.');
   await page.click('[data-vsadd="goals"]');
   await page.fill('[data-vsf="goals.3.title"]', 'Grow the hub');
   await page.click('#vsSave');
   await page.waitForTimeout(800);
   ok('editing saves it for everyone', /Typed on the page/.test(await page.textContent('#vsWhy').catch(() => '')) && mem.vision.doc.why === 'Typed on the page.' && mem.vision.doc.goals.some((g) => g.title === 'Grow the hub'));
+  ok('the ten-year goals are edited there too, one a line', mem.vision.doc.tenGoals.length === 4 && mem.vision.doc.tenGoals[0].lines.join('|') === 'First line|Second line', mem.vision.doc.tenGoals);
   ok('fits a phone', (await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
   await page.evaluate(() => { S.view = 'ywamgp'; render(); });
   await page.waitForTimeout(400);

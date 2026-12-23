@@ -2058,6 +2058,17 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   `hospRequests_` lists the open ones (`stayId`, `kind:'stay'`, `category`, contact, `org`, `notes`) with the
   teams — key `hospReqKey_` = 'sr:<id>'. Book beds fills the booking (category, counts, contact in the notes,
   `stayId`, one booking each); Decline (`hospStayStatus`) takes it off. Not in the portal's Applications.
+- **The guest is emailed** (Dec 2026, Andrew: "when they send it, they get a confirmation email … once we confirm their booking, it
+  will send an email to them saying that their room is now booked"): the app's first email, through Resend's API (`sendMail_`,
+  `GP_EMAIL_KEY` + `GP_EMAIL_FROM`, optional `GP_EMAIL_REPLY_TO`; `GP_EMAIL_URL` only for tests' stand-in) — off, and nothing fails,
+  without them (`mailOn_`). `stayRequest` with an email sends **got** ("we have your request … not a booking yet", answers `emailed`,
+  the thank-you says so `#stayEmailed`); `hospSave` of the FIRST booking from a request (`stayId`, a new booking) sends **booked**
+  (the booking's own dates and beds, Siem Reap's map link from the portal's resources `r_campus`), answers `mailed` sent | failed —
+  never stopping the booking. Each sent once and noted on the request (`mail` = {got, gotErr, booked, bookedErr}, `stayMailNote_`);
+  the card says what was sent (`hospStayMailHtml_`, `[data-staymail="got|booked|none"]`) with **Send again** / **Email them that it's
+  booked** (`[data-hospstaymail]` → `hospStayMail(user, pin, id, 'booked')`, Hospitality only). The words are in api.js
+  (`stayMailWords_`); the form now sends `lang`, and in Khmer the email is Khmer with the English under it. No email on decline.
+  tests/test-hospitality.mjs (a stand-in Resend), test-hospitality-page.mjs, test-portal-page.mjs. Khmer §289.
 - **A cancelled or deleted team with beds booked** (closed in the portal → its Teams Database row is
   cancelled; deleted in the portal → `portalDeleteApplicant` cancels the row; or cancelled / deleted in the
   Teams Database) is still listed by `hospRequests_` while its booking runs, as `cancelled: 'cancelled' |
@@ -3401,6 +3412,9 @@ Andrew made (one line or number a screen, swipe or tap on, a progress bar), now 
   `#rkGoal`), shown on the rock as 🎯.
 - The edit form (`#vsEdit` → `#vsForm`, `[data-vsf]`, `[data-vsadd]` / `[data-vsrm]`, `#vsSave`) types into `S.vs.d` with no redraw.
   The page's own words are inline {en, km} (`VS_TX`); what leadership writes shows as written. tests/test-vision.mjs. sw.js SHELL v69.
+- **The ten-year goals by theme** (Dec 2026, Uriah: "weave these goals into the 10 year"): `tenGoals` [{title, lines}] under the 10-year target
+  (`#vsTenGoals`, `[data-vsten]`; the form: a theme and one goal a line), from the team's "YWAM 10 Year Goals" board. A vision saved before it had
+  them shows the default ones until it is saved again; a save that doesn't send them keeps what was there.
 
 ## Campus Leadership, restructured: Meeting · Rocks by department · projects under rocks (Dec 2026, Andrew)
 "The current navigation is cluttered and the way we do our meetings … follows the EOS framework and it conflicts our board kanban.
@@ -8425,7 +8439,7 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
 - **Admin → 🩺 App problems** (`problems`, teams/70-problems.js, `adminProblems`; blob `appErrors`, 80 rows, 45 days): what broke on phones
   (`reportProblem`, sent by the error boundary in teams.html; five a visit), server crashes and saves turned away (`errServer_`). One row a
   problem: message, file:line, times, how many people — never who; `errClean_` cuts out emails, numbers, keys, quoted text and Khmer.
-- tests/test-safe-saves.mjs, test-problems-ui.mjs. Khmer §289. sw.js SHELL v83.
+- tests/test-safe-saves.mjs, test-problems-ui.mjs. Khmer §290. sw.js SHELL v83.
 
 ## The clean-through of Dec 2026 (Uriah: "a real high level clean through the app, finding any issues … only do one update")
 Four read-throughs (the server's rights, the page code run as every role, the newer screens at 320 / 390px in both languages and

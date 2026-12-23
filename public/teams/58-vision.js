@@ -42,6 +42,8 @@ var VS_TX = {
   multiply:{en:'Heading',km:'ចំណងជើង'},
   goalPick:{en:'Which of this year’s goals does it serve?',km:'តើវាបម្រើគោលដៅណាមួយក្នុងឆ្នាំនេះ?'},
   goalNone:{en:'None of them',km:'គ្មានណាមួយទេ'},
+  tenGoals:{en:'Ten-year goals by theme',km:'គោលដៅដប់ឆ្នាំ តាមប្រធានបទ'},
+  theme:{en:'Theme',km:'ប្រធានបទ'},
   need:{en:'Write at least why we exist, or a goal.',km:'សរសេរយ៉ាងហោចណាស់ហេតុអ្វីយើងមាន ឬគោលដៅមួយ។'},
   notAllowed:{en:'Only YWAM GP’s leadership team and admins can change the vision.',km:'មានតែក្រុមដឹកនាំ YWAM GP និងអ្នកគ្រប់គ្រងប៉ុណ្ណោះដែលអាចកែចក្ខុវិស័យបាន។'},
   failed:{en:'Could not save. Try again.',km:'មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។'}
@@ -71,6 +73,8 @@ function visionBodyHtml_(){
   if(d.values && d.values.length) h+='<h3 class="vsH">'+esc(vs_('values'))+'</h3><div class="vsValues" id="vsValues">'+d.values.map(function(v){
     return '<div class="vsValue"><b>'+esc(v.title)+'</b>'+(v.text ? '<span>'+esc(v.text)+'</span>' : '')+'</div>'; }).join('')+'</div>';
   if(d.ten) h+='<h3 class="vsH">'+esc(vs_('ten',{y:d.tenYear}))+'</h3><div class="card vsTen" id="vsTen">'+esc(d.ten)+'</div>';
+  if(d.tenGoals && d.tenGoals.length) h+=(d.ten ? '' : '<h3 class="vsH">'+esc(vs_('ten',{y:d.tenYear}))+'</h3>')+'<div class="vsTenGoals" id="vsTenGoals">'+d.tenGoals.map(function(g, i){
+    return '<div class="vsTenGroup" data-vsten="'+i+'"><b>'+esc(g.title)+'</b><ul>'+g.lines.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>'; }).join('')+'</div>';
   if(d.three && d.three.length) h+='<h3 class="vsH">'+esc(vs_('three',{y:d.threeYear}))+'</h3><ul class="vsThree" id="vsThree">'+d.three.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>';
   if(d.goals && d.goals.length){
     h+='<h3 class="vsH">🎯 '+esc(vs_('goals',{y:d.year}))+'</h3><p class="sub" style="margin:-4px 0 10px">'+esc(vs_('goalsSub'))+'</p><div id="vsGoals">';
@@ -99,6 +103,9 @@ function visionFormHtml_(){
     '<label class="f">'+esc(vs_('multiply'))+'</label>'+f('multiplyTitle', d.multiplyTitle)+pairs('multiply', d.multiply)+
     '<label class="f">'+esc(vs_('values'))+'</label>'+pairs('values', d.values)+
     '<label class="f">'+esc(vs_('ten',{y:''}).trim())+'</label><div class="vsYr">'+esc(vs_('year'))+' '+f('tenYear', d.tenYear)+'</div>'+f('ten', d.ten, 3)+
+    '<label class="f">'+esc(vs_('tenGoals'))+' <span class="hint">('+esc(vs_('onePer'))+')</span></label>'+
+    d.tenGoals.map(function(g, i){ return '<div class="vsRow" data-vsrow="tenGoals|'+i+'">'+f('tenGoals.'+i+'.title', g.title, 0, vs_('theme'))+f('tenGoals.'+i+'.text', g.text, 6, vs_('onePer'))+
+      '<button class="linkbtn inline" data-vsrm="tenGoals|'+i+'">'+esc(vs_('remove'))+'</button></div>'; }).join('')+'<button class="linkbtn" data-vsadd="tenGoals">'+esc(vs_('add'))+'</button>'+
     '<label class="f">'+esc(vs_('three',{y:''}).trim())+' <span class="hint">('+esc(vs_('onePer'))+')</span></label><div class="vsYr">'+esc(vs_('year'))+' '+f('threeYear', d.threeYear)+'</div>'+f('threeText', d.threeText, 6)+
     '<label class="f">'+esc(vs_('goals',{y:''}).trim())+'</label><div class="vsYr">'+esc(vs_('year'))+' '+f('year', d.year)+'</div>'+
     d.goals.map(function(g, i){ return '<div class="vsRow vsGoalRow" data-vsrow="goals|'+i+'">'+f('goals.'+i+'.title', g.title, 0, vs_('goalT'))+f('goals.'+i+'.finish', g.finish, 2, vs_('finish'))+f('goals.'+i+'.ways', g.ways, 2, vs_('ways'))+
@@ -107,8 +114,8 @@ function visionFormHtml_(){
   return h;
 }
 function vsStartEdit_(){ var d=JSON.parse(JSON.stringify(vsDoc_()||{}));
-  ['multiply','values','goals','three'].forEach(function(k){ if(!Array.isArray(d[k])) d[k]=[]; });
-  d.threeText=d.three.join('\n'); S.vs={ edit:true, d:d }; render(); }
+  ['multiply','values','goals','three','tenGoals'].forEach(function(k){ if(!Array.isArray(d[k])) d[k]=[]; });
+  d.threeText=d.three.join('\n'); d.tenGoals=d.tenGoals.map(function(g){ return { title:g.title||'', text:(g.lines||[]).join('\n') }; }); S.vs={ edit:true, d:d }; render(); }
 function vsSet_(path, v){ var p=path.split('.'), o=S.vs.d; for(var i=0;i<p.length-1;i++) o=o[p[i]]; o[p[p.length-1]]=v; }
 function bindVision_(){
   var $=function(id){ return document.getElementById(id); };
@@ -123,6 +130,7 @@ function bindVision_(){
   var cn=$('vsCancel'); if(cn) cn.onclick=function(){ S.vs=null; render(); };
   var sv=$('vsSave'); if(sv) sv.onclick=function(){
     var d=S.vs.d, doc={ why:d.why, what:d.what, multiplyTitle:d.multiplyTitle, multiply:d.multiply, values:d.values, tenYear:d.tenYear, ten:d.ten,
+      tenGoals:d.tenGoals.map(function(g){ return { title:g.title, lines:String(g.text||'').split('\n').map(function(x){ return x.trim(); }).filter(Boolean) }; }),
       threeYear:d.threeYear, three:String(d.threeText||'').split('\n').map(function(x){ return x.trim(); }).filter(Boolean), year:d.year, goals:d.goals };
     if(!String(doc.why||'').trim() && !doc.goals.some(function(g){ return String(g.title||'').trim(); })){ showMsg(vs_('need')); return; }
     sv.disabled=true;
