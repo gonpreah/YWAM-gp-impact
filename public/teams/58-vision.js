@@ -42,7 +42,7 @@ var VS_TX = {
   multiply:{en:'Heading',km:'ចំណងជើង'},
   goalPick:{en:'Which of this year’s goals does it serve?',km:'តើវាបម្រើគោលដៅណាមួយក្នុងឆ្នាំនេះ?'},
   goalNone:{en:'None of them',km:'គ្មានណាមួយទេ'},
-  tenGoals:{en:'Ten-year goals by theme',km:'គោលដៅដប់ឆ្នាំ តាមប្រធានបទ'},
+  tenGoals:{en:'Goals by theme',km:'គោលដៅ តាមប្រធានបទ'},
   theme:{en:'Theme',km:'ប្រធានបទ'},
   need:{en:'Write at least why we exist, or a goal.',km:'សរសេរយ៉ាងហោចណាស់ហេតុអ្វីយើងមាន ឬគោលដៅមួយ។'},
   notAllowed:{en:'Only YWAM GP’s leadership team and admins can change the vision.',km:'មានតែក្រុមដឹកនាំ YWAM GP និងអ្នកគ្រប់គ្រងប៉ុណ្ណោះដែលអាចកែចក្ខុវិស័យបាន។'},

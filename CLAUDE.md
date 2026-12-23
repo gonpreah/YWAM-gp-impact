@@ -3412,7 +3412,7 @@ Andrew made (one line or number a screen, swipe or tap on, a progress bar), now 
   `#rkGoal`), shown on the rock as 🎯.
 - The edit form (`#vsEdit` → `#vsForm`, `[data-vsf]`, `[data-vsadd]` / `[data-vsrm]`, `#vsSave`) types into `S.vs.d` with no redraw.
   The page's own words are inline {en, km} (`VS_TX`); what leadership writes shows as written. tests/test-vision.mjs. sw.js SHELL v69.
-- **The ten-year goals by theme** (Dec 2026, Uriah: "weave these goals into the 10 year"): `tenGoals` [{title, lines}] under the 10-year target
+- **The goals by theme, for 2033** (Dec 2026, Uriah: "weave these goals into the 10 year", then "keep it a 7 year goal": `tenYear` is 2033): `tenGoals` [{title, lines}] under the 10-year target
   (`#vsTenGoals`, `[data-vsten]`; the form: a theme and one goal a line), from the team's "YWAM 10 Year Goals" board. A vision saved before it had
   them shows the default ones until it is saved again; a save that doesn't send them keeps what was there.
 

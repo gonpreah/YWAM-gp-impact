@@ -8883,7 +8883,7 @@ const VISION_DEFAULT = {
     { title: 'Generous', text: 'Nation over location: we give people, time and money away.' },
     { title: 'Humble', text: 'We honour one another and walk in the light.' },
     { title: 'Tenacious', text: 'We hear, obey and keep going.' }],
-  tenYear: 2036,
+  tenYear: 2033,   // a seven-year goal (Uriah, Dec 2026): the goals under it were written in 2023, for 2033
   ten: 'YWAM GP serves communities, educates youth and develops leaders in every province of Cambodia, for the transformation of the nation. From here we help launch, strengthen and scale campuses around the world, and pioneer one new campus of our own about every five years.',
   /* the team's own ten-year goals (its "YWAM 10 Year Goals" board from 2023, brought in Dec 2026) */
   tenGoals: [

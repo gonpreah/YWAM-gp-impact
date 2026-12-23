@@ -60,7 +60,7 @@ const call = async (fn, ...args) => { const r = await api.default({ method: 'POS
 console.log('=== the server ===');
 let r = await call('getVision', 'nel', '1234');
 ok('anyone on staff reads it; until saved it is the starting draft', r.ok && r.draft && r.doc.multiplyTitle === 'Multiplying campuses, leaders and movements' && r.doc.goals.length === 5 && r.canEdit === false, r);
-ok('the ten-year goals come by theme', r.doc.tenGoals.length === 5 && r.doc.tenGoals[0].title === 'Serve the community' && r.doc.tenGoals.every((g) => g.lines.length >= 4), r.doc.tenGoals);
+ok('the long-range goals come by theme, for 2033', r.doc.tenYear === 2033 && r.doc.tenGoals.length === 5 && r.doc.tenGoals[0].title === 'Serve the community' && r.doc.tenGoals.every((g) => g.lines.length >= 4), r.doc.tenGoals);
 const olderDoc = Object.assign({}, r.doc, { why: 'Older.' }); delete olderDoc.tenGoals;
 let o = await call('saveVision', 'ada', '1234', olderDoc);
 ok('a save from an older page, without them, still shows them', o.ok && o.doc.tenGoals.length === 5 && !('tenGoals' in mem.vision.doc));
