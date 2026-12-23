@@ -159,11 +159,11 @@ var CS_AUTO_METRICS = { Evangelism: ['Local Outreaches Held', 'People Reached in
 /* Skills Training counts these itself (api.js ST_AUTO — keep the two the same): Kitchen Finance's meals, SR Hospitality's
    beds, guests, nights and how full it is, Technical's projects, repairs and maintenance checks, HR's contracts and
    candidates, the Admin office's tasks and documents. */
-var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served', 'New Meals Tried', 'Food Cost per Meal ($)'],
+var ST_AUTO_METRICS = { Finances: ['Days Since Reconciled', 'Advances Still Open'], Culinary: ['People Cooked For', 'Breakfasts Served', 'Lunches Served', 'Dinners Served', 'New Meals Tried', 'Food Cost per Meal ($)'],
   Hospitality: ['Beds Made', 'Guests Welcomed', 'Guest Nights', 'Occupancy Rate (%)'],
   Technical: ['A/Cs Cleaned', 'A/Cs on Schedule (%)', 'Projects Completed', 'Repairs Completed', 'Projects in Process', 'Repairs Waiting', 'Average Days to Fix', 'Maintenance Checks Done'],
   HR: ['Contracts Signed', 'Candidates Followed Up', 'Interviews Held', 'New Staff Welcomed'],
-  Admin: ['Requests Handled', 'Documents Processed'] };
+  Admin: ['Visas Processed', 'Requests Handled', 'Documents Processed'] };
 /* The ones added in Dec 2026 (schools, Community Service, Skills Training) are in beta (teams/59-beta.js 'autonums'): until it is
    opened to everyone, only beta testers lose those boxes; everyone else still sees them, and a typed number always wins. */
 /* What a tool of the app can fill in for a ministry, whoever is looking (Admin → Scorecard check, teams/73-scorecheck.js):
@@ -172,8 +172,11 @@ var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinne
 var CAFE_TOOL_METRICS = ['Days Open', 'Cups Sold', 'Customers Served', 'Gospel Conversations', 'Salvations', 'Events Hosted', 'Weekly Income ($)', 'Weekly Profit ($)', 'Weekly Expenses ($)'];
 /* SOMD counts who is in their first 90 days and who finished (api.js SOMD_AUTO, teams/74-somd.js) — keep the two the same */
 var SOMD_AUTO_METRICS = ['Students Enrolled', 'Students Graduated'];
+/* what God did at the other schools, from their lectures and outreach on GPDTS's page (api.js sttSync_, 'tool:stt') */
+var STT_AUTO_METRICS = { SMS: ['Salvations'] };
+['DBS', 'BCS', 'SOMD'].forEach(function (m) { STT_AUTO_METRICS[m] = ['People Heard the Gospel', 'Healings', 'Salvations', 'Baptisms', 'Outreach Locations Reached', 'Teachers Confirmed (Next School)'].concat(m === 'SOMD' ? [] : ['Potential Staff']); });
 function toolMetricsFor(campus, dept, ministry) {
-  if (dept === 'Leadership Development' && ministry === 'SOMD') return SOMD_AUTO_METRICS.slice();
+  if (dept === 'Leadership Development' && STT_AUTO_METRICS[ministry]) { var pp = ministry === 'SOMD' ? SOMD_AUTO_METRICS : (PIPE_SCHOOL_MINS[campus] || {})[ministry] || []; return pp.concat(STT_AUTO_METRICS[ministry]); }
   if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return ST_AUTO_METRICS[ministry].slice();
   if (CS_AUTO_METRICS[ministry]) return CS_AUTO_METRICS[ministry].slice();
   if (dept === 'Community Service' && ministry === 'Cafe') return CAFE_TOOL_METRICS.slice();
@@ -238,7 +241,7 @@ function getBaselineDepartments(campusId){
     'Leadership Development': {},
     'Skills Training': {
       'Finances': ['Training Hours Delivered','Trainees in Track','Reports Submitted',
-        'Financial System Clarity (1-10)','Finances Consolidated ($)','Base Cash Reserve ($)'],
+        'Financial System Clarity (1-10)','Days Since Reconciled','Advances Still Open','Finances Consolidated ($)','Base Cash Reserve ($)'],
       'Hospitality': ['Training Hours Delivered','Trainees in Track','Beds Made','Guests Welcomed','Guest Nights','Occupancy Rate (%)',
         'Welcome Gifts Given','Base Hospitality Feel (1-10)','Improvement Projects in Progress'],
       'Technical': ['Training Hours Delivered','Trainees in Track','Projects Completed',
@@ -317,7 +320,7 @@ function getDepartments(campusId){
   return d;
 }
 
-var LATEST_SET = ['Total Staff','Staff Debt ($)','Base Finances ($)','Total in Bank Account ($)',
+var LATEST_SET = ['Days Since Reconciled','Advances Still Open','Total Staff','Staff Debt ($)','Base Finances ($)','Total in Bank Account ($)',
   'Base Cash Reserve ($)','Finances Consolidated ($)',
   'Schools','Ministry Staff','Students Enrolled','Students Supported Financially',
   'Students Given Food & Housing','Current Coaches','Coaches in Training','Musicians in Training',

@@ -8650,3 +8650,34 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 .tcRGt { margin-top:8px; font-size:14px; } .tcRI { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; padding:9px 0; border-top:1px solid var(--line); } .tcRI > span { font-weight:700; font-size:15px; } .tcRI > div { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
 .tcRI button { min-height:42px; padding:4px 6px; border:1.5px solid var(--border2); border-radius:11px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:700; line-height:1.2; } .tcRI button:disabled { opacity:1; } .tcRI button.ok.on { background:var(--goodSoft); border-color:var(--good); color:var(--good); } .tcRI button.fix.on { background:var(--badSoft); border-color:var(--bad); color:var(--bad); } .tcRI button.none.on { background:var(--ink); border-color:var(--ink); color:var(--bg); }
 @media (min-width:700px) { .tcRS { grid-template-columns:repeat(4, minmax(0,1fr)); } .tcRI { grid-template-columns:200px minmax(0,1fr); align-items:center; } .tcRI input { grid-column:1 / -1; } }
+
+/* ---------- the Scorecard that counts itself (teams/81-scorecard.js) ---------- */
+.lsc { margin-top:12px; }
+.lscRow { border-top:1px solid var(--line); padding:10px 0; }
+.lscTop { display:flex; align-items:flex-start; gap:12px; width:100%; min-height:44px; margin:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.lscName { flex:1 1 auto; min-width:0; font-size:14.5px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+.lscName small, .lscVal small { display:block; font-size:12.5px; font-weight:500; color:var(--muted); margin-top:1px; }
+.lscVal { flex:0 0 auto; text-align:right; }
+.lscVal .sbdVal { display:block; font-size:24px; line-height:1.1; font-weight:800; }
+.lscBars { position:relative; display:flex; align-items:flex-end; gap:3px; height:38px; margin:6px 0 0; border-bottom:1px solid var(--border); }
+.lscB { flex:1 1 0; min-width:0; height:100%; display:flex; align-items:flex-end; }
+.lscB i { display:block; width:100%; background:var(--vizIn); border-radius:3px 3px 0 0; }
+.lscB.on i { background:var(--good); } .lscB.off i { background:var(--warm); }
+.lscB.open i { opacity:.5; }
+.lscGoal { position:absolute; left:0; right:0; border-top:1.5px dashed var(--ink); opacity:.55; pointer-events:none; }
+.lscSay { font-size:13px; color:var(--muted); margin:6px 0 0; line-height:1.4; overflow-wrap:anywhere; }
+.lscSt { font-weight:700; color:var(--ink); } .lscSt.on, .lscCmp.good { color:var(--good); } .lscSt.off { color:var(--warm); } .lscCmp.bad { color:var(--warm); }
+.lscBars.big { height:116px; gap:2px; margin-top:10px; }
+.lscBars.big .lscB { border:0; margin:0; padding:0; background:none; cursor:pointer; border-radius:3px 3px 0 0; }
+.lscBars.big .lscB.pick { background:var(--accentSoft); box-shadow:inset 0 0 0 1.5px var(--accent); }
+.lscAxis { display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-top:3px; }
+.lscPick { font-size:13px; font-weight:600; color:var(--ink); margin:6px 0 8px; min-height:1.4em; }
+.lscTiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.lscTile { border:1px solid var(--line); border-radius:12px; padding:9px 11px; }
+.lscTile b { display:block; font-size:18px; line-height:1.2; color:var(--ink); font-variant-numeric:tabular-nums; }
+.lscTile span, .lscTile small { display:block; font-size:12.5px; color:var(--muted); }
+.lscFrom { font-size:13px; line-height:1.5; color:var(--muted); margin:10px 0 0; } .lscFrom b { color:var(--ink); }
+.lscWait { border-top:1px solid var(--line); padding:4px 0; } .lscWait summary { min-height:42px; display:flex; align-items:center; font-size:14px; font-weight:700; color:var(--ink); cursor:pointer; }
+.lscW { font-size:13px; line-height:1.5; color:var(--muted); margin:0 0 8px; } .lscW b { color:var(--ink); }
+.lscCopy { margin-top:10px; min-height:44px; }
+@media (min-width:700px) { .lscTiles { grid-template-columns:repeat(4,minmax(0,1fr)); } }

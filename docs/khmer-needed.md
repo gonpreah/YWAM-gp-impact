@@ -10906,3 +10906,15 @@ The lecture fee a school sets for itself (Database → Lecture fees).
 - Set what this school costs for students from country A, B and C (US$). Then the total counts itself.
 - Change the prices
 - Counted from the portal: every student accepted for this school, at the price for the country they are from. It changes by itself as students are accepted.
+
+## 297. Numbers that count themselves: Finances and the kitchen
+
+Scorecard names and the KPI guide's one line under each.
+
+| English | Khmer draft |
+|---|---|
+| Days Since Reconciled | ថ្ងៃគិតពីការផ្ទៀងផ្ទាត់ចុងក្រោយ |
+| Days since the books were last matched to the bank, when the week ended (counts itself from the finance tool). | ថ្ងៃគិតពីការផ្ទៀងផ្ទាត់បញ្ជីជាមួយធនាគារចុងក្រោយ នៅចុងសប្តាហ៍ (រាប់ដោយខ្លួនឯងពីឧបករណ៍ហិរញ្ញវត្ថុ)។ |
+| Advances Still Open | បុរេប្រទានមិនទាន់ទូទាត់ |
+| Advances given out and not settled yet, when the week ended (counts itself from the finance tool). | បុរេប្រទានដែលបានផ្តល់ ហើយមិនទាន់ទូទាត់ នៅចុងសប្តាហ៍ (រាប់ដោយខ្លួនឯងពីឧបករណ៍ហិរញ្ញវត្ថុ)។ |
+| The most people at one meal this week (counts itself from Kitchen Finance). | ចំនួនមនុស្សច្រើនបំផុតនៅពេលអាហារមួយ ក្នុងសប្តាហ៍នេះ (រាប់ដោយខ្លួនឯងពីហិរញ្ញវត្ថុផ្ទះបាយ)។ |

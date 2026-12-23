@@ -498,7 +498,8 @@ function sbdDefaultDir_(m){ return (typeof LOWER_BETTER!=='undefined' && LOWER_B
 /* The board at the top of a ministry's Scorecard: "n of m on target", then each number with its goal,
    the week's figure and its mark, and thirteen weeks of marks. `wk` is the week the page is on. */
 function scoreBoardHtml_(campus, dept, ministry, data, wk, readOnly){
-  var metrics=inputMetricsFor(campus, dept, ministry); if(!metrics.length) return '';
+  var live=gpNoTyping_(), metrics=live ? lscGoalMetrics_(campus, dept, ministry, data, wk) : inputMetricsFor(campus, dept, ministry); if(!metrics.length && !live) return '';
+  if(live && (readOnly || !S.sbd || S.sbd.key!==rkKey_(campus, dept, ministry))) return liveScoreHtml_(campus, dept, ministry, data, wk, readOnly);   // nobody types numbers: the board that counts itself (teams/81-scorecard.js)
   var entries=(data && data.entries) || {}, goals=sbdGoals_(campus, dept, ministry), key=rkKey_(campus, dept, ministry);
   var canSet=!readOnly && canEditMetricsClient_(campus, dept, ministry), E=!readOnly && S.sbd && S.sbd.key===key ? S.sbd : null;   // readOnly: the Advisory Board looking in
   var isCur=Number(wk)===Number(thisWeek());
@@ -513,7 +514,7 @@ function scoreBoardHtml_(campus, dept, ministry, data, wk, readOnly){
     h+='<p class="hint" style="margin:0 0 8px">'+esc(t('A goal is for one week. Leave a box empty for no goal.'))+'</p>';
     metrics.forEach(function(m){ var v=E.vals[m]||{ goal:'', dir:sbdDefaultDir_(m) };
       h+='<div class="sbdSet"><span class="sbdName">'+esc(t(m))+'</span><select data-sbddir="'+esc(m)+'" aria-label="'+esc(t('At least or at most'))+'"><option value="gte"'+(v.dir!=='lte'?' selected':'')+'>'+esc(t('At least (≥)'))+'</option><option value="lte"'+(v.dir==='lte'?' selected':'')+'>'+esc(t('At most (≤)'))+'</option></select>'+
-        '<input type="text" inputmode="decimal" data-sbdgoal="'+esc(m)+'" value="'+esc(v.goal)+'" placeholder="'+esc(t('a number'))+'" aria-label="'+esc(gpT('Goal for {metric}',{metric:t(m)}))+'"></div>'; });
+        '<input type="text" inputmode="decimal" data-sbdgoal="'+esc(m)+'" value="'+esc(v.goal)+'" placeholder="'+esc((live && lscUsual_(campus, dept, ministry, data, wk, m)) || t('a number'))+'" aria-label="'+esc(gpT('Goal for {metric}',{metric:t(m)}))+'"></div>'; });
     return h+'<div class="btnRow" style="margin-top:10px"><button class="btn" id="sbdSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="sbdCancel">'+esc(t('Cancel'))+'</button></div></div>';
   }
   /* the numbers with a goal first, then the ones that have figures, then the rest */

@@ -38,7 +38,7 @@ function fmt(v, metric){
 }
 
 /* Metrics where a fall is the good news, so the ▲/▼ badge flips colour. */
-var LOWER_BETTER = {'Staff Debt ($)':1,'Weekly Expenses ($)':1,'Students Struggling':1,'Repairs Waiting':1,'Average Days to Fix':1,'Food Cost per Meal ($)':1};
+var LOWER_BETTER = {'Staff Debt ($)':1,'Weekly Expenses ($)':1,'Students Struggling':1,'Repairs Waiting':1,'Average Days to Fix':1,'Days Since Reconciled':1,'Advances Still Open':1,'Food Cost per Meal ($)':1};
 
 function pctChange(prev,cur){
   if(prev===null||cur===null||prev===undefined||cur===undefined||isNaN(prev)||isNaN(cur)) return null;

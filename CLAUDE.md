@@ -7059,6 +7059,24 @@ equivalent." (Changes "Jobs and the year's plan" above where they differ.)
   is never sent it.** Someone with no tests but a mark still gets a fit.
 - tests/test-tests.mjs, test-tests-ui.mjs, test-job-plan.mjs, test-job-plan-ui.mjs. Khmer §189.
 
+## The Scorecard that counts itself (teams/81-scorecard.js, Dec 2026, Uriah: "keep improving … with great scorecards")
+While nobody types numbers (`gpNoTyping_()`), `scoreBoardHtml_` hands over to `liveScoreHtml_` — on a ministry's Scorecard, its Today, My Home's
+widget and the Advisory Board's look. The older board stays for typing and for test browsers without `gp-notype-test`.
+- **Only numbers that live**: counted by the app (`toolMetricsFor` / `autoMetricsFor`), or a figure in the last 26 weeks, or a goal. A number nobody
+  fills in isn't shown; one the app counts with nothing yet waits folded (`#lscWait`) with what it counts (`kpiGloss`). `CORE_METRICS` plays no part here.
+- **The headline** (`#sbdHeadline`): "n of m on target so far this week · last week n of m"; with no goals, how many went up, down, stayed.
+- **A row** (`.lscRow[data-sbdrow]`): the figure ("so far" for a sum in the week still going on), 13 weeks as bars (`lscBars_`) with the goal as a
+  dashed line, and one line of words (`lscSay_`). **A week still going on is never missed**: "30 to go this week". A finished week with nothing in it
+  is a 0 for a counted sum once it has started. A level or score stands until the next one ("from week n"). `LOWER_BETTER` turns good and bad round.
+- **A tap** (`data-lsc="open|metric"`) opens 26 tappable bars, this quarter and last, the best (or lowest) week, a usual week, what it counts.
+  Early in a year the bars reach back: a ministry's answer carries `last` (last year's weeks, only the ones the bars need), apart from `entries`.
+- **Copy for the group chat** (`lscText_`): the last week that is over. **Goals** are the same ones, set the same way; the form offers the numbers that
+  live, a usual week as the placeholder.
+- **New numbers that count themselves**: Finances' Days Since Reconciled and Advances Still Open (the finance tool; never an amount), Culinary's People
+  Cooked For (the fullest table of the week), Admin's Visas Processed (`adminStaff:<campus>.renewed`: a visa or permit moved to a later end — the first
+  date typed in is not one), and the other schools' Outreach Locations Reached, Potential Staff and Teachers Confirmed (`STT_MORE`).
+- tests/test-scorecard-live.mjs (server), test-scorecard-live-ui.mjs (`LSC_SHOTS=<folder>`). Khmer §297; the page's words inline (`LSC_TX`).
+
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
   NAMES come from the reviewed `BUILTIN_KM` dictionary in `public/km.js`.
