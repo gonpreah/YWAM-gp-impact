@@ -5603,6 +5603,9 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   (`SS_DRAW_TRIES` 5; asking twice is safe — a draw made answers the same person). **The person I drew left the base**: the pick
   no longer counts (`ssGlance_`: `mine` null, `redraw`), and the next draw gives someone who is here — it used to land on a blank
   name. tests/test-secret-santa-rush.mjs (thirty at once on a slow store; fails on the old code).
+- **The sheet asks afresh when it opens** (Dec 2026, Andrew: "it says that Tinh hasn't drawn yet, but on his app, it says the person he
+  drew"): `ssFresh_()` → `secretSantaGlance(user, pin)` (a read: the same `ssGlance_` the boot carries), so a leader's "Not drawn yet"
+  and the tally are as they are now, not as they were when the app loaded (or the phone's kept copy).
 - tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
   tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 

@@ -583,6 +583,17 @@ function ssOpen_(){
   _ss.open=true; _ss.won=false; _ss.err='';
   ssDraw_();
   var b=document.getElementById(S.secretSanta.mine ? 'ssDone' : 'ssSpin'); if(b) try { b.focus(); } catch(e){}
+  ssFresh_();
+}
+/* the sheet asks for who has drawn afresh each time it opens (Dec 2026, Andrew: a leader's "not drawn yet" still named someone
+   whose own phone showed the person they drew — the list was the one from whenever the app last loaded) */
+function ssFresh_(){
+  if(!S.auth || !S.auth.user || S.demo) return;
+  run('secretSantaGlance',[S.auth.user,S.auth.pin],function(d){
+    if(!d || !d.ok || !d.secretSanta || _ss.spinning) return;
+    S.secretSanta=d.secretSanta;
+    if(_ss.open) ssDraw_(); else ssHomeRefresh_();
+  },function(){});
 }
 function ssClose_(){
   if(_ss.spinning) return;   // the draw is on its way: let it land
