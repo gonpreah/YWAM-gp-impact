@@ -108,7 +108,7 @@ mem.beta = { open: { somd: { at: today, by: 'Ada' } } };
   ok('who owes most, first', /^.*Mo Mentor.*Owes \$800/.test(await txt(p, '#soHelpTop')) && (await p.$$('#soHelpTop [data-sohelp]')).length === 1, await txt(p, '#soHelpTop'));
   await p.click('[data-sohelp="mo"] summary'); await p.fill('[data-sod="note:mo"]', 'Lunch on Friday');
   await p.click('[data-so="sort|both"]'); ok('a redraw keeps what was typed', await p.$eval('[data-sod="note:mo"]', (e) => e.value) === 'Lunch on Friday');
-  await p.$eval('[data-sohelp="mo"]', (e) => { e.open = true; }); await p.click('[data-so="note|mo"]'); await p.waitForSelector('.soNote');
+  await p.$eval('[data-sohelp="mo"]', (e) => { e.open = true; }); await p.click('[data-so="note|mo"]'); await p.waitForSelector('.sdNote');
   ok('HR\'s note is kept', mem.hrCare.mo[0].note === 'Lunch on Friday' && await fits(p)); await shot(p, 'help');
   await p.evaluate(() => { S.view = 'hr'; S.hrTab = 'staff'; render(); }); await p.click('[data-hrtab="somd"]'); await p.waitForSelector('#soHr'); ok('the same on ☰ → HR', true);
   await p.context().close();

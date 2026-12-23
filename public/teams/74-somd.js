@@ -49,7 +49,7 @@ S.somd=null;   // the boot's glance: {mine, over}
 function soFresh_(){ return { who:'', from:'week', plan:undefined, err:false, busy:false, form:'', d:{}, camp:'', hr:null, hrErr:false, help:null, helpErr:false, sort:'both', user:'' }; }
 S.so=soFresh_();
 function soT_(){ var u=(S.auth&&S.auth.user)||''; if(S.so.user!==u){ S.so=soFresh_(); S.so.user=u; } return S.so; }   // a shared phone never shows the last person's
-function soDate_(iso){ return iso ? shortDay_(new Date(iso.slice(0,10)+'T12:00:00')) : ''; }
+function sdDate_(iso){ return iso ? shortDay_(new Date(iso.slice(0,10)+'T12:00:00')) : ''; }
 
 /* ---------- the skill, and the role beside a name ---------- */
 function skName_(v){
@@ -99,7 +99,7 @@ function soBarHtml_(p){
   var pc=Math.round(p.done/p.total*100);
   return '<div class="pBar"><div class="pBarTop"><b>'+esc(so_('done',{n:p.done,m:p.total}))+'</b><span>'+pc+'%</span></div><div class="pTrack"><div class="pFill" style="left:0;width:'+pc+'%;background:var(--accent)"></div></div></div>';
 }
-function soDayLine_(p){ return so_('day',{ n:Math.min(p.day, 90+(p.extra||0)), m:90+(p.extra||0) })+' · '+so_('ends',{d:soDate_(p.end)}); }
+function soDayLine_(p){ return so_('day',{ n:Math.min(p.day, 90+(p.extra||0)), m:90+(p.extra||0) })+' · '+so_('ends',{d:sdDate_(p.end)}); }
 var _soLibT=null;
 function soLib_(){   // the books' names: load the Library once, and draw again when it is here (it only redraws its own pages)
   if(typeof GP_LIBRARY!=='undefined') return true;
@@ -125,7 +125,7 @@ function soItemHtml_(p, i){
   var T=soT_(), id=i.id, me=p.self, h='', rec=p.texts[id], note='';
   var cnt=i.of>1 && !i.done && id!=='project' ? ' · '+i.n+'/'+i.of : '';
   h+='<div class="soItem'+(i.done ? ' done' : i.late ? ' late' : '')+'" data-soitem="'+id+'"><span class="f30Tick" aria-hidden="true">'+(i.done ? '✓' : '')+'</span><div class="soBody"><b>'+esc(so_('i_'+id))+'</b>'+
-    '<small>'+esc(i.done ? (i.hand ? so_('hand',{name:i.hand}) : id==='skill' ? skName_(p.skill) : id==='mentor' && p.mentor ? p.mentor.name : '') : (i.late ? '⚠️ '+so_('wasBy',{d:soDate_(i.by)}) : so_('by',{d:soDate_(i.by)}))+cnt)+'</small>';
+    '<small>'+esc(i.done ? (i.hand ? so_('hand',{name:i.hand}) : id==='skill' ? skName_(p.skill) : id==='mentor' && p.mentor ? p.mentor.name : '') : (i.late ? '⚠️ '+so_('wasBy',{d:sdDate_(i.by)}) : so_('by',{d:sdDate_(i.by)}))+cnt)+'</small>';
   if(id==='meet') note=so_('h_meet',{n:p.meetsMonth});
   else if(!i.done && SO_TX['h_'+id]) note=so_('h_'+id);
   else if(!i.done && (id==='eos' || id==='manage')) note=so_('h_quiz');
@@ -136,7 +136,7 @@ function soItemHtml_(p, i){
   if(id==='project' && p.project && !i.done) h+='<p class="soLine">'+esc(so_(p.project.ready ? 'projReady' : 'projOn',{t:p.project.title}))+'</p>';
   if(id==='project' && p.signed) h+='<p class="soLine">✍️ '+esc(so_('projSigned',{name:p.signed.byName}))+'</p>';
   if(SO_FORMS[id]){ if(me && T.form===id) h+=soFormHtml_(id, rec); else if(rec) h+='<details class="soMore"><summary>'+esc(so_('open'))+'</summary>'+soReadHtml_(id, rec)+'</details>'; }
-  h+='<div class="soActs">';
+  h+='<div class="sdActs">';
   if(me){
     if(SO_FORMS[id] && T.form!==id) h+='<button class="btn small'+(rec ? ' ghost' : '')+'" data-so="form|'+id+'">'+esc(so_(rec ? 'change' : 'write'))+'</button>';
     if(id==='fund') h+='<button class="btn small ghost" data-so="go|support">'+esc(so_('goSup'))+'</button>';
@@ -158,7 +158,7 @@ function somdHtml_(){
   var h=back+'<h2>🎓 '+esc(p.self ? so_('title') : so_('titleOf',{name:p.name.split(' ')[0]}))+'</h2><p class="sub">'+esc(so_('school'))+betaTag_('somd')+'</p><div class="card" id="soHead" data-sostate="'+p.state+'">'+
     (p.self ? '' : '<div class="pcard">'+avatarHtml(p)+'<div><div class="pname">'+esc(p.name)+'</div>'+skTagHtml_(personOf(p.id)||p)+'</div></div>')+
     '<div class="soDay"><b>'+esc(soDayLine_(p))+'</b>'+(p.finishedAt ? '' : '<span class="soPill'+(p.late ? ' late' : '')+'">'+esc(p.late ? so_('late',{n:p.late}) : so_('ontrack'))+'</span>')+'</div>'+soBarHtml_(p)+
-    (p.finishedAt ? '<p>🎓 '+esc(so_('fin',{d:soDate_(p.finishedAt)}))+'</p>' : p.self && p.state==='ready' ? '<p>🎉 '+esc(so_('allDone'))+'</p>' : p.self && p.state==='over' ? '<p>'+esc(so_('overMine'))+'</p>' : '')+(p.hr ? soHrActsHtml_(p) : '')+'</div>';
+    (p.finishedAt ? '<p>🎓 '+esc(so_('fin',{d:sdDate_(p.finishedAt)}))+'</p>' : p.self && p.state==='ready' ? '<p>🎉 '+esc(so_('allDone'))+'</p>' : p.self && p.state==='over' ? '<p>'+esc(so_('overMine'))+'</p>' : '')+(p.hr ? soHrActsHtml_(p) : '')+'</div>';
   SO_PARTS.forEach(function(g){ h+='<h3>'+esc(so_(g[0]))+'</h3><div class="card soPart">'+g[1].map(function(id){ return soItemHtml_(p, by[id]); }).join('')+'</div>'; });
   return h;
 }
@@ -217,8 +217,8 @@ function soHrActsHtml_(p){
 }
 function soRowHtml_(p){
   var late=p.items.filter(function(i){ return i.late; }).map(function(i){ return so_('i_'+i.id); });
-  return '<button class="soPerson" data-so="who|'+esc(p.id)+'|hr" data-soperson="'+esc(p.id)+'">'+avatarHtml(p)+'<span class="soPBody"><span class="pname">'+esc(p.name)+'</span>'+skTagHtml_(personOf(p.id)||p, true)+
-    '<small>'+esc(p.finishedAt ? so_('fin',{d:soDate_(p.finishedAt)}) : p.state==='over' ? so_('s_over') : p.state==='ready' ? so_('s_ready') : soDayLine_(p))+' · '+esc(so_('done',{n:p.done,m:p.total}))+'</small>'+
+  return '<button class="sdPerson" data-so="who|'+esc(p.id)+'|hr" data-soperson="'+esc(p.id)+'">'+avatarHtml(p)+'<span class="soPBody"><span class="pname">'+esc(p.name)+'</span>'+skTagHtml_(personOf(p.id)||p, true)+
+    '<small>'+esc(p.finishedAt ? so_('fin',{d:sdDate_(p.finishedAt)}) : p.state==='over' ? so_('s_over') : p.state==='ready' ? so_('s_ready') : soDayLine_(p))+' · '+esc(so_('done',{n:p.done,m:p.total}))+'</small>'+
     (late.length && !p.finishedAt ? '<small class="soLate">⚠️ '+esc(late.slice(0,2).join(' · ')+(late.length>2 ? ' +'+(late.length-2) : ''))+'</small>' : '')+'</span>'+(p.late && !p.finishedAt ? '<span class="soPill late">'+esc(so_('late',{n:p.late}))+'</span>' : '')+'</button>';
 }
 function somdHrHtml_(){
@@ -259,9 +259,9 @@ function helpRowHtml_(p){
   return '<details class="soHelp" data-sohelp="'+esc(p.id)+'"'+(open ? ' open' : '')+'><summary>'+avatarHtml(p)+'<span class="soPBody"><span class="pname">'+esc(p.name)+'</span>'+skTagHtml_(personOf(p.id)||p, true)+
     '<span class="soChips">'+chips.map(function(c){ return '<span class="soPill '+c[0]+'">'+esc(c[1])+'</span>'; }).join('')+'</span></span></summary><div class="soHelpIn">'+
     '<p class="hint">'+esc([p.old>0 ? so_('old',{a:'$'+p.old.toLocaleString('en-US')}) : '', so_('oo',{n:p.oo30}), p.mentor ? so_('hasMentor',{name:p.mentor}) : ''].filter(Boolean).join(' · '))+'</p>'+
-    p.care.map(function(c){ return '<p class="soNote"><small>'+esc(soDate_(c.at)+' · '+c.byName)+'</small><br>'+esc(c.note)+'</p>'; }).join('')+
+    p.care.map(function(c){ return '<p class="sdNote"><small>'+esc(sdDate_(c.at)+' · '+c.byName)+'</small><br>'+esc(c.note)+'</p>'; }).join('')+
     '<textarea rows="2" maxlength="600" data-sod="note:'+esc(p.id)+'" placeholder="'+esc(so_('note'))+'" aria-label="'+esc(so_('note'))+'">'+esc(T.d['note:'+p.id]||'')+'</textarea>'+
-    '<div class="soActs"><button class="btn small" data-so="note|'+esc(p.id)+'">'+esc(so_('noteSave'))+'</button><button class="btn small ghost" data-person="'+esc(p.id)+'">'+esc(so_('profile'))+'</button>'+
+    '<div class="sdActs"><button class="btn small" data-so="note|'+esc(p.id)+'">'+esc(so_('noteSave'))+'</button><button class="btn small ghost" data-person="'+esc(p.id)+'">'+esc(so_('profile'))+'</button>'+
     (p.id!==S.me.id && (pipHr_() || pipClFor_(personOf(p.id)||p)) ? '<button class="btn small ghost" data-so="pip|'+esc(p.id)+'">📋 '+esc(so_('pip'))+'</button>' : '')+'</div></div></details>';
 }
 function helpHtml_(){
@@ -273,7 +273,7 @@ function helpHtml_(){
     '<div class="campusSeg soSort">'+[['both','sBoth'],['use','sUse'],['debt','sDebt']].map(function(x){ return '<button class="campusBtn'+(T.sort===x[0] ? ' on' : '')+'" aria-pressed="'+(T.sort===x[0])+'" data-so="sort|'+x[0]+'">'+esc(so_(x[1]))+'</button>'; }).join('')+'</div>'+
     '<div class="card soList" id="soHelpTop">'+(top.length ? top.map(helpRowHtml_).join('') : '<p class="sub" style="margin:0">✓ '+esc(so_('ok'))+'</p>')+'</div>'+
     (rest.length ? '<details class="card soList" id="soHelpRest"><summary>✓ '+esc(so_('ok'))+' · '+rest.length+'</summary>'+rest.map(helpRowHtml_).join('')+'</details>' : '')+
-    '<p class="hint">'+esc(d.debtAsOf ? so_('asOf',{d:soDate_(d.debtAsOf)}) : so_('noReport'))+'</p><p class="hint">'+esc(so_('helpFine'))+'</p></div>';
+    '<p class="hint">'+esc(d.debtAsOf ? so_('asOf',{d:sdDate_(d.debtAsOf)}) : so_('noReport'))+'</p><p class="hint">'+esc(so_('helpFine'))+'</p></div>';
 }
 
 /* ---------- taps and typing ---------- */

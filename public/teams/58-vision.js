@@ -86,11 +86,11 @@ function visionBodyHtml_(){
           : '<p class="hint" style="margin:6px 0 0">'+esc(vs_('rocks0'))+'</p>')+'</div>'; });
     h+='</div>';
   }
-  if(V.at && V.byName) h+='<p class="hint" id="vsUpdated">'+esc(vs_('updated',{date:fmtDateShort_(V.at), name:V.byName}))+'</p>';
+  if(V.at && V.byName) h+='<p class="hint" id="vsUpdated">'+esc(vs_('updated',{date:vsDateShort_(V.at), name:V.byName}))+'</p>';
   if(V.canEdit) h+='<button class="btn ghost" id="vsEdit">'+esc(vs_('edit'))+'</button>';
   return h+'</div>';
 }
-function fmtDateShort_(iso){ try{ return new Date(iso).toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { day:'numeric', month:'short', year:'numeric' }); }catch(e){ return String(iso||'').slice(0,10); } }
+function vsDateShort_(iso){ try{ return new Date(iso).toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { day:'numeric', month:'short', year:'numeric' }); }catch(e){ return String(iso||'').slice(0,10); } }
 
 /* the form: every part of the plan, typed in place; nothing redraws while typing (S.vs.d) */
 function visionFormHtml_(){

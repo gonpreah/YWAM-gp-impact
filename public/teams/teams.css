@@ -8443,12 +8443,12 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 .soBody > small { display:block; color:var(--muted); font-size:13px; }
 .soItem.late .soBody > small { color:var(--warm); font-weight:700; }
 .soBody .hint { margin:4px 0 0; }
-.soActs { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.soActs:not(:empty) { margin-top:8px; }
-#main .soActs .btn, #main .soHrActs .btn, #main .soRow .btn { width:auto; margin:0; flex:0 0 auto; padding:9px 16px; min-height:44px; max-width:100%; }
+.sdActs { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.sdActs:not(:empty) { margin-top:8px; }
+#main .sdActs .btn, #main .soHrActs .btn, #main .soRow .btn { width:auto; margin:0; flex:0 0 auto; padding:9px 16px; min-height:44px; max-width:100%; }
 .soBody > small:empty { display:none; }
 .soSort { margin:0 0 12px; max-width:none; }
-#main .soActs .linkbtn, #main .soHrActs .linkbtn { width:auto; margin:0; padding:8px 0; }
+#main .sdActs .linkbtn, #main .soHrActs .linkbtn { width:auto; margin:0; padding:8px 0; }
 .soBooks { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
 .soBooks .chip { text-align:left; white-space:normal; }
 .soRow { display:flex; gap:8px; margin-top:8px; align-items:center; }
@@ -8460,7 +8460,7 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 .soLine { margin:4px 0 0; }
 .soHrActs { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
 .soHrActs > small { width:100%; }
-.soPerson, .soHelp > summary { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 0; text-align:left; font:inherit; color:var(--ink); background:none; border:0; border-top:1px solid var(--line); cursor:pointer; list-style:none; }
+.sdPerson, .soHelp > summary { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 0; text-align:left; font:inherit; color:var(--ink); background:none; border:0; border-top:1px solid var(--line); cursor:pointer; list-style:none; }
 .soHelp > summary::-webkit-details-marker { display:none; }
 .soList > :first-child, .soList > .soHelp:first-child > summary { border-top:0; }
 .soPBody { flex:1; min-width:0; display:block; }
@@ -8468,8 +8468,8 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 .soPBody .soLate { color:var(--warm); }
 .soChips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
 .soHelpIn { padding:0 0 14px; }
-.soNote { margin:8px 0; padding:8px 12px; border-radius:10px; background:var(--surface2); overflow-wrap:anywhere; }
-.soNote small { color:var(--muted); }
+.sdNote { margin:8px 0; padding:8px 12px; border-radius:10px; background:var(--surface2); overflow-wrap:anywhere; }
+.sdNote small { color:var(--muted); }
 /* learning the app: the guide over the page (75-learn.js) — a ring and a small box; nothing under them is covered */
 #learnGuide { position:fixed; inset:0; z-index:9000; pointer-events:none; }
 .learnRing { position:fixed; border-radius:14px; box-shadow:0 0 0 3px var(--accent); animation:tourPulse 1.3s ease infinite; }

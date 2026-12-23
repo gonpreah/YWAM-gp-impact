@@ -93,7 +93,7 @@ const SERVER = [
   'test-dts.mjs',            // GPDTS: the board's gate and counts, the pipeline's weekly rows (tagged, never over a typed number), graduated / potential staff, lectures, contacts, a lead joined by sign-up, who sees what on the portal
   'test-school-pipe.mjs',    // DBS, BCS, SMS and Poipet's DTS count their students from the portal (tool:pipe), never over a typed number
   'test-cs-auto.mjs',
-  'test-somd.mjs',        // Evangelism and Community Night count local outreach, QR scans and invites (tool:cs)
+  'test-somd.mjs', 'test-one-name.mjs',        // Evangelism and Community Night count local outreach, QR scans and invites (tool:cs)
   'test-dts-advances.mjs',   // GPDTS → Finances → Advances: the Finance office's DTS advances on the board, the team's spends saved and cleaned, locked once settled, and settled spends turned into lecture expenses once
   'test-dts-budget.mjs',     // GPDTS → Finances → Budget: a school's plan line by line, saved whole and cleaned, expenses on its lines, the plan on the Finances office's card
   'test-dts-fees.mjs',       // GPDTS lecture fees: each student's A/B/C category from their country (any spelling), the school's total from the accepted students, the same on the Finances dashboard for the office and Campus Leadership only, nothing from the application

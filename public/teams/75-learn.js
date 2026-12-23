@@ -82,7 +82,7 @@ function learnPlanHtml_(p){
   if(!S.gpt){ if(!S.gptLoading && !S.gptErr) setTimeout(function(){ if(!S.gpt && !S.gptLoading) gptLoad_(); }, 0); return '<p class="hint">'+esc(so_('loading'))+'</p>'; }
   var next=learnTasks_().filter(function(x){ return !x.done; }).slice(0, 3);
   return '<div class="learnNext">'+next.map(function(x){ return '<div class="learnRow" data-learnrow="'+esc(x.learn)+'"><span><b>'+esc(x.title)+'</b><small>'+esc(gptWhen_(x))+'</small></span>'+learnBtnHtml_(x)+'</div>'; }).join('')+'</div>'+
-    '<div class="soActs"><button class="btn small" data-learn="rock">🪨 '+esc(lg2_('open'))+'</button><button class="btn small ghost" data-learn="issues">'+esc(lg2_('issues'))+'</button></div>';
+    '<div class="sdActs"><button class="btn small" data-learn="rock">🪨 '+esc(lg2_('open'))+'</button><button class="btn small ghost" data-learn="issues">'+esc(lg2_('issues'))+'</button></div>';
 }
 
 /* ---------- the guide ---------- */

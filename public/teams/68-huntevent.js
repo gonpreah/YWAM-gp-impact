@@ -80,10 +80,10 @@ function hevListHtml_(){
   h+='<section class="opsSec" id="hevGames"><h3>'+esc(hv_('games'))+'</h3>';
   if(!H.list) h+='<p class="hint">'+esc(hv_('loading'))+'</p>';
   else if(!H.list.length) h+='<p class="hint">'+esc(hv_('none'))+'</p>';
-  else h+='<div class="opsList">'+H.list.map(function(x){ return '<button class="opsItem hevRow" data-hevopen="'+esc(x.id)+'"><div><b>'+(x.theme==='xmas'?'🎄 ':'🗺️ ')+esc(x.title)+'</b><small>'+esc(fmtDateShort_(String(x.at||'').slice(0,10)))+(x.by ? ' · '+esc(String(x.by).split(' ')[0]) : '')+'</small></div>'+hevStatusTag_(x.status)+'</button>'; }).join('')+'</div>';
+  else h+='<div class="opsList">'+H.list.map(function(x){ return '<button class="opsItem hevRow" data-hevopen="'+esc(x.id)+'"><div><b>'+(x.theme==='xmas'?'🎄 ':'🗺️ ')+esc(x.title)+'</b><small>'+esc(hevDateShort_(String(x.at||'').slice(0,10)))+(x.by ? ' · '+esc(String(x.by).split(' ')[0]) : '')+'</small></div>'+hevStatusTag_(x.status)+'</button>'; }).join('')+'</div>';
   return h+'</section>';
 }
-function fmtDateShort_(iso){ if(!iso) return ''; try { return new Date(iso+'T00:00:00Z').toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { day:'numeric', month:'short', timeZone:'UTC' }); } catch(e){ return iso; } }
+function hevDateShort_(iso){ if(!iso) return ''; try { return new Date(iso+'T00:00:00Z').toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { day:'numeric', month:'short', timeZone:'UTC' }); } catch(e){ return iso; } }
 function hevStepsHtml_(st){ var at={ lobby:2, teams:3, live:4, done:5 }[st]||1;
   return '<ol class="hevSteps">'+['st1','st2','st3','st4','st5'].map(function(k,i){ return '<li class="'+(i+1<at?'done':i+1===at?'now':'')+'">'+esc(hv_(k))+'</li>'; }).join('')+'</ol>'; }
 function hevSettingsHtml_(g){
