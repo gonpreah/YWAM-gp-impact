@@ -106,6 +106,13 @@ audio)
 - `GP_ESV_KEY` — a free key from api.esv.org. Without it, the verse of the day uses the
   Berean Standard Bible, and the reader links to the Bible app instead.
 
+**Emails to guests and speakers** (SR Hospitality's stay link: "we have your request", then "your room is booked")
+- `GP_EMAIL_KEY` — an API key from resend.com (free for up to 3,000 emails a month).
+- `GP_EMAIL_FROM` — who the emails are from, on a domain you have verified in Resend, e.g.
+  `YWAM Siem Reap <stay@yourdomain.org>`.
+- `GP_EMAIL_REPLY_TO` (optional) — where a guest's reply goes, e.g. your hospitality inbox.
+  Without the key and the from address, nobody is emailed and nothing else changes.
+
 **Your social media followers** (GP Media's numbers count themselves)
 - `GP_META_TOKEN_SIEMREAP`, `GP_META_TOKEN_POIPET` — a Facebook Page access token for
   each campus (Instagram must be linked to that page).

@@ -1299,7 +1299,8 @@ function readRefAnswers_(){ var saved=P.answers; P.answers=P.refAnswers; readAns
 function stayHtml_(){
   var S=P.stay, f=S.f, camp=campusName_(S.campus), m=S.miss||{};
   var h='<div class="center"><div class="gateTitle"><h2>'+esc(gpT('Stay with us at {campus}',{campus:camp}))+'</h2>';
-  if(S.done) return h+'</div><div class="card" id="stayDone"><h3 style="margin-top:0">✓ '+esc(t('Thank you'))+'</h3><p class="sub" style="margin:0">'+esc(gpT('Your request has reached our hospitality team. We will be in touch to confirm your room, {name}.',{name:String(f.name||'').split(' ')[0]}))+'</p></div>'+langRowHtml_()+'</div>';
+  if(S.done) return h+'</div><div class="card" id="stayDone"><h3 style="margin-top:0">✓ '+esc(t('Thank you'))+'</h3><p class="sub" style="margin:0">'+esc(gpT('Your request has reached our hospitality team. We will be in touch to confirm your room, {name}.',{name:String(f.name||'').split(' ')[0]}))+'</p>'+
+    (S.emailed ? '<p class="sub" id="stayEmailed" style="margin:10px 0 0">📧 '+esc(gpT('We have emailed a confirmation to {email}. This is not a booking yet — you will get another email once your room is booked.',{email:String(f.email||'').trim()}))+'</p>' : '')+'</div>'+langRowHtml_()+'</div>';
   h+='<p class="sub">'+esc(t('Coming to speak, visit or serve for a short time? Tell us when, and we will get a room ready.'))+'</p></div><div class="card" id="stayForm">';
   var inp=function(id, label, type, extra, req){ return '<label class="f" for="st_'+id+'">'+esc(label)+(req?' <span class="req">*</span>':'')+'</label><input type="'+(type||'text')+'" id="st_'+id+'" value="'+esc(f[id]||'')+'"'+(m[id]?' class="miss"':'')+(extra||'')+'>'; };
   h+=inp('name', t('Full name'), 'text', ' maxlength="120" autocomplete="name"', true);
@@ -1331,9 +1332,9 @@ function bindStay_(){
     if(Object.keys(m).length){ showMsg(m.to && f.from && f.to ? t('The leaving date must be after the arriving date.') : t('Please fill in the boxes marked in red.')); render(); return; }
     var web=document.getElementById('st_website');
     S.busy=true; render();
-    run('stayRequest', [S.campus, { name:f.name, category:f.category, from:f.from, to:f.to, males:n(f.males), females:n(f.females), phone:f.phone, email:f.email, org:f.org, notes:f.notes, website: web ? web.value : '' }], function(d){
+    run('stayRequest', [S.campus, { name:f.name, category:f.category, from:f.from, to:f.to, males:n(f.males), females:n(f.females), phone:f.phone, email:f.email, org:f.org, notes:f.notes, lang:LANG, website: web ? web.value : '' }], function(d){
       S.busy=false;
-      if(d && d.ok){ S.done=true; window.scrollTo(0,0); }
+      if(d && d.ok){ S.done=true; S.emailed=!!d.emailed; window.scrollTo(0,0); }
       else showMsg(d && d.err==='bad_dates' ? t('Please check the dates.') : d && d.err==='contact_required' ? t('A phone number or an email, so we can reach you.') : t('Could not send — try again.'));
       render();
     }, function(){ S.busy=false; showMsg(t('Connection problem — try again.')); render(); });

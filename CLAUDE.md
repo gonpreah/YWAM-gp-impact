@@ -2058,6 +2058,17 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   `hospRequests_` lists the open ones (`stayId`, `kind:'stay'`, `category`, contact, `org`, `notes`) with the
   teams — key `hospReqKey_` = 'sr:<id>'. Book beds fills the booking (category, counts, contact in the notes,
   `stayId`, one booking each); Decline (`hospStayStatus`) takes it off. Not in the portal's Applications.
+- **The guest is emailed** (Dec 2026, Andrew: "when they send it, they get a confirmation email … once we confirm their booking, it
+  will send an email to them saying that their room is now booked"): the app's first email, through Resend's API (`sendMail_`,
+  `GP_EMAIL_KEY` + `GP_EMAIL_FROM`, optional `GP_EMAIL_REPLY_TO`; `GP_EMAIL_URL` only for tests' stand-in) — off, and nothing fails,
+  without them (`mailOn_`). `stayRequest` with an email sends **got** ("we have your request … not a booking yet", answers `emailed`,
+  the thank-you says so `#stayEmailed`); `hospSave` of the FIRST booking from a request (`stayId`, a new booking) sends **booked**
+  (the booking's own dates and beds, Siem Reap's map link from the portal's resources `r_campus`), answers `mailed` sent | failed —
+  never stopping the booking. Each sent once and noted on the request (`mail` = {got, gotErr, booked, bookedErr}, `stayMailNote_`);
+  the card says what was sent (`hospStayMailHtml_`, `[data-staymail="got|booked|none"]`) with **Send again** / **Email them that it's
+  booked** (`[data-hospstaymail]` → `hospStayMail(user, pin, id, 'booked')`, Hospitality only). The words are in api.js
+  (`stayMailWords_`); the form now sends `lang`, and in Khmer the email is Khmer with the English under it. No email on decline.
+  tests/test-hospitality.mjs (a stand-in Resend), test-hospitality-page.mjs, test-portal-page.mjs. Khmer §289.
 - **A cancelled or deleted team with beds booked** (closed in the portal → its Teams Database row is
   cancelled; deleted in the portal → `portalDeleteApplicant` cancels the row; or cancelled / deleted in the
   Teams Database) is still listed by `hospRequests_` while its booking runs, as `cancelled: 'cancelled' |

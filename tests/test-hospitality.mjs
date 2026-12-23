@@ -353,6 +353,59 @@ console.log('=== guests and speakers ask from a link ===');
   ok('declining takes it off the list', r.ok && !r.requests.some(x => x.stayId === q2.stayId));
 }
 
+console.log('=== the guest is emailed: their request, then their booking (Dec 2026) ===');
+{
+  const http = await import('node:http');
+  const got = []; let status = 200;
+  const srv = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => {
+    got.push({ auth: req.headers.authorization, body: JSON.parse(b || '{}') }); res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(status === 200 ? '{"id":"m1"}' : '{"message":"nope"}'); }); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const ask = (p) => call('stayRequest', ['siemreap', { name: 'Grace Visitor', category: 'guest', from: day(50), to: day(53), males: 0, females: 2, phone: '', email: 'grace@example.org', org: '', notes: '', ...p }]);
+  let r = await ask({});
+  ok('with no email key set, the request still goes in and nobody is emailed', r.ok === true && r.emailed === false && got.length === 0);
+  let h = await call('getHospitality', H);
+  ok('… and Hospitality’s page knows emails are off', h.mail === false);
+  process.env.GP_EMAIL_KEY = 're_test_key'; process.env.GP_EMAIL_FROM = 'YWAM Siem Reap <stay@example.org>';
+  process.env.GP_EMAIL_REPLY_TO = 'hospitality@example.org'; process.env.GP_EMAIL_URL = 'http://127.0.0.1:' + srv.address().port + '/emails';
+  r = await ask({ name: 'Hope Guest' });
+  const m1 = got[0];
+  ok('sending the request emails them that we have it', r.ok && r.emailed === true && got.length === 1 && m1.body.to[0] === 'grace@example.org', JSON.stringify(m1 && m1.body));
+  ok('… from the site’s address, with the key only in the header, replies to Hospitality', m1.auth === 'Bearer re_test_key' && m1.body.from === 'YWAM Siem Reap <stay@example.org>' && m1.body.reply_to === 'hospitality@example.org' && JSON.stringify(m1.body).indexOf('re_test_key') === -1);
+  ok('… saying it isn’t a booking yet, with their dates and how many', /We have your request to stay at YWAM Siem Reap/.test(m1.body.subject) && /Hi Hope/.test(m1.body.text) && /not a booking yet/.test(m1.body.text) && /3 nights/.test(m1.body.text) && /2 people/.test(m1.body.text) && /<p/.test(m1.body.html));
+  h = await call('getHospitality', H);
+  const qh = h.requests.find(x => x.name === 'Hope Guest');
+  ok('Hospitality sees it was emailed', h.mail === true && qh && qh.mail && qh.mail.got);
+  r = await ask({ name: 'Phone Only', email: '', phone: '012 345 678' });
+  ok('no email given → nothing sent', r.ok && r.emailed === false && got.length === 1);
+  r = await ask({ name: 'Sokha Khmer', lang: 'km' });
+  ok('filled in in Khmer → the email is in Khmer, with the English under it', r.emailed && /[\u1780-\u17FF]/.test(got[1].body.subject) && /សួស្តី/.test(got[1].body.text) && /Hi Sokha/.test(got[1].body.text));
+  ok('… and one nobody may book yet can’t be "booked" by hand', (await call('hospStayMail', [...H, qh.stayId, 'booked'])).err === 'not_booked');
+  got.length = 0;
+  r = await call('hospSave', [...H, 'booking', { category: 'guest', name: qh.name, from: day(51), to: day(53), females: 2, count: 3, stayId: qh.stayId }]);
+  const mb = got[0];
+  ok('booking beds from it emails them that their room is booked', r.ok && r.mailed === 'sent' && got.length === 1 && /is booked/.test(mb.body.subject), JSON.stringify(r.mailed));
+  ok('… with the booking’s own dates and beds (Hospitality moved the first night)', mb.body.text.indexOf('2 nights') > -1 && /3 beds for 2 people/.test(mb.body.text) && /If your plans change, just reply/.test(mb.body.text));
+  h = await call('getHospitality', H);
+  ok('… and the card says so', h.requests.find(x => x.stayId === qh.stayId).mail.booked);
+  r = await call('hospSave', [...H, 'booking', { ...r.saved, notes: 'changed' }]);
+  ok('changing the booking later sends nothing more', r.ok && !r.mailed && got.length === 1);
+  r = await call('hospStayMail', [...H, qh.stayId, 'booked']);
+  ok('Send again sends it again', r.ok && r.mailed === 'booked' && got.length === 2);
+  ok('… only for Hospitality', (await call('hospStayMail', ['tom', '1234', qh.stayId, 'booked'])).ok === false);
+  ok('… a request that isn’t there', (await call('hospStayMail', [...H, 'sr_nope', 'booked'])).err === 'not_found');
+  const po = (await call('getHospitality', H)).requests.find(x => x.name === 'Phone Only');
+  r = await call('hospSave', [...H, 'booking', { category: 'guest', name: po.name, from: po.from, to: po.to, females: 2, stayId: po.stayId }]);
+  ok('booking one who gave no email sends nothing', r.ok && !r.mailed && got.length === 2);
+  status = 500;
+  const sk = (await call('getHospitality', H)).requests.find(x => x.name === 'Sokha Khmer');
+  r = await call('hospSave', [...H, 'booking', { category: 'guest', name: sk.name, from: sk.from, to: sk.to, females: 2, stayId: sk.stayId }]);
+  ok('an email the service refuses doesn’t stop the booking, and says so', r.ok && r.mailed === 'failed' && r.requests.find(x => x.stayId === sk.stayId).mail.bookedErr === 'refused');
+  ok('… and Send again says it failed', (await call('hospStayMail', [...H, sk.stayId, 'booked'])).err === 'refused');
+  status = 200;
+  delete process.env.GP_EMAIL_KEY; delete process.env.GP_EMAIL_FROM; delete process.env.GP_EMAIL_REPLY_TO; delete process.env.GP_EMAIL_URL;
+  srv.close();
+}
+
 console.log('=== a room fits more than its beds (Nov 2026) ===');
 {
   mem['hosp:siemreap'] = { buildings: [{ id: 'b2', name: 'Second Building' }], rooms: [], bookings: [] };

@@ -10825,3 +10825,12 @@ On a staff applicant's portal dashboard. Before they are accepted, a line says a
 - "Once you are accepted, a button here opens the YWAM GP staff app for you, with the same sign-in."
 - "You’re accepted! This turns your account into your staff account — sign in to the GP app the same way you sign in here. A few questions come first: your ministry, your mentor and your staff papers."
 - "Your application isn’t accepted yet.", "Could not open the staff app — try again, or message our team." (messages)
+
+## 289. Guests and speakers are emailed: their request, then their booking (portal.html, 06-numbers-contract.js, Dec 2026)
+After a guest or speaker sends the stay form with an email, the thank-you says one is on its way; SR Hospitality's request card says what each guest was emailed, with Send again. The emails themselves are written in api.js (stayMailWords_), Khmer under the English when the form was filled in Khmer. Drafts, unreviewed.
+- "We have emailed a confirmation to {email}. This is not a booking yet — you will get another email once your room is booked." (the guest's thank-you)
+- "Request confirmation emailed {date}", "Request confirmation not emailed", "The request confirmation could not be sent" (on the card)
+- "“Your room is booked” emailed {date}", "Not emailed that their room is booked yet", "The “room is booked” email could not be sent", "Email them that it’s booked", "Send again"
+- "No email given — call or message them to say their room is booked."
+- "Booking saved — {name} has been emailed that their room is booked", "Booking saved — but the email to them could not be sent", "Email sent" (messages)
+- "Emails aren’t set up for the app yet.", "They didn’t give an email.", "Book their beds first.", "The email could not be sent — try again." (errors)

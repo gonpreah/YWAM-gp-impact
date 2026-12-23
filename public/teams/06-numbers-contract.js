@@ -2079,6 +2079,7 @@ function hospReqCardHtml_(H, q){
   else h+=hospTeamCountHtml_(q);   // a team: how many, leaders included, and where the number comes from (Dec 2026)
   if(q.stayId && (q.phone || q.email)) h+='<div class="rowSub">'+(q.phone?'📞 <a href="tel:'+esc(q.phone.replace(/[^\d+]/g,''))+'">'+esc(q.phone)+'</a>':'')+(q.phone && q.email?' · ':'')+(q.email?'✉️ <a href="mailto:'+esc(q.email)+'">'+esc(q.email)+'</a>':'')+'</div>';
   if(q.stayId && q.notes) h+='<div class="rowSub" style="white-space:pre-line">📝 '+esc(q.notes)+'</div>';
+  if(q.stayId) h+=hospStayMailHtml_(H, q);
   h+='<div class="teamStats">'+(q.bookingId ? '<span class="teamStat hospFit ok" data-booked>✓ '+esc(t('Booked'))+'</span>' : hospFitChip_(f, need))+'</div>';
   h+='<div class="hospActions">'+(q.bookingId
     ? (hospSchoolShort_(q) ? '<button class="btn small" data-hospschoolup="'+esc(q.schoolId)+'">🛏 '+esc(t('Add beds for the new students'))+'</button>' : '')+'<button class="btn ghost small" data-hospedit="'+esc(q.bookingId)+'">'+esc(t('Open booking'))+'</button>'
@@ -2086,6 +2087,18 @@ function hospReqCardHtml_(H, q){
     (q.stayId && !q.bookingId ? '<button class="btn ghost small" data-hospstaydecline="'+esc(q.stayId)+'">'+esc(t('Decline'))+'</button>' : '')+
     (q.candidateId && canPortalClient_() ? '<a class="btn ghost small" href="portal.html?open='+encodeURIComponent(q.candidateId)+'" target="_blank" rel="noopener">🛂 '+esc(t('Open application'))+'</a>' : '')+'</div>';
   return h+'</div>';
+}
+/* What the guest has been emailed (Dec 2026, Andrew): "we have your request" when they sent it, "your room is booked" once a
+   booking is saved from it — each said on the card, with Send again; no email given → call or message them. Off (nothing
+   shown) until the site has its email key (getHospitality's mail). */
+function hospStayMailHtml_(H, q){
+  if(!H.mail) return '';
+  var m=q.mail||{}, d=function(iso){ return iso ? hospDate_(String(iso).slice(0,10)) : ''; };
+  if(!q.email) return q.bookingId ? '<div class="rowSub" data-staymail="none">📵 '+esc(t('No email given — call or message them to say their room is booked.'))+'</div>' : '';
+  var h='<div class="rowSub" data-staymail="got">📧 '+(m.got ? esc(gpT('Request confirmation emailed {date}',{date:d(m.got)})) : esc(m.gotErr ? t('The request confirmation could not be sent') : t('Request confirmation not emailed')))+'</div>';
+  if(q.bookingId) h+='<div class="rowSub" data-staymail="booked">'+(m.booked ? '✅ '+esc(gpT('“Your room is booked” emailed {date}',{date:d(m.booked)})) : '⚠️ '+esc(m.bookedErr ? t('The “room is booked” email could not be sent') : t('Not emailed that their room is booked yet')))+
+    ' <button class="btn ghost small" data-hospstaymail="'+esc(q.stayId)+'">'+esc(m.booked ? t('Send again') : t('Email them that it’s booked'))+'</button></div>';
+  return h;
 }
 /* the link a guest or speaker uses to ask for a room (portal.html?stay=<campus>) */
 function hospStayLink_(H){ return location.origin+location.pathname.replace(/[^/]*$/,'')+'portal.html?stay='+encodeURIComponent(H.campus||S.me.campus||'siemreap'); }
@@ -2840,6 +2853,10 @@ function hospErr_(d){
   var e=d && d.err;
   if(e==='bed_taken') return gpT('That bed is already taken by {name} on those nights.',{name:d.with||''});
   if(e==='bed_out') return t('One of those beds is out of use.');
+  if(e==='not_set_up') return t('Emails aren’t set up for the app yet.');
+  if(e==='no_email') return t('They didn’t give an email.');
+  if(e==='not_booked') return t('Book their beds first.');
+  if(e==='bad_key' || e==='refused' || e==='network') return t('The email could not be sent — try again.');
   if(e==='already_booked') return t('This team already has a booking.');
   if(e==='not_empty') return t('Move or delete its rooms first.');
   if(e==='in_use') return t('Someone is still booked into this room.');
@@ -2896,6 +2913,10 @@ function bindHosp(){
     var id=b.getAttribute('data-hospfree'), k=(S.hosp.bookings||[]).filter(function(x){ return x.id===id; })[0];
     if(!gpAsk_(gpT('Free the beds booked for “{name}”? The booking is deleted.',{name:k ? k.name : ''}))) return;
     send('hospDelete', ['booking', id], function(){ showMsg(t('Beds freed')); }, b);
+  }; });
+  document.querySelectorAll('[data-hospstaymail]').forEach(function(b){ b.onclick=function(){
+    gpTap();
+    send('hospStayMail', [b.getAttribute('data-hospstaymail'), 'booked'], function(){ showMsg(t('Email sent')); }, b);
   }; });
   document.querySelectorAll('[data-hospstaydecline]').forEach(function(b){ b.onclick=function(){
     var q=(S.hosp.requests||[]).filter(function(x){ return x.stayId===b.getAttribute('data-hospstaydecline'); })[0];
@@ -3019,7 +3040,7 @@ function bindHosp(){
       var num=function(v){ return v===''||v==null ? 0 : Number(v); };
       var doc={ id:f.id||'', category:f.category, name:f.name.trim(), from:f.from, to:f.permanent?'':f.to, permanent:!!f.permanent,
         males:num(f.males), females:num(f.females), count:hospFormCount_(f), family:!!f.family, bedIds:f.bedIds.slice(), bedNames:Object.assign({}, f.bedNames||{}), people:(f.people||[]).filter(function(p){ return String(p.name||'').trim(); }).map(function(p){ return { name:String(p.name).trim(), sex:p.sex||'' }; }), notes:f.notes||'', tripId:f.tripId||'', stayId:f.stayId||'', schoolId:f.schoolId||'', staffId:f.staffId||'' };
-      send('hospSave', ['booking', doc], function(){ S.hospForm=null; showMsg(t('Booking saved')); }, sv);
+      send('hospSave', ['booking', doc], function(d){ S.hospForm=null; showMsg(d && d.mailed==='sent' ? gpT('Booking saved — {name} has been emailed that their room is booked',{name:doc.name}) : d && d.mailed==='failed' ? t('Booking saved — but the email to them could not be sent') : t('Booking saved')); }, sv);
     };
     var dl=document.getElementById('hospDeleteBtn');
     if(dl) dl.onclick=function(){
