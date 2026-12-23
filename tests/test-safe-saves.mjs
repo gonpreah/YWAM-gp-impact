@@ -98,6 +98,26 @@ const answers = { lonely: 3, clarity: 7, growth: 8, porn: false, oneOnOne: true,
   F.refuse = 'dailyLogs'; await call('saveDaily', 'u4', '1234', today, { habits: {} }); F.refuse = '';
   ok('a save turned away is listed too', Object.values(get('appErrors').rows).some(r => r.kind === 'busy' && r.at === 'saveDaily'));
 }
+{ /* the lists that are read whole and put back whole (writeJSON): two at once keep both */
+  const st = get('staff'); st.forEach((x, i) => { x.isAdmin = i < 2; x.mentorId = i % 2 ? '' : 'st' + (i + 1); x.mentorStatus = 'approved'; if (i >= 30) { x.dept = 'Campus Leadership'; x.ministry = 'Campus Director'; } }); set('staff', st);
+  await everyone((u) => save('getGpTasks', u, '1234'));
+  const d = get('gpTasks'); ok('forty people open GP Tasks for the first time together: an Inbox each', d.lists.filter(l => l.scope === 'personal').length === N, JSON.stringify(d.lists.reduce((m, l) => { const k = l.scope + (l.scope === 'personal' ? '' : l.dept + l.ministry); m[k] = (m[k] || 0) + 1; return m; }, {})));
+  await save('getGpTasks', 'u0', '1234'); { const m = get('gpTasks').lists.filter(l => l.scope !== 'personal').map(l => l.dept + l.ministry); ok('… and one list a ministry once it is read again', new Set(m).size === m.length, m.length); }
+  const again = await everyone((u) => save('getGpTasks', u, '1234')), inbox = (i) => again[i].lists.find(l => l.scope === 'personal' && l.ownerId === 'st' + i).id;
+  const t = await everyone((u, i) => save('saveGpTask', u, '1234', { title: 'Task of ' + i, listId: inbox(i), rid: 'rid' + i }));
+  ok('forty tasks at once are all kept', t.every(x => x.ok) && new Set(get('gpTasks').tasks.map(x => x.title)).size === N, get('gpTasks').tasks.length);
+  const ids = get('gpTasks').tasks, mine = (i) => ids.find(x => x.title === 'Task of ' + i).id;
+  const k = await everyone((u, i) => i % 3 === 0 ? save('deleteGpTask', u, '1234', mine(i)) : save('saveGpTask', u, '1234', i % 3 === 1 ? { id: mine(i), done: true } : { id: mine(i), notes: 'Note ' + i }));
+  const after = get('gpTasks').tasks; ok('ticking, writing and deleting in the same moment: each does just what it said', k.every(x => x.ok) && after.length === N - 14 && after.every(x => { const i = Number(x.title.slice(8)); return i % 3 === 1 ? x.done : x.notes === 'Note ' + i; }), after.length);
+  const c = await Promise.all(Array.from({ length: 20 }, (_, i) => save('hrSaveCandidate', 'u' + (i % 2), '1234', { name: 'New ' + i, type: 'volunteer', campus: 'siemreap' })));
+  ok('twenty new candidates at once', c.every(x => x.ok) && get('candidates').length === 20, get('candidates').length);
+  const one = get('candidates')[0].id, n = await Promise.all(Array.from({ length: 12 }, (_, i) => i % 2 ? save('hrCandidateNote', 'u0', '1234', one, 'Note ' + i) : save('hrCandidateCall', 'u1', '1234', one, { date: today, with: 'Her', text: 'Call ' + i })));
+  const who = get('candidates').find(x => x.id === one); ok('six notes and six calls on ONE person at once: all twelve are on their record', n.every(x => x.ok) && who.calls.length === 6 && who.log.filter(x => x.kind === 'note' && /^Note/.test(x.text)).length === 6, who.calls.length + ' / ' + who.log.length);
+  const b = await Promise.all(Array.from({ length: 10 }, (_, i) => save('saveLeadCard', 'u' + (30 + i), '1234', { title: 'Agenda ' + i, type: 'agenda' })));
+  ok('ten agenda items on the leadership board at once', b.every(x => x.ok) && get('leadBoard:siemreap').cards.length === 10, get('leadBoard:siemreap').cards.length);
+  const o = await everyone((u, i) => i % 2 ? { ok: true } : save('requestOneOnOne', u, '1234', 'st' + (i + 1), 'Please')); ok('twenty 1-on-1s asked for at once', o.every(x => x.ok) && get('oneOnOnes').length === 20, JSON.stringify(o.find(x => !x.ok)) + ' ' + (get('oneOnOnes') || []).length);
+  F.refuse = 'gpTasks'; const tb = get('gpTasks').tasks.length, z = await call('saveGpTask', 'u5', '1234', { title: 'Never', listId: inbox(5) }); F.refuse = ''; ok('one that can’t get in says so, not a crash, and writes nothing', z.err === 'busy' && get('gpTasks').tasks.length === tb, JSON.stringify(z));
+}
 { /* last: this server then stops trying the checked write for good */
   F.weird = true; set('goals', []);
   const w = await everyone((u, i) => save('saveGoals', u, '1234', 23, [{ text: 'Turn of ' + i, pct: 0 }]).then(r => r.ok ? r : save('saveGoals', u, '1234', 23, [{ text: 'Turn of ' + i, pct: 0 }])));

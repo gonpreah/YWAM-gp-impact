@@ -4,8 +4,8 @@
     a Google Sheet, and no google.script.run RPC marshalling.
 
     Storage: one JSON blob per "sheet" (array of row objects), in the
-    "gp-data" store. Concurrency: plain read-modify-write, no locking —
-    an accepted trade-off at this team's scale (see CLAUDE.md). Within one
+    "gp-data" store. Concurrency: writes check that nobody
+    else saved in between and keep both changes if they did (writeJSON, mutateKey_). Within one
     request, though, reads do see that request's own writes — readJSON says
     why that is not optional.
 
@@ -236,7 +236,6 @@ function readsOf_(mine) { return mine.__reads || (mine.__reads = new Map()); }
 const WARM = new Map(), WARM_MAX = 60e6, WARM_ONE = 15e6;
 let warmBytes = 0;
 function warmDrop_(key) { const w = WARM.get(key); if (w) { warmBytes -= w.text.length; WARM.delete(key); } }
-async function warmGet_(key) { return (await warmRead_(key)).text; }
 /* the text and the ETag it came with, always from the same answer (casMutate_ writes only over exactly what it read) */
 async function warmRead_(key) {
   const st = store();
@@ -302,30 +301,118 @@ async function oneAtATime_(key, work) {
   if (!l.ok) return { ok: false, err: 'busy' };
   try { return await work(); } finally { await ssLockFree_(l); }
 }
-function casKeep_(key, data) { const mine = requestScope.getStore(); if (mine) mine.set(key, copy_(data)); }
+function casKeep_(key, data) { const mine = requestScope.getStore(); if (mine) ownKeep_(mine, key, copy_(data), ''); }
 async function readJSON(key, fallback) {
   const mine = requestScope.getStore();
-  if (mine && mine.has(key)) return shaped_(copy_(mine.get(key)), fallback);
+  if (mine && mine.has(key)) return ownRead_(mine, key, fallback);
   if (!mine) return shaped_(await store().get(key, { type: 'json' }), fallback);
   const reads = readsOf_(mine);
-  if (!reads.has(key)) reads.set(key, warmGet_(key).catch(function (e) { reads.delete(key); throw e; }));
-  const v = await reads.get(key);
-  if (mine.has(key)) return shaped_(copy_(mine.get(key)), fallback);   // written while we waited
+  if (!reads.has(key)) reads.set(key, warmRead_(key).catch(function (e) { reads.delete(key); throw e; }));
+  const got = await reads.get(key), v = got.text;
+  if (mine.has(key)) return ownRead_(mine, key, fallback);   // written while we waited
+  if (v == null) snapTag_(mine, null, { key: key, etag: '', base: function () { return null; } });   // not there yet: the first to write makes it, the next adds to it
   if (typeof v !== 'string') return shaped_(copy_(v), fallback);       // a store that hands back objects (the tests' fakes)
   let parsed = null;
   try { parsed = JSON.parse(v); } catch (e) { parsed = null; }
+  if (parsed && got.etag) snapTag_(mine, parsed, { key: key, etag: got.etag, base: function () { return JSON.parse(v); } });
   return shaped_(parsed, fallback);
+}
+function ownRead_(mine, key, fallback) {
+  const was = mine.get(key), out = copy_(was), t = mine.__tags;
+  if (out && typeof out === 'object') snapTag_(mine, out, { key: key, etag: (t && t.get(key)) || '', base: function () { return was; } });
+  return shaped_(out, fallback);
 }
 /* Start reading these now, all at once, so the handlers that need them later
    find them already there instead of waiting their turn one after another. */
 function prefetch_(keys) {
   keys.forEach(function (k) { readJSON(k, null).catch(function () { /* the handler that needs it will see the failure */ }); });
 }
+/* writeJSON puts back a whole list the request read a moment ago. Some 200 places do that, and two people saving in the same
+   second used to undo each other (candidates, GP Tasks, 1-on-1s, leave, the leadership board, the Teams Database, … — Dec 2026,
+   Uriah: "Finish the save fix"). So it writes only over exactly what was read (onlyIfMatch); if somebody else got in
+   between, what THIS request changed is laid over what they saved (merge3_) and that is written instead. Nobody in between —
+   nearly always — and it is the same single write as ever. A key this request never read, the preview and a store that can't
+   check (the tests' plain fakes) are written as before. */
 async function writeJSON(key, value) {
-  await store().setJSON(key, value);
-  const mine = requestScope.getStore();
-  if (mine) mine.set(key, copy_(value));
-  return value;
+  const mine = requestScope.getStore(), st = store(), snap = mine && !demoScope.getStore() && typeof st.getWithMetadata === 'function' ? snapOf_(mine, key, value) : null;
+  if (!snap) { await st.setJSON(key, value); if (mine) ownKeep_(mine, key, copy_(value), ''); return value; }
+  if (casOff) {
+    const l = await ssLockTake_('saveLock:' + key); if (!l.ok) throw busyErr_(key);
+    try { const now = await st.get(key, { type: 'json' }), data = now == null ? value : merge3_(snap.base(), value, now); await st.setJSON(key, data); ownKeep_(mine, key, copy_(data), ''); snapMove_(snap, value, ''); } finally { await ssLockFree_(l); }
+    return value;
+  }
+  const put = async function (data, etag) { const w = await st.setJSON(key, data, etag ? { onlyIfMatch: etag.replace(/^W\//, '') } : { onlyIfNew: true }); return !w || w.modified !== false ? { etag: (w && w.etag) || '' } : null; };
+  const done = function (data, etag) { ownKeep_(mine, key, copy_(data), etag); snapMove_(snap, value, etag); return value; };
+  const base = snap.base(), until = Date.now() + CAS_WAIT_MS; let wrote = '', lastTag = null, same = 0;
+  if (snap.etag || base == null) { const w = await put(value, snap.etag); if (w) return done(value, w.etag); wrote = JSON.stringify(value); }
+  for (let n = 0; ; n++) {
+    if (n) await new Promise(function (z) { setTimeout(z, Math.random() * Math.min(60 * n, 400)); });
+    const cur = await warmRead_(key);
+    if (typeof cur.text === 'string' && !cur.etag) { casOffNow_('no ETag'); return writeJSON(key, value); }
+    if (wrote && cur.text === wrote) return done(JSON.parse(wrote), cur.etag);   // our own write landed; only its answer was lost
+    if (cur.etag === lastTag) { if (++same >= 3) { casOffNow_('ETags never match'); return writeJSON(key, value); } } else { same = 0; lastTag = cur.etag; }
+    let theirs = null; try { theirs = JSON.parse(cur.text); } catch (e) { theirs = null; }
+    const data = theirs == null || typeof theirs !== 'object' || Array.isArray(theirs) !== Array.isArray(value) ? value : merge3_(base, value, theirs);
+    const w = await put(data, cur.etag); if (w) return done(data, w.etag);
+    wrote = JSON.stringify(data);
+    if (Date.now() > until) throw busyErr_(key);
+  }
+}
+function busyErr_(key) { const e = new Error('busy: ' + key); e.busy = true; return e; }   // nothing was written: the page asks again by itself
+function ownKeep_(mine, key, data, etag) { mine.set(key, data); (mine.__tags || (mine.__tags = new Map())).set(key, etag || ''); }
+/* What each list looked like when it was read, found again from the very rows the handler is holding (getCandidates_ and others
+   put them in a new array, so the array itself won't do); with no row to go by, this request's last read of that key. */
+const SNAPS = new WeakMap();
+function snapTag_(mine, root, snap) {
+  (mine.__snaps || (mine.__snaps = new Map())).set(snap.key, snap); if (!root) return;
+  SNAPS.set(root, snap);
+  (Array.isArray(root) ? [root] : Object.keys(root).map(function (k) { return root[k]; })).forEach(function (l) {
+    if (!l || typeof l !== 'object') return; SNAPS.set(l, snap);
+    if (Array.isArray(l)) l.forEach(function (x) { if (x && typeof x === 'object') SNAPS.set(x, snap); });
+  });
+}
+function snapOf_(mine, key, value) {
+  const all = mine.__snaps; if (!all || !all.has(key) || !value || typeof value !== 'object') return null;
+  const hit = function (x) { const n = x && typeof x === 'object' ? SNAPS.get(x) : null; return n && n.key === key ? n : null; }, own = hit(value); if (own) return own;
+  const ls = Array.isArray(value) ? [value] : Object.keys(value).map(function (k) { return value[k]; });
+  for (const l of ls) { const a = hit(l); if (a) return a; if (Array.isArray(l)) for (const x of l) { const b = hit(x); if (b) return b; } }
+  return all.get(key);
+}
+/* written: the handler still holds these rows, so a second save of them is compared with what they are now */
+function snapMove_(snap, value, etag) { const txt = JSON.stringify(value); snap.base = function () { return JSON.parse(txt); }; snap.etag = etag; }
+/* Three copies of one thing: as read, as this request made it, as somebody else saved it since. What only one of them changed is
+   kept from that one; both changed the same single value → ours, the later. Rows with ids are matched by id at any depth (a team's
+   documents, a task's steps); one taken away by either stays away. */
+function merge3_(base, mine, theirs) {
+  if (mine === theirs) return mine;
+  const B = JSON.stringify(base), M = JSON.stringify(mine), T = JSON.stringify(theirs);
+  if (M === B || M === T) return theirs; if (T === B) return mine;
+  const obj = function (x) { return !!x && typeof x === 'object' && !Array.isArray(x); };
+  if (obj(mine) && obj(theirs)) {
+    const b = obj(base) ? base : {}, out = {};
+    Object.keys(theirs).concat(Object.keys(mine)).forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(out, k) || k === '__proto__') return;
+      const v = merge3_(b[k], mine[k], theirs[k]); if (v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+  if (!Array.isArray(mine) || !Array.isArray(theirs)) return mine;
+  const b = Array.isArray(base) ? base : [], byId = function (l) { const m = new Map(); for (const x of l) { if (!obj(x) || typeof x.id !== 'string' || !x.id || m.has(x.id)) return null; m.set(x.id, x); } return m; };
+  const bi = byId(b), mi = byId(mine), ti = byId(theirs);
+  if (bi && mi && ti) {
+    const out = [], put = function (id) { if (mi.has(id) && ti.has(id)) out.push(merge3_(bi.get(id), mi.get(id), ti.get(id))); else if (mi.has(id) ? !bi.has(id) : !bi.has(id) && ti.has(id)) out.push(mi.get(id) || ti.get(id)); };
+    mine.forEach(function (x) { put(x.id); });
+    theirs.forEach(function (x, i) { if (mi.has(x.id) || bi.has(x.id)) return; if (i === 0 && theirs.length > 1 && bi.has(theirs[theirs.length - 1].id)) out.unshift(x); else out.push(x); });   // theirs that are new: first if they put it first, else last
+    return out;
+  }
+  const flat = function (l) { return l.every(function (x) { return x === null || typeof x !== 'object'; }); };
+  if (flat(b) && flat(mine) && flat(theirs)) return theirs.filter(function (x) { return mine.indexOf(x) > -1 || b.indexOf(x) < 0; }).concat(mine.filter(function (x) { return b.indexOf(x) < 0 && theirs.indexOf(x) < 0; }));
+  /* a log that both added to, at its end or its front */
+  const js = function (l) { return l.map(function (x) { return JSON.stringify(x); }); }, bj = js(b), mj = js(mine), tj = js(theirs), n = b.length;
+  const at = function (l, from) { return l.length >= n && bj.every(function (x, i) { return l[from + i] === x; }); };
+  if (at(mj, 0) && at(tj, 0)) return theirs.concat(mine.slice(n));
+  if (at(mj, mj.length - n) && at(tj, tj.length - n)) return mine.slice(0, mine.length - n).concat(theirs);
+  return mine;
 }
 
 function isLeader_(code) {
@@ -31838,6 +31925,7 @@ export default async (req) => {
     if (result && result.ok === false && result.err === 'busy') await errServer_('busy', String(body.fn), 'A save was turned away: too many at once');
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (err) {
+    if (err && err.busy) { await errServer_('busy', String(body.fn), 'A save was turned away: too many at once'); return new Response(JSON.stringify({ ok: false, err: 'busy' }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
     console.error('crash in ' + String(body.fn), err && err.stack);
     await errServer_('server', String(body.fn), String((err && err.message) || err));
     return new Response(JSON.stringify({ ok: false, error: String((err && err.message) || err) }), { status: 500, headers: { 'Content-Type': 'application/json' } });

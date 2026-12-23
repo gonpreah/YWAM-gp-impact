@@ -7450,9 +7450,8 @@ inferred from volunteer counts.
   the two now match — do not move either back into static markup.
 
 ## Known limits (real, not yet fixed)
-- **No locking on read-modify-write.** Every write reads a whole blob, edits it and writes
-  it back. Two people saving the same sheet in the same second means one loses. Rare at
-  this team size, real nonetheless.
+- **Two people changing the SAME field of the same row in the same second: the later wins.** Different rows, or different
+  parts of one row, are both kept (see "Saves that can't undo each other").
   - **A request reads its own writes, and that is load-bearing.** `readJSON`/`writeJSON`
     share a per-request scope (`AsyncLocalStorage` — see the comment on `readJSON`), so
     anything a request writes is what that same request reads back. Without it, a handler
@@ -8604,9 +8603,14 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
   that never matches → `casOffNow_` (a `safe saves:` line in the function log) and saves take turns with a lock (`oneAtATime_`,
   `saveLock:<key>`). The tests' plain fakes and the preview go the older way. `mutateKey_`'s 4th argument shapes the rows as the key's
   reader does (`mutateEntries_`, `mutateKpiDaily_`).
-- **On it now**: check-in, weekly goals, habits, ministry numbers (weekly, daily, every tool's sync, renames), merging accounts. **A new save
-  must use `mutateKey_`, never read + `writeJSON`.** Still plain: `candidates` (47 places), `gpTasks` (17), leadership's board, 1-on-1s,
-  leave, the Teams Database — next.
+- **And every other list** (Dec 2026, Uriah: "Go all out"): `writeJSON` itself is safe now, so the ~200 places that read a list, change it and
+  put it back (candidates, GP Tasks, leadership's board, 1-on-1s, leave, the Teams Database…) no longer undo each other. It writes only over
+  exactly what the request read (`onlyIfMatch`; one write, as before, when nobody came in between); if somebody did, `merge3_` lays what THIS
+  request changed over what they saved — rows matched by `id` at any depth, a log both added to keeps both, a plain list of values is merged, the
+  same single value changed by both is ours — and writes that. What was read is found again from the very rows the handler holds
+  (`SNAPS`, `snapOf_`), so nothing at the call sites changed. Can't get in for `CAS_WAIT_MS` → `busy`, nothing written. Rows WITHOUT an `id`
+  can't be matched (ours wins, as before): **give new rows an `id`**, and use `mutateKey_` for anything that must be decided on the
+  latest copy (a claim, a count, a limit) — a merge keeps both sides, so two people can both take the last bed.
 - **The page** (`BUSY_AGAIN` in 01-core.js): `run()` asks a `busy` save again by itself, three times; a habit that can't be saved unticks and says
   so; a queued save turned away stays queued.
 - **Admin → 🩺 App problems** (`problems`, teams/70-problems.js, `adminProblems`; blob `appErrors`, 80 rows, 45 days): what broke on phones
