@@ -8885,7 +8885,7 @@ const VISION_DEFAULT = {
     { title: 'Tenacious', text: 'We hear, obey and keep going.' }],
   tenYear: 2036,
   ten: 'YWAM GP serves communities, educates youth and develops leaders in every province of Cambodia, for the transformation of the nation. From here we help launch, strengthen and scale campuses around the world, and pioneer one new campus of our own about every five years.',
-  /* the team's own ten-year goals (its "YWAM 10 Year Goals" board, Dec 2026) */
+  /* the team's own ten-year goals (its "YWAM 10 Year Goals" board from 2023, brought in Dec 2026) */
   tenGoals: [
     { title: 'Serve the community', lines: [
       'We help families by giving 1,000 children free full-time education, with GP Education scholarships of $30 a month that help fund our ministry locations.',
@@ -8910,7 +8910,7 @@ const VISION_DEFAULT = {
       'Our businesses give $500,000 to charity every year.',
       'We have sold over 100,000 GPGK books, 100,000 clothing items and 50,000 planners.'] },
     { title: 'Nation transformation', lines: [
-      'Cambodia is 5% evangelical Christian.',
+      'Cambodia is 10% evangelical Christian.',
       'Poverty falls to 5%.',
       'Garbage and litter are reduced by 90%.',
       'We have helped Cambodia reach middle-income status.',
