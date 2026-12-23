@@ -10844,3 +10844,30 @@ After a guest or speaker sends the stay form with an email, the thank-you says o
 The message when the person's three weekly goals are already full.
 
 - They already have three goals that week. It stays in their tasks.
+
+## 292. More scorecard numbers that count themselves
+Short names on a ministry's Scorecard, each with its one-line explanation under the ⓘ; and two boxes the Community Night door team fills in.
+
+- Guest Nights
+- Nights our guests, speakers, teams and students slept here this week, one for each person each night (counts itself).
+- Occupancy Rate (%)
+- How full our beds were this week, from SR Hospitality’s bookings (counts itself).
+- Repairs Completed
+- Repairs finished this week — jobs other ministries asked Technical to fix (counts itself).
+- Repairs Waiting
+- Repairs asked for and not finished yet (counts itself).
+- Average Days to Fix
+- Days from when a repair was asked for to when it was done, on average, for this week’s repairs (counts itself).
+- Maintenance Checks Done
+- Maintenance checks ticked this week on Technical’s Maintenance page (counts itself).
+- Food Cost per Meal ($)
+- Food money spent in a finished week divided by the meals served, from Kitchen Finance (counts itself).
+- Attendance Rate (%)
+- Students who were in class out of everyone on the roll this week (counts itself).
+- New Students
+- Students who started this week (counts itself).
+- Everyone who came that night
+- People who said yes to Jesus
+- Scorecard check
+- Which ministries’ numbers fill themselves in, and which have nothing yet
+- Finish a job here or in GP Tasks and it counts by itself: one another ministry asked for is a repair, our own is a project.

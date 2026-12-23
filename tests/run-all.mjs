@@ -139,6 +139,7 @@ const BROWSER = [
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',
   'test-ops-ui.mjs',
+  'test-scorecheck-ui.mjs',    // Admin → Scorecard check, and Technical's repairs and projects counted apart
   'test-hunt-link.mjs',
   'test-admin-office.mjs',
   'test-srq-ui.mjs',  // SR Ministries on My Ministry: three tabs, schools and age groups, a quarter entered, the dashboard, read-only for leadership, Khmer, 320px

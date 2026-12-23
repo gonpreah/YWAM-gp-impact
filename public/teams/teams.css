@@ -8406,3 +8406,18 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, body:has(#dmRun) .mmTabs, body:has(#dmRun) #lwTileBack, body:has(#dmRun) .lwFocus{ display:none; }
 @media (max-width:899px){ body:has(#dmRun) nav.bottom{ display:none; } }
 #dmNew .lmLine .big3, #lmNewTodos .lmLine .big3{ flex:none; }
+
+/* Technical's jobs: a repair or a project */
+#main .opsKind { display:inline-block; width:auto; justify-self:start; align-self:flex-start; margin:4px 0 0; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; font-weight:700; min-height:28px; }
+#main button.opsKind { cursor:pointer; }
+#main .opsKind.rep { border-color:var(--accent); }
+/* Admin → Scorecard check */
+#scHow { margin:10px 0 14px; }
+.scRow { border-top:1px solid var(--line); }
+.scRow summary { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; cursor:pointer; list-style:none; }
+.scRow summary::-webkit-details-marker { display:none; }
+.scRow summary span { font-weight:700; }
+.scRow summary small { display:block; font-weight:400; color:var(--faint); }
+.scRow summary b { white-space:nowrap; }
+.scList { margin:0 0 10px; font-size:14px; line-height:1.5; }
+.scList b { display:block; font-size:12px; color:var(--faint); }

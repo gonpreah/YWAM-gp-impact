@@ -79,7 +79,9 @@ function cniDoorHtml_(d){
   }).join('');
   if(night<=d.today){
     var D=(d.doorLog||{})[night]||{};
-    h+='<div class="card" id="cniGuests"><label class="f" for="cniGuestN">'+esc(t('New guests who came with no invite'))+'</label><input type="number" id="cniGuestN" min="0" max="1000" inputmode="numeric" value="'+(D.guests||'')+'">'+
+    h+='<div class="card" id="cniGuests"><label class="f" for="cniTotalN">'+esc(t('Everyone who came that night'))+'</label><input type="number" id="cniTotalN" min="0" max="2000" inputmode="numeric" value="'+(D.total||'')+'">'+
+      '<label class="f" for="cniSalvN">'+esc(t('People who said yes to Jesus'))+'</label><input type="number" id="cniSalvN" min="0" max="2000" inputmode="numeric" value="'+(D.salv||'')+'">'+
+      '<label class="f" for="cniGuestN">'+esc(t('New guests who came with no invite'))+'</label><input type="number" id="cniGuestN" min="0" max="1000" inputmode="numeric" value="'+(D.guests||'')+'">'+
       '<label class="f" for="cniGuestNote">'+esc(t('Note (optional)'))+'</label><input type="text" id="cniGuestNote" maxlength="400" value="'+esc(D.note||'')+'">'+
       '<button class="btn" id="cniGuestSave">'+esc(t('Save'))+'</button></div>';
   }
@@ -130,7 +132,7 @@ function bindCnInvite_(){
     var sy=window.scrollY; S.busy=true; run('cnInvCame',[S.auth.user,S.auth.pin,S.me.campus,x.id,n], function(r){ done(t('Saved — thank you!'))(r); window.scrollTo(0,sy); }, fail); }; });
   var dn=document.getElementById('cniDoorNight'); if(dn) dn.onchange=function(){ S.cni.night=dn.value; render(); };
   on('cniGuestSave', function(){ if(S.busy) return; var night=(document.getElementById('cniDoorNight')||{}).value; S.busy=true;
-    run('cnDoor',[S.auth.user,S.auth.pin,S.me.campus,night,{ guests:Number((document.getElementById('cniGuestN')||{}).value)||0, note:(document.getElementById('cniGuestNote')||{}).value||'' }], done(t('Saved')), fail); });
+    run('cnDoor',[S.auth.user,S.auth.pin,S.me.campus,night,{ guests:Number((document.getElementById('cniGuestN')||{}).value)||0, total:Number((document.getElementById('cniTotalN')||{}).value)||0, salv:Number((document.getElementById('cniSalvN')||{}).value)||0, note:(document.getElementById('cniGuestNote')||{}).value||'' }], done(t('Saved')), fail); });
   var F=S.cni.form; if(!F) return;
   var val=function(id){ var el=document.getElementById(id); return el ? el.value : ''; };
   var keep=function(){ F.date=val('cniNight')||F.date; F.names=val('cniNames'); if(document.getElementById('cniMin')) F.min=val('cniMin'); F.note=val('cniNote'); };

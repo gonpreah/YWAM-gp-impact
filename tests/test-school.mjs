@@ -473,7 +473,7 @@ console.log('=== the two lists agree ===');
       return box.T[k].campuses.every(c => { const list = (box.get(c)[d] || {})[m]; return !!list && Object.values(box.T[k].metrics).every(x => list.includes(x)) && box.auto(c, d, m).length === 0; }) &&
         ['poipet', 'siemreap'].filter(c => !box.T[k].campuses.includes(c)).every(c => !(box.get(c)[d] || {})[m]); }) && Object.keys(box.T).filter(k => box.T[k].optIn).length === 4;
   })());
-  ok('every YDC metric in the taxonomy counts itself', /'YDC': \['Days with Classes','Youth Enrolled','Tests Held','Passing Rate \(%\)',\s*'Parties Thrown','Competitions Held','Salvations','Baptisms',\s*'Students in Discipleship','Students Brought to Local Church'\]/.test(tax));
+  ok('every YDC metric in the taxonomy counts itself', /'YDC': \['Days with Classes','Youth Enrolled','Tests Held','Passing Rate \(%\)',\s*'Parties Thrown','Competitions Held','Salvations','Baptisms',\s*'Students in Discipleship','Students Brought to Local Church','Attendance Rate \(%\)','New Students'\]/.test(tax));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

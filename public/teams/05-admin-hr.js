@@ -50,6 +50,7 @@ var ADMIN_SUBS = [
   { id:'shunt', sec:'people', label:'Scavenger hunt', emoji:'🗺️', blurb:'A race for staff: choose who plays, make the groups, start it' },
   { id:'kpis', sec:'numbers', label:'Ministry KPIs', emoji:'🗂️', blurb:'What each ministry tracks' },
   { id:'loose', sec:'numbers', label:'Loose ends', emoji:'🧵', blurb:'Gaps that make the totals wrong' },
+  { id:'scorecheck', sec:'numbers', label:'Scorecard check', emoji:'🚦', blurb:'Which ministries’ numbers fill themselves in, and which have nothing yet' },
   { id:'use', sec:'numbers', label:'App use', emoji:'📊', blurb:'Who uses the app, and which parts they use most' },
   { id:'broadcast', sec:'settings', label:'Announcements', emoji:'📣', blurb:'A message to everyone’s bell' },
   { id:'reminders', sec:'settings', label:'Reminders', emoji:'🔔', blurb:'Phone reminders for the app' },
@@ -119,6 +120,7 @@ function adminHtml(){
   if(sub==='board') return h+adminBoardHtml_();
   if(sub==='reminders') return h+adminRemindersHtml_();
   if(sub==='gcal') return h+adminGcalHtml_();
+  if(sub==='scorecheck') return h+scHtml_();   // teams/73-scorecheck.js
   if(sub==='problems') return h+apHtml_();   // teams/70-problems.js
   if(sub==='bookaudio') return h+baHtml_();   // the Library read aloud (end of 03-library-org.js)
   return h+adminAccountsHtml_();

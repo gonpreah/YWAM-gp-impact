@@ -49,7 +49,7 @@ var TD_MIN={
     icons:{ 'Games Played':'⚽', 'Games Won':'🏆', 'Sessions / Leagues Run':'📅', 'Youth Participating':'🧒' } },
   'Youth Education|GP Media': { prompt:function(){ return t('Tap when something goes out.'); }, lead:['Instagram Pieces Published','Facebook Pieces Published','YouTube Pieces Published','TikTok Pieces Published'],
     icons:{ 'Instagram Pieces Published':'📸', 'Facebook Pieces Published':'👍', 'YouTube Pieces Published':'▶️', 'TikTok Pieces Published':'🎵' } },
-  'Skills Training|Technical': { prompt:function(){ return (autoNumsOn_() ? t('A request ticked Done, or a task of our list, counts as a project finished — by itself.') : t('Tap each project you finish.')); }, lead:['Projects Completed','Training Hours Delivered'],
+  'Skills Training|Technical': { prompt:function(){ return (autoNumsOn_() ? t('Finish a job here or in GP Tasks and it counts by itself: one another ministry asked for is a repair, our own is a project.') : t('Tap each project you finish.')); }, lead:['Projects Completed','Training Hours Delivered'],
     icons:{ 'Projects Completed':'🔧', 'Training Hours Delivered':'🎓' }, extra:['tech'] },
   'Skills Training|Culinary': { prompt:function(){ return (autoNumsOn_() ? t('Meals count themselves from Kitchen Finance’s people at each meal.') : t('Tap after each meal service.')); }, lead:['Breakfasts Served','Lunches Served','Dinners Served','People Cooked For'],
     icons:{ 'Breakfasts Served':'🍳', 'Lunches Served':'🍛', 'Dinners Served':'🍲', 'People Cooked For':'👥', 'New Meals Tried':'✨', 'Training Hours Delivered':'🎓' }, extra:['sched:kitchen'] },

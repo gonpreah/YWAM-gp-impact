@@ -49,6 +49,8 @@ var OPS_TX={
   goalSetBtn:{en:'Set a goal',km:'កំណត់គោលដៅ'}, goalChange:{en:'Change the goal',km:'ប្ដូរគោលដៅ'}, openN:{en:'{n} to do',km:'{n} ត្រូវធ្វើ'},
   looking:{en:'Looking at {y}.',km:'កំពុងមើលឆ្នាំ {y}។'}, backYear:{en:'Back to this year',km:'ត្រឡប់ទៅឆ្នាំនេះ'}, earlier:{en:'See another year',km:'មើលឆ្នាំផ្សេង'},
   projTitleLead:{en:'A project for Technical — what needs doing?',km:'គម្រោងសម្រាប់ផ្នែកបច្ចេកទេស — តើត្រូវធ្វើអ្វី?'}, projMore:{en:'Add a date or details',km:'បន្ថែមកាលបរិច្ឆេទ ឬព័ត៌មានលម្អិត'},
+  kRepair:{en:'🔧 Repair',km:'🔧 ការជួសជុល'}, kProject:{en:'🏗️ Project',km:'🏗️ គម្រោង'}, kFlip:{en:'tap to change it',km:'ចុចដើម្បីប្តូរ'},
+  split:{en:'{p} projects · {r} repairs',km:'គម្រោង {p} · ការជួសជុល {r}'},
   projDoneIn:{en:'Finished in {y}',km:'បានបញ្ចប់ក្នុងឆ្នាំ {y}'}, overdue:{en:'was due {d}',km:'ត្រូវបញ្ចប់ {d}'}, added:{en:'Added — it’s in Technical’s tasks too',km:'បានបន្ថែម — វាក៏នៅក្នុងកិច្ចការរបស់ផ្នែកបច្ចេកទេសដែរ'},
   dueN:{en:'{n} due now',km:'{n} ដល់ពេលហើយ'}, nextN:{en:'{n} coming up',km:'{n} នឹងមកដល់'}, lateBy:{en:'{n} days late',km:'យឺត {n} ថ្ងៃ'}, inDays:{en:'In {n} days',km:'ក្នុងរយៈពេល {n} ថ្ងៃ'},
   maintAddT:{en:'A new check',km:'ការត្រួតពិនិត្យថ្មី'}, maintSug:{en:'Or tap one of the usual ones',km:'ឬចុចលើមួយក្នុងចំណោមការត្រួតពិនិត្យធម្មតា'}, maintAddAll:{en:'Add all {n}',km:'បន្ថែមទាំង {n}'},
@@ -196,6 +198,12 @@ function opsFinSheetHtml_(d, o){
       '<input type="file" id="opsFinPhoto" accept="image/*" capture="environment" hidden></div>'+
     '<button class="btn opsBig" id="opsFinSave">✓ '+esc(op_('markDone'))+'</button></div>';
 }
+/* a repair or a project — the app's guess (asked for by another ministry = a repair), changed with a tap; the Scorecard counts them apart */
+function opsKindChip_(key, x, can){
+  var txt=op_(x.kind==='repair' ? 'kRepair' : 'kProject');
+  return can ? '<button type="button" class="opsKind'+(x.kind==='repair' ? ' rep' : '')+'" data-opskindset="'+esc(key)+'|'+(x.kind==='repair' ? 'project' : 'repair')+'" aria-label="'+esc(txt+' — '+op_('kFlip'))+'">'+esc(txt)+'</button>'
+    : '<span class="opsKind'+(x.kind==='repair' ? ' rep' : '')+'">'+esc(txt)+'</span>';
+}
 function opsProjHtml_(){
   var g=opsGate_(); if(g) return g;
   var st=opsSt_(), d=st.d, can=d.can.write, lead=d.can.lead, thisYear=+String(d.today).slice(0,4), h='<div class="opsPage opsTech" id="opsPage" data-opskind="tech">';
@@ -209,6 +217,7 @@ function opsProjHtml_(){
     '<b class="opsTHTitle">'+esc(d.goal ? op_('goal',{d:d.done,g:d.goal}) : op_('goalNone',{d:d.done}))+'</b>'+
     (d.goal ? '<div class="opsBar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>' : '')+
     '<div class="opsTHStats"><span>⏱ '+esc(op_('hoursAll',{h:opsN_(d.hours)}))+'</span><span>🔧 '+esc(op_('openN',{n:open.length}))+'</span>'+
+      (d.done ? '<span id="opsSplit">'+esc(op_('split',{p:d.done-(d.repairs||0), r:d.repairs||0}))+'</span>' : '')+
       ((can || lead) && !gf.open ? '<button class="linkbtn" id="opsGoalEdit">🎯 '+esc(d.goal ? op_('goalChange') : op_('goalSetBtn'))+'</button>' : '')+'</div>'+
     ((can || lead) && gf.open ? '<div class="opsGoalSet"><label class="f" for="opsGoalIn">'+esc(op_('goalSet'))+'</label><input type="number" inputmode="numeric" min="0" id="opsGoalIn" value="'+esc(gf.n!=null ? gf.n : (d.goal||''))+'" placeholder="0">'+
       '<button class="btn" id="opsGoalSave">'+esc(op_('save'))+'</button><button class="linkbtn" id="opsGoalCancel">'+esc(op_('cancel'))+'</button></div>' : '')+'</section>';
@@ -236,7 +245,7 @@ function opsProjHtml_(){
       return;
     }
     h+='<div class="opsProj'+(late?' late':'')+'" data-opsproj="'+esc(key)+'"><div class="opsProjHead"><div><b>'+esc(x.title)+'</b>'+
-      '<small>'+[tag, x.due ? (late ? '⚠️ '+op_('overdue',{d:opsDate_(x.due)}) : op_('due',{d:opsDate_(x.due)})) : ''].filter(Boolean).map(esc).join(' · ')+(x.photo ? ' · 📷' : '')+'</small>'+
+      '<small>'+[tag, x.due ? (late ? '⚠️ '+op_('overdue',{d:opsDate_(x.due)}) : op_('due',{d:opsDate_(x.due)})) : ''].filter(Boolean).map(esc).join(' · ')+(x.photo ? ' · 📷' : '')+'</small>'+opsKindChip_(key, x, can)+
       (x.notes ? '<p class="opsNote">'+esc(x.notes)+'</p>' : '')+'</div>'+
       (o.k==='p' && can ? '<button class="linkbtn opsEdit" data-opsedit="'+esc(x.id)+'" aria-label="'+esc(op_('edit'))+'">✏️</button>' : '')+'</div>'+
       (st.f.ph && st.f.ph.id===x.id && st.f.ph.data ? '<img class="opsPhotoImg" alt="" src="data:image/jpeg;base64,'+st.f.ph.data+'">' : '')+
@@ -251,7 +260,7 @@ function opsProjHtml_(){
   if(done.length){
     h+='<section class="opsSec" id="opsDone"><h3>✅ '+esc(d.year===thisYear ? op_('projDone') : op_('projDoneIn',{y:d.year}))+' · '+done.length+'</h3><div class="opsList">';
     done.forEach(function(o){ var x=o.x, show=st.f.ph && st.f.ph.id===x.id && st.f.ph.data;
-      h+='<div class="opsItem opsDoneItem" data-opsdone="'+esc(x.id)+'"><span class="opsTick" aria-hidden="true">✓</span><div><b>'+esc(x.title)+'</b><small>'+esc(opsDate_(x.doneOn))+(x.hours ? ' · '+esc(op_('hShort',{h:x.hours})) : '')+(x.doneByName ? ' · '+esc(String(x.doneByName).split(' ')[0]) : '')+'</small>'+
+      h+='<div class="opsItem opsDoneItem" data-opsdone="'+esc(x.id)+'"><span class="opsTick" aria-hidden="true">✓</span><div><b>'+esc(x.title)+'</b><small>'+esc(opsDate_(x.doneOn))+(x.hours ? ' · '+esc(op_('hShort',{h:x.hours})) : '')+(x.doneByName ? ' · '+esc(String(x.doneByName).split(' ')[0]) : '')+'</small>'+opsKindChip_(o.k+':'+x.id, x, can)+
         '<div class="opsDoneBtns">'+(x.photo ? '<button class="linkbtn" data-opsphoto="'+esc(x.id)+'">'+esc(show ? op_('photoHide') : op_('photoSee'))+'</button>' : (o.k==='p' && can ? opsPhotoIn_('p:'+x.id, op_('photoAdd'), 'opsCamLink') : ''))+
         (o.k==='p' && can ? '<button class="linkbtn" data-opsreopen="'+esc(x.id)+'">'+esc(op_('reopen'))+'</button>' : '')+'</div>'+
         (show ? '<img class="opsPhotoImg" alt="" src="data:image/jpeg;base64,'+st.f.ph.data+'">' : '')+'</div></div>';
@@ -412,6 +421,8 @@ function bindOps_(){
   };
   if(ps) ps.onclick=addProj;
   var pt=byId('opsProjTitle'); if(pt) pt.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); addProj(); } };
+  root.querySelectorAll('[data-opskindset]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-opskindset').split('|'), x={ kind:p[1] }; x[p[0].charAt(0)==='t' ? 'taskId' : 'id']=p[0].slice(2);
+    opsSave_('kind', x, function(){}); }; });
   /* change a project */
   root.querySelectorAll('[data-opsedit]').forEach(function(b){ b.onclick=function(){ var p=(d.projects||[]).filter(function(x){ return x.id===b.getAttribute('data-opsedit'); })[0]; if(!p) return;
     st.f.edit={ id:p.id, title:p.title, notes:p.notes||'', due:p.due||'' }; render(); setTimeout(function(){ var i=byId('opsEditTitle'); if(i) i.focus(); }, 30); }; });

@@ -32,7 +32,7 @@ const SENSITIVE = ['Base Finances ($)', 'Base Cash Reserve ($)'];
 /* Never in the public getData either (access audit, Nov 2026): each department's staff-debt total answered anyone on the
    internet, and in a small department it points at people. Unlike SENSITIVE it is still written and read everywhere
    else (the finance tool, the department pulse, Campus Leadership's own page, the board's totals). */
-const PUBLIC_HIDE = ['Staff Debt ($)'];
+const PUBLIC_HIDE = ['Staff Debt ($)', 'Food Cost per Meal ($)'];
 
 /* ---- lightweight input validation (reject junk, not a full taxonomy check —
    the campus/dept/ministry/metric option lists live in the frontend and
@@ -3153,7 +3153,7 @@ const LATEST_SET_ = ['Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Tota
   'Schools', 'Ministry Staff', 'Students Enrolled', 'Students Supported Financially',
   'Students Given Food & Housing', 'Current Coaches', 'Coaches in Training', 'Musicians in Training',
   'Students Struggling', 'Potential Staff', 'Total Kids', 'Boys Reached', 'Girls Reached', 'Churches Being Led',
-  'Improvement Projects in Progress', 'Projects in Process', 'Base Plants in Planning',
+  'Improvement Projects in Progress', 'Projects in Process', 'Repairs Waiting', 'Average Days to Fix', 'Food Cost per Meal ($)', 'Base Plants in Planning',
   'Youth Enrolled', 'Highest Viewed Video Views', 'Trainees in Track',
   'Students in Discipleship', 'Players Being Discipled',
   'Partner Churches Supported', 'Combined Congregation Attendance'];
@@ -9771,7 +9771,7 @@ function cnInvOut_(a, d, rotaDoc) {
     if (mine || a.door) { o.names = x.names || ''; o.note = x.note || ''; }
     return o;
   });
-  const door = {}; Object.keys(d.door).forEach(function (k) { if (k >= from) door[k] = { guests: d.door[k].guests || 0, note: a.door ? (d.door[k].note || '') : '' }; });
+  const door = {}; Object.keys(d.door).forEach(function (k) { if (k >= from) door[k] = { guests: d.door[k].guests || 0, total: d.door[k].total || 0, salv: d.door[k].salv || 0, note: a.door ? (d.door[k].note || '') : '' }; });
   const n = cnNights_(rotaDoc);
   return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, end: n.end, nights: n.nights, inv: inv, doorLog: door };
 }
@@ -9836,14 +9836,18 @@ async function cnDoor(username, pin, campus, date, rec) {
   const day = isDate_(date) ? date : '';
   if (!day || day > baseToday_() || day < addDays_(baseToday_(), -CNI_MAX.back)) return { ok: false, err: 'bad_night' };
   rec = rec && typeof rec === 'object' ? rec : {};
-  const guests = Math.max(0, Math.min(1000, Math.round(Number(rec.guests) || 0))), note = orTxt_(rec.note, 400);
+  const num = function (v) { return Math.max(0, Math.min(2000, Math.round(Number(v) || 0))); };
+  const guests = Math.min(1000, num(rec.guests)), note = orTxt_(rec.note, 400);
   const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
     d = cnInvFix_(d);
-    if (!guests && !note) delete d.door[day];
-    else d.door[day] = { guests: guests, note: note, by: a.s.id, at: new Date().toISOString() };
+    const was = d.door[day] || {};   // a phone with the older page sends no total: keep what is there
+    const total = rec.total === undefined ? num(was.total) : num(rec.total), salv = rec.salv === undefined ? num(was.salv) : num(rec.salv);
+    if (!guests && !note && !total && !salv) delete d.door[day];
+    else d.door[day] = { guests: guests, total: total, salv: salv, note: note, by: a.s.id, at: new Date().toISOString() };
     return { ok: true, doc: d };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  await csSyncSafe_(a.campus);
   return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
 }
 /* the boot: my invites from a week back on (the bell: did they come?) */
@@ -11751,7 +11755,7 @@ async function hospRequests_(campus, bookings) {
 async function saveHosp_(campus, d) {
   await writeJSON(hospKey_(campus), d);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }
-  await stSyncSafe_(campus);
+  await stSyncSafe_(campus, ['Hospitality']);
 }
 async function syncTeamRooms_(campus, bookings) {
   const byTrip = {};
@@ -15236,12 +15240,45 @@ async function pipeSyncSafe_(campus) { try { return await pipeSync_(campus); } c
    names the same):
      Evangelism        Local Outreaches Held / People Reached in Local Outreach / Salvations in Local Outreach — every
                        outreach of the campus's Local outreach calendar ("How did it go?") and every one logged; Invite QR
-                       Scans — the campus's invite codes opened (evScans, a count per address and day).
-     Community Night   People Invited / Invited Who Came — the invites for each night (cnInv), by the night's week.
+                       Scans — the campus's invite codes opened (evScans, a count per address and day); People Reached with
+                       Gospel — the same outreaches' "heard the gospel".
+     Community Night   People Invited / Invited Who Came — the invites for each night (cnInv), by the night's week; and from the
+                       door that night (cnDoor): nights held, everyone who came, first-time guests, salvations.
    Run after each of those writes, and hourly (runDtsSync). */
 const CS_TAG = 'tool:cs';
-const CS_AUTO = { Evangelism: ['Local Outreaches Held', 'People Reached in Local Outreach', 'Salvations in Local Outreach', 'Invite QR Scans'],
-  'Community Night': ['People Invited', 'Invited Who Came'] };
+const CS_AUTO = { Evangelism: ['Local Outreaches Held', 'People Reached in Local Outreach', 'Salvations in Local Outreach', 'Invite QR Scans', 'People Reached with Gospel'],
+  'Community Night': ['People Invited', 'Invited Who Came', 'Community Nights Held', 'People Attended', 'First-Time Guests', 'Salvations'] };
+/* the numbers a tool worked out, put into the entries: want = {ministry: {metric: {week: value}}} (a 0 is written as a 0, a week
+   left out holds nothing). A number someone typed, or another tool wrote, stays; the guess read from finished tasks (tool:tasks)
+   gives way to a tool that really counted. */
+async function autoWrite_(campus, map, want, tag, yr, deptOf, only) {
+  const now = new Date().toISOString();
+  let changed = false;
+  const kept = await mutateEntries_(function (rows) {
+    changed = false;
+    Object.keys(map).forEach(function (min) {
+      if (only && only.indexOf(min) < 0) return;
+      const dept = deptOf(min);
+      map[min].forEach(function (m) {
+        const mine = function (r) { return r.campus === campus && r.dept === dept && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
+        const weeks = {};
+        Object.keys(want[min][m]).forEach(function (w) { weeks[w] = 1; });
+        rows.forEach(function (r) { if (mine(r)) weeks[r.week] = 1; });
+        Object.keys(weeks).map(Number).forEach(function (w) {
+          const idx = rows.findIndex(function (r) { return mine(r) && Number(r.week) === w; }), r = idx > -1 ? rows[idx] : null;
+          if (r && r.by !== tag && r.by !== 'tool:tasks') return;
+          const v = want[min][m][w];
+          if (v !== undefined) {
+            if (!r) { rows.push({ campus: campus, dept: dept, ministry: min, metric: m, week: w, year: yr, value: v, updated: now, by: tag }); changed = true; }
+            else if (Number(r.value) !== v || r.by !== tag) { r.value = v; r.by = tag; r.updated = now; changed = true; }
+          } else if (r) { rows.splice(idx, 1); changed = true; }
+        });
+      });
+    });
+    return changed ? { ok: true } : { abort: true, ok: true };
+  });
+  return !!kept.ok && changed;
+}
 async function csSync_(campus) {
   if (!campus) return false;
   const yr = thisWeekYear_();
@@ -15257,12 +15294,14 @@ async function csSync_(campus) {
     add('Evangelism', 'Local Outreaches Held', day, 1);
     add('Evangelism', 'People Reached in Local Outreach', day, r.reached);
     add('Evangelism', 'Salvations in Local Outreach', day, r.salv);
+    add('Evangelism', 'People Reached with Gospel', day, r.gospel);
   });
   ((lo && Array.isArray(lo.logs)) ? lo.logs : []).forEach(function (g) {
     if (!g) return; const n = g.nums || {};
     add('Evangelism', 'Local Outreaches Held', g.date, 1);
     add('Evangelism', 'People Reached in Local Outreach', g.date, n.reached);
     add('Evangelism', 'Salvations in Local Outreach', g.date, n.salv);
+    add('Evangelism', 'People Reached with Gospel', g.date, n.gospel);
   });
   const refs = (await readJSON('evRefs', { refs: {} })).refs || {}, sc = (await readJSON('evScans', { refs: {} })).refs || {};
   Object.keys(sc).forEach(function (ref) {
@@ -15270,106 +15309,144 @@ async function csSync_(campus) {
     const days = (sc[ref] && sc[ref].days) || {};
     Object.keys(days).forEach(function (d) { add('Evangelism', 'Invite QR Scans', d, days[d]); });
   });
-  const ci = await readJSON(cnInvKey_(campus), {});
+  const ci = await readJSON(cnInvKey_(campus), {}), held = {};
   ((ci && Array.isArray(ci.inv)) ? ci.inv : []).forEach(function (x) {
     if (!x || x.date > baseToday_()) return;
     add('Community Night', 'People Invited', x.date, x.count);
-    if (x.came !== null && x.came !== undefined) add('Community Night', 'Invited Who Came', x.date, x.came);
+    if (x.came !== null && x.came !== undefined) { add('Community Night', 'Invited Who Came', x.date, x.came); held[x.date] = 1; }
   });
-  const now = new Date().toISOString();
-  let changed = false;
-  const kept = await mutateEntries_(function (rows) {
-  changed = false;
-  Object.keys(CS_AUTO).forEach(function (min) {
-    const dept = normDept_('Leadership Development', min, campus);
-    const mine = function (r, m) { return r.campus === campus && r.dept === dept && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
-    CS_AUTO[min].forEach(function (m) {
-      const weeks = {};
-      Object.keys(want[min][m]).forEach(function (w) { weeks[w] = 1; });
-      rows.forEach(function (r) { if (mine(r, m)) weeks[r.week] = 1; });
-      Object.keys(weeks).map(Number).forEach(function (w) {
-        const idx = rows.findIndex(function (r) { return mine(r, m) && Number(r.week) === w; });
-        const r = idx > -1 ? rows[idx] : null;
-        if (r && r.by !== CS_TAG) return;   // a number someone typed stays as it is
-        const v = want[min][m][w] || 0;
-        if (v > 0) {
-          if (!r) { rows.push({ campus: campus, dept: dept, ministry: min, metric: m, week: w, year: yr, value: v, updated: now, by: CS_TAG }); changed = true; }
-          else if (Number(r.value) !== v) { r.value = v; r.updated = now; changed = true; }
-        } else if (r) { rows.splice(idx, 1); changed = true; }
-      });
-    });
+  Object.keys((ci && ci.door) || {}).forEach(function (d) {   // what the door team wrote that night
+    const x = ci.door[d] || {}; if (x.guests || x.total || x.salv) held[d] = 1;
+    add('Community Night', 'First-Time Guests', d, x.guests); add('Community Night', 'People Attended', d, x.total); add('Community Night', 'Salvations', d, x.salv);
   });
-  return changed ? { ok: true } : { abort: true, ok: true };
-  });
-  return !!kept.ok && changed;
+  Object.keys(held).forEach(function (d) { add('Community Night', 'Community Nights Held', d, 1); });
+  return autoWrite_(campus, CS_AUTO, want, CS_TAG, yr, function (min) { return normDept_('Leadership Development', min, campus); });
 }
 async function csSyncSafe_(campus) { try { return await csSync_(campus); } catch (e) { console.error('cs sync', e && e.message); return false; } }
-/* Skills Training counts itself (Dec 2026, Uriah: "go for that skills training"). This week year, week by week, as `tool:st`
-   rows — never over a typed number, gone when nothing holds them (the page's ST_AUTO_METRICS names the same):
+/* Skills Training counts itself (Dec 2026, Uriah: "go for that skills training"; then "make sure that there are tools … that will
+   automatically update those scorecards"). This week year, week by week, as `tool:st` rows — never over a typed number, gone
+   when nothing holds them (the page's ST_AUTO_METRICS names the same):
      Culinary      Breakfasts / Lunches / Dinners Served — Kitchen Finance's people at each meal, on the days each is cooked
-                   (KF_DAYS), for the weeks the kitchen saved them.
+                   (KF_DAYS), for the weeks the kitchen saved them. New Meals Tried — its new dishes. Food Cost per Meal ($) —
+                   groceries and other food money of a finished week over its meals.
      Hospitality   Beds Made — the beds of every booking arriving that week (not staff, not a lasting stay); Guests Welcomed —
-                   the people of the guest, speaker and team bookings arriving that week (SR Hospitality).
-     Technical     Projects Completed — tasks of Technical's own GP Tasks list ticked done that week.
-   Run hourly (runDtsSync), after SR Hospitality's and Kitchen Finance's saves, and after a GP Task is done. */
+                   the people of the guest, speaker and team bookings arriving that week; Guest Nights — each night × each guest;
+                   Occupancy Rate (%) — beds filled over beds in use, up to today (SR Hospitality).
+     Technical     Projects Completed, Repairs Completed, Projects in Process, Repairs Waiting, Average Days to Fix — opsJobs_;
+                   Maintenance Checks Done — the checks ticked on its Maintenance page.
+     HR            Contracts Signed, Candidates Followed Up (each person once a week), Interviews Held, New Staff Welcomed.
+     Admin         Requests Handled — its own GP Tasks ticked done; Documents Processed — documents filed in the Admin office.
+   Run hourly (runDtsSync), and for one ministry after its own tool saves (`only`). */
 const ST_TAG = 'tool:st';
-const ST_AUTO = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served'], Hospitality: ['Beds Made', 'Guests Welcomed'],
-  Technical: ['Projects Completed'] };
-async function stSync_(campus) {
+const ST_AUTO = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served', 'New Meals Tried', 'Food Cost per Meal ($)'],
+  Hospitality: ['Beds Made', 'Guests Welcomed', 'Guest Nights', 'Occupancy Rate (%)'],
+  Technical: ['Projects Completed', 'Repairs Completed', 'Projects in Process', 'Repairs Waiting', 'Average Days to Fix', 'Maintenance Checks Done'],
+  HR: ['Contracts Signed', 'Candidates Followed Up', 'Interviews Held', 'New Staff Welcomed'],
+  Admin: ['Requests Handled', 'Documents Processed'] };
+/* Everyone's account was made in 2026, when the app started — those aren't new staff. From 2027 a new account is; before that,
+   only someone who came in through the portal. */
+const ST_NEW_STAFF_FROM = '2027-01-01';
+async function stSync_(campus, only) {
   if (!campus) return false;
-  const yr = thisWeekYear_(), today = baseToday_(), dept = 'Skills Training';
+  const yr = thisWeekYear_(), today = baseToday_(), curWk = isoWeek_(today), dept = 'Skills Training';
+  const on = function (min) { return !only || only.indexOf(min) > -1; };
   const want = {}; Object.keys(ST_AUTO).forEach(function (m) { want[m] = {}; ST_AUTO[m].forEach(function (k) { want[m][k] = {}; }); });
+  const wkOf = function (day) { return isDate_(day) && day <= today && weekYear_(day) === yr ? isoWeek_(day) : 0; };
   const add = function (min, metric, day, n) {
-    n = Math.round(Number(n) || 0);
-    if (!n || !isDate_(day) || day > today || weekYear_(day) !== yr) return;
-    const w = isoWeek_(day), o = want[min][metric]; o[w] = (o[w] || 0) + n;
+    n = Math.round(Number(n) || 0); const w = wkOf(day);
+    if (!n || !w) return;
+    const o = want[min][metric]; o[w] = (o[w] || 0) + n;
   };
-  const kf = await readJSON('kitchenFin:' + campus, { weeks: {} }), weeks = (kf && kf.weeks) || {};
-  const ML = { b: 'Breakfasts Served', l: 'Lunches Served', d: 'Dinners Served' };
-  Object.keys(weeks).forEach(function (mon) {
-    const h = weeks[mon] && weeks[mon].heads, d0 = dayNo_(mon); if (!h || d0 == null) return;
-    const H = kfHeads_(h);
-    for (let i = 0; i < 7; i++) Object.keys(ML).forEach(function (ml) {
-      if (KF_DAYS[ml].indexOf(i) > -1) add('Culinary', ML[ml], mbDay_(d0 + i), H.byDay ? H.byDay[i][ml] : H[ml]);
-    });
-  });
-  const H = await getHosp_(campus);
-  (H.bookings || []).forEach(function (b) {
-    if (!b || b.permanent || b.category === 'staff' || !isDate_(b.from)) return;
-    const n = Math.max(hospCount_(b.count), Array.isArray(b.bedIds) ? b.bedIds.length : 0); if (!n) return;
-    add('Hospitality', 'Beds Made', b.from, n);
-    if (['guest', 'speaker', 'team'].indexOf(b.category) > -1) add('Hospitality', 'Guests Welcomed', b.from, n);
-  });
-  const g = await readJSON('gpTasks', { lists: [], tasks: [] });
-  const tl = {}; ((g && g.lists) || []).forEach(function (l) { if (l && l.campus === campus && l.scope === 'ministry' && l.dept === dept && l.ministry === 'Technical') tl[l.id] = 1; });
-  ((g && g.tasks) || []).forEach(function (t) { if (t && t.done && tl[t.listId] && t.doneAt) add('Technical', 'Projects Completed', pnpDay_(t.doneAt), 1); });
-  const now = new Date().toISOString();
-  let changed = false;
-  const kept = await mutateEntries_(function (rows) {
-  changed = false;
-  Object.keys(ST_AUTO).forEach(function (min) {
-    const mine = function (r, m) { return r.campus === campus && r.dept === dept && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
-    ST_AUTO[min].forEach(function (m) {
-      const wks = {};
-      Object.keys(want[min][m]).forEach(function (w) { wks[w] = 1; });
-      rows.forEach(function (r) { if (mine(r, m)) wks[r.week] = 1; });
-      Object.keys(wks).map(Number).forEach(function (w) {
-        const idx = rows.findIndex(function (r) { return mine(r, m) && Number(r.week) === w; });
-        const r = idx > -1 ? rows[idx] : null;
-        if (r && r.by !== ST_TAG) return;   // a number someone typed (or another tool wrote) stays as it is
-        const v = want[min][m][w] || 0;
-        if (v > 0) {
-          if (!r) { rows.push({ campus: campus, dept: dept, ministry: min, metric: m, week: w, year: yr, value: v, updated: now, by: ST_TAG }); changed = true; }
-          else if (Number(r.value) !== v) { r.value = v; r.updated = now; changed = true; }
-        } else if (r) { rows.splice(idx, 1); changed = true; }
+  if (on('Culinary')) {
+    const kf = await readJSON('kitchenFin:' + campus, { weeks: {} }), weeks = (kf && kf.weeks) || {};
+    const ML = { b: 'Breakfasts Served', l: 'Lunches Served', d: 'Dinners Served' };
+    Object.keys(weeks).forEach(function (mon) {
+      const h = weeks[mon] && weeks[mon].heads, d0 = dayNo_(mon); if (!h || d0 == null) return;
+      const H = kfHeads_(h);
+      for (let i = 0; i < 7; i++) Object.keys(ML).forEach(function (ml) {
+        if (KF_DAYS[ml].indexOf(i) > -1) add('Culinary', ML[ml], mbDay_(d0 + i), H.byDay ? H.byDay[i][ml] : H[ml]);
       });
     });
-  });
-  return changed ? { ok: true } : { abort: true, ok: true };
-  });
-  return !!kept.ok && changed;
+    kfOut_({ can: {} }, weeks, kfThisMonday_(), kf, await kfAdvRaw_(campus)).hist.forEach(function (x) {
+      const food = (Number(x.g) || 0) + ((x.cats && x.cats.food) || 0), w = wkOf(x.week);
+      if (w && x.meals > 0 && food > 0 && addDays_(x.week, 6) < today) want.Culinary['Food Cost per Meal ($)'][w] = Math.round(food / x.meals * 100) / 100;
+    });
+    opsDoc_(await readJSON('ops:' + campus, {})).dishes.forEach(function (x) { if (x) add('Culinary', 'New Meals Tried', x.date, 1); });
+  }
+  if (on('Hospitality')) {
+    const H = await getHosp_(campus), jan = dayOfNo_(mondayOfWeek1No_(yr));
+    const beds = (H.rooms || []).reduce(function (a, r) { return a + ((r && r.beds) || []).filter(function (b) { return b && !b.out; }).length; }, 0);
+    const filled = {}; let first = '';
+    (H.bookings || []).forEach(function (b) {
+      if (!b || !isDate_(b.from)) return;
+      const n = Math.max(hospCount_(b.count), Array.isArray(b.bedIds) ? b.bedIds.length : 0); if (!n) return;
+      if (!first || b.from < first) first = b.from;
+      const guest = !b.permanent && b.category !== 'staff';
+      if (guest) {
+        add('Hospitality', 'Beds Made', b.from, n);
+        if (['guest', 'speaker', 'team'].indexOf(b.category) > -1) add('Hospitality', 'Guests Welcomed', b.from, n);
+      }
+      if (!b.permanent && !isDate_(b.to)) return;
+      for (let d = b.from > jan ? b.from : jan; d <= today && (b.permanent || d < b.to); d = addDays_(d, 1)) {
+        filled[d] = (filled[d] || 0) + n;
+        if (guest) add('Hospitality', 'Guest Nights', d, n);
+      }
+    });
+    if (beds && first) {
+      const sum = {}, nights = {};
+      for (let d = first > jan ? first : jan; d <= today; d = addDays_(d, 1)) { const w = wkOf(d); if (!w) continue; nights[w] = (nights[w] || 0) + 1; sum[w] = (sum[w] || 0) + Math.min(beds, filled[d] || 0); }
+      Object.keys(nights).forEach(function (w) { want.Hospitality['Occupancy Rate (%)'][w] = Math.round(sum[w] / (beds * nights[w]) * 100); });
+    }
+  }
+  if (on('Technical')) {
+    const doc = opsDoc_(await readJSON('ops:' + campus, {})), jobs = await opsJobs_(campus, doc), W = want.Technical, took = {};
+    jobs.forEach(function (j) {
+      add('Technical', j.kind === 'repair' ? 'Repairs Completed' : 'Projects Completed', j.done, 1);
+      const w = wkOf(j.done); if (!w || j.kind !== 'repair') return;
+      (took[w] = took[w] || []).push(Math.max(0, dayNo_(j.done) - dayNo_(j.opened)));
+    });
+    Object.keys(took).forEach(function (w) { W['Average Days to Fix'][w] = Math.round(took[w].reduce(function (a, n) { return a + n; }, 0) / took[w].length * 10) / 10; });
+    [['project', 'Projects in Process'], ['repair', 'Repairs Waiting']].forEach(function (x) {   // still open when each week ended (this week: today)
+      const mine = jobs.filter(function (j) { return j.kind === x[0]; }); let seen = false;
+      for (let w = 1; w <= curWk; w++) {
+        const end = w === curWk ? today : weekEndDay_(yr, w);
+        if (!seen && mine.some(function (j) { return j.opened <= end; })) seen = true;
+        if (seen) W[x[1]][w] = mine.filter(function (j) { return j.opened <= end && !(j.done && j.done <= end); }).length;
+      }
+    });
+    doc.maint.forEach(function (m) { ((m && m.log) || []).forEach(function (l) { if (l) add('Technical', 'Maintenance Checks Done', l.date, 1); }); });
+  }
+  if (on('HR')) {
+    const staffCand = {};
+    (await getCandidates_()).forEach(function (c) {
+      if (!c || c.campus !== campus || ['staff', 'volunteer'].indexOf(c.type) < 0) return;
+      const wks = {};
+      (Array.isArray(c.calls) ? c.calls : []).forEach(function (x) { const w = x && wkOf(x.date); if (w) wks[w] = 1; });
+      Object.keys(wks).forEach(function (w) { const o = want.HR['Candidates Followed Up']; o[w] = (o[w] || 0) + 1; });
+      const iv = (Array.isArray(c.log) ? c.log : []).find(function (l) { return l && l.kind === 'stage' && l.text === 'interview'; });
+      if (iv) add('HR', 'Interviews Held', pnpDay_(iv.at), 1);
+      if (c.hired && c.hired.staffId) { staffCand[c.hired.staffId] = 1; add('HR', 'New Staff Welcomed', pnpDay_(c.hired.at), 1); }
+    });
+    (await getStaff_()).forEach(function (r) {
+      if (!r || r.campus !== campus || isApplicant_(r)) return;
+      contractsOf_(r).forEach(function (c) {
+        /* signed in the app: that day. A paper one: the day HR put it in, if it was signed that month (not an old one typed in later) */
+        if (c.digital) { if (c.digital.status === 'signed') add('HR', 'Contracts Signed', pnpDay_(c.digital.leaderSignedAt || c.digital.staffSignedAt || c.added), 1); }
+        else if (c.added && pnpDay_(c.added).slice(0, 7) === c.signed) add('HR', 'Contracts Signed', pnpDay_(c.added), 1);
+      });
+      const made = r.created ? pnpDay_(r.created) : '';
+      if (!staffCand[r.id] && made >= ST_NEW_STAFF_FROM && r.active !== false && !r.awaiting) add('HR', 'New Staff Welcomed', made, 1);
+    });
+  }
+  if (on('Admin')) {
+    const g = await getGpt_(), mine = {};
+    (g.lists || []).forEach(function (l) { if (l && l.campus === campus && l.scope === 'ministry' && l.dept === dept && l.ministry === 'Admin') mine[l.id] = 1; });
+    (g.tasks || []).forEach(function (t) { if (t && t.done && t.doneAt && mine[t.listId]) add('Admin', 'Requests Handled', pnpDay_(t.doneAt), 1); });
+    ((await readJSON('adminDocs:' + campus, { docs: [] })).docs || []).forEach(function (d) { if (d && d.id && d.created) add('Admin', 'Documents Processed', pnpDay_(d.created), 1); });
+  }
+  return autoWrite_(campus, ST_AUTO, want, ST_TAG, yr, function () { return dept; }, only);
 }
-async function stSyncSafe_(campus) { try { return await stSync_(campus); } catch (e) { console.error('st sync', e && e.message); return false; } }
+async function stSyncSafe_(campus, only) { try { return await stSync_(campus, only); } catch (e) { console.error('st sync', e && e.message); return false; } }
 async function dtsGate_(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };
@@ -22942,7 +23019,8 @@ async function worshipMine_(s) {
    numbers-due reminders (numbersExempt_) and every metric stays on the Scorecard (autoMetricsFor skips optIn). */
 const SCHOOL_TOOL = {
   'Youth Education|YDC': { metrics: { days: 'Days with Classes', enrolled: 'Youth Enrolled', tests: 'Tests Held', pass: 'Passing Rate (%)',
-    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church' } },
+    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church',
+    att: 'Attendance Rate (%)', fresh: 'New Students' } },
   'Community Service|Ponlork School': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
   'Community Service|LTN': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
   'Community Service|Sry Noi': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
@@ -23556,12 +23634,15 @@ async function schoolSync_(g) {
   const M = conf.metrics, doc = schDoc_(await readJSON('school:' + g.key, {})), settings = schSettings_(doc.settings);
   const rolls = schRollsOut_(await readJSON('schoolRoll:' + g.key, { rolls: {} }));
   const yr = thisWeekYear_(), today = baseToday_(), curWk = isoWeek_(today);
-  const want = {}; ['days', 'enrolled', 'tests', 'pass', 'parties', 'comps', 'salv', 'bapt', 'disc', 'church'].forEach(function (k) { want[k] = {}; });   // every output; a school maps the ones it has (M)
+  const want = {}; ['days', 'enrolled', 'tests', 'pass', 'parties', 'comps', 'salv', 'bapt', 'disc', 'church', 'att', 'fresh'].forEach(function (k) { want[k] = {}; });   // every output; a school maps the ones it has (M)
   const wkOf = function (day) { return day && day <= today && weekYear_(day) === yr ? isoWeek_(day) : 0; };
   const add = function (k, day, n) { const w = wkOf(day); if (w) want[k][w] = (want[k][w] || 0) + (n === undefined ? 1 : n); };
   const days = {};
   rolls.forEach(function (r) { if (r.marks && Object.keys(r.marks).length) { const w = wkOf(r.date); if (w) { days[w] = days[w] || {}; days[w][r.date] = 1; } } });
   Object.keys(days).forEach(function (w) { want.days[w] = Object.keys(days[w]).length; });
+  const hereN = {}, markN = {};   // attendance: everyone marked but the absent, over everyone marked
+  rolls.forEach(function (r) { const w = wkOf(r.date); if (!w) return; Object.keys(r.marks || {}).forEach(function (id) { markN[w] = (markN[w] || 0) + 1; if (r.marks[id] !== 'a') hereN[w] = (hereN[w] || 0) + 1; }); });
+  Object.keys(markN).forEach(function (w) { want.att[w] = Math.round((hereN[w] || 0) / markN[w] * 100); });
   const passN = {}, allN = {};
   doc.tests.forEach(function (t) {
     const w = wkOf(t.date); if (!w) return;
@@ -23570,7 +23651,7 @@ async function schoolSync_(g) {
   });
   Object.keys(allN).forEach(function (w) { want.pass[w] = Math.round((passN[w] || 0) / allN[w] * 100); });
   doc.events.forEach(function (e) { if (e.kind === 'party') add('parties', e.date); else if (e.kind === 'competition') add('comps', e.date); });
-  doc.students.forEach(function (st) { const f = st.faith || {}; add('salv', f.salv); add('bapt', f.bapt); });
+  doc.students.forEach(function (st) { const f = st.faith || {}; add('salv', f.salv); add('bapt', f.bapt); add('fresh', st.start); });
   const levels = { enrolled: function (st, end) { return schActiveOn_(st, end); },
     disc: function (st, end) { return schActiveOn_(st, end) && !!(st.faith && st.faith.disc && st.faith.disc <= end); },
     church: function (st, end) { return schActiveOn_(st, end) && !!(st.faith && st.faith.church && st.faith.church <= end); } };
@@ -23588,7 +23669,7 @@ async function schoolSync_(g) {
   const kept = await mutateEntries_(function (rows) {
   changed = false;
   Object.keys(M).forEach(function (k) {
-    const metric = M[k], isLevel = !!levels[k] || k === 'pass';
+    const metric = M[k], isLevel = !!levels[k] || k === 'pass' || k === 'att';
     const mine = function (r) { return r.campus === g.campus && r.dept === g.dept && r.ministry === g.ministry && r.metric === metric && yearOf_(r) === yr; };
     const weeks = {};
     Object.keys(want[k]).forEach(function (w) { weeks[w] = 1; });
@@ -27724,7 +27805,7 @@ const OPS_SCHOOLS = ['GPDTS', 'DTS', 'DBS', 'SMS', 'BCS', 'SOMD'];
 function opsDoc_(d) {
   d = d && typeof d === 'object' ? d : {};
   ['dishes', 'events', 'projects', 'maint'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
-  ['bedsExtra', 'goals'].forEach(function (k) { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
+  ['bedsExtra', 'goals', 'kinds'].forEach(function (k) { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
   return d;
 }
 /* the year's meals, from the calendar: { n, today: [meals], byMonth: {'YYYY-MM': n}, holidays: days left out } */
@@ -27800,6 +27881,32 @@ function opsTechList_(g, campus) {
   if (!L) return { list: null, tasks: [] };
   return { list: L, tasks: (g.tasks || []).filter(function (t) { return t && t.listId === L.id; }) };
 }
+/* is a job a repair or a project? What Technical said (doc.kinds), else: a job another ministry asked for is a repair, anything
+   else — Technical's own, or one Campus Leadership put on Technical's page — is a project. p = the ops project, t = its GP Task */
+function opsKind_(doc, p, t) {
+  const k = (doc.kinds || {})[(p && (p.taskId || p.id)) || (t && t.id)];
+  if (k === 'repair' || k === 'project') return k;
+  return t && t.from && !(p && p.from === 'lead') ? 'repair' : 'project';
+}
+/* every job of Technical's: its GP Tasks, the projects on its own page, and its projects on the Projects board — each once, with
+   the day it was asked for and the day it was done. A step of a project on the board isn't a job of its own. */
+async function opsJobs_(campus, doc) {
+  const T = opsTechList_(await getGpt_(), campus), byId = {}, used = {}, out = [];
+  T.tasks.forEach(function (t) { byId[t.id] = t; });
+  const board = (projFix_(await readJSON('projects', {})).projects || []).filter(function (p) { return p && p.campus === campus && p.dept === 'Skills Training' && p.ministry === 'Technical'; });
+  const boardIds = {}; board.forEach(function (p) { boardIds[p.id] = 1; });
+  const put = function (kind, opened, done) { if (isDate_(opened) || done) out.push({ kind: kind, opened: isDate_(opened) ? opened : done, done: isDate_(done) ? done : '' }); };
+  doc.projects.forEach(function (p) {
+    const t = p.taskId ? byId[p.taskId] : null; if (t) used[t.id] = 1;
+    put(opsKind_(doc, p, t), pnpDay_((t && t.created) || p.at), p.status === 'done' ? p.doneOn : '');
+  });
+  T.tasks.forEach(function (t) {
+    if (used[t.id] || t.status === 'declined' || (t.projId && boardIds[t.projId])) return;
+    put(opsKind_(doc, null, t), pnpDay_(t.created || t.doneAt), t.done ? pnpDay_(t.doneAt) : '');
+  });
+  board.forEach(function (p) { put('project', pnpDay_(p.at), p.status === 'done' ? pnpDay_(p.doneAt || p.updated) : ''); });
+  return out;
+}
 async function opsAuth_(username, pin, dept, ministry, write) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };
@@ -27810,7 +27917,7 @@ async function opsAuth_(username, pin, dept, ministry, write) {
   if (write === 'team' && !can) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, campus: s.campus, key: key, kind: kind, can: can, lead: lead };
 }
-function opsProjOut_(p) { return { id: p.id, title: p.title, notes: p.notes || '', due: p.due || '', status: p.status, doneOn: p.doneOn || '', hours: p.hours || 0, photo: !!p.photo, taskId: p.taskId || '', from: p.from || 'team', byName: p.byName || '', at: p.at || '' }; }
+function opsProjOut_(p, kind) { return { id: p.id, kind: kind, title: p.title, notes: p.notes || '', due: p.due || '', status: p.status, doneOn: p.doneOn || '', hours: p.hours || 0, photo: !!p.photo, taskId: p.taskId || '', from: p.from || 'team', byName: p.byName || '', at: p.at || '' }; }
 async function opsOut_(a, year) {
   const today = baseToday_(), y = Math.round(Number(year)) || Number(today.slice(0, 4));
   await refreshHolidays_();
@@ -27826,10 +27933,11 @@ async function opsOut_(a, year) {
   } else {
     const g = await getGpt_(), T = opsTechList_(g, a.campus), linked = {};
     doc.projects.forEach(function (p) { if (p.taskId) linked[p.taskId] = 1; });
-    out.projects = doc.projects.filter(function (p) { return p.status !== 'done' || inY(p.doneOn); }).map(opsProjOut_);
+    out.projects = doc.projects.filter(function (p) { return p.status !== 'done' || inY(p.doneOn); }).map(function (p) { return opsProjOut_(p, opsKind_(doc, p, T.tasks.find(function (t) { return t.id === p.taskId; }))); });
     out.tasks = T.tasks.filter(function (t) { return !linked[t.id] && (!t.done || inY(pnpDay_(t.doneAt))); })
-      .map(function (t) { return { id: t.id, title: t.title || '', due: t.due || '', done: !!t.done, doneOn: t.done ? pnpDay_(t.doneAt) : '', request: t.status === 'request', from: (t.from && t.from.label) || '' }; });
+      .map(function (t) { return { id: t.id, title: t.title || '', due: t.due || '', done: !!t.done, doneOn: t.done ? pnpDay_(t.doneAt) : '', request: t.status === 'request', kind: opsKind_(doc, null, t), from: (t.from && t.from.label) || '' }; });
     out.done = out.projects.filter(function (p) { return p.status === 'done'; }).length + out.tasks.filter(function (t) { return t.done; }).length;
+    out.repairs = out.projects.concat(out.tasks).filter(function (x) { return (x.status === 'done' || x.done) && x.kind === 'repair'; }).length;
     out.hours = out.projects.reduce(function (s, p) { return s + (p.status === 'done' ? Number(p.hours) || 0 : 0); }, 0);
     out.goal = Number(doc.goals[Y]) || 0;
     out.maint = doc.maint.map(function (m) {
@@ -27851,7 +27959,7 @@ async function opsSave(username, pin, dept, ministry, op, x, year) {
   x = x && typeof x === 'object' ? x : {};
   const today = baseToday_(), now = new Date().toISOString(), me = { by: a.s.id, byName: a.s.name || '', at: now };
   const day = function (v) { const d = isoDate_(v) || today; return d > today || Number(d.slice(0, 4)) < OPS_FROM ? '' : d; };
-  const want = { kitchen: ['dish', 'dishDel'], hosp: ['event', 'eventDel', 'bedsExtra'], tech: ['project', 'projectDel', 'projectDone', 'projectOpen', 'taskDone', 'projectPhoto', 'goal', 'maint', 'maintDel', 'maintCheck'] }[a.kind];
+  const want = { kitchen: ['dish', 'dishDel'], hosp: ['event', 'eventDel', 'bedsExtra'], tech: ['project', 'projectDel', 'projectDone', 'projectOpen', 'taskDone', 'projectPhoto', 'goal', 'maint', 'maintDel', 'maintCheck', 'kind'] }[a.kind];
   if (want.indexOf(op) === -1) return { ok: false, err: 'bad_op' };
   if (op === 'project' && !a.can && !(a.lead && !x.id)) return { ok: false, err: 'not_authorized' };   // Campus Leadership adds; the team changes
   if (op === 'goal' && !a.can && !a.lead) return { ok: false, err: 'not_authorized' };
@@ -27929,6 +28037,14 @@ async function opsSave(username, pin, dept, ministry, op, x, year) {
       p.photo = true; x.__pid = p.id;
       return { ok: true };
     }
+    if (op === 'kind') {   // a repair or a project: the app's guess, put right
+      if (['repair', 'project'].indexOf(x.kind) < 0) return { ok: false, err: 'bad_op' };
+      const p = x.id ? doc.projects.find(function (r) { return r.id === x.id; }) : null;
+      if (x.id && !p) return { ok: false, err: 'not_found' };
+      const key = String(p ? p.taskId || p.id : x.taskId || '').slice(0, 60); if (!key) return { ok: false, err: 'not_found' };
+      doc.kinds[key] = x.kind; const ks = Object.keys(doc.kinds); if (ks.length > OPS_MAX.projects * 3) delete doc.kinds[ks[0]];
+      return { ok: true };
+    }
     if (op === 'projectOpen') { const i = find(doc.projects, x.id); if (i < 0) return { ok: false, err: 'not_found' }; doc.projects[i].status = 'open'; doc.projects[i].doneOn = ''; x.__task = doc.projects[i].taskId || ''; return { ok: true }; }
     if (op === 'maint') {
       const name = opsText_(x.name, OPS_MAX.text); if (!name) return { ok: false, err: 'no_name' };
@@ -27971,6 +28087,7 @@ async function opsSave(username, pin, dept, ministry, op, x, year) {
       if (changed) await writeJSON('gpTasks', g);
     }
   } catch (e) { console.error('ops task', e && e.message); }
+  await stSyncSafe_(a.campus, [ministry]);
   return opsOut_(a, year);
 }
 async function opsPhoto(username, pin, dept, ministry, id) {
@@ -28225,7 +28342,7 @@ async function kitchenFinSave(username, pin, week, op, x) {
     return { ok: true, weeks: d.weeks, doc: d };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
-  if (op === 'heads') await stSyncSafe_(a.campus);
+  await stSyncSafe_(a.campus, ['Culinary']);
   return kfOut_(a, res.weeks, monday, res.doc, raw);
 }
 
@@ -29471,6 +29588,7 @@ async function twSync_(campus, dept, ministry, week, year) {
   const vals = {};
   Object.keys(TW_KINDS).forEach(function (k) {
     const m = TW_KINDS[k].m.find(function (x) { return used[x]; }); if (!m) return;
+    if (((dept === 'Skills Training' ? ST_AUTO : CS_AUTO)[ministry] || []).indexOf(m) > -1) return;   // its own tool counts that one
     vals[m] = sums[k] ? Math.round(sums[k] * 100) / 100 : null;
   });
   if (Object.keys(vals).length) await toolSync_(campus, dept, ministry, Number(week), vals, 'tool:tasks', Number(year));

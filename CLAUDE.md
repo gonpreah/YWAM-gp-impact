@@ -3290,6 +3290,28 @@ new is stored; words inline {en, km} (`LF_TX`), Khmer a draft.
   (`details#lfDeptRocks`).
 - tests/test-lead-meeting-ui.mjs (its last section; `LM_SHOTS=<folder>` saves a picture a part).
 
+## Scorecards that fill themselves, and Admin → 🚦 Scorecard check (Dec 2026, Uriah)
+"Make sure that there are tools built or modified that will automatically update those scorecards … see the ministries where there aren't
+numbers for scorecards yet … technical … how many projects and repairs completed based off of the task manager." (Extends `ST_AUTO` / `CS_AUTO`
+/ `SCHOOL_TOOL`; each list is in api.js AND taxonomy.js, test-compared; a new number also needs kpiguide.js, help.html and Khmer.)
+- **One writer**, `autoWrite_` (want = {ministry: {metric: {week: value}}}; a 0 is written, a missing week is not): never over a typed
+  number or another tool's, but it takes the place of `tool:tasks` (the guess read from finished tasks), and `twSync_` leaves such a number alone.
+  `stSync_(campus, only)` does one ministry after its own tool saves; everything hourly.
+- **Technical** (`opsJobs_`, each job once: GP Tasks in its list, its own page's projects, its projects on the Projects board; a step of
+  a board project isn't a job): Projects Completed, Repairs Completed, Projects in Process, Repairs Waiting, Average Days to Fix, Maintenance
+  Checks Done. **A repair = a job another ministry asked for; the rest are projects** (`opsKind_`); a tap on the chip changes it (`opsSave
+  'kind'`, `ops:<campus>.kinds[taskId || projectId]`, `[data-opskindset]`).
+- **Hospitality** Guest Nights, Occupancy Rate (%) (beds in use, up to today) · **Culinary** New Meals Tried, Food Cost per Meal ($)
+  (finished weeks; in `PUBLIC_HIDE`) · **HR** Contracts Signed (in the app that day; a paper one only if signed the month it was put in),
+  Candidates Followed Up, Interviews Held, New Staff Welcomed (through the portal; any new account from 2027 — `ST_NEW_STAFF_FROM`) · **Admin**
+  Requests Handled, Documents Processed · **YDC** Attendance Rate (%), New Students · **Evangelism** People Reached with Gospel ·
+  **Community Night** nights held, People Attended, First-Time Guests, Salvations, from the door (`cnDoor` keeps `total` and `salv`; `#cniTotalN`, `#cniSalvN`).
+- **Admin → Ministries & numbers → 🚦 Scorecard check** (`scorecheck`, teams/73-scorecheck.js, no server call): a campus at a time, each ministry
+  under nothing / some / all coming in, over the last four weeks; opened: what is coming in, what the app counts but holds nothing
+  (`toolMetricsFor` in taxonomy.js), what no tool fills, and the tool that would (`SC_IDEA`).
+- Still no tool: Sports, Church Partnerships, Finances, SOMD, the SR Ministries' Scorecard (their quarterly book has the figures).
+- tests/test-cs-auto.mjs, test-scorecheck-ui.mjs (`SC_SHOTS=<folder>`). Khmer §292. sw.js SHELL v86.
+
 ## The leadership meeting's scorecard can count itself (api.js MEET_APP, Dec 2026, Uriah)
 "Put the real numbers up for the scorecard … in the quarter 4 Poipet EOS meeting." A scorecard row may be **📱 Counted by the app**
 (`src:'app'`, `app` = a key of `MEET_APP`: international / Cambodian staff, 1-on-1s held for each, weekly check-ins answered, staff who

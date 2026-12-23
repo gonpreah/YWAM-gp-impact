@@ -88,7 +88,8 @@ var ICP_AUTO_METRICS = ['Prayer Meetings Held','Prayer Hours Covered','Ministrie
    compares the two): change one, change both. */
 var SCHOOL_TOOL = {
   'Youth Education|YDC': { metrics: { days: 'Days with Classes', enrolled: 'Youth Enrolled', tests: 'Tests Held', pass: 'Passing Rate (%)',
-    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church' } },
+    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church',
+    att: 'Attendance Rate (%)', fresh: 'New Students' } },
   'Community Service|Ponlork School': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
   'Community Service|LTN': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
   'Community Service|Sry Noi': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
@@ -151,14 +152,33 @@ var PIPE_SCHOOL_MINS = { poipet: { DBS: PIPE_ALL_METRICS },
   siemreap: { DBS: PIPE_ALL_METRICS, BCS: PIPE_ALL_METRICS, SMS: ['Students Enrolled', 'Students Graduated'] } };
 /* Evangelism and Community Night count these from their tools (Dec 2026; api.js "Community Service counts itself", CS_AUTO —
    keep the two the same). */
-var CS_AUTO_METRICS = { Evangelism: ['Local Outreaches Held', 'People Reached in Local Outreach', 'Salvations in Local Outreach', 'Invite QR Scans'],
-  'Community Night': ['People Invited', 'Invited Who Came'] };
+var CS_AUTO_METRICS = { Evangelism: ['Local Outreaches Held', 'People Reached in Local Outreach', 'Salvations in Local Outreach', 'Invite QR Scans', 'People Reached with Gospel'],
+  'Community Night': ['People Invited', 'Invited Who Came', 'Community Nights Held', 'People Attended', 'First-Time Guests', 'Salvations'] };
 /* Skills Training counts these itself (api.js ST_AUTO — keep the two the same): Kitchen Finance's meals, SR Hospitality's
-   beds and guests, Technical's finished tasks. */
-var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served'], Hospitality: ['Beds Made', 'Guests Welcomed'],
-  Technical: ['Projects Completed'] };
+   beds, guests, nights and how full it is, Technical's projects, repairs and maintenance checks, HR's contracts and
+   candidates, the Admin office's tasks and documents. */
+var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served', 'New Meals Tried', 'Food Cost per Meal ($)'],
+  Hospitality: ['Beds Made', 'Guests Welcomed', 'Guest Nights', 'Occupancy Rate (%)'],
+  Technical: ['Projects Completed', 'Repairs Completed', 'Projects in Process', 'Repairs Waiting', 'Average Days to Fix', 'Maintenance Checks Done'],
+  HR: ['Contracts Signed', 'Candidates Followed Up', 'Interviews Held', 'New Staff Welcomed'],
+  Admin: ['Requests Handled', 'Documents Processed'] };
 /* The ones added in Dec 2026 (schools, Community Service, Skills Training) are in beta (teams/59-beta.js 'autonums'): until it is
    opened to everyone, only beta testers lose those boxes; everyone else still sees them, and a typed number always wins. */
+/* What a tool of the app can fill in for a ministry, whoever is looking (Admin → Scorecard check, teams/73-scorecheck.js):
+   autoMetricsFor's lists without the beta switch, and the ministries whose own tools write their numbers without being on it —
+   Outreach Teams (each team's weekly numbers) and the Cafe (its day, its Friday cups and income). */
+var CAFE_TOOL_METRICS = ['Days Open', 'Cups Sold', 'Customers Served', 'Gospel Conversations', 'Salvations', 'Events Hosted', 'Weekly Income ($)', 'Weekly Profit ($)', 'Weekly Expenses ($)'];
+function toolMetricsFor(campus, dept, ministry) {
+  if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return ST_AUTO_METRICS[ministry].slice();
+  if (CS_AUTO_METRICS[ministry]) return CS_AUTO_METRICS[ministry].slice();
+  if (dept === 'Community Service' && ministry === 'Cafe') return CAFE_TOOL_METRICS.slice();
+  if (dept === 'Community Service' && ministry === 'Outreach Teams') return (getBaselineDepartments(campus)[dept] || {})[ministry] || [];
+  var pm = dept === 'Leadership Development' && PIPE_SCHOOL_MINS[campus] && PIPE_SCHOOL_MINS[campus][ministry];
+  if (pm) return pm.slice();
+  var sc = schoolToolFor(dept, ministry);
+  if (sc && sc.optIn && campus === 'siemreap') return [];   // the SR Ministries keep a quarterly book instead (teams/38-srmin.js)
+  return sc ? Object.keys(sc.metrics).map(function (k) { return sc.metrics[k]; }) : autoMetricsFor(campus, dept, ministry);
+}
 function autoNumsOn_() { return typeof featureOn_ !== 'function' || featureOn_('autonums'); }
 function autoMetricsFor(campus, dept, ministry) {
   if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return autoNumsOn_() ? ST_AUTO_METRICS[ministry].slice() : [];
@@ -205,7 +225,7 @@ function getBaselineDepartments(campusId){
       'GP Media': mediaMetrics(),
       'YDC': ['Days with Classes','Youth Enrolled','Tests Held','Passing Rate (%)',
         'Parties Thrown','Competitions Held','Salvations','Baptisms',
-        'Students in Discipleship','Students Brought to Local Church'],
+        'Students in Discipleship','Students Brought to Local Church','Attendance Rate (%)','New Students'],
       'Worship': ['Worship Nights Hosted','Attendance at Gatherings','Musicians in Training',
         'Hours Spent Practicing','Songs Written','Songs Recorded','Songs Uploaded to Social Media','Salvations']
     },
@@ -213,12 +233,12 @@ function getBaselineDepartments(campusId){
     'Skills Training': {
       'Finances': ['Training Hours Delivered','Trainees in Track','Reports Submitted',
         'Financial System Clarity (1-10)','Finances Consolidated ($)','Base Cash Reserve ($)'],
-      'Hospitality': ['Training Hours Delivered','Trainees in Track','Beds Made','Guests Welcomed',
+      'Hospitality': ['Training Hours Delivered','Trainees in Track','Beds Made','Guests Welcomed','Guest Nights','Occupancy Rate (%)',
         'Welcome Gifts Given','Base Hospitality Feel (1-10)','Improvement Projects in Progress'],
       'Technical': ['Training Hours Delivered','Trainees in Track','Projects Completed',
-        'Projects in Process','Base Upkeep Score (1-10)'],
+        'Projects in Process','Repairs Completed','Repairs Waiting','Average Days to Fix','Maintenance Checks Done','Base Upkeep Score (1-10)'],
       'Culinary': ['Training Hours Delivered','Trainees in Track','People Cooked For',
-        'Breakfasts Served','Lunches Served','Dinners Served','New Meals Tried',
+        'Breakfasts Served','Lunches Served','Dinners Served','New Meals Tried','Food Cost per Meal ($)',
         'Food Taste (1-10)','Food On Time (1-10)','Food On Budget (1-10)'],
       'HR': ["Contracts Signed","Candidates Followed Up","Interviews Held","New Staff Welcomed"],   // Nov 2026, Andrew
       'Admin': ["Requests Handled","Documents Processed","Visas Processed"]
@@ -296,7 +316,7 @@ var LATEST_SET = ['Total Staff','Staff Debt ($)','Base Finances ($)','Total in B
   'Schools','Ministry Staff','Students Enrolled','Students Supported Financially',
   'Students Given Food & Housing','Current Coaches','Coaches in Training','Musicians in Training',
   'Students Struggling','Potential Staff','Total Kids','Boys Reached','Girls Reached','Churches Being Led',
-  'Improvement Projects in Progress','Projects in Process','Base Plants in Planning',
+  'Improvement Projects in Progress','Projects in Process','Repairs Waiting','Average Days to Fix','Food Cost per Meal ($)','Base Plants in Planning',
   'Youth Enrolled','Highest Viewed Video Views','Trainees in Track',
   // Ongoing headcounts, not weekly events — summing them double-counted the
   // same people every week they were re-entered.
