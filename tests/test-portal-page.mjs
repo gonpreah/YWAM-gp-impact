@@ -256,7 +256,7 @@ async function open(viewport, query, seed) {
       if (o.candidateId) { const c = CANDS.find(x => x.id === o.candidateId); out = c ? { ok: true, preview: 'record', role: 'applicant', me: { ...ME_APP, name: c.name, type: c.type, school: c.school }, application: { ...ANNA, id: c.id, name: c.name, type: c.type, school: c.school, stage: c.stage, status: c.status, submittedAt: c.stage === 'new' ? null : '2026-09-20T10:00:00Z', answers: (c.portal && c.portal.form && c.portal.form.answers) || {}, refNeeded: c.type !== 'team', formKey: c.type === 'student' ? c.school : c.type }, form: FORMS[c.type === 'student' ? c.school : c.type], strengths: c.type === 'team' ? { people: STRENGTH_PEOPLE(), results: STRENGTHS } : { people: [{ key: 'me', name: c.name, role: 'me' }], results: {} } } : { ok: false, err: 'not_found' }; }
       else out = { ok: true, preview: 'sample', role: 'applicant', me: { ...ME_APP, name: o.type === 'team' ? 'Sample Team' : 'Sample Applicant', type: o.type, school: o.school, country: o.audience === 'khmer' ? 'Cambodia' : 'Australia' }, application: { ...ANNA, id: 'preview', type: o.type, school: o.school, stage: o.stage, status: o.stage === 'new' ? 'draft' : o.stage === 'applied' ? 'pending' : o.stage, submittedAt: o.stage === 'new' ? null : '2026-09-20T10:00:00Z', audience: o.audience === 'khmer' ? 'khmer' : 'international', needsVisa: o.audience !== 'khmer', refNeeded: !(o.type === 'team' || (o.type === 'student' && o.audience === 'khmer')), formKey: o.type === 'student' ? o.school : o.type, docKinds: o.type === 'team' ? TEAM_DOCS : [], docs: [], members: o.type === 'team' && o.stage !== 'new' ? [{ id: 'msample01', name: 'Sam Sample', sex: 'm' }, { id: 'msample02', name: 'Mia Sample', sex: 'f' }] : [], steps: o.type === 'team' && ['call2', 'practical', 'arrived'].includes(o.stage) ? TEAM_STEPS('evisa') : STEPS(o.stage === 'new' ? 'form' : 'contact'), visa: {}, visaOpen: o.type === 'team' && ['call2', 'practical', 'arrived'].includes(o.stage) }, form: FORMS[o.type === 'student' ? o.school : o.type], strengths: { people: o.type === 'team' ? [{ key: 'leader', name: 'Sample Team', role: 'leader' }, { key: 'msample01', name: 'Sam Sample', role: 'member', sex: 'm' }, { key: 'msample02', name: 'Mia Sample', role: 'member', sex: 'f' }] : [{ key: 'me', name: 'Sample Applicant', role: 'me' }], results: {} } };
     } else if (b.fn === 'stayRequest') {
-      out = b.args[0] === 'siemreap' ? { ok: true } : { ok: false, err: 'bad_campus' };
+      out = b.args[0] === 'siemreap' ? { ok: true, emailed: !!(b.args[1] && b.args[1].email) } : { ok: false, err: 'bad_campus' };
     } else if (b.fn === 'portalSignOpen') {
       out = b.args[0] && b.args[0].user === 'team.au' ? { ok: true, isTeam: true, team: 'Grace Church Team', ...SIGN_EXTRA, people: [{ key: 'leader', name: 'Lee Leader', done: SIGN_DONE.leader || {} }, { key: 'm1', name: 'Member One', done: SIGN_DONE.m1 || {} }], docs: SIGN_DOCS }
         : b.args[0] === 'tok123' ? { ok: true, isTeam: true, team: 'Grace Church Team', ...SIGN_EXTRA, people: [{ key: 'leader', name: 'Lee Leader', done: SIGN_DONE.leader || {} }, { key: 'm1', name: 'Member One', done: SIGN_DONE.m1 || {} }], docs: SIGN_DOCS } : { ok: false, err: 'invalid' };
@@ -1960,6 +1960,19 @@ ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | ')
   const sr = sent.filter(b => b.fn === 'stayRequest').pop();
   ok('it sends who, speaker, the dates, how many, a phone and the notes for that campus — and says thank you', sr && sr.args[0] === 'siemreap' && sr.args[1].name === 'Pastor Visit' && sr.args[1].category === 'speaker' && sr.args[1].from === '2027-02-01' && sr.args[1].to === '2027-02-05' && sr.args[1].males === 1 && sr.args[1].females === 1 && sr.args[1].phone === '+855 12 000 000' && sr.args[1].org === 'Example Church' && sr.args[1].website === '' && /Thank you/.test(await page.$eval('#stayDone', e => e.textContent)));
   ok('… and fits the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  ok('no email given → no line about an email', !(await page.$('#stayEmailed')));
+  await ctx.close();
+}
+{
+  /* Dec 2026 (Andrew): with an email, the thank-you says one is on its way — and the page sends its language */
+  const { ctx, page } = await open({ width: 390, height: 844 }, '?stay=siemreap');
+  await page.waitForSelector('#stayForm');
+  await page.fill('#st_name', 'Grace Visitor'); await page.fill('#st_from', '2027-02-01'); await page.fill('#st_to', '2027-02-04');
+  await page.fill('#st_females', '2'); await page.fill('#st_email', 'grace@example.org');
+  await page.click('#staySend'); await page.waitForSelector('#stayDone', { timeout: 5000 });
+  const sr = sent.filter(b => b.fn === 'stayRequest').pop();
+  ok('the request carries the page’s language', sr && sr.args[1].lang === 'en' && sr.args[1].email === 'grace@example.org');
+  ok('the thank-you says a confirmation was emailed, and that another comes once the room is booked', /emailed a confirmation to grace@example\.org/.test(await page.$eval('#stayEmailed', e => e.textContent)));
   await ctx.close();
 }
 
