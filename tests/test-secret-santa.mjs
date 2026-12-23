@@ -100,6 +100,10 @@ function ok(name, cond, extra) {
   ok('… and "7 of 7 have drawn"', kb.secretSanta.drawn === 7 && kb.secretSanta.total === 7);
   ok('nobody’s boot carries the list of who drew whom', [kb, db, ub].every((x) => JSON.stringify(x).indexOf('"picks"') < 0));
   ok('an admin is told who hasn’t drawn (nobody now), never who has whom', Array.isArray(ub.secretSanta.notYet) && ub.secretSanta.notYet.length === 0 && ub.secretSanta.mine.id === tos[0]);
+  const ug = await call('secretSantaGlance', 'uriah', '1234'), kg = await call('secretSantaGlance', 'kanha', '1234');
+  ok('the glance asked afresh: an admin is told who hasn’t drawn, as the boot is', ug.ok && Array.isArray(ug.secretSanta.notYet) && ug.secretSanta.drawn === 7);
+  ok('… someone not in leadership gets their own person and no list', kg.ok && kg.secretSanta.mine.id === tos[1] && !('notYet' in kg.secretSanta) && JSON.stringify(kg).indexOf('"picks"') < 0);
+  ok('… an applicant or a wrong PIN gets nothing', (await call('secretSantaGlance', 'anna', '1234')).ok === false && (await call('secretSantaGlance', 'kanha', '9999')).ok === false);
   ok('the public roster and the public data say nothing of it', JSON.stringify(await call('teamRoster')).indexOf('secretSanta') < 0 && JSON.stringify(await call('getData', '')).indexOf('secretSanta') < 0);
   /* who's here for Christmas (Dec 2026, Andrew: "xuan, sheela, and angelica won't be here … sandi will be here") */
   ok('someone not in leadership can’t say who’s here', (await call('secretSantaPeople', 'kanha', '1234', 'st5', false)).err === 'not_authorized');
@@ -219,6 +223,14 @@ const U = await open('uriah');
   const page = U.page;
   await page.click('#ssHome', { force: true }); await page.waitForSelector('#ssSpin');
   ok('an admin sees who hasn’t drawn yet', /Not drawn yet \(5\)/.test(await txt(page, '#ssNotYet')));
+  /* Dec 2026, Andrew: the list still named Tinh after he had drawn — it was the one from when the app loaded */
+  await page.click('#ssClose'); await page.waitForTimeout(150);
+  await call('secretSantaDraw', 'vuthy', '1234');
+  await page.click('#ssHome', { force: true }); await page.waitForSelector('#ssSpin');
+  await page.waitForFunction(() => /Not drawn yet \(4\)/.test((document.getElementById('ssNotYet') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  const ny = await txt(page, '#ssNotYet');
+  ok('… someone who drew after the app loaded drops off the list when the sheet opens again', /Not drawn yet \(4\)/.test(ny) && ny.indexOf('Vuthy') < 0, ny);
+  await call('secretSantaPeople', 'uriah', '1234', 'st6', false); await call('secretSantaPeople', 'uriah', '1234', 'st6', true);   // Vuthy back to not drawn for the pop-up check below
 }
 await U.ctx.close();
 // the pop-up: opening the app, someone who hasn't drawn gets the sheet by itself — once a day

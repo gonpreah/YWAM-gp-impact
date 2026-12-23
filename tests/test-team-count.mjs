@@ -6,6 +6,7 @@
    and women follow those listed); SR Hospitality's request carries what the application said, how many lead it and who is
    listed, so the page can say which number the beds follow; a team that has said nothing yet still reads "not in yet". */
 import { REPO, tmpDir } from './env.mjs';
+import { weekYearOf } from './clock.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -156,7 +157,7 @@ ok('boys and girls add up to Total Kids for the week', r && r.ok === true && tri
 ok('… and for the visit', tripOf().metrics['Total Kids'] === 27 && tripOf().metrics['Boys Reached'] === 12 && tripOf().metrics['Girls Reached'] === 15);
 r = await call('portalSaveTeamWeek', ['lena', '2468', 1, { [M]: 30, 'Salvations': 2 }, null]);
 ok('a week saved without men / women reached keeps what it had', tripOf().weeks['1'].reached.male === 6 && tripOf().weeks['1'].reached.female === 9);
-r = await call('getData', ['', Number(day(5).slice(0, 4))]);
+r = await call('getData', ['', weekYearOf(new Date(day(5) + 'T12:00:00Z'))]);   // the week year the team leaves in: in late December that is next year's week 1
 const sr = ((r && r.entries) || {}).siemreap || {}, wk = k => Object.values(sr['Community Service|Outreach Teams|' + k] || {});
 ok('Community Service Hours is worked out: 30 a week each for the nights with us (14 nights → 60)', wk('Community Service Hours').includes(60), JSON.stringify(wk('Community Service Hours')));
 ok('the dashboards read the kids’ total', wk('Total Kids').includes(27), JSON.stringify(wk('Total Kids')));

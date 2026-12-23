@@ -21422,6 +21422,15 @@ async function secretSantaDraw(username, pin) {
   const g = ssGlance_(s, staff, await readJSON('secretSanta', {}));
   return { ok: true, again: !!res.again, to: g && g.mine, secretSanta: g };
 }
+/* The glance afresh (Dec 2026, Andrew: "it says that Tinh hasn't drawn yet, but on his app, it says the person he drew"): the
+   sheet asked nothing when it opened, so a leader's "not drawn yet" was the list from whenever their app last loaded — or from
+   the copy kept on the phone. The sheet now asks for this when it opens: a read, the same answer the boot carries. */
+async function secretSantaGlance(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  const staff = await getStaff_();
+  return { ok: true, secretSanta: ssGlance_(s, staff, await readJSON('secretSanta', {})) };
+}
 /* Campus Leadership or an admin says someone on the campus is (on) or isn't (off) here for Christmas. Taking someone out
    drops their own draw (whoever they had is free again) and the draw of whoever had them — that person draws again and
    is told so (`redraw`). Letting someone in who isn't campus staff or YAP puts them in the pool. */
@@ -29331,6 +29340,7 @@ const HANDLERS = {
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },
   secretSantaDraw: function (a) { return secretSantaDraw(a[0], a[1]); },
   secretSantaPeople: function (a) { return secretSantaPeople(a[0], a[1], a[2], a[3]); },
+  secretSantaGlance: function (a) { return secretSantaGlance(a[0], a[1]); },
   saveQuickApps: function (a) { return saveQuickApps(a[0], a[1], a[2]); },
   saveDashLayout: function (a) { return saveDashLayout(a[0], a[1], a[2]); },
   markSeen: function (a) { return markSeen(a[0], a[1], a[2]); },
