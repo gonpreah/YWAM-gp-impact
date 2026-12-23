@@ -9970,6 +9970,193 @@ async function cnInvGlance_(s) {
     .map(function (x) { return { id: x.id, date: x.date, count: x.count, names: x.names || '', came: x.came == null ? null : x.came }; }).slice(0, 40);
 }
 
+/* ==================== Community Night's own page: this week's night, the door, new friends (Dec 2026) ====================
+   My Ministry → Community Night (teams/79-cnight.js). It joins what was kept apart — the rota (`rota:<campus>.cn`), the invites and the
+   door (`cnInv:<campus>`) — and adds two things of its own, in `cnHub:<campus>` = { ready: null | [{id, text}] (what to get ready; null =
+   CNH_READY), ticks: {'YYYY-MM-DD': {readyId: {by, at}}} (each night its own), friends: [friend] }.
+   A NEW FRIEND is a guest, sometimes a child, so little is kept and few see it:
+   - {id, date (the night), name (what they like to be called), minor, contact (never for someone under 18), guardian (a parent's or
+     guardian's contact, only for someone under 18), by (the staff member who brought them), notes ≤200, who + due (the follow-up), st, back
+     [nights they came again], stAt, touched, taskId}. A phone number typed in the name or the notes is refused: it has its own box, which
+     is emptied (cnhFade_, on the next write; hidden at once) 90 days after they are in a church, 180 days after anyone last did
+     anything, and at once when they don't want to hear from us.
+   - Seen by Community Night's team (cnhCan_: its people and leaders, the department's director, admins — not the Finances leader, whom
+     canLogFor_ lets into every ministry's numbers) and, for their own follow-up only, by the person it was given to (cnhMine). In no boot,
+     report, export or log.
+   - A follow-up given to someone is a GP Task in Community Night's list, given to them, which says neither the friend's name nor their
+     contact (Campus Leadership reads every list, and finished tasks are read for "What our tasks got done" — skipped there too, by
+     `cnh`). Ticked there, the friend reads "contacted" here (cnhTicked_); said here, the task is ticked.
+   What is counted goes into the door's own record (cnDoor's: total, guests, salv, note), so csSync_ counts the ministry's numbers from it. */
+const CNH_ST = ['todo', 'contacted', 'again', 'church', 'stop'];
+const CNH_MAX = { friends: 3000, ready: 20, contact: 80, keep: 90, quiet: 180 };
+const CNH_READY = [['sound', 'Sound and microphones'], ['screen', 'Screen and song words'], ['chairs', 'Chairs'], ['welcome', 'Welcome table'], ['kids', 'Kids’ room'], ['food', 'Food and water'], ['pray', 'Pray together before we open'], ['clean', 'Who cleans up after']];
+function cnhKey_(campus) { return 'cnHub:' + campus; }
+function cnhDoc_(d) {
+  if (!Array.isArray(d.friends)) d.friends = [];
+  if (!d.ticks || typeof d.ticks !== 'object' || Array.isArray(d.ticks)) d.ticks = {};
+  if (!Array.isArray(d.ready)) d.ready = null;
+  return d;
+}
+function cnhCan_(s, campus) {
+  if (!cnDoorCan_(s, campus)) return false;
+  if (s.isAdmin) return true;
+  const dept = normDept_('Leadership Development', 'Community Night', campus);
+  return memberOf_(s, dept, 'Community Night') || isLeaderOf_(s, dept, 'Community Night') || (deptOf_(s) === LEADERSHIP_DEPT && s.ministry === dept);
+}
+async function cnhAuth_(username, pin, campus) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a;
+  return cnhCan_(a.s, a.campus) ? a : { out: { ok: false, err: 'not_authorized' } };
+}
+/* a phone number, in either script's digits */
+function cnhNumber_(v) { return /\d[\d\s().-]{5,}\d/.test(String(v || '').replace(/[០-៩]/g, function (c) { return String(c.charCodeAt(0) - 0x17e0); })); }
+function cnhFaded_(f, today) {
+  if (f.st === 'stop') return true;
+  if (f.st === 'church' && f.stAt && f.stAt < addDays_(today, -CNH_MAX.keep)) return true;
+  return (f.touched || f.date) < addDays_(today, -CNH_MAX.quiet);
+}
+function cnhFade_(doc, today) { doc.friends.forEach(function (f) { if ((f.contact || f.guardian) && cnhFaded_(f, today)) { f.contact = ''; f.guardian = ''; } }); }
+/* the follow-ups whose task was ticked in GP Tasks */
+async function cnhTicked_(doc) {
+  const out = {}; if (!doc.friends.some(function (f) { return f.st === 'todo' && f.who; })) return out;
+  ((await readJSON('gpTasks', {})).tasks || []).forEach(function (t) { if (t && t.cnh && t.done) out[t.cnh] = pnpDay_(t.doneAt); });
+  return out;
+}
+function cnhFriendOut_(f, ticked, today, here) {
+  const done = f.st === 'todo' && f.who && ticked[f.id] !== undefined, faded = cnhFaded_(f, today);
+  return { id: f.id, date: f.date, name: f.name, minor: !!f.minor, contact: faded || f.minor ? '' : f.contact || '', guardian: faded || !f.minor ? '' : f.guardian || '', by: f.by || '', notes: f.notes || '',
+    who: f.who && here[f.who] ? f.who : '', left: !!(f.who && !here[f.who]), due: f.due || '', st: done ? 'contacted' : f.st, stAt: done ? ticked[f.id] || f.stAt : f.stAt || '', back: f.back || [] };
+}
+async function cnhHere_(campus) {   // the campus's own staff, who a follow-up can be given to
+  const o = {}; (await getStaff_()).forEach(function (p) { if (p.campus === campus && p.active !== false && !isApplicant_(p) && !(p.archived && p.archived.at)) o[p.id] = p; }); return o;
+}
+async function cnhOut_(a) {
+  const doc = cnhDoc_(await readJSON(cnhKey_(a.campus), {})), rota = await readJSON('rota:' + a.campus, {}), today = baseToday_(), ticked = await cnhTicked_(doc), here = await cnhHere_(a.campus);
+  const ticks = {}; Object.keys(doc.ticks).forEach(function (d) { if (d >= addDays_(today, -14)) ticks[d] = doc.ticks[d]; });
+  return { ok: true, campus: a.campus, today: today, me: a.s.id, rota: rotaOut_({ campus: a.campus, can: rotaCanEdit_(a.s, 'cn', a.campus) }, 'cn', rota),
+    board: cnInvOut_(a, await readJSON(cnInvKey_(a.campus), {}), rota),
+    ready: doc.ready || CNH_READY.map(function (r) { return { id: r[0], text: r[1] }; }), ticks: ticks,
+    friends: doc.friends.map(function (f) { return cnhFriendOut_(f, ticked, today, here); }) };
+}
+async function cnhGet(username, pin, campus) { const a = await cnhAuth_(username, pin, campus); return a.out || cnhOut_(a); }
+/* the follow-up's task in GP Tasks: made, moved to someone else, ticked or taken away with it */
+async function cnhTask_(a, f, setDone) {
+  const now = new Date().toISOString(), dept = normDept_('Leadership Development', 'Community Night', a.campus); let fresh = '';
+  const title = 'Contact your new friend from Community Night';
+  const res = await mutateKey_('gpTasks', {}, function (d) {
+    ['lists', 'tasks'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); fresh = '';
+    let t = d.tasks.find(function (y) { return y && y.cnh === f.id; });
+    if (!f.who) { if (!t || t.done) return { abort: true, ok: true }; d.tasks = d.tasks.filter(function (y) { return y !== t; }); return { ok: true }; }
+    if (!t) {
+      if (f.st !== 'todo' || d.tasks.length >= GPT_MAX.tasks) return { abort: true, ok: true };
+      const L = gptMinList_(d, a.campus, dept, 'Community Night', a.s.id).list; if (!L) return { abort: true, ok: true };
+      t = { id: gptId_('tk'), listId: L.id, title: title, notes: '', due: '', time: '', done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {}, status: 'open', from: null, created: now, by: a.s.id,
+        order: d.tasks.filter(function (y) { return y.listId === L.id; }).length, cnh: f.id };
+      d.tasks.push(t);
+    }
+    if ((t.assignees || [])[0] !== f.who) { t.assignees = [f.who]; t.assignedAt = {}; t.assignedAt[f.who] = now; if (f.who !== a.s.id && f.st === 'todo') fresh = f.who; }
+    t.due = f.due || '';
+    const done = f.st !== 'todo'; if (setDone && done !== !!t.done) { t.done = done; t.doneAt = done ? now : ''; t.doneBy = done ? a.s.id : ''; }
+    t.updated = now; return { ok: true };
+  });
+  if (res && res.ok && fresh) await pushNow_(fresh, 'taskAssigned', { name: a.s.name, title: title }, 'teams.html?view=cnfriend');
+}
+async function cnhTaskSafe_(a, f, setDone) { try { await cnhTask_(a, f, setDone); } catch (e) { console.error('cn follow-up task', e && e.message); } }
+function cnhSetSt_(f, st, today) { f.st = st; f.stAt = today; f.touched = today; if (st === 'again' && !(f.back || []).length) f.back = [today]; if (st === 'stop') { f.contact = ''; f.guardian = ''; } }
+/* what a tap on the page saves:
+     tick {date, id, on} · ready {list} · count {date, add, rid} (the door's + and −: added up on the server, so two phones can count) ·
+     nums {date, total?, guests?, salv?, note?} · friend {id?, rid?, date, name, minor, contact, guardian, by, notes, who, due} ·
+     give {id, who, due} · st {id, st} · back {id, date, on} · friendDel {id} */
+async function cnhSave(username, pin, campus, op, x) {
+  const a = await cnhAuth_(username, pin, campus); if (a.out) return a.out;
+  x = x && typeof x === 'object' ? x : {};
+  const today = baseToday_(), now = new Date().toISOString(), no = function (e) { return { abort: true, ok: false, err: e }; };
+  const night = isDate_(x.date) && dayNo_(x.date) != null && new Date(x.date + 'T00:00:00Z').toISOString().slice(0, 10) === x.date ? x.date : '';
+  const real = function (v) { const d = isoDate_(v); return d && !isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d ? d : ''; };
+  const N = cnNights_(await readJSON('rota:' + a.campus, {})).nights;
+  if (op === 'count' || op === 'nums') {
+    if (N.indexOf(night) < 0 || night > today) return { ok: false, err: 'bad_night' };
+    const cap = function (v, m) { return Math.max(0, Math.min(m, Math.round(Number(v) || 0))); }, add = Math.max(-200, Math.min(200, Math.round(Number(x.add) || 0)));
+    const rid = typeof x.rid === 'string' && /^[a-z0-9]{6,40}$/i.test(x.rid) ? x.rid : '';
+    if (op === 'count' && (!add || !rid)) return { ok: false, err: 'bad_count' };
+    const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+      cnInvFix_(d); const w = d.door[night] || {}, r = { guests: cap(w.guests, 1000), total: cap(w.total, 2000), salv: cap(w.salv, 2000), note: w.note || '', by: a.s.id, at: now, rids: Array.isArray(w.rids) ? w.rids : [] };
+      if (op === 'count') { if (r.rids.indexOf(rid) > -1) return { abort: true, ok: true }; r.total = cap(r.total + add, 2000); r.rids = r.rids.concat([rid]).slice(-60); }   // the same tap sent again counts once
+      else { if (x.total !== undefined) r.total = cap(x.total, 2000); if (x.guests !== undefined) r.guests = cap(x.guests, 1000); if (x.salv !== undefined) r.salv = cap(x.salv, 2000); if (x.note !== undefined) r.note = orTxt_(x.note, 400); }
+      d.door[night] = r; return { ok: true };
+    });
+    if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+    if (op === 'nums') await csSyncSafe_(a.campus);   // a tap at the door waits for the hourly count: the entries aren't rewritten for each person walking in
+    return cnhOut_(a);
+  }
+  const here = await cnhHere_(a.campus), ticked = await cnhTicked_(cnhDoc_(await readJSON(cnhKey_(a.campus), {})));
+  let hit = null, setDone = false, gone = null;
+  const res = await mutateKey_(cnhKey_(a.campus), {}, function (d) {
+    cnhDoc_(d); hit = null; setDone = false; gone = null;
+    d.friends.forEach(function (f) { if (f.st === 'todo' && f.who && ticked[f.id] !== undefined) cnhSetSt_(f, 'contacted', ticked[f.id] || today); });
+    const list = d.ready || CNH_READY.map(function (r) { return { id: r[0], text: r[1] }; }), find = function () { return d.friends.find(function (f) { return f.id === x.id; }); };
+    const give = function (f) { const w = x.who ? String(x.who) : ''; if (w && !here[w]) return 'bad_person'; const due = x.due ? real(x.due) : ''; if (x.due && (!due || due > addDays_(today, 365))) return 'bad_date'; f.who = w; f.due = due; return ''; };
+    if (op === 'tick') {
+      if (N.indexOf(night) < 0 || night < addDays_(today, -14)) return no('bad_night');
+      if (!list.some(function (r) { return r.id === x.id; })) return no('not_found');
+      const o = Object.prototype.hasOwnProperty.call(d.ticks, night) ? d.ticks[night] : (d.ticks[night] = {});
+      if (x.on) o[x.id] = { by: a.s.id, at: now }; else delete o[x.id];
+      Object.keys(d.ticks).sort().slice(0, -12).forEach(function (k) { delete d.ticks[k]; });
+    } else if (op === 'ready') {
+      const seen = {}, out = [];
+      (Array.isArray(x.list) ? x.list : []).slice(0, CNH_MAX.ready).forEach(function (r) {
+        const text = orTxt_(r && r.text, 60); if (!text) return;
+        let id = list.some(function (o) { return o.id === (r && r.id); }) ? r.id : ''; if (!id || seen[id]) id = orId_('rd'); seen[id] = 1; out.push({ id: id, text: text });
+      });
+      d.ready = out.length ? out : null;   // emptied: back to the list it started with
+    } else if (op === 'friend') {
+      const name = orTxt_(x.name, 40), notes = orTxt_(x.notes, 200), minor = !!x.minor;
+      if (!name) return no('no_name');
+      if (cnhNumber_(name) || cnhNumber_(notes)) return no('no_number');
+      let f = x.id ? find() : null; if (x.id && !f) return no('not_found');
+      if ((N.indexOf(night) < 0 && !(f && f.date === night)) || night > today) return no('bad_night');   // an old friend's night may be another weekday than the rota's now
+      const rid = !x.id && typeof x.rid === 'string' && /^[a-z0-9]{6,40}$/i.test(x.rid) ? x.rid : '';
+      if (rid && d.friends.some(function (o) { return o.rid === rid; })) return { abort: true, ok: true };   // the same new friend, sent twice
+      const add = !f; if (add) f = { id: orId_('nf'), st: 'todo', stAt: today, back: [], added: a.s.id, at: now, rid: rid };
+      const e = give(f); if (e) return no(e);
+      /* a child's own contact is never kept, whatever was sent */
+      Object.assign(f, { date: night, name: name, notes: notes, minor: minor, contact: minor ? '' : orTxt_(x.contact, CNH_MAX.contact), guardian: minor ? orTxt_(x.guardian, CNH_MAX.contact) : '', by: x.by && here[x.by] ? String(x.by) : '', touched: today });
+      if (add) { if (d.friends.length >= CNH_MAX.friends) d.friends.shift(); d.friends.push(f); }
+      hit = Object.assign({}, f);
+    } else if (op === 'give') { const f = find(); if (!f) return no('not_found'); const e = give(f); if (e) return no(e); f.touched = today; hit = Object.assign({}, f); }
+    else if (op === 'st') { const f = find(); if (!f) return no('not_found'); if (CNH_ST.indexOf(x.st) < 0) return no('bad_op'); cnhSetSt_(f, x.st, today); setDone = true; hit = Object.assign({}, f); }
+    else if (op === 'back') {
+      const f = find(); if (!f) return no('not_found'); if (N.indexOf(night) < 0 || night > today || night <= f.date) return no('bad_night');
+      f.back = (f.back || []).filter(function (k) { return k !== night; }); if (x.on) { f.back = f.back.concat([night]).sort().slice(-60); if (f.st === 'todo' || f.st === 'contacted') { cnhSetSt_(f, 'again', today); setDone = true; } }
+      f.touched = today; hit = Object.assign({}, f);
+    } else if (op === 'friendDel') { const f = find(); if (!f) return no('not_found'); d.friends = d.friends.filter(function (o) { return o !== f; }); gone = f.id; }
+    else return no('bad_op');
+    cnhFade_(d, today); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  if (hit) await cnhTaskSafe_(a, hit, setDone);
+  if (gone) await mutateKey_('gpTasks', {}, function (d) { const l = Array.isArray(d.tasks) ? d.tasks : [], k = l.filter(function (t) { return t.cnh !== gone; }); if (k.length === l.length) return { abort: true, ok: true }; d.tasks = k; return { ok: true }; });
+  if (op === 'friend' || gone) await csSyncSafe_(a.campus);
+  return cnhOut_(a);
+}
+/* the new friends given to me, whoever I am on the campus's staff — and saying how it went (st: contacted, again, church, stop, todo) */
+async function cnhMine(username, pin, id, st) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (CAMPUS_IDS_.indexOf(s.campus) < 0) return { ok: false, err: 'no_campus' };
+  const key = cnhKey_(s.campus), today = baseToday_();
+  if (id) {
+    if (CNH_ST.indexOf(st) < 0) return { ok: false, err: 'bad_op' };
+    let hit = null;
+    const res = await mutateKey_(key, {}, function (d) {
+      cnhDoc_(d); hit = null; const f = d.friends.find(function (o) { return o.id === id && o.who === s.id; }); if (!f) return { abort: true, ok: false, err: 'not_found' };
+      cnhSetSt_(f, st, today); cnhFade_(d, today); hit = Object.assign({}, f); return { ok: true };
+    });
+    if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+    await cnhTaskSafe_({ s: s, campus: s.campus }, hit, true);
+  }
+  const doc = cnhDoc_(await readJSON(key, {})), ticked = await cnhTicked_(doc), me = {}; me[s.id] = s;
+  return { ok: true, today: today, friends: doc.friends.filter(function (f) { return f.who === s.id; }).map(function (f) { return cnhFriendOut_(f, ticked, today, me); }) };
+}
+
 /* ==================== org structure snapshots ====================
    The Team tab's Structure view is live from profiles. Each quarter an
    admin saves a snapshot of it — who was in which department and ministry,
@@ -15471,10 +15658,12 @@ async function csSync_(campus) {
     add('Community Night', 'People Invited', x.date, x.count);
     if (x.came !== null && x.came !== undefined) { add('Community Night', 'Invited Who Came', x.date, x.came); held[x.date] = 1; }
   });
+  const met = {}; cnhDoc_(await readJSON(cnhKey_(campus), {})).friends.forEach(function (f) { met[f.date] = (met[f.date] || 0) + 1; held[f.date] = 1; });   // the new friends written down that night
   Object.keys((ci && ci.door) || {}).forEach(function (d) {   // what the door team wrote that night
     const x = ci.door[d] || {}; if (x.guests || x.total || x.salv) held[d] = 1;
-    add('Community Night', 'First-Time Guests', d, x.guests); add('Community Night', 'People Attended', d, x.total); add('Community Night', 'Salvations', d, x.salv);
+    add('Community Night', 'First-Time Guests', d, Math.max(x.guests || 0, met[d] || 0)); delete met[d]; add('Community Night', 'People Attended', d, x.total); add('Community Night', 'Salvations', d, x.salv);
   });
+  Object.keys(met).forEach(function (d) { add('Community Night', 'First-Time Guests', d, met[d]); });
   Object.keys(held).forEach(function (d) { add('Community Night', 'Community Nights Held', d, 1); });
   return autoWrite_(campus, CS_AUTO, want, CS_TAG, yr, function (min) { return normDept_('Leadership Development', min, campus); });
 }
@@ -25017,7 +25206,7 @@ function gptLabel_(s) { return gptAll_(s) && deptOf_(s) === LEADERSHIP_DEPT ? LE
 function gptListOut_(L, s) { return { id: L.id, campus: L.campus, scope: L.scope, dept: L.dept || '', ministry: L.ministry || '', ownerId: L.ownerId || '', shared: !!L.shared, members: Array.isArray(L.members) ? L.members.slice() : [], title: L.title, color: L.color || '', order: L.order || 0, mine: gptIn_(s, L), canEdit: gptEdits_(s, L) }; }
 function gptTaskOut_(t) {
   return { id: t.id, listId: t.listId, title: t.title, notes: t.notes || '', due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
-    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', rockId: t.rockId || '', projId: t.projId || '', subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
+    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
 function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'object' && Array.isArray(f.keys) ? { keys: f.keys.slice(0, 200) } : null; }
@@ -30805,7 +30994,7 @@ async function twRun_(o) {
   const d0 = await getTw_(), touched = {};
   const byId = {}; g.tasks.forEach(function (t) { byId[t.id] = t; });
   const gone = Object.keys(d0.t).filter(function (id) { const t = byId[id]; return d0.t[id].src !== 'person' && (!t || !t.done); });
-  const fresh = g.tasks.filter(function (t) { return t.done && t.doneAt && t.doneAt >= since && !t.ooId && !t.learn && !d0.t[t.id] && !d0.skip[t.id] && String(t.title || '').trim(); }).slice(0, TW_MAX.perRun);
+  const fresh = g.tasks.filter(function (t) { return t.done && t.doneAt && t.doneAt >= since && !t.ooId && !t.learn && !t.cnh && !d0.t[t.id] && !d0.skip[t.id] && String(t.title || '').trim(); }).slice(0, TW_MAX.perRun);
   const found = {};
   for (let i = 0; i < fresh.length; i += TW_MAX.batch) {
     const part = fresh.slice(i, i + TW_MAX.batch);
@@ -31569,6 +31758,9 @@ const HANDLERS = {
   claudeKeyMake: function (a) { return claudeKeyMake(a[0], a[1]); },
   claudeKeyOff: function (a) { return claudeKeyOff(a[0], a[1]); },
   cnInvBoard: function (a) { return cnInvBoard(a[0], a[1], a[2]); },
+  cnhGet: function (a) { return cnhGet(a[0], a[1], a[2]); },   // Community Night's own page (teams/79-cnight.js)
+  cnhSave: function (a) { return cnhSave(a[0], a[1], a[2], a[3], a[4]); },
+  cnhMine: function (a) { return cnhMine(a[0], a[1], a[2], a[3]); },
   cnInvite: function (a) { return cnInvite(a[0], a[1], a[2], a[3], a[4]); },
   cnInvCame: function (a) { return cnInvCame(a[0], a[1], a[2], a[3], a[4]); },
   cnDoor: function (a) { return cnDoor(a[0], a[1], a[2], a[3], a[4]); },

@@ -882,6 +882,7 @@ var MM_SHELL_KEYS=['mediadash','mediaplan','mediakit','somdhr','somdhelp','teams
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');
 MM_SHELL_KEYS.push('hrdash','hrpeople');   // HR's Dashboard and People (teams/78-hrdash.js)
+MM_SHELL_KEYS.push('evhub','cnhome','cnfollow');   // Community Night (teams/79-cnight.js)
 MM_SHELL_KEYS.push('techdash','techrooms','techtools','opshome','opsproj','opsmaint','opsdash');   // Kitchen, Hospitality, Technical (teams/65-ops.js)   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
@@ -911,6 +912,8 @@ function mmTabsFor_(sel, mine, schedH){
     out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
   } else if(typeof opsOn_==='function' && opsOn_(sel)){
     out=opsTabs_(sel);   // Kitchen, Hospitality, Technical in beta: one simple page each, fewer tabs (teams/65-ops.js)
+  } else if(isCnhMin_(sel)){
+    out=[['cnhome',cnhTabName_()],['cnfollow',cnh_('fTab')],['numbers',t('Scorecard')]];   // Community Night: this week's night, the new friends (teams/79-cnight.js); the Rota beside them, Invites on Our tools
   } else if(isSocMinistry_(sel.dept, sel.min)){
     out=[['mediadash',md_('dash')],['mediaplan',md_('plan')],['mediakit',md_('kit')]].concat(isMbookMin_(sel) ? [['mbook',mbTabLabel_(sel)]] : [], [['numbers',t('Scorecard')]]);   // GP Media: what works, the week's posts, who has which camera (teams/76-media.js); By quarter is on Our tools
   } else if(hdMin_(sel) && hdCan_()){
@@ -919,7 +922,7 @@ function mmTabsFor_(sel, mine, schedH){
   var opsP=typeof opsOn_==='function' && opsOn_(sel);   // the Operations page has the schedule and SR Hospitality on it
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min) && !opsP) out.push(['sched',t('Schedule')]);
   /* Evangelism's local outreach is in its Calendar tab now (49-evhub.js evCalHtml_) */   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
-  if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
+  if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',isCnhMin_(sel) ? t('Rota') : t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
   if(evToolFor_(sel)) out.push(['evpage',t('Invite page')]);
   if(typeof stuMinFor_==='function' && stuMinFor_(sel)) out.push(['stus',t('Our students')]);
   if(sel.dept==='Leadership Development' && sttKey_(sel.min)) out.push(['numbers',t('Scorecard')]);   // the school's students, their class link (62-students.js)   // the invite QR's page and scans (47-invite.js)
@@ -949,6 +952,7 @@ var MM_TOP_X=['hrpeople','teamsdb','kfin','hfin','yfin','cafedash','mbook','scgr
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
 function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
   if(isSocMinistry_(sel.dept, sel.min)) return MM_TOP_X.filter(function(k){ return k!=='mbook'; });   // GP Media's quarters fill themselves in: on Our tools
+  if(isCnhMin_(sel)) return MM_TOP_X.concat(['cnfollow','cnrota']);   // Community Night
   return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched']) : MM_TOP_X; }
 var MM_TOOL_INFO={
   mbook:['📅','Each quarter’s views, interactions and posts'],
@@ -1112,7 +1116,7 @@ function myMinistryHtml(){
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='mediadash' || tabs[0][0]==='techdash' || tabs[0][0]==='hrdash' || tabs[0][0]==='opsproj' || tabs[0][0]==='opsdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab, endX), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='mediadash' || tabs[0][0]==='techdash' || tabs[0][0]==='hrdash' || tabs[0][0]==='cnhome' || tabs[0][0]==='opsproj' || tabs[0][0]==='opsdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab, endX), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
@@ -1149,6 +1153,8 @@ function myMinistryHtml(){
   else if(cur==='opsproj') pane=opsProjHtml_();
   else if(cur==='opsmaint') pane=tcSchedHtml_();   // every A/C, then the routine checks (teams/77-tech.js)
   else if(cur==='techdash') pane=tcDashHtml_();
+  else if(cur==='cnhome') pane=cnhHtml_(sel);   // Community Night (teams/79-cnight.js)
+  else if(cur==='cnfollow') pane=cnhFollowHtml_();
   else if(cur==='techtools') pane=tcToolsHtml_();
   else if(cur==='techrooms') pane=tcRoomsHtml_();
   else if(cur==='opsdash') pane=opsHospDashHtml_(sel);   // Hospitality's Dashboard (65-ops.js)   // Train's and the Cafe's numbers month by month (teams/41-mbook.js)

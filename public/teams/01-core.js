@@ -806,6 +806,7 @@ function gpViewFromUrl_(){
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
     else if(v==='media'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='GP Media'; S.mmTab='mediaplan'; }   // a phone notification: a post to make, a story sent in (76-media.js)
     else if(v==='localout'){ S.view='localout'; }   // a phone notification: you lead a local outreach (44-localout.js)
+    else if(v==='cnfriend'){ S.view='cnfriend'; }   // a new friend from Community Night was given to me (79-cnight.js)
     else if(v==='cninv'){ S.view='cninv'; }   // Community Night invites (46-cninvite.js)
     else if(v==='rota'){ S.view='rota'; S.rotaKind=qv.get('kind')==='sd' ? 'sd' : 'cn'; }   // a phone notification: you are on a rota (40-rota.js)
     else if(v==='support' || v==='finance'){ S.view='finance'; S.mfTab=v==='support' ? 'support' : (['home','support','gave','budget','base','news'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'home'); S.mf=null; S.sup=null; }   // a phone notification: a husband or wife asked to share the support tracker, someone told the finance office they paid
@@ -1124,6 +1125,7 @@ function logout(){
   S.ooDrafts=null; S.ooNotes=null; S.ooGoals=null; S.ooGoalsFor=null; S.ooId=null; S.ooWith=null;
   S.oversee={}; S.ovWeek={}; S.ovWeekDraft={}; S.ovAcc={}; S.ovLoading={}; S.ovError={}; S.ovInputOpen={};
   S.adminStaff=null; S.adminLoading=false; S.adminAcc={}; S.adminEditId=null; S.adminEditDraft=null; S.adminPinDraft={}; S.adminCode=''; S.adminCampusTab=null; S.adminSub=null;
+  if(typeof cnhState_==='function'){ S.cnh=cnhState_(); S.cni.data=null; }   // guests' names never stay for the next person on this phone
   if(typeof lgMicDrop_==='function') lgMicDrop_(); if(typeof lgFresh_==='function') S.lg=lgFresh_(); if(typeof uoFresh_==='function') S.uo=uoFresh_(); if(typeof jpFresh_==='function') S.jp=jpFresh_();   // the life game, the UofN degree and the year's plan are one person's
   render();
 }
@@ -1264,6 +1266,7 @@ function render(){
   else if(S.view==='qreport') m.innerHTML=qrHtml_();
   else if(S.view==='adminoffice') m.innerHTML=typeof aoCan_==='function' && aoCan_() ? aoHtml_(false) : homeHtml();   // the Admin office (67-govreport.js)
   else if(S.view==='localout') m.innerHTML=loHtml_(false);   // local outreach (44-localout.js)
+  else if(S.view==='cnfriend') m.innerHTML=cnhMineHtml_();   // the new friends given to me (79-cnight.js)
   else if(S.view==='cninv') m.innerHTML=cniHtml_(false);   // Community Night invites (46-cninvite.js)
   else if(S.view==='rota') m.innerHTML=rotaHtml_(S.rotaKind||'cn', false);   // Community Night / Friday staff development (40-rota.js)
   else if(S.view==='support' || S.view==='finance') m.innerHTML=financeHtml_();   // My finances (34-myfinance.js); 'support' is its Support tab's old address
