@@ -48,7 +48,7 @@ function lscRow_(m, data, wk, goals, auto){
   return R;
 }
 function lscModel_(campus, dept, ministry, data, wk){
-  var auto=toolMetricsFor(campus, dept, ministry).concat(autoMetricsFor(campus, dept, ministry)), goals=sbdGoals_(campus, dept, ministry); wk=Number(wk);
+  var auto=toolMetricsFor(campus, dept, ministry), goals=sbdGoals_(campus, dept, ministry); wk=Number(wk);
   var all=metricsFor(campus, dept, ministry).map(function(m){ return lscRow_(m, data||{}, wk, goals, auto.indexOf(m)>-1); });
   var live=all.filter(function(r){ return r.live || r.g; }), recent=function(r){ return (r.g?4:0)+((r.v||r.a) ? 2 : 0)+(r.live?1:0); };
   live=live.map(function(r,i){ return [r,i]; }).sort(function(a,b){ return recent(b[0])-recent(a[0]) || a[1]-b[1]; }).map(function(x){ return x[0]; });

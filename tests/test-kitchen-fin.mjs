@@ -183,5 +183,16 @@ ok('Poipet’s kitchen has its own book', (await call('getKitchenFin', ['poi', '
 ok('more than a week ahead is refused', (await save(C, 'heads', { b: 1 }, monday(2))).err === 'bad_week');
 ok('an unknown change is refused', (await save(C, 'explode', {})).err === 'bad_op');
 
+console.log('=== who is on campus, to help decide how many to cook for ===');
+{
+  const day = (n) => { const d = new Date(M0 + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  mem.trips = (mem.trips || []).concat([{ id: 'tz', staffId: 'st_o', status: 'approved', from: day(1), to: day(2), reason: 'private words' }]);
+  mem['hosp:siemreap'] = { buildings: [], rooms: [], bookings: [{ id: 'b1', category: 'team', name: 'Team Test', from: day(0), to: day(3), count: 12, bedIds: [] }, { id: 'b2', category: 'staff', name: 'Lee', from: day(0), permanent: true, count: 1, bedIds: [] }, { id: 'b3', category: 'speaker', name: 'Sue', from: day(4), to: day(5), count: 1, bedIds: [] }] };
+  const h = (await call('getKitchenFin', [...C, M0])).here, base = h && h[0].staff;
+  ok('six days, staff away left out of their days', h && h.length === 6 && h[1].staff === base - 1 && h[2].staff === base - 1 && h[3].staff === base, JSON.stringify(h));
+  ok('a team eats until the day it leaves; a speaker is a guest; a staff bed isn’t counted twice', h && h[3].team === 12 && h[4].team === 0 && h[4].guest === 1 && h[0].guest === 0);
+  ok('counts only — no names, no reasons', !/Team Test|private|Lee/.test(JSON.stringify(h)));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -103,6 +103,11 @@ function schoolToolFor(dept, ministry) { var k = dept + '|' + ministry; return O
    uploaded. Salvations stays typed on the Numbers tab. Both campuses. */
 var WORSHIP_AUTO_METRICS = ['Worship Nights Hosted','Attendance at Gatherings','Musicians in Training','Hours Spent Practicing',
   'Songs Written','Songs Recorded','Songs Uploaded to Social Media'];
+/* …and these come from Worship Hub's plan book, which took the rota's place (api.js WHUB_AUTO, 'tool:whub'); the rest have no tool any more */
+var WHUB_AUTO_METRICS = ['Worship Nights Hosted','People Serving in Worship'];
+/* GP Media's own page counts these (api.js MED_AUTO, 'tool:media') */
+var MED_AUTO_METRICS = ['Facebook Views','Facebook Interactions','Facebook Followers Gained','Facebook Pieces Published','Facebook Pages','Facebook Followers',
+  'Instagram Likes and Comments','Instagram Pieces Published','Instagram Pages','Stories Told for Ministries','Days Filmed'];
 /* Faith numbers — salvations, baptisms, healings, the gospel heard and the rest. ONE list for the whole app: the quarterly
    report's "leave out faith numbers" tick (29-report.js) and My Ministry's Today screen (31-today.js), where they are
    counted in a plain row and are never part of the game — no tile, no ring, no celebration, no badge. */
@@ -176,6 +181,8 @@ var SOMD_AUTO_METRICS = ['Students Enrolled', 'Students Graduated'];
 var STT_AUTO_METRICS = { SMS: ['Salvations'] };
 ['DBS', 'BCS', 'SOMD'].forEach(function (m) { STT_AUTO_METRICS[m] = ['People Heard the Gospel', 'Healings', 'Salvations', 'Baptisms', 'Outreach Locations Reached', 'Teachers Confirmed (Next School)'].concat(m === 'SOMD' ? [] : ['Potential Staff']); });
 function toolMetricsFor(campus, dept, ministry) {
+  if (dept === 'Youth Education' && ministry === 'Worship') return WHUB_AUTO_METRICS.slice();
+  if (dept === 'Youth Education' && ministry === 'GP Media') return MED_AUTO_METRICS.concat((SOCIAL_AUTO[campus] || []).filter(function (m) { return MED_AUTO_METRICS.indexOf(m) < 0; }));
   if (dept === 'Leadership Development' && STT_AUTO_METRICS[ministry]) { var pp = ministry === 'SOMD' ? SOMD_AUTO_METRICS : (PIPE_SCHOOL_MINS[campus] || {})[ministry] || []; return pp.concat(STT_AUTO_METRICS[ministry]); }
   if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return ST_AUTO_METRICS[ministry].slice();
   if (CS_AUTO_METRICS[ministry]) return CS_AUTO_METRICS[ministry].slice();
@@ -235,7 +242,7 @@ function getBaselineDepartments(campusId){
       'YDC': ['Days with Classes','Youth Enrolled','Tests Held','Passing Rate (%)',
         'Parties Thrown','Competitions Held','Salvations','Baptisms',
         'Students in Discipleship','Students Brought to Local Church','Attendance Rate (%)','New Students'],
-      'Worship': ['Worship Nights Hosted','Attendance at Gatherings','Musicians in Training',
+      'Worship': ['Worship Nights Hosted','People Serving in Worship','Attendance at Gatherings','Musicians in Training',
         'Hours Spent Practicing','Songs Written','Songs Recorded','Songs Uploaded to Social Media','Salvations']
     },
     'Leadership Development': {},
@@ -320,7 +327,7 @@ function getDepartments(campusId){
   return d;
 }
 
-var LATEST_SET = ['Days Since Reconciled','Advances Still Open','Total Staff','Staff Debt ($)','Base Finances ($)','Total in Bank Account ($)',
+var LATEST_SET = ['People Serving in Worship','Days Since Reconciled','Advances Still Open','Total Staff','Staff Debt ($)','Base Finances ($)','Total in Bank Account ($)',
   'Base Cash Reserve ($)','Finances Consolidated ($)',
   'Schools','Ministry Staff','Students Enrolled','Students Supported Financially',
   'Students Given Food & Housing','Current Coaches','Coaches in Training','Musicians in Training',

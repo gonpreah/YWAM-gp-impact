@@ -191,6 +191,8 @@ await page.click('[data-kfstp="custom"]'); await page.waitForTimeout(250);
 await page.fill('#kfStFrom', '2030-01-10'); await page.dispatchEvent('#kfStFrom', 'change'); await page.waitForTimeout(250);
 ok('Custom: a start after the end says so', /start is after the end/.test(await txt(page, '#kfStNote')));
 await sub('over');
+await sub('bud'); ok('Budget says who is on campus each day, folded; it stays after a save', !!(await page.$('#kfHere')) && !(await page.$('#kfHere[open]')) && /people now|On campus each day/.test(await page.$eval('#kfHere', (e) => e.textContent)));
+await page.click('#kfHere summary'); await page.waitForTimeout(150); if (process.env.KF_SHOTS) await page.screenshot({ path: process.env.KF_SHOTS + '/here.png' });
 if (process.env.KF_SHOTS) for (const k of ['over', 'bud', 'exp', 'adv', 'stats']) { await sub(k); if (k === 'stats') { await page.click('[data-kfstp="month"]'); await page.waitForTimeout(200); }
   await page.screenshot({ path: process.env.KF_SHOTS + '/' + k + '.png', fullPage: true }); }
 await sub('over');

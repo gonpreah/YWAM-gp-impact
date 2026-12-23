@@ -205,5 +205,18 @@ console.log('=== Worship-only accounts: the worship team, not staff ===');
   ok('…and back to Worship team only', (await call('adminUpdateStaff', ['ada', '1234', rec.id, { worshipOnly: true }])).ok && (await call('getMyBoot', VI)).worshipOnly === true);
 }
 
+console.log('=== GP Music counts itself from the plan book (tool:whub) ===');
+{
+  const { weekOf, weekYearOf } = await import('./clock.mjs'), base = new Date(Date.now() + 7 * 3600000), dow = (base.getUTCDay() + 6) % 7, iso = (n) => new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() - dow + n)).toISOString().slice(0, 10);
+  const mon = iso(-7), svc = [{ id: 'a', day: 1 }, { id: 'b', day: 3 }], at = (d) => new Date(d + 'T05:00:00Z');
+  mem['whub:siemreap:app/state'] = { json: JSON.stringify({ instruments: ['Keys', 'Drums'], services: svc, teams: { [mon]: { slots: { Keys: 'Dara Pen', Drums: 'Guest Drummer' }, ids: { Keys: 'st_mem' } }, [iso(7)]: { slots: { Keys: 'Dara Pen' } } }, leaders: {}, leaderIds: { [mon]: 'st_lead' }, events: [{ id: 'e', date: iso(-3), slots: { Keys: 'Dara Pen' }, ids: { Keys: 'st_mem' } }, { id: 'f', date: iso(-2), slots: {} }] }) };
+  await api.runDtsSync();
+  const row = (m) => (mem.entries || []).filter((r) => r.campus === 'siemreap' && r.ministry === 'Worship' && r.metric === m && r.by === 'tool:whub'), n = row('Worship Nights Hosted'), p = row('People Serving in Worship'), same = weekYearOf(at(mon)) === weekYearOf(new Date());
+  ok('last week: two services and the event with a team; next week counts nothing yet', !same || (n.length === 1 && n[0].value === 3 && n[0].week === weekOf(at(mon))), JSON.stringify(n));
+  ok('three different people served, whoever was on twice', !same || (p.length === 1 && p[0].value === 3), JSON.stringify(p));
+  ok('no name reaches the numbers', !JSON.stringify(mem.entries || []).includes('Dara'));
+  const keep = JSON.stringify(mem.entries); mem['whub:siemreap:app/state'] = { json: '{broken' }; await api.runDtsSync(); ok('a plan book we can’t read takes nothing away', JSON.stringify(mem.entries) === keep);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

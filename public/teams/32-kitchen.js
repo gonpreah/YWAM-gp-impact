@@ -49,7 +49,7 @@ function kfSave_(op, x, done){
   S.kf.busy=true;
   run('kitchenFinSave',[S.auth.user,S.auth.pin,S.kf.data.week,op,x||{}],function(d){
     S.kf.busy=false;
-    if(d && d.ok){ S.kf.data=d; if(done) done(); render(); }
+    if(d && d.ok){ if(!d.here && S.kf.data && S.kf.data.week===d.week) d.here=S.kf.data.here; S.kf.data=d; if(done) done(); render(); }
     else showMsg(KF_ERR[(d && d.err)] || t('Could not save — try again.'));
   }, function(){ S.kf.busy=false; showMsg(t('Could not save — try again.')); });
 }
@@ -261,6 +261,15 @@ function kfBudgetHtml_(D){
   return '<div class="kfBudget" id="kfBudget"><small>'+esc(t('Budget this week'))+'</small><div class="kfBig">'+kfUsd_(B.total)+'</div>'+
     '<div class="kfBudRows">'+B.per.map(function(x){ return '<span>'+esc(t(x.name))+'</span><span>'+esc(gpT('{n} meals × {price}',{n:x.n, price:kfUsd_(D.rates[x.id])}))+'</span><span>'+kfUsd_(x.cost)+'</span>'; }).join('')+'</div></div>';
 }
+/* who is on campus each day, by the app — a help in deciding, never filled in for them (api.js kfHere_, counts only) */
+function kfHereHtml_(D){
+  var H=D.here; if(!H || !H.length) return '';
+  var K=[['staff','🧑‍💼','Staff'],['team','🧳','Teams'],['student','🎓','Students'],['volunteer','🙌','Volunteers'],['guest','🛏️','Guests']].filter(function(k){ return H.some(function(x){ return x[k[0]]; }); }), sum=function(x){ return K.reduce(function(a,k){ return a+x[k[0]]; },0); };
+  var i=D.week===D.thisWeek ? (new Date(Date.now()+7*3600000).getUTCDay()+6)%7 : -1; if(i>5) i=-1;
+  return '<details class="kfHere" id="kfHere"><summary>🏠 '+esc(t('On campus each day, by the app'))+(i>=0 ? ' <b>'+esc(gpT('{n} people now',{n:sum(H[i])}))+'</b>' : '')+'</summary><div class="kfGridW"><table class="kfGrid"><thead><tr><th></th>'+KF_DAYS3.slice(0, H.length).map(function(d,j){ return '<th'+(j===i?' class="on"':'')+'>'+esc(t(d))+'</th>'; }).join('')+'</tr></thead><tbody>'+
+    K.map(function(k){ return '<tr><td>'+k[1]+' '+esc(t(k[2]))+'</td>'+H.map(function(x){ return '<td>'+x[k[0]]+'</td>'; }).join('')+'</tr>'; }).join('')+
+    '<tr class="kfHereSum"><td><b>'+esc(t('Total'))+'</b></td>'+H.map(function(x){ return '<td><b>'+sum(x)+'</b></td>'; }).join('')+'</tr></tbody></table></div><p class="hint">'+esc(t('Staff not on leave and everyone booked in SR Hospitality. Not everyone eats every meal, so you decide.'))+'</p></details>';
+}
 function kfHeadsHtml_(D){
   var h=D.rec.heads, can=D.can.kitchen, rows;
   var span=function(id){ var ds=D.days[id]||[]; return ds.length ? KF_DAYS3[ds[0]]+'–'+KF_DAYS3[ds[ds.length-1]] : ''; };
@@ -278,7 +287,7 @@ function kfHeadsHtml_(D){
   return '<section class="kfCard" id="kfPeople"><h3>'+esc(t('People at each meal'))+'</h3>'+
     (can ? '<div class="kfSeg" role="group" id="kfByDay"><button type="button" data-kfbyday="0" class="'+(h.byDay?'':'on')+'" aria-pressed="'+!h.byDay+'">'+esc(t('Same every day'))+'</button><button type="button" data-kfbyday="1" class="'+(h.byDay?'on':'')+'" aria-pressed="'+!!h.byDay+'">'+esc(t('Change by the day'))+'</button></div>' : '')+
     '<p class="hint">'+esc(h.byDay ? t('Type each day’s number — a day of fasting, a team arriving, a Saturday with fewer people. A dash: that meal isn’t cooked that day.') : t('How many eat at each meal — the same number every day. The budget follows as you type.'))+(D.rec.headsSaved ? '' : ' '+esc(t('Started from last week’s numbers.')))+'</p>'+rows+
-    (can && h.byDay ? '<button type="button" class="btn ghost kfAdd" id="kfFillSame">'+esc(t('Fill every day with the usual numbers'))+'</button>' : '')+'</section>';
+    (can && h.byDay ? '<button type="button" class="btn ghost kfAdd" id="kfFillSame">'+esc(t('Fill every day with the usual numbers'))+'</button>' : '')+kfHereHtml_(D)+'</section>';
 }
 function kfSumHtml_(D){
   var T=kfTotals_(D), left=T.budget-T.spent, pct=T.budget ? Math.min(100, T.spent/T.budget*100) : (T.spent?100:0);

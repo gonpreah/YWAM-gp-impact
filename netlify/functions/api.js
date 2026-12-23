@@ -3236,7 +3236,7 @@ function isMeRock_(r) { return !!r && r.dept === PERSONAL_ROCK_DEPT; }
 function rocksSeen_(s, list) { return (list || []).filter(function (r) { return !isMeRock_(r) || (s && r.owner === s.id) || (r.star && s && r.campus === s.campus && canLead_(s)); }); }
 /* How a metric adds up over weeks — public/taxonomy.js's modeOf() and its LATEST_SET, mirrored
    (tests/test-rocks.mjs fails if they drift). Only used to read an objective's progress once. */
-const LATEST_SET_ = ['Days Since Reconciled', 'Advances Still Open', 'Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Total in Bank Account ($)',
+const LATEST_SET_ = ['People Serving in Worship', 'Days Since Reconciled', 'Advances Still Open', 'Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Total in Bank Account ($)',
   'Base Cash Reserve ($)', 'Finances Consolidated ($)',
   'Schools', 'Ministry Staff', 'Students Enrolled', 'Students Supported Financially',
   'Students Given Food & Housing', 'Current Coaches', 'Coaches in Training', 'Musicians in Training',
@@ -15490,6 +15490,7 @@ async function runDtsSync() {
     for (const c of ['poipet', 'siemreap']) out['cs:' + c] = await csSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['st:' + c] = await stSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['somd:' + c] = await somdSyncSafe_(c);
+    for (const c of ['poipet', 'siemreap']) out['whub:' + c] = await whubSyncSafe_(c);
     return out;
   });
 }
@@ -29628,11 +29629,25 @@ function kfOut_(a, weeks, monday, doc, raw) {
     rec: Object.assign(w, { heads: heads, headsSaved: !!w.heads }), advances: advances, fromAdv: settledByWeek[monday] || [], hist: hist,
     totals: { budget: T.budget, bills: T.g, cash: T.a, other: T.o, ff: T.ff, cook: cook.total, spent: T.spent } };
 }
+/* how many people are on campus each day of a week (Mon–Sat), to help the kitchen decide how many to cook for: staff not on leave, and
+   everyone SR Hospitality has booked that night. Counts only. */
+async function kfHere_(campus, monday) {
+  const trips = (await getTrips_()).filter(function (t) { return t && (t.status === 'approved' || t.status === 'noted'); }), staff = (await getStaff_()).filter(function (r) { return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus && WHOS_SKIP.indexOf(r.dept + '|' + r.ministry) < 0; });
+  const book = campus === 'siemreap' || (await readJSON(hospKey_(campus), null)) ? (await getHosp_(campus)).bookings : [], out = [];
+  for (let i = 0; i < 6; i++) {
+    const day = addDays_(monday, i), off = {}; trips.forEach(function (t) { if (t.from <= day && day <= t.to) off[t.staffId] = 1; });
+    const by = { staff: staff.filter(function (r) { return !off[r.id]; }).length, team: 0, student: 0, volunteer: 0, guest: 0 };
+    book.forEach(function (k) { if (!k || WHOS_KINDS.indexOf(k.category) < 0 || !(k.from && k.from <= day && (k.permanent || (k.to && k.to >= day)))) return;   // the morning they leave they still eat
+      by[k.category === 'speaker' ? 'guest' : k.category] += Math.max(Number(k.count) || 0, (k.bedIds || []).length, 1); });
+    out.push(by);
+  }
+  return out;
+}
 async function getKitchenFin(username, pin, week) {
   const a = await kfAuth_(username, pin); if (a.out) return a.out;
   const monday = kfMonday_(week) || kfThisMonday_();
   const doc = await readJSON('kitchenFin:' + a.campus, {});
-  return kfOut_(a, (doc && doc.weeks) || {}, monday, doc, await kfAdvRaw_(a.campus));
+  const ans = kfOut_(a, (doc && doc.weeks) || {}, monday, doc, await kfAdvRaw_(a.campus)); ans.here = await kfHere_(a.campus, monday); return ans;
 }
 /* one change to one week; every answer is the whole week again */
 async function kitchenFinSave(username, pin, week, op, x) {
@@ -29804,6 +29819,27 @@ async function whubAway_(campus) {
   });
   return out;
 }
+/* GP Music's numbers from the Hub's plan book (Dec 2026; the old rota's tool:worship rows ended when the Hub took its place): services with
+   a team on the plan whose day has come, and how many people are on the week's teams. Hourly (runDtsSync). The names stay in the Hub. */
+const WHUB_TAG = 'tool:whub', WHUB_AUTO = ['Worship Nights Hosted', 'People Serving in Worship'];
+async function whubSync_(campus) {
+  const raw = await readJSON('whub:' + campus + ':app/state', null), today = baseToday_(), yr = weekYear_(today), want = {}; WHUB_AUTO.forEach(function (m) { want[m] = {}; });
+  if (!raw) return false;
+  let st = raw; if (typeof raw.json === 'string') { try { st = JSON.parse(raw.json); } catch (e) { return false; } }   // the plan book is kept as text; one we can't read changes nothing
+  if (!st || typeof st !== 'object') return false;
+  const mon0 = whubMonday_(today);
+  for (let i = 0; i < 53; i++) {
+    const mon = addDays_(mon0, -7 * i); if (weekYear_(mon) !== yr) break;
+    const w = isoWeek_(mon), all = Object.keys(whubWeekAhead_(st, mon)); if (!all.length) continue;
+    const team = Object.keys(whubWeekAhead_({ instruments: st.instruments, teams: st.teams, leaders: st.leaders, leaderIds: st.leaderIds }, mon)).length;
+    const n = (team ? whubItemDays_({ date: mon, wk: true }, st.services).filter(function (d) { return d <= today; }).length : 0) +
+      (Array.isArray(st.events) ? st.events : []).filter(function (e) { return e && e.date >= mon && e.date <= addDays_(mon, 6) && e.date <= today && Object.keys(whubWeekAhead_({ instruments: st.instruments, events: [e] }, mon)).length; }).length;
+    if (n) want['Worship Nights Hosted'][w] = n;
+    want['People Serving in Worship'][w] = all.length;
+  }
+  return autoWrite_(campus, { Worship: WHUB_AUTO }, { Worship: want }, WHUB_TAG, yr, function () { return WORSHIP_DEPT; });
+}
+async function whubSyncSafe_(campus) { try { return await whubSync_(campus); } catch (e) { console.error('worship hub count', e && e.message); return false; } }
 /* the days a request asks someone to serve: an event's day, or the service days of its week */
 function whubItemDays_(item, services) {
   if (!item || !isoDate_(item.date)) return [];

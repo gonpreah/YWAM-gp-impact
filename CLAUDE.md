@@ -6417,6 +6417,8 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
   (from–to, any week touching it), ‹ › through the years; hero, four tiles (average a week, food cost a meal, weeks/months over
   budget, most/least in a week), week by week (≤10 weeks) or month by month (`#kfStChart`) and where it went — from `hist`, every
   stored week's totals, sent with each answer (a week belongs to the month of its Thursday). Khmer §253.
+- **Who is on campus, for the kitchen** (Dec 2026; `kfHere_` → getKitchenFin's `here`, `kfHereHtml_`, `#kfHere` under People at each meal): Monday to
+  Saturday, staff not on leave and everyone booked in SR Hospitality (a team still eats the morning it leaves), as counts only. Never filled in for them.
 - tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
   picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
 
@@ -7122,6 +7124,9 @@ widget and the Advisory Board's look. The older board stays for typing and for t
 - **New numbers that count themselves**: Finances' Days Since Reconciled and Advances Still Open (the finance tool; never an amount), Culinary's People
   Cooked For (the fullest table of the week), Admin's Visas Processed (`adminStaff:<campus>.renewed`: a visa or permit moved to a later end — the first
   date typed in is not one), and the other schools' Outreach Locations Reached, Potential Staff and Teachers Confirmed (`STT_MORE`).
+- **GP Music counts itself again** (`whubSync_`, `tool:whub`, hourly): Worship Nights Hosted (services with a team on Worship Hub's plan, and events,
+  whose day has come) and People Serving in Worship (different people that week). `WORSHIP_AUTO_METRICS` is the old rota's list and stays for it;
+  `toolMetricsFor` answers `WHUB_AUTO_METRICS`, and for GP Media `MED_AUTO_METRICS`. A plan book that can't be read changes nothing.
 - tests/test-scorecard-live.mjs (server), test-scorecard-live-ui.mjs (`LSC_SHOTS=<folder>`). Khmer §297; the page's words inline (`LSC_TX`).
 
 ## Conventions / must-preserve

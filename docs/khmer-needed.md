@@ -10918,3 +10918,17 @@ Scorecard names and the KPI guide's one line under each.
 | Advances Still Open | បុរេប្រទានមិនទាន់ទូទាត់ |
 | Advances given out and not settled yet, when the week ended (counts itself from the finance tool). | បុរេប្រទានដែលបានផ្តល់ ហើយមិនទាន់ទូទាត់ នៅចុងសប្តាហ៍ (រាប់ដោយខ្លួនឯងពីឧបករណ៍ហិរញ្ញវត្ថុ)។ |
 | The most people at one meal this week (counts itself from Kitchen Finance). | ចំនួនមនុស្សច្រើនបំផុតនៅពេលអាហារមួយ ក្នុងសប្តាហ៍នេះ (រាប់ដោយខ្លួនឯងពីហិរញ្ញវត្ថុផ្ទះបាយ)។ |
+
+## 298. GP Music's numbers from Worship Hub, and who is on campus for the kitchen
+
+Scorecard names with their guide lines, and a small table on Kitchen Finance → Budget.
+
+| English | Khmer draft |
+|---|---|
+| People Serving in Worship | អ្នកបម្រើក្នុងការថ្វាយបង្គំ |
+| Services with a team on the plan whose day has come this week (counts itself from Worship Hub). | កម្មវិធីដែលមានក្រុមក្នុងផែនការ ហើយដល់ថ្ងៃហើយក្នុងសប្តាហ៍នេះ (រាប់ដោយខ្លួនឯងពី Worship Hub)។ |
+| Different people on this week’s worship teams (counts itself from Worship Hub). | ចំនួនមនុស្សផ្សេងៗគ្នាក្នុងក្រុមថ្វាយបង្គំសប្តាហ៍នេះ (រាប់ដោយខ្លួនឯងពី Worship Hub)។ |
+| On campus each day, by the app | អ្នកនៅមូលដ្ឋានរៀងរាល់ថ្ងៃ តាមកម្មវិធី |
+| {n} people now | ឥឡូវ {n} នាក់ |
+| Staff not on leave and everyone booked in SR Hospitality. Not everyone eats every meal, so you decide. | បុគ្គលិកដែលមិនឈប់សម្រាក និងអ្នកទាំងអស់ដែលបានកក់ក្នុង SR Hospitality។ មិនមែនគ្រប់គ្នាញ៉ាំគ្រប់ពេលទេ ដូច្នេះអ្នកសម្រេច។ |
+| Guests | ភ្ញៀវ |
