@@ -790,6 +790,7 @@ function gpViewFromUrl_(){
     if(v==='mycontract'){ S.view='mycontract'; S.myc=null; }
     else if(v==='base' || v==='dashboard') S.view='base';
     else if(v==='tasks'){ S.view='tasks'; S.gptFrom='week'; }   // a phone notification about a task opens GP Tasks
+    else if(v==='projects'){ S.view='projects'; }   // projects and issues (71-projects.js)
     else if(v==='mentor'){ S.view='mentor'; S.mentee=null; }
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
     else if(v==='localout'){ S.view='localout'; }   // a phone notification: you lead a local outreach (44-localout.js)
@@ -1000,7 +1001,7 @@ function applyBoot(d, fromCache){
   S.required = d.required || null;      // what this profile still needs (the papers and the contract)
   S.supSum = d.supportSummary || null;   // support raising: your own totals (the full list loads on its page)
   S.lifeQ = d.lifeQ || null;
-  S.vision = d.vision || null;
+  S.vision = d.vision || null; S.projGlance = d.proj || null; if(S.pj && !S.bootStale) S.pj.d=null;   // projects (71-projects.js): asked for again when the page is next open
   S.beta = d.beta || null;   // beta: what this person may try before everyone (59-beta.js)   // our vision: one plan for all of YWAM GP (58-vision.js)   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
   S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (39-jobs.js)
   S.pipGlance = d.pips || null; S.pips = null; S.pipErr = '';   // an improvement plan: my own, and how many I lead; the full list loads when needed (33-pip.js)
@@ -1272,6 +1273,8 @@ function render(){
   else if(S.view==='wins') m.innerHTML=twPageHtml_();   // accomplishments (57-taskwins.js)   // my UofN degree (55-uofn.js)
   else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
+  else if(S.view==='projects' && pjOn_()) m.innerHTML=pjPageHtml_();   // projects and issues (71-projects.js)
+  else if(S.view==='projects'){ S.view='week'; m.innerHTML=homeHtml(); }
   else if(S.view==='tasks') m.innerHTML=gptPageHtml_(S.gptPageScope||null);
   else if(S.view==='calendar') m.innerHTML=calendarHtml_();
   else if(S.view==='whoshere') m.innerHTML=whosHereHtml_();
@@ -1312,7 +1315,7 @@ function render(){
      reset scroll, so this only fires when S.view actually changed. */
   /* SR Hospitality is a desk tool as much as a phone one: on a wide screen it
      takes the width (main.wide), its cards in columns; on a phone, unchanged. */
-  m.classList.toggle('wide', S.view==='hosp' || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
+  m.classList.toggle('wide', S.view==='hosp' || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || (S.view==='projects' && pjT_().look==='board' && pjT_().part==='projects') || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
   if(S.view!==lastRenderedView){ window.scrollTo(0,0); lastRenderedView=S.view; }
   bind();
   gpScrollPut_(_gpKeep);

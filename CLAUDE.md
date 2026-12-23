@@ -3585,6 +3585,27 @@ the view from Kanban to timeline to list." One set of rocks and tasks, read by G
 - Not built yet: dragging a card between columns, a status on each task (To do / Doing / Done), typing a date in words, repeating tasks.
 - tests/test-rock-tasks.mjs (server), tests/test-rock-tasks-ui.mjs (`RT_SHOTS=<folder>`). sw.js SHELL v82.
 
+## Projects and issues — in beta, part `projects` (teams/71-projects.js; api.js "Projects", Dec 2026, Uriah)
+"Rolling the rocks and tasks into a Project Management tool … switch between kanban and list view and has some of the projects as rocks and
+leaves others as just projects, also … an issues list … issues can become projects or rocks as needed."
+- **Where**: GP Tasks has one row, Calendar | Tasks | Projects | Issues (`ctSegHtml_` → `pjSegHtml_`, `#pjSeg`, `[data-pjpart]`; with `calhome` on, no
+  Calendar), `S.view='projects'` (`?view=projects`), `S.pj`. Also the Rocks tab ("See rocks and projects together", `[data-pjteam]`), My Home's Rocks page
+  (`#pjHome`, my open projects from the boot's `proj` → `S.projGlance`) and the Beta page. Not in the tasks app, nor for students, guests, teams or the board.
+- **One set of cards**: rocks stay in the one `rocks` store (this quarter's and next), ordinary projects in blob `projects`; both are To do · Doing · Stuck · Done.
+  A rock's column: done / off → stuck / any progress or `stage:'doing'` → doing (`pjRockCol_`; `rockSave_` keeps `stage`). **Board** (`#pjBoard`,
+  `[data-pjcol]`, `[data-pjcard="rock|id"]`; drag with a mouse at once, with a finger after a 350 ms hold — `bindProjects_`) or **List** (`#pjList`,
+  `gp-pj-look`); whose work (`#pjTeam`: my teams and mine · just mine · a team), All · Rocks · Just projects, ＋ (`#pjPlus`). A card opens a sheet
+  (`#pjSheet`): name, where it is, who, due, notes, its tasks, Make it a rock (this or next quarter) / just a project. Text typed there is saved by Save, ← or any
+  other tap in it (`pjTyped_`). Last quarter's unfinished rocks: `#pjLeft`, carry on or just a project (`fromRock`; the old one stays as history).
+- **Issues** (per team): → Project, → Rock, ✓ Solved with what was decided. **Campus Leadership's are the meeting's own agenda cards** (ids `lc:<card>`): added here
+  they are on the agenda, settled here the card goes to the finished column with a line saying how. The board's project cards show here to read only.
+- **Server**: `getProjects`, `saveProject`, `deleteProject`, `saveIssue`, `deleteIssue`, `projConvert({kind, id, to, year, q})` — all through `projAuth_` (err `beta`)
+  and `mutateKey_`. Who sees and changes (`projTeam_`): the team, as its GP Tasks list (`gptIn_`), Campus Leadership of the campus, admins; `_me` only its owner.
+  Turning one into the other makes the new one first, then moves the tasks, then takes the old one away. A task has `rockId` or `projId`, never both; a
+  project's task counts are worked out on every read.
+- `rocktasks` (the leadership Rocks tab's own views) is unchanged and can go once this is opened.
+- tests/test-projects.mjs, tests/test-projects-ui.mjs (`PJ_SHOTS=<folder>`). Words inline {en, km}, Khmer a draft. sw.js SHELL v84.
+
 ## Rocks and the Scorecard (teams/28-rocks.js, Nov 2026, Uriah)
 "I'm going to move OKRs to rocks. And we're going to move the KPI and numbers things to scorecard across our whole thing, as
 the OKRs are too complicated. Across the whole app we're going to move away from OKRs and move to rocks and scorecard."

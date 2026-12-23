@@ -1,0 +1,196 @@
+/* Projects and issues (beta part 'projects', teams/71-projects.js) — on the page, against the real api.js: an ordinary staff member
+   and Campus Leadership, dragging with a finger and a mouse, Khmer at 320px. PJ_SHOTS=<folder> saves pictures. Made-up names. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { testNow, weekOf, quarterOf, weekYearOf, pinAll } from './clock.mjs';
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+/* one moment for the test and the page: a Wednesday in Cambodia. On the real clock the test counted the week in the machine's own time and
+   the page in Cambodia's, so from Sunday 17:00 UTC (Monday in Cambodia) every "this week" figure sat a week apart (Dec 2026). */
+await pinAll(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-18T10:00:00+07:00');
+
+const TMP = tmpDir('projects-ui');
+const SHOTS = process.env.PJ_SHOTS || tmpDir('projects-ui-out');
+fs.mkdirSync(SHOTS, { recursive: true });
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.staff = [
+  mk({ id: 'kim', name: 'Kim Coach', username: 'kim', leads: ['Youth Education|Sports'] }),
+  mk({ id: 'dara', name: 'Dara Sok', username: 'dara', leads: ['Youth Education|Sports'] }),   // Rocks are for those who lead (Nov 2026)
+  mk({ id: 'nel', name: 'Nel Member', username: 'nel' }),
+  mk({ id: 'dee', name: 'Dee Director', username: 'dee', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'oli', name: 'Oli Overseer', username: 'oli', dept: 'Campus Leadership', ministry: 'Youth Education' }),
+  mk({ id: 'ada', name: 'Ada Min', username: 'ada', dept: 'Skills Training', ministry: 'Technical', isAdmin: true }),
+  mk({ id: 'pat', name: 'Pat Poipet', username: 'pat', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director' })
+];
+const now = testNow(), wk = weekOf(now), year = weekYearOf(now), q = quarterOf(wk) + 1;
+const nq = q === 4 ? { year: year + 1, q: 1 } : { year, q: q + 1 };
+const rock = (id, dept, ministry, owner, title, status, note, extra) => Object.assign({ id, campus: 'siemreap', dept, ministry, owner, year, q, title, status, note, by: 'kim', at: now.toISOString(), updated: now.toISOString() }, extra || {});
+mem.rocks = { seeded: 'test', rocks: [
+  rock('r1', 'Youth Education', 'Sports', 'dara', 'Start a girls’ football league', 'on', 'Six teams signed up'),
+  rock('r2', 'Youth Education', 'Sports', '', 'Train four new coaches', 'off', 'Only one so far'),
+  rock('r3', 'Youth Education', '', '', 'Every ministry visits one school', 'on', '• Sports — 60%\n• Worship — 20%\n• YDC — 100%\n• Media — 0%'),
+  rock('r4', 'Campus Leadership', '', 'dee', 'Open the new dorm', 'on', 'Roof first'),
+  rock('r5', 'Campus Leadership', '', '', 'One staff retreat', 'done', ''),
+  rock('r6', 'Campus Leadership', '', '', 'Poipet: a new well', 'on', '', { campus: 'poipet' }),
+  rock('r7', 'Youth Education', 'Sports', 'kim', 'Next quarter: a summer camp', 'on', '', { year: nq.year, q: nq.q })
+] };
+/* what was there before rocks: stored objectives, shown folded and read only */
+mem.okrs = [{ campus: 'siemreap', quarter: q === 1 ? 2 : q - 1, dept: 'Youth Education', id: 'o_old', objective: 'An objective from before rocks', kr: 'A key result', metricKey: '', target: 0, manualPct: 70, group: '', kind: '', current: 0, updated: '2026-08-10T03:00:00.000Z' }];
+const weeks = []; for (let w = Math.max(1, wk - 3); w <= wk; w++) weeks.push(w);
+const ent = (metric, vals) => weeks.map((w, i) => ({ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', metric, week: w, year, value: vals[vals.length - weeks.length + i], updated: now.toISOString(), by: 'dara' }));
+mem.entries = [].concat(ent('Games Played', [2, 6, 3, 5]), ent('Youth Participating', [30, 44, 38, 20]), ent('Salvations', [0, 1, 0, 2]));
+mem.metricOverrides = [{ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', hidden: [], custom: [], cadence: {}, goals: { 'Games Played': { goal: 4, dir: 'gte' }, 'Youth Participating': { goal: 40, dir: 'gte' } } }];
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await r.text(); res.writeHead(r.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise((r) => srv.listen(0, r));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+let pass = 0, fail = 0;
+function ok(name, cond, extra) { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); } }
+mem.beta = { open: { projects: { at: '', by: 'ada' }, home: { at: '', by: 'ada' } } };   // opened to everyone, as the Beta page does
+mem.projects = { issues: [], projects: [
+  { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'nel', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
+mem.rocks.rocks.push(rock('old', 'Youth Education', 'Sports', 'kim', 'Paint the court', 'on', '', { q: q - 1, pct: 40 }));
+mem['leadBoard:siemreap'] = { cards: [{ id: 'lc_road', title: 'The road floods', type: 'agenda', col: 'agenda', notes: '', created: now.toISOString(), createdBy: 'dee' }] };
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+async function open(user, o) {
+  o = o || {};
+  const ctx = await browser.newContext(o.wide ? { viewport: { width: 1200, height: 900 }, timezoneId: 'Asia/Phnom_Penh' } : { ...devices['iPhone 13'], viewport: { width: o.w || 390, height: 844 }, timezoneId: 'Asia/Phnom_Penh' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(user + ': ' + e.message));
+  page.on('dialog', (d) => d.accept());
+  await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); if (a.dark) localStorage.setItem('gp-theme', 'dark'); }, { u: user, km: !!o.km, dark: !!o.dark });
+  await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await page.waitForTimeout(500);
+  return { ctx, page };
+}
+const col = (page, key) => page.$eval('[data-pjcard="' + key + '"]', (c) => c.closest('[data-pjcol]').getAttribute('data-pjcol')).catch(() => null);
+const go = async (page, part) => { await page.evaluate((p) => pjOpen_(p), part || 'projects'); await page.waitForSelector('#pjBoard, #pjList', { timeout: 8000 }); await page.waitForTimeout(200); };
+const settle = (page) => page.waitForFunction(() => !pjT_().busy, null, { timeout: 8000 }).then(() => page.waitForTimeout(200));
+
+async function member() {
+  const { ctx, page } = await open('nel');
+  ok('an ordinary staff member has the leaders’ Home: the four widgets', (await page.$$('[data-hmw]')).length === 4);
+  await page.screenshot({ path: SHOTS + '/home.png' });
+  await page.click('[data-hmw="rocks"]'); await page.waitForSelector('#pjHome', { timeout: 6000 });
+  ok('the Rocks page has my projects too', /Fix the goal nets/.test(await page.textContent('#pjHome')));
+  await page.click('[data-pjgo="pj_goals"]'); await page.waitForSelector('#pjSheet', { timeout: 6000 });
+  ok('… a tap opens it', (await page.$eval('[data-pjf="title"]', (e) => e.value)) === 'Fix the goal nets');
+  await page.click('#pjClose'); await page.waitForTimeout(200);
+  await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('#pjSeg', { timeout: 6000 });
+  ok('GP Tasks has one row: Calendar | Tasks | Projects | Issues', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.trim()))).join() === 'Calendar,Tasks,Projects,Issues');
+  await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjBoard', { timeout: 6000 });
+  ok('rocks and projects are on one board, by where they stand', (await col(page, 'rock|r2')) === 'stuck' && (await col(page, 'rock|r1')) === 'todo' && (await col(page, 'project|pj_goals')) === 'todo');
+  ok('leadership’s own aren’t among my teams’', !(await page.$('[data-pjcard="rock|r4"]')));
+  ok('it fits the phone (the board scrolls inside itself)', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+  await page.screenshot({ path: SHOTS + '/board.png' });
+  /* a finger: hold, then drag to the next column */
+  const cdp = await ctx.newCDPSession(page); await page.$eval('[data-pjcard="project|pj_goals"]', (e) => e.scrollIntoView({ block: 'center' }));
+  let a = await (await page.$('[data-pjcard="project|pj_goals"]')).boundingBox(), b = await (await page.$('[data-pjcol="doing"]')).boundingBox();
+  const y = a.y + 25; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x + 60, y }] }); await page.waitForTimeout(450);
+  for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + 60 + (b.x + 60 - a.x - 60) * i / 6, y }] }); await page.waitForTimeout(20); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(page);
+  ok('held and dragged with a finger, it moves and is saved', (await col(page, 'project|pj_goals')) === 'doing' && mem.projects.projects[0].status === 'doing', mem.projects.projects[0].status);
+  ok('… and doesn’t open as well', !(await page.$('#pjSheet')));
+  await page.click('[data-pjlook="list"]'); await page.waitForTimeout(200);
+  ok('List: the same ones, grouped', (await page.$$('#pjList [data-pjcard]')).length >= 4 && !(await page.$('#pjBoard')));
+  await page.screenshot({ path: SHOTS + '/list.png' });
+  await page.click('#pjPlus'); await page.fill('#pjNew', 'Order new balls'); await page.click('#pjAddBtn'); await settle(page);
+  ok('a new project is my ministry’s, and mine', mem.projects.projects.some((p) => p.title === 'Order new balls' && p.ministry === 'Sports' && p.owner === 'nel') && (await page.$eval('#pjNew', (e) => e.value)) === '');
+  await page.click('.pjRow:has-text("Order new balls")'); await page.waitForSelector('#pjTaskNew');
+  await page.fill('[data-pjf="note"]', 'Size four'); await page.fill('#pjTaskNew', 'Ask three shops'); await page.click('#pjTaskAdd'); await settle(page);
+  ok('a task added inside it counts, and what was typed stays', /0 of 1 tasks/.test(await page.textContent('#pjSheet')) && (await page.$eval('[data-pjf="note"]', (e) => e.value)) === 'Size four');
+  await page.click('.rtTask [data-pjtick]'); await settle(page);
+  ok('ticked there: 1 of 1', /1 of 1 tasks/.test(await page.textContent('#pjSheet')));
+  await page.screenshot({ path: SHOTS + '/sheet.png' });
+  await page.click('#pjToRock'); await page.waitForTimeout(150); await page.click('[data-pjto="rock|now"]'); await settle(page); await page.waitForTimeout(500);
+  const made = mem.rocks.rocks.find((r) => r.title === 'Order new balls');
+  ok('made a rock: the note and the task come along, and the sheet shows the rock', made && made.note === 'Size four' && made.taskDone === 1 && !!(await page.$('#pjToProj')), made);
+  await page.click('#pjClose'); await page.waitForTimeout(200);
+  await page.click('[data-pjpart="issues"]'); await page.waitForSelector('#pjIssues');
+  ok('leadership’s issues are not mine to see', !/road floods/.test(await page.textContent('#pjIssues')));
+  await page.fill('#pjNew', 'Nobody has the key'); await page.click('#pjAddBtn'); await settle(page);
+  await page.fill('#pjNew', 'Too few coaches'); await page.click('#pjAddBtn'); await settle(page);
+  await page.screenshot({ path: SHOTS + '/issues.png' });
+  await page.click('.pjIssue:has-text("Too few coaches") [data-pjmake^="project"]'); await settle(page);
+  ok('an issue becomes a project', mem.projects.projects.some((p) => p.title === 'Too few coaches') && /Settled \(1\)/.test(await page.textContent('#pjIssues')));
+  await page.click('.pjIssue:has-text("Nobody has the key") [data-pjsolve]'); await page.waitForTimeout(100);
+  await page.fill('#pjDecide', 'Kim keeps one'); await page.click('#pjDecideOk'); await settle(page);
+  ok('or is solved with what was decided', mem.projects.issues.some((i) => i.status === 'solved' && i.decision === 'Kim keeps one'));
+  await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('.gtTab'); await page.waitForTimeout(500);
+  await page.evaluate(() => { const x = S.gpt.tasks.find((t) => t.title === 'Ask three shops'); S.gptOpen = x.id; render(); }); await page.waitForSelector('#pjPart');
+  ok('the task’s own sheet says what it is part of', /^rock\|/.test(await page.$eval('#pjPart', (e) => e.value)));
+  await page.selectOption('#pjPart', 'project|pj_goals'); await page.click('#gptClose'); await page.waitForTimeout(900);
+  const tk = mem.gpTasks.tasks.find((t) => t.title === 'Ask three shops');
+  ok('and can be put under another project', tk.projId === 'pj_goals' && !tk.rockId, tk);
+  await ctx.close();
+}
+async function leader() {
+  const { ctx, page } = await open('oli', { wide: true });
+  await go(page);
+  ok('Campus Leadership opens on the leadership team’s and their department’s', !!(await page.$('[data-pjcard="rock|r4"]')) && !!(await page.$('[data-pjcard="rock|r3"]')));
+  await page.selectOption('#pjTeam', 'siemreap|Youth Education|Sports'); await page.waitForTimeout(300);
+  ok('and can look at any ministry’s', !!(await page.$('[data-pjcard="rock|r1"]')));
+  await page.screenshot({ path: SHOTS + '/wide.png' });
+  const a = await (await page.$('[data-pjcard="rock|r1"]')).boundingBox(), b = await (await page.$('[data-pjcol="doing"]')).boundingBox();
+  await page.mouse.move(a.x + 40, a.y + 20); await page.mouse.down(); await page.mouse.move(a.x + 80, a.y + 30, { steps: 4 }); await page.mouse.move(b.x + 60, b.y + 60, { steps: 8 }); await page.mouse.up(); await settle(page);
+  ok('a rock dragged with the mouse', (await col(page, 'rock|r1')) === 'doing' && mem.rocks.rocks.find((r) => r.id === 'r1').stage === 'doing' && mem.rocks.rocks.find((r) => r.id === 'r1').note === 'Six teams signed up');
+  ok('last quarter’s unfinished rock is offered', !!(await page.$('[data-pjleft="old"]')));
+  await page.click('#pjLeft summary'); await page.click('[data-pjcarry="rock|old"]'); await settle(page);
+  ok('carried on: in this quarter, no longer offered', !(await page.$('[data-pjleft="old"]')) && mem.rocks.rocks.some((r) => r.fromRock === 'old' && r.q === q));
+  await page.click('[data-pjpart="issues"]'); await page.selectOption('#pjTeam', 'mine'); await page.waitForTimeout(300);
+  ok('leadership’s issues are the meeting’s agenda', /road floods/.test(await page.textContent('#pjIssues')) && /leadership meeting/.test(await page.textContent('#pjIssues')));
+  await page.click('[data-pjissue="lc:lc_road"] [data-pjpick]'); await page.waitForTimeout(100); await page.click('[data-pjmake="rock|next|lc:lc_road"]'); await settle(page);
+  ok('one becomes a rock next quarter, and is finished on the board', mem.rocks.rocks.some((r) => r.title === 'The road floods' && r.q === nq.q && r.year === nq.year) && mem['leadBoard:siemreap'].cards[0].col === 'done');
+  await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'okrs'; render(); }); await page.waitForTimeout(400);
+  ok('the Rocks tab leads here', !!(await page.$('[data-pjteam]')));
+  await ctx.close();
+}
+async function looks() {
+  const { ctx, page } = await open('kim', { km: true, dark: true, w: 320 });
+  await go(page);
+  ok('Khmer, dark, 320px: fits', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0 && /គម្រោង/.test(await page.textContent('#pjSeg')));
+  await page.screenshot({ path: SHOTS + '/km.png' });
+  await page.click('[data-pjcard="rock|r1"]'); await page.waitForSelector('#pjSheet');
+  ok('the sheet fits too', (await page.evaluate(() => { const s = document.getElementById('pjSheet'); return s.scrollWidth - s.clientWidth; })) <= 0);
+  await page.screenshot({ path: SHOTS + '/km-sheet.png' });
+  await ctx.close();
+}
+await member(); await leader(); await looks();
+mem.beta = {};
+{ const { ctx, page } = await open('nel'); await page.evaluate(() => { S.view = 'projects'; render(); }); await page.waitForTimeout(300);
+  ok('while it is in beta, everyone else has GP Tasks as it was', !(await page.$('#pjSeg')) && (await page.evaluate(() => S.view)) === 'week'); await ctx.close(); }
+ok('no script errors', !errors.length, errors);
+await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

@@ -6,6 +6,7 @@
    **Open to everyone** / **Back to beta** for admins (`betaRelease`). Each part in beta carries a small 🧪 Beta tag
    (`betaTag_`). The words are inline {en, km} (`BT_TX`, Khmer drafts). */
 var BETA_C = {
+  projects:{ ic:'📁', en:'Projects and issues', km:'គម្រោង និងបញ្ហា', where:{en:'GP Tasks: Projects and Issues beside Tasks. Rocks and ordinary projects on one board or list, and issues that turn into either', km:'GP Tasks៖ កិច្ចការ | គម្រោង | បញ្ហា។ ថ្មធំ និងគម្រោងនៅលើក្តារ ឬបញ្ជីតែមួយ ហើយបញ្ហាក្លាយជាគម្រោង ឬថ្មធំបាន'}, go:'projects' },
   rocktasks:{ ic:'🪨', en:'Rocks and tasks, joined', km:'ថ្មធំ និងកិច្ចការ ភ្ជាប់គ្នា', where:{en:'Campus Leadership only — My Ministry → Campus Leadership → Rocks and the Meeting: List | Board | Timeline, and each rock opens to its tasks. A task ticked anywhere moves its rock, and the leadership meeting shows it. In GP Tasks a task can be put under a rock; in the meeting a new task can be for a rock.', km:'ការបម្រើរបស់ខ្ញុំ → ថ្មធំ៖ បញ្ជី | ក្តារ | បន្ទាត់ពេលវេលា ហើយថ្មធំនីមួយៗបើកទៅកិច្ចការរបស់វា។ កិច្ចការដែលបានគូសនៅកន្លែងណាក៏ដោយ រំកិលថ្មធំរបស់វា ហើយកិច្ចប្រជុំក្រុមដឹកនាំបង្ហាញវា។'}, go:'ministry' },
   recap:{ ic:'🎬', en:'Our year', km:'ឆ្នាំរបស់យើង', where:{en:'☰ menu → Our year: the year’s story with the real numbers, and a song', km:'ម៉ឺនុយ ☰ → ឆ្នាំរបស់យើង៖ រឿងរ៉ាវនៃឆ្នាំ ជាមួយលេខពិត និងបទចម្រៀង'}, go:'recap' },
   vision:{ ic:'🧭', en:'Our vision', km:'ចក្ខុវិស័យរបស់យើង', where:{en:'Campus Leadership’s My Ministry → Vision, and the YWAM GP page', km:'ការបម្រើរបស់ខ្ញុំរបស់ថ្នាក់ដឹកនាំទីតាំង → ចក្ខុវិស័យ និងទំព័រ YWAM GP'}, go:'vision' },
@@ -103,7 +104,7 @@ function bindBeta_(){
   if(S.view!=='beta') return;
   var bk=document.getElementById('betaBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-betago]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-betago'), go=BETA_C[f].go;
-    if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; } else if(go==='ministry'){ S.view='ministry'; } else if(go==='ydc'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='YDC'; S.mmTab='scgrade'; }
+    if(go==='projects'){ pjOpen_('projects'); return; } else if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; } else if(go==='ministry'){ S.view='ministry'; } else if(go==='ydc'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='YDC'; S.mmTab='scgrade'; }
     else if(go==='wins'){ if(typeof twOpenPage_==='function'){ twOpenPage_(); return; } } else if(go==='cnight'){ if(typeof cniOpen_==='function'){ cniOpen_(); return; } }
     render(); window.scrollTo(0,0); }; });
   document.querySelectorAll('[data-betarel]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-betarel').split('|'), on=p[1]==='1';

@@ -279,7 +279,7 @@ function rocksTabHtml_(sel){
   var T=rkT_(), which=T.q==='next' ? 'next' : 'now', campus=S.me.campus, Q=rkQ_(which);
   var isBL = sel.dept===BL_DEPT, myDept = S.me.dept;
   var h='<div id="rocksTab"><h3 style="margin-top:0">🪨 '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(t('The few things that must get done this quarter. Slide each one to show how far along it is, and say if it is on track.'))+'</p>'+rkQuarterSegHtml_();
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('The few things that must get done this quarter. Slide each one to show how far along it is, and say if it is on track.'))+'</p>'+(typeof pjFromRocksHtml_==='function' ? pjFromRocksHtml_(sel) : '')+rkQuarterSegHtml_();
   if(isBL && typeof rtHere_==='function' && rtHere_()){ h+=rtViewSegHtml_(); if(rtView_()!=='list') return h+rtViewHtml_(sel, which)+'</div>'; }   // beta: Board | Timeline (69-rocktasks.js)
   var earlier=[];
   if(isBL){

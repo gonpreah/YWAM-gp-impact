@@ -1,0 +1,160 @@
+/* Projects: rocks and ordinary projects in one place, and the issues that feed them (beta part 'projects') — against the real
+   api.js. Dec 2026 (Uriah): "has some of the projects as rocks and leaves others as just projects … issues can become projects or
+   rocks as needed". Every name is made up. */
+import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('projects');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+};}
+export const __mem=mem;
+`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+fs.copyFileSync(REPO + '/netlify/functions/api.js', TMP + '/api.js');
+fs.writeFileSync(TMP + '/team-seed.js', 'export default [];');
+for (const f of ['portal-forms-default.js', 'legal-docs-default.js', 'legal-pdf.js', 'library-audio-lib.js']) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
+const st = (o) => ({ role: '', active: true, campus: 'siemreap', ...o });
+mem.staff = [
+  st({ id: 'st_d', name: 'Dee Director', username: 'dee', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  st({ id: 'st_o', name: 'Oli Overseer', username: 'oli', dept: 'Campus Leadership', ministry: 'Community Service' }),
+  st({ id: 'st_c', name: 'Cafe Cam', username: 'cam', dept: 'Community Service', ministry: 'Cafe' }),
+  st({ id: 'st_m', name: 'Mia Media', username: 'mia', dept: 'Youth Education', ministry: 'GP Media' }),
+  st({ id: 'st_p', name: 'Pip Poipet', username: 'pip', campus: 'poipet', dept: 'Community Service', ministry: 'Cafe' }),
+  st({ id: 'st_s', name: 'Sam Skills', username: 'sam', dept: 'Skills Training', ministry: 'Finances' }),
+  st({ id: 'st_a', name: 'Ada Admin', username: 'ada', dept: 'Skills Training', ministry: 'Finances', isAdmin: true }),
+  st({ id: 'st_x', name: 'Appy Applicant', username: 'appy', kind: 'applicant', applicant: { type: 'staff' } }),
+].map(s => ({ ...s, pinSalt: s.id, pinHash: mkHash('1234', s.id) }));
+async function call(fn, args) {
+  const res = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
+  return await res.json().catch(() => null);
+}
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : '')); }
+}
+const P = (u) => [u, '1234'];
+const rock = (d, id) => (d.rocks || []).find(r => r.id === id);
+
+const CAFE = { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe' };
+const pj = (d, title) => (d.projects || []).find((x) => x.title === title), is = (d, title) => (d.issues || []).find((x) => x.title === title);
+
+console.log('=== in beta ===');
+let r = await call('getProjects', P('cam'));
+ok('not a tester: nothing', r.ok === false && r.err === 'beta', r);
+ok('… nor on the boot', (await call('getMyBoot', P('cam'))).proj === null);
+ok('an applicant never', (await call('getProjects', P('appy'))).ok === false);
+r = await call('betaRelease', [...P('ada'), 'projects', true]);
+ok('an admin opens it to everyone', r.ok, r);
+
+console.log('=== projects ===');
+r = await call('saveProject', [...P('cam'), { title: 'New patio', due: '2026-12-10', rid: 'abc123' }]);
+ok('with no team named it is my ministry’s, mine, to do', r.ok && pj(r, 'New patio').ministry === 'Cafe' && pj(r, 'New patio').owner === 'st_c' && pj(r, 'New patio').status === 'todo', r);
+const patio = pj(r, 'New patio').id;
+r = await call('saveProject', [...P('cam'), { title: 'New patio', rid: 'abc123' }]);
+ok('the same tap twice is one project', r.projects.filter((x) => x.title === 'New patio').length === 1);
+ok('another ministry doesn’t see it', !pj(await call('getProjects', P('mia')), 'New patio'));
+ok('nor the same ministry on the other campus', !pj(await call('getProjects', P('pip')), 'New patio'));
+ok('Campus Leadership and admins do', !!pj(await call('getProjects', P('dee')), 'New patio') && !!pj(await call('getProjects', P('ada')), 'New patio'));
+r = await call('saveProject', [...P('mia'), { id: patio, status: 'done' }]);
+ok('another ministry can’t change it', r.ok === false && mem.projects.projects.find((x) => x.id === patio).status === 'todo', r);
+r = await call('saveProject', [...P('mia'), { ...CAFE, title: 'Sneak' }]);
+ok('or add one to it', r.err === 'not_authorized', r);
+r = await call('saveProject', [...P('cam'), { id: patio, status: 'doing' }]);
+ok('moved to doing: the rest stays', pj(r, 'New patio').status === 'doing' && pj(r, 'New patio').due === '2026-12-10' && pj(r, 'New patio').owner === 'st_c', pj(r, 'New patio'));
+r = await call('saveProject', [...P('cam'), { id: patio, status: 'nonsense', owner: 'st_p' }]);
+ok('a bad status is ignored; someone on the other campus can’t own it', pj(r, 'New patio').status === 'doing' && pj(r, 'New patio').owner === '');
+r = await call('saveProject', [...P('mia'), { dept: '_me', title: 'My own thing', owner: 'st_c' }]);
+ok('a project of my own is mine alone', pj(r, 'My own thing').owner === 'st_m' && !pj(await call('getProjects', P('ada')), 'My own thing'), r);
+r = await call('getMyBoot', P('mia'));
+ok('My Home carries my open projects', r.proj.mine.length === 1 && r.proj.mine[0].title === 'My own thing', r.proj);
+
+console.log('=== tasks under a project ===');
+r = await call('saveGpTask', [...P('cam'), { projId: patio, title: 'Buy wood' }]);
+ok('a task for it goes in the ministry’s list and counts', r.ok && pj(r.proj, 'New patio').taskN === 1 && r.lists.find((l) => l.id === r.tasks.find((t) => t.id === r.saved).listId).ministry === 'Cafe', r);
+const wood = r.saved;
+r = await call('saveGpTask', [...P('cam'), { id: wood, done: true }]);
+ok('ticked: 1 of 1', pj(r.proj, 'New patio').taskDone === 1);
+r = await call('saveGpTask', [...P('mia'), { projId: patio, title: 'Sneak' }]);
+ok('nobody outside the team hangs a task on it', r.err === 'no_project', r);
+
+console.log('=== a project becomes a rock, and back ===');
+r = await call('projConvert', [...P('cam'), { kind: 'project', id: patio, to: 'rock' }]);
+let rk = (r.rocks || []).find((x) => x.title === 'New patio');
+ok('it is a rock this quarter, its task with it', r.ok && rk && rk.year === 2026 && rk.q === 4 && rk.taskN === 1 && rk.taskDone === 1 && !pj(r, 'New patio'), r);
+ok('the task belongs to the rock now, not the project', (() => { const t = mem.gpTasks.tasks.find((x) => x.id === wood); return t.rockId === rk.id && !t.projId; })());
+ok('doing it twice makes nothing more', (await call('projConvert', [...P('cam'), { kind: 'project', id: patio, to: 'rock' }])).err === 'not_found');
+r = await call('projConvert', [...P('mia'), { kind: 'rock', id: rk.id, to: 'project' }]);
+ok('another ministry can’t turn it', r.ok === false && mem.rocks.rocks.some((x) => x.id === rk.id), r);
+r = await call('projConvert', [...P('cam'), { kind: 'rock', id: rk.id, to: 'project' }]);
+ok('back to just a project: the rock is gone, the task came along', r.ok && !r.rocks.some((x) => x.title === 'New patio') && pj(r, 'New patio').taskDone === 1, r);
+
+console.log('=== issues ===');
+r = await call('saveIssue', [...P('cam'), { title: 'Coffee machine leaks', note: 'Every morning' }]);
+ok('an issue on my ministry’s list', is(r, 'Coffee machine leaks').ministry === 'Cafe' && is(r, 'Coffee machine leaks').status === 'open', r);
+ok('another ministry never sees it', !is(await call('getProjects', P('mia')), 'Coffee machine leaks'));
+let iid = is(r, 'Coffee machine leaks').id;
+r = await call('projConvert', [...P('mia'), { kind: 'issue', id: iid, to: 'project' }]);
+ok('or turns it into anything', r.err === 'not_found');
+r = await call('projConvert', [...P('cam'), { kind: 'issue', id: iid, to: 'project' }]);
+ok('it becomes a project, note and all, and says so', pj(r, 'Coffee machine leaks').note === 'Every morning' && is(r, 'Coffee machine leaks').status === 'became' && is(r, 'Coffee machine leaks').became.id === pj(r, 'Coffee machine leaks').id, r);
+ok('once only', (await call('projConvert', [...P('cam'), { kind: 'issue', id: iid, to: 'rock' }])).err === 'gone');
+r = await call('saveIssue', [...P('cam'), { title: 'No plan for January' }]); iid = is(r, 'No plan for January').id;
+r = await call('projConvert', [...P('cam'), { kind: 'issue', id: iid, to: 'rock', year: 2027, q: 1 }]);
+rk = r.rocks.find((x) => x.title === 'No plan for January');
+ok('or a rock next quarter', rk && rk.year === 2027 && rk.q === 1 && rk.owner === 'st_c', rk);
+r = await call('saveIssue', [...P('cam'), { title: 'Who opens on Friday' }]); iid = is(r, 'Who opens on Friday').id;
+r = await call('saveIssue', [...P('cam'), { id: iid, status: 'solved', decision: 'Cam does' }]);
+ok('or is solved, with what was decided', is(r, 'Who opens on Friday').status === 'solved' && is(r, 'Who opens on Friday').decision === 'Cam does');
+r = await call('saveIssue', [...P('cam'), { id: iid, status: 'open' }]);
+ok('and opened again', is(r, 'Who opens on Friday').status === 'open');
+r = await call('deleteIssue', [...P('cam'), iid]);
+ok('or deleted', r.ok && !is(r, 'Who opens on Friday'));
+
+console.log('=== leadership’s issues are the meeting’s ===');
+await call('saveLeadCard', [...P('dee'), { title: 'Road is flooding', type: 'agenda', notes: 'Again' }]);
+r = await call('getProjects', P('oli'));
+ok('the meeting’s agenda shows as leadership’s issues', is(r, 'Road is flooding') && is(r, 'Road is flooding').lead === true, r.issues);
+ok('a ministry never sees them', !is(await call('getProjects', P('cam')), 'Road is flooding'));
+const lid = is(r, 'Road is flooding').id;
+ok('and can’t touch one', (await call('saveIssue', [...P('cam'), { id: lid, status: 'solved' }])).err === 'not_authorized' && (await call('projConvert', [...P('cam'), { kind: 'issue', id: lid, to: 'rock' }])).err === 'not_found');
+r = await call('projConvert', [...P('dee'), { kind: 'issue', id: lid, to: 'project' }]);
+let card = mem['leadBoard:siemreap'].cards.find((c) => c.title === 'Road is flooding');
+ok('made a project: the card is finished on the board and says why', pj(r, 'Road is flooding').dept === 'Campus Leadership' && card.col === 'done' && /Again\n📁 .* now a project/.test(card.notes), card);
+r = await call('saveIssue', [...P('dee'), { dept: 'Campus Leadership', campus: 'siemreap', title: 'Visas in January' }]);
+ok('one added here is on the meeting’s agenda', mem['leadBoard:siemreap'].cards.some((c) => c.title === 'Visas in January' && c.type === 'agenda' && c.col === 'agenda') && !!is(r, 'Visas in January'));
+r = await call('saveIssue', [...P('dee'), { id: is(r, 'Visas in January').id, status: 'solved', decision: 'Ask early' }]);
+card = mem['leadBoard:siemreap'].cards.find((c) => c.title === 'Visas in January');
+ok('solved here is solved there', card.col === 'done' && /Ask early/.test(card.notes) && !is(r, 'Visas in January'), card);
+const brd = await call('getLeadBoard', P('dee'));
+ok('the board still opens', brd.ok !== false && JSON.stringify(brd).includes('Visas in January'));
+
+console.log('=== last quarter’s unfinished rock ===');
+mem.rocks.rocks.push({ id: 'rk_old', ...CAFE, owner: 'st_c', year: 2026, q: 3, title: 'Half done', status: 'on', pct: 40, note: '' });
+mem.gpTasks.tasks.push({ id: 'tk_old', listId: mem.gpTasks.tasks[0].listId, title: 'Finish it', done: false, assignees: [], status: 'open', rockId: 'rk_old', by: 'st_c', created: '2026-08-01' });
+r = await call('projConvert', [...P('cam'), { kind: 'rock', id: 'rk_old', to: 'rock' }]);
+rk = r.rocks.find((x) => x.fromRock === 'rk_old');
+ok('carried into this quarter with its open task; the old one stays as history', rk && rk.q === 4 && rk.taskN === 1 && r.rocks.some((x) => x.id === 'rk_old'), r);
+ok('carried once', (await call('projConvert', [...P('cam'), { kind: 'rock', id: 'rk_old', to: 'project' }])).err === 'gone');
+
+console.log('=== deleting ===');
+const cm = pj(await call('getProjects', P('cam')), 'New patio').id;
+r = await call('deleteProject', [...P('mia'), cm]); ok('not by another ministry', r.ok === false);
+r = await call('deleteProject', [...P('cam'), cm]);
+ok('gone, its task kept on its own', r.ok && !pj(r, 'New patio') && mem.gpTasks.tasks.some((t) => t.id === wood && !t.projId && !t.rockId));
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

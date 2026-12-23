@@ -78,7 +78,7 @@ function hmQuarterHtml_(){ var Q=rkQ_('now'), mine=hmMyRocks_(), named=hmNamedRo
   if(named.length) h+='<div class="hmSub">'+esc(hm_('named'))+'</div>'+named.map(function(r){ return rockHtml_(r, { edit:rkCanWrite_(r.campus, r.dept, r.ministry||''), where:t(r.ministry||r.dept) }); }).join('');
   h+=hmBaseHtml_();
   if(typeof msRockStarsHtml_==='function') h+=msRockStarsHtml_(mine.concat(named));   // a leader's stars: these go to the leadership team's rocks (60-homew.js)
-  return h+'</div>'; }
+  return h+'</div>'+(typeof pjHomeHtml_==='function' ? pjHomeHtml_() : ''); }
 
 /* ---------- tasks (from the boot's gpTaskInfo.todo) ---------- */
 /* the open tasks that are mine, due within about a week or overdue: from GP Tasks itself once it is on the phone (so a task ticked or
