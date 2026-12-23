@@ -244,6 +244,7 @@ const V = await open('vuthy', { pop: true });
   ok('… only once a day on a phone', !(await page.$('#ssRoot')));
 }
 await V.ctx.close();
+await call('secretSantaDraw', 'kanha', '1234');   // taking Vuthy out above sends whoever drew Vuthy back to draw again — by chance that can be Kanha
 const KD = await open('kanha', { pop: true });
 await KD.page.waitForTimeout(1600);
 ok('… and never for someone who has drawn already', !(await KD.page.$('#ssRoot')));
