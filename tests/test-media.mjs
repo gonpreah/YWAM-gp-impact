@@ -60,6 +60,16 @@ ok('a post: views, every reaction, comments, shares', fb.posts[0].v === 900 && f
 ok('an odd link is never kept', fb.posts[1].url === '' && fb.posts[1].kind === 'album');
 ok('where they live, by country', fb.where.KH === 4000 && fb.where.TH === 300 && !fb.where.xx1, fb.where);
 ok('Instagram: likes and comments, no views made up, its followers from today on', ig.kind === 'ig' && ig.posts[0].l === 50 && ig.posts[0].v === null && ig.hist['2026-12-23'] === 700 && ig.posts[0].pic.endsWith('t.jpg'), ig);
+/* the Scorecard fills itself in: week 51 is Monday 14 to Sunday 20 December */
+const row = (m, w) => (mem.entries || []).find((r) => r.campus === 'siemreap' && r.ministry === 'GP Media' && r.metric === m && Number(r.week) === w && r.year === 2026) || {}, wk = row('Facebook Pieces Published', 52).week ? 52 : 0;
+ok('a finished week: views, interactions, followers gained', row('Facebook Views', 51).value === 700 && row('Facebook Interactions', 51).value === 70 && row('Facebook Followers Gained', 51).value === 21 && row('Facebook Views', 51).by === 'tool:media', row('Facebook Views', 51));
+ok('… and the weeks before it was connected, as far as Facebook goes back', row('Facebook Views', 30).value === 700 && !row('Facebook Views', 10).week, [row('Facebook Views', 30).value, row('Facebook Views', 10).value]);
+ok('followers of a past week: today’s less what came since', row('Facebook Followers', 51).value === 5000 - 3 * Object.keys(fb.days).filter((x) => x > '2026-12-20' && x <= '2026-12-23').length, row('Facebook Followers', 51));
+ok('posts, and Instagram’s likes and comments, in the week they went out', wk === 52 && row('Facebook Pieces Published', 52).value === 1 && row('Facebook Pieces Published', 51).value === 1 && row('Instagram Likes and Comments', 52).value === 52, [row('Facebook Pieces Published', 52), row('Instagram Likes and Comments', 52)]);
+row('Facebook Views', 50).value = 5; row('Facebook Views', 50).by = 'st_lead'; mem.entries.push({ campus: 'siemreap', dept: 'Youth Education', ministry: 'GP Media', metric: 'Facebook Views', week: 12, year: 2026, value: 321, by: 'tool:media' });
+mem['mediaDash:siemreap'].at = '2026-12-22T00:00:00.000Z'; await call('mo', 'mediaRefresh');
+ok('a number typed stays, and so does a week Facebook no longer sends', row('Facebook Views', 50).value === 5 && row('Facebook Views', 12).value === 321);
+const boot0 = await call('lina', 'getMyBoot'); ok('the page doesn’t ask for what counts itself', ['Facebook Views', 'Stories Told for Ministries', 'Instagram Pieces Published'].every((m) => boot0.socialAuto.siemreap.includes(m)) && !boot0.socialAuto.poipet.length, boot0.socialAuto);
 down = true; mem['mediaDash:siemreap'].at = '2026-12-22T00:00:00.000Z'; d = await call('mo', 'mediaRefresh'); down = false;
 ok('Facebook down: it says so and what we had stays', d.ok === false && d.err === 'facebook' && d.pages.length === 2, [d.ok, d.err, (d.pages || []).length]);
 ok('no key in anything sent', !JSON.stringify([d, await call('lina', 'getMedia')]).includes('SECRET'));
@@ -81,6 +91,9 @@ let I = (await call('mo', 'getMedia')).items, ask = I.find((x) => x.from); ok('i
 d = await call('mo', 'mediaSave', { id: ask.id, stage: 'making', crew: ['st_mem', 'st_mem', 'st_app', 'st_pp', 'st_lead'] }); ask = d.items.find((x) => x.id === ask.id);
 ok('taken on, with a crew of our own staff; who sent it is told once', String(ask.crew) === 'st_mem,st_lead' && ask.toldYes === true && ask.from.id === 'st_cafe', ask);
 ok('nobody can rewrite who sent it', (await call('mo', 'mediaSave', { id: ask.id, from: { id: 'st_mem' } })).items.find((x) => x.id === ask.id).from.id === 'st_cafe');
+{ await call('cal', 'mediaStory', { title: 'Told', rid: 'told12345' }); const st = (await call('mo', 'getMedia')).items.find((x) => x.title === 'Told'); await call('mo', 'mediaSave', { id: st.id, stage: 'posted', date: '2026-12-23' });
+  ok('a story told for another ministry counts the moment it is out', row('Stories Told for Ministries', 52).value === 1, row('Stories Told for Ministries', 52));
+  await call('mo', 'mediaSave', { id: st.id, stage: 'ready' }); ok('… and stops counting when it isn’t', row('Stories Told for Ministries', 52).value === 0); await call('mo', 'mediaSave', { id: st.id, remove: true }); }
 for (let i = 0; i < 9; i++) await call('cal', 'mediaStory', { title: 'Story ' + i }); ok('ten a day from one person', (await call('cal', 'mediaStory', { title: 'One more' })).err === 'day_limit');
 d = await call('mo', 'mediaSave', { id: it.id, remove: true }); ok('taken off', !d.items.some((x) => x.id === it.id) && (await call('mo', 'mediaSave', { id: 'md_nope', remove: true })).err === 'not_found');
 

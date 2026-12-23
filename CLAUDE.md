@@ -2494,6 +2494,10 @@ campuses, live (ministry pages change live, not in beta). It replaces the shared
   to Facebook from here.
 - **Week | Month** (`T.look`, `mdMonthHtml_`, `#mdMonth`: a dot a post, a tap opens the day under it) and **Days worth a post** (`mdSpecial_`: `MD_DAYLIST`, Easter
   worked out, the base's own dated holidays; one tap plans it). **Picture to share** (Dashboard, `mdPicMake_`): a 1080×1350 picture of the period, drawn on the phone.
+- **The Scorecard fills itself in** (`medScore_`, rows by `tool:media`, `MED_AUTO`; after every read and when a story or filming day is ticked out): each week's Facebook
+  views, interactions, followers gained, followers, pages and posts, Instagram posts and likes + comments, Stories Told for Ministries, Days Filmed. All weeks our
+  copy covers are worked out again (so about 25 past weeks appear on the first read); a week Facebook no longer sends keeps its number; a typed number or
+  a `tool:socials` one always stays. The boot's `socialAuto` names them, so nobody is asked. The Dashboard's Scorecard card (`mdScoreHtml_`) shows last week's goals.
 - **Heard outside the page**: the boot's `media` (`medGlance_`: what I am to make or film, gear due, how many wait — null when nothing) → the bell
   (`mdNotifItems_`, today and tomorrow only), my GP Calendar (`mdCalEvents_`) and the daily phone reminder (`mediaDay`, `mediaFilm`, `mediaGear`).
 - **Gear** (`mediakit`, `mdKitHtml_`): who has which camera and until when, our files and links (https only), words we use again.

@@ -27901,6 +27901,8 @@ async function socAutoAll_() {
   for (const c of CAMPUS_IDS_) {
     const d = await readJSON('socials:' + c, {}), l = d.last;
     out[c] = (l && l.at && Date.now() - Date.parse(l.at) < 8 * 86400000) ? Object.keys(l.counts || {}) : [];
+    const D = await readJSON('mediaDash:' + c, {}), has = function (k) { return ((D && D.pages) || []).some(function (p) { return p && p.kind === k; }); };   // and what its own page counts (medScore_)
+    if (D && D.at && Date.now() - Date.parse(D.at) < 8 * 86400000) MED_AUTO.forEach(function (m) { if ((/^Facebook/.test(m) ? has('fb') : /^Instagram/.test(m) ? has('ig') : true) && out[c].indexOf(m) === -1) out[c].push(m); });
   }
   return out;
 }
@@ -27983,8 +27985,50 @@ async function medSync_(campus, pages) {
   /* a page Facebook wouldn't answer for just now stays as it was for three days, rather than vanishing from the dashboard */
   ((was && was.pages) || []).forEach(function (p) { if (p && p.at && Date.now() - Date.parse(p.at) < 3 * 86400000 && !got.some(function (g) { return g.id === p.id; })) got.push(p); });
   await writeJSON('mediaDash:' + campus, { at: now, pages: got });
+  await medScoreSafe_(campus);
   return { ok: true };
 }
+/* GP Media's Scorecard fills itself in from its own page (Dec 2026, Uriah: "keep improving and connecting, creating relevant scorecard data"):
+   what Facebook and Instagram say each week, and from the Plan the stories told for other ministries and the days filmed. Every week our
+   copy covers is worked out again — so the weeks before it was connected are there too — and an older week, once the pages no longer send its
+   days or posts, keeps what it had. Rows are by 'tool:media'; a number typed, or one of "Our socials", always stays (autoWrite_). Followers of a
+   past week = today's less what was gained since. */
+const MED_TAG = 'tool:media';
+const MED_AUTO = ['Facebook Views', 'Facebook Interactions', 'Facebook Followers Gained', 'Facebook Pieces Published', 'Facebook Pages', 'Facebook Followers',
+  'Instagram Likes and Comments', 'Instagram Pieces Published', 'Instagram Pages', 'Stories Told for Ministries', 'Days Filmed'];
+function medMon_(d) { return addDays_(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7)); }
+async function medScore_(campus) {
+  const D = await readJSON('mediaDash:' + campus, {}), P = medPlan_(await readJSON('mediaPlan:' + campus, {})), today = baseToday_(), pages = (D && Array.isArray(D.pages) && D.pages) || [];
+  const fb = pages.filter(function (p) { return p && p.kind === 'fb'; }), ig = pages.filter(function (p) { return p && p.kind === 'ig'; }), late = function (l) { return l.slice().sort().pop() || ''; };
+  const day = function (t) { return new Date(Date.parse(t) + 7 * 3600000).toISOString().slice(0, 10); }, whole = function (d) { return d ? (medMon_(d) === d ? d : addDays_(medMon_(d), 7)) : ''; };   // the first Monday our copy holds a whole week from
+  const daysFrom = whole(late(fb.map(function (p) { return Object.keys(p.days || {}).sort()[0] || today; }))), at = isDate_(String((D && D.at) || '').slice(0, 10)) ? String(D.at).slice(0, 10) : today;
+  const postsFrom = function (l) { return whole(late(l.map(function (p) { const q = p.posts || []; return q.length >= MED_POSTS ? addDays_(day(q[q.length - 1].t), 1) : addDays_(at, -149); }))); };
+  const posted = P.items.filter(function (i) { return i && i.stage === 'posted' && isDate_(i.date) && i.date <= today; }), firstPlan = P.items.map(function (i) { return i && String(i.at || '').slice(0, 10); }).filter(isDate_).sort()[0];
+  const sum = function (l, from, to, f) { return l.reduce(function (n, p) { return n + (p.posts || []).filter(function (q) { const d = day(q.t); return d >= from && d <= to; }).reduce(function (m, q) { return m + f(q); }, 0); }, 0); };
+  const one = function () { return 1; }, all = {}, put = function (m, mon, v) { const y = weekYear_(mon), w = isoWeek_(mon); if (!Number.isFinite(v)) return; ((all[y] = all[y] || {})[m] = all[y][m] || {})[w] = v; };
+  const n = fb.reduce(function (a, p) { return a + (Number(p.n) || 0); }, 0), fbPosts = postsFrom(fb), igPosts = postsFrom(ig);
+  for (let mon = medMon_(addDays_(today, -MED_DAYS)); mon <= today; mon = addDays_(mon, 7)) {
+    const end = addDays_(mon, 6), days = function (i, from, to) { return fb.reduce(function (a, p) { return a + Object.keys(p.days || {}).filter(function (d) { return d >= from && d <= to; }).reduce(function (b, d) { return b + (Number(p.days[d][i]) || 0); }, 0); }, 0); };
+    if (fb.length && daysFrom && mon >= daysFrom && mon <= at) {
+      put('Facebook Views', mon, days(0, mon, end)); put('Facebook Interactions', mon, days(1, mon, end)); put('Facebook Followers Gained', mon, days(2, mon, end)); put('Facebook Pages', mon, fb.length);
+      if (n && end < today) put('Facebook Followers', mon, n - days(2, addDays_(end, 1), today));
+    }
+    if (fb.length && mon >= fbPosts && mon <= at) put('Facebook Pieces Published', mon, sum(fb, mon, end, one));
+    if (ig.length && mon >= igPosts && mon <= at) { put('Instagram Pieces Published', mon, sum(ig, mon, end, one)); put('Instagram Likes and Comments', mon, sum(ig, mon, end, function (q) { return q.l + q.c; })); put('Instagram Pages', mon, ig.length); }
+    if (firstPlan && end >= firstPlan) {
+      const w = posted.filter(function (i) { return i.date >= mon && i.date <= end; });
+      put('Stories Told for Ministries', mon, w.filter(function (i) { return i.from && i.kind !== 'shoot'; }).length); put('Days Filmed', mon, w.filter(function (i) { return i.kind === 'shoot'; }).map(function (i) { return i.date; }).filter(function (d, k, l) { return l.indexOf(d) === k; }).length);
+    }
+  }
+  const rows = await getEntries_(); let any = false;
+  for (const y of Object.keys(all)) {
+    const want = {}; MED_AUTO.forEach(function (m) { want[m] = Object.assign({}, all[y][m]); });
+    rows.forEach(function (r) { if (r.campus === campus && r.dept === SOC_DEPT && r.ministry === SOC_MIN && r.by === MED_TAG && yearOf_(r) === Number(y) && want[r.metric] && want[r.metric][r.week] === undefined) want[r.metric][r.week] = Number(r.value); });
+    const wrap = {}, map = {}; wrap[SOC_MIN] = want; map[SOC_MIN] = MED_AUTO; if (await autoWrite_(campus, map, wrap, MED_TAG, Number(y), function () { return SOC_DEPT; })) any = true;
+  }
+  return any;
+}
+async function medScoreSafe_(campus) { try { await medScore_(campus); } catch (e) { console.error('media scorecard', campus, e && e.message); } }
 function medKitFix_(k) { k = k && typeof k === 'object' && !Array.isArray(k) ? k : {}; return { gear: Array.isArray(k.gear) ? k.gear : [], links: Array.isArray(k.links) ? k.links : [], words: Array.isArray(k.words) ? k.words : [] }; }
 function medPlan_(d) { d = d && typeof d === 'object' && !Array.isArray(d) ? d : {}; if (!Array.isArray(d.items)) d.items = []; return d; }
 async function medOut_(g) {
@@ -28034,17 +28078,18 @@ async function mediaSave(username, pin, x) {   // {id?, …} | {id, remove: true
   const g = await socGate_(username, pin); if (g.err) return g.err;
   x = x && typeof x === 'object' ? x : {};
   if (x.goal !== undefined && !socOut_(g.s, g.campus, {}).canEdit) return { ok: false, err: 'not_authorized' };
-  const staff = await getStaff_(), now = new Date().toISOString(); let give = null, tell = null;
+  const staff = await getStaff_(), now = new Date().toISOString(); let give = null, tell = null, count = false;
   const w = await mutateKey_('mediaPlan:' + g.campus, {}, function (d) {
-    medPlan_(d); give = null; tell = null;
+    medPlan_(d); give = null; tell = null; count = false;
     if (x.goal !== undefined) { d.goal = Math.round(finiteNum_(x.goal, 0, 50) || 0); return { ok: true }; }
     const rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '', i = x.id ? d.items.findIndex(function (y) { return y && y.id === x.id; }) : -1;
     if (x.id && i === -1) return { abort: true, ok: false, err: 'not_found' };
-    if (x.remove) { d.items.splice(i, 1); return { ok: true }; }
+    if (x.remove) { count = d.items[i].stage === 'posted'; d.items.splice(i, 1); return { ok: true }; }
     if (!x.id && rid && d.items.some(function (y) { return y && y.rid === rid; })) return { abort: true, ok: true };
     const was = i > -1 ? d.items[i] : null, o = medClean_(x, was, staff, g.campus);
     if (!o.title) return { abort: true, ok: false, err: 'no_title' };
     if (!was && d.items.length >= MED_MAX.items) return { abort: true, ok: false, err: 'too_many' };
+    count = o.stage === 'posted' || !!(was && was.stage === 'posted');   // it counts on the Scorecard, or just stopped counting
     o.updated = now; if (!was) { o.id = meetId_('md_'); o.by = g.s.id; o.at = now; if (rid) o.rid = rid; }
     const had = [was && was.who].concat((was && was.crew) || []), to = [o.who].concat(o.crew || []).filter(function (id, k, l) { return id && id !== g.s.id && had.indexOf(id) === -1 && l.indexOf(id) === k; });
     if (to.length) give = { to: to, title: o.title };
@@ -28056,6 +28101,7 @@ async function mediaSave(username, pin, x) {   // {id?, …} | {id, remove: true
     return { ok: true };
   });
   if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  if (count) await medScoreSafe_(g.campus);
   if (give) for (const id of give.to) await pushNow_(id, 'mediaGive', { name: g.s.name || '', title: give.title }, 'teams.html?view=media');
   if (tell) await pushNow_(tell.id, tell.key, { title: tell.title }, 'teams.html');
   return medOut_(g);

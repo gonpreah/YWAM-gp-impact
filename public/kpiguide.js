@@ -9,7 +9,11 @@
     Keyed by metric name, which is the same join key the entries use; a metric
     with no line here simply shows no ⓘ.  */
 var KPI_GLOSS = {
+  "Days Filmed": "Days GP Media went out filming this week (counts itself).",
+  "Facebook Followers Gained": "New Facebook followers this week, less those who left (counts itself).",
+  "Facebook Interactions": "Likes, comments, shares and taps on our Facebook posts this week (counts itself).",
   "Guest Nights": "Nights our guests, speakers, teams and students slept here this week, one for each person each night (counts itself).",
+  "Instagram Likes and Comments": "Likes and comments on the Instagram posts that went out this week (counts itself).",
   "Occupancy Rate (%)": "How full our beds were this week, from SR Hospitality’s bookings (counts itself).",
   "Repairs Completed": "Repairs finished this week — jobs other ministries asked Technical to fix (counts itself).",
   "Repairs Waiting": "Repairs asked for and not finished yet (counts itself).",
@@ -33,6 +37,7 @@ var KPI_GLOSS = {
   "New Staff Welcomed": "New staff who started this week.",
   "Requests Handled": "Admin requests you completed this week.",
   "Documents Processed": "Letters, forms and documents you prepared or filed this week.",
+  "Stories Told for Ministries": "Stories other ministries sent GP Media that went out this week (counts itself).",
   "Visas Processed": "Visas and permits you helped with this week.",
   "Answered-Prayer Testimonies": "Answered-prayer stories reported this week.",
   "Attendance at Gatherings": "Total people at your worship gatherings.",

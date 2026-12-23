@@ -21,6 +21,16 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Days Filmed":"ថ្ងៃថត",
+  "Days GP Media went out filming this week (counts itself).":"ចំនួនថ្ងៃដែល GP Media ចេញថតសប្តាហ៍នេះ (រាប់ដោយខ្លួនឯង)។",
+  "Facebook Followers Gained":"អ្នកតាមដាន Facebook ថ្មី",
+  "New Facebook followers this week, less those who left (counts itself).":"អ្នកតាមដាន Facebook ថ្មីសប្តាហ៍នេះ ដកអ្នកដែលឈប់តាមដាន (រាប់ដោយខ្លួនឯង)។",
+  "Facebook Interactions":"អន្តរកម្ម Facebook",
+  "Likes, comments, shares and taps on our Facebook posts this week (counts itself).":"ការចូលចិត្ត មតិ ការចែករំលែក និងការចុចលើការបង្ហោះ Facebook សប្តាហ៍នេះ (រាប់ដោយខ្លួនឯង)។",
+  "Instagram Likes and Comments":"ការចូលចិត្ត និងមតិ Instagram",
+  "Likes and comments on the Instagram posts that went out this week (counts itself).":"ការចូលចិត្ត និងមតិលើការបង្ហោះ Instagram សប្តាហ៍នេះ (រាប់ដោយខ្លួនឯង)។",
+  "Stories Told for Ministries":"រឿងបង្ហោះជូនផ្នែកផ្សេង",
+  "Stories other ministries sent GP Media that went out this week (counts itself).":"រឿងដែលផ្នែកផ្សេងផ្ញើមក GP Media ហើយបានបង្ហោះសប្តាហ៍នេះ (រាប់ដោយខ្លួនឯង)។",
   "Each quarter’s views, interactions and posts":"ការមើល អន្តរកម្ម និងការបង្ហោះប្រចាំត្រីមាស",
   "Followers come in by themselves every morning, and Facebook’s views, interactions and posts for each quarter (see By quarter). Nobody types them. TikTok is still typed.": "អ្នកតាមដានចូលមកដោយខ្លួនឯងរៀងរាល់ព្រឹក ហើយការមើល អន្តរកម្ម និងការបង្ហោះរបស់ Facebook សម្រាប់ត្រីមាសនីមួយៗ (មើល តាមត្រីមាស)។ គ្មានអ្នកណាវាយបញ្ចូលទេ។ TikTok នៅតែវាយបញ្ចូល។",
   "a long-lived Page access token for each of this campus’s Facebook pages, with commas between (Meta for Developers → Graph API Explorer). An Instagram must be a business or creator account linked to its page.": "Page access token រយៈពេលវែងសម្រាប់ទំព័រ Facebook នីមួយៗរបស់សាខានេះ ដាក់សញ្ញាក្បៀសនៅចន្លោះ (Meta for Developers → Graph API Explorer)។ Instagram ត្រូវជាគណនី business ឬ creator ដែលភ្ជាប់ទៅទំព័ររបស់វា។",

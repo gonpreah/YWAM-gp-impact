@@ -63,6 +63,7 @@ ok('the quiet page is said, with a way to plan a post', /Lotus School has been q
 ok('what kind does best, against our usual post', /Reels and videos do best/.test(await txt(v, '#mdTips')) && /Reels/.test(await txt(v, '#mdKinds')));
 ok('where followers live', /Cambodia/.test(await txt(v, '#mdWhere')) && /84%|85%|86%/.test(await txt(v, '#mdWhere')), await txt(v, '#mdWhere'));
 ok('best posts are pictures, the first one large', (await v.$$('#mdPosts .mdPost')).length === 5 && (await v.$$('#mdPosts .mdPost.big img')).length === 1);
+ok('the Scorecard is one tap away, and says it fills itself in', /fill in your Scorecard by themselves/.test(await txt(v, '#mdScore')) && !!(await v.$('[data-md="score"]')));
 await shot(v, 'dash');
 await v.click('[data-md="page|ig333000"]'); ok('Instagram alone: likes and comments, no made-up views', /—/.test(await txt(v, '[data-mdstat="views"]')) && !/👁/.test(await txt(v, '#mdPosts')) && !!(await v.$('[data-mdstat="posts"].on')));
 await shot(v, 'dash-ig'); await v.click('[data-md="page|all"]');

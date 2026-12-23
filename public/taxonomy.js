@@ -47,6 +47,7 @@ function mediaMetrics(){
     out.push(p+' Pages', p+' Followers', p+' Views', p+' Pieces Published',
       p+' Comments Replied', p+' Messages Replied', p+' Student Leads');
   });
+  out.push('Facebook Interactions', 'Facebook Followers Gained', 'Instagram Likes and Comments', 'Stories Told for Ministries', 'Days Filmed');   // counted by GP Media's own page (api.js medScore_)
   out.push('Salvations');
   return out;
 }
@@ -119,7 +120,8 @@ var CORE_METRICS = {
   'Community Service|GP Education': COMMUNITY_SCHOOL_CORE, 'Community Service|Ponlork School': COMMUNITY_SCHOOL_CORE,
   'Community Service|LTN': COMMUNITY_SCHOOL_CORE, 'Community Service|Sry Noi': COMMUNITY_SCHOOL_CORE,
   'Youth Education|Sports': ['Sessions / Leagues Run', 'Youth Participating', 'Current Coaches', 'Salvations'],
-  'Youth Education|GP Media': ['Facebook Followers', 'Instagram Followers', 'TikTok Followers', 'YouTube Followers', 'Salvations'],
+  'Youth Education|GP Media': ['Facebook Followers', 'Facebook Views', 'Facebook Interactions', 'Facebook Followers Gained', 'Facebook Pieces Published', 'Instagram Followers',
+    'Instagram Likes and Comments', 'Instagram Pieces Published', 'Stories Told for Ministries', 'Days Filmed', 'TikTok Followers', 'YouTube Followers', 'Salvations'],
   'Leadership Development|DTS': SCHOOL_CORE, 'Leadership Development|DBS': SCHOOL_CORE,
   'Leadership Development|BCS': SCHOOL_CORE, 'Leadership Development|SOMD': SCHOOL_CORE,
   'Leadership Development|SMS': ['Students Enrolled', 'Students Graduated', 'Content Pieces Posted', 'Salvations'],

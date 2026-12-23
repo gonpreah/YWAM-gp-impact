@@ -10881,3 +10881,13 @@ Short names on a ministry's Scorecard, each with its one-line explanation under 
 The page's own words are beside their English in public/teams/76-media.js (MD_TX) — drafts. Check "មក Community Night" and the ideas to start from (MD_START) first: young followers may read words like these.
 
 - Each quarter’s views, interactions and posts
+- Days Filmed
+- Days GP Media went out filming this week (counts itself).
+- Facebook Followers Gained
+- New Facebook followers this week, less those who left (counts itself).
+- Facebook Interactions
+- Likes, comments, shares and taps on our Facebook posts this week (counts itself).
+- Instagram Likes and Comments
+- Likes and comments on the Instagram posts that went out this week (counts itself).
+- Stories Told for Ministries
+- Stories other ministries sent GP Media that went out this week (counts itself).
