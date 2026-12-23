@@ -11,6 +11,7 @@
    - **Tell GP Media a story** / ask them to film (`mdStoryOpen_`): ☰ → Operations, for every staff member.
    "Better" is always against that page's own usual post (the median), so a big page never drowns a small one, and nothing is said from
    fewer than MD_MIN posts. Words {en, km} in MD_TX; the Khmer is a draft. One listener on the document: data-md="op|…". */
+var MD_FRESH_MS=3*60000;   // the team works on it together: what is on the phone is asked for again after three minutes, never while a sheet is open
 var MD_MIN=4, MD_DAYS=[7,28,90];
 var MD_TX={
   dash:{en:'Dashboard',km:'ផ្ទាំងគ្រប់គ្រង'}, plan:{en:'Posts',km:'ការបង្ហោះ'}, kit:{en:'Gear',km:'កាមេរ៉ា'}, all:{en:'All',km:'ទាំងអស់'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}, again:{en:'Try again',km:'ព្យាយាមម្តងទៀត'}, noload:{en:'Could not load this.',km:'មិនអាចផ្ទុកបានទេ។'}, failed:{en:'Could not save. Try again.',km:'មិនអាចរក្សាទុកទេ។ ព្យាយាមម្តងទៀត។'}, saved:{en:'Saved',km:'បានរក្សាទុក'},
@@ -24,6 +25,7 @@ var MD_TX={
   look_week:{en:'Week',km:'សប្តាហ៍'}, look_month:{en:'Month',km:'ខែ'}, nothing:{en:'Nothing planned.',km:'មិនទាន់មានអ្វីទេ។'}, days:{en:'Days worth a post',km:'ថ្ងៃគួរបង្ហោះ'}, daysSub:{en:'Plan these a week ahead.',km:'រៀបផែនការមុនមួយសប្តាហ៍។'}, planned:{en:'Planned',km:'បានគ្រោង'},
   picBtn:{en:'Picture to share',km:'រូបភាពចែករំលែក'}, picBusy:{en:'Making it…',km:'កំពុងធ្វើ…'}, picShare:{en:'Share or save',km:'ចែករំលែក ឬរក្សាទុក'}, picLast:{en:'the last {n} days',km:'{n} ថ្ងៃចុងក្រោយ'}, picNo:{en:'Could not make the picture.',km:'មិនអាចធ្វើរូបភាពទេ។'}, picThanks:{en:'Thank you for watching, sharing and praying.',km:'អរគុណដែលបានមើល ចែករំលែក និងអធិស្ឋាន។'},
   b_post:{en:'You planned to post “{t}” {d}',km:'អ្នកគ្រោងបង្ហោះ «{t}» {d}'}, b_film:{en:'You are filming “{t}” {d}',km:'អ្នកថត «{t}» {d}'}, b_late:{en:'“{t}” isn’t posted yet',km:'«{t}» មិនទាន់បង្ហោះទេ'}, b_gear:{en:'Please bring back {t}. GP Media needs it.',km:'សូមយក {t} មកវិញ។ GP Media ត្រូវការវា។'}, b_asks:{en:'{n} waiting for GP Media: stories and filming',km:'{n} រង់ចាំ GP Media៖ រឿង និងការថត'}, open:{en:'Open',km:'បើក'}, tod:{en:'today',km:'ថ្ងៃនេះ'}, tom:{en:'tomorrow',km:'ថ្ងៃស្អែក'},
+  old:{en:'Facebook hasn’t answered since {when}, so these numbers are old. Tap “Read again” at the bottom; if it still won’t, tell an admin the Facebook key needs renewing.',km:'Facebook មិនឆ្លើយតាំងពី {when} ដូច្នេះលេខទាំងនេះចាស់។ ចុច «អានម្តងទៀត» នៅខាងក្រោម។ បើនៅតែមិនបាន សូមប្រាប់អ្នកគ្រប់គ្រងថាត្រូវបន្តសោ Facebook។'},
   h_how:{en:'How we are doing',km:'យើងកំពុងធ្វើយ៉ាងណា'}, pick:{en:'Tap a number to see it day by day',km:'ចុចលេខមួយដើម្បីមើលម្តងមួយថ្ងៃ'}, newOnes:{en:'{n} new in {d} days',km:'ថ្មី {n} ក្នុង {d} ថ្ងៃ'}, lessOnes:{en:'{n} fewer in {d} days',km:'តិចជាង {n} ក្នុង {d} ថ្ងៃ'}, noDaily:{en:'no daily figures',km:'គ្មានលេខប្រចាំថ្ងៃ'},
   mine:{en:'Yours to do',km:'កិច្ចការរបស់អ្នក'}, asks:{en:'Sent to us',km:'ផ្ញើមកយើង'}, asksSub:{en:'Stories and filming other ministries asked for. Tap one to take it on; they hear when you do.',km:'រឿង និងការថតដែលផ្នែកផ្សេងស្នើ។ ចុចមួយដើម្បីទទួល ពួកគេនឹងដឹង។'}, s_shoot:{en:'Filming',km:'ការថត'}, newShoot:{en:'Filming day',km:'ថ្ងៃថត'}, f_place:{en:'Where?',km:'នៅឯណា?'}, f_crew:{en:'Who is on the crew?',km:'អ្នកណានៅក្នុងក្រុមថត?'}, noCrew:{en:'needs a crew',km:'ត្រូវការក្រុម'}, st_done:{en:'Filmed',km:'ថតរួច'}, st_plan:{en:'Planned',km:'បានគ្រោង'}, useWords:{en:'Add our saved words',km:'បន្ថែមពាក្យដែលបានរក្សាទុក'},
   gear:{en:'Who has what',km:'អ្នកណាមានអ្វី'}, gearSub:{en:'Take something? Tap it, so nobody goes looking.',km:'យកអ្វីមួយ? ចុចវា ដើម្បីកុំឲ្យគេរក។'}, gearNo:{en:'List the cameras, microphones, tripods and lights here, once.',km:'សរសេរកាមេរ៉ា មីក្រូ ជើងទ្រ និងភ្លើងនៅទីនេះម្តង។'}, onShelf:{en:'On the shelf',km:'នៅលើធ្នើ'}, broken:{en:'Needs fixing',km:'ត្រូវជួសជុល'}, take:{en:'Take it',km:'យកវា'}, back:{en:'It is back',km:'យកមកវិញហើយ'}, has:{en:'{name} has it, since {d}',km:'{name} យកវា តាំងពី {d}'}, due:{en:'back by {d}',km:'ត្រឡប់ត្រឹម {d}'}, overdue:{en:'was due {d}',km:'ត្រូវត្រឡប់ {d}'}, takeWho:{en:'Who is taking it?',km:'អ្នកណាយកវា?'}, until:{en:'Back by (if you know)',km:'ត្រឡប់នៅថ្ងៃ (បើដឹង)'}, taken:{en:'Somebody already has it.',km:'មានគេយកវារួចហើយ។'}, addGear:{en:'Add gear',km:'បន្ថែមឧបករណ៍'}, gName:{en:'What is it?',km:'វាជាអ្វី?'}, gNote:{en:'Note: which lens, where it lives',km:'កំណត់ចំណាំ៖ កញ្ចក់ណា ទុកនៅឯណា'}, isBroken:{en:'It needs fixing',km:'វាត្រូវជួសជុល'},
@@ -46,11 +48,11 @@ S.md=mdFresh_();
 function mdT_(){ var u=(S.auth && S.auth.user)||''; if(S.md.user!==u){ S.md=mdFresh_(); S.md.user=u; } return S.md; }
 function mdShows_(){ return S.view==='ministry' && !!document.querySelector('.mdPage'); }
 function mdCall_(fn, args, done, bad){
-  var T=mdT_(); run(fn,[S.auth.user,S.auth.pin].concat(args||[]),function(d){ if(d && Array.isArray(d.pages)){ T.d=d; mdMineTake_(d); } done(d); if(mdShows_() || T.f) render(); }, function(){ if(bad) bad(); if(mdShows_()) render(); });
+  var T=mdT_(); run(fn,[S.auth.user,S.auth.pin].concat(args||[]),function(d){ if(d && Array.isArray(d.pages)){ T.d=d; T.at=Date.now(); mdMineTake_(d); } done(d); if(mdShows_() || T.f) render(); }, function(){ if(bad) bad(); if(mdShows_()) render(); });
 }
 function mdMineTake_(d){ var t0=mdToday_(), me=S.me.id, I=d.items||[], asks=I.filter(function(x){ return x.from && x.stage==='idea'; });   // the bell and the Calendar follow without a new boot
   S.mediaMine={ mine:I.filter(function(x){ return x.stage!=='posted' && !(x.from && x.stage==='idea') && (x.who===me || (x.crew||[]).indexOf(me)>-1) && x.date && x.date>=mdAdd_(t0, -3) && x.date<=mdAdd_(t0, 45); }), gear:((d.kit||{}).gear||[]).filter(function(x){ return x.who===me && x.out && x.until && x.until<=t0; }), asks:mdOurs_(S.me) ? asks.length : 0, askAt:asks.map(function(x){ return String(x.at).slice(0,10); }).sort().pop()||'' }; }
-function mdLoad_(){ var T=mdT_(); if(T.busy || T.d) return; T.busy='load'; T.err=''; mdCall_('getMedia',[],function(d){ T.busy=''; if(!d || !d.ok) T.err='noload'; }, function(){ T.busy=''; T.err='noload'; }); }
+function mdLoad_(){ var T=mdT_(); if(T.busy || (T.d && Date.now()-T.at<MD_FRESH_MS)) return; T.busy='load'; T.err=''; mdCall_('getMedia',[],function(d){ T.busy=''; if((!d || !d.ok) && !T.d) T.err='noload'; }, function(){ T.busy=''; if(!T.d) T.err='noload'; else T.at=Date.now(); }); }
 function mdRefresh_(){ var T=mdT_(); if(T.busy) return; T.busy='read'; render(); mdCall_('mediaRefresh',[],function(d){ T.busy=''; if(!d || !d.ok) showMsg(d && d.say ? d.say : md_('fbErr')); }, function(){ T.busy=''; showMsg(md_('noload')); }); }
 
 /* ---------- the figures ---------- */
@@ -135,6 +137,7 @@ function mdGate_(){
   var T=mdT_(), wrap=function(x){ return '<div class="mdPage"><div class="card">'+x+'</div></div>'; };
   if(T.err) return wrap('<p>'+esc(md_('noload'))+'</p><button class="btn ghost" data-md="load">'+esc(md_('again'))+'</button>');
   if(!T.d){ setTimeout(mdLoad_, 0); return wrap('<p class="hint" style="margin:0">'+esc(md_('loading'))+'</p>'); }
+  if(Date.now()-T.at>MD_FRESH_MS && !T.busy && !T.f && !T.kf && !T.take) setTimeout(function(){ if(mdShows_() && !T.f && !T.kf && !T.take) mdLoad_(); }, 0);
   return '';
 }
 function mdIcon_(p){   // which kind of page: Facebook's f, Instagram's camera, drawn here
@@ -150,6 +153,7 @@ function mdHtml_(){
   if(T.page!=='all' && !mdPages_(T.page).length) T.page='all';
   var pages=mdPages_(T.page), one=T.page!=='all' ? pages[0] : null, o=mdTotals_(pages, T.win), tips=mdTips_(pages);
   if(o[T.metric]==null) T.metric='posts';   // Instagram gives no daily figures yet: its posts can still be drawn
+  if(d.at && Date.now()-Date.parse(d.at)>3*864e5) h+='<div class="card mdOld" id="mdOld">⚠️ '+esc(md_('old',{when:mdDate_(mdDay_(d.at))}))+'</div>';   // the key may have run out
   /* one row of choices, for everything under it: which days, which page */
   h+='<div class="mdSeg mdWins" role="group">'+MD_DAYS.map(function(n){ return '<button data-md="win|'+n+'" class="'+(T.win===n ? 'on' : '')+'" aria-pressed="'+(T.win===n)+'">'+esc(md_('d'+n))+'</button>'; }).join('')+'</div>';
   if(d.pages.length>1) h+='<div class="mdPages" id="mdPages" role="group"><button class="mdPg'+(one ? '' : ' on')+'" data-md="page|all" aria-pressed="'+!one+'">'+esc(md_('allPages'))+'</button>'+d.pages.map(function(p){ var quiet=mdQuiet_(p)>=10;

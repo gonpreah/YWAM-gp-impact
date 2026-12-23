@@ -118,6 +118,12 @@ await tab(p, 'mediadash'); await p.click('[data-md="pic"]'); await p.waitForSele
 if (SHOTS) fs.writeFileSync(SHOTS + '/picture.png', Buffer.from(await p.evaluate(async () => { const b = new Uint8Array(await S.md.pic.blob.arrayBuffer()); let s = ''; b.forEach((x) => { s += String.fromCharCode(x); }); return btoa(s); }), 'base64')); await p.click('#mdPicSheet [data-md="picShut"]');
 await t.goto(BASE + '/teams.html'); await t.waitForTimeout(700); ok('a ministry’s own staff hear nothing of the team’s list', await t.evaluate(() => !S.mediaMine));
 
+/* ---- a teammate's change comes by itself; Facebook gone quiet is said ---- */
+mem['mediaPlan:siemreap'].goal = 7; mem['mediaDash:siemreap'] = Object.assign({}, DASH, { at: new Date(Date.now() - 5 * DAY).toISOString() });
+await p.evaluate(() => { S.md.at = Date.now() - 4 * 60000; render(); }); await p.waitForTimeout(500);
+ok('what a teammate changed comes by itself', await p.evaluate(() => S.md.d.goal === 7)); ok('old numbers say they are old', /hasn’t answered since/.test(await txt(p, '#mdOld')));
+mem['mediaDash:siemreap'] = DASH;
+
 /* ---- Khmer, dark, 320px, a computer ---- */
 const k = await open('vee', { lang: 'km', theme: 'dark', w: 320 });
 ok('Khmer', /ផ្ទាំងគ្រប់គ្រង/.test(await txt(k, '.mmTabs')) && /អ្នកតាមដាន/.test(await txt(k, '#mdHero')));
