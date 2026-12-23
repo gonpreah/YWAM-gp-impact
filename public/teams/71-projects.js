@@ -8,6 +8,7 @@
    - Issues: a line each; → Project, → Rock, or Solved with what was decided. Campus Leadership's are the meeting's own agenda.
    One listener on the document for the taps; typing is kept in S.pj and never redraws. The page's words are inline {en, km} (drafts). */
 var PJ_TX={
+  toTeam:{en:'Give it to my team',km:'ប្រគល់ឲ្យក្រុមខ្ញុំ'},
   calendar:{en:'Calendar',km:'ប្រតិទិន'}, tasks:{en:'Tasks',km:'កិច្ចការ'}, projects:{en:'Projects',km:'គម្រោង'}, issues:{en:'Issues',km:'បញ្ហា'},
   board:{en:'Board',km:'ក្តារ'}, list:{en:'List',km:'បញ្ជី'},
   sub:{en:'🪨 A rock must get done this quarter. 📁 A project is everything else.',km:'🪨 ថ្មធំត្រូវតែរួចក្នុងត្រីមាសនេះ។ 📁 គម្រោងគឺអ្វីៗផ្សេងទៀត។'}, addOne:{en:'Add a project or rock',km:'បន្ថែមគម្រោង ឬថ្មធំ'},
@@ -104,7 +105,7 @@ function pjLeft_(){
   return all.filter(function(r){ return r.year===y && r.q===q && r.status!=='done' && !taken[r.id]; }).map(pjRockItem_).filter(function(x){ return x.can && pjShown_(x); });
 }
 /* an issue is on its own team's list, and once pushed up on its department's too */
-function pjIssueShown_(i, team){ var k=team||pjT_().team, dk=i.campus+'|'+i.dept+'|'; if(k==='me') k='mine';
+function pjIssueShown_(i, team){ var k=team||pjT_().team, dk=i.campus+'|'+i.dept+'|'; if(k==='me') k='mine'; if(i.dept===ME_ROCK) return k==='mine' && i.owner===S.me.id;
   if(k!=='mine') return pjKey_(i)===k || (!!i.level && dk===k);
   if(i.campus===GP_ROCK.campus) return !!S.me.gpHome; var own=pjOwn_();
   return i.campus===S.me.campus && (own.indexOf(i.dept+'|'+(i.ministry||''))>-1 || (!!i.level && own.indexOf(i.dept+'|')>-1)); }
@@ -190,14 +191,14 @@ function pjTasksHtml_(x){
   var key=x.k==='rock' ? 'rockId' : 'projId', l=((S.gpt && S.gpt.tasks)||[]).filter(function(y){ return y[key]===x.id && y.status!=='request' && y.status!=='declined'; })
     .sort(function(a, b){ return (a.done?1:0)-(b.done?1:0) || String(a.due||'9999').localeCompare(String(b.due||'9999')); });
   var h='<div class="pjTasks"><div class="pjLbl">'+esc(pj_('tasks'))+'</div>'+(!S.gpt ? '<p class="hint" style="margin:4px 0">'+esc(pj_('loading'))+'</p>' : l.length ? l.map(function(y){ var due=y.due ? gptWhen_(y) : '', who=(y.assignees||[]).slice(0,2).map(function(id){ return firstName_(staffName_(id)); }).filter(Boolean).join(', ');
-    return '<div class="rtTask'+(y.done?' done':'')+'"><button class="gtCheck small'+(y.done?' on':'')+'" data-pjtick="'+esc(y.id)+'" role="checkbox" aria-checked="'+!!y.done+'" aria-label="'+esc(y.title)+'">'+(y.done?'✓':'')+'</button><span class="rtTaskTx">'+esc(y.title)+'</span>'+(who ? '<span class="rtChip">'+esc(who)+'</span>' : '')+(due ? '<span class="rtChip'+(!y.done && y.due<todayStr()?' late':'')+'">'+esc(due)+'</span>' : '')+'</div>'; }).join('') : '<p class="hint" style="margin:4px 0">'+esc(pj_('noTasks'))+'</p>');
+    return '<div class="rtTask'+(y.done?' done':'')+'"><button class="gtCheck small'+(y.done?' on':'')+'" data-pjtick="'+esc(y.id)+'" role="checkbox" aria-checked="'+!!y.done+'" aria-label="'+esc(y.title)+'">'+(y.done?'✓':'')+'</button><span class="rtTaskTx">'+esc(y.title)+'</span>'+(typeof learnBtnHtml_==='function' ? learnBtnHtml_(y) : '')+(who ? '<span class="rtChip">'+esc(who)+'</span>' : '')+(due ? '<span class="rtChip'+(!y.done && y.due<todayStr()?' late':'')+'">'+esc(due)+'</span>' : '')+'</div>'; }).join('') : '<p class="hint" style="margin:4px 0">'+esc(pj_('noTasks'))+'</p>');
   if(x.can || x.owner===S.me.id) h+='<div class="lmAddRow rtAdd"><input type="text" id="pjTaskNew" maxlength="200" value="'+esc(T.t[x.id]||'')+'" placeholder="'+esc(pj_('addTask'))+'" aria-label="'+esc(pj_('addTask'))+'"><button class="btn small" id="pjTaskAdd">'+esc(pj_('add'))+'</button></div>';
   return h+'</div>';
 }
 
 /* ---------- issues ---------- */
 function pjUpBtns_(i){   // one step up at a time: the team's to the department's leader, theirs to the leadership meeting
-  if(i.lead || i.campus===GP_ROCK.campus) return ''; var dept=i.level==='dept' || !i.ministry;
+  if(i.lead || i.campus===GP_ROCK.campus) return ''; if(i.dept===ME_ROCK) return S.me.dept===BL_DEPT || !(S.me.dept || S.me.gpHome) ? '' : '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('toTeam'))+'</button>'; var dept=i.level==='dept' || !i.ministry;
   if(!dept) return '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('upDept'))+'</button>';
   return pjLeads_() ? '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('upLead'))+'</button>'+(i.level==='dept' ? '<button class="linkbtn inline" data-pjup="back|'+esc(i.id)+'">'+esc(pj_('giveBack'))+'</button>' : '') : ''; }
 function pjNotifItems_(){   // the bell: an issue pushed up to me
@@ -205,7 +206,7 @@ function pjNotifItems_(){   // the bell: an issue pushed up to me
 function pjIssuesHtml_(){
   var T=pjT_(), all=(T.d.issues||[]).filter(function(i){ return pjIssueShown_(i); }), op=all.filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead'); }).sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); }), up=all.filter(function(i){ return i.status==='open' && !i.lead && i.level==='lead'; }), cl=all.filter(function(i){ return i.status!=='open'; }), C=rkQ_('now'), N=rkQ_('next');
   var h='<div id="pjIssues">'+(op.length ? op.map(function(i){ var by=firstName_(staffName_(i.by)||'');
-    return '<div class="card pjIssue" data-pjissue="'+esc(i.id)+'">'+(i.lead ? '' : '<button class="gptX pjIsX" data-pjisdel="'+esc(i.id)+'" aria-label="'+esc(pj_('del'))+'">×</button>')+'<b>'+esc(i.title)+'</b>'+(i.note ? '<p>'+esc(i.note)+'</p>' : '')+(i.level==='dept' && !i.lead ? '<span class="pjTag up">'+esc(pjLeads_() ? pj_('fromMin',{name:t(i.ministry||i.dept)}) : pj_('withDept'))+'</span> ' : '')+'<small>'+esc(i.lead ? pj_('meeting') : pjTeamName_(i))+(by ? ' · '+esc(by) : '')+'</small>'+
+    return '<div class="card pjIssue" data-pjissue="'+esc(i.id)+'"'+(i.dept===ME_ROCK ? ' data-pjlearn' : '')+'>'+(i.lead ? '' : '<button class="gptX pjIsX" data-pjisdel="'+esc(i.id)+'" aria-label="'+esc(pj_('del'))+'">×</button>')+'<b>'+esc(i.title)+'</b>'+(i.note ? '<p>'+esc(i.note)+'</p>' : '')+(i.level==='dept' && !i.lead ? '<span class="pjTag up">'+esc(pjLeads_() ? pj_('fromMin',{name:t(i.ministry||i.dept)}) : pj_('withDept'))+'</span> ' : '')+'<small>'+esc(i.lead ? pj_('meeting') : pjTeamName_(i))+(by ? ' · '+esc(by) : '')+'</small>'+
       (T.solve===i.id ? '<div class="lmAddRow"><input type="text" id="pjDecide" maxlength="400" value="'+esc(T.solveTx)+'" placeholder="'+esc(pj_('decided'))+'" aria-label="'+esc(pj_('decided'))+'"><button class="btn small" id="pjDecideOk">'+esc(pj_('save'))+'</button></div><button class="linkbtn inline" id="pjDecideNo">'+esc(pj_('cancel'))+'</button>'
       : T.pick===i.id ? '<div class="pjPick"><b>'+esc(pj_('which'))+'</b><span class="pjBtns"><button class="btn small" data-pjmake="rock|now|'+esc(i.id)+'">'+esc(pj_('qNow',{q:C.q}))+'</button><button class="btn small" data-pjmake="rock|next|'+esc(i.id)+'">'+esc(pj_('qNext',{q:N.q}))+'</button><button class="btn small ghost" id="pjPickNo">'+esc(pj_('cancel'))+'</button></span></div>'
       : '<div class="pjBtns">'+(i.level==='dept' && !i.lead && !pjLeads_() ? '' : '<button class="btn small ghost" data-pjmake="project||'+esc(i.id)+'">'+esc(pj_('toP'))+'</button><button class="btn small ghost" data-pjpick="'+esc(i.id)+'">'+esc(pj_('toR'))+'</button>')+'<button class="btn small ghost" data-pjsolve="'+esc(i.id)+'">'+esc(pj_('solved'))+'</button>'+pjUpBtns_(i)+'</div>')+'</div>'; }).join('')

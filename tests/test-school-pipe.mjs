@@ -73,6 +73,6 @@ const pipeAll = JSON.parse(src.match(/const PIPE_ALL = (\[[^\]]+\])/)[1].replace
 ok('Siem Reap DBS: the page leaves the counted numbers out', JSON.stringify(ctx.autoMetricsFor('siemreap', 'Leadership Development', 'DBS')) === JSON.stringify(pipeAll));
 ok('Poipet DBS too; Poipet DTS counts through its GPDTS tool', ctx.autoMetricsFor('poipet', 'Leadership Development', 'DBS').length === 6 && ctx.autoMetricsFor('poipet', 'Leadership Development', 'DTS').length === 11);
 ok('SMS: only enrolled and graduated', JSON.stringify(ctx.autoMetricsFor('siemreap', 'Leadership Development', 'SMS')) === '["Students Enrolled","Students Graduated"]');
-ok('SOMD (no portal) still typed', ctx.autoMetricsFor('siemreap', 'Leadership Development', 'SOMD').length === 0);
+ok('SOMD counts from HR\'s 90-day plans (api.js SOMD_AUTO)', JSON.stringify(ctx.autoMetricsFor('siemreap', 'Leadership Development', 'SOMD')) === '["Students Enrolled","Students Graduated"]');
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

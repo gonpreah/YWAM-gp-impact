@@ -2019,6 +2019,7 @@ function f30Show_(){
   return f30Items_().some(function(x){ return !x.done; });
 }
 function f30CardHtml_(){
+  var so=typeof somdHomeHtml_==='function' ? somdHomeHtml_() : ''; if(so) return so;   // in SOMD: the 90-day plan takes its place (74-somd.js)
   if(!f30Show_()) return '';
   var items=f30Items_(), done=items.filter(function(x){ return x.done; }).length;
   var h='<h3 id="sec-first30">🌱 '+esc(t('Your first 30 days'))+'</h3><div class="card f30Card">'+

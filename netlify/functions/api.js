@@ -1307,7 +1307,7 @@ function onboardDue_(s) { return !!(s && (s.onboardTodo || (gpAddFresh_(s) && !s
    selfStaff_, a mentee's card). */
 function publicStaff_(s) {
   const out = staffCard_(s);
-  delete out.username; delete out.mentorId;
+  delete out.username; delete out.mentorId; delete out.skill;
   return out;
 }
 function staffCard_(s) {
@@ -1317,6 +1317,7 @@ function staffCard_(s) {
     staffType: cleanStaffType_(s.staffType), country: s.country || '',
     leads: leadsOf_(s), ministries: ministriesOf_(s)
   };
+  if (s.skill) out.skill = cleanSkill_(s.skill);   // the skill they are growing here: signed-in pages only (publicStaff_ drops it)
   if (s.gpHome) out.gpHome = true;   // their job is YWAM GP: a directory fact like a department (only ever present when true)
   const ov = adminSetOf_(s);   // an admin's additions: the structure board starts from the rest (adminSetOf_)
   if (ov.also.length) out.adminAlso = ov.also.slice();
@@ -8358,6 +8359,8 @@ const PUSH_TEXT = {
   p360plan: { en: 'Your 360 action plan’s {q} review is due.', km: 'ដល់ពេលពិនិត្យផែនការសកម្មភាព 360 របស់អ្នកសម្រាប់ {q} ហើយ។' },
   hr: { en: '{n} contracts end soon.', km: 'កិច្ចសន្យា {n} នឹងផុតកំណត់ឆាប់ៗនេះ។' },
   listShared: { en: '{name} shared a task list with you: {title}', km: '{name} បានចែករំលែកបញ្ជីកិច្ចការជាមួយអ្នក៖ {title}' },
+  somdAdd: { en: '{name} started your 90-day plan. Open it to see your first steps.', km: '{name} បានចាប់ផ្តើមផែនការ ៩០ ថ្ងៃរបស់អ្នក។ បើកវាដើម្បីមើលជំហានដំបូង។' },
+  somdSigned: { en: '{name} signed off your project. Well done!', km: '{name} បានបញ្ជាក់គម្រោងរបស់អ្នក។ ធ្វើបានល្អ!' },
   big3: { en: '{name} put this in your big 3 goals: {title}', km: '{name} បានដាក់នេះក្នុងគោលដៅធំទាំង ៣ របស់អ្នក៖ {title}' },
   taskAssigned: { en: '{name} gave you a task: {title}', km: '{name} បានផ្តល់ភារកិច្ចមួយដល់អ្នក៖ {title}' },
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
@@ -8803,7 +8806,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -8812,7 +8815,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -8822,12 +8825,13 @@ async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
   const d = await readJSON('beta', {});
   if (d.off && d.off[f]) return false;   // deleted from the Beta page: off for everyone, testers too
-  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && d.open[f]);
+  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && (d.open[f] || (f === 'projects' && d.open.somd && !(d.off && d.off.somd))));   // the first 90 days run on the Projects and Issues boards
 }
 async function betaOut_(s) {
   const d = await readJSON('beta', {}), open = {};
   const off = {};
   BETA_FEATURES.forEach(function (f) { if (d.off && d.off[f]) off[f] = true; else if ((d.open && d.open[f]) || betaLeader_(s, f)) open[f] = true; });
+  if (open.somd && !off.projects) open.projects = true;
   return { tester: betaTester_(s), open: open, off: off, admin: !!(s && s.isAdmin) };
 }
 async function betaRelease(username, pin, feature, open) {
@@ -9266,6 +9270,7 @@ async function getMyBoot(username, pin) {
     staffHunt: await part(async function () { return staffHuntGlance_(s); }),   // the staff scavenger hunt: am I playing   // Secret Santa: whether I have drawn, and whom (mine alone)
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
+    somd: await part(function () { return somdGlance_(s); }),   // my first 90 days, and for HR who is past day 90 (teams/74-somd.js)
     pips: await part(function () { return pipGlance_(s, staffRows || null); }),
     lifeQ: await part(async function () { const d = await readJSON('lifeGame', {}), g = d.people && d.people[s.id]; return g && g.q ? g.q : null; }),   // my life game's quarters (My Home's suggestion)
     jobPlan: await part(async function () { return jpGlanceOf_(s, await readJSON('jobPlans', [])); }),   // my plan for the year: started, handed in (teams/39-jobs.js)   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
@@ -15147,6 +15152,7 @@ async function runDtsSync() {
     for (const c of Object.keys(PIPE_SCHOOLS)) out['pipe:' + c] = await pipeSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['cs:' + c] = await csSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['st:' + c] = await stSyncSafe_(c);
+    for (const c of ['poipet', 'siemreap']) out['somd:' + c] = await somdSyncSafe_(c);
     return out;
   });
 }
@@ -21371,7 +21377,9 @@ async function touchLastSeen_(s) {
 async function adminAppUse(username, pin, campus) {
   const s = await adminGate_(username, pin);
   if (!s) return { ok: false, err: 'not_authorized' };
-  campus = CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
+  return appUse_(CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus);
+}
+async function appUse_(campus) {
   const [staff, rec, daily, ut, goals, entries, kpiDaily, gpt] = await Promise.all([getStaff_(), readJSON('lastSeen', {}), getDaily_(), readJSON('useTime', {}),
     getGoals_(), readJSON('entries', []), readJSON('kpiDaily', []), readJSON('gpTasks', null)]);
   const times = (ut.time && typeof ut.time === 'object' && !Array.isArray(ut.time)) ? ut.time : {};
@@ -21416,6 +21424,411 @@ async function adminAppUse(username, pin, campus) {
    are anonymous), so it is a count of check-ins. Parts kept only on the phone (Learn Khmer, where you are in a book) can't
    be counted. */
 const USE_FEATURES = ['open', 'habits', 'goals', 'checkin', 'tasks', 'numbers', 'rocks', 'oneonone', 'books', 'libnotes', 'bible', 'votd', 'leave', 'santa'];
+/* ==================== SOMD: a person's first 90 days, and who needs help — beta part 'somd' (Dec 2026, Uriah) ====================
+   "SOMD needs to run … through the HR person's ministry page … a 90 day onboarding plan that will help them walk through a
+   checklist … The HR role will monitor who is falling short … a most struggling staff list based on app usage and financial debt."
+   SOMD = School of Ministry Development. In it: everyone new on staff (somdNew_) and whoever HR adds. Most of the checklist ticks
+   itself from what the app already holds (somdItems_); a person writes two things here (the skill plan and the fundraising plan),
+   and their mentor signs off one (the project they ran). HR sees everyone, may tick anything by hand, and on day 90 decides:
+   30 more days, an improvement plan (the app's own, teams/33-pip.js), or finished.
+   Blob somd (one for both campuses, so a move takes the plan along) = {people: {staffId: {start, by, at, extra (days added), out, finishedAt, finishedBy, hand: {item: {by, byName,
+   at}}, project: {by, byName, at}, skill: {now, goal, year, how, who, at}, fund: {how, who, when, at}, learn (when their first rock was made)}}, books: {campus: {read, manage, eos}}}.
+   Who: the person their own; their approved mentor and HR (canHR_: on Campus Leadership's own campus) read it; HR writes.
+   The help list: HR only, blob hrCare = {staffId: [{at, by, byName, note}]} for what HR noted. It never reads or shows a
+   weekly health answer. staff.skill = the one skill a person is growing here, shown beside their name (signed-in pages only). */
+const SKILL_IDS = ['education', 'business', 'orgmanagement', 'culinary', 'hospitality', 'technician', 'accounting', 'entrepreneurship', 'music',
+  'media', 'pastoral', 'intlcomms', 'publicadmin', 'hr', 'counseling', 'coaching', 'it', 'events', 'translation', 'development'];
+const SOMD_DAYS = 90, SOMD_MORE = 30, SOMD_MEETS = 6, SOMD_TEXT = 1200, SOMD_NAMES = 10, SOMD_GOALS = 3, SOMD_QUIZ = 2 / 3, SOMD_PROJ_TASKS = 3;
+const SOMD_DEPT = 'Leadership Development', SOMD_MIN = 'SOMD', SOMD_TAG = 'tool:somd';
+const SOMD_BOOKS = { read: ['fight-our-values', 'keeping-each-other-safe', 'the-7-habits-of-highly-effective-people', 'atomic-habits'],
+  manage: ['how-to-be-a-great-boss', 'the-five-dysfunctions-of-a-team'], eos: ['what-the-heck-is-eos', 'traction'] };
+/* what has to be done, and by which day */
+const SOMD_ITEMS = [['app', 30], ['skill', 7], ['mentor', 7], ['contract', 14], ['papers', 14], ['lang', 14], ['tests', 14], ['skillplan', 30], ['goals', 30], ['life', 30],
+  ['fund', 30], ['money', 30], ['read', 60], ['eos', 60], ['manage', 75], ['project', 90], ['meet', 90]];
+const SOMD_AUTO = { SOMD: ['Students Enrolled', 'Students Graduated'] };
+const SOMD_KEY = 'somd', isObj_ = function (x) { return !!x && typeof x === 'object' && !Array.isArray(x); };
+function somdDoc_(d) { d = isObj_(d) ? d : {}; ['people', 'books'].forEach(function (k) { if (!isObj_(d[k])) d[k] = {}; }); return d; }
+function somdBooks_(d, campus) {
+  const b = isObj_(d.books[campus]) ? d.books[campus] : {}, out = {};
+  Object.keys(SOMD_BOOKS).forEach(function (k) { out[k] = Array.isArray(b[k]) ? b[k].filter(function (x) { return LIB_ID.test(String(x)); }).slice(0, 20) : SOMD_BOOKS[k].slice(); });
+  return out;
+}
+function cleanSkill_(v) {
+  v = String(v || '').trim();
+  if (SKILL_IDS.indexOf(v) > -1) return v;
+  if (v.indexOf('c:') !== 0) return '';
+  const t = String(str_(v.slice(2), 40) || '').replace(/[\u0000-\u001f]+/g, ' ').trim();
+  return t ? 'c:' + t : '';
+}
+/* the day someone new on staff began: let in through the portal, or an account made from ST_NEW_STAFF_FROM on; '' = not new */
+function somdNew_(r) {
+  if (!r || r.awaiting || r.worshipOnly) return '';
+  if (gpAddFresh_(r)) { const h = r.applicantHistory; return pnpDay_(h[h.length - 1].at); }
+  const made = r.created ? pnpDay_(r.created) : '';
+  return made >= ST_NEW_STAFF_FROM ? made : '';
+}
+/* this person's place in it: {start, end, …} or null */
+function somdRec_(doc, r) {
+  const p = isObj_(doc.people[r.id]) ? doc.people[r.id] : {};
+  if (p.out) return null;
+  const start = isDate_(p.start) ? p.start : somdNew_(r); if (!start) return null;
+  return Object.assign({}, p, { start: start, end: addDays_(start, SOMD_DAYS + (Number(p.extra) || 0)), auto: !isDate_(p.start) });
+}
+function somdLive_(r) { return !!(r && r.active !== false && !r.archived && !isApplicant_(r)); }
+/* everything the checklist reads, once for however many people */
+async function somdCtx_(staff) {
+  const g = await getGpt_();
+  return { staff: staff, tasks: g.tasks, rocks: await getRocks_(), docs: await getReqDocs_(), goals: await getSmartGoals_(), life: (await readJSON('lifeGame', {})).people || {}, ones: await getOneOnOnes_(),
+    projects: (await getProj_()).projects.filter(isObj_), counts: projCounts_(g.tasks) };
+}
+function somdItems_(r, p, books, X) {
+  const today = baseToday_(), read = cleanLibRead_(r.libRead), quiz = libQuizClean_((r.lib && r.lib.quiz) || {}), hand = p.hand || {};
+  const nBooks = function (ids, withQuiz) { return ids.filter(function (id) { return !!read[id] && (!withQuiz || (quiz[id] && quiz[id].best / quiz[id].of >= SOMD_QUIZ)); }).length; };
+  const req = requiredFor_(r, X.docs), papers = req.items.filter(function (i) { return i.kind !== 'contract'; });
+  const L = X.life[r.id] || {}, lifeN = [(L.games || []).length, L.legacy, L.v10, L.v5, L.v1].filter(Boolean).length;
+  const sup = cleanSupport_(supRecOf_(X.staff, r).support), month = p.start.slice(0, 7);
+  const spent = Object.keys(sup.budget.actual || {}).some(function (m) { return m >= month && Object.keys(sup.budget.actual[m] || {}).length > 0; });
+  const t = r.langTests || {}, year = Number(p.start.slice(0, 4));
+  const meets = X.ones.filter(function (o) { return o && o.status === 'held' && o.heldOn >= p.start && ooMenteeOf_(o, X.staff) === r.id; }).map(function (o) { return o.heldOn; });
+  const mine = X.projects.filter(function (x) { return x.owner === r.id && String(x.updated || x.at || '').slice(0, 10) >= p.start; });
+  const ready = mine.filter(function (x) { return x.status === 'done' && ((X.counts[x.id] || {}).done || 0) >= SOMD_PROJ_TASKS; })[0];
+  const pr = ready || mine.filter(function (x) { return x.status !== 'done'; })[0] || mine[0] || null;
+  const tests = [r.personality && r.personality.type, r.gstrengths && r.gstrengths.top, r.apest && r.apest.top, r.wenergy && r.wenergy.top].filter(Boolean).length;
+  const goals = X.goals.filter(function (g) { return g && g.staffId === r.id && Number(g.year) >= year; }).length;
+  const partners = sup.partners.length, fundN = [p.fund && p.fund.at, sup.goal > 0, partners >= SOMD_NAMES].filter(Boolean).length;
+  const learn = learnState_(r, X);
+  const V = {   // [so far, of]
+    app: [learn.n, learn.of], skill: [cleanSkill_(r.skill) ? 1 : 0, 1], mentor: [r.mentorId && r.mentorStatus === 'approved' ? 1 : 0, 1], contract: [contractState_(r).done ? 1 : 0, 1],
+    papers: [papers.filter(function (i) { return i.done; }).length, papers.length], lang: [(Array.isArray(t.km) && t.km.length) || (Array.isArray(t.en) && t.en.length) ? 1 : 0, 1],
+    tests: [tests, 4], skillplan: [p.skill && p.skill.at ? 1 : 0, 1], goals: [Math.min(goals, SOMD_GOALS), SOMD_GOALS], life: [lifeN, 5], fund: [fundN, 3],
+    money: [(sup.budget.lines.length >= 3 ? 1 : 0) + (spent ? 1 : 0), 2], read: [nBooks(books.read), books.read.length], eos: [nBooks(books.eos, true), books.eos.length],
+    manage: [nBooks(books.manage, true), books.manage.length], project: [p.project ? 2 : ready ? 1 : 0, 2], meet: [Math.min(meets.length, SOMD_MEETS), SOMD_MEETS] };
+  const items = SOMD_ITEMS.map(function (i) {
+    const v = V[i[0]], h = hand[i[0]], by = addDays_(i[0] === 'app' && p.learn && pnpDay_(p.learn) > p.start ? pnpDay_(p.learn) : p.start, i[1]),   // the first rock: thirty days from when it was made
+      done = !!h || v[0] >= v[1];
+    const o = { id: i[0], by: by, done: done, n: v[0], of: v[1], late: !done && by < today };
+    if (h) o.hand = h.byName || '';
+    return o;
+  });
+  const done = items.filter(function (i) { return i.done; }).length;
+  return { items: items, learn: Object.assign(learn, { made: learn.made || !!p.learn }), done: done, total: items.length, late: items.filter(function (i) { return i.late; }).length, project: pr ? { title: pr.title, ready: pr === ready, status: pr.status } : null,
+    meetsMonth: X.ones.filter(function (o) { return o && o.status === 'held' && String(o.heldOn || '').slice(0, 7) === today.slice(0, 7) && ooMenteeOf_(o, X.staff) === r.id; }).length };
+}
+function somdState_(p, it) {   // finished | ready (all done, HR to finish) | over (past day 90, HR decides) | on
+  return p.finishedAt ? 'finished' : it && it.done === it.total ? 'ready' : p.end < baseToday_() ? 'over' : 'on';
+}
+function somdOut_(r, p, books, X, self) {
+  const it = somdItems_(r, p, books, X), m = X.staff.find(function (x) { return x.id === r.mentorId; });
+  if (!self) it.items.forEach(function (i) { if (i.id === 'fund' || i.id === 'money') { i.n = i.done ? 1 : 0; i.of = 1; } });   // their money: done or not, and nothing between
+  return Object.assign({ id: r.id, name: r.name || '', photo: photoOf_(r), campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', skill: cleanSkill_(r.skill), start: p.start, end: p.end,
+    extra: Number(p.extra) || 0, day: Math.max(1, dayNo_(baseToday_()) - dayNo_(p.start) + 1), state: somdState_(p, it), finishedAt: p.finishedAt || '', auto: p.auto,
+    mentor: m && r.mentorStatus === 'approved' ? { id: m.id, name: m.name || '' } : null }, it);
+}
+async function somdAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { out: { ok: false } };
+  return (await betaOk_(s, 'somd')) ? { s: s } : { out: { ok: false, err: 'beta' } };
+}
+async function somdHrAuth_(username, pin, campus) {
+  const a = await somdAuth_(username, pin); if (a.out) return a;
+  if (!canHR_(a.s)) return { out: { ok: false, err: 'not_authorized' } };
+  a.campus = !hrCampusOnly_(a.s) && CAMPUS_IDS_.indexOf(campus) > -1 ? campus : a.s.campus;
+  return a;
+}
+/* one person's plan: their own ('' or their id), or someone's for their mentor and HR */
+async function somdGet(username, pin, staffId) {
+  const a = await somdAuth_(username, pin); if (a.out) return a.out;
+  return somdOne_(a.s, staffId || a.s.id);
+}
+async function somdOne_(s, id) {
+  const staff = await getStaff_(), r = staff.find(function (x) { return x.id === id; });
+  if (!somdLive_(r)) return { ok: false, err: 'not_found' };
+  const self = r.id === s.id, mentor = r.mentorId === s.id && r.mentorStatus === 'approved', hr = canHR_(s) && hrSees_(s, r);
+  if (!self && !mentor && !hr) return { ok: false, err: 'not_authorized' };
+  const doc = somdDoc_(await readJSON(SOMD_KEY, {})), p = somdRec_(doc, r), books = somdBooks_(doc, r.campus);
+  if (!p) return { ok: true, plan: null };
+  return { ok: true, plan: Object.assign(somdOut_(r, p, books, await somdCtx_(staff), self), { self: self, canSign: !self && (mentor || hr), hr: hr && !self, books: books, signed: p.project || null,
+    texts: { skillplan: p.skill || null, fund: p.fund || null } }) };
+}
+async function somdMutate_(r, fn) {
+  return mutateKey_(SOMD_KEY, {}, function (d) {
+    somdDoc_(d); const p = somdRec_(d, r);
+    const rec = d.people[r.id] = isObj_(d.people[r.id]) ? d.people[r.id] : {};
+    if (p && !rec.start) rec.start = p.start;   // someone new keeps the day they began once anything is written
+    return fn(rec, p, d) || { ok: true };
+  });
+}
+/* the two things a person writes themselves */
+async function somdSave(username, pin, what, x) {
+  const a = await somdAuth_(username, pin); if (a.out) return a.out;
+  const F = { skillplan: ['skill', ['now', 'goal', 'year', 'how', 'who'], ['goal', 'how', 'who']], fund: ['fund', ['how', 'who', 'when'], ['how', 'when']] }[what];
+  if (!F) return { ok: false, err: 'bad_op' };
+  x = x && typeof x === 'object' ? x : {};
+  const rec = {}; F[1].forEach(function (k) { rec[k] = String(x[k] == null ? '' : x[k]).trim().slice(0, SOMD_TEXT); });
+  if (F[2].some(function (k) { return !rec[k]; })) return { ok: false, err: 'incomplete' };
+  rec.at = new Date().toISOString();
+  const w = await somdMutate_(a.s, function (r, p) { if (!p) return { abort: true, ok: false, err: 'not_in' }; r[F[0]] = rec; });
+  return w && w.ok ? somdOne_(a.s, a.s.id) : (w || { ok: false, err: 'busy' });
+}
+/* their mentor (or HR) says the project was run and finished */
+async function somdSign(username, pin, staffId, on) {
+  const a = await somdAuth_(username, pin); if (a.out) return a.out;
+  const v = await somdOne_(a.s, staffId); if (!v.ok) return v;
+  if (!v.plan || !v.plan.canSign) return { ok: false, err: 'not_authorized' };
+  if (on && !(v.plan.project && v.plan.project.ready)) return { ok: false, err: 'not_ready' };
+  const r = (await getStaff_()).find(function (x) { return x.id === staffId; });
+  const w = await somdMutate_(r, function (rec) { if (on) rec.project = { by: a.s.id, byName: a.s.name || '', at: new Date().toISOString() }; else delete rec.project; });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  if (on && await betaOk_(r, 'somd')) await pushNow_(staffId, 'somdSigned', { name: a.s.name || '' }, 'teams.html?view=somd');
+  return somdOne_(a.s, staffId);
+}
+async function saveMySkill(username, pin, skill) {
+  const a = await somdAuth_(username, pin); if (a.out) return a.out;
+  const v = cleanSkill_(skill); if (skill && !v) return { ok: false, err: 'bad_skill' };
+  const w = await mutateStaff_(function (rows) { const r = rows.find(function (x) { return x.id === a.s.id; }); if (!r) return { abort: true, ok: false }; if (v) r.skill = v; else delete r.skill; return { ok: true }; });
+  return w && w.ok ? { ok: true, skill: v } : (w || { ok: false, err: 'busy' });
+}
+/* HR's page: everyone in it on a campus */
+async function somdBoard(username, pin, campus) {
+  const a = await somdHrAuth_(username, pin, campus); return a.out || somdBoardOut_(a);
+}
+async function somdBoardOut_(a, extra) {
+  const staff = await getStaff_(), doc = somdDoc_(await readJSON(SOMD_KEY, {})), books = somdBooks_(doc, a.campus), X = await somdCtx_(staff);
+  const here = staff.filter(function (r) { return somdLive_(r) && r.campus === a.campus; }), people = [];
+  here.forEach(function (r) { const p = somdRec_(doc, r); if (p) people.push(somdOut_(r, p, books, X)); });
+  const inIt = {}; people.forEach(function (p) { inIt[p.id] = 1; });
+  return Object.assign({ ok: true, campus: a.campus, both: !hrCampusOnly_(a.s), today: baseToday_(), people: people, books: books,
+    others: here.filter(function (r) { return !inIt[r.id]; }).map(function (r) { return { id: r.id, name: r.name || '', ministry: r.ministry || '', somd: r.ministry === SOMD_MIN || ministriesOf_(r).indexOf(SOMD_DEPT + '|' + SOMD_MIN) > -1 }; }) }, extra || {});
+}
+async function somdHr(username, pin, campus, op, x) {
+  const a = await somdHrAuth_(username, pin, campus); if (a.out) return a.out;
+  x = x && typeof x === 'object' ? x : {};
+  const now = new Date().toISOString(), today = baseToday_();
+  if (op === 'books') {
+    const clean = {}; Object.keys(SOMD_BOOKS).forEach(function (k) { clean[k] = (Array.isArray(x[k]) ? x[k] : []).map(String).filter(function (id, i, l) { return LIB_ID.test(id) && l.indexOf(id) === i; }).slice(0, 20); });
+    const w = await mutateKey_(SOMD_KEY, {}, function (d) { somdDoc_(d); d.books[a.campus] = clean; return { ok: true }; });
+    return w && w.ok ? somdBoardOut_(a) : (w || { ok: false, err: 'busy' });
+  }
+  const r = (await getStaff_()).find(function (q) { return q.id === x.staffId; });
+  if (!somdLive_(r) || r.campus !== a.campus) return { ok: false, err: 'not_found' };
+  if (r.id === a.s.id && !a.s.isAdmin && ['hand', 'finish', 'extend', 'remove', 'reopen'].indexOf(op) > -1) return { ok: false, err: 'not_self' };   // nobody passes themselves
+  if (op === 'add' && x.start && (!isDate_(x.start) || x.start > addDays_(today, 60) || x.start < addDays_(today, -365))) return { ok: false, err: 'bad_date' };
+  const w = await somdMutate_(r, function (rec, p) {
+    if (op === 'add') { delete rec.out; delete rec.finishedAt; delete rec.finishedBy; delete rec.hand; delete rec.project; rec.extra = 0; rec.start = x.start || today; rec.by = a.s.id; rec.at = now; return null; }
+    if (!p) return { abort: true, ok: false, err: 'not_in' };
+    if (op === 'remove') { rec.out = true; return null; }
+    if (op === 'extend') { const days = SOMD_DAYS + (Number(rec.extra) || 0), late = dayNo_(today) - dayNo_(rec.start) - days; rec.extra = (Number(rec.extra) || 0) + Math.max(0, late) + SOMD_MORE; return null; }   // thirty days from now, or from its end if that is still to come
+    if (op === 'finish') { rec.finishedAt = today; rec.finishedBy = a.s.id; return null; }
+    if (op === 'reopen') { delete rec.finishedAt; delete rec.finishedBy; return null; }
+    if (op === 'hand') {
+      if (!SOMD_ITEMS.some(function (i) { return i[0] === x.item; })) return { abort: true, ok: false, err: 'bad_op' };
+      rec.hand = rec.hand || {}; if (x.on) rec.hand[x.item] = { by: a.s.id, byName: a.s.name || '', at: now }; else delete rec.hand[x.item];
+      return null;
+    }
+    return { abort: true, ok: false, err: 'bad_op' };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  if (op === 'add' && await betaOk_(r, 'somd')) await pushNow_(r.id, 'somdAdd', { name: a.s.name || '' }, 'teams.html?view=somd');
+  await somdSyncSafe_(a.campus);
+  return somdBoardOut_(a);
+}
+/* the boot: my own plan, and for HR how many are waiting for a decision */
+async function somdGlance_(s) {
+  if (isApplicant_(s) || !(await betaOk_(s, 'somd'))) return null;
+  const doc = somdDoc_(await readJSON(SOMD_KEY, {})), staff = await getStaff_(), out = {}, p = somdRec_(doc, s);
+  if (p && !p.finishedAt) { const o = somdOut_(s, p, somdBooks_(doc, s.campus), await somdCtx_(staff), true); out.mine = { day: o.day, end: o.end, extra: o.extra, learn: { made: o.learn.made, n: o.learn.n, of: o.learn.of }, done: o.done, total: o.total, late: o.late, state: o.state, next: (o.items.find(function (i) { return !i.done; }) || {}).id || '' }; }
+  if (canHR_(s)) { const today = baseToday_(); out.over = staff.filter(function (r) { if (!somdLive_(r) || r.campus !== s.campus) return false; const q = somdRec_(doc, r); return q && !q.finishedAt && q.end < today; }).length; }
+  return out;
+}
+/* ---- who needs help most: how little they used the app in thirty days, and what they owe ---- */
+const HELP_DAYS = 20, HELP_DEBT = 1000;   // twenty days of thirty is using it; a thousand dollars owed is the top of the scale
+async function staffHelp(username, pin, campus) {
+  const a = await somdHrAuth_(username, pin, campus); return a.out || staffHelpOut_(a);
+}
+async function staffHelpOut_(a) {
+  const staff = await getStaff_(), byId = {}, today = baseToday_(), from = addDays_(today, -29);
+  staff.forEach(function (r) { if (somdLive_(r) && r.campus === a.campus) byId[r.id] = r; });
+  const active = Object.keys(byId).map(function (k) { return byId[k]; }), use = await appUse_(a.campus);
+  const D = (((await readJSON(fin2Key_(a.campus), {})) || {}).state || {}).debt || {}, owe = {}, old = {};
+  (Array.isArray(D.people) ? D.people : []).forEach(function (p) {
+    const who = fin2DebtWho_(p, byId, active); if (!who) return;
+    const L = supLinkOf_(staff, who), both = [who.id].concat(L && L.on && byId[L.other.id] ? [L.other.id] : []);   // a couple who share their money: it is both of theirs, as on My finances
+    both.forEach(function (id) { owe[id] = (owe[id] || 0) + fin2DebtTot_(p); if (Array.isArray(p.b)) old[id] = (old[id] || 0) + (Number(p.b[p.b.length - 1]) || 0); });
+  });
+  const doc = somdDoc_(await readJSON(SOMD_KEY, {})), X = await somdCtx_(staff), books = somdBooks_(doc, a.campus), care = await readJSON('hrCare', {});
+  const people = use.people.map(function (u) {
+    const r = byId[u.id]; if (!r) return null;
+    const debt = Math.round(owe[u.id] || 0), began = [somdNew_(r), r.created ? pnpDay_(r.created) : ''].sort().pop(), fresh = began > addDays_(today, -14), p = somdRec_(doc, r);
+    const notes = u.id !== a.s.id && (deptOf_(r) !== LEADERSHIP_DEPT || hrTeam_(a.s)) && Array.isArray(care[u.id]) ? care[u.id] : [];   // never one's own, and notes about a leader are HR's alone
+    const pUse = fresh ? 0 : Math.round((HELP_DAYS - Math.min(HELP_DAYS, u.d30)) / HELP_DAYS * 50), pDebt = Math.round(Math.max(0, Math.min(1, debt / HELP_DEBT)) * 50);
+    return { id: u.id, name: u.name, photo: u.photo, dept: u.dept, ministry: u.ministry, skill: cleanSkill_(r.skill), d30: u.d30, last: u.last, debt: debt, old: Math.round(old[u.id] || 0), use: pUse, owe: pDebt, score: pUse + pDebt, fresh: !!fresh,
+      oo30: X.ones.filter(function (o) { return o && o.status === 'held' && o.heldOn >= from && ooMenteeOf_(o, staff) === u.id; }).length, mentor: r.mentorId && r.mentorStatus === 'approved' ? ((staff.find(function (m) { return m.id === r.mentorId; }) || {}).name || '') : '',
+      somdLate: p && !p.finishedAt ? somdItems_(r, p, books, X).late : 0, care: notes.slice(-3).reverse().map(function (c) { return { at: c.at, byName: c.byName || '', note: c.note || '' }; }) };
+  }).filter(Boolean).sort(function (p, q) { return q.score - p.score || (p.name < q.name ? -1 : 1); });
+  return { ok: true, campus: a.campus, both: !hrCampusOnly_(a.s), today: today, debtAsOf: /^\d{4}-\d{2}-\d{2}/.test(String(D.asOf || '')) ? String(D.asOf).slice(0, 10) : '', people: people };
+}
+async function staffHelpNote(username, pin, campus, staffId, note) {
+  const a = await somdHrAuth_(username, pin, campus); if (a.out) return a.out;
+  const r = (await getStaff_()).find(function (x) { return x.id === staffId; }), text = String(str_(note, 600) || '').trim();
+  if (!somdLive_(r) || r.campus !== a.campus) return { ok: false, err: 'not_found' };
+  if (!text) return { ok: false, err: 'empty' };
+  const w = await mutateKey_('hrCare', {}, function (d) { d[staffId] = (Array.isArray(d[staffId]) ? d[staffId] : []).concat([{ at: new Date().toISOString(), by: a.s.id, byName: a.s.name || '', note: text }]).slice(-40); return { ok: true }; });
+  return w && w.ok ? staffHelpOut_(a) : (w || { ok: false, err: 'busy' });
+}
+/* SOMD's Scorecard: how many are in it each week, and how many finished. Someone who has left still counts in the weeks they were
+   here. Nothing is counted while the part is in beta (these figures are on the public dashboard); its own rows go if it is closed. */
+async function somdSync_(campus) {
+  const yr = thisWeekYear_(), today = baseToday_(), curWk = isoWeek_(today), doc = somdDoc_(await readJSON(SOMD_KEY, {})), B = await readJSON('beta', {});
+  const want = { SOMD: { 'Students Enrolled': {}, 'Students Graduated': {} } }, W = want.SOMD, on = !!(B.open && B.open.somd) && !(B.off && B.off.somd);
+  const all = !on ? [] : (await getStaff_()).filter(function (r) { return r.campus === campus && !isApplicant_(r) && (r.active !== false || r.archived); }).map(function (r) {
+    const p = somdRec_(doc, r); if (!p) return null;
+    const left = r.archived && r.archived.at ? pnpDay_(r.archived.at) : '';
+    return { start: p.start, fin: p.finishedAt || '', last: [p.finishedAt, p.end, left].filter(isDate_).sort()[0] };
+  }).filter(Boolean);
+  let seen = false;
+  for (let w = 1; on && w <= curWk; w++) {
+    const end = w === curWk ? today : weekEndDay_(yr, w), n = all.filter(function (p) { return p.start <= end && !(p.last <= end); }).length;
+    if (n) seen = true; if (seen) W['Students Enrolled'][w] = n;
+  }
+  all.forEach(function (p) { if (isDate_(p.fin) && weekYear_(p.fin) === yr) { const w = isoWeek_(p.fin); W['Students Graduated'][w] = (W['Students Graduated'][w] || 0) + 1; } });
+  return autoWrite_(campus, SOMD_AUTO, want, SOMD_TAG, yr, function () { return SOMD_DEPT; });
+}
+async function somdSyncSafe_(campus) { try { return await somdSync_(campus); } catch (e) { console.error('somd sync', e && e.message); return false; } }
+/* ---- the first rock everyone has: learning the app (Dec 2026, Uriah: "make the project that everyone starts out with be getting
+   onboarded into the app … tasks that actually walk them through the process"; "they can tick them manually to mimic what it's like
+   when they're running a project"; "include everything people should do to know the app fully … make it a rock, one of their weekly
+   goals, and include some issues for them to think through but … related to the ministry they're involved in"). Made once, all real:
+   a personal rock (rk_learn_<staffId>), its tasks four weeks long in a list of their own, a goal for this week that points to it, and
+   three issues about their ministry that only they see until they give one to their team. Nothing ticks itself: they do each thing and
+   tick it. The page's guide (teams/75-learn.js) shows where each is done; a task carries `learn` = its step. {m} = their ministry. */
+const LEARN_STEPS = [   // key, week, English title and note, Khmer title and note
+  ['move', 1, 'Move this rock to Doing', 'Open it on the Projects board and tap Doing. Now anyone can see at a glance what is moving.', 'ផ្លាស់ថ្មធំនេះទៅ កំពុងធ្វើ', 'បើកវានៅលើក្តារគម្រោង ហើយចុច កំពុងធ្វើ។ ឥឡូវគេអាចឃើញភ្លាមថាអ្វីកំពុងដំណើរការ។'],
+  ['goals', 1, 'Add two more goals for this week', 'This rock is already one of your weekly goals. Write two more on My Home, and slide each one along as you go.', 'បន្ថែមគោលដៅពីរទៀតសម្រាប់សប្តាហ៍នេះ', 'ថ្មធំនេះជាគោលដៅប្រចាំសប្តាហ៍មួយរួចហើយ។ សរសេរពីរទៀតនៅទំព័រដើម ហើយអូសវាតាមការរីកចម្រើន។'],
+  ['task', 1, 'Add a task of your own, then tick it off', 'In GP Tasks tap ＋. Write something you really need to do this week and give it a day. Tick the circle when it is done.', 'បន្ថែមកិច្ចការផ្ទាល់ខ្លួនមួយ រួចគូសវា', 'ក្នុង GP Tasks ចុច ＋។ សរសេរអ្វីដែលអ្នកពិតជាត្រូវធ្វើសប្តាហ៍នេះ ហើយដាក់ថ្ងៃ។ គូសរង្វង់ពេលរួច។'],
+  ['home', 1, 'Make My Home yours', 'Tap the small ✎ on the big card. Move things around and add one thing you will use every day.', 'រៀបចំទំព័រដើមតាមចិត្តអ្នក', 'ចុច ✎ តូចលើកាតធំ។ រំកិលរបស់ផ្សេងៗ ហើយបន្ថែមអ្វីមួយដែលអ្នកនឹងប្រើរាល់ថ្ងៃ។'],
+  ['verse', 1, 'Read the verse of the day', 'Open it on My Home, and leave a word of encouragement for the others.', 'អានខគម្ពីរប្រចាំថ្ងៃ', 'បើកវានៅទំព័រដើម ហើយសរសេរពាក្យលើកទឹកចិត្តដល់អ្នកដទៃ។'],
+  ['habit', 1, 'Tick a habit', 'On My Home, tap a habit you did today. Do it again tomorrow and watch your streak grow.', 'គូសទម្លាប់មួយ', 'នៅទំព័រដើម ចុចទម្លាប់ដែលអ្នកបានធ្វើថ្ងៃនេះ។ ធ្វើម្តងទៀតថ្ងៃស្អែក ហើយមើលចំនួនថ្ងៃជាប់គ្នាកើនឡើង។'],
+  ['check', 1, 'Answer the weekly health check-in', 'We answer it every Tuesday. Only your mentor can see your answers.', 'ឆ្លើយសំណួរសុខភាពប្រចាំសប្តាហ៍', 'យើងឆ្លើយវារាល់ថ្ងៃអង្គារ។ មានតែអ្នកណែនាំរបស់អ្នកអាចឃើញចម្លើយ។'],
+  ['team', 2, 'Find your team', 'On Team, open Structure and find {m}: who leads it, and who serves with you.', 'រកក្រុមរបស់អ្នក', 'នៅទំព័រក្រុម បើករចនាសម្ព័ន្ធ ហើយរក {m}៖ អ្នកណាដឹកនាំ និងអ្នកណាបម្រើជាមួយអ្នក។'],
+  ['sched', 2, 'Find your name on the weekly schedules', 'Look at the cooking schedule and the morning chores for this week.', 'រកឈ្មោះអ្នកក្នុងកាលវិភាគប្រចាំសប្តាហ៍', 'មើលកាលវិភាគចម្អិនអាហារ និងការងារពេលព្រឹកសម្រាប់សប្តាហ៍នេះ។'],
+  ['min', 2, 'Open every tool on the {m} page', 'On My Ministry, open each tab once. Ask your leader what each one is for.', 'បើកឧបករណ៍ទាំងអស់នៅទំព័រ {m}', 'នៅការបម្រើរបស់ខ្ញុំ បើកផ្ទាំងនីមួយៗម្តង។ សួរអ្នកដឹកនាំថាវាសម្រាប់អ្វី។'],
+  ['score', 2, 'Read the {m} Scorecard', 'These numbers say whether the week went well. Find one you can help move.', 'អានតារាងពិន្ទុរបស់ {m}', 'លេខទាំងនេះប្រាប់ថាសប្តាហ៍ទៅល្អឬអត់។ រកមួយដែលអ្នកអាចជួយឲ្យកើន។'],
+  ['think', 2, 'Think through your three issues', 'They are waiting on your Issues list, about {m}. Write what you decide on each, turn it into a project, or give it to your team.', 'គិតអំពីបញ្ហាទាំងបីរបស់អ្នក', 'វារង់ចាំក្នុងបញ្ជីបញ្ហារបស់អ្នក អំពី {m}។ សរសេរអ្វីដែលអ្នកសម្រេច ប្រែវាទៅជាគម្រោង ឬប្រគល់ឲ្យក្រុម។'],
+  ['issue', 2, 'Raise one issue for {m}', 'Something is not working, or your team needs to decide something? Add it to Issues so it can be settled together.', 'លើកបញ្ហាមួយសម្រាប់ {m}', 'មានអ្វីមិនដំណើរការ ឬក្រុមត្រូវសម្រេចអ្វីមួយ? បន្ថែមវាទៅបញ្ហា ដើម្បីដោះស្រាយជាមួយគ្នា។'],
+  ['project', 2, 'Start a small project for {m}', 'Something you can finish in a few weeks. Give it at least three tasks. This can be the project your mentor signs off by day 90.', 'ចាប់ផ្តើមគម្រោងតូចមួយសម្រាប់ {m}', 'អ្វីដែលអ្នកអាចបញ្ចប់ក្នុងពីរបីសប្តាហ៍។ ដាក់កិច្ចការយ៉ាងតិចបី។ នេះអាចជាគម្រោងដែលអ្នកណែនាំបញ្ជាក់ត្រឹមថ្ងៃទី ៩០។'],
+  ['rock', 3, 'Set a rock of your own', 'A rock is a big thing you want finished by the end of the quarter. Add one on the Projects board.', 'ដាក់ថ្មធំផ្ទាល់ខ្លួនមួយ', 'ថ្មធំ គឺជាកិច្ចការធំដែលអ្នកចង់បញ្ចប់មុនចុងត្រីមាស។ បន្ថែមមួយនៅលើក្តារគម្រោង។'],
+  ['meet', 3, 'Ask your mentor for a 1-on-1', 'On Mentorship. Answer the short check-in first, so your mentor knows how you are.', 'សុំជួប ១ ទល់ ១ ជាមួយអ្នកណែនាំ', 'នៅទំព័រការណែនាំ។ ឆ្លើយសំណួរខ្លីជាមុន ដើម្បីឲ្យអ្នកណែនាំដឹងថាអ្នកយ៉ាងណា។'],
+  ['cal', 3, 'See what is coming up', 'Open the Calendar: the campus’s events, and your own tasks that have a day.', 'មើលអ្វីដែលនឹងមកដល់', 'បើកប្រតិទិន៖ កម្មវិធីរបស់សាខា និងកិច្ចការរបស់អ្នកដែលមានថ្ងៃ។'],
+  ['book', 3, 'Read a book in the Library', 'Ten minutes. Tap a sentence you like to highlight it, and write a note.', 'អានសៀវភៅមួយក្នុងបណ្ណាល័យ', 'ដប់នាទី។ ចុចប្រយោគដែលអ្នកចូលចិត្តដើម្បីគូសពណ៌ ហើយសរសេរកំណត់ចំណាំ។'],
+  ['bible', 3, 'Start a Bible reading plan', 'Pick one under Bible → Plans, and tick today’s reading.', 'ចាប់ផ្តើមផែនការអានព្រះគម្ពីរ', 'ជ្រើសមួយក្រោម ព្រះគម្ពីរ → ផែនការ ហើយគូសការអានថ្ងៃនេះ។'],
+  ['lang', 3, 'Learn ten new words', 'In Learn Khmer / English, open a list and play the flashcards.', 'រៀនពាក្យថ្មីដប់', 'ក្នុង រៀនខ្មែរ / អង់គ្លេស បើកបញ្ជីមួយ ហើយលេងកាតពាក្យ។'],
+  ['find', 4, 'Find something with search', 'Tap 🔍 at the top and type a person, a book or a page.', 'ស្វែងរកអ្វីមួយ', 'ចុច 🔍 ខាងលើ ហើយវាយឈ្មោះមនុស្ស សៀវភៅ ឬទំព័រ។'],
+  ['leave', 4, 'Learn how to ask for time off', 'Open Leave Request and see how many days you have left. Send one only if you really need it.', 'រៀនពីរបៀបសុំច្បាប់', 'បើកសំណើសុំច្បាប់ ហើយមើលថានៅសល់ប៉ុន្មានថ្ងៃ។ ផ្ញើតែពេលអ្នកពិតជាត្រូវការ។'],
+  ['money', 4, 'Look at My finances', 'What you owe the base, how to pay it, your supporters and your budget. Only you see this page.', 'មើលហិរញ្ញវត្ថុរបស់ខ្ញុំ', 'អ្វីដែលអ្នកជំពាក់មូលដ្ឋាន របៀបបង់ អ្នកគាំទ្រ និងថវិការបស់អ្នក។ មានតែអ្នកឃើញទំព័រនេះ។'],
+  ['qr', 4, 'Show someone your invite QR', 'Let a friend scan it. They see Community Night, our map and the JESUS film in Khmer.', 'បង្ហាញ QR អញ្ជើញរបស់អ្នកដល់គេ', 'ឲ្យមិត្តម្នាក់ស្កេនវា។ គេនឹងឃើញ Community Night ផែនទី និងភាពយន្តព្រះយេស៊ូវជាភាសាខ្មែរ។'],
+  ['prof', 4, 'Finish your profile', 'A clear photo, your phone number and your birthday. Turn on reminders there too if your phone offers them.', 'បញ្ចប់ប្រវត្តិរូបរបស់អ្នក', 'រូបថតច្បាស់ លេខទូរស័ព្ទ និងថ្ងៃកំណើត។ បើកការរំលឹកនៅទីនោះផង បើទូរស័ព្ទអ្នកមាន។'],
+  ['teach', 4, 'Teach someone one thing you learned', 'The best way to know it well. When this is ticked, your first rock is done!', 'បង្រៀនគេម្នាក់នូវអ្វីមួយដែលអ្នកបានរៀន', 'នេះជារបៀបល្អបំផុតដើម្បីចេះច្បាស់។ ពេលគូសរួច ថ្មធំដំបូងរបស់អ្នកក៏រួចរាល់!']];
+const LEARN_TITLE = { en: 'Learn the YWAM GP app', km: 'រៀនប្រើកម្មវិធី YWAM GP' };
+const LEARN_NOTE = { en: 'Your first rock. Do each task for real and tick it yourself. When they are all ticked, the rock is done. Every rock and project here runs this way.',
+  km: 'ថ្មធំដំបូងរបស់អ្នក។ ធ្វើកិច្ចការនីមួយៗពិតៗ ហើយគូសវាដោយខ្លួនឯង។ ពេលគូសអស់ ថ្មធំក៏រួចរាល់។ ថ្មធំ និងគម្រោងទាំងអស់នៅទីនេះដំណើរការបែបនេះ។' };
+const LEARN_THINK = { en: 'What is the real problem? Who could you ask? What would you try first? Then write what you decide, turn it into a project, or give it to your team.',
+  km: 'តើបញ្ហាពិតជាអ្វី? អ្នកអាចសួរអ្នកណា? អ្នកនឹងសាកអ្វីមុនគេ? បន្ទាប់មក សរសេរអ្វីដែលអ្នកសម្រេច ប្រែវាទៅជាគម្រោង ឬប្រគល់ឲ្យក្រុម។' };
+const LEARN_ASK_ALL = [['What does {m} most need to get done this quarter?', 'តើ {m} ត្រូវការធ្វើអ្វីឲ្យរួចបំផុតក្នុងត្រីមាសនេះ?'],
+  ['What slows {m} down every week, and what would fix it?', 'តើអ្វីធ្វើឲ្យ {m} យឺតរាល់សប្តាហ៍ ហើយអ្វីអាចជួសជុលវា?']];
+const LEARN_ASK = {   // one question for each ministry
+  'Outreach Teams': ['How can a team leave stronger in faith than when it came?', 'តើក្រុមមួយអាចចាកចេញដោយមានជំនឿរឹងមាំជាងពេលមកយ៉ាងដូចម្តេច?'],
+  Cafe: ['How could more of our customers hear the gospel?', 'តើធ្វើដូចម្តេចឲ្យអតិថិជនកាន់តែច្រើនបានឮដំណឹងល្អ?'],
+  'GP Education': ['Which children are missing class, and why?', 'តើកុមារណាខ្លះខកខានថ្នាក់ ហើយហេតុអ្វី?'],
+  'Ponlork School': ['Which children are missing class, and why?', 'តើកុមារណាខ្លះខកខានថ្នាក់ ហើយហេតុអ្វី?'],
+  LTN: ['Which children are missing class, and why?', 'តើកុមារណាខ្លះខកខានថ្នាក់ ហើយហេតុអ្វី?'],
+  'Sry Noi': ['Which children are missing class, and why?', 'តើកុមារណាខ្លះខកខានថ្នាក់ ហើយហេតុអ្វី?'],
+  Evangelism: ['Who came to faith this month, and who is walking with them now?', 'តើអ្នកណាបានជឿក្នុងខែនេះ ហើយអ្នកណាកំពុងដើរជាមួយគេឥឡូវនេះ?'],
+  'Community Night': ['How do we help first-time guests come back?', 'តើយើងជួយភ្ញៀវថ្មីឲ្យត្រឡប់មកវិញយ៉ាងដូចម្តេច?'],
+  Intercession: ['How could more of the base join us in prayer on Wednesdays?', 'តើធ្វើដូចម្តេចឲ្យមនុស្សកាន់តែច្រើនចូលរួមអធិស្ឋានថ្ងៃពុធ?'],
+  Sports: ['Which player needs someone to disciple them, and who could do it?', 'តើកីឡាករណាត្រូវការអ្នកបង្រៀនជាសិស្ស ហើយអ្នកណាអាចធ្វើបាន?'],
+  'GP Media': ['Which story from the base should Cambodia hear next?', 'តើរឿងណាពីមូលដ្ឋានដែលកម្ពុជាគួរឮបន្ទាប់?'],
+  YDC: ['Which students have stopped coming, and who will visit them?', 'តើសិស្សណាខ្លះឈប់មក ហើយអ្នកណានឹងទៅលេងគេ?'],
+  Worship: ['How do we train the next worship leader?', 'តើយើងបណ្តុះបណ្តាលអ្នកដឹកនាំថ្វាយបង្គំបន្ទាប់យ៉ាងដូចម្តេច?'],
+  GPDTS: ['How do we find twenty good students for the next DTS?', 'តើយើងរកសិស្សល្អម្ភៃនាក់សម្រាប់ DTS បន្ទាប់យ៉ាងដូចម្តេច?'],
+  DTS: ['How do we find twenty good students for the next DTS?', 'តើយើងរកសិស្សល្អម្ភៃនាក់សម្រាប់ DTS បន្ទាប់យ៉ាងដូចម្តេច?'],
+  DBS: ['How do we help students keep reading the Bible after the school ends?', 'តើយើងជួយសិស្សឲ្យបន្តអានព្រះគម្ពីរបន្ទាប់ពីសាលាចប់យ៉ាងដូចម្តេច?'],
+  SMS: ['What should every student be able to make by the end of the school?', 'តើសិស្សគ្រប់រូបគួរអាចផលិតអ្វីបាននៅចុងសាលា?'],
+  BCS: ['How will students keep growing after they go home?', 'តើសិស្សនឹងបន្តរីកចម្រើនបន្ទាប់ពីត្រឡប់ទៅផ្ទះយ៉ាងដូចម្តេច?'],
+  SOMD: ['What do new staff find hardest in their first month?', 'តើបុគ្គលិកថ្មីពិបាកអ្វីបំផុតក្នុងខែដំបូង?'],
+  'Church Partnerships': ['Which church have we not visited lately, and what do they need?', 'តើព្រះវិហារណាដែលយើងមិនបានទៅលេងថ្មីៗ ហើយគេត្រូវការអ្វី?'],
+  Finances: ['What question about money do staff ask most, and how could we answer it once for all?', 'តើបុគ្គលិកសួរសំណួរអ្វីច្រើនជាងគេអំពីលុយ ហើយយើងអាចឆ្លើយម្តងឲ្យចប់យ៉ាងដូចម្តេច?'],
+  Hospitality: ['What would make a guest’s first hour here feel like home?', 'តើអ្វីធ្វើឲ្យម៉ោងដំបូងរបស់ភ្ញៀវនៅទីនេះមានអារម្មណ៍ដូចនៅផ្ទះ?'],
+  Technical: ['Which repair keeps coming back, and what would fix it for good?', 'តើការជួសជុលណាដែលតែងតែកើតឡើងវិញ ហើយអ្វីនឹងជួសជុលវាឲ្យដាច់?'],
+  Culinary: ['How could we feed everyone well and waste less food?', 'តើយើងអាចចម្អិនឲ្យគ្រប់គ្នាឆ្អែតល្អ ហើយខ្ជះខ្ជាយអាហារតិចជាងមុនយ៉ាងដូចម្តេច?'],
+  HR: ['Who on staff might be struggling right now, and who could go and see them?', 'តើបុគ្គលិកណាអាចកំពុងពិបាកឥឡូវនេះ ហើយអ្នកណាអាចទៅសួរសុខទុក្ខគេ?'],
+  Admin: ['Which paper or permit is due next, and is it ready?', 'តើឯកសារឬលិខិតអនុញ្ញាតណាដល់កំណត់បន្ទាប់ ហើយវារួចរាល់ហើយឬនៅ?'],
+  [LEADERSHIP_DEPT]: ['Which leader could take more responsibility, and what do they need from us?', 'តើអ្នកដឹកនាំណាអាចទទួលខុសត្រូវបន្ថែម ហើយគេត្រូវការអ្វីពីយើង?'] };
+function learnState_(r, X) {   // what they have ticked themselves: {n, of, id (the rock), steps: {step: done}}
+  const steps = {}; (X.tasks || []).forEach(function (t) { if (t && t.learn && t.by === r.id) steps[t.learn] = !!t.done || !!steps[t.learn]; });
+  const rock = (X.rocks || []).filter(function (k) { return k && k.learn && k.owner === r.id; }).pop();
+  return { n: LEARN_STEPS.filter(function (s) { return steps[s[0]]; }).length, of: LEARN_STEPS.length, id: rock ? rock.id : '', made: !!rock || Object.keys(steps).length > 0, steps: steps };
+}
+function learnDays_(from) {   // a day for each task: a week's worth spread over its working days, four weeks long
+  const work = []; for (let d = from; work.length < 20; d = addDays_(d, 1)) { const w = new Date(d + 'T00:00:00Z').getUTCDay(); if (w && w !== 6) work.push(d); }
+  const n = {}, k = {}; LEARN_STEPS.forEach(function (s) { n[s[1]] = (n[s[1]] || 0) + 1; });
+  return LEARN_STEPS.map(function (s) { const i = k[s[1]] || 0; k[s[1]] = i + 1; return work[(s[1] - 1) * 5 + Math.floor(i * 5 / n[s[1]])]; });
+}
+/* make it, once: whatever is already there is left alone, so asking twice (two phones, a lost answer) makes nothing twice */
+async function somdLearn(username, pin, x) {
+  const a = await somdAuth_(username, pin); if (a.out) return a.out;
+  const s = a.s, p = somdRec_(somdDoc_(await readJSON(SOMD_KEY, {})), s); x = x && typeof x === 'object' ? x : {};
+  if (!p || p.finishedAt) return { ok: false, err: 'not_in' };
+  const km = x.lang === 'km', now = new Date().toISOString(), today = baseToday_(), N = meetNow_(), id = 'rk_learn_' + s.id;
+  if (!p.learn) {
+    const name = String(str_(x.min, 60) || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim() || s.ministry || (km ? 'ផ្នែករបស់អ្នក' : 'your ministry');   // as the page shows it, in their language
+    const say = function (en, k) { return (km ? k : en).split('{m}').join(name); }, days = learnDays_(today), lead = deptOf_(s) === LEADERSHIP_DEPT;
+    const Q = N.q * 13 - N.week < 4 ? rockNext_(N) : N;   // it takes four weeks: near the quarter's end it is the next quarter's
+    let w = await rocksMutate_(function (d) {
+      if (d.rocks.some(function (r) { return r.id === id; })) return { abort: true, ok: true };
+      d.rocks.push({ id: id, campus: s.campus, dept: PERSONAL_ROCK_DEPT, ministry: '', owner: s.id, year: Q.year, q: Q.q, title: km ? LEARN_TITLE.km : LEARN_TITLE.en, note: km ? LEARN_NOTE.km : LEARN_NOTE.en,
+        status: 'on', stage: 'todo', pct: 0, learn: true, at: now, by: s.id, updated: now, updatedBy: s.id });
+      return { ok: true };
+    });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    w = await mutateKey_('gpTasks', {}, function (d) {
+      if (!Array.isArray(d.lists)) d.lists = []; if (!Array.isArray(d.tasks)) d.tasks = [];
+      const had = {}; d.tasks.forEach(function (t) { if (t.learn && t.by === s.id) had[t.learn] = 1; });
+      if (!gptMyList_(d, s).list) return { abort: true, ok: false, err: 'busy' };   // their Inbox first: the oldest personal list is it
+      let L = d.lists.find(function (l) { return l.learn && l.ownerId === s.id; });
+      if (!L) { L = { id: gptId_('tl'), campus: s.campus, scope: 'personal', dept: '', ministry: '', ownerId: s.id, shared: false, learn: true, title: km ? LEARN_TITLE.km : LEARN_TITLE.en, order: d.lists.length + 1, created: now, by: s.id }; d.lists.push(L); }
+      LEARN_STEPS.forEach(function (t, i) {
+        if (had[t[0]]) return;
+        d.tasks.push({ id: gptId_('tk'), listId: L.id, title: say(t[2], t[4]), notes: say(t[3], t[5]), due: days[i], time: '', created: now, by: s.id, done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {}, status: 'open', order: i, rockId: id, learn: t[0] });
+      });
+      return { ok: true };
+    });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    await rockTasksSync_(await getGpt_(), [id]);
+    w = await mutateKey_('projects', {}, function (d) {
+      projFix_(d); if (d.issues.some(function (i) { return i.learn && i.by === s.id; })) return { abort: true, ok: true };
+      const own = LEARN_ASK[lead ? LEADERSHIP_DEPT : s.ministry];
+      (own ? [own] : []).concat(LEARN_ASK_ALL).forEach(function (q) { d.issues.push({ id: meetId_('is_'), campus: s.campus, dept: PERSONAL_ROCK_DEPT, ministry: '', owner: s.id, title: say(q[0], q[1]).slice(0, PROJ_MAX.title), note: km ? LEARN_THINK.km : LEARN_THINK.en, status: 'open', by: s.id, at: now, rid: '', learn: true }); });
+      return { ok: true };
+    });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    /* one of this week's goals; made at the end of a week, next week's too */
+    const wd = new Date(today + 'T00:00:00Z').getUTCDay(), at = [today].concat(wd === 0 || wd > 4 ? [addDays_(today, 7)] : []);
+    w = await mutateKey_('goals', [], function (all) {
+      let hit = false;
+      at.forEach(function (day) {
+        const wk = isoWeek_(day), yr = weekYear_(day); let rec = all.find(function (g) { return g.staffId === s.id && Number(g.week) === wk && yearOf_(g) === yr; });
+        if (!rec) { rec = { staffId: s.id, week: wk, year: yr, items: [], updated: now }; all.push(rec); }
+        rec.items = (rec.items || []).filter(function (i) { return i && (i.text || i.ref); });
+        if (rec.items.length >= MAX_GOALS || rec.items.some(function (i) { return i.ref === 'rock|' + id; })) return;
+        rec.items.push({ text: km ? LEARN_TITLE.km : LEARN_TITLE.en, pct: 0, done: false, metricKey: '', ref: 'rock|' + id }); rec.updated = now; hit = true;
+      });
+      return hit ? { ok: true } : { abort: true, ok: true };
+    });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    w = await somdMutate_(s, function (rec) { rec.learn = now; });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  }
+  return Object.assign(await somdOne_(s, s.id), { gpt: await getGpTasks(username, pin), proj: await projOut_(s), rocks: rocksSeen_(s, await getRocks_()), goals: goalsFor_(await getGoals_(), s.id) });
+}
 /* ==================== App problems (Dec 2026, Uriah: "start on the lost saves and error list") ====================
    When the app broke on someone's phone ("This didn't load properly") nobody here ever heard of it. Now the page sends what
    broke, the server notes its own crashes and the saves it had to turn away as 'busy', and Admin → 🩺 App problems lists them.
@@ -24322,7 +24735,7 @@ function gptLabel_(s) { return gptAll_(s) && deptOf_(s) === LEADERSHIP_DEPT ? LE
 function gptListOut_(L, s) { return { id: L.id, campus: L.campus, scope: L.scope, dept: L.dept || '', ministry: L.ministry || '', ownerId: L.ownerId || '', shared: !!L.shared, members: Array.isArray(L.members) ? L.members.slice() : [], title: L.title, color: L.color || '', order: L.order || 0, mine: gptIn_(s, L), canEdit: gptEdits_(s, L) }; }
 function gptTaskOut_(t) {
   return { id: t.id, listId: t.listId, title: t.title, notes: t.notes || '', due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
-    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', rockId: t.rockId || '', projId: t.projId || '', subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
+    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', rockId: t.rockId || '', projId: t.projId || '', subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
 function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'object' && Array.isArray(f.keys) ? { keys: f.keys.slice(0, 200) } : null; }
@@ -24368,7 +24781,7 @@ async function gpTaskInfo_(s) {
   const week = new Date(Date.now() + 7 * 3600 * 1000 + 8 * 864e5).toISOString().slice(0, 10), seen = {};
   const todo = d.tasks.filter(function (t) {
     if (t.done || t.status === 'declined' || t.status === 'request' || seen[t.id]) return false;   // every open one (Dec 2026: the Tasks widget lists the ones with no day too; Home's lists filter by day)
-    const yes = (t.assignees || []).indexOf(s.id) > -1 || (inboxL && t.listId === inboxL.id && !(t.assignees || []).length);
+    const yes = (t.assignees || []).indexOf(s.id) > -1 || (inboxL && t.listId === inboxL.id && !(t.assignees || []).length) || (t.learn && t.by === s.id && t.due <= baseToday_());   // their first rock's tasks, as their day comes
     if (yes) seen[t.id] = 1; return yes;
   }).sort(function (a, b) { return ((a.due || '9999') + (a.time || '')).localeCompare((b.due || '9999') + (b.time || '')); }).slice(0, 40)
     .map(function (t) { return { id: t.id, title: t.title, due: t.due, time: t.time || '', done: false }; });
@@ -24654,7 +25067,7 @@ async function projAuth_(username, pin) {
 async function projGlance_(s) {
   if (!(await betaOk_(s, 'projects'))) return null;
   const n = projCounts_((await getGpt_()).tasks), own = projOwn_(s), d = await getProj_();
-  let iss = d.issues.filter(function (x) { return x.status === 'open' && x.level !== 'lead' && x.campus === s.campus && projTeam_(s, x) && (own.indexOf(x.dept + '|' + (x.ministry || '')) > -1 || (x.level === 'dept' && own.indexOf(x.dept + '|') > -1)); })
+  let iss = d.issues.filter(function (x) { return x.status === 'open' && x.level !== 'lead' && x.campus === s.campus && projTeam_(s, x) && (x.dept === PERSONAL_ROCK_DEPT || own.indexOf(x.dept + '|' + (x.ministry || '')) > -1 || (x.level === 'dept' && own.indexOf(x.dept + '|') > -1)); })
     .map(function (x) { return { id: x.id, title: x.title, level: x.level || '', ministry: x.ministry || x.dept, by: x.by, at: (x.level === 'dept' && x.upAt) || x.at }; });
   const up = deptOf_(s) === LEADERSHIP_DEPT ? iss.filter(function (x) { return x.level === 'dept' && x.by !== s.id; }).slice(-20) : [];
   if (deptOf_(s) === LEADERSHIP_DEPT && canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
@@ -24790,6 +25203,14 @@ async function issueMove(username, pin, id, dir) {
   const it = (await getProj_()).issues.find(function (y) { return y.id === id; }), now = new Date().toISOString();
   if (!it || !projTeam_(s, it) || it.campus === GP_CAMPUS) return { ok: false, err: 'not_found' };
   if (it.status !== 'open' || it.level === 'lead') return { ok: false, err: 'gone' };
+  if (it.dept === PERSONAL_ROCK_DEPT) {   // my own to think through: given to my team, who settle it from here
+    const pl = projPlace_(s, {}); if (dir === 'back' || pl.dept === LEADERSHIP_DEPT || !projPlaceOk_(s, pl)) return { ok: false, err: 'not_authorized' };
+    const w = await mutateKey_('projects', {}, function (d) {
+      projFix_(d); const y = d.issues.find(function (z) { return z.id === id; }); if (!y || y.status !== 'open' || y.dept !== PERSONAL_ROCK_DEPT) return { abort: true, ok: false, err: 'gone' };
+      y.campus = pl.campus; y.dept = pl.dept; y.ministry = pl.ministry; delete y.owner; y.updated = now; return { ok: true };
+    });
+    return w && w.ok ? projOut_(s) : (w || { ok: false, err: 'busy' });
+  }
   const atDept = it.level === 'dept' || !it.ministry, leads = canLead_(s) && (s.campus === it.campus || !!s.isAdmin);
   let to = '', cardId = '';
   if (dir === 'back') { if (it.level !== 'dept') return { ok: false, err: 'gone' }; if (!leads) return { ok: false, err: 'not_authorized' }; }
@@ -29603,7 +30024,7 @@ async function twRun_(o) {
   const d0 = await getTw_(), touched = {};
   const byId = {}; g.tasks.forEach(function (t) { byId[t.id] = t; });
   const gone = Object.keys(d0.t).filter(function (id) { const t = byId[id]; return d0.t[id].src !== 'person' && (!t || !t.done); });
-  const fresh = g.tasks.filter(function (t) { return t.done && t.doneAt && t.doneAt >= since && !t.ooId && !d0.t[t.id] && !d0.skip[t.id] && String(t.title || '').trim(); }).slice(0, TW_MAX.perRun);
+  const fresh = g.tasks.filter(function (t) { return t.done && t.doneAt && t.doneAt >= since && !t.ooId && !t.learn && !d0.t[t.id] && !d0.skip[t.id] && String(t.title || '').trim(); }).slice(0, TW_MAX.perRun);
   const found = {};
   for (let i = 0; i < fresh.length; i += TW_MAX.batch) {
     const part = fresh.slice(i, i + TW_MAX.batch);
@@ -30220,6 +30641,15 @@ async function aoInvDoc(username, pin, campus, candId, docId) {
 }
 
 const HANDLERS = {
+  somdGet: function (a) { return somdGet(a[0], a[1], a[2]); },
+  somdSave: function (a) { return somdSave(a[0], a[1], a[2], a[3]); },
+  somdLearn: function (a) { return somdLearn(a[0], a[1], a[2]); },
+  somdSign: function (a) { return somdSign(a[0], a[1], a[2], a[3]); },
+  saveMySkill: function (a) { return saveMySkill(a[0], a[1], a[2]); },
+  somdBoard: function (a) { return somdBoard(a[0], a[1], a[2]); },
+  somdHr: function (a) { return somdHr(a[0], a[1], a[2], a[3], a[4]); },
+  staffHelp: function (a) { return staffHelp(a[0], a[1], a[2]); },
+  staffHelpNote: function (a) { return staffHelpNote(a[0], a[1], a[2], a[3], a[4]); },
   govReport: function (a) { return govReport(a[0], a[1], a[2], a[3], a[4]); },
   govReportSet: function (a) { return govReportSet(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   aoGet: function (a) { return aoGet(a[0], a[1], a[2]); },

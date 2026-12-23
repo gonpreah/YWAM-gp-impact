@@ -956,7 +956,7 @@ function miniDashboardHtml(){
         '<div><div class="pmeta">'+esc(typeof xmasGreeting_==='function' ? xmasGreeting_(greeting()) : t(greeting()))+'</div>'+
         '<div class="pname">'+esc(S.me.name)+'</div>'+
         '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
-          (S.me.ministry?' · '+esc(t(S.me.ministry)):''))+'</div>'+
+          (S.me.ministry && !soOn_() ?' · '+esc(t(S.me.ministry)):''))+'</div>'+skTagHtml_(S.me, true)+
         '</div></div>'+
       (typeof hmOn_==='function' && hmOn_() && !(typeof hpOn_==='function' && hpOn_()) ? hmHealthChipHtml_(score) : '')+
       '<button class="dashSettingBtn'+(open?' on':'')+'" id="dashCustomizeBtn" aria-pressed="'+(open?'true':'false')+'" aria-label="'+esc(t('Customize dashboard'))+'">'+
@@ -1137,6 +1137,7 @@ function notifItems_(){
   if(S.me && !S.student && typeof libNudgeItems_==='function') libNudgeItems_().forEach(function(it){ items.push(it); });
   if(S.me && typeof p3NotifItems_==='function') p3NotifItems_().forEach(function(it){ items.push(it); });
   /* the campus's fast: the day's focus for those who joined, an invitation for the rest (25-intercession.js) */
+  if(typeof somdNotifItems_==='function') somdNotifItems_().forEach(function(it){ items.push(it); });   // SOMD: day 90, or my own steps behind (74-somd.js)
   if(typeof jpNotifItems_==='function') jpNotifItems_().forEach(function(it){ items.push(it); });   // hand in the year's plan (39-jobs.js)
   if(S.me && !S.student && typeof pipNotifItems_==='function') pipNotifItems_().forEach(function(it){ items.push(it); });   // my improvement plan: read it, rate myself (33-pip.js)
   if(S.me && !S.student && typeof fastNotifItems_==='function') fastNotifItems_().forEach(function(it){ items.push(it); });

@@ -420,6 +420,7 @@ function gtDetailHtml_(){
     '<div class="gtLine">'+gptIc_('person')+(canAssign ? ppickHtml_({ key:'det', people:ppickPeopleFor_(L), chosen:D.assignees, multi:true, placeholder:t(D.assignees.length ? 'Add someone…' : 'Type a name to give it to them'),
         onPick:function(id){ if(D.assignees.indexOf(id)===-1) D.assignees.push(id); render(); }, onRemove:function(id){ D.assignees=D.assignees.filter(function(x){ return x!==id; }); render(); } })
       : '<span class="gtPeople">'+D.assignees.map(function(id){ return '<span class="gtChip who">'+esc(gptPerson_(id).name)+'</span>'; }).join('')+(D.assignees.length ? '' : '<span class="gtHint">'+esc(t('nobody yet'))+'</span>')+'</span>')+'</div>'+
+    (typeof learnBtnHtml_==='function' ? learnBtnHtml_(x) : '')+
     (L && typeof pjOn_==='function' && pjOn_() ? pjPickLineHtml_(L, D, canEdit) : typeof rtDetailLineHtml_==='function' ? rtDetailLineHtml_(L, D, canEdit) : '')+
     '<div class="gtLine gtSubLine">'+gptIc_('sub')+'<div class="gtSubEdit">'+
       D.subs.map(function(s, i){ return '<div class="gtSub'+(s.done?' done':'')+'"><button class="gtCheck small'+(s.done?' on':'')+'" data-gptdsub="'+i+'" aria-label="'+esc(t('Mark done'))+'">'+(s.done?'✓':'')+'</button>'+

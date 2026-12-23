@@ -338,7 +338,7 @@ function teamHtml(){
            '<div class="dir">';
         byMin[min].forEach(function(p){
           h+='<div class="dircard" data-person="'+esc(p.id)+'">'+(typeof xmasHat_==='function' ? xmasHat_(avatarHtml(p)) : avatarHtml(p))+
-             '<div class="pname">'+esc(p.name)+'</div>'+
+             '<div class="pname">'+esc(p.name)+'</div>'+skTagHtml_(p, true)+
              (p.role?'<div class="pmeta">'+esc(t(p.role))+'</div>':'')+ptChipHtml(p)+'</div>';
         });
         h+='</div>';
@@ -359,7 +359,7 @@ function personHtml(){
   var d=S.person, p=d.staff;
   var h='<button class="linkbtn" id="personBack" style="text-align:left;text-decoration:none">← '+esc(t('Team'))+'</button>';
   h+='<div class="card"><div class="pcard">'+avatarHtml(p,'lg')+
-    '<div><div class="pname">'+esc(p.name)+'</div>'+
+    '<div><div class="pname">'+esc(p.name)+'</div>'+skTagHtml_(personOf(p.id)||p)+
     (orgTitleOf_(p) ? '<div class="pmeta orgPersonTitle">🧭 '+esc(orgTitleText_(orgTitleOf_(p)))+'</div>' : '')+
     ((S.org&&S.org.gp)||[]).filter(function(x){ return x.id===p.id; }).map(function(g){ return '<div class="pmeta orgPersonTitle">🌏 '+esc(gpRoleLabel_(g.gpRole))+'</div>'; }).join('')+   // every YWAM GP place they hold
     (function(){ var b=((S.org&&S.org.board)||[]).filter(function(x){ return x.staffId===p.id; })[0]; return b ? '<div class="pmeta orgPersonTitle">🛡️ '+esc(t(b.role))+' · '+esc(t('YWAM GP Advisory Board'))+'</div>' : ''; })()+
@@ -483,12 +483,13 @@ function mentorHtml(){
   if(S.mentee){
     var m=S.mentee, wl=S.menteeLogs;
     var h='<button class="linkbtn" id="menteeBack" style="text-align:left;text-decoration:none">← '+esc(t('Mentorship'))+'</button>';
-    h+='<div class="card"><div class="pcard">'+avatarHtml(m,'lg')+'<div><div class="pname">'+esc(m.name)+'</div><div class="pmeta">'+esc(m.dept)+(m.role?' · '+esc(m.role):'')+'</div></div></div></div>';
+    h+='<div class="card"><div class="pcard">'+avatarHtml(m,'lg')+'<div><div class="pname">'+esc(m.name)+'</div>'+skTagHtml_(personOf(m.id)||m)+'<div class="pmeta">'+esc(m.dept)+(m.role?' · '+esc(m.role):'')+'</div></div></div></div>';
     h+='<div class="banner">🔒 Shared with you as '+esc(m.name.split(' ')[0])+'\u2019s mentor. Hold it with care and prayer — this is trust, not surveillance.</div>';
     if(S.menteeProfile && S.menteeProfile.debt) h+='<div class="banner">💰 Currently carrying staff debt.</div>';
     h+=supMentorCardHtml_(S.menteeSupport, m);
     h+=libMenteeHtml_(m);
     h+=ooMenteeSectionHtml_(m);
+    h+=somdMenteeHtml_(m);   // their first 90 days (74-somd.js)
     h+=pipMenteeCardHtml_(m);   // a performance improvement plan (33-pip.js)
 
     /* Any week, not just the latest: a picker at the top, and every section
@@ -907,6 +908,7 @@ function profileHtml(){
      '<div><button class="btn ghost" id="photoBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(S.me.photo?t('Change photo'):t('Add photo'))+'</button>'+
      '<input type="file" accept="image/*" id="photoInput" style="display:none"></div></div>'+
      '<button class="libTally" id="profBooks">📚 '+esc(gpT('{n} books read',{n:libBooksRead_()}))+' · '+esc(t('Library'))+' →</button></div>';
+  h+=skCardHtml_();   // the skill I'm growing (74-somd.js)
   h+=reqProfileCardHtml_();
   h+=myPositionsHtml_();
   h+='<div class="card">'+

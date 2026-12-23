@@ -3290,6 +3290,41 @@ new is stored; words inline {en, km} (`LF_TX`), Khmer a draft.
   (`details#lfDeptRocks`).
 - tests/test-lead-meeting-ui.mjs (its last section; `LM_SHOTS=<folder>` saves a picture a part).
 
+## SOMD: the first 90 days, a skill beside every name, and who needs help — in beta, part `somd` (teams/74-somd.js; api.js "SOMD", Dec 2026, Uriah)
+"The way I want to run it is through the HR person's ministry page … a 90 day onboarding plan … every staff profile to boldly display next to
+their name their current primary ministry role and what marketable skill set they're picking … a most struggling staff list based on app usage
+and financial debt." His answers: new staff join by themselves and HR adds others; HR + Campus Leadership see the struggling list with amounts; the
+time-management project is a **real project** their mentor signs off; at day 90 HR decides (30 more days, an improvement plan, or finish).
+- **In it** (`somdRec_`): HR's list, plus anyone new (`somdNew_`: let in through the portal, or an account made from `ST_NEW_STAFF_FROM` 2027-01-01).
+  Worked out on read; looking writes nothing. Blob `somd` (one for both campuses) = {people: {id: {start, extra, out, finishedAt, hand, project, skill, fund}}, books}.
+- **Sixteen steps** (`SOMD_ITEMS`, each with its day; `somdItems_`), ticked from what the app holds: skill, mentor, contract, papers, language test, the four
+  tests, skill development plan (written here), 3 goals of the year, life game, fundraising plan (written here + a goal and ten names in Support raising), budget
+  (3 lines and this month), books (`read`), EOS and management training (book read AND quiz ≥ 2/3), one project (their own on the Projects board, done, 3+ tasks
+  finished, then `somdSign` by their mentor or HR), six 1-on-1s. HR can tick any by hand (`hand`) and change the books (`SOMD_BOOKS` to start).
+- **Who**: `somdGet` — themselves, their approved mentor, HR (`canHR_`, own campus for Campus Leadership). `somdBoard` / `somdHr` (add, remove, extend, finish,
+  reopen, hand, books) HR only. HR never gets a partner's name or a budget line, only done / not.
+- **The skill** (`staff.skill`, `SKILL_IDS` = the page's `SK_LIST`, or `c:<own words>`; `saveMySkill`): Profile → 🎯; `skTagHtml_(p)` puts role and skill in bold by the name
+  on the directory, a person's page, My Home, a mentee's page. On the signed-in roster only (`publicStaff_` drops it).
+- **Where**: My Ministry → HR → **SOMD** and **Needs help** (`somdhr` / `somdhelp`, top tabs), the same on ☰ → HR; My Home's card (`somdHomeHtml_`, in place of the first 30 days);
+  `?view=somd`; the boot's `somd` = {mine, over}; bell items are `bellOnly`.
+- **Needs help most** (`staffHelp`, HR only): days in the app in 30 (`appUse_`, shared with Admin → App use; 20 = using it) and money owed (the finance tool's
+  A/R report, linked rows; $1,000 = the top), 50 points each. HR's notes in `hrCare`. **It never reads a health answer; don't add one.**
+- **The first rock: learn the app** (public/teams/75-learn.js, api.js `somdLearn`; Uriah: "make the project that everyone starts out with be
+  getting onboarded into the app", "make it a rock, one of their weekly goals, and include some issues … related to the ministry",
+  "they can tick them manually"). Step `app` of 17. Made once, the first time the app opens with a plan (`learnMake_`): a personal rock
+  `rk_learn_<id>` (`learn`; next quarter's when under four weeks are left), 26 tasks (`LEARN_STEPS`, `learn: <key>`) over four working
+  weeks in a list of their own (today's show on My Home, the Inbox stays empty), a goal this week with `ref` to it, and three personal
+  issues (`dept '_me'`, `LEARN_ASK` has one question a ministry; a new ministry needs its line) — "Give it to my team" = `issueMove … 'up'`.
+  **Nothing ticks itself.** Show me → a ring and a box (`#learnGuide`, `LEARN_AT`), then back to the rock to tick it. A new thing in the
+  app worth knowing: a line in both lists; tests/test-somd-ui.mjs walks every step and fails when a ring finds nothing.
+  Opening `somd` opens `projects` too (`betaOk_`). Learn tasks are never read by What our tasks got done.
+- **Rules from its review**: nobody ticks, extends or finishes their own plan (`not_self`, admins aside); a leader never gets HR's notes about
+  themselves, and notes about Campus Leadership are HR's alone; mentor and HR see the money steps as done or not; the Scorecard counts
+  only once the part is open to everyone, up to each plan's end, leavers included in their weeks.
+- **SOMD's Scorecard**: Students Enrolled / Graduated (`somdSync_`, `tool:somd`; `SOMD_AUTO` = taxonomy's `SOMD_AUTO_METRICS`) — so people in it count among the training
+  schools' students on Base.
+- tests/test-somd.mjs, test-somd-ui.mjs (`SO_SHOTS=<folder>`). Words inline {en, km}, Khmer a draft. sw.js SHELL v88.
+
 ## Scorecards that fill themselves, and Admin → 🚦 Scorecard check (Dec 2026, Uriah)
 "Make sure that there are tools built or modified that will automatically update those scorecards … see the ministries where there aren't
 numbers for scorecards yet … technical … how many projects and repairs completed based off of the task manager." (Extends `ST_AUTO` / `CS_AUTO`
@@ -3309,7 +3344,7 @@ numbers for scorecards yet … technical … how many projects and repairs compl
 - **Admin → Ministries & numbers → 🚦 Scorecard check** (`scorecheck`, teams/73-scorecheck.js, no server call): a campus at a time, each ministry
   under nothing / some / all coming in, over the last four weeks; opened: what is coming in, what the app counts but holds nothing
   (`toolMetricsFor` in taxonomy.js), what no tool fills, and the tool that would (`SC_IDEA`).
-- Still no tool: Sports, Church Partnerships, Finances, SOMD, the SR Ministries' Scorecard (their quarterly book has the figures).
+- Still no tool: Sports, Church Partnerships, Finances, the SR Ministries' Scorecard (their quarterly book has the figures).
 - tests/test-cs-auto.mjs, test-scorecheck-ui.mjs (`SC_SHOTS=<folder>`). Khmer §292. sw.js SHELL v86.
 
 ## The leadership meeting's scorecard can count itself (api.js MEET_APP, Dec 2026, Uriah)

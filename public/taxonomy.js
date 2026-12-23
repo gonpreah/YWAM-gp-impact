@@ -168,7 +168,10 @@ var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinne
    autoMetricsFor's lists without the beta switch, and the ministries whose own tools write their numbers without being on it —
    Outreach Teams (each team's weekly numbers) and the Cafe (its day, its Friday cups and income). */
 var CAFE_TOOL_METRICS = ['Days Open', 'Cups Sold', 'Customers Served', 'Gospel Conversations', 'Salvations', 'Events Hosted', 'Weekly Income ($)', 'Weekly Profit ($)', 'Weekly Expenses ($)'];
+/* SOMD counts who is in their first 90 days and who finished (api.js SOMD_AUTO, teams/74-somd.js) — keep the two the same */
+var SOMD_AUTO_METRICS = ['Students Enrolled', 'Students Graduated'];
 function toolMetricsFor(campus, dept, ministry) {
+  if (dept === 'Leadership Development' && ministry === 'SOMD') return SOMD_AUTO_METRICS.slice();
   if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return ST_AUTO_METRICS[ministry].slice();
   if (CS_AUTO_METRICS[ministry]) return CS_AUTO_METRICS[ministry].slice();
   if (dept === 'Community Service' && ministry === 'Cafe') return CAFE_TOOL_METRICS.slice();
@@ -188,6 +191,7 @@ function autoMetricsFor(campus, dept, ministry) {
   if (dept === 'Youth Education' && ministry === 'Intercession') return ICP_AUTO_METRICS.slice();
   var sc = schoolToolFor(dept, ministry);
   if (sc && !sc.optIn) return Object.keys(sc.metrics).map(function (k) { return sc.metrics[k]; });   // a community school (optIn) keeps every metric on its Scorecard: typed until its leader switches the tool's count on
+  if (dept === 'Leadership Development' && ministry === 'SOMD') return autoNumsOn_() ? SOMD_AUTO_METRICS.slice() : [];
   if (dept === 'Leadership Development' && ministry && ministry === dtsToolMin(campus)) return DTS_AUTO_METRICS.slice();
   var pm = dept === 'Leadership Development' && PIPE_SCHOOL_MINS[campus] && PIPE_SCHOOL_MINS[campus][ministry];
   return pm && autoNumsOn_() ? pm.slice() : [];

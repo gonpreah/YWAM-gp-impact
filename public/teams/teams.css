@@ -8421,3 +8421,69 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 .scRow summary b { white-space:nowrap; }
 .scList { margin:0 0 10px; font-size:14px; line-height:1.5; }
 .scList b { display:block; font-size:12px; color:var(--faint); }
+
+/* SOMD and the skill beside a name (74-somd.js) */
+.skTag { display:flex; flex-wrap:wrap; gap:4px 8px; margin:3px 0; font-size:15px; line-height:1.3; }
+.skTag b { font-weight:800; color:var(--ink); }
+.skTag .skSkill { color:var(--accent); }
+.skTag .skNone { color:var(--faint); font-size:13px; }
+.skTag.small { font-size:13px; }
+.dircard .skTag { justify-content:center; }
+.myHero .skTag .skSkill, .miniDashHead .skTag b { color:inherit; }
+.soHome { display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; }
+.soHomeTop, .soDay { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.soHome .hint { display:block; }
+.soPill { display:inline-block; padding:3px 10px; border-radius:999px; background:var(--surface2); color:var(--ink); font-size:12px; font-weight:700; white-space:nowrap; }
+.soPill.late { background:var(--amber); color:var(--amberInk); }
+.soItem { display:flex; gap:12px; padding:14px 0; border-top:1px solid var(--line); }
+.soItem:first-child { border-top:0; padding-top:0; }
+.soItem.done .f30Tick { background:var(--goodSoft); border-color:var(--goodSoft); color:var(--good); }
+.soItem.done b { color:var(--muted); }
+.soBody { flex:1; min-width:0; }
+.soBody > small { display:block; color:var(--muted); font-size:13px; }
+.soItem.late .soBody > small { color:var(--warm); font-weight:700; }
+.soBody .hint { margin:4px 0 0; }
+.soActs { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.soActs:not(:empty) { margin-top:8px; }
+#main .soActs .btn, #main .soHrActs .btn, #main .soRow .btn { width:auto; margin:0; flex:0 0 auto; padding:9px 16px; min-height:44px; max-width:100%; }
+.soBody > small:empty { display:none; }
+.soSort { margin:0 0 12px; max-width:none; }
+#main .soActs .linkbtn, #main .soHrActs .linkbtn { width:auto; margin:0; padding:8px 0; }
+.soBooks { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
+.soBooks .chip { text-align:left; white-space:normal; }
+.soRow { display:flex; gap:8px; margin-top:8px; align-items:center; }
+.soRow input { flex:1; min-width:0; margin:0; }
+.soText p { margin:2px 0 10px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.soText small, .soHrActs > small { color:var(--muted); font-weight:700; }
+.soMore { margin-top:6px; }
+.soMore summary, .soList > summary, #soBooks > summary { cursor:pointer; min-height:32px; font-weight:700; }
+.soLine { margin:4px 0 0; }
+.soHrActs { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.soHrActs > small { width:100%; }
+.soPerson, .soHelp > summary { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 0; text-align:left; font:inherit; color:var(--ink); background:none; border:0; border-top:1px solid var(--line); cursor:pointer; list-style:none; }
+.soHelp > summary::-webkit-details-marker { display:none; }
+.soList > :first-child, .soList > .soHelp:first-child > summary { border-top:0; }
+.soPBody { flex:1; min-width:0; display:block; }
+.soPBody small { display:block; color:var(--muted); font-size:13px; }
+.soPBody .soLate { color:var(--warm); }
+.soChips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.soHelpIn { padding:0 0 14px; }
+.soNote { margin:8px 0; padding:8px 12px; border-radius:10px; background:var(--surface2); overflow-wrap:anywhere; }
+.soNote small { color:var(--muted); }
+/* learning the app: the guide over the page (75-learn.js) — a ring and a small box; nothing under them is covered */
+#learnGuide { position:fixed; inset:0; z-index:9000; pointer-events:none; }
+.learnRing { position:fixed; border-radius:14px; box-shadow:0 0 0 3px var(--accent); animation:tourPulse 1.3s ease infinite; }
+.learnBox { position:fixed; left:12px; right:12px; max-width:420px; margin:0 auto; bottom:calc(84px + env(safe-area-inset-bottom)); background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:12px 44px 12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.3); pointer-events:auto; }
+.learnBox.up { bottom:auto; top:calc(64px + env(safe-area-inset-top)); }
+.learnBox p { margin:2px 0 8px; font-size:14px; line-height:1.4; }
+.learnBox b { font-size:13px; color:var(--muted); }
+.learnBtns { display:flex; flex-wrap:wrap; gap:8px; }
+.learnBtns .btn { width:auto; margin:0; }
+.learnX { position:absolute; top:4px; right:4px; width:40px; height:40px; border:0; background:none; color:var(--muted); font:inherit; cursor:pointer; }
+.learnShow { width:auto; margin:0; flex:none; }
+.rtTask .learnShow { padding:6px 10px; min-height:36px; border:0; color:var(--accent); font-size:13px; font-weight:700; letter-spacing:0; }
+.learnRow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+.learnRow span { min-width:0; }
+.learnRow b { display:block; font-size:14px; }
+.learnRow small { color:var(--muted); }
+@media (prefers-reduced-motion: reduce) { .learnRing { animation:none; } }

@@ -793,6 +793,7 @@ function gpViewFromUrl_(){
     else if(v==='tasks'){ S.view='tasks'; S.gptFrom='week'; }   // a phone notification about a task opens GP Tasks
     else if(v==='projects' || v==='issues'){ S.view='projects'; pjT_().part=v; }   // projects and issues (71-projects.js)
     else if(v==='deptmeet') S.view='deptmeet';
+    else if(v==='somd'){ S.view='somd'; soT_().who=''; }   // my first 90 days (74-somd.js)
     else if(v==='mentor'){ S.view='mentor'; S.mentee=null; }
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
     else if(v==='localout'){ S.view='localout'; }   // a phone notification: you lead a local outreach (44-localout.js)
@@ -1006,6 +1007,8 @@ function applyBoot(d, fromCache){
   S.vision = d.vision || null; S.projGlance = d.proj || null; if(S.pj && !S.bootStale) S.pj.d=null;   // projects (71-projects.js): asked for again when the page is next open
   S.beta = d.beta || null;   // beta: what this person may try before everyone (59-beta.js)   // our vision: one plan for all of YWAM GP (58-vision.js)   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
   S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (39-jobs.js)
+  S.somd = d.somd || null; S.so.hr=null; S.so.help=null; S.so.plan=undefined;   // SOMD (74-somd.js)
+  if(!S.bootStale) setTimeout(function(){ if(typeof learnMake_==='function') learnMake_(); }, 1200);   // their first rock, made once (75-learn.js)
   S.pipGlance = d.pips || null; S.pips = null; S.pipErr = '';   // an improvement plan: my own, and how many I lead; the full list loads when needed (33-pip.js)
   S.p3Glance = d.p360 || null;           // 360 reviews: waiting for my feedback, my plan's quarterly review due
   libAdoptServer_(d.libRead, fromCache);
@@ -1277,6 +1280,8 @@ function render(){
   else if(S.view==='health') m.innerHTML=healthHtml();
   else if(S.view==='projects' && pjOn_()) m.innerHTML=pjPageHtml_();   // projects and issues (71-projects.js)
   else if(S.view==='projects'){ S.view='week'; m.innerHTML=homeHtml(); }
+  else if(S.view==='somd' && soOn_()) m.innerHTML=somdHtml_();   // the first 90 days (74-somd.js)
+  else if(S.view==='somd'){ S.view='week'; m.innerHTML=homeHtml(); }
   else if(S.view==='deptmeet' && dmOn_()) m.innerHTML=dmHtml_(dmT_().dept||'');   // a department's meeting (72-deptmeet.js)
   else if(S.view==='deptmeet'){ S.view='week'; m.innerHTML=homeHtml(); }
   else if(S.view==='tasks') m.innerHTML=gptPageHtml_(S.gptPageScope||null);
