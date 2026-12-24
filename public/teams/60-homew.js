@@ -140,7 +140,7 @@ function homeWidgetsHtml_(){
   var h=ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
-  h+=msPrepHtml_()+hwWidgetsHtml_()+(typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '');   // a mentor's two 1-on-1 scores, under the widgets
+  h+=dlPrepHtml_()+msPrepHtml_()+hwWidgetsHtml_()+(typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '');   // a mentor's two 1-on-1 scores, under the widgets
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
   return h; }
 

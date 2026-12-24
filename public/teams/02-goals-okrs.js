@@ -1142,6 +1142,7 @@ function notifItems_(){
   if(S.me && !S.student && typeof pipNotifItems_==='function') pipNotifItems_().forEach(function(it){ items.push(it); });   // my improvement plan: read it, rate myself (33-pip.js)
   if(S.me && !S.student && typeof fastNotifItems_==='function') fastNotifItems_().forEach(function(it){ items.push(it); });
   if(S.me && !S.student && typeof mdNotifItems_==='function') mdNotifItems_().forEach(function(it){ items.push(it); });   // GP Media: mine to post or film, gear to bring back (76-media.js)
+  if(S.me && !S.student && typeof dlNotifItems_==='function') dlNotifItems_().forEach(function(it){ items.push(it); });   // my department's meeting today (87-deptlook.js)
   if(S.me && !S.student && typeof loNotifItems_==='function') loNotifItems_().forEach(function(it){ items.push(it); });   // a local outreach I'm going to (44-localout.js)
   if(S.me && !S.student && typeof cniNotifItems_==='function') cniNotifItems_().forEach(function(it){ items.push(it); });   // did the people I invited come? (46-cninvite.js)
   if(S.me && !S.student && typeof rotaNotifItems_==='function') rotaNotifItems_().forEach(function(it){ items.push(it); });   // a rota date I'm on (40-rota.js)

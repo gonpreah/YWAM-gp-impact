@@ -10947,3 +10947,7 @@ The page's own words are beside their English in public/teams/84-prayhub.js (PRH
 ## 301. Sports: the Dashboard, Players, Coaches and kit
 
 The page’s own words are beside their English in public/teams/86-sports.js (SPR_TX) — drafts. Check first: “Gone quiet”, “I checked on them” and “Being discipled”.
+
+## 302. Around the department meeting
+
+The page’s own words are beside their English in public/teams/87-deptlook.js (DL_TX, DL_WAIT, DL_SAY) — drafts. Check first: what a director says in each part (DL_SAY), as it is read out loud.

@@ -8417,6 +8417,7 @@ const PUSH_HOURS_MIN = 5, PUSH_HOURS_MAX = 22;
    Tuesday during our staff meeting"). 0 Sunday … 6 Saturday; CHECKIN_DOW in teams/02-goals-okrs.js too. */
 const CHECKIN_DOW = 2;
 const PUSH_TEXT = {
+  deptToday: { en: 'Your department meeting is today. Take a minute to get ready.', km: 'ប្រជុំផ្នែករបស់អ្នកគឺថ្ងៃនេះ។ សូមចំណាយពេលបន្តិចរៀបចំខ្លួន។' },
   mediaGive: { en: '{name} gave you a post to make: {title}', km: '{name} បានប្រគល់ការបង្ហោះឲ្យអ្នកធ្វើ៖ {title}' },
   mediaStory: { en: 'A story for GP Media from {name}: {title}', km: 'រឿងសម្រាប់ GP Media ពី {name}៖ {title}' },
   techWeek: { en: 'This week’s maintenance: {a} A/Cs to clean, {c} checks.', km: 'ការថែទាំសប្តាហ៍នេះ៖ ម៉ាស៊ីនត្រជាក់ {a} ត្រូវលាង ការត្រួតពិនិត្យ {c}។' },
@@ -8667,6 +8668,7 @@ function reminderItems_(s, ctx) {
   }
   const tw = ctx.monday && ctx.tech && ctx.tech[s.campus];
   if (p.daily && tw && tw.acs + tw.checks && (memberOf_(s, 'Skills Training', 'Technical') || isLeaderOf_(s, 'Skills Training', 'Technical'))) out.push({ key: 'techWeek', params: { a: tw.acs, c: tw.checks } });
+  if (p.daily && ctx.deptMeet && ctx.deptMeet[s.campus] && (ctx.deptMeetOpen || s.isAdmin) && dmGlanceOf_(s, ctx.deptMeet[s.campus]).some(function (m) { return m.day === ctx.dow && m.last !== ctx.today; })) out.push({ key: 'deptToday' });
   if (p.daily && !ctx.loggedToday[s.id]) out.push({ key: 'daily' });
   /* the weekly health check-in is done together at Tuesday's staff meeting (Nov 2026, Andrew): from Tuesday
      to the end of the week, while this week's isn't in (the anonymous token only — nobody else learns who) */
@@ -8779,6 +8781,7 @@ async function runReminders(now) {
       }
     }
     ctx.tech = {}; if (dow === 1) for (const c of CAMPUS_IDS_) ctx.tech[c] = tcDueCount_(opsDoc_(await readJSON('ops:' + c, {})), addDays_(today, 6), today, (await getHosp_(c)).rooms);   // Technical's week: A/Cs and checks
+    const bd = await readJSON('beta', {}); ctx.deptMeetOpen = !!(bd.open && bd.open.deptmeet); ctx.deptMeet = {}; if (!(bd.off && bd.off.deptmeet)) for (const c of CAMPUS_IDS_) ctx.deptMeet[c] = await readJSON(dmKey_(c), {});   // a department's meeting today
     ctx.today = today; ctx.media = {};   // GP Media's plan: what is due today, and gear to bring back
     for (const c of CAMPUS_IDS_) ctx.media[c] = medPlan_(await readJSON('mediaPlan:' + c, {}));
     let sent = 0, people = 0, gone = [];
@@ -8911,7 +8914,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -9352,6 +9355,7 @@ async function getMyBoot(username, pin) {
     tasks: (tasks && tasks.tasks) || [],
     gpTaskInfo: gpTaskInfo || null,
     leadScore: await part(function () { return leadScoreGlance_(s); }),
+    deptMeet: await part(function () { return dmGlance_(s); }),   // my own department's meeting (72-deptmeet.js, 87-deptlook.js)
     myScore: await part(function () { return myScoreGlance_(s); }),   // a leader's own role scorecard (beta part myscore, 60-homew.js)   // My Home's Scorecard widget for Campus Leadership (60-homew.js)
     dirScore: await part(function () { return dirScore_(s); }),
     ooScore: await part(function () { return ooScoreGlance_(s); }),   // a mentor's two 1-on-1 scores for last month (56-home.js ooScoreHtml_)
@@ -26051,9 +26055,125 @@ async function dmOut_(a, extra, full) {
   const T3 = (await getGpt_()).tasks.filter(function (t) { return m.run && m.run.todos.indexOf(t.id) > -1; });
   out.big3 = await big3Of_(T3); out.big3Next = big3Week_().next;
   if (a.run) out.waiting = open.filter(function (x) { return x.ministry && x.level === 'dept' && !x.dm; }).map(line);
-  if (full) { out.score = await dmScore_(a); out.rocks = rocksSeen_(a.s, await getRocks_()); }
+  if (full) { out.score = await dmScore_(a); out.look = await dmLook_(a); out.rocks = rocksSeen_(a.s, await getRocks_()); }
   return Object.assign(out, extra || {});
 }
+/* ---------- what is waiting in each ministry (Dec 2026) ----------
+   Read out in the meeting's Headlines, and between meetings on its page: for every ministry of the department, how many things its own page is
+   already waiting on. Worked out on each read from the same stores those pages use; nothing is stored. **Counts only** — never a name, a child,
+   a guest, a team or an amount: ministry leaders who can't open each other's pages are in the room. A store that can't be read is left out
+   (dmTry_), never the meeting. The words are the page's (DL_WAIT in teams/87-deptlook.js — keep the keys the same).
+   {ministry, items: [{k, n}]}, most waiting first; a ministry with nothing has no items. */
+const DM_WAIT = ['tasks', 'rocks', 'sp_due', 'sp_quiet', 'sp_kit', 'sc_gone', 'ic_lead', 'me_late', 'me_asks', 'mu_team', 'ch_visit', 'ch_need', 'cn_jobs', 'cn_friend', 'ev_told', 'ev_lead', 'ot_team', 'sr_quarter', 'te_fix', 'te_due', 'ho_beds', 'ho_free', 'ho_list', 'cu_list', 'fi_rec', 'ls_speaker', 'ca_week'];
+async function dmTry_(fn) { try { return await fn(); } catch (e) { console.error('department look', e && e.message); return 0; } }
+async function dmLook_(a) {
+  const campus = a.campus, today = baseToday_(), dow = new Date(today + 'T00:00:00Z').getUTCDay(), out = {}, dept = a.dept;
+  const put = function (min, k, n) { n = Math.round(Number(n) || 0); if (n > 0) (out[min] = out[min] || []).push({ k: k, n: n }); };
+  const at = function (d, min) { return normDept_(d, min, campus) === dept; };
+  /* every ministry: tasks past their day in its list, rocks nobody has touched for two weeks */
+  await dmTry_(async function () {
+    const g = await getGpt_(), L = {}; g.lists.forEach(function (l) { if (l.campus === campus && l.scope === 'ministry' && l.dept === dept) L[l.id] = l.ministry; });
+    const n = {}; g.tasks.forEach(function (t) { if (t && L[t.listId] && !t.done && t.status !== 'declined' && t.due && t.due < today) n[L[t.listId]] = (n[L[t.listId]] || 0) + 1; });
+    Object.keys(n).forEach(function (m) { put(m, 'tasks', n[m]); });
+  });
+  await dmTry_(async function () {
+    const Q = meetNow_(), old = addDays_(today, -14), n = {};
+    (await getRocks_()).forEach(function (r) { if (r.campus === campus && r.dept === dept && r.ministry && r.year === Q.year && r.q === Q.q && r.status !== 'done' && String(r.updated || r.at || '').slice(0, 10) < old) n[r.ministry] = (n[r.ministry] || 0) + 1; });
+    Object.keys(n).forEach(function (m) { put(m, 'rocks', n[m]); });
+  });
+  if (dept === 'Youth Education') {
+    await dmTry_(async function () { const d = sprDoc_(await readJSON(sprKey_(campus), {})); put(SPR_MIN, 'sp_due', sprDue_(d, today).filter(function (x) { return x.date < today; }).length); put(SPR_MIN, 'sp_quiet', sprQuiet_(d, today).length); put(SPR_MIN, 'sp_kit', d.kit.filter(function (k) { return k.st !== 'ok'; }).length); });
+    await dmTry_(async function () { put('YDC', 'sc_gone', await dmGone_(campus, dept, 'YDC', today)); });
+    await dmTry_(async function () {   // the next Wednesday, once Wednesdays are planned here at all
+      const d = await icpDoc_(campus); if (!Object.keys(d.weds).length) return; const next = addDays_(today, (3 - dow + 7) % 7), w = d.weds[next];
+      if (!w || (!w.leaderId && !w.leaderName)) put('Intercession', 'ic_lead', 1);
+    });
+    await dmTry_(async function () { const I = medPlan_(await readJSON('mediaPlan:' + campus, {})).items.filter(Boolean);
+      put(SOC_MIN, 'me_late', I.filter(function (i) { return i.stage !== 'posted' && !(i.from && i.stage === 'idea') && i.date && i.date < today; }).length); put(SOC_MIN, 'me_asks', I.filter(function (i) { return i.from && i.stage === 'idea'; }).length); });
+    await dmTry_(async function () {
+      const doc = await readJSON('whub:' + campus + ':app/state', null), st = doc && doc.json ? JSON.parse(doc.json) : null; if (!st || !Object.keys(st.teams || {}).length) return;
+      if (!Object.keys(whubWeekAhead_(st, addDays_(whubMonday_(today), 7))).length) put('Worship', 'mu_team', 1);
+    });
+  }
+  if (at(CPT_DEPT, CPT_MIN)) await dmTry_(async function () {
+    const d = cptDoc_(await readJSON(cptKey_(campus), {})), plan = {}; d.visits.forEach(function (v) { if (v.status === 'plan') plan[v.church] = 1; });
+    put(CPT_MIN, 'ch_visit', d.churches.filter(function (c) { if (c.rest || plan[c.id]) return false; const l = cptLast_(c, d.visits).date; return !l || addDays_(l, c.every) <= today; }).length);
+    put(CPT_MIN, 'ch_need', d.needs.filter(function (n) { return n.st !== 'done'; }).length);
+  });
+  if (at('Leadership Development', 'Community Night')) await dmTry_(async function () {
+    const rota = (await readJSON('rota:' + campus, {})) || {}, cn = rota.cn || {}, C = 'Community Night';
+    if (cn.dates && Object.keys(cn.dates).length) {   // the next night's jobs with nobody on them, once the rota is used
+      const o = rotaOut_({ campus: campus, can: false }, 'cn', rota), day = Number(o.day == null ? 4 : o.day) % 7, next = addDays_(today, (day - dow + 7) % 7), D = cn.dates[next] || {};
+      if (!D.off) put(C, 'cn_jobs', (o.roles || []).filter(function (r) { return !((D.who || {})[r.id] || []).length; }).length);
+    }
+    const f = cnhDoc_((await readJSON(cnhKey_(campus), {})) || {}), done = await cnhTicked_(f);
+    put(C, 'cn_friend', f.friends.filter(function (x) { return x.st === 'todo' && done[x.id] === undefined && (x.due || addDays_(x.date, 7)) < today; }).length);
+  });
+  if (at('Leadership Development', 'Evangelism')) await dmTry_(async function () {
+    const d = loDoc_(await readJSON(loKey_(campus), {})), back = addDays_(today, -14), end = addDays_(today, 14); let told = 0, lead = 0;
+    d.events.forEach(function (ev) { orOccur_(ev, back, end).forEach(function (day) { if (day < today) { if (!d.res[ev.id + '|' + day]) told++; } else if (!ev.lead) lead++; }); });
+    put('Evangelism', 'ev_told', told); put('Evangelism', 'ev_lead', lead);
+  });
+  if (at(TEAM_DEPT, TEAM_MIN)) await dmTry_(async function () { put(TEAM_MIN, 'ot_team', await thLate_(campus, today)); });
+  if (dept === 'Community Service') {
+    if (campus === 'poipet') await dmTry_(async function () { put('GP Education', 'sc_gone', await dmGone_(campus, dept, 'GP Education', today)); });
+    if (campus === 'siemreap') await dmTry_(async function () {   // the quarter that is over, for a ministry that has begun its book
+      const mins = ((await readJSON('srq:' + campus, {})) || {}).mins || {}, n = srqNow_(), key = n.q === 1 ? (n.y - 1) + '-Q4' : n.y + '-Q' + (n.q - 1);
+      Object.keys(mins).forEach(function (k) { const b = srqBook_(mins[k]); if (b.schools.length && !b.q[key]) put(k.split('|')[1], 'sr_quarter', 1); });
+    });
+    await dmTry_(async function () { const w = ((await readJSON('cafe:' + campus, {})) || {}).weeks || {}, last = addDays_(today, -((dow + 6) % 7) - 7); if (Object.keys(w).length && !w[last]) put('Cafe', 'ca_week', 1); });
+  }
+  if (dept === 'Skills Training') {
+    await dmTry_(async function () { const d = opsDoc_(await readJSON('ops:' + campus, {})), due = tcDueCount_(d, addDays_(today, -1), today, (await getHosp_(campus)).rooms);
+      put('Technical', 'te_fix', (await opsJobs_(campus, d)).filter(function (j) { return j.kind === 'repair' && !j.done; }).length); put('Technical', 'te_due', (due.acs || 0) + (due.checks || 0)); });
+    await dmTry_(async function () { const H = await getHosp_(campus), R = (H.rooms || []).length ? await hospRequests_(campus, H.bookings || []) : [];
+      put('Hospitality', 'ho_beds', R.filter(function (r) { return !r.cancelled && !r.bookingId && r.from && r.from <= addDays_(today, 45); }).length); put('Hospitality', 'ho_free', R.filter(function (r) { return r.cancelled; }).length); });
+    if (dow >= 4) await dmTry_(async function () { const D = await getDutyDoc_(campus), wk = addDays_(today, 7 - dow);   // from Thursday: next week's lists, where they are used
+      [['Culinary', 'kitchen', 'cu_list'], ['Hospitality', 'chores', 'ho_list']].forEach(function (x) { const W = (D[x[1]] || {}).weeks || {}; if (Object.keys(W).length && !(W[wk] && W[wk].published)) put(x[0], x[2], 1); }); });
+    await dmTry_(async function () { const f = await finGlance_(campus); if (f && f.asOf && (!f.reconciled || f.reconciled < addDays_(today, -35))) put('Finances', 'fi_rec', 1); });
+  }
+  if (dept === 'Leadership Development') {
+    const need = async function (min) { const l = (await readJSON(dtsKey_('dtsLect', campus), { lectures: [] })).lectures || []; put(min, 'ls_speaker', l.filter(function (x) { return x && x.date && x.date >= today && x.date <= addDays_(today, 60) && !String(x.speaker || '').trim(); }).length); };
+    if (DTS_TOOL[campus]) await dmTry_(function () { return need(DTS_TOOL[campus]); });
+    for (const k of Object.keys(STT_MINS)) await dmTry_(function () { return dtsScope.run({ key: k, min: STT_MINS[k] }, function () { return need(STT_MINS[k]); }); });
+  }
+  const sum = function (x) { return x.items.reduce(function (n, i) { return n + i.n; }, 0); };
+  return Object.keys(out).map(function (m) { return { ministry: m, items: out[m] }; }).sort(function (p, q) { return q.items.length - p.items.length || sum(q) - sum(p) || (p.ministry < q.ministry ? -1 : 1); });
+}
+/* children of a school who missed three of its rolls in a row and nobody has checked on since — the same rule as its page (skhMissed_) */
+async function dmGone_(campus, dept, min, today) {
+  const key = schoolKey_(campus, dept, min), doc = schDoc_(await readJSON('school:' + key, {})), rolls = schRollsOut_(await readJSON('schoolRoll:' + key, { rolls: {} })).sort(function (p, q) { return p.date < q.date ? 1 : -1; });
+  return doc.students.filter(function (s) {
+    if (!s || (s.start || '') > today || (s.status === 'left' && (!s.leftOn || s.leftOn <= today))) return false; const mine = rolls.filter(function (r) { return r.marks && r.marks[s.id]; }); let run = 0;
+    for (const r of mine) { if (r.marks[s.id] !== 'a') break; run++; }
+    if (run < 3) return false; const c = s.check && s.check.date; return !c || mine.filter(function (r) { return r.date > c && r.marks[s.id] === 'a'; }).length >= 2;
+  }).length;
+}
+/* short-term teams here or coming with something wanted by today still missing (thItems_, the same as Outreach Teams' Dashboard) */
+async function thLate_(campus, today) {
+  const byC = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id && c.type === 'team') byC[c.id] = c; });
+  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), book = await getHosp_(campus), legal = (await legalDocs_()).map(function (d) { return d.id; }), beds = {};
+  book.bookings.forEach(function (k) { if (k && k.tripId) beds[k.tripId] = (beds[k.tripId] || 0) + Math.max(Number(k.count) || 0, (k.bedIds || []).length); });
+  return (await getTeamTrips_()).filter(function (t) {
+    if (!t || t.campus !== campus || t.status === 'cancelled' || !t.from || !t.to || t.to < today) return false;
+    const c = t.candidateId && Object.prototype.hasOwnProperty.call(byC, t.candidateId) ? byC[t.candidateId] : null; if (c && c.archived) return false;
+    return thItems_(t, c, { today: today, sched: Object.prototype.hasOwnProperty.call(od.scheds, t.id) ? od.scheds[t.id] : null, beds: beds[t.id] || 0, hosp: book.rooms.length > 0, legal: legal }).some(function (i) { return i.now; });
+  }).length;
+}
+/* the departments whose meeting is THIS person's own: they direct it, or lead one of its ministries (never merely because they may open them all) */
+function dmOwn_(s) {
+  const out = []; if (!s || s.active === false || s.archived || isApplicant_(s)) return out;
+  if (deptOf_(s) === LEADERSHIP_DEPT && s.ministry && s.ministry !== 'Campus Director') out.push(s.ministry);
+  leadsOf_(s).forEach(function (k) { const d = k.split('|')[0]; if (d && d !== LEADERSHIP_DEPT && out.indexOf(d) === -1) out.push(d); });
+  return out;
+}
+/* the boot's `deptMeet`: my own departments' meetings, only where one has begun — for the get-ready card, the bell and the day's reminder */
+function dmGlanceOf_(s, doc) {
+  const D = (doc && doc.depts) || {};
+  return dmOwn_(s).filter(function (d) { return D[d] && typeof D[d] === 'object'; }).map(function (d) { const m = D[d], p = Array.isArray(m.past) ? m.past : [], l = p[p.length - 1]; return { dept: d, day: meetDay_(m.day == null ? 3 : m.day), running: !!m.run, last: (l && l.date) || '' }; });
+}
+async function dmGlance_(s) { if (!s || isApplicant_(s) || !dmOwn_(s).length || !(await betaOk_(s, 'deptmeet'))) return null; const l = dmGlanceOf_(s, await readJSON(dmKey_(s.campus), {})); return l.length ? l : null; }
+
 async function deptMeetGet(username, pin, dept) { const a = await dmAuth_(username, pin, dept); return a.out || dmOut_(a, null, true); }
 async function deptMeetDo(username, pin, dept, op, x) {
   const a = await dmAuth_(username, pin, dept); if (a.out) return a.out;

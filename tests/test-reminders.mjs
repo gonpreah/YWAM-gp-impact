@@ -168,6 +168,19 @@ const kMed = sent.find((x) => x.url === k.sub.endpoint), kMedB = kMed ? decrypt(
 ok('GP Media: filming today and the camera due back, not tomorrow’s nor what is out', /Filming today: “The river” 16:00 · Tonle/.test(kMedB) && /bring back: Camera A/.test(kMedB) && !/Tomorrow only|Already out/.test(kMedB), kMedB);
 delete mem['mediaPlan:siemreap']; mem.pushRun = {};
 
+/* ---------- 4d. my department's meeting is today (72-deptmeet.js) ---------- */
+{
+  const kan = mem.staff.find((x) => x.id === 'st2'); kan.leads = ['Community Service|Cafe']; const camp = kan.campus;
+  const hear = async (at) => { mem.pushRun = {}; sent = []; await api.runReminders(new Date(at)); const x = sent.find((y) => y.url === k.sub.endpoint); return x ? decrypt(k, x.opts.body).body : ''; };
+  mem['deptMeet:' + camp] = { depts: { 'Community Service': { day: 3, len: 45, past: [], headlines: [], todos: [], run: null } } };
+  ok('in beta: no reminder yet', !/department meeting/.test(await hear('2026-10-21T02:00:00Z')));
+  const was = mem.beta; mem.beta = { open: { deptmeet: { at: '', by: 'st1' } } };
+  ok('on the day of my department’s meeting, a line about it', /Your department meeting is today/.test(await hear('2026-10-21T02:00:00Z')));
+  ok('… not on another day', !/department meeting/.test(await hear('2026-10-22T02:00:00Z')));
+  kan.leads = ['Youth Education|Sports']; ok('… nor for a department whose meetings haven’t begun', !/department meeting/.test(await hear('2026-10-21T02:00:00Z')));
+  delete kan.leads; delete mem['deptMeet:' + camp]; if (was) mem.beta = was; else delete mem.beta; mem.pushRun = {}; sent = [];
+}
+
 /* ---------- 5. a phone that's gone ---------- */
 await call('savePushPrefs', ['kanha', '1234', { hour: 10 }]);
 mem.dailyLogs = [];

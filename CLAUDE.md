@@ -3806,7 +3806,19 @@ interface uses all the same issues, rocks, scorecards … make sure they're link
   task with an owner puts it in that person's weekly goals (`big3Set_`: this week's, from Friday next week's — `big3Week_`), linked `task|id`, so
   finishing either finishes the other (`goalFollowsTask_` follows whoever has the task; `goalTicksTasks_` ticks the leadership board too).
   A free place only: three of their own → `goals_full`, nothing moved. Someone not in the meeting is told on their phone (`big3`).
-- Not built: a bell reminder on the day. tests/test-deptmeet.mjs, tests/test-deptmeet-ui.mjs (`DM_SHOTS=<folder>`). sw.js SHELL v85.
+- **Around the meeting** (teams/87-deptlook.js; api.js dmLook_ / dmGlance_, Dec 2026; the same beta part):
+  - **What's waiting in our ministries** (`#dlLook`, on the meeting's page and in its Headlines part): `look` [{ministry, items [{k, n}]}] from
+    `dmLook_` — what each ministry's own page already waits on (late tasks, stale rocks, Sports' practices and quiet players, students who
+    stopped coming, late posts, churches due a visit, Community Night's empty jobs, outreaches with no result or leader, teams missing
+    something, repairs, beds, schedules not out, lectures with no speaker…). Worked out on each full read, nothing stored, each store read in
+    `dmTry_` so a bad one never stops the meeting. **Counts only, never a name or title** (the leaders in the room can't open each other's
+    pages). A new kind: a key in `DM_WAIT` and `dmLook_`, its words in `DL_WAIT`. 🗒️ puts one on the issues list.
+  - **Get ready** (`#dlPrep`, My Home, the day before and the day): my late tasks, my ministry's numbers off track, rocks untouched for a week;
+    the bell and the daily phone reminder (`deptToday`) on the day. From the boot's `deptMeet` (`dmGlance_`: departments I direct or lead a
+    ministry of — not merely may open — and only once a meeting there has begun; not after today's was held).
+  - **What do I say?** (`DL_SAY`, folded in each part for whoever runs it) and **🎭 Practice run** (`dlDemoStart_`): the whole meeting with a
+    made-up department on this phone alone — dmDo_, dmIssue_, dmLoad_ and dmRocks_ stand aside while `S.dm.demo`; nothing is sent.
+- tests/test-deptmeet.mjs, tests/test-deptmeet-ui.mjs (`DM_SHOTS=<folder>`). sw.js SHELL v85.
 
 ## Rocks and the Scorecard (teams/28-rocks.js, Nov 2026, Uriah)
 "I'm going to move OKRs to rocks. And we're going to move the KPI and numbers things to scorecard across our whole thing, as

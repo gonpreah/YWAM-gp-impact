@@ -8870,3 +8870,8 @@ button.cuhSlot.gap { border-style:dashed; border-color:var(--border2); } button.
 .sprLine { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; } .cptForm .sprLine input { flex:1 1 150px; min-width:0; width:auto; min-height:48px; } .sprLine .btn { flex:0 0 auto; } .sprLine .mdChips { flex:1 1 auto; } .sprNm { margin-top:8px !important; } .sprFresh, .sprSex { margin-top:10px; } .sprH { margin-top:18px; } #sprSame p { margin:0 0 10px; }
 @media (max-width:360px) { .sprP { gap:7px; padding:8px; font-size:13.5px; } .sprP i { flex-basis:20px; height:20px; font-size:12px; } }
 @media (min-width:700px) { .sprGrid { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+
+/* ---- around the department meeting (teams/87-deptlook.js, Dec 2026) ---- */
+.dlMin { padding:9px 0 3px; border-top:1px solid var(--line); } .dlMin > b { display:block; font-size:15px; } .dlMin .lmLine { border-top:0; padding:3px 0; } .dlMin .hospChip { min-width:42px; min-height:38px; }
+.dlSay { margin:0 0 12px; padding:0 14px; border-radius:14px; background:var(--accentSoft); } .dlSay summary { min-height:42px; display:flex; align-items:center; font-size:14.5px; font-weight:700; color:var(--ink); cursor:pointer; } .dlSay p { margin:0 0 12px; font-size:15.5px; line-height:1.55; color:var(--ink); }
+.dlTry { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); } .dlTry .hint { margin:0 0 8px; } .dlDemo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; padding:10px 14px; border-radius:14px; background:var(--banner); color:var(--bannerInk); font-size:14px; font-weight:600; } .dlDemo span { flex:1 1 180px; }

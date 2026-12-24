@@ -975,6 +975,7 @@ function applyBoot(d, fromCache){
   S.stuMentor = d.stuMentor || null;
   S.gpTaskInfo = d.gpTaskInfo || null;
   S.leadScore = d.leadScore || null;
+  S.deptMeet = d.deptMeet || null;   // my own department's meeting (87-deptlook.js)
   S.myScore = d.myScore || null;   // a leader's own role scorecard (beta part myscore, 60-homew.js)
   S.dirScore = d.dirScore || null;
   S.stuWheel = d.wheel || null;   // a student's two wheels of life (64-stuapp.js)

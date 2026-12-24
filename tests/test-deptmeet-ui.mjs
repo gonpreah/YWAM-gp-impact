@@ -165,6 +165,27 @@ const m = await open('oli', { km: true, viewport: { width: 320, height: 640 }, c
 await m.evaluate(() => { S.view = 'ministry'; S.lwTab = 'dmeet'; render(); }); await m.waitForSelector('#dmHead');
 ok('Khmer at 320px fits', !(await wide(m)) && /ប្រជុំ/.test(await m.locator('#dmHead').innerText()));
 await shot(m, '11-km');
+/* what is waiting, the practice run, getting ready (87-deptlook.js) */
+{
+  const D0 = new Date(Date.now() + 7 * 36e5), iso = (x) => new Date(D0.getTime() + x * 864e5).toISOString().slice(0, 10), dow = D0.getUTCDay();
+  mem['sports:siemreap'] = { teams: [{ id: 't1', name: 'Hidden Team', sport: 'football', days: [1, 2, 3, 4, 5, 6, 7], since: iso(-2), off: false, coaches: [] }], players: [], sess: [], coaches: [], kit: [] };
+  const past = (mem['deptMeet:siemreap'].depts['Youth Education'].past || []).slice(); mem['deptMeet:siemreap'].depts['Youth Education'].past = []; mem['deptMeet:siemreap'].depts['Youth Education'].run = null; mem['deptMeet:siemreap'].depts['Youth Education'].day = dow;
+  const q = await open('oli'); ok('My Home on the day: get ready, with a way in', await q.locator('#dlPrep[data-dlprep="0"] [data-dmopen]').count() === 1, await q.locator('main').innerText().then((x) => x.slice(0, 200)));
+  ok('… and the bell says so', await q.evaluate(() => notifItems_().some((i) => /Youth Education meeting today/.test(i.text)))); await q.locator('#dlPrep').scrollIntoViewIfNeeded(); await shot(q, '12-prep');
+  await q.click('#dlPrep [data-dmopen]'); await q.waitForSelector('#dlLook'); const lk = await q.locator('#dlLook').innerText(); ok('the page says what is waiting in each ministry', /2 practices aren’t written down/.test(lk) && /Nothing waiting: .*Intercession/.test(lk), lk); ok('nobody is named', !/Hidden/.test(lk)); ok('fits the phone', !(await wide(q))); await shot(q, '13-waiting');
+  const had = mem.projects.issues.length; await q.click('#dlLook [data-dlissue="Sports|sp_due"]'); await q.waitForTimeout(600); ok('one tap puts it on the issues list', mem.projects.issues.length === had + 1 && /Sports: 2 practices/.test(mem.projects.issues[had].title));
+  await q.click('#dlLook [data-dlissue="Sports|sp_due"]'); await q.waitForTimeout(400); ok('… once', mem.projects.issues.length === had + 1);
+  /* practice */
+  const before = JSON.stringify([mem.projects, mem.gpTasks || 0, mem['deptMeet:siemreap'], mem.rocks || 0]); await q.click('[data-dlgo="practice"]'); await q.waitForSelector('#dlDemo'); ok('a practice run: a made-up department, what to say open', /Nothing is saved/.test(await q.locator('#dlDemo').innerText()) && await q.locator('#dlSay[open]').count() === 1); await q.click('[data-dmhere="dl_a"]'); await shot(q, '14-practice');
+  const next = async () => { await q.locator('.lmNav .btn').last().click(); await q.waitForTimeout(120); };
+  await next(); ok('its numbers', await q.locator('#dmScore [data-dmscore]').count() === 2); await q.locator('#dmScore [data-dmoff]').first().click(); await next(); ok('its rocks, and no way to change a real one', await q.locator('[data-rockst]').count() === 0 && /Train two new leaders/.test(await q.locator('#dmRocks').innerText())); await next(); await q.fill('[data-dmt="head"]', 'Rain all week'); await q.click('[data-dmgo="headAdd"]'); ok('a headline', /Rain all week/.test(await q.locator('#dmHeads').innerText())); await next(); ok('last week’s tasks, by name', /Dara/.test(await q.locator('#dmTodos').innerText())); await next();
+  const is = q.locator('#dmIssues [data-dmissue]'); ok('the number off track became an issue', await is.count() === 3); await is.first().click(); await q.click('[data-dmgo="work"]'); await q.fill('[data-dmt="dec"]', 'Ask the church'); await q.click('[data-dmhow="solved"]'); ok('decided', /Ask the church/.test(await q.locator('#dmSolved').innerText())); await next(); await q.click('[data-dmrate="9"]'); await q.click('[data-dmgo="end"]'); await q.waitForSelector('#dlLook');
+  ok('it ends back on the real page', await q.locator('#dlDemo').count() === 0 && await q.locator('[data-dmgo="start"]').count() === 1); ok('nothing was saved or sent', JSON.stringify([mem.projects, mem.gpTasks || 0, mem['deptMeet:siemreap'], mem.rocks || 0]) === before);
+  /* the real one still works */
+  await q.click('[data-dmgo="start"]'); await q.waitForSelector('#dmRun'); ok('a real meeting has What do I say?, folded', await q.locator('#dlSay').count() === 1 && await q.locator('#dlSay[open]').count() === 0 && !!mem['deptMeet:siemreap'].depts['Youth Education'].run); await q.click('[data-dmpart="3"]'); await q.waitForSelector('#dmHeads'); ok('… and reads out what is waiting with the headlines', await q.locator('#dlLook').count() === 1); await shot(q, '15-headlines');
+  const kq = await open('oli', { km: true, viewport: { width: 320, height: 640 } }); await kq.evaluate(() => { S.view = 'home'; render(); dmOpen_('Youth Education'); }); await kq.waitForSelector('#dmHeads'); ok('Khmer at 320px fits', !(await wide(kq)) && /ហ្វឹកហាត់/.test(await kq.locator('#dlLook').innerText())); await shot(kq, '16-km');
+  await q.click('[data-dmgo="cancel"]').catch(() => {}); mem['deptMeet:siemreap'].depts['Youth Education'].past = past;
+}
 const n = await open('nel'); await n.evaluate(() => { S.view = 'ministry'; render(); });
 ok('a member sees no way in', await n.locator('#dmWayIn').count() === 0);
 ok('no script errors', !errors.length, errors);

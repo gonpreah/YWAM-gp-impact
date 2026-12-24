@@ -167,4 +167,30 @@ ok('cancelled: no record', (await get('oli')).past.length === 1);
 r = await doit('oli', 'set', { day: 4, len: 30 });
 ok('the day and the length', r.day === 4 && r.minutes.issues === 7);
 ok('nothing of it on the public roster', !JSON.stringify(await call('teamRoster', [])).includes('Share the YDC van'));
+
+console.log('=== what is waiting, getting ready, the reminder ===');
+{
+  const day = (n) => new Date(Date.parse('2026-11-20T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), YE = 'Youth Education', look = async (u, d) => (await get(u, d)).look, of = (l, m) => Object.fromEntries((((l || []).find((x) => x.ministry === m) || {}).items || []).map((i) => [i.k, i.n]));
+  const g = mem.gpTasks || (mem.gpTasks = { lists: [], tasks: [] }); g.lists.push({ id: 'l_caf9', campus: 'siemreap', scope: 'ministry', dept: CS, ministry: 'Cafe', title: 'Cafe' }, { id: 'l_pp9', campus: 'poipet', scope: 'ministry', dept: CS, ministry: 'Cafe', title: 'Cafe' });
+  g.tasks.push({ id: 'lk1', listId: 'l_caf9', title: 'Secret words one', due: day(-3), done: false, status: 'open', assignees: [] }, { id: 'lk2', listId: 'l_caf9', title: 'Not yet', due: day(3), done: false, status: 'open', assignees: [] }, { id: 'lk3', listId: 'l_pp9', title: 'Other base', due: day(-3), done: false, status: 'open', assignees: [] });
+  mem['cafe:siemreap'] = { weeks: { '2026-11-02': { cups: 5 } } };
+  mem['localOut:siemreap'] = { events: [{ id: 'e1', title: 'Park time', kind: 'park', date: day(-2), from: '09:00', to: '10:00', freq: 'none', lead: 'st_e' }, { id: 'e2', title: 'Riverside', kind: 'park', date: day(5), from: '09:00', to: '10:00', freq: 'none', lead: '' }], sign: {}, res: {}, logs: [] };
+  mem['cnHub:siemreap'] = { ready: null, ticks: {}, friends: [{ id: 'f1', date: day(-20), name: 'Hidden Friend', st: 'todo', who: '', back: [], notes: '' }, { id: 'f2', date: day(-1), name: 'Too Soon', st: 'todo', who: '', back: [] }] };
+  mem['sports:siemreap'] = { teams: [{ id: 't1', name: 'Hidden Team', sport: 'football', days: [1, 2, 3, 4, 5, 6, 7], since: day(-2), off: false, coaches: [] }], players: [], sess: [], coaches: [], kit: [{ id: 'k', name: 'Hidden Ball', n: 1, st: 'fix' }] };
+  mem['mediaPlan:siemreap'] = { items: [{ id: 'm1', kind: 'post', title: 'Hidden Post', stage: 'making', date: day(-1) }, { id: 'm2', kind: 'post', title: 'A story', stage: 'idea', from: 'Cafe', at: day(-1) }] };
+  let l = await look('oli');
+  ok('what is waiting: the cafe’s late task and last week’s cups, not the other base’s', of(l, 'Cafe').tasks === 1 && of(l, 'Cafe').ca_week === 1, l);
+  ok('… the outreach nobody told about, and the one nobody leads', of(l, 'Evangelism').ev_told === 1 && of(l, 'Evangelism').ev_lead === 1, l);
+  ok('… one new friend to contact, not yesterday’s', of(l, 'Community Night').cn_friend === 1, l);
+  ok('a ministry leader sees the same', JSON.stringify(await look('cam')) === JSON.stringify(l));
+  const y = await look('yan', YE); ok('Youth Education: practices, equipment, a late post, a story waiting', of(y, 'Sports').sp_due === 2 && of(y, 'Sports').sp_kit === 1 && of(y, 'GP Media').me_late === 1 && of(y, 'GP Media').me_asks === 1, y);
+  ok('counts only: no name, title or team in it', !/Hidden|Secret|Too Soon|Park|Riverside|A story/.test(JSON.stringify([l, y])));
+  mem['cafe:siemreap'] = 'broken'; ok('a store that can’t be read leaves the meeting standing', of(await look('oli'), 'Cafe').tasks === 1); delete mem['cafe:siemreap'];
+  mem.staff.push({ id: 'st_l', name: 'Lin Lecture', username: 'lin', role: '', active: true, campus: 'siemreap', dept: 'Leadership Development', ministry: 'DBS', pinSalt: 'x', pinHash: 'x' });
+  for (const d of ['Skills Training', 'Leadership Development']) ok(d + ' opens too', Array.isArray(await look('ada', d)));
+  /* the boot: my own meeting only */
+  const boot = async (u) => (await call('getMyBoot', P(u))).deptMeet; const b = await boot('cam');
+  ok('the boot carries my own department’s meeting', b && b.length === 1 && b[0].dept === CS && Number.isInteger(b[0].day), b); ok('… not to someone who leads nothing, nor merely because they may open them all', !(await boot('nan')) && !(await boot('ada')) && !(await boot('dee')));
+  ok('… nor where no meeting has begun', !(await boot('yan')) || !(await boot('yan')).length);
+}
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

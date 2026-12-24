@@ -51,10 +51,10 @@ function dmT_(){ return S.dm || (S.dm={ dept:null, d:null, err:'', t:{}, sec:'',
 function dmAllCan_(){ return !!(S.me && (S.me.isAdmin || (S.me.dept===BL_DEPT && S.me.ministry==='Campus Director'))); }
 /* the departments whose ministries I lead */
 function dmMine_(){ return ((S.me && S.me.leads)||[]).map(function(k){ return k.split('|')[0]; }).filter(function(d, i, a){ return d && d!==BL_DEPT && a.indexOf(d)===i; }); }
-function dmFresh_(dept){ var T=dmT_(); T.dept=dept; T.d=null; T.err=''; T.sec=''; T.work=''; T.done=null; T.set=false; }
+function dmFresh_(dept){ var T=dmT_(); T.demo=false; T.allLook=false; T.dept=dept; T.d=null; T.err=''; T.sec=''; T.work=''; T.done=null; T.set=false; }
 function dmOpen_(dept){ dmFresh_(dept||''); S.view='deptmeet'; render(); window.scrollTo(0,0); }
 function dmLoad_(){
-  var T=dmT_(), want=T.dept; if(T.loading) return; T.loading=true; T.err='';
+  var T=dmT_(), want=T.dept; if(T.loading || T.demo) return; T.loading=true; T.err='';
   run('deptMeetGet',[S.auth.user,S.auth.pin,want],function(d){ T.loading=false; if(T.dept!==want){ render(); return; }
     if(d && d.ok) dmTake_(d); else T.err=dm_(d && d.err==='not_authorized' ? 'no' : 'noLoad'); render(); },
     function(){ T.loading=false; T.err=dm_('noLoad'); render(); });
@@ -62,12 +62,14 @@ function dmLoad_(){
 function dmTake_(d){
   var T=dmT_(), was=T.d||{}; if(Array.isArray(d.rocks)) rocksTake_(d.rocks);
   if(!d.score && was.score && was.dept===d.dept) d.score=was.score;   // the numbers come with a full load only
+  if(!d.look && was.look && was.dept===d.dept) d.look=was.look;
+  if(d.dept && Array.isArray(S.deptMeet)) S.deptMeet.forEach(function(m){ if(m.dept===d.dept){ m.day=d.day; m.running=!!d.run; var l=(d.past||[])[(d.past||[]).length-1]; m.last=l ? l.date : m.last; } });   // My Home's card follows
   if(Array.isArray(d.goals)){ S.goals=d.goals; delete d.goals; }
   T.d=d; if(d.now) T.skew=Date.now()-Date.parse(d.now);
   if(T.work && !(d.issues||[]).some(function(i){ return i.id===T.work; })) T.work='';
 }
 function dmDo_(op, x, after){
-  var T=dmT_(); if(T.busy) return; T.busy=true; var dept=T.dept;
+  var T=dmT_(); if(T.demo){ dlDemoDo_(op, x, after); return; } if(T.busy) return; T.busy=true; var dept=T.dept;
   run('deptMeetDo',[S.auth.user,S.auth.pin,T.d.dept,op,x||{}],function(d){ T.busy=false; if(T.dept!==dept) return;
     if(d && d.ok){ dmTake_(d); if(op==='todo' || op==='tick' || op==='carry') S.gpt=null; if((op==='issue' || op==='bring') && S.pj) S.pj.d=null; if(op==='issue') S.lead=S.meet=null; if(after) after(d); }   // the pages these belong to ask again
     else { showMsg(dm_(d && d.err==='no_meeting' ? 'ended' : d && d.err==='dept_full' ? 'fullRock' : d && d.err==='goals_full' ? 'big3Full' : d && (d.err==='gone' || d.err==='not_found') ? 'gone' : d && d.err==='bad_decision' ? 'needDec' : 'failed')); if(d && (d.err==='no_meeting' || d.err==='gone' || d.err==='not_found')){ T.d=null; } }
@@ -78,6 +80,7 @@ function dmDo_(op, x, after){
 function dmIssue_(title, note, after){
   var T=dmT_(), D=T.d; title=String(title||'').trim().slice(0,120); if(!title){ showMsg(dm_('need')); return; }
   if((D.issues||[]).some(function(i){ return i.title.toLowerCase()===title.toLowerCase(); })){ showMsg(dm_('already')); return; }
+  if(T.demo){ dlDemoIssue_(title, note); showMsg(dm_('didIssue')); if(after) after(); render(); return; }
   if(T.busy) return; T.busy=true; if(!T.rid) T.rid=dmRid_();
   run('saveIssue',[S.auth.user,S.auth.pin,{ campus:D.campus, dept:D.dept, ministry:'', title:title, note:note||'', rid:T.rid }],function(d){ T.busy=false;
     if(d && d.ok){ T.rid=''; if(typeof pjTake_==='function') pjTake_(d); showMsg(dm_('didIssue')); if(after) after(); dmDoQuiet_(); } else showMsg(dm_('failed')); render(); },
@@ -101,12 +104,12 @@ function dmScoreHtml_(){
       '<span class="msStrip" aria-hidden="true">'+wk.map(function(w){ var x=r.vals[w.key], o=dmHit_(r, x); return '<i class="'+(o===true?'on':o===false?'off':x!=null?'had':'')+'"></i>'; }).join('')+'</span>'+
       (h===false ? '<button class="hospChip" data-dmoff="score|'+i+'">🗒️ '+esc(dm_('toIssue'))+'</button>' : '')+'</div>'; }).join('')+'</div>';
 }
-function dmRocks_(){ var D=dmT_().d, Q=rkQ_('now'); return rocksAll_().filter(function(r){ return r.campus===D.campus && r.dept===D.dept && r.year===Q.year && r.q===Q.q; }); }
+function dmRocks_(){ var D=dmT_().d, Q=rkQ_('now'); if(dmT_().demo) return dlDemoRocks_(); return rocksAll_().filter(function(r){ return r.campus===D.campus && r.dept===D.dept && r.year===Q.year && r.q===Q.q; }); }
 function dmRocksHtml_(){
   var T=dmT_(), D=T.d, all=dmRocks_(), groups=[''], h='<div id="dmRocks">';
   all.forEach(function(r){ var m=r.ministry||''; if(groups.indexOf(m)<0) groups.push(m); });
   groups.sort(function(a, b){ return a==='' ? -1 : b==='' ? 1 : a.localeCompare(b); });
-  groups.forEach(function(m){ var l=all.filter(function(r){ return (r.ministry||'')===m; }), can=rkCanWrite_(D.campus, D.dept, m);
+  groups.forEach(function(m){ var l=all.filter(function(r){ return (r.ministry||'')===m; }), can=!T.demo && rkCanWrite_(D.campus, D.dept, m);
     h+='<div class="card lmRockGroup" data-dmrocks="'+esc(m)+'"><div class="lmRowHead"><div class="goalCardTitle">'+esc(m ? t(m) : dm_('deptRocks',{d:t(D.dept)}))+'</div>'+(l.length ? '<span class="hint">'+esc(dm_('onN',{d:rkOnTrack_(l), n:l.length}))+'</span>' : '')+'</div>'+
       (l.length ? l.map(function(r){ return rockHtml_(r, { p:'rock', edit:can, meeting:true, who:true })+(r.status==='off' ? '<button class="hospChip" data-dmoff="rock|'+esc(r.id)+'">🗒️ '+esc(dm_('toIssue'))+'</button>' : ''); }).join('') : '<p class="sub" style="margin:0">'+esc(dm_('noRocks'))+'</p>')+
       (!m && can && l.length<4 ? '<div class="lmAddRow" style="margin-top:8px">'+dmIn_('rock', dm_('addRock',{d:t(D.dept)}), 120)+'<button class="btn small" data-dmgo="rockAdd">'+esc(dm_('add'))+'</button></div>' : '')+'</div>'; });
@@ -115,7 +118,7 @@ function dmRocksHtml_(){
 function dmIn_(k, ph, max){ return '<input type="text" data-dmt="'+k+'" maxlength="'+max+'" value="'+esc(dmT_().t[k]||'')+'" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'">'; }
 function dmHeadsHtml_(){
   var T=dmT_(), D=T.d, l=D.headlines||[];
-  return '<div class="card" id="dmHeads">'+(l.length ? l.map(function(x){ return '<div class="lmLine '+esc(x.kind)+'"><span aria-hidden="true">'+(x.kind==='hard'?'💔':'🎉')+'</span><span class="lmLineText">'+esc(x.text)+'<span class="lmLineBy"> — '+esc(firstName_(staffName_(x.by)||''))+'</span></span>'+
+  return (D.run ? dlLookHtml_() : '')+'<div class="card" id="dmHeads">'+(l.length ? l.map(function(x){ return '<div class="lmLine '+esc(x.kind)+'"><span aria-hidden="true">'+(x.kind==='hard'?'💔':'🎉')+'</span><span class="lmLineText">'+esc(x.text)+'<span class="lmLineBy"> — '+esc(firstName_(staffName_(x.by)||''))+'</span></span>'+
       '<button class="hospChip" data-dmoff="head|'+esc(x.id)+'" title="'+esc(dm_('toIssue'))+'" aria-label="'+esc(dm_('toIssue'))+'">🗒️</button>'+(D.canRun || x.by===S.me.id ? '<button class="lwDel" data-dmheaddel="'+esc(x.id)+'" aria-label="'+esc(dm_('remove'))+'">×</button>' : '')+'</div>'; }).join('') : '<p class="sub" style="margin:0 0 8px">'+esc(dm_('noHead'))+'</p>')+
     '<div class="leadFilters lmKind">'+['good','hard'].map(function(k){ return '<button class="leadSeg'+(T.kind===k?' on':'')+'" data-dmkind="'+k+'" aria-pressed="'+(T.kind===k)+'">'+(k==='good'?'🎉 ':'💔 ')+esc(dm_(k))+'</button>'; }).join('')+'</div>'+
     '<div class="lmAddRow">'+dmIn_('head', dm_('headPh'), 200)+'<button class="btn small" data-dmgo="headAdd">'+esc(dm_('add'))+'</button></div></div>';
@@ -189,7 +192,7 @@ function dmHtml_(dept, embed){
   if(T.done){ var p=past.filter(function(x){ return x.id===T.done; })[0]; if(p) h+='<div class="card dmDone" id="dmDone"><h3 style="margin:0 0 4px">🎉 '+esc(dm_('wrapT'))+'</h3><p style="margin:0 0 8px">'+esc(dm_('wrapS',{a:(p.solved||[]).length, b:(p.newTodos||[]).length, c:p.total}))+(p.avg!=null ? ' · ⭐ '+p.avg : '')+'</p><button class="btn small" data-dmgo="doneOk">'+esc(dm_('ok'))+'</button></div>'; }
   h+='<div class="card lmHead" id="dmHead"><b>🤝 '+esc(dm_('title',{d:t(D.dept)}))+(typeof betaTag_==='function' ? betaTag_('deptmeet') : '')+'</b><div class="hint" style="margin:2px 0 10px">'+esc(dm_('every',{day:t(LM_DAYS[D.day]), n:tot}))+(last ? ' · '+esc(dm_('last',{d:hospDate_(last.date)}))+(last.avg!=null ? ' ⭐ '+last.avg : '') : '')+'</div>'+
     (D.canRun ? '<button class="btn" data-dmgo="start">▶ '+esc(dm_('start'))+'</button><button class="linkbtn inline" data-dmgo="set">⚙️ '+esc(dm_('set'))+'</button>' : '<p class="sub" style="margin:0">'+esc(dm_('dirStarts'))+'</p>')+
-    (T.set && D.canRun ? '<div class="dmSet" id="dmSet"><label class="f">'+esc(dm_('day'))+'</label><select data-dmset="day">'+LM_DAYS.map(function(d, i){ return '<option value="'+i+'"'+(D.day===i?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select><label class="f">'+esc(dm_('len'))+'</label><div class="leadFilters">'+[30,45,60].map(function(n){ return '<button class="leadSeg'+(D.len===n?' on':'')+'" data-dmlen="'+n+'" aria-pressed="'+(D.len===n)+'">'+esc(dm_('minN',{n:n}))+'</button>'; }).join('')+'</div></div>' : '')+'</div>';
+    (T.set && D.canRun ? '<div class="dmSet" id="dmSet"><label class="f">'+esc(dm_('day'))+'</label><select data-dmset="day">'+LM_DAYS.map(function(d, i){ return '<option value="'+i+'"'+(D.day===i?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select><label class="f">'+esc(dm_('len'))+'</label><div class="leadFilters">'+[30,45,60].map(function(n){ return '<button class="leadSeg'+(D.len===n?' on':'')+'" data-dmlen="'+n+'" aria-pressed="'+(D.len===n)+'">'+esc(dm_('minN',{n:n}))+'</button>'; }).join('')+'</div></div>' : '')+(D.canRun && !past.length ? '<div class="dlTry" id="dlTry"><p class="hint">'+esc(dl_('practiceS'))+'</p><button class="btn small ghost" data-dlgo="practice">🎭 '+esc(dl_('practice'))+'</button></div>' : D.canRun && T.set ? '<button class="linkbtn inline" data-dlgo="practice">🎭 '+esc(dl_('practice'))+'</button>' : '')+'</div>'+dlLookHtml_();
   var ss=dmScoreSum_(), rs=dmRocks_(), td=(D.todos||[]).filter(function(x){ return x.read; }), say={ score:ss.n ? dm_('onN',{d:ss.on, n:ss.n}) : '—', rocks:rs.length ? dm_('onN',{d:rkOnTrack_(rs), n:rs.length}) : '—',
     issues:dm_('openN',{n:(D.issues||[]).length+(D.waiting||[]).length}), todos:td.length ? dm_('doneN',{d:td.filter(function(x){ return x.done; }).length, n:td.length}) : '—', headlines:dm_('thisWeek',{n:(D.headlines||[]).length}), past:String(past.length) };
   h+='<div class="card lmHub" id="dmHub">'+['score','rocks','issues','todos','headlines','past'].map(function(k){ return '<button class="lmHubRow" data-dmsec="'+k+'"><span class="lmHubIcon" aria-hidden="true">'+DM_IC[k]+'</span><span class="lmHubName">'+esc(dm_(k))+'</span><span class="lmHubSay">'+esc(say[k])+'</span><span class="lmHubGo" aria-hidden="true">›</span></button>'; }).join('')+'</div>';
@@ -205,9 +208,9 @@ function dmListHtml_(D){
 }
 function dmRunHtml_(D){
   var r=D.run, k=DM_PARTS[r.part]||'checkin', last=r.part===DM_PARTS.length-1;
-  return '<div id="dmRun" class="lfRun" data-dmpartnow="'+k+'"><button class="linkbtn inline lfLeave" data-dmgo="leave">← '+esc(dm_('leave'))+'</button><div class="lmBar"><div class="lmBarTop"><span class="lmStep">'+esc(dm_('partN',{n:r.part+1}))+'</span><span class="lmClocks"><span class="lmClock" id="dmPartClock" title="'+esc(dm_('thisPart'))+'">0:00</span><span class="lmClock total" id="dmTotalClock" title="'+esc(dm_('whole'))+'">0:00</span></span></div>'+
+  return '<div id="dmRun" class="lfRun" data-dmpartnow="'+k+'">'+(dmT_().demo ? '<div class="dlDemo" id="dlDemo"><span>🎭 '+esc(dl_('on'))+'</span><button class="hospChip" data-dlgo="stop">'+esc(dl_('stop'))+'</button></div>' : '<button class="linkbtn inline lfLeave" data-dmgo="leave">← '+esc(dm_('leave'))+'</button>')+'<div class="lmBar"><div class="lmBarTop"><span class="lmStep">'+esc(dm_('partN',{n:r.part+1}))+'</span><span class="lmClocks"><span class="lmClock" id="dmPartClock" title="'+esc(dm_('thisPart'))+'">0:00</span><span class="lmClock total" id="dmTotalClock" title="'+esc(dm_('whole'))+'">0:00</span></span></div>'+
     '<h3 class="lmRunTitle">'+DM_IC[k]+' '+esc(dm_(k))+'</h3><div class="lmDots">'+DM_PARTS.map(function(x, i){ return '<button class="lmDot'+(i===r.part?' on':i<r.part?' past':'')+'" data-dmpart="'+i+'" aria-label="'+esc(dm_(x))+'" title="'+esc(dm_(x))+'"'+(D.canRun?'':' disabled')+'>'+DM_IC[x]+'</button>'; }).join('')+'</div></div>'+
-    '<div class="lmLedBy run">🎤 '+esc(dm_('ledBy',{n:staffName_(r.by)||'—'}))+' · <button class="linkbtn inline" data-dmgo="retry">↻ '+esc(dm_('again'))+'</button></div><p class="lfTag">'+esc(dm_('h_'+k))+'</p>'+dmPartHtml_(k)+
+    '<div class="lmLedBy run">🎤 '+esc(dm_('ledBy',{n:staffName_(r.by)||'—'}))+' · <button class="linkbtn inline" data-dmgo="retry">↻ '+esc(dm_('again'))+'</button></div><p class="lfTag">'+esc(dm_('h_'+k))+'</p>'+dlSayHtml_(k)+dmPartHtml_(k)+
     (D.canRun ? '<div class="btnRow lmNav">'+(r.part>0 ? '<button class="btn ghost" data-dmpart="'+(r.part-1)+'">‹ '+esc(dm_('back'))+'</button>' : '')+(last ? '<button class="btn" data-dmgo="end">🏁 '+esc(dm_('end'))+'</button>' : '<button class="btn" data-dmpart="'+(r.part+1)+'">'+esc(dm_('next',{p:dm_(DM_PARTS[r.part+1])}))+' ›</button>')+'</div><div class="lmFoot"><button class="linkbtn inline teamDelete" data-dmgo="cancel">'+esc(dm_('cancel'))+'</button></div>' : '')+'</div>';
 }
 /* a meeting's task into its owner's big 3 — the same button in this meeting's wrap-up and the leadership one's (27-meeting.js) */
@@ -270,7 +273,7 @@ function dmTick_(){
     if((b=at(e, 'data-dmlen'))){ gpTap(); dmDo_('set', { len:Number(b.getAttribute('data-dmlen')) }); return; }
     if((b=at(e, 'data-dmoff'))){ gpTap(); v=ppickSplit_(b.getAttribute('data-dmoff')); var x;
       if(v[0]==='score'){ x=D.score.rows[Number(v[1])]; if(x) dmIssue_(dm_('offScore',{t:dmName_(x)}), (x.kind==='metric' ? t(x.ministry)+' · ' : '')+dmNum_(x.vals[(D.score.weeks[1]||{}).key])+' / '+dmNum_(x.goal)); }
-      else if(v[0]==='rock'){ x=rkFind_(v[1]); if(x) dmIssue_(dm_('offScore',{t:x.title}), (x.ministry ? t(x.ministry)+' · ' : '')+'🪨 '+rockPctOf_(x)+'%'); }
+      else if(v[0]==='rock'){ x=T.demo ? dlDemoRocks_().filter(function(y){ return y.id===v[1]; })[0] : rkFind_(v[1]); if(x) dmIssue_(dm_('offScore',{t:x.title}), (x.ministry ? t(x.ministry)+' · ' : '')+'🪨 '+rockPctOf_(x)+'%'); }
       else if(v[0]==='head'){ x=D.headlines.filter(function(y){ return y.id===v[1]; })[0]; if(x) dmIssue_(x.text, ''); }
       else { x=D.todos.filter(function(y){ return y.id===v[1]; })[0]; if(x) dmIssue_(dm_('notDone',{t:x.title}), staffName_(x.owner)||''); } }
   });
