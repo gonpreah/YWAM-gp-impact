@@ -6284,6 +6284,36 @@ phones to take a photo of the student … they fill out the tests on paper … t
   get… handler, so `demoCall` refuses it); applicants are walled out (test-applicant-walls). Tests use made-up names.
 - tests/test-school.mjs (server, 69), tests/test-school-ui.mjs (browser, 39). Khmer: docs/khmer-needed.md §139. sw.js SHELL v30 (v31 with Intercession).
 
+## Prayer hub: Intercession's Dashboard (teams/84-prayhub.js, Dec 2026)
+Intercession's My Ministry opened on eight Wednesdays reading "Not planned yet". Its first tab is now **Dashboard** (`prhdash`, `prhDashHtml_`);
+the list of Wednesdays (`icwed`), the fast, Requests and **This year** (`icdash`, was "Dashboard") are Our tools (`prhTabs_`). Both campuses. The
+page everyone on staff sees (`S.view='icp'`) is as it was, and `PRAYER_ON` stays off.
+- **Three moments** (`prhPart_`, Cambodia's clock; `[data-prh="part|ready|now|went"]`): on a Wednesday, ready until 45 minutes before, then
+  praying now until 45 minutes after the end, then how it went; the two days after a planned one nobody told about, how it went; else ready (once
+  today's is told, next week's).
+- **Getting ready**: `#prhHero`; **Plan it for me** (`prhIdea_`: whoever has led and led the longest ago, else the ministry's leader; the next of
+  `ICP_FAST_TPL`'s themes not used in twenty Wednesdays; the `PRH_PICK` 4 ministries waiting longest); each part changed in place
+  (`#prhPlan`, `[data-prh="open|who|focus|mins|time"]` → `#prhEd`); worship team, notes and other needs are the old form, one tap away. **Every
+  ministry in turn** (`prhTurn_`, `prhLast_`: never first, then the longest ago, from the held Wednesdays and the needs prayed for; Campus
+  Leadership once). Needs waiting, **What God did** (testimonies and answered needs; "Did God answer?" for one prayed for a week or more ago), the
+  fast (running, near, or 15 November–31 January with none: time to plan it), twelve Wednesdays of who came (`#prhChart`), the year; the
+  streak / wins strip is at the foot.
+- **Praying now** (`#prhNow`; `.live` once begun: header, tabs and bottom bar step aside, the screen stays on): the focus big, each ministry (with
+  its leaders' first names), need and other item a big tick. Ticks paint without a redraw, queue in `S.prh.q`, go one after another and are tried again
+  with no connection (`#prhUnsent`); other phones follow every half minute. **Begin / Finish keep the time** — nobody types hours; a Finish
+  forgotten for over `PRH_LONGEST` 5 hours counts the usual length.
+- **How it went** (`#prhWent`): prayed or not, about how many by taps, how long (filled in), which ministries, what God did.
+- **Server** (api.js "Prayer hub"): one handler, `intercessionDo(user, pin, op, x)` — set (only the fields sent), tick, need, start, finish, tesDel,
+  time — through `icpStaff_(…, true)` (`canLogFor_` Intercession) and `mutateKey_`, answering what getIntercession does. A Wednesday gained `ticks`
+  (null = nobody ticked), `startAt`, `endAt`; the store `time` {from, to, place}, until set the "intercession" of the base's weekly rhythm
+  (`outreach:<campus>`, `icpTime_`). **Ministries Covered counts what was ticked**, else the whole plan (`icpCovered_`: the numbers, the year,
+  the quarter's report). The old form knows nothing of ticks and keeps them (`icpTicks_`). A need prayed for later than its Wednesday moves to the day
+  it was prayed for.
+- **Privacy**: ticks, times, the count and `time` go only to the team; the message (`prhMsgText_`, English | Khmer) never holds a need or who sent one;
+  Praying now names no sender and folds private needs under 🔒; a private answered need is never under What God did; the fast is counts only.
+- Words {en, km} in `PRH_TX`. tests/test-pray-hub.mjs, tests/test-pray-hub-ui.mjs (`PRH_SHOTS=<folder>`), test-intercession-ui.mjs. Khmer §300.
+  sw.js SHELL v92.
+
 ## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
 The worship team's own app (Worship Hub, a claude.ai artifact app) is My Ministry → GP Music, in place of the rota tool below
 (its code, server and saved data are left in place, unshown: no ☰ "GP Music rota", no My Home rota line, no rota reminders —

@@ -24647,6 +24647,7 @@ function icpCleanWed_(rec, date, staffRows, campus, today, old) {
     mins: icpMins_(r.mins), items: (Array.isArray(r.items) ? r.items : []).map(function (x) { return icpLine_(x, 120); }).filter(Boolean).slice(0, 20),
     notes: icpText_(r.notes, 1500),
     held: held, came: came == null ? null : Math.round(came), hours: held ? icpHours_(r.hours) : null, testimonies: held === false ? [] : tes,
+    ticks: icpTicks_(r, old, past), startAt: (old && old.startAt) || '', endAt: (old && old.endAt) || '',   // the Prayer hub's (below)
     by: (old && old.by) || '', at: new Date().toISOString()
   };
 }
@@ -24699,7 +24700,7 @@ async function icpSyncDates_(campus, dates) {
     Object.keys(doc.weds).forEach(function (d) {
       const x = doc.weds[d]; if (!x || x.held !== true || !inWeek(d)) return;
       meetings++; hours += Number(x.hours) || 0; tes += (x.testimonies || []).length;
-      (x.mins || []).forEach(function (m) { mins[m] = 1; });
+      icpCovered_(x).forEach(function (m) { mins[m] = 1; });
       doc.needs.forEach(function (n) { if (n.wed === d && n.ministry && (n.status === 'prayed' || n.status === 'answered')) mins[n.ministry] = 1; });
     });
     fd.fasts.forEach(function (f) {
@@ -24730,7 +24731,7 @@ function icpNeedOut_(n, s, full) {
 function icpWedOut_(w, full) {
   const o = { date: w.date, leaderId: w.leaderId || '', leaderName: w.leaderName || '', focus: w.focus || '', scripture: w.scripture || '', worship: w.worship || '',
     mins: w.mins || [], items: w.items || [], held: w.held === true ? true : w.held === false ? false : null, testimonies: w.testimonies || [] };
-  if (full) { o.notes = w.notes || ''; o.came = w.came == null ? null : w.came; o.hours = w.hours == null ? null : w.hours; }
+  if (full) { o.ticks = Array.isArray(w.ticks) ? w.ticks : null; o.startAt = w.startAt || ''; o.endAt = w.endAt || ''; o.notes = w.notes || ''; o.came = w.came == null ? null : w.came; o.hours = w.hours == null ? null : w.hours; }
   return o;
 }
 function fastCounts_(f, joins, today) {
@@ -24759,9 +24760,10 @@ async function icpAnswer_(s) {
   });
   const out = { ok: true, canEdit: full, campus: s.campus, today: today, nextWed: nextWednesday_(today), weds: weds, needs: needs, fasts: fasts, current: cur ? cur.id : '' };
   if (full) {
+    out.time = await icpTime_(s.campus);
     const yr = today.slice(0, 4), wy = weds.filter(function (w) { return w.date.slice(0, 4) === yr; }), held = wy.filter(function (w) { return w.held === true; });
     const came = held.filter(function (w) { return w.came != null; }), mins = {};
-    held.forEach(function (w) { w.mins.forEach(function (m) { mins[m] = 1; }); });
+    held.forEach(function (w) { icpCovered_(w).forEach(function (m) { mins[m] = 1; }); });
     let ghours = 0, gheld = 0;
     fd.fasts.forEach(function (f) { (f.gatherings || []).forEach(function (g) { if (g.held === true && addDays_(f.start, g.day - 1).slice(0, 4) === yr) { gheld++; ghours += Number(g.hours) || 0; } }); });
     out.dash = { year: yr, wedsHeld: held.length, wedsPlanned: wy.length,
@@ -24938,6 +24940,129 @@ async function fastGlance_(s) {
   return { id: f.id, title: f.title, theme: f.theme || '', start: f.start, days: f.days, state: fastState_(f, today), day: n, today: today,
     focus: p.focus || '', ref: p.ref || '', gatherToday: (f.gatherings || []).filter(function (g) { return g.day === n; }).map(function (g) { return { time: g.time, place: g.place }; }),
     mine: fastMine_(joins[f.id], s) };
+}
+
+/* ---------- Prayer hub: Intercession's Dashboard (teams/84-prayhub.js, Dec 2026) ----------
+   The page that leads a Wednesday — getting ready, praying now, how it went — over the same icp:<campus> store. It adds to a Wednesday
+   `ticks` (what was really prayed for: ministry keys, and 'i:<text>' for the team's other needs; null = nobody ticked), `startAt` and
+   `endAt` (Begin and Finish tapped: the length is worked out, nobody types it), and to the store `time` {from, to, place} — until the team
+   sets its own, the "Base intercession" of the base's weekly rhythm (outreach:<campus>).
+   Everything goes through one handler, intercessionDo(user, pin, op, x): only what is sent changes, so two phones in the same prayer
+   meeting never undo each other. The ministry's people only (icpStaff_ edit). It answers what getIntercession does. */
+const PRH_FIELDS = ['leaderId', 'leaderName', 'focus', 'scripture', 'worship', 'mins', 'items', 'notes', 'held', 'came', 'hours'];
+const PRH_LONGEST = 5;   // hours: a Finish tapped later than this was forgotten, not a long prayer
+/* which ministries a held Wednesday covered: the ones ticked, or the plan's where nobody ticked */
+function icpCovered_(w) {
+  if (!w) return [];
+  return Array.isArray(w.ticks) ? w.ticks.filter(function (k) { return k.slice(0, 2) !== 'i:'; }) : (w.mins || []);
+}
+function prhTickList_(list) {
+  const out = icpMins_((Array.isArray(list) ? list : []).filter(function (k) { return String(k).slice(0, 2) !== 'i:'; }));
+  (Array.isArray(list) ? list : []).forEach(function (k) {
+    if (String(k).slice(0, 2) !== 'i:') return;
+    const t = 'i:' + icpLine_(String(k).slice(2), 120); if (t.length > 2 && out.indexOf(t) === -1 && out.length < 50) out.push(t);
+  });
+  return out;
+}
+/* the ticks of a plan being saved. The Wednesday form knows nothing of them: a ministry it takes off loses its tick, and one it adds to a
+   Wednesday already held was prayed for (why else add it?) */
+function icpTicks_(r, old, past) {
+  if (!past) return null;
+  if (r.ticks !== undefined) return r.ticks === null ? null : prhTickList_(r.ticks);
+  if (!old || !Array.isArray(old.ticks)) return null;
+  const now = icpMins_(r.mins), was = old.mins || [];
+  return old.ticks.filter(function (k) { return k.slice(0, 2) === 'i:' || now.indexOf(k) > -1; })
+    .concat(r.held !== true ? [] : now.filter(function (k) { return was.indexOf(k) === -1 && old.ticks.indexOf(k) === -1; }));
+}
+function prhHm_(v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : ''; }
+function prhMinutes_(hm) { return hm ? Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3)) : null; }
+async function icpTime_(campus) {
+  const v = await readJSON('icp:' + campus, {}), t = v && v.time;
+  if (t && typeof t === 'object') return { from: prhHm_(t.from), to: prhHm_(t.to), place: str_(t.place, 80) || '', own: true };
+  try {
+    const r = orRhythm_(orDoc_(await readJSON('outreach:' + campus, {}), campus), campus).find(function (x) { return x && (x.days || []).indexOf(3) > -1 && /intercession/i.test(String(x.name || '')); });
+    if (r) return { from: prhHm_(r.from), to: prhHm_(r.to), place: '', own: false };
+  } catch (e) { console.error('intercession: time', e); }
+  return { from: '', to: '', place: '', own: false };
+}
+/* a prayer meeting's usual length, in hours: what a Finish with no Begin is counted as */
+function prhUsual_(t) { const a = prhMinutes_(t.from), b = prhMinutes_(t.to); return a != null && b != null && b > a ? icpHours_((b - a) / 60) : null; }
+async function intercessionDo(username, pin, op, x) {
+  const a = await icpStaff_(username, pin, true); if (a.err) return a.err;
+  const s = a.s, today = baseToday_(), key = 'icp:' + s.campus, X = x && typeof x === 'object' ? x : {};
+  const shape = function (doc) {
+    if (!doc.weds || typeof doc.weds !== 'object' || Array.isArray(doc.weds)) doc.weds = {};
+    if (!Array.isArray(doc.needs)) doc.needs = [];
+  };
+  const answer = async function (res, dates) {
+    if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+    await icpSyncDates_(s.campus, dates);
+    return icpAnswer_(s);
+  };
+  if (op === 'time') {
+    const from = prhHm_(X.from); let to = prhHm_(X.to);
+    if (!from) return { ok: false, err: 'bad_time' };
+    if (to && to <= from) return { ok: false, err: 'bad_time' };
+    return answer(await mutateKey_(key, {}, function (doc) { shape(doc); doc.time = { from: from, to: to, place: icpLine_(X.place, 80) }; return { ok: true }; }), []);
+  }
+  const d = isoDate_(X.date);
+  if (!d || !isWednesday_(d) || new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) !== d) return { ok: false, err: 'not_wednesday' };
+  if (dayNo_(d) < dayNo_(today) - 400 || dayNo_(d) > dayNo_(today) + 180) return { ok: false, err: 'bad_date' };
+  if (op === 'need') {   // a need prayed for on this Wednesday — one waiting since an earlier week counts for the day it was prayed
+    if (d > today) return { ok: false, err: 'not_yet' };
+    let was = '';
+    return answer(await mutateKey_(key, {}, function (doc) {
+      shape(doc);
+      const n = doc.needs.find(function (y) { return y.id === X.id; });
+      if (!n) return { abort: true, ok: false, err: 'not_found' };
+      if (n.status === 'answered') return { ok: true };   // already more than prayed for
+      was = n.wed;
+      if (X.on) { n.wed = d; n.status = 'prayed'; n.doneAt = new Date().toISOString(); n.doneBy = s.id; }
+      else { n.status = 'open'; n.answer = ''; n.doneAt = ''; n.doneBy = ''; }
+      return { ok: true };
+    }), [d, was]);
+  }
+  if (['set', 'tick', 'start', 'finish', 'tesDel'].indexOf(op) === -1) return { ok: false, err: 'bad_op' };
+  if ((op === 'tick' || op === 'finish') && d > today) return { ok: false, err: 'not_yet' };
+  if (op === 'start' && d !== today) return { ok: false, err: 'not_yet' };
+  const rows = await getStaff_(), usual = op === 'finish' ? prhUsual_(await icpTime_(s.campus)) : null;
+  return answer(await mutateKey_(key, {}, function (doc) {
+    shape(doc);
+    const old = doc.weds[d] || null, now = new Date().toISOString();
+    const rec = Object.assign({}, old || {});
+    if (op === 'set') {
+      PRH_FIELDS.forEach(function (k) { if (X[k] !== undefined) rec[k] = X[k]; });
+      if (X.leaderId) rec.leaderName = ''; else if (X.leaderName !== undefined) rec.leaderId = '';
+      if (X.ticks !== undefined) {   // how it went: a ministry prayed for that was not on the plan joins it
+        rec.ticks = X.ticks === null ? null : prhTickList_(X.ticks);
+        if (rec.ticks) rec.mins = icpMins_((rec.mins || []).concat(icpCovered_(rec)));
+      } else if (X.mins !== undefined) delete rec.ticks;   // worked out against the old ones (icpTicks_)
+      const t = icpText_(X.tes, 400), tid = str_(X.tesId, 40);
+      if (t && !(tid && (rec.testimonies || []).some(function (y) { return y.id === tid; }))) rec.testimonies = (rec.testimonies || []).concat([{ id: tid, text: t }]);
+    } else if (op === 'tick') {
+      const k = prhTickList_([X.key])[0]; if (!k) return { abort: true, ok: false, err: 'bad_key' };
+      let t = (Array.isArray(rec.ticks) ? rec.ticks : []).filter(function (y) { return y !== k; });
+      if (X.on) t = t.concat([k]);
+      rec.ticks = t.length || rec.held === true ? t : null;
+      if (X.on && k.slice(0, 2) !== 'i:' && (rec.mins || []).indexOf(k) === -1) rec.mins = (rec.mins || []).concat([k]);
+    } else if (op === 'tesDel') {
+      rec.testimonies = (rec.testimonies || []).filter(function (y) { return y.id !== X.id; });
+    } else if (op === 'finish' && !(old && old.held === true && old.endAt)) {
+      const ran = old && old.startAt ? (Date.parse(now) - Date.parse(old.startAt)) / 36e5 : null;
+      rec.held = true;
+      rec.hours = ran != null && ran >= 0 && ran <= PRH_LONGEST ? Math.max(0.25, ran) : usual;
+    }
+    const w = icpCleanWed_(rec, d, rows, s.campus, today, old);
+    if (!w.by) w.by = s.id;
+    if (op === 'start') {   // begun again after a Finish tapped too soon: the same prayer meeting goes on
+      if (!w.startAt || Date.parse(now) - Date.parse(w.startAt) > PRH_LONGEST * 36e5) w.startAt = now;
+      w.endAt = ''; if (w.held === false) w.held = null;
+    }
+    if (op === 'finish' && !w.endAt) w.endAt = now;
+    doc.weds[d] = w;
+    Object.keys(doc.weds).sort().reverse().slice(ICP_WEDS_KEPT).forEach(function (k) { delete doc.weds[k]; });
+    return { ok: true };
+  }), [d]);
 }
 
 /* ---------- Google Calendar (Oct 2026, Uriah: "our Google Calendar for birthdays, events, teams
@@ -28030,7 +28155,7 @@ async function qrTools_(campus, R, want, today) {
       const x = doc.weds[d]; if (!x || x.held !== true || !inR(d)) return;
       held++; hours += Number(x.hours) || 0; tes += (x.testimonies || []).length;
       if (x.came != null) { cameN++; came += Number(x.came) || 0; }
-      (x.mins || []).forEach(function (m) { mins[m] = 1; });
+      icpCovered_(x).forEach(function (m) { mins[m] = 1; });
     });
     let gheld = 0;
     const fasts = [];
@@ -32465,6 +32590,7 @@ const HANDLERS = {
   intercessionNeedSend: function (a) { return intercessionNeedSend(a[0], a[1], a[2]); },
   intercessionNeedMark: function (a) { return intercessionNeedMark(a[0], a[1], a[2], a[3], a[4]); },
   intercessionNeedDelete: function (a) { return intercessionNeedDelete(a[0], a[1], a[2]); },
+  intercessionDo: function (a) { return intercessionDo(a[0], a[1], a[2], a[3]); },
   fastSave: function (a) { return fastSave(a[0], a[1], a[2]); },
   fastDelete: function (a) { return fastDelete(a[0], a[1], a[2]); },
   fastJoin: function (a) { return fastJoin(a[0], a[1], a[2], a[3]); },

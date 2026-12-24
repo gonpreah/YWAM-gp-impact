@@ -1,8 +1,8 @@
 /* ==================== Intercession on My Ministry (Nov 2026, Uriah) ====================
    "For intercession, we only do it once a week, every Wednesday … but it would be great for them to
    also plan like a January 21-day fast and prayer as well." Youth Education › Intercession, both
-   campuses. Its tabs: Wednesdays · 21-day fast · Requests · Dashboard, then Numbers (only Director
-   Weekly Score is typed — the rest count themselves) · Tasks · OKRs.
+   campuses. Its Dashboard is teams/84-prayhub.js (Dec 2026); this file is the tools beside it (Wednesdays ·
+   21-day fast · Requests · This year) and the page everyone on staff sees.
    - Wednesdays: a plan for each Wednesday (the next 8, earlier ones folded) — who leads, the focus,
      the ministries and needs prayed for, a scripture reference (never the text), the worship team
      (a line for now; the Worship tool will fill it later), notes; then held, how many came, how long,
@@ -45,7 +45,6 @@ var ICP_FAST_TPL=[
   { en:'Thanksgiving and praise', km:'ការអរព្រះគុណ និងការសរសើរ', ref:'Psalm 100:4' }
 ];
 function isIcpMinistry_(dept, min){ return dept==='Youth Education' && min==='Intercession'; }
-function icpTabs_(){ return [['icwed',t('Wednesdays')],['icfast',t('21-day fast')],['icreq',t('Requests')],['icdash',t('Dashboard')]]; }
 function icpLoad_(){
   if(S.icpLoading || !S.auth || !S.auth.user) return; S.icpLoading=true; S.icpErr='';
   run('getIntercession',[S.auth.user,S.auth.pin],function(d){ S.icpLoading=false; if(d && d.ok) S.icp=d; else S.icpErr=(d && d.err)||'error'; if(S.view==='ministry' || S.view==='icp') render(); },
@@ -215,7 +214,7 @@ function icpReqHtml_(asMinistry){
   }
   var open=needs.filter(function(n){ return n.status==='open'; }).sort(function(a,b){ return a.wed<b.wed ? -1 : 1; }), done=needs.filter(function(n){ return n.status!=='open'; });
   h+='<div class="card" id="icpNeedsOpen"><h3 style="margin-top:0">🙏 '+esc(gpT('Waiting to be prayed for · {n}',{n:open.length}))+'</h3>'+
-    (open.length ? open.map(function(n){ return icpNeedRowHtml_(n, true); }).join('') : '<p class="sub" style="margin:0">'+esc(t('No prayer needs waiting. Anyone on staff can send one from ☰ → Prayer.'))+'</p>')+'</div>';
+    (open.length ? open.map(function(n){ return icpNeedRowHtml_(n, true); }).join('') : '<p class="sub" style="margin:0">'+esc(PRAYER_ON ? t('No prayer needs waiting. Anyone on staff can send one from ☰ → Prayer.') : prh_('noNeeds'))+'</p>')+'</div>';
   if(done.length) h+='<details class="icpPast"><summary>'+esc(gpT('Prayed for and answered ({n})',{n:done.length}))+'</summary>'+done.map(function(n){ return icpNeedRowHtml_(n, true); }).join('')+'</details>';
   return h;
 }
@@ -405,7 +404,7 @@ function bindIcp_(){
   if(!(inMin || S.view==='icp')) return;
   var rt=document.getElementById('icpRetry'); if(rt) rt.onclick=function(){ S.icpErr=''; render(); };
   var bk=document.getElementById('icpBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); };
-  var tm=document.getElementById('icpToMm'); if(tm) tm.onclick=function(){ gpTap(); S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='Intercession'; S.mmTab='icwed'; S.mmTabTouched=true; render(); window.scrollTo(0,0); };
+  var tm=document.getElementById('icpToMm'); if(tm) tm.onclick=function(){ gpTap(); S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='Intercession'; S.mmTab='prhdash'; S.mmTabTouched=true; render(); window.scrollTo(0,0); };
   var tp=document.getElementById('icpToPrayer'); if(tp) tp.onclick=function(){ gpTap(); S.view='prayer'; S.pr=null; render(); window.scrollTo(0,0); };
   if(!S.icp) return;
   // Wednesdays
