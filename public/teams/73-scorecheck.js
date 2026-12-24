@@ -14,7 +14,6 @@ var SC_TX={
 function sc_(k, v){ var x=SC_TX[k], s=LANG==='km' ? x.km : x.en; for(var i in (v||{})) s=s.split('{'+i+'}').join(v[i]); return s; }
 /* the tool each ministry with a gap would need, or where its numbers already are */
 var SC_IDEA={
-  'Sports':{ en:'A practice check-in: pick the team, tap who came, note a game or a salvation. Sessions, players, games and coaches would count themselves.', km:'ការចុះវត្តមានហ្វឹកហាត់៖ ជ្រើសក្រុម ចុចអ្នកដែលមក កត់ការប្រកួត ឬអ្នកទទួលជឿ។ វគ្គ កីឡាករ ការប្រកួត និងគ្រូបង្វឹកនឹងរាប់ដោយខ្លួនឯង។' },
   'Church Partnerships':{ en:'New churches planted isn’t counted: only its leader knows when a church has begun.', km:'ក្រុមជំនុំថ្មីដែលបានបង្កើតមិនត្រូវបានរាប់ទេ៖ មានតែអ្នកដឹកនាំដឹងថាក្រុមជំនុំបានចាប់ផ្តើមពេលណា។' },
   'GP Media':{ en:'Followers come in once Facebook and YouTube are connected (GP Media → Our socials). Posts and requests done on time need a small request board.', km:'អ្នកតាមដានចូលមក ពេលភ្ជាប់ Facebook និង YouTube (GP Media → បណ្តាញសង្គមរបស់យើង)។ ការបង្ហោះ និងសំណើដែលធ្វើទាន់ពេល ត្រូវការក្តារសំណើតូចមួយ។' },
   'SOMD':{ en:'Enrolled and graduated come from HR’s SOMD page. The outreach numbers of a school don’t fit it; its leader can hide them (Edit what we track).', km:'ចំនួនចុះឈ្មោះ និងបញ្ចប់មកពីទំព័រ SOMD របស់ HR។ ចំនួនផ្សព្វផ្សាយរបស់សាលាមិនសមនឹងវាទេ អ្នកដឹកនាំអាចលាក់វា។' },

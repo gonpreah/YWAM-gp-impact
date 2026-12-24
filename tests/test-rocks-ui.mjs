@@ -97,7 +97,7 @@ async function open(user, opts) {
   await page.route('**fonts.g**', (r) => r.abort());
   await page.addInitScript(SCORECARD_FIRST);
   await page.addInitScript(ALL_NUMBERS);   // the whole list, not only the core numbers   // this test is about the Scorecard: start the visit on it, not on Today
-  await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-ask-test', '1');   /* this test is about the Scorecard: open on it, not on Today (31-today.js) */ if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
+  await page.addInitScript((a) => { localStorage.setItem('gp-sports-old', '1'); localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-ask-test', '1');   /* this test is about the Scorecard: open on it, not on Today (31-today.js) */ if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(400);

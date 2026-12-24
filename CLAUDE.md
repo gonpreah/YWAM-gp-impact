@@ -6082,6 +6082,24 @@ minute old, or on coming back from something opened there; `S.hd`, dropped when 
 - **The way back**: HR opened from here has ← HR Dashboard (`S.hdFrom`, `hdBackTo_` in `hrBackHtml_`); opened from ☰, the bell or the bar, My Home as before.
 - Words inline {en, km} (`HD_TX`), Khmer a draft. tests/test-hr-dash.mjs, test-hr-dash-ui.mjs (`HD_SHOTS=<folder>`). sw.js SHELL v91.
 
+## Sports: Dashboard, Players, Coaches & kit (teams/86-sports.js; api.js "Sports", Dec 2026)
+Youth Education › Sports, both campuses, live. The coach takes who came on a phone at the field and every number counts itself. Tabs
+`sprTabs_`: **Dashboard** (`sprdash`) · **Players** (`sprlist`) · **Coaches & kit** (`sprkit`) · Scorecard / Our plan. One `sprGet` when a tab
+opens (`S.spr`), every change `sprSave(user, pin, op, x)`; nothing on the boot. The look is Church Partnerships' (`.cptPage`).
+- **Dashboard** (`#sprDash`): today's practice or game with **Who came?**; practice days of the last week nobody wrote down (`#sprDue`,
+  "No practice" marks one off); games coming up (`#sprGames`) and their result; **Gone quiet** (`#sprQuiet`: none of their team's last three
+  practices; "I checked on them" = two weeks' peace); equipment to sort out; the last practices; the year.
+- **Who came?** (`#sprForm[data-sprform="sess"]`): big names to tap (`.sprP`), Everyone came, new names typed (they join the team), others not
+  named, salvations, a note; a game adds the other team and the score. A practice is one a team a day: opening that day again opens what is
+  written (`sprAdopt_`), never an empty list.
+- **Store** `sports:<campus>` = {teams, players, sess, coaches, kit} (`mutateKey_`; shapes in api.js). **These are children**: `sprFull_` — the
+  ministry's people and leaders, the Youth Education director, admins — sees names and is the only one who writes; not the Finances leader.
+  Campus Leadership gets counts only. Nothing of a player is on a boot, the roster, getData or the quarterly report.
+- **Numbers** (`sprSync_`, `tool:sports`, `SPR_AUTO` = `SPR_AUTO_METRICS`; hourly in runDtsSync): all eight Sports metrics, never over a typed one.
+  Young people count once a week each, plus those not named. A salvation is only typed on the practice or game.
+- A test browser with `gp-sports-old` keeps the shared Today page (its older tests use Sports as the plain ministry).
+- tests/test-sports.mjs, tests/test-sports-ui.mjs (`SPR_SHOTS=<folder>`). Words {en, km} in `SPR_TX`, Khmer a draft. sw.js SHELL v93.
+
 ## Church Partnerships: Dashboard and Churches (teams/80-churchp.js; api.js "Church Partnerships", Dec 2026)
 The heart of it is keeping up with our partner churches, so nobody is forgotten. Leadership Development › Church Partnerships, both campuses,
 live. Tabs `cptTabs_`: **Dashboard** (`cptdash`) · **Churches** (`cptlist`) · Scorecard / Our plan. One `cptGet` when a tab opens (`S.cpt`, kept

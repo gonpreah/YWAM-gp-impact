@@ -84,7 +84,7 @@ mem.gpTasks = { lists: [{ id: 'tl', campus: 'siemreap', scope: 'ministry', dept:
   const tech = await row('Skills Training|Technical'), sp = await row('Youth Education|Sports'), sry = await row('Community Service|Sry Noi');
   ok('Technical has some numbers coming in, by name', tech.g === 'tSome' && /2 of \d+/.test(tech.t) && /Coming in\s*Projects Completed · Repairs Completed/.test(tech.t), tech);
   ok('… and what its tool would count but holds nothing yet', /nothing entered in its tool in four weeks\s*[^💡]*Maintenance Checks Done/.test(tech.t));
-  ok('Sports has nothing coming in, no tool, and the tool it would need', sp.g === 'tNone' && /No tool fills this in yet/.test(sp.t) && /practice check-in/.test(sp.t));
+  ok('Sports: its tool is there, and holds nothing yet', sp.g !== 'tAll' && /nothing entered in its tool in four weeks/.test(sp.t) && !/No tool fills this in yet/.test(sp.t), sp);
   ok('the SR Ministries point to their quarterly book', sry.g === 'tNone' && /quarterly book/.test(sry.t));
   ok('Campus Leadership’s own rows are left out', !(await p.$('[data-scrow^="Campus Leadership|"]')));
   ok('nothing runs off a small phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

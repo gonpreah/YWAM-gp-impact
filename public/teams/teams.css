@@ -8863,3 +8863,10 @@ button.cuhSlot.gap { border-style:dashed; border-color:var(--border2); } button.
 
 /* the small ring in the streak row and on Today: the figure in ink (the arc keeps its colour) — amber on white was too pale */
 .tdBar .gRing span, .tdRing .gRing span { color:var(--ink); }
+
+/* ---- Sports (teams/86-sports.js, Dec 2026): Church Partnerships' look, with a grid of names to tap on the field ---- */
+.sprGrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin:10px 0; } .sprP { display:flex; align-items:center; gap:9px; min-height:54px; padding:8px 11px; border:1.5px solid var(--border2); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; font-weight:600; line-height:1.3; text-align:left; touch-action:manipulation; } .sprP span { min-width:0; overflow-wrap:anywhere; }
+.sprP i { flex:0 0 24px; height:24px; display:grid; place-items:center; border:1.5px solid var(--border2); border-radius:50%; font-style:normal; font-size:14px; font-weight:800; } .sprP.on { background:var(--goodSoft); border-color:var(--good); } .sprP.on i { background:var(--good); border-color:var(--good); color:var(--goodInk); }
+.sprLine { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; } .cptForm .sprLine input { flex:1 1 150px; min-width:0; width:auto; min-height:48px; } .sprLine .btn { flex:0 0 auto; } .sprLine .mdChips { flex:1 1 auto; } .sprNm { margin-top:8px !important; } .sprFresh, .sprSex { margin-top:10px; } .sprH { margin-top:18px; } #sprSame p { margin:0 0 10px; }
+@media (max-width:360px) { .sprP { gap:7px; padding:8px; font-size:13.5px; } .sprP i { flex-basis:20px; height:20px; font-size:12px; } }
+@media (min-width:700px) { .sprGrid { grid-template-columns:repeat(3, minmax(0,1fr)); } }

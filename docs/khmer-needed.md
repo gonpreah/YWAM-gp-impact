@@ -10943,3 +10943,7 @@ The page's own words are beside their English in public/teams/84-prayhub.js (PRH
 | English | Khmer draft |
 |---|---|
 | Every Wednesday, planned or past | ថ្ងៃពុធទាំងអស់ បានរៀបចំ ឬកន្លងទៅ |
+
+## 301. Sports: the Dashboard, Players, Coaches and kit
+
+The page’s own words are beside their English in public/teams/86-sports.js (SPR_TX) — drafts. Check first: “Gone quiet”, “I checked on them” and “Being discipled”.

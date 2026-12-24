@@ -92,7 +92,7 @@ async function open(user, opts) {
   await page.route('**fonts.g**', (r) => r.abort());
   if (!opts || !opts.core) await page.addInitScript(ALL_NUMBERS);   // the whole list, not only the core numbers
   if (opts.notype) await page.addInitScript(() => localStorage.setItem('gp-notype-test', '1'));   // typing switched off, as for staff
-  await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-ask-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
+  await page.addInitScript((a) => { localStorage.setItem('gp-sports-old', '1'); localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-ask-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(400);

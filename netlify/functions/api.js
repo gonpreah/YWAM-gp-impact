@@ -15493,6 +15493,7 @@ async function runDtsSync() {
     for (const c of ['poipet', 'siemreap']) out['somd:' + c] = await somdSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['whub:' + c] = await whubSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['cp:' + c] = await cptSyncSafe_(c);
+    for (const c of ['poipet', 'siemreap']) out['spr:' + c] = await sprSyncSafe_(c);
     return out;
   });
 }
@@ -31636,6 +31637,162 @@ async function cptSync_(campus) {
 }
 async function cptSyncSafe_(campus) { try { return await cptSync_(campus); } catch (e) { console.error('church sync', e && e.message); return false; } }
 
+/* ==================== Sports (teams/86-sports.js, Dec 2026) ====================
+   A practice check-in: pick the team, tap who came. Sessions, games, players, coaches and salvations then count themselves.
+   sports:<campus> = { teams: [{id, name, sport, days: [1 Mon … 7 Sun], time, place, coaches: [coach ids], off, since}], players: [{id, name, sex,
+   teams: [ids], phone, note, disc: [{d, on}] (being discipled, from which day), off, since, reach (last day someone checked on them)}],
+   sess: [{id, team, date, kind: practice | game | off, plan, came: [player ids], guests, salv, note, opp, us, them, time, place, rid}],
+   coaches: [{id, staff, name, hist: [{d, st: coach | train | ''}]}], kit: [{id, name, n, st: ok | fix | lost | buy, note}] }.
+   - A practice is one a team a day: saving that day again changes it. 'off' = no practice that day, so nobody is asked about it.
+   - **These are children**: names, phones and notes go only to the ministry's own people and leaders, its department's director and admins
+     (sprFull_), who are also the only ones who write. Campus Leadership of the campus gets the counts, and nothing that names a player. */
+const SPR_DEPT = 'Youth Education', SPR_MIN = 'Sports', SPR_TAG = 'tool:sports';
+const SPR_AUTO = { 'Sports': ['Sessions / Leagues Run', 'Games Played', 'Games Won', 'Youth Participating', 'Current Coaches', 'Coaches in Training', 'Salvations', 'Players Being Discipled'] };   // SPR_AUTO_METRICS in taxonomy.js — keep the two the same
+const SPR_SPORTS = ['football', 'futsal', 'basketball', 'volleyball', 'running', 'other'], SPR_KIT = ['ok', 'fix', 'lost', 'buy'];
+const SPR_MAX = { teams: 40, players: 1500, sess: 8000, coaches: 120, kit: 200, fresh: 40, guests: 500, back: 60 };
+function sprKey_(campus) { return 'sports:' + campus; }
+function sprDoc_(d) { d = d && typeof d === 'object' && !Array.isArray(d) ? d : {}; ['teams', 'players', 'sess', 'coaches', 'kit'].forEach(function (k) { d[k] = Array.isArray(d[k]) ? d[k].filter(function (r) { return r && r.id; }) : []; }); return d; }
+function sprFull_(s) { return !!(s.isAdmin || memberOf_(s, SPR_DEPT, SPR_MIN) || isLeaderOf_(s, SPR_DEPT, SPR_MIN) || (deptOf_(s) === LEADERSHIP_DEPT && s.ministry === SPR_DEPT)); }
+async function sprAuth_(username, pin, write) {
+  const s = await verifyStaff_(username, pin); if (!s || isApplicant_(s)) return { out: { ok: false } };
+  const full = sprFull_(s); if (!full && (write || !canLead_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, full: full };
+}
+function sprDow_(day) { return ((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1; }
+function sprAt_(hist, day, k) { let v = ''; (hist || []).forEach(function (h) { if (h && h.d <= day) v = h[k]; }); return v; }
+function sprSet_(hist, day, k, v) { const l = (hist || []).filter(function (h) { return h && h.d !== day; }), was = l.length ? l[l.length - 1][k] : (k === 'on' ? false : ''); if (was !== v) { const h = { d: day }; h[k] = v; l.push(h); } return l.slice(-60); }
+/* a team's practice days of the last week nobody has written down yet, today's too */
+function sprDue_(doc, today) {
+  const out = [];
+  doc.teams.forEach(function (t) { if (t.off) return; for (let i = 0; i < 7; i++) { const d = addDays_(today, -i); if (d < t.since || (t.days || []).indexOf(sprDow_(d)) < 0 || doc.sess.some(function (s) { return s.team === t.id && s.date === d && s.kind !== 'game'; })) continue; out.push({ team: t.id, date: d }); } });
+  return out.sort(function (p, q) { return p.date < q.date ? 1 : p.date > q.date ? -1 : 0; });
+}
+/* players who came to none of their team's last three practices since they joined, unless someone checked on them in the last two weeks */
+function sprQuiet_(doc, today) {
+  const held = {}; doc.teams.forEach(function (t) { if (!t.off) held[t.id] = doc.sess.filter(function (s) { return s.team === t.id && s.kind === 'practice' && !s.plan; }).sort(function (p, q) { return p.date < q.date ? 1 : -1; }); });
+  return doc.players.filter(function (p) {
+    if (p.off || (p.reach && p.reach > addDays_(today, -14))) return false;
+    const mine = (p.teams || []).filter(function (t) { return held[t]; }); if (!mine.length) return false;
+    return mine.every(function (t) { const l = held[t].filter(function (s) { return s.date >= p.since; }).slice(0, 3); return l.length === 3 && !l.some(function (s) { return (s.came || []).indexOf(p.id) > -1; }); });
+  }).map(function (p) { return p.id; });
+}
+async function sprOut_(a) {
+  const today = baseToday_(), doc = sprDoc_(await readJSON(sprKey_(a.campus), {})), nm = {}; (await getStaff_()).forEach(function (r) { if (r && r.id) nm[r.id] = r.name || ''; });
+  const last = {}, cnt = {}, Y = today.slice(0, 4), young = {}, yr = { y: Y, practice: 0, game: 0, won: 0, salv: 0 };
+  doc.sess.forEach(function (s) { if (s.plan || s.kind === 'off') return; (s.came || []).forEach(function (p) { if (!last[p] || s.date > last[p]) last[p] = s.date; if (s.date > addDays_(today, -90)) cnt[p] = (cnt[p] || 0) + 1; if (s.date.slice(0, 4) === Y) young[p] = 1; });
+    if (s.date.slice(0, 4) === Y) { yr[s.kind]++; yr.salv += s.salv || 0; if (s.kind === 'game' && s.us != null && s.them != null && s.us > s.them) yr.won++; } });
+  yr.young = Object.keys(young).length;
+  const live = doc.players.filter(function (p) { return !p.off; }), lvl = function (st) { return doc.coaches.filter(function (c) { return sprAt_(c.hist, today, 'st') === st; }).length; };
+  const out = { ok: true, today: today, can: { write: a.full }, year: yr, counts: { teams: doc.teams.filter(function (t) { return !t.off; }).length, players: live.length, disc: live.filter(function (p) { return sprAt_(p.disc, today, 'on'); }).length, coaches: lvl('coach'), train: lvl('train') } };
+  if (!a.full) return out;
+  const desc = function (p, q) { return p.date < q.date ? 1 : p.date > q.date ? -1 : 0; };
+  out.teams = doc.teams.map(function (t) { return { id: t.id, name: t.name, sport: t.sport, days: t.days || [], time: t.time || '', place: t.place || '', coaches: t.coaches || [], off: !!t.off }; });
+  out.players = doc.players.map(function (p) { return { id: p.id, name: p.name, sex: p.sex || '', teams: p.teams || [], phone: p.phone || '', note: p.note || '', disc: !!sprAt_(p.disc, today, 'on'), off: !!p.off, since: p.since, last: last[p.id] || '', n90: cnt[p.id] || 0, reach: p.reach || '' }; });
+  out.coaches = doc.coaches.map(function (c) { return { id: c.id, staff: c.staff || '', name: (c.staff && nm[c.staff]) || c.name, st: sprAt_(c.hist, today, 'st') }; });
+  out.kit = doc.kit.map(function (k) { return { id: k.id, name: k.name, n: k.n, st: k.st, note: k.note || '' }; });
+  const sOut = function (s) { return { id: s.id, team: s.team, date: s.date, kind: s.kind, plan: !!s.plan, came: s.came || [], guests: s.guests || 0, salv: s.salv || 0, note: s.note || '', opp: s.opp || '', us: s.us == null ? null : s.us, them: s.them == null ? null : s.them, time: s.time || '', place: s.place || '' }; };
+  out.games = doc.sess.filter(function (s) { return s.plan; }).sort(desc).reverse().map(sOut);
+  out.sess = doc.sess.filter(function (s) { return !s.plan && s.kind !== 'off'; }).sort(desc).slice(0, 300).map(sOut);
+  out.due = sprDue_(doc, today); out.quiet = sprQuiet_(doc, today);
+  return out;
+}
+async function sprGet(username, pin) { const a = await sprAuth_(username, pin, false); return a.out || sprOut_(a); }
+/* one change: team, teamOff, teamDel · player, playerOff, playerDel, reached · sess (practice or game), skip, plan, sessDel · coach, coachSt · kit, kitDel */
+function sprOp_(doc, op, x, a, today, staff) {
+  const no = function (e) { return { abort: true, ok: false, err: e }; }, one = function (l, id) { return id ? l.find(function (r) { return r.id === id; }) : null; }, low = function (v) { return String(v || '').trim().toLowerCase(); };
+  const me = { by: a.s.id, at: new Date().toISOString() }, pick = function (v, l, max) { const out = []; (Array.isArray(v) ? v : []).forEach(function (id) { if (l.some(function (r) { return r.id === id; }) && out.indexOf(id) < 0 && out.length < max) out.push(id); }); return out; };
+  const newPlayer = function (name, team, since) { if (doc.players.length >= SPR_MAX.players) return null; const p = Object.assign({ id: cptId_('pl'), name: name, sex: '', teams: team ? [team] : [], phone: '', note: '', disc: [], off: false, since: since || today, reach: '' }, me); doc.players.push(p); return p; };
+  const same = function (name, not) { return doc.players.find(function (p) { return p !== not && low(p.name) === low(name); }); };
+  if (op === 'team') {
+    const t = one(doc.teams, x.id), name = chStr_(x.name, 60); if (x.id && !t) return no('not_found'); if (!name) return no('no_name');
+    if (doc.teams.some(function (y) { return y !== t && low(y.name) === low(name); })) return no('exists'); if (!t && doc.teams.length >= SPR_MAX.teams) return no('too_many');
+    const r = t || Object.assign({ id: cptId_('st'), since: today, off: false }, me), days = []; (Array.isArray(x.days) ? x.days : []).forEach(function (d) { d = Number(d); if (d >= 1 && d <= 7 && Math.floor(d) === d && days.indexOf(d) < 0) days.push(d); });
+    if (t && days.some(function (d) { return (t.days || []).indexOf(d) < 0; })) r.since = today;   // a new practice day asks from today on, not about days gone by
+    r.name = name; r.sport = SPR_SPORTS.indexOf(x.sport) > -1 ? x.sport : 'other'; r.days = days.sort(); r.time = gptTime_(x.time); r.place = chStr_(x.place, 120); r.coaches = pick(x.coaches, doc.coaches, 10);
+    if (!t) doc.teams.push(r); return { ok: true, id: r.id };
+  }
+  if (op === 'teamOff' || op === 'teamDel') {
+    const t = one(doc.teams, x.id); if (!t) return no('not_found');
+    if (op === 'teamDel') { if (doc.sess.some(function (s) { return s.team === t.id; }) || doc.players.some(function (p) { return (p.teams || []).indexOf(t.id) > -1; })) return no('in_use'); doc.teams.splice(doc.teams.indexOf(t), 1); return { ok: true }; }
+    t.off = !!x.on; if (!t.off) t.since = today; else doc.sess = doc.sess.filter(function (s) { return !(s.plan && s.team === t.id); }); return { ok: true };
+  }
+  if (op === 'player') {
+    const p = one(doc.players, x.id), name = chStr_(x.name, 80); if (x.id && !p) return no('not_found'); if (!name) return no('no_name');
+    if (!p) { const had = same(name); if (had && !x.sure) return Object.assign(no('exists'), { id: had.id }); }
+    const r = p || newPlayer(name); if (!r) return no('too_many');
+    r.name = name; r.sex = x.sex === 'm' || x.sex === 'f' ? x.sex : ''; r.teams = pick(x.teams, doc.teams, 6); r.phone = chStr_(x.phone, 60); r.note = cptText_(x.note, 500); r.disc = sprSet_(r.disc, today, 'on', !!x.disc);
+    return { ok: true, id: r.id };
+  }
+  if (op === 'playerOff' || op === 'playerDel' || op === 'reached') {
+    const p = one(doc.players, x.id); if (!p) return no('not_found');
+    if (op === 'reached') { p.reach = today; return { ok: true }; }
+    if (op === 'playerDel') { if (doc.sess.some(function (s) { return (s.came || []).indexOf(p.id) > -1; })) return no('in_use'); doc.players.splice(doc.players.indexOf(p), 1); return { ok: true }; }
+    p.off = !!x.on; if (p.off) p.disc = sprSet_(p.disc, today, 'on', false); else { p.since = today; p.reach = ''; } return { ok: true };
+  }
+  if (op === 'sess' || op === 'plan' || op === 'skip') {
+    let s = one(doc.sess, x.id); if (x.id && !s) return no('not_found');
+    const t = one(doc.teams, s ? s.team : x.team), date = cptDay_(x.date); if (!t) return no('no_team');
+    if (!date || (op === 'plan' ? date < today || date > addDays_(today, 400) : date > today || (date < addDays_(today, -SPR_MAX.back) && !(s && s.date === date)))) return no('bad_date');
+    const kind = op === 'plan' ? 'game' : op === 'skip' ? 'off' : s ? (s.kind === 'off' ? 'practice' : s.kind) : x.kind === 'game' ? 'game' : 'practice', rid = /^[a-z0-9]{8,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
+    if (!s && rid) { const again = doc.sess.find(function (y) { return y.rid === rid; }); if (again) return { ok: true, id: again.id }; }   // the same form sent twice is one
+    if (op === 'plan' && s && !s.plan) return no('not_found');
+    if (kind !== 'game') { const day = doc.sess.find(function (y) { return y !== s && y.team === t.id && y.date === date && y.kind !== 'game'; });
+      if (day && s) return no('exists'); if (day && op === 'skip' && day.kind === 'practice') return no('exists'); if (day) s = day; }
+    if (!s) { if (doc.sess.length >= SPR_MAX.sess) return no('too_many'); s = Object.assign({ id: cptId_('ss'), team: t.id }, me); doc.sess.push(s); }
+    s.date = date; s.kind = kind; if (rid) s.rid = rid;
+    if (kind === 'off') { s.came = []; s.guests = 0; s.salv = 0; return { ok: true, id: s.id }; }
+    if (kind === 'game') { s.opp = chStr_(x.opp, 80); if (x.time !== undefined) s.time = gptTime_(x.time); if (x.place !== undefined) s.place = chStr_(x.place, 120); }
+    if (op === 'plan') { s.plan = true; return { ok: true, id: s.id }; }
+    delete s.plan; const came = pick(x.came, doc.players, 400);
+    (Array.isArray(x.fresh) ? x.fresh : []).slice(0, SPR_MAX.fresh).forEach(function (n) { n = chStr_(n, 80); if (!n) return; let p = same(n); if (!p) p = newPlayer(n, t.id, date); else { p.off = false; if (p.teams.indexOf(t.id) < 0 && p.teams.length < 6) p.teams.push(t.id); } if (p && came.indexOf(p.id) < 0) came.push(p.id); });
+    s.came = came; s.guests = cptNum_(x.guests, SPR_MAX.guests) || 0; s.salv = cptNum_(x.salv, 500) || 0; s.note = cptText_(x.note, 800);
+    if (kind === 'game') { s.us = cptNum_(x.us, 999); s.them = cptNum_(x.them, 999); }
+    came.forEach(function (id) { const p = one(doc.players, id); if (p) p.reach = ''; });
+    return { ok: true, id: s.id };
+  }
+  if (op === 'sessDel') { const s = one(doc.sess, x.id); if (!s) return no('not_found'); doc.sess.splice(doc.sess.indexOf(s), 1); return { ok: true }; }
+  if (op === 'coach' || op === 'coachSt') {
+    const st = x.st === 'train' ? 'train' : x.st === '' ? '' : 'coach';
+    if (op === 'coachSt') { const c = one(doc.coaches, x.id); if (!c) return no('not_found'); c.hist = sprSet_(c.hist, today, 'st', st); if (!st) doc.teams.forEach(function (t) { t.coaches = (t.coaches || []).filter(function (y) { return y !== c.id; }); }); return { ok: true }; }
+    const who = staff[x.staff] ? x.staff : '', name = who ? '' : chStr_(x.name, 80); if (!who && !name) return no('no_name');
+    let c = doc.coaches.find(function (y) { return who ? y.staff === who : !y.staff && low(y.name) === low(name); }); if (!c) { if (doc.coaches.length >= SPR_MAX.coaches) return no('too_many'); c = Object.assign({ id: cptId_('sc'), staff: who, name: name, hist: [] }, me); doc.coaches.push(c); }
+    c.hist = sprSet_(c.hist, today, 'st', st || 'coach'); return { ok: true, id: c.id };
+  }
+  if (op === 'kit' || op === 'kitDel') {
+    const k = one(doc.kit, x.id); if (x.id && !k) return no('not_found'); if (op === 'kitDel') { if (!k) return no('not_found'); doc.kit.splice(doc.kit.indexOf(k), 1); return { ok: true }; }
+    const name = chStr_(x.name, 60); if (!name) return no('no_name'); if (!k && doc.kit.length >= SPR_MAX.kit) return no('too_many');
+    const r = k || Object.assign({ id: cptId_('sk') }, me); r.name = name; r.n = cptNum_(x.n, 9999) || 1; r.st = SPR_KIT.indexOf(x.st) > -1 ? x.st : 'ok'; r.note = chStr_(x.note, 200); if (!k) doc.kit.push(r); return { ok: true, id: r.id };
+  }
+  return no('bad_op');
+}
+async function sprSave(username, pin, op, x) {
+  const a = await sprAuth_(username, pin, true); if (a.out) return a.out;
+  op = String(op || ''); x = x && typeof x === 'object' ? x : {}; const today = baseToday_(), staff = Object.setPrototypeOf(await chCampusIds_(a.campus), null);
+  const res = await mutateKey_(sprKey_(a.campus), {}, function (doc) { sprDoc_(doc); return sprOp_(doc, op, x, a, today, staff); });
+  if (!res || !res.ok) return res || { ok: false };
+  await sprSyncSafe_(a.campus);
+  return Object.assign(await sprOut_(a), { saved: res.id || '' });
+}
+/* the ministry's numbers, this week year, never over a typed one. Coaches and players being discipled are levels: what was true when each week
+   ended. Young people are counted once a week each, with the visitors nobody named. Hourly too (runDtsSync), so each new week has its levels. */
+async function sprSync_(campus) {
+  const doc = sprDoc_(await readJSON(sprKey_(campus), {})), yr = thisWeekYear_(), today = baseToday_(), curWk = isoWeek_(today), want = {}; want[SPR_MIN] = {}; SPR_AUTO[SPR_MIN].forEach(function (m) { want[SPR_MIN][m] = {}; }); const W = want[SPR_MIN];
+  const add = function (m, w, n) { if (n > 0) W[m][w] = (W[m][w] || 0) + n; }, seen = {};
+  doc.sess.forEach(function (s) {
+    if (s.plan || s.kind === 'off' || !isDate_(s.date) || s.date > today || weekYear_(s.date) !== yr) return; const w = isoWeek_(s.date);
+    if (s.kind === 'game') { add('Games Played', w, 1); if (s.us != null && s.them != null && s.us > s.them) add('Games Won', w, 1); } else add('Sessions / Leagues Run', w, 1);
+    (s.came || []).forEach(function (p) { if (!seen[w + p]) { seen[w + p] = 1; add('Youth Participating', w, 1); } }); add('Youth Participating', w, s.guests || 0); add('Salvations', w, s.salv || 0);
+  });
+  const first = function (l, h) { return l.reduce(function (d, r) { const f = (r[h] || [])[0]; return f && (!d || f.d < d) ? f.d : d; }, ''); }, c0 = first(doc.coaches, 'hist'), p0 = first(doc.players, 'disc');
+  for (let w = 1; w <= curWk; w++) {
+    const end = w === curWk ? today : weekEndDay_(yr, w);
+    if (c0 && end >= c0) [['Current Coaches', 'coach'], ['Coaches in Training', 'train']].forEach(function (k) { W[k[0]][w] = doc.coaches.filter(function (c) { return sprAt_(c.hist, end, 'st') === k[1]; }).length; });
+    if (p0 && end >= p0) W['Players Being Discipled'][w] = doc.players.filter(function (p) { return sprAt_(p.disc, end, 'on'); }).length;
+  }
+  return autoWrite_(campus, SPR_AUTO, want, SPR_TAG, yr, function () { return SPR_DEPT; });
+}
+async function sprSyncSafe_(campus) { try { return await sprSync_(campus); } catch (e) { console.error('sports sync', e && e.message); return false; } }
+
 /* ==================== What our tasks got done (Dec 2026, Uriah) ====================
    "Start recording our accomplishments … from our tasks list … automatically infer what was accomplished … construction project
    finished, partners connected, gospel being shared … work from our task list to get the scorecard moved." Every staff member's
@@ -32398,6 +32555,8 @@ const HANDLERS = {
   opsGet: function (a) { return opsGet(a[0], a[1], a[2], a[3], a[4]); },
   opsSave: function (a) { return opsSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   thGet: function (a) { return thGet(a[0], a[1]); },
+  sprGet: function (a) { return sprGet(a[0], a[1]); },
+  sprSave: function (a) { return sprSave(a[0], a[1], a[2], a[3]); },
   cptGet: function (a) { return cptGet(a[0], a[1]); },
   cptSave: function (a) { return cptSave(a[0], a[1], a[2], a[3]); },
   cuhGet: function (a) { return cuhGet(a[0], a[1]); },
