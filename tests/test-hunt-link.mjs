@@ -261,6 +261,8 @@ ok('the player: their team, the clock, the rules, the list', /4[45]:\d\d/.test(a
 await P0.click('details[data-ex="x_wise"] summary');
 ok('👀 What does it look like? — a picture and an example, with the Khmer under', /👑/.test(await txt(P0, 'details[data-ex="x_wise"] .exPic')) && /paper crowns/.test(await txt(P0, 'details[data-ex="x_wise"]')) && /[ក-៿]/.test(await txt(P0, 'details[data-ex="x_wise"] .exKm')));
 ok('… each hint and rule has its Khmer too', /[ក-៿]/.test(await txt(P0, '.item[data-item="x_wise"] .kmTip')) && /[ក-៿]/.test(await txt(P0, '#rules li')));
+{ const lis = await P0.$$eval('#rules li', ls => ls.map(l => ({ t: l.textContent, km: !!l.querySelector('.km') })));
+  ok('… our own rules are one rule each, the Khmer under the English (no Khmer-only rule)', lis.length === 8 && lis.every(l => l.km) && lis.every(l => /[A-Za-z]/.test(l.t)) && lis.some(l => /Stay on campus/.test(l.t) && /មូលដ្ឋាន/.test(l.t))); }
 if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-list.png', fullPage: true });
 await P0.setInputFiles('[data-photo="x_tree"]', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
 await P0.waitForSelector('.item.done[data-item="x_tree"]', { timeout: 8000 }).catch(() => {});
