@@ -9,6 +9,9 @@
    Tasks and Projects are the same thing (24 Dec 2026, Uriah: "if you click on projects, it's actually the same thing, but just in a board, not a
    list format … as soon as you add a list, it becomes one of the projects"): one row of tabs on both (`pjTabsHtml_`, the open one is S.wk: 'all',
    '' = the list in S.gptList, or 'project|id' / 'rock|id'); Tasks shows the open tab as a list, Projects as To do · Doing · Stuck · Done.
+   Then one page (24 Dec 2026, Uriah: "instead of having it as tasks and projects, if it was just projects with lists or a board view"): the row on
+   top is Calendar | Projects | Issues, and every tab has List | Board (`pjLookHtml_`, `pjLook_`). Underneath, a tab as a list is still GP Tasks'
+   own page (S.view 'tasks'), All and every board S.view 'projects' — `pjPlace_` picks. The Inbox is the first tab: where a loose task goes.
    One listener on the document for the taps; typing is kept in S.pj and never redraws. The page's words are inline {en, km} (drafts). */
 var PJ_TX={
   addTasks:{en:'Add tasks',km:'បន្ថែមកិច្ចការ'}, wkN:{en:'{n} weeks left',km:'នៅសល់ {n} សប្តាហ៍'}, wk1:{en:'Last week',km:'សប្តាហ៍ចុងក្រោយ'}, noRocks:{en:'No rocks yet. A rock is what must get done this quarter.',km:'មិនទាន់មានថ្មធំទេ។ ថ្មធំគឺអ្វីដែលត្រូវតែរួចក្នុងត្រីមាសនេះ។'}, noProjs:{en:'No projects yet. Tap ＋ to add one.',km:'មិនទាន់មានគម្រោងទេ។ ចុច ＋ ដើម្បីបន្ថែម។'},
@@ -121,9 +124,12 @@ function pjTabItems_(){   // my teams' open rocks of this quarter, then projects
   if(at && !out.some(function(x){ return pjWay_(x)===pjWay_(at); })) out.unshift(at);
   return out;
 }
-function pjTabKeys_(board){ var m=gptMain_(), l=gptLists_(null); return (board ? ['all'] : []).concat(l.filter(function(L){ return m && L.id===m.id; }).map(function(L){ return 'list|'+L.id; }), pjTabItems_().map(pjWay_), l.filter(function(L){ return !m || L.id!==m.id; }).map(function(L){ return 'list|'+L.id; })); }
+function pjLook_(){ return S.view==='tasks' ? 'list' : pjT_().look; }
+function pjPlace_(look){ S.view=S.wk==='all' || look==='board' ? 'projects' : 'tasks'; if(S.view==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; } pjT_().part='projects'; pjT_().look=look; }
+function pjLookHtml_(left){ var l=pjLook_(); return '<div class="pjBar">'+(left||'')+'<div class="ctSeg pjLook'+(left?'':' wide')+'" role="group">'+['list','board'].map(function(v){ return '<button class="ctTab'+(l===v?' on':'')+'" data-pjlook="'+v+'" aria-pressed="'+(l===v)+'">'+esc(pj_(v))+'</button>'; }).join('')+'</div></div>'; }
+function pjTabKeys_(){ var m=gptMain_(), l=gptLists_(null); return ['all'].concat(l.filter(function(L){ return m && L.id===m.id; }).map(function(L){ return 'list|'+L.id; }), pjTabItems_().map(pjWay_), l.filter(function(L){ return !m || L.id!==m.id; }).map(function(L){ return 'list|'+L.id; })); }
 function pjTabNow_(board){ var x=pjWk_(); return x ? pjWay_(x) : board && S.wk!=='' ? 'all' : 'list|'+(S.gptList||''); }
-function pjGoTab_(key, slide){ var k=ppickSplit_(key), T=pjT_(); T.sheet=null; T.f=null; T.tab=''; T.exp=''; T.stFor=''; if(k[0]==='list'){ gptGoList_(k[1], slide); return; } S.wk=key; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
+function pjGoTab_(key, slide){ var k=ppickSplit_(key), T=pjT_(), look=pjLook_(); T.sheet=null; T.f=null; T.tab=''; T.exp=''; T.stFor=''; if(k[0]==='list'){ gptGoList_(k[1], slide); return; } S.wk=key; pjPlace_(look); S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
 function pjStep_(dir, board){ var l=pjTabKeys_(board), i=l.indexOf(pjTabNow_(board))+dir; if(i<0 || i>=l.length) return; gpTap(); pjGoTab_(l[i], dir>0 ? 'L' : 'R'); }
 function pjTabsHtml_(board){
   var now=pjTabNow_(board), items={}; pjTabItems_().forEach(function(x){ items[pjWay_(x)]=x; });
@@ -185,12 +191,13 @@ function pjLate_(x){ return x.due && x.col!=='done' && x.due<todayStr(); }
 /* ---------- the page ---------- */
 function pjSegHtml_(on){
   if(!pjOn_()) return '';
+  if(on==='tasks') on='projects';
   var n=((pjT_().d||{}).issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i); }).length;
-  return '<div class="ctSeg pjSeg" id="pjSeg" role="tablist">'+(calHomeOn_() ? [] : [['calendar','']]).concat([['tasks',gptBadge_(S.gpTaskInfo ? S.gpTaskInfo.inbox : 0)],['projects',''],['issues', n ? ' <span class="pjN">'+n+'</span>' : '']]).map(function(x){
+  return '<div class="ctSeg pjSeg" id="pjSeg" role="tablist">'+(calHomeOn_() ? [] : [['calendar','']]).concat([['projects',gptBadge_(S.gpTaskInfo ? S.gpTaskInfo.inbox : 0)],['issues', n ? ' <span class="pjN">'+n+'</span>' : '']]).map(function(x){
     return '<button class="ctTab'+(on===x[0]?' on':'')+'" role="tab" aria-selected="'+(on===x[0])+'" data-pjpart="'+x[0]+'">'+esc(pj_(x[0]))+x[1]+'</button>'; }).join('')+'</div>';
 }
 function pjPageHtml_(){
-  var T=pjT_(), iss=T.part==='issues';
+  var T=pjT_(), iss=T.part==='issues'; S.gptScope=null;
   var h='<button class="linkbtn" id="pjBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+ctSegHtml_(T.part);
   if(!T.d){ pjNeed_(); return h+'<div class="card"><p class="sub" style="margin:0">'+esc(pj_(T.err ? 'noLoad' : 'loading'))+'</p>'+(T.err ? '<button class="btn small" id="pjRetry" style="margin-top:10px">'+esc(pj_('again'))+'</button>' : '')+'</div>'; }
   var teams=iss && pjIssLeadOnly_() ? pjLeadTeams_() : pjTeams_();
@@ -200,8 +207,8 @@ function pjPageHtml_(){
   if(iss) return h+'<div class="pjBar">'+sel+'</div>'+pjAddHtml_(teams, true)+pjIssuesHtml_()+pjSheetHtml_();
   if(!S.gpt && !S.gptLoading && !S.gptErr) setTimeout(function(){ if(!S.gpt && !S.gptLoading) gptLoad_(); }, 0);   // the lists' tabs, and the tasks
   h+=pjTabsHtml_(true);
-  if(pjTabNow_(true)!=='all') return h+(S.gpt ? pjTabBoardHtml_() : '<p class="sub">'+esc(pj_('loading'))+'</p>')+pjFabsHtml_(teams)+pjSheetHtml_();
-  h+='<div class="pjBar">'+sel+'<div class="ctSeg pjLook" role="group">'+['board','list'].map(function(v){ return '<button class="ctTab'+(T.look===v?' on':'')+'" data-pjlook="'+v+'" aria-pressed="'+(T.look===v)+'">'+esc(pj_(v))+'</button>'; }).join('')+'</div></div>';
+  if(pjTabNow_(true)!=='all') return h+pjLookHtml_()+(S.gpt ? pjTabBoardHtml_() : '<p class="sub">'+esc(pj_('loading'))+'</p>')+pjFabsHtml_(teams)+pjSheetHtml_();
+  h+=pjLookHtml_(sel);
   var left=pjLeft_(), lh='';
   if(left.length) lh='<details class="card pjLeft" id="pjLeft"'+(T.leftOpen ? ' open' : '')+'><summary><b>🪨 '+esc(pj_('carryT'))+'</b> <span class="pjN">'+left.length+'</span></summary>'+left.map(function(x){ return '<div class="pjLeftRow" data-pjleft="'+esc(x.id)+'"><span>🪨 '+esc(x.title)+' <small>'+esc(pjTeamName_(x))+' · '+x.pct+'%</small></span><span class="pjBtns"><button class="btn small" data-pjcarry="rock|'+esc(x.id)+'">'+esc(pj_('carry'))+'</button><button class="btn small ghost" data-pjcarry="project|'+esc(x.id)+'">'+esc(pj_('carryP'))+'</button></span></div>'; }).join('')+'</details>';
   var items=pjItems_();
@@ -370,7 +377,7 @@ function pjAdd_(){
   var T=pjT_(), iss=T.part==='issues', A=T.add, f=iss ? 'issue' : 'title', v=String(A[f]||'').trim(); if(!v){ showMsg(pj_('need')); return; }
   var k=pjAddTeam_(iss && pjIssLeadOnly_() ? pjLeadTeams_() : pjTeams_()), p=k==='me' ? [S.me.campus, ME_ROCK, ''] : k.split('|'), x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:v };
   A.rid=A.rid||pjRid_(); x.rid=A.rid;
-  var after=function(d){ A[f]=''; A.rid=''; if(!iss){ T.addOpen=false; T.tab=''; T.pane=A.kind; if(T.fromTab) A.team=''; showMsg(pj_('added')); if(d && d.saved && (T.fromTab || S.wk!=='all')) S.wk=A.kind+'|'+d.saved; T.fromTab=false; } if(k!=='me' && T.team!=='mine' && T.team!=='me' && !(iss && pjIssLeadOnly_())) T.team=k; };
+  var after=function(d){ A[f]=''; A.rid=''; if(!iss){ T.addOpen=false; T.tab=''; T.pane=A.kind; if(T.fromTab) A.team=''; showMsg(pj_('added')); if(d && d.saved && (T.fromTab || S.wk!=='all')){ var lk=pjLook_(); S.wk=A.kind+'|'+d.saved; pjPlace_(lk); } T.fromTab=false; } if(k!=='me' && T.team!=='mine' && T.team!=='me' && !(iss && pjIssLeadOnly_())) T.team=k; };
   if(iss) return pjCall_('saveIssue', x, after);
   if(A.kind==='rock'){ var Q=rkQ_('now'); x.owner=S.me.id; x.year=Q.year; x.q=Q.q; return pjCall_('saveRock', x, after); }
   pjCall_('saveProject', x, after);
@@ -456,11 +463,15 @@ function bindProjects_(){
   var hit=function(e, a){ return e.target && e.target.closest ? e.target.closest('['+a+']') : null; }, id=function(e){ var b=e.target && e.target.closest && e.target.closest('[id^="pj"]'); return b ? b.id : ''; };
   document.addEventListener('click', function(e){
     var b, T, i=id(e), v;
-    if((b=hit(e, 'data-pjpart'))){ v=b.getAttribute('data-pjpart'); gpTap(); T=pjT_(); T.sheet=null; T.f=null; T.pick=''; T.solve=''; T.addOpen=false; T.stFor=''; T.dec=''; if(v===S.view && v!=='projects') return; var mn=gptMain_(); if(v==='projects' && (S.view!=='projects' || T.part!=='projects') && (S.wk===undefined || S.wk===null || (S.wk==='' && (!S.gptList || (mn && S.gptList===mn.id))))) S.wk='all'; if(v==='tasks' && S.wk==='all') S.wk=''; S.gtNew=null; S.gptOpen=null; if(v==='calendar'){ S.view='calendar'; if(!S.cal) S.calMonth=null; } else if(v==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; S.view='tasks'; } else { T.part=v; if(v==='issues' && T.team==='me') T.team='mine'; S.view='projects'; } render(); window.scrollTo(0,0); return; }
-    if((b=hit(e, 'data-pjgo'))){ v=b.getAttribute('data-pjgo'); gpTap(); S.hmOpen=null; pjOpen_('projects'); if(v){ S.wk='project|'+v; render(); } return; }
+    if((b=hit(e, 'data-pjpart'))){ v=b.getAttribute('data-pjpart'); gpTap(); T=pjT_(); T.sheet=null; T.f=null; T.pick=''; T.solve=''; T.addOpen=false; T.stFor=''; T.dec=''; S.gtNew=null; S.gptOpen=null;
+      if(v==='calendar'){ if(S.view===v) return; S.view='calendar'; if(!S.cal) S.calMonth=null; }
+      else if(v==='issues'){ T.part=v; if(T.team==='me') T.team='mine'; S.view='projects'; }
+      else { var there=S.view==='tasks' || (S.view==='projects' && T.part==='projects'), lk=there ? pjLook_() : T.look; if(there || S.wk===undefined || S.wk===null) S.wk='all'; pjPlace_(lk); }   // back to the tab that was open; tapped again there, All
+      render(); window.scrollTo(0,0); return; }
+    if((b=hit(e, 'data-pjgo'))){ v=b.getAttribute('data-pjgo'); gpTap(); S.hmOpen=null; pjOpen_('projects'); if(v) pjGoTab_('project|'+v); return; }
     if((b=hit(e, 'data-pjteam'))){ gpTap(); pjOpen_('projects', b.getAttribute('data-pjteam')); return; }
     if(hit(e, 'data-pjgoissues')){ gpTap(); S.bellOpen=false; if(typeof renderNotifPanel==='function') renderNotifPanel(); pjOpen_('issues'); return; }
-    if((b=hit(e, 'data-goalref'))){ var gr=ppickSplit_(b.getAttribute('data-goalref')); gpTap(); if(gr[0]==='task'){ S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; S.gptOpen=gr[1]; S.gptDraft=null; S.hmOpen=null; render(); window.scrollTo(0,0); } else { S.hmOpen=null; pjOpen_('projects'); S.wk=gr[0]+'|'+gr[1]; render(); } return; }
+    if((b=hit(e, 'data-goalref'))){ var gr=ppickSplit_(b.getAttribute('data-goalref')); gpTap(); if(gr[0]==='task'){ S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; S.gptOpen=gr[1]; S.gptDraft=null; S.hmOpen=null; render(); window.scrollTo(0,0); } else { S.hmOpen=null; pjOpen_('projects'); pjGoTab_(gr[0]+'|'+gr[1]); } return; }
     if((b=hit(e, 'data-pjtstage'))){ v=ppickSplit_(b.getAttribute('data-pjtstage')); gpTap(); var ty=pjFind_('task', v[1]); if(ty && ty.col!==v[0]) pjMoved_(ty, v[0]); return; }
     if(!pjOn_() || !(S.view==='projects' || (S.view==='tasks' && !S.gptPageScope))) return; T=pjT_();
     if((b=hit(e, 'data-pjgotab'))){ if(Date.now()-(T.dragged||0)<350) return; gpTap(); pjGoTab_(b.getAttribute('data-pjgotab')); return; }
@@ -470,7 +481,7 @@ function bindProjects_(){
     if(hit(e, 'data-pjmyrocks')){ gpTap(); S.pjHw=false; S.view='week'; S.hmOpen='rocks'; render(); window.scrollTo(0,0); return; }
     if(i==='pjBack'){ if(S.pjHw && typeof hwCloseApp_==='function' && hwOn_()){ hwCloseApp_(T.part==='issues' ? 'issues' : 'rocks', function(){ S.view='week'; S.pjHw=false; }); return; } gpTap(); S.pjHw=false; S.view='week'; render(); window.scrollTo(0,0); return; }
     if(i==='pjRetry'){ T.err=false; pjLoad_(); render(); return; }
-    if((b=hit(e, 'data-pjlook'))){ T.look=b.getAttribute('data-pjlook'); lsSet('gp-pj-look2', T.look); gpTap(); render(); return; }
+    if((b=hit(e, 'data-pjlook'))){ v=b.getAttribute('data-pjlook'); lsSet('gp-pj-look2', v); gpTap(); T.sheet=null; T.f=null; S.gptOpen=null; S.gtNew=null; pjPlace_(v); render(); return; }
     if((b=hit(e, 'data-pjaddkind'))){ T.add.kind=b.getAttribute('data-pjaddkind'); gpTap(); render(); return; }
     if(i==='pjAddScrim' || i==='pjAddNo'){ T.addOpen=false; T.fromTab=false; render(); return; }
     if((b=hit(e, 'data-pjtab'))){ if(Date.now()-(T.dragged||0)<350) return; T.tab=b.getAttribute('data-pjtab'); gpTap(); render(); return; }
@@ -484,14 +495,14 @@ function bindProjects_(){
     if(b=e.target.closest && e.target.closest('#pjLeft summary')){ T.leftOpen=!document.getElementById('pjLeft').open; return; }
     if(i==='pjAddBtn'){ gpTap(); pjAdd_(); return; }
     if((b=hit(e, 'data-pjcarry'))){ var c=ppickSplit_(b.getAttribute('data-pjcarry')); gpTap(); pjMake_('rock', c[1], c[0], 'now'); return; }
-    if((b=hit(e, 'data-pjcard'))){ if(Date.now()-(T.dragged||0)<350) return; var k=ppickSplit_(b.getAttribute('data-pjcard')); gpTap(); if(k[0]==='task'){ S.gptOpen=k[1]; S.gptDraft=null; render(); return; } var kx=pjFind_(k[0], k[1]); if(kx && !kx.lead && (T.part==='issues' || (T.look==='board' && pjTabNow_(true)==='all'))){ T.part='projects'; pjGoTab_(pjWay_(kx)); window.scrollTo(0,0); return; } T.sheet={ k:k[0], id:k[1] }; T.f=null; T.pick=''; if(S.ppick) delete S.ppick.pj; render(); return; }
+    if((b=hit(e, 'data-pjcard'))){ if(Date.now()-(T.dragged||0)<350) return; var k=ppickSplit_(b.getAttribute('data-pjcard')); gpTap(); if(k[0]==='task'){ S.gptOpen=k[1]; S.gptDraft=null; render(); return; } var kx=pjFind_(k[0], k[1]); if(kx && !kx.lead && (T.part==='issues' || (T.look==='board' && pjTabNow_(true)==='all'))){ if(T.part==='issues'){ T.part='projects'; } pjGoTab_(pjWay_(kx)); window.scrollTo(0,0); return; } T.sheet={ k:k[0], id:k[1] }; T.f=null; T.pick=''; if(S.ppick) delete S.ppick.pj; render(); return; }
     if(i==='pjScrim' || i==='pjClose' || i==='pjSave'){ gpTap(); pjClose_(); return; }
     if((b=hit(e, 'data-pjst'))){ gpTap(); pjSet_({ status:b.getAttribute('data-pjst') }); return; }
     if(i==='pjToRock'){ gpTap(); T.pick=T.sheet.id; render(); return; }
     if(i==='pjPickNo'){ T.pick=''; render(); return; }
     if(i==='pjToProj'){ gpTap(); pjMake_('rock', T.sheet.id, 'project', '', pjTyped_()); return; }
     if((b=hit(e, 'data-pjto'))){ gpTap(); pjMake_('project', T.sheet.id, 'rock', b.getAttribute('data-pjto').split('|')[1], pjTyped_()); return; }
-    if(i==='pjDel'){ var x=pjFind_(T.sheet.k, T.sheet.id); if(!x || !gpAsk_(pj_('delAsk',{title:x.title}))) return; pjCall_('deleteProject', x.id, function(){ T.sheet=null; T.f=null; S.gpt=null; if(S.wk==='project|'+x.id) S.wk=S.view==='projects' ? 'all' : ''; }); return; }
+    if(i==='pjDel'){ var x=pjFind_(T.sheet.k, T.sheet.id); if(!x || !gpAsk_(pj_('delAsk',{title:x.title}))) return; pjCall_('deleteProject', x.id, function(){ T.sheet=null; T.f=null; S.gpt=null; if(S.wk==='project|'+x.id){ var lk=pjLook_(); S.wk='all'; pjPlace_(lk); } }); return; }
     if((b=hit(e, 'data-pjtick'))){ var y=((S.gpt||{}).tasks||[]).filter(function(z){ return z.id===b.getAttribute('data-pjtick'); })[0]; if(y && !T.busy){ gpTap(); pjTask_({ id:y.id, done:!y.done }); } return; }
     if(i==='pjTaskAdd'){ gpTap(); pjTaskAdd_(); return; }
     if((b=hit(e, 'data-pjmake'))){ var m=b.getAttribute('data-pjmake').split('|'); gpTap(); pjMake_('issue', m.slice(2).join('|'), m[0], m[1]); return; }

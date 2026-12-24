@@ -130,22 +130,25 @@ async function member() {
   ok('… a tap opens it on its own board, Details its sheet', (await page.$eval('[data-pjf="title"]', (e) => e.value)) === 'Fix the goal nets');
   await page.click('#pjClose'); await page.waitForTimeout(200);
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('#pjSeg', { timeout: 6000 });
-  ok('GP Tasks has one row: Calendar | Tasks | Projects | Issues', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Calendar,Tasks,Projects,Issues');
+  ok('one row: Calendar | Projects | Issues — tasks and projects are one thing', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Calendar,Projects,Issues' && (await page.$eval('#pjSeg .on', (e) => e.getAttribute('data-pjpart'))) === 'projects' && (await page.$eval('.pjLook .on', (e) => e.getAttribute('data-pjlook'))) === 'list');
   /* one row of tabs: a project's tasks as a list here, on a board there */
   await page.waitForSelector('[data-pjgotab="project|pj_goals"]', { timeout: 6000 }); await page.click('[data-pjgotab="project|pj_goals"]'); await page.waitForSelector('#pjTabList');
   await page.click('#gtAdd'); await page.fill('#gptAddInput', 'Measure the goals'); await page.click('#gptAddBtn'); await page.waitForTimeout(600);
   { const m = mem.gpTasks.tasks.find((x) => x.title === 'Measure the goals'); ok('Tasks: a project is a tab; ＋ there makes a task in it', m && m.projId === 'pj_goals' && /Measure the goals/.test(await page.textContent('#pjTabList')), m); }
   await page.screenshot({ path: SHOTS + '/tab-list.png' });
-  await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjBoard', { timeout: 6000 });
+  await page.click('[data-pjlook="board"]'); await page.waitForSelector('#pjBoard', { timeout: 6000 });
   { const m = mem.gpTasks.tasks.find((x) => x.title === 'Measure the goals'), k = 'task|' + m.id;
-    ok('Projects: the same project, as a board of its tasks', (await page.$eval('.gtTabs .on', (e) => e.getAttribute('data-pjgotab'))) === 'project|pj_goals' && (await col(page, k)) === 'todo');
+    ok('Board: the same project, as a board of its tasks', (await page.$eval('.gtTabs .on', (e) => e.getAttribute('data-pjgotab'))) === 'project|pj_goals' && (await col(page, k)) === 'todo');
     await page.click('[data-pjcard="' + k + '"]'); await page.waitForSelector('#gtStage'); await page.click('#gtStage [data-pjtstage^="stuck"]'); await settle(page); await page.click('#gptClose'); await page.waitForTimeout(200);
     ok('a task has a place on it: Stuck, kept', m.stage === 'stuck' || mem.gpTasks.tasks.find((x) => x.id === m.id).stage === 'stuck'); ok('… and its card is there', (await col(page, k)) === 'stuck');
     await page.click('[data-pjtab="stuck"]'); await page.waitForTimeout(100); await page.screenshot({ path: SHOTS + '/tab-board.png' });
     await page.evaluate((x) => pjMove_(x, 'done'), k); await settle(page); ok('moved to Done it is ticked, and stands nowhere else', mem.gpTasks.tasks.find((x) => x.id === m.id).done === true && !mem.gpTasks.tasks.find((x) => x.id === m.id).stage);
     await page.evaluate((x) => pjMove_(x, 'doing'), k); await settle(page); ok('… and back to Doing it is open again', mem.gpTasks.tasks.find((x) => x.id === m.id).done === false && mem.gpTasks.tasks.find((x) => x.id === m.id).stage === 'doing');
     mem.gpTasks.tasks.splice(mem.gpTasks.tasks.findIndex((x) => x.id === m.id), 1); await page.evaluate(() => { S.gpt = null; pjT_().d = null; render(); }); await page.waitForTimeout(500); }
-  await page.click('[data-gptlist="tl_nel"]'); await page.waitForTimeout(150); ok('a list is a board too', (await col(page, 'task|tk_tape')) === 'todo'); await page.screenshot({ path: SHOTS + '/list-board.png' });
+  await page.click('[data-gptlist="tl_nel"]'); await page.waitForTimeout(150); ok('a list is a board too', (await col(page, 'task|tk_tape')) === 'todo');
+  await page.click('[data-pjlook="list"]'); await page.waitForSelector('[data-gptitem="tk_tape"]'); await page.click('[data-pjgotab="project|pj_goals"]'); await page.waitForSelector('#pjTabList'); await page.click('[data-pjgotab="all"]'); await page.waitForSelector('#pjList'); await page.click('[data-gptlist="tl_nel"]'); await page.waitForSelector('[data-gptitem="tk_tape"]');
+  ok('List stays List from tab to tab, All included', true); await page.click('[data-pjpart="issues"]'); await page.waitForSelector('#pjIssues'); await page.click('[data-pjpart="projects"]'); await page.waitForSelector('[data-gptitem="tk_tape"]'); ok('back from Issues: the tab that was open', true); await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjList'); ok('tapped again: All', true);
+  await page.click('[data-gptlist="tl_nel"]'); await page.click('[data-pjlook="board"]'); await page.waitForSelector('#pjBoard'); await page.screenshot({ path: SHOTS + '/list-board.png' });
   await page.click('#pjNewTab'); await page.fill('#pjNew', 'Summer camp'); await page.selectOption('#pjAddTeam', 'me'); await page.click('#pjAddBtn'); await settle(page);
   { const p = mem.projects.projects.find((x) => x.title === 'Summer camp'); ok('＋ New project adds a tab, open', p && p.dept === '_me' && (await page.$eval('.gtTabs .on', (e) => e.getAttribute('data-pjgotab'))) === 'project|' + p.id); mem.projects.projects.splice(mem.projects.projects.indexOf(p), 1); await page.evaluate(() => { pjT_().d = null; S.wk = 'all'; render(); }); }
   await page.waitForSelector('[data-pjlook="list"]'); await page.click('[data-pjlook="list"]'); await page.waitForSelector('#pjList', { timeout: 6000 });

@@ -8358,7 +8358,7 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 .pjBar { display:flex; gap:8px; align-items:center; margin:0 0 10px; }
 .pjBar select { flex:1; }
 .pjBar select, .pjFor select, .pjLbl input { min-width:0; max-width:100%; font:inherit; font-size:16px; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); padding:0 10px; }
-.pjLook { flex:none; margin:0; }
+.pjLook { flex:none; margin:0; } .pjLook.wide { flex:1; } .pjLook.wide .ctTab { flex:1; }
 .pjKinds { margin:0; flex:1; min-width:0; }
 .pjAdd { padding:12px; }
 .pjAddOpts { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-top:8px; }

@@ -217,6 +217,7 @@ function gptPageHtml_(scope, embedded){
       (scope ? '<button class="btn" data-gptmakefor="'+esc(scope.dept+'|'+(scope.min||''))+'">＋ '+esc(gpT('Make a list for {ministry}',{ministry:t(scope.min||scope.dept)}))+'</button>' : '')+'</div>';
     return h;
   }
+  if(pjs && !S.gtMenu) h+=pjLookHtml_();
   if(pjx) return h+pjTabListHtml_(pjx)+(pjCanAdd_(pjx) && !S.gtMenu && !pjT_().sheet && !pjT_().addOpen ? '<button class="gtFab" id="gtAdd" aria-label="'+esc(t('Add a task'))+'">'+GPT_SVG.plus+'</button>'+gvFabHtml_() : '')+(S.gv ? gvHtml_() : '')+(S.gtNew ? gtNewHtml_() : '')+(S.gptOpen ? gtDetailHtml_() : '')+(pjT_().addOpen ? '<div class="scrim" id="pjAddScrim"></div>'+pjAddHtml_(pjTeams_(), false) : '')+pjSheetHtml_();
   var L=gptListById_(S.gptList);
   h+=gtListHtml_(L);
@@ -784,7 +785,7 @@ function gtSaveNew_(){
    ministry's own GP Tasks page — the same page as your own, with just that ministry's list (Uriah,
    Oct 2026: "like the personal GP Tasks, just showing the tasks for that ministry — for all of the
    ministries"). */
-function gptGoList_(id, slide){ S.wk=''; if(S.pj) S.pj.tab=''; S.gptList=id; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
+function gptGoList_(id, slide){ var pjl=!S.gptScope && typeof pjOn_==='function' && pjOn_() && (S.view==='tasks' || S.view==='projects') ? pjLook_() : ''; S.wk=''; if(pjl) pjPlace_(pjl); if(S.pj) S.pj.tab=''; S.gptList=id; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
 function gptOpenMinistry_(dept, min){ S.gptPageScope={ dept:dept, min:min||'' }; S.gptFrom='ministry'; S.view='tasks'; S.gptList=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* My Home: the line on the card, and the small button by Weekly Goals */
 function gptOpenPage_(from){ S.gptHw=false; S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.wk=''; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }

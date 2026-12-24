@@ -3812,6 +3812,9 @@ leaves others as just projects, also … an issues list … issues can become pr
   (doing | stuck; to do = none; done is `done`), set by dragging, or in its sheet (`#gtStage`, `[data-pjtstage]`). A project's head has Details
   (`[data-pjdetail]` → `#pjSheet`). On All a tap on a card opens its tab; Board | List there (`gp-pj-look2`, Board first). My Home's Projects box opens
   this page (`pjToProjects_`), with "My rocks this quarter" to the old one (`[data-pjmyrocks]`).
+- **One page, List | Board** (the same day, Uriah: "instead of having it as tasks and projects, if it was just projects with lists or a board view"): the row on top is
+  Calendar | Projects | Issues (no Tasks), and every tab has List | Board (`pjLookHtml_`, `pjLook_`, `pjPlace_`; remembered). Underneath, a tab as a list is still
+  `S.view='tasks'` (GP Tasks' own page), All and every board `S.view='projects'`. The Inbox stays the first tab after All: loose tasks land there.
 - **Talking makes projects** (`voiceTasks` with `opts.projects`, only while Projects is on: `VOICE_SCHEMA_PROJ`, `<projects>` J1…, new ones N1…): the review
   groups tasks under each project (`.gvProj`, its name and team can be changed, untick it and its tasks go to their list); Add makes the project first.
 
