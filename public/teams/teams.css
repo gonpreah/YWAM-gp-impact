@@ -8422,6 +8422,15 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
   .pjTabs button { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 5px; min-height:46px; padding:4px 2px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; cursor:pointer; } .pjTabs button.on { border:2px solid var(--accent); font-weight:700; background:var(--accentSoft); } .pjTabs button.pjOver { outline:2px dashed var(--accent); outline-offset:1px; }
   .pjBoard { display:block; min-width:0; } .pjBoard .pjCol { display:none; max-width:none; } .pjBoard .pjCol.on { display:block; } .pjBoard .rtColHead { display:none; }
 }
+/* talking it through: a project with its tasks under it */
+.gvProj { border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:10px; margin:0 0 12px; } .gvProj.off { opacity:.6; }
+.gvProjHead { display:flex; align-items:center; gap:8px; margin:0 0 8px; } .gvProjHead .gvTitle { flex:1; min-width:0; font-weight:700; } .gvProj > .pjFor { margin:0 0 8px; }
+/* a project's tab, and the round buttons */
+.pjTabT { display:inline-block; max-width:190px; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+.pjTabHead { margin:0 0 10px; } .pjTabHead .gtListHead { padding:8px 0 4px; } .pjTabHead .gtListHead b { overflow-wrap:anywhere; } .pjTabHead > .pjStatus { margin-top:8px; }
+#pjTabList .pjTabHead { padding:0 12px; }
+.gtChip.pjStg .rtDot { margin-right:5px; } .pjCardTop .gtChip { margin-right:4px; }
+.pjMyRocks { display:block; margin:0 0 84px; padding-left:0; text-align:left; }
 .pjLeftRow { border-top:1px solid var(--line); padding:8px 0; margin-top:8px; overflow-wrap:anywhere; } .pjLeftRow small { color:var(--muted); }
 
 /* ===== The department meeting — beta (teams/72-deptmeet.js) ===== */

@@ -31,18 +31,20 @@ function gvFabHtml_(){
   if(!gvOn_() || S.gtMenu) return '';
   return '<button class="gtFab gvFab" id="gvOpen" aria-label="'+esc(t('Talk it through'))+'">'+GV_MIC+'</button>';
 }
+/* is this task going into a project (a new one only while it is ticked) */
+function gvIn_(x){ var P=x.project; return !!P && (P.id || !!((S.gv.projects||[])[P.n]||{}).on); }
 function gvLists_(){ return ((S.gpt && S.gpt.lists)||[]).filter(function(L){ return L.canEdit && !L.onlyAssigned; }); }
 function gvHtml_(){
   var V=S.gv; if(!V) return '';
   var h='<div class="scrim" id="gvScrim"></div><div class="gtSheet gvSheet" id="gvSheet" role="dialog" aria-label="'+esc(t('Talk it through'))+'">';
   if(V.items){
-    var n=V.items.filter(function(x){ return x.on; }).length, lists=gvLists_();
-    h+='<div class="gtSheetHead"><b>'+esc(V.items.length ? t('Here is what I heard') : t('I didn’t hear anything to do'))+'</b></div>';
+    var n=V.items.filter(function(x){ return x.on; }).length, np=(V.projects||[]).filter(function(P){ return P.on && !P.id; }).length, lists=gvLists_();
+    h+='<div class="gtSheetHead"><b>'+esc(V.items.length || (V.projects||[]).length ? t('Here is what I heard') : t('I didn’t hear anything to do'))+'</b></div>';
     if(V.reflect) h+='<p class="gvReflect" id="gvReflect">💛 '+esc(V.reflect)+'</p>';
     if(V.note) h+='<p class="hint gvNote" id="gvNote">'+esc(V.note)+'</p>';
     h+=gvFocusHtml_();
     if(V.items.length) h+='<p class="hint">'+esc(t('Check each one. Nothing is saved until you tap Add.'))+'</p>';
-    h+='<div class="gvItems" id="gvItems">'+V.items.map(function(x, i){
+    var row=function(x, i){
       return '<div class="gvItem'+(x.on?'':' off')+'" data-gvitem="'+i+'">'+
         '<button class="gvTick'+(x.on?' on':'')+'" data-gvon="'+i+'" role="checkbox" aria-checked="'+(x.on?'true':'false')+'" aria-label="'+esc(t('Add this one'))+'">'+(x.on?'✓':'')+'</button>'+
         '<button class="gvStar'+(x.star?' on':'')+'" data-gvstar="'+i+'" aria-pressed="'+(x.star?'true':'false')+'" aria-label="'+esc(t('Focus on it today'))+'">'+(x.star?'★':'☆')+'</button>'+
@@ -51,12 +53,19 @@ function gvHtml_(){
           (x.steps.length ? '<ul class="gvSteps">'+x.steps.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>' : '')+
           '<div class="gvMeta"><input type="date" data-gvf="'+i+'|due" value="'+esc(x.due)+'" aria-label="'+esc(t('Set date'))+'">'+
             '<input type="time" step="900" data-gvf="'+i+'|time" value="'+esc(x.time)+'" aria-label="'+esc(t('Set time'))+'"'+(x.due?'':' disabled')+'>'+
-            (lists.length>1 ? '<select data-gvf="'+i+'|listId" aria-label="'+esc(t('List'))+'">'+lists.map(function(L){ return '<option value="'+esc(L.id)+'"'+(L.id===x.listId?' selected':'')+'>'+esc(gptChipName_(L))+'</option>'; }).join('')+'</select>' : '')+'</div>'+
+            (lists.length>1 && !gvIn_(x) ? '<select data-gvf="'+i+'|listId" aria-label="'+esc(t('List'))+'">'+lists.map(function(L){ return '<option value="'+esc(L.id)+'"'+(L.id===x.listId?' selected':'')+'>'+esc(gptChipName_(L))+'</option>'; }).join('')+'</select>' : '')+'</div>'+
           (x.assignees.length ? '<div class="gvWho">'+x.assignees.map(function(id){ return '<button class="chip gvPerson" data-gvrm="'+i+'|'+esc(id)+'" aria-label="'+esc(gpT('Take {name} off',{name:gptPerson_(id).name}))+'">👤 '+esc(firstName_(gptPerson_(id).name))+' ✕</button>'; }).join('')+'</div>' : '')+
         '</div></div>';
-    }).join('')+'</div>';
+    };
+    /* a project first, with its tasks under it; then the loose ones */
+    var under=function(f){ return V.items.map(function(x, i){ return f(x) ? row(x, i) : ''; }).join(''); };
+    h+='<div class="gvItems" id="gvItems">'+(V.projects||[]).map(function(P, n){ return '<div class="gvProj'+(P.on?'':' off')+'" data-gvproj="'+n+'"><div class="gvProjHead"><button class="gvTick'+(P.on?' on':'')+'" data-gvpon="'+n+'" role="checkbox" aria-checked="'+!!P.on+'" aria-label="'+esc(pj_('newP'))+'">'+(P.on?'✓':'')+'</button><span aria-hidden="true">📁</span><input type="text" class="gvTitle" data-gvpf="'+n+'|title" maxlength="120" value="'+esc(P.title)+'" aria-label="'+esc(pj_('newP'))+'"></div>'+
+        '<label class="pjFor">'+esc(pj_('forTeam'))+' <select data-gvpf="'+n+'|team"><option value="me"'+(P.team==='me'?' selected':'')+'>'+esc(pj_('own'))+'</option>'+pjTeams_().map(function(o){ return '<option value="'+esc(o.key)+'"'+(o.key===P.team?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select></label>'+
+        under(function(x){ return x.project && x.project.n===n; })+'</div>'; }).join('')+
+      V.items.reduce(function(a, x){ var id=x.project && x.project.id; if(id && a.indexOf(id)<0) a.push(id); return a; }, []).map(function(id){ var p=pjFind_('project', id); return '<div class="gvProj" data-gvprojid="'+esc(id)+'"><div class="gvProjHead"><span aria-hidden="true">📁</span><b>'+esc(p ? p.title : pj_('projects'))+'</b></div>'+under(function(x){ return x.project && x.project.id===id; })+'</div>'; }).join('')+
+      under(function(x){ return !x.project; })+'</div>';
     h+='<div class="gtTools"><button class="gtTool gvBack" id="gvBack">← '+esc(t('Say more'))+'</button><span style="flex:1"></span>'+
-      '<button class="btn" id="gvAdd"'+((!(n || gvHasDay_()) || V.saving)?' disabled':'')+'>'+esc(V.saving ? t('Saving…') : !n ? t('Plan my day') : n===1 ? t('Add 1 task') : gpT('Add {n} tasks',{n:n}))+'</button></div>';
+      '<button class="btn" id="gvAdd"'+((!(n || np || gvHasDay_()) || V.saving)?' disabled':'')+'>'+esc(V.saving ? t('Saving…') : np ? pj_(n===1 ? 'gvAdd1' : 'gvAddN', { p:np===1 ? pj_('gvP1') : pj_('gvPn',{n:np}), n:n }) : !n ? t('Plan my day') : n===1 ? t('Add 1 task') : gpT('Add {n} tasks',{n:n}))+'</button></div>';
     return h+'</div>';
   }
   h+='<div class="gtSheetHead"><b>🎙 '+esc(t('Talk it through'))+'</b></div>'+
@@ -243,6 +252,7 @@ function gvGo_(){
   var said=(V.text||'').trim(); if(said.length<3){ V.err=t(GV_ERR.empty); render(); return; }
   V.busy=true; V.err=''; render();
   var ask=V.ask=(V.ask||0)+1, opts={ lang:LANG, spoke:gvLang_() };
+  if(typeof pjOn_==='function' && pjOn_()) opts.projects=true;
   function live(){ return S.gv===V && V.ask===ask && V.busy; }
   function fail(msg){ if(!live()) return; clearTimeout(V.askTimer); clearTimeout(V.poll); V.busy=false; V.err=msg; render(); }
   function answer(d){
@@ -252,7 +262,8 @@ function gvGo_(){
       var open=S.gptList && gptListById_(S.gptList), main=gptMain_();
       V.note=d.note||''; V.reflect=d.reflect||''; V.plan=Array.isArray(d.plan) ? d.plan : [];
       var stars={}; V.focusOld=[]; (d.focus||[]).forEach(function(f){ if(f && typeof f.n==='number') stars[f.n]=1; else if(f && f.id) V.focusOld.push(f.id); });
-      V.items=(d.tasks||[]).map(function(x, i){ return { on:true, star:!!stars[i], title:x.title, notes:x.notes||'', due:x.due||'', time:x.time||'', steps:x.steps||[], assignees:x.assignees||[],
+      V.projects=(d.projects||[]).map(function(p){ return { on:true, title:p.title, team:p.team||'me' }; });
+      V.items=(d.tasks||[]).map(function(x, i){ return { on:true, star:!!stars[i], title:x.title, notes:x.notes||'', due:x.due||'', time:x.time||'', steps:x.steps||[], assignees:x.assignees||[], project:x.project||null,
         listId:(x.listId && gptListById_(x.listId) && !(main && x.listId===main.id)) ? x.listId : (S.gptPageScope && open && open.canEdit ? open.id : (x.listId || (main && main.id) || '')) }; });
     } else V.err=t(GV_ERR[d && d.err] || GV_ERR.ai_error);
     render();
@@ -286,12 +297,12 @@ function gvGo_(){
 /* one at a time, in order: each save reads and writes the whole task store */
 function gvAdd_(){
   var V=S.gv; if(!V || !V.items || V.saving) return;
-  var todo=V.items.filter(function(x){ return x.on && (x.title||'').trim() && !x.saved; }); if(!todo.length && !gvHasDay_()) return;
+  var todo=V.items.filter(function(x){ return x.on && (x.title||'').trim() && !x.saved; }), pjs=(V.projects||[]).filter(function(P){ return P.on && P.title.trim() && !P.id; }); if(!todo.length && !pjs.length && !gvHasDay_()) return;
   V.saving=true; render();
-  var made=0, last=null;
+  var made=0, last=null, madeP=0;
   var finish=function(){
     S.gv=null; if(typeof gpConfetti==='function') try{ gpConfetti(); }catch(e){}
-    showMsg(!made ? t('Your day is planned') : made===1 ? t('Added 1 task') : gpT('Added {n} tasks',{n:made})); render();
+    showMsg(madeP ? pj_(made===1 ? 'gvDid1' : 'gvDidN', { p:madeP===1 ? pj_('gvP1') : pj_('gvPn',{n:madeP}), n:made }) : !made ? t('Your day is planned') : made===1 ? t('Added 1 task') : gpT('Added {n} tasks',{n:made})); render();
   };
   var done=function(failed){
     V.saving=false;
@@ -307,12 +318,21 @@ function gvAdd_(){
   var next=function(){
     var x=todo.shift(); if(!x){ done(false); return; }
     x.rid=x.rid || ('v'+Date.now().toString(36)+Math.random().toString(36).slice(2, 10));
-    run('saveGpTask',[S.auth.user,S.auth.pin,{ rid:x.rid, listId:x.listId, title:x.title.trim(), notes:x.notes, due:x.due||'', time:x.due ? (x.time||'') : '', assignees:x.assignees,
-      subs:x.steps.map(function(s){ return { id:'', text:s, done:false }; }) }],function(d){
+    var at=gvIn_(x) ? { projId:x.project.id || V.projects[x.project.n].id } : { listId:x.listId }; if(x.assignees.length || !at.projId) at.assignees=x.assignees;   // in a project: into its own team's list, its owner's unless someone was named
+    run('saveGpTask',[S.auth.user,S.auth.pin,Object.assign(at, { rid:x.rid, title:x.title.trim(), notes:x.notes, due:x.due||'', time:x.due ? (x.time||'') : '',
+      subs:x.steps.map(function(s){ return { id:'', text:s, done:false }; }) })],function(d){
         if(d && d.ok){ x.saved=true; x.savedId=d.saved||''; x.on=false; made++; last=d; next(); } else done(true);
       }, function(){ done(true); });
   };
-  next();
+  /* the projects first — a task needs its project's id */
+  var nextP=function(){
+    var P=pjs.shift(); if(!P){ next(); return; }
+    var k=P.team==='me' ? [S.me.campus, ME_ROCK, ''] : P.team.split('|'); P.rid=P.rid || pjRid_();
+    run('saveProject',[S.auth.user,S.auth.pin,{ rid:P.rid, campus:k[0], dept:k[1], ministry:k[2]||'', title:P.title.trim() }],function(d){
+      if(d && d.ok && d.saved){ P.id=d.saved; madeP++; pjTake_(d); nextP(); } else done(true);
+    }, function(){ done(true); });
+  };
+  nextP();
 }
 function bindVoice_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
@@ -335,6 +355,8 @@ function bindVoice_(){
     if(!x.star && gvStarCount_()>=3){ showMsg(t('Three is enough for one day — take one off first.')); return; } x.star=!x.star; if(x.star) x.on=true; render(); }; });
   document.querySelectorAll('[data-gvoldrm]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-gvoldrm'); V.focusOld=(V.focusOld||[]).filter(function(x){ return x!==id; }); render(); }; });
   document.querySelectorAll('[data-gvplanrm]').forEach(function(b){ b.onclick=function(){ V.plan.splice(+b.getAttribute('data-gvplanrm'), 1); render(); }; });
+  document.querySelectorAll('[data-gvpon]').forEach(function(b){ b.onclick=function(){ var P=V.projects[+b.getAttribute('data-gvpon')]; if(P && !P.id){ P.on=!P.on; render(); } }; });
+  document.querySelectorAll('[data-gvpf]').forEach(function(el){ el.oninput=el.onchange=function(){ var p=el.getAttribute('data-gvpf').split('|'), P=V.projects[+p[0]]; if(P) P[p[1]]=el.value; }; });
   document.querySelectorAll('[data-gvon]').forEach(function(b){ b.onclick=function(){ var x=V.items[+b.getAttribute('data-gvon')]; if(x){ x.on=!x.on; render(); } }; });
   document.querySelectorAll('[data-gvf]').forEach(function(inp){
     var p=inp.getAttribute('data-gvf').split('|'), x=V.items && V.items[+p[0]]; if(!x) return;

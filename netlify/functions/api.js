@@ -25567,7 +25567,7 @@ function gptLabel_(s) { return gptAll_(s) && deptOf_(s) === LEADERSHIP_DEPT ? LE
 function gptListOut_(L, s) { return { id: L.id, campus: L.campus, scope: L.scope, dept: L.dept || '', ministry: L.ministry || '', ownerId: L.ownerId || '', shared: !!L.shared, members: Array.isArray(L.members) ? L.members.slice() : [], title: L.title, color: L.color || '', order: L.order || 0, mine: gptIn_(s, L), canEdit: gptEdits_(s, L) }; }
 function gptTaskOut_(t) {
   return { id: t.id, listId: t.listId, title: t.title, notes: t.notes || '', due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
-    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
+    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
 function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'object' && Array.isArray(f.keys) ? { keys: f.keys.slice(0, 200) } : null; }
@@ -26543,6 +26543,7 @@ async function deptMeetDo(username, pin, dept, op, x) {
 }
 function gptDue_(v) { return isDate_(v) ? v : ''; }
 function gptTime_(v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? v : ''; }
+const GPT_STAGES = ['todo', 'doing', 'stuck'];
 async function saveGpTask(username, pin, task) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   const x = task && typeof task === 'object' ? task : {};
@@ -26606,6 +26607,8 @@ async function saveGpTask(username, pin, task) {
   if (x.subs !== undefined) t.subs = gptSubs_(x.subs, t.subs);
   if (x.due !== undefined) t.due = gptDue_(x.due);
   if (x.time !== undefined) t.time = t.due ? gptTime_(x.time) : '';
+  if (GPT_STAGES.indexOf(x.stage) > -1 && t.status !== 'request') { if (x.stage === 'todo') delete t.stage; else t.stage = x.stage; if (t.done && x.done === undefined) x.done = false; }   // where its card stands: To do, Doing, Stuck (Done is ticked)
+  if (x.done) delete t.stage;
   let askDone = false;   // something asked of another ministry (Ask Technical…) was just finished: its asker hears of it
   if (x.done !== undefined && t.status !== 'request') { askDone = !!x.done && !t.done && !!t.from && !!t.by && t.by !== s.id; t.done = !!x.done; t.doneAt = t.done ? now : ''; t.doneBy = t.done ? s.id : ''; if (t.leadId) await gptLeadDone_(L.campus, t.leadId, t.done, s.id); }
   if (x.listId && x.listId !== t.listId && edits) { const to = d.lists.find(function (l) { return l.id === x.listId; }); if (to && gptEdits_(s, to)) t.listId = to.id; }
@@ -27676,14 +27679,29 @@ const VOICE_SCHEMA = {
       } } }
   }
 };
-function voiceSystem_(today, weekday, lang, spoke) {
+/* with projects (24 Dec 2026, Uriah: "to also include projects where you can … make a project and then list a bunch of tasks underneath that project") */
+const VOICE_SCHEMA_PROJ = (function () {
+  const v = JSON.parse(JSON.stringify(VOICE_SCHEMA));
+  v.required.push('projects');
+  v.properties.projects = { type: 'array', description: 'New projects only: a bigger piece of work they named as a project, or that clearly has several separate tasks under one goal. Empty when there is none. Never one already in <projects>.', items: { type: 'object', additionalProperties: false, required: ['title', 'list'], properties: {
+    title: { type: 'string', description: 'The project\'s name, short (under 60 characters), in the speaker\'s language.' },
+    list: { type: 'string', description: 'The code of the shared list (L1, L2 …) of the team the project is for, only when they said or clearly meant that team. Empty for their own.' } } } };
+  const t = v.properties.tasks.items;
+  t.required.push('project');
+  t.properties.project = { type: 'string', description: 'N1, N2 … for a new project in projects (by its order), J1, J2 … for one of their projects in <projects>. Empty when it is part of none.' };
+  return v;
+})();
+const VOICE_PROJ_MAX = 6;
+function voiceSystem_(today, weekday, lang, spoke, withProj) {
   return 'You turn someone\'s spoken thoughts into a short, clean task list for a team task app used by a Christian mission base in Cambodia.\n\n' +
     'The words come from speech recognition while the person was thinking out loud, so expect rambling, repeats, false starts, changes of mind and misheard words. ' +
     'Work out what they actually intend to do and write one task for each separate thing to do. When they change their mind, keep the last version. ' +
     'Leave out musings that are not something to do. Do not invent tasks, days, times or people they did not say or clearly imply.\n\n' +
     'Today is ' + weekday + ', ' + today + ' (Cambodia). Turn "tomorrow", "Friday", "next week", "the 3rd" into real dates after today; "next week" with no day is its Monday. ' +
     'Give a time only when they said one ("morning" alone is not a time).\n\n' +
-    'Several small parts of one piece of work are one task with steps, not several tasks. Put a task in one of their lists only when it clearly belongs there by the list\'s name; otherwise leave the list empty. A task that is part of the same piece of work as one that belongs in a list (booking the room for the outreach meeting) goes in that list too. ' +
+    (withProj ? 'A project holds several tasks. When they say to make a project, or talk about one bigger piece of work with several separate things to do (an event, a trip, a repair with stages), make it a project and put each of those things under it as its own task. ' +
+      'When what they say belongs to a project they already have in <projects>, put the task under that one. One or two loose errands are not a project; do not invent projects.\n\n' : '') +
+    'Several small parts of one ' + (withProj ? 'task' : 'piece of work') + ' are one task with steps, not several tasks. Put a task in one of their lists only when it clearly belongs there by the list\'s name; otherwise leave the list empty. A task that is part of the same piece of work as one that belongs in a list (booking the room for the outreach meeting) goes in that list too. ' +
     'Give a task to a person only when the speaker said to ("ask Sokha to…", "Dara needs to…") and exactly one name in the list of people fits; a person merely mentioned is not given the task. ' +
     'Something the speaker will do themselves has no people.\n\n' +
     'This is their morning brain dump: they may also say how they are doing and how their week is going, and what today looks like. ' +
@@ -27710,11 +27728,20 @@ const VOICE_KHMER =
   'Andrew may be អេនឌ្រូ). Words of respect before a name are not part of it: បង, ប្អូន, លោក, អ្នកគ្រូ, លោកគ្រូ, ពូ, មីង, មិត្ត. ' +
   'Asking someone: ប្រាប់ … ឲ្យ (tell … to), សុំ … ជួយ (ask … to help), ឲ្យ … ធ្វើ (have … do).\n\n';
 /* what Claude gave back, held to what a task may be — the same edges saveGpTask keeps */
-function voiceClean_(out, lists, people, today, open) {
+function voiceClean_(out, lists, people, today, open, projs, places) {
   const o = out && typeof out === 'object' ? out : {};
   const listOf = {}, personOf = {};
   lists.forEach(function (L, i) { listOf['L' + (i + 1)] = L.id; });
   people.forEach(function (p, i) { personOf['P' + (i + 1)] = p.id; });
+  /* new projects (N1 …) and the ones they have (J1 …): a new one nothing was put under is still a project; its team is the list's */
+  const projOf = {}, projects = [];
+  if (projs) {
+    projs.forEach(function (p, i) { projOf['J' + (i + 1)] = { id: p.id }; });
+    (Array.isArray(o.projects) ? o.projects : []).slice(0, VOICE_PROJ_MAX).forEach(function (p, i) {
+      const title = String((p && p.title) == null ? '' : p.title).replace(/\s+/g, ' ').trim().slice(0, PROJ_MAX.title); if (!title) return;
+      projOf['N' + (i + 1)] = { n: projects.length }; projects.push({ title: title, team: places[listOf[String(p.list)]] || 'me' });
+    });
+  }
   const far = new Date(Date.parse(today + 'T00:00:00Z') + 3 * 366 * 864e5).toISOString().slice(0, 10);
   const tasks = (Array.isArray(o.tasks) ? o.tasks : []).slice(0, VOICE_MAX.tasks).map(function (x) {
     x = x && typeof x === 'object' ? x : {};
@@ -27726,7 +27753,7 @@ function voiceClean_(out, lists, people, today, open) {
     const who = [];
     (Array.isArray(x.people) ? x.people : []).forEach(function (c) { const id = personOf[String(c)]; if (id && who.indexOf(id) < 0 && who.length < GPT_MAX.assignees) who.push(id); });
     const steps = (Array.isArray(x.steps) ? x.steps : []).map(function (v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, GPT_MAX.title); }).filter(Boolean).slice(0, GPT_MAX.subs);
-    return { title: title, notes: String(x.notes == null ? '' : x.notes).trim().slice(0, GPT_MAX.notes), due: due, time: time, listId: listOf[String(x.list)] || '', assignees: who, steps: steps };
+    return { title: title, notes: String(x.notes == null ? '' : x.notes).trim().slice(0, GPT_MAX.notes), due: due, time: time, listId: listOf[String(x.list)] || '', assignees: who, steps: steps, project: projOf[String(x.project || '')] || null };
   }).filter(Boolean);
   /* today's focus: new tasks by their place in the answer (T1 = the first kept), open ones by code (O1 …) — at most 3 */
   const keptAt = {}; let k = 0;
@@ -27741,7 +27768,7 @@ function voiceClean_(out, lists, people, today, open) {
     if (Object.prototype.hasOwnProperty.call(keptAt, c)) { const f = { n: keptAt[c] }; if (!focus.some(function (x) { return x.n === f.n; })) focus.push(f); }
     else if (openOf[c] && !focus.some(function (x) { return x.id === openOf[c]; })) focus.push({ id: openOf[c] });
   });
-  return { tasks: tasks, note: String(o.note == null ? '' : o.note).trim().slice(0, 300),
+  return { tasks: tasks, projects: projects, note: String(o.note == null ? '' : o.note).trim().slice(0, 300),
     focus: focus, plan: cleanDayPlanRows_(o.plan), reflect: String(o.reflect == null ? '' : o.reflect).replace(/\s+/g, ' ').trim().slice(0, 300) };
 }
 const DAY_FOCUS_MAX = 3, DAY_PLAN_MAX = 8;
@@ -27776,14 +27803,14 @@ async function saveDayPlan(username, pin, plan) {
   return getGpTasks(username, pin);
 }
 function dayPlanOf_(s) { const p = s && s.dayPlan; return p && typeof p === 'object' && p.date === baseToday_() ? p : null; }
-async function voiceAsk_(system, user, waitMs) {
+async function voiceAsk_(system, user, waitMs, schema) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ timeout: waitMs || VOICE_WAIT_MS, maxRetries: waitMs ? 1 : 0 });   // reads ANTHROPIC_API_KEY; one try, answered before the page's own 20 s limit
   try {
     const res = await client.beta.messages.create({
       model: VOICE_MODEL, max_tokens: 4000,
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: VOICE_SCHEMA } },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: schema || VOICE_SCHEMA } },
       system: system,
       messages: [{ role: 'user', content: user }]
     });
@@ -27823,18 +27850,24 @@ async function voiceTasks(username, pin, text, opts, waitMs) {
   /* their open tasks — their own and what they were given — so nothing is made twice and today's focus can be one of them */
   const open = g.tasks.filter(function (t) { return !t.done && t.status !== 'declined' && (t.assignees.indexOf(s.id) > -1 || (main && t.listId === main.id) || (!t.assignees.length && t.by === s.id)); })
     .sort(function (a, b) { return String(a.due || '9999').localeCompare(String(b.due || '9999')); }).slice(0, 40);
+  /* their projects, when Projects is on for them: their own first, then their teams' */
+  const withProj = !!(opts && opts.projects) && await betaOk_(s, 'projects');
+  const projs = !withProj ? null : (await getProj_()).projects.filter(function (p) { return p.status !== 'done' && projTeam_(s, p) && (p.owner === s.id || gptIn_(s, { campus: p.campus, scope: p.ministry ? 'ministry' : 'dept', dept: p.dept, ministry: p.ministry || '' })); })
+    .sort(function (x, y) { return (x.owner === s.id ? 0 : 1) - (y.owner === s.id ? 0 : 1); }).slice(0, 40);
+  const places = {}; offer.forEach(function (L) { if (L.scope !== 'personal') places[L.id] = L.campus + '|' + L.dept + '|' + (L.scope === 'ministry' ? L.ministry : ''); });
   const lang = opts && opts.lang === 'km' ? 'km' : 'en';
   const spoke = opts && (opts.spoke === 'km' || opts.spoke === 'en') ? opts.spoke : lang;
   const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(today + 'T00:00:00Z').getUTCDay()];
   const user = '<lists>\n' + (offer.length ? offer.map(function (L, i) { return 'L' + (i + 1) + ': ' + L.title + (L.scope === 'personal' ? ' (my own list)' : ' (shared with ' + (L.ministry || L.dept) + ')'); }).join('\n') : '(none besides the Inbox)') + '\n</lists>\n' +
     '<open>\n' + (open.length ? open.map(function (t, i) { return 'O' + (i + 1) + ': ' + String(t.title).slice(0, 120) + (t.due ? ' (due ' + t.due + (t.time ? ' ' + t.time : '') + ')' : ''); }).join('\n') : '(none)') + '\n</open>\n' +
+    (projs ? '<projects>\n' + (projs.length ? projs.map(function (p, i) { return 'J' + (i + 1) + ': ' + p.title; }).join('\n') : '(none)') + '\n</projects>\n' : '') +
     '<people>\n' + (people.length ? people.map(function (p, i) { return 'P' + (i + 1) + ': ' + p.name; }).join('\n') : '(nobody)') + '\n</people>\n' +
     '<spoken>\n' + said + '\n</spoken>';
-  const a = await voiceAsk_(voiceSystem_(today, weekday, lang, spoke), user, waitMs);
+  const a = await voiceAsk_(voiceSystem_(today, weekday, lang, spoke, withProj), user, waitMs, withProj ? VOICE_SCHEMA_PROJ : null);
   if (a.err) return { ok: false, err: a.err };
-  const c = voiceClean_(a.out, offer, people, today, open);
+  const c = voiceClean_(a.out, offer, people, today, open, projs, places);
   c.tasks.forEach(function (t) { if (!t.listId && main) t.listId = main.id; });
-  return { ok: true, tasks: c.tasks, note: c.note, today: today, focus: c.focus, plan: c.plan, reflect: c.reflect };
+  return { ok: true, tasks: c.tasks, projects: c.projects, note: c.note, today: today, focus: c.focus, plan: c.plan, reflect: c.reflect };
 }
 
 /* Dec 2026: "that didn't work at all". A synchronous Netlify function is stopped after about 10 seconds, and Claude's

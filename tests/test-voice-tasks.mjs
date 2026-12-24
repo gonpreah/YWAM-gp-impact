@@ -117,6 +117,25 @@ ok('30 February is no day', T[3].due === '' && T[3].time === '');
 ok('a time needs a day', T[4].time === '');
 ok('NOTHING was saved', JSON.stringify(mem.gpTasks) === before);
 
+console.log('=== with projects ===');
+{
+  mem.projects = { projects: [{ id: 'pj_menu', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', owner: 'c1', title: 'New menu', status: 'todo', by: 'c1', at: day(0) },
+    { id: 'pj_else', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'zz', title: 'Not hers', status: 'todo', by: 'zz', at: day(0) }], issues: [] };
+  const was = C.reply, n = C.calls.length;
+  C.reply = (q) => { const L = (q.messages[0].content.match(/(L\d+): Cafe/) || [])[1]; return { note: '', focus: [], plan: [], reflect: '', projects: [{ title: ' Christmas  party ', list: L }, { title: '', list: '' }, { title: 'My garden', list: '' }], tasks: [
+    { title: 'Buy a tree', project: 'N1', list: '', people: [], steps: [] }, { title: 'Print it', project: 'J1', list: '', people: [], steps: [] }, { title: 'Loose', project: 'N2', list: '', people: [], steps: [] }, { title: 'Dig', project: 'N3', list: '', people: [], steps: [] }] }; };
+  let v = await call('voiceTasks', [...as('cora'), 'make a project for the party', { lang: 'en', projects: true }]);
+  ok('while Projects is off for them, nothing about projects is asked or answered', v.ok && !(v.projects || []).length && v.tasks.every((x) => !x.project) && !/<projects>/.test(C.calls[n].messages[0].content) && !C.calls[n].output_config.format.schema.properties.projects);
+  mem.beta = { open: { projects: { at: '', by: '' } } };
+  v = await call('voiceTasks', [...as('cora'), 'make a project for the party', { lang: 'en', projects: true }]);
+  const q = C.calls[n + 1], uq = q.messages[0].content;
+  ok('on: Claude is told her projects by code (nobody else’s, no ids), and may make new ones', /<projects>\nJ1: New menu\n<\/projects>/.test(uq) && !/Not hers|pj_menu/.test(uq) && !!q.output_config.format.schema.properties.projects && /make a project/.test(q.system));
+  ok('two projects come back: the team’s for the list named, else her own; the nameless one dropped', JSON.stringify(v.projects) === JSON.stringify([{ title: 'Christmas party', team: 'siemreap|Community Service|Cafe' }, { title: 'My garden', team: 'me' }]), JSON.stringify(v.projects));
+  ok('… and each task knows its project: new, one she has, or none', JSON.stringify(v.tasks.map((x) => x.project)) === JSON.stringify([{ n: 0 }, { id: 'pj_menu' }, null, { n: 1 }]), JSON.stringify(v.tasks.map((x) => x.project)));
+  ok('still nothing saved', mem.projects.projects.length === 2 && JSON.stringify(mem.gpTasks) === before);
+  C.reply = was; delete mem.beta; delete mem.projects; mem.voiceUse = {};
+}
+
 console.log('=== the cleaner on its own ===');
 const c = api.voiceClean_({ tasks: Array.from({ length: 40 }, (_, i) => ({ title: 'T' + i, people: Array.from({ length: 30 }, (_, j) => 'P' + (j + 1)), steps: Array.from({ length: 40 }, (_, j) => 's' + j) })), note: 'n'.repeat(900) },
   [{ id: 'la' }], Array.from({ length: 30 }, (_, j) => ({ id: 'p' + j })), day(0));

@@ -210,6 +210,28 @@ C.reply = function (req) {
   ok('Clear takes today\'s plan off', !('dayPlan' in mem.staff.find(x => x.username === 'cora')));
   await ctx.close();
 }
+/* ---------- with projects: a project and its tasks under it (Dec 2026, Uriah) ---------- */
+{
+  mem.beta = { open: { projects: { at: '', by: '' } } }; mem.projects = { projects: [{ id: 'pj_menu', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', owner: 'c1', title: 'New menu', status: 'todo', by: 'c1', at: day(0) }], issues: [] };
+  const was = C.reply; C.reply = (q) => { const L = (q.messages[0].content.match(/(L\d+): Cafe/) || [])[1]; return { note: '', focus: [], plan: [], reflect: '', projects: [{ title: 'Christmas party', list: L }, { title: 'My garden', list: '' }], tasks: [
+    { title: 'Buy a tree', notes: '', due: day(2), time: '', project: 'N1', list: '', people: [], steps: [] }, { title: 'Order the cake', notes: '', due: '', time: '', project: 'N1', list: '', people: [], steps: [] },
+    { title: 'Print the menu', notes: '', due: '', time: '', project: 'J1', list: '', people: [], steps: [] }, { title: 'Call mum', notes: '', due: '', time: '', project: '', list: '', people: [], steps: [] }] }; };
+  const { ctx, page } = await open('cora');
+  await page.evaluate(() => { S.gvPollMs = 150; });
+  await page.waitForFunction(() => !!document.querySelector('[data-pjgotab="project|pj_menu"]'), null, { timeout: 6000 });
+  await page.evaluate(() => pjOpen_('projects')); await page.waitForSelector('#gvOpen'); ok('the microphone is on Projects too', true);
+  await page.click('#gvOpen'); await page.fill('#gvText', 'Make a project for the Christmas party: buy a tree, order the cake. Print the menu. Call mum.'); await page.click('#gvGo'); await page.waitForSelector('#gvItems', { timeout: 8000 });
+  const under = (sel) => page.$$eval(sel + ' [data-gvf$="|title"]', (l) => l.map((x) => x.value).join('|'));
+  ok('what I heard: the project with its tasks under it, one I have already, and the loose one', (await under('[data-gvproj="0"]')) === 'Buy a tree|Order the cake' && (await under('[data-gvprojid="pj_menu"]')) === 'Print the menu' && /1 project|2 projects/.test(await txt(page, '#gvAdd')), await txt(page, '#gvAdd'));
+  ok('its team can be changed, and it fits the phone', (await page.$eval('[data-gvpf="0|team"]', (e) => e.value)) === 'siemreap|Community Service|Cafe' && (await page.$eval('#gvSheet', (e) => e.scrollWidth - e.clientWidth)) <= 0);
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/voice-projects.png' });
+  await page.click('[data-gvpon="1"]'); await page.click('#gvAdd'); await page.waitForSelector('#gvSheet', { state: 'detached', timeout: 8000 });
+  const P = mem.projects.projects.find((x) => x.title === 'Christmas party'), by = (x) => T().find((y) => y.title === x);
+  ok('Add makes the project first, then its tasks in it', !!P && P.ministry === 'Cafe' && by('Buy a tree').projId === P.id && by('Order the cake').projId === P.id && by('Print the menu').projId === 'pj_menu' && !by('Call mum').projId, JSON.stringify(mem.projects.projects.map((x) => x.title)));
+  ok('… in the team’s own list; the project I unticked isn’t made', mem.gpTasks.lists.find((x) => x.id === by('Buy a tree').listId).ministry === 'Cafe' && !mem.projects.projects.some((x) => x.title === 'My garden'));
+  C.reply = was; delete mem.beta; delete mem.projects; mem.gpTasks.tasks = T().filter((x) => ['Buy a tree', 'Order the cake', 'Print the menu', 'Call mum'].indexOf(x.title) < 0); await ctx.close();
+}
+
 /* ---------- a phone that can't listen; when Claude can't answer; Khmer; 320px ---------- */
 {
   const { ctx, page } = await open('cora', { rec: false, small: true, km: true });

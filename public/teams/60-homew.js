@@ -175,15 +175,15 @@ function hwHome_(r, open, ms){ var mn=document.getElementById('main'); if(!mn ||
 function hwDone_(fn, a, ms){ var did=false, go=function(){ if(did) return; did=true; fn(); };
   if(a) a.onfinish=go; setTimeout(go, ms+300); }
 /* the Tasks widget opens GP Tasks itself, the whole list (Dec 2026, Andrew: "when I click on tasks, have it open the all tasks part") */
-function hwToTasks_(){ S.gptFrom='week'; S.gptPageScope=null; S.view='tasks'; S.gptOpen=null; S.gptDraft=null; S.gptHw=true; }
+function hwToTasks_(){ S.wk=''; S.gptFrom='week'; S.gptPageScope=null; S.view='tasks'; S.gptOpen=null; S.gptDraft=null; S.gptHw=true; }
 function hwOpenApp_(b){
-  if(S.hwAnim) return; var k=b.getAttribute('data-hmw'), toTasks=k==='tasks' && typeof gptPageHtml_==='function', toIss=k==='issues'; gpTap();
+  if(S.hwAnim) return; var k=b.getAttribute('data-hmw'), toTasks=k==='tasks' && typeof gptPageHtml_==='function', toIss=k==='issues', toPj=k==='rocks' && typeof pjOn_==='function' && pjOn_(); gpTap();   // Projects opens the tool itself, not only the quarter's rocks (24 Dec 2026, Uriah)
   S.hmScrollY=window.scrollY||0; S.hmFrom={ k:k };
-  var land=function(){ if(toIss) pjToIssues_(); else if(toTasks) hwToTasks_(); else S.hmOpen=k; };
+  var land=function(){ if(toIss) pjToIssues_(); else if(toPj) pjToProjects_(); else if(toTasks) hwToTasks_(); else S.hmOpen=k; };
   if(!hwCanAnim_()){ land(); window.scrollTo(0,0); render(); return; }
   var r=b.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight, html;
   if(toTasks){ var keep={ v:S.view, f:S.gptFrom, sc:S.gptPageScope }; try { S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; html=gptPageHtml_(null); } finally { S.view=keep.v; S.gptFrom=keep.f; S.gptPageScope=keep.sc; } }
-  else if(toIss){ var kv=S.view; try { pjToIssues_(); html=pjPageHtml_(); } finally { S.view=kv; } }
+  else if(toIss || toPj){ var kv=S.view; try { if(toPj) pjToProjects_(); else pjToIssues_(); html=pjPageHtml_(); } finally { S.view=kv; } }
   else { S.hmOpen=k; try { html=hwFullHtml_(); } finally { S.hmOpen=null; } }
   var L=hwLayer_(html, 0), B=hwBox_(r, W, H), g=hwGhost_(L, b, r, B.s), inner=L.firstChild;
   S.hwAnim=true; b.style.visibility='hidden';

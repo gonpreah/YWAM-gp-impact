@@ -119,16 +119,37 @@ async function member() {
   ok('pushed up to the department’s leader', mem.projects.issues[0].level === 'dept' && /With the department leader/.test(await page.textContent('[data-pjissue="is_w"]')) && !(await page.$('[data-pjissue="is_w"] [data-pjup]')));
   await page.click('#pjBack'); await page.waitForTimeout(700);
   ok('← Home comes back to the boxes', (await page.$$('#hmWidgets [data-hmw]')).length === 4);
-  await page.click('[data-hmw="rocks"]'); await page.waitForSelector('#pjHome', { timeout: 6000 }); await page.waitForTimeout(500);
-  ok('the Projects page has my to-dos, my rocks and my projects', !!(await page.$('#hmToday')) && !!(await page.$('#hmQuarter')));
+  await page.click('[data-hmw="rocks"]'); await page.waitForSelector('#pjBoard', { timeout: 6000 }); await page.waitForTimeout(600);
+  ok('the Projects box opens the project tool itself, on the board', (await page.$eval('#pjSeg .on', (e) => e.getAttribute('data-pjpart'))) === 'projects' && (await page.$eval('.gtTabs .on', (e) => e.getAttribute('data-pjgotab'))) === 'all');
+  await page.screenshot({ path: SHOTS + '/tool.png' });
+  ok('its tabs are the projects, the rocks and my lists', await page.evaluate(() => { const l = pjTabKeys_(true); return l[0] === 'all' && l.includes('project|pj_goals') && l.includes('rock|r1') && l.includes('list|tl_nel'); }), await page.evaluate(() => pjTabKeys_(true)));
+  await page.click('[data-pjmyrocks]'); await page.waitForSelector('#pjHome', { timeout: 6000 }); await page.waitForTimeout(500);
+  ok('my rocks this quarter are a tap away: the page has my to-dos, my rocks and my projects', !!(await page.$('#hmToday')) && !!(await page.$('#hmQuarter')));
   ok('… and my projects are there', /Fix the goal nets/.test(await page.textContent('#pjHome')));
-  await page.click('[data-pjgo="pj_goals"]'); await page.waitForSelector('#pjSheet', { timeout: 6000 });
-  ok('… a tap opens it', (await page.$eval('[data-pjf="title"]', (e) => e.value)) === 'Fix the goal nets');
+  await page.click('[data-pjgo="pj_goals"]'); await page.waitForSelector('[data-pjtabhead="project|pj_goals"]', { timeout: 6000 }); await page.click('[data-pjdetail]'); await page.waitForSelector('#pjSheet');
+  ok('… a tap opens it on its own board, Details its sheet', (await page.$eval('[data-pjf="title"]', (e) => e.value)) === 'Fix the goal nets');
   await page.click('#pjClose'); await page.waitForTimeout(200);
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('#pjSeg', { timeout: 6000 });
   ok('GP Tasks has one row: Calendar | Tasks | Projects | Issues', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Calendar,Tasks,Projects,Issues');
-  await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjList', { timeout: 6000 });
-  ok('it opens on the list: this quarter’s rocks, next quarter’s folded, and projects beside them', (await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup')))).join() === 'rock,next,project', await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup'))));
+  /* one row of tabs: a project's tasks as a list here, on a board there */
+  await page.waitForSelector('[data-pjgotab="project|pj_goals"]', { timeout: 6000 }); await page.click('[data-pjgotab="project|pj_goals"]'); await page.waitForSelector('#pjTabList');
+  await page.click('#gtAdd'); await page.fill('#gptAddInput', 'Measure the goals'); await page.click('#gptAddBtn'); await page.waitForTimeout(600);
+  { const m = mem.gpTasks.tasks.find((x) => x.title === 'Measure the goals'); ok('Tasks: a project is a tab; ＋ there makes a task in it', m && m.projId === 'pj_goals' && /Measure the goals/.test(await page.textContent('#pjTabList')), m); }
+  await page.screenshot({ path: SHOTS + '/tab-list.png' });
+  await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjBoard', { timeout: 6000 });
+  { const m = mem.gpTasks.tasks.find((x) => x.title === 'Measure the goals'), k = 'task|' + m.id;
+    ok('Projects: the same project, as a board of its tasks', (await page.$eval('.gtTabs .on', (e) => e.getAttribute('data-pjgotab'))) === 'project|pj_goals' && (await col(page, k)) === 'todo');
+    await page.click('[data-pjcard="' + k + '"]'); await page.waitForSelector('#gtStage'); await page.click('#gtStage [data-pjtstage^="stuck"]'); await settle(page); await page.click('#gptClose'); await page.waitForTimeout(200);
+    ok('a task has a place on it: Stuck, kept', m.stage === 'stuck' || mem.gpTasks.tasks.find((x) => x.id === m.id).stage === 'stuck'); ok('… and its card is there', (await col(page, k)) === 'stuck');
+    await page.click('[data-pjtab="stuck"]'); await page.waitForTimeout(100); await page.screenshot({ path: SHOTS + '/tab-board.png' });
+    await page.evaluate((x) => pjMove_(x, 'done'), k); await settle(page); ok('moved to Done it is ticked, and stands nowhere else', mem.gpTasks.tasks.find((x) => x.id === m.id).done === true && !mem.gpTasks.tasks.find((x) => x.id === m.id).stage);
+    await page.evaluate((x) => pjMove_(x, 'doing'), k); await settle(page); ok('… and back to Doing it is open again', mem.gpTasks.tasks.find((x) => x.id === m.id).done === false && mem.gpTasks.tasks.find((x) => x.id === m.id).stage === 'doing');
+    mem.gpTasks.tasks.splice(mem.gpTasks.tasks.findIndex((x) => x.id === m.id), 1); await page.evaluate(() => { S.gpt = null; pjT_().d = null; render(); }); await page.waitForTimeout(500); }
+  await page.click('[data-gptlist="tl_nel"]'); await page.waitForTimeout(150); ok('a list is a board too', (await col(page, 'task|tk_tape')) === 'todo'); await page.screenshot({ path: SHOTS + '/list-board.png' });
+  await page.click('#pjNewTab'); await page.fill('#pjNew', 'Summer camp'); await page.selectOption('#pjAddTeam', 'me'); await page.click('#pjAddBtn'); await settle(page);
+  { const p = mem.projects.projects.find((x) => x.title === 'Summer camp'); ok('＋ New project adds a tab, open', p && p.dept === '_me' && (await page.$eval('.gtTabs .on', (e) => e.getAttribute('data-pjgotab'))) === 'project|' + p.id); mem.projects.projects.splice(mem.projects.projects.indexOf(p), 1); await page.evaluate(() => { pjT_().d = null; S.wk = 'all'; render(); }); }
+  await page.waitForSelector('[data-pjlook="list"]'); await page.click('[data-pjlook="list"]'); await page.waitForSelector('#pjList', { timeout: 6000 });
+  ok('All, as a list: this quarter’s rocks, next quarter’s folded, and projects beside them', (await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup')))).join() === 'rock,next,project', await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup'))));
   ok('… what is stuck comes first', (await page.$eval('[data-pjgroup="rock"] [data-pjitem]', (x) => x.getAttribute('data-pjitem'))) === 'rock|r2'); await page.screenshot({ path: SHOTS + '/list0.png' });
   /* a finger sideways: it follows, and stops on Projects */
   await pane(page, 'rock'); await page.screenshot({ path: SHOTS + '/rocks.png' });
@@ -198,7 +219,7 @@ async function leader() {
   await page.screenshot({ path: SHOTS + '/up.png' });
   await page.click('[data-pjdec="is_w"]'); await page.click('[data-pjissue="is_w"] [data-pjup^="up"]'); await settle(page);
   ok('one more tap: on the leadership meeting’s agenda', mem['leadBoard:siemreap'].cards.some((c) => c.title === 'No whistle' && c.fromIssue === 'is_w') && /With the leadership team \(1\)/.test(await page.textContent('#pjUp')));
-  await go(page);
+  await go(page); await page.click('[data-pjlook="list"]'); await page.waitForTimeout(200);
   ok('Campus Leadership opens on the leadership team’s and their department’s', !!(await page.$('[data-pjcard="rock|r4"]')) && !!(await page.$('[data-pjcard="rock|r3"]')));
   await page.selectOption('#pjTeam', 'siemreap|Youth Education|Sports'); await page.waitForTimeout(300);
   ok('and can look at any ministry’s', !!(await page.$('[data-pjcard="rock|r1"]')));
@@ -223,7 +244,7 @@ async function looks() {
   await go(page);
   ok('Khmer, dark, 320px: fits', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0 && /គម្រោង/.test(await page.textContent('#pjSeg')));
   await page.screenshot({ path: SHOTS + '/km.png' });
-  await page.click('[data-pjcard="rock|r1"]'); await page.waitForSelector('#pjSheet');
+  await page.click('[data-pjcard="rock|r1"]'); await page.waitForSelector('[data-pjdetail]'); ok('Khmer, 320px: a project’s board fits', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0); await page.screenshot({ path: SHOTS + '/km-tab.png' }); await page.click('[data-pjdetail]'); await page.waitForSelector('#pjSheet');
   ok('the sheet fits too', (await page.evaluate(() => { const s = document.getElementById('pjSheet'); return s.scrollWidth - s.clientWidth; })) <= 0);
   await page.screenshot({ path: SHOTS + '/km-sheet.png' });
   await ctx.close();

@@ -1360,7 +1360,7 @@ function render(){
      reset scroll, so this only fires when S.view actually changed. */
   /* SR Hospitality is a desk tool as much as a phone one: on a wide screen it
      takes the width (main.wide), its cards in columns; on a phone, unchanged. */
-  m.classList.toggle('wide', S.view==='hosp' || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || (S.view==='projects' && pjT_().look==='board' && pjT_().part==='projects') || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
+  m.classList.toggle('wide', S.view==='hosp' || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || (S.view==='projects' && pjT_().part==='projects' && (S.wk!=='all' || pjT_().look==='board')) || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
   if(S.view!==lastRenderedView){ window.scrollTo(0,0); lastRenderedView=S.view; }
   bind();
   gpScrollPut_(_gpKeep);
