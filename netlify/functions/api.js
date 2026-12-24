@@ -6969,17 +6969,19 @@ async function votdEsvText_(q) {
 const YV_BIBLES = { en: { id: 111, tr: 'NIV', code: 'NIV' }, km: { id: 85, tr: 'KHSV', code: 'KHSV' } };
 const yvKept_ = new Map();
 let yvRest_ = 0;   // told to slow down: ask nothing until then
+const yvNo_ = {};   // a Bible we have no licence for: left alone for a while, the other one goes on
 function yvOn_() { return !!process.env.GP_YOUVERSION_KEY; }
 async function yvAsk_(path) {
   const now = Date.now(), hit = yvKept_.get(path);
   if (hit && hit.until > now) return hit.d;
   if (hit) yvKept_.delete(path);
-  if (!yvOn_() || demoScope.getStore() || now < yvRest_) return null;
+  const bible = path.split('/')[1];
+  if (!yvOn_() || demoScope.getStore() || now < yvRest_ || now < (yvNo_[bible] || 0)) return null;
   try {
     const r = await fetch((process.env.GP_YOUVERSION_URL || 'https://api.youversion.com').replace(/\/+$/, '') + '/v1/' + path,
       { headers: { 'X-YVP-App-Key': process.env.GP_YOUVERSION_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (r.status === 429) { yvRest_ = now + 1000 * Math.min(600, Math.max(5, Number(r.headers.get('retry-after')) || 30)); return null; }
-    if (!r.ok) { if (r.status === 401 || r.status === 403) { yvRest_ = now + 60000; console.error('youversion ' + r.status + ' ' + path); } return null; }
+    if (!r.ok) { if (r.status === 401 || r.status === 403) { yvNo_[bible] = now + 600000; console.error('youversion ' + r.status + ' ' + path); } return null; }
     const d = await r.json(), cc = String(r.headers.get('cache-control') || ''), m = /(?:^|[\s,])max-age=(\d+)/.exec(cc);
     const keep = m && !/no-store|no-cache/.test(cc) ? Math.min(86400, Number(m[1])) : 0;
     if (keep) { if (yvKept_.size > 80) yvKept_.delete(yvKept_.keys().next().value); yvKept_.set(path, { d: d, until: now + keep * 1000 }); }

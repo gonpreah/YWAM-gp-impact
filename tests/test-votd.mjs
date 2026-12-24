@@ -114,6 +114,7 @@ console.log('\n=== the NIV and the Khmer 2005 (a stand-in YouVersion) ===');
   max = ''; const n1 = yv.length; await call('bibleText', ['ana', '1234', 'RUT 1', 'en']); await call('bibleText', ['ana', '1234', 'RUT 1', 'en']); ok('an answer that allows no keeping isn’t kept', yv.length - n1 >= 2);
   refuse = 403; y = await call('bibleText', ['ana', '1234', 'RUT 2', 'en']); ok('a Bible we have no licence for: no crash, the way it was before', y.ok && y.tr !== 'NIV' && y.link === 'https://www.bible.com/bible/111/RUT.2.NIV');
   const n2 = yv.length; await call('bibleText', ['ana', '1234', 'RUT 3', 'en']); ok('… and it isn’t asked over and over', yv.length === n2);
+  refuse = 0; y = await call('bibleText', ['ana', '1234', 'RUT 3', 'km']); ok('… while the other Bible goes on', y.tr === 'KHSV');
   delete process.env.GP_YOUVERSION_KEY; ys.close();
 }
 console.log('\n=== who read today ===');
