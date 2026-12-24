@@ -2181,12 +2181,24 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
   /* Never while the page is being dragged or is still moving (Dec 2026, Uriah: "it shakes when you pull it all the way up
      from the bottom"): during iPhone's bounce past the bottom the screen's bottom reads below the frame for a moment, and
      moving the bar and nudging the page then fought the bounce. A frame really left short stays short once all is still. */
-  var shiftWas = 0, shiftRaf = 0, shiftT = 0, movedAt = 0, touching = false, STILL_MS = 260, HOLD_MS = 600, pendSh = 0, pendAt = 0;
+  var shiftWas = 0, shiftRaf = 0, shiftT = 0, movedAt = 0, touching = false, touchAt = 0, STILL_MS = 260, HOLD_MS = 600, pendSh = 0, pendAt = 0;
   function overscrolled(){
     var y = window.pageYOffset, max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     return y < -1 || y > max + 1;
   }
-  function vvMeasure(){ return document.body.classList.contains('kbOpen') ? 0 : Math.max(0, Math.round(vv.offsetTop + vv.height - window.innerHeight)); }
+  /* Still stuck in the middle now and then (Dec 2026, Uriah): sometimes iPhone gets BOTH numbers wrong after a keyboard — the frame and the
+     visible part each read keyboard-short — so there was nothing to compare. So the bar itself is measured (where it is really drawn), and its
+     place is the lower of: the bottom of what is visible, and, on an iPhone with nothing being typed in, the tallest this screen has been held this
+     way round (tallH) once the reading is a keyboard short of it — a browser's own toolbars are never that tall. */
+  var IOS = !!(window.CSS && CSS.supports && CSS.supports('-webkit-touch-callout', 'none')), tallH = window.innerHeight, tallW = window.innerWidth, SHORT_MIN = 150;
+  function vvMeasure(){
+    if(document.body.classList.contains('kbOpen') || (vv.scale||1) > 1.02) return 0;
+    if(Math.abs(window.innerWidth - tallW) > 1){ tallW = window.innerWidth; tallH = window.innerHeight; }
+    if(window.innerHeight > tallH) tallH = window.innerHeight;
+    var want = vv.offsetTop + vv.height, nav = document.querySelector('nav.bottom'), r = nav && window.innerWidth < 900 ? nav.getBoundingClientRect() : null, at = r && r.height ? r.bottom - shiftWas : window.innerHeight;
+    if((window.gpIosTest_ || IOS) && tallW < 700 && !bringsKeyboard(document.activeElement) && tallH - want >= SHORT_MIN) want = tallH;
+    return Math.max(0, Math.round(want - at));
+  }
   function vvShift(force){
     shiftRaf = 0;
     var sh = vvMeasure();
@@ -2197,15 +2209,17 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
     if(!sh){ pendSh = 0; }
     else if(force !== true){
       if(sh !== pendSh){ pendSh = sh; pendAt = Date.now(); }
-      if(touching || Date.now() - movedAt < STILL_MS || overscrolled() || Date.now() - pendAt < HOLD_MS){ vvShiftLater(); return; }
+      if((touching && Date.now() - touchAt < 4000) || Date.now() - movedAt < STILL_MS || overscrolled() || Date.now() - pendAt < HOLD_MS){ vvShiftLater(); return; }
     }
     shiftWas = sh; document.documentElement.style.setProperty('--vvShift', sh + 'px'); if(sh) settleSoon();
   }
   function vvShiftLater(){ clearTimeout(shiftT); shiftT = setTimeout(function(){ vvShift(); }, STILL_MS); }
   function vvShiftSoon(){ if(!shiftRaf) shiftRaf = requestAnimationFrame(vvShift); }
   function vvMoved(){ movedAt = Date.now(); vvShiftSoon(); }
-  document.addEventListener('touchstart', function(){ touching = true; }, { passive:true, capture:true });
-  function touchOff(e){ if(!e.touches || !e.touches.length){ touching = false; movedAt = Date.now(); } }
+  /* touchAt: if the page is redrawn under a finger its touchend never reaches the document — a touch that has said nothing for four seconds is over */
+  document.addEventListener('touchstart', function(){ touching = true; touchAt = Date.now(); }, { passive:true, capture:true });
+  document.addEventListener('touchmove', function(){ touchAt = Date.now(); }, { passive:true, capture:true });
+  function touchOff(e){ if(!e.touches || !e.touches.length){ touching = false; movedAt = Date.now(); setTimeout(vvShiftSoon, 700); } }   // and every tap looks again, so it can't stay stuck
   document.addEventListener('touchend', touchOff, { passive:true, capture:true });
   document.addEventListener('touchcancel', touchOff, { passive:true, capture:true });
   window.gpVvShift_ = function(){ vvShift(true); };

@@ -69,6 +69,7 @@ function ok(name, cond, extra) {
   ok('… and a draw is refused', (await call('secretSantaDraw', 'mina', '1234')).err === 'not_here');
   ok('someone whose kind of staff isn’t set: none either', !(await call('getMyBoot', 'nora', '1234')).secretSanta && (await call('secretSantaDraw', 'nora', '1234')).err === 'not_here');
   ok('YAP: on', !!((await call('getMyBoot', 'yara', '1234')).secretSanta || {}).on);
+  { const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8'); ok('it is over from 24 December', /to: '12-23'/.test(src)); }
   ok('… $5 at most, draw by Friday 18 December, open (no countdown)', b.secretSanta.max === 5 && b.secretSanta.by === '2026-12-18' && b.secretSanta.soon === false);
   ok('… someone not in leadership isn’t told who hasn’t drawn', !('notYet' in b.secretSanta));
   const p = await call('getMyBoot', 'pich', '1234');

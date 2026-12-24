@@ -191,6 +191,22 @@ const wait = page => page.waitForTimeout(150);
     window.gpVvShift_(); window.scrollTo = st;
     return { during, nudges, bounced, nudges2, stuck, quiet, nudges3, seen };
   });
+  /* both numbers wrong at once: the frame and the visible part each a keyboard short, the bar drawn in the middle */
+  const m = await page.evaluate(async () => {
+    const H = window.innerHeight, vv = window.visualViewport, nav = document.querySelector('nav.bottom'), sh = () => getComputedStyle(document.documentElement).getPropertyValue('--vvShift').trim(), wait = (n) => new Promise((r) => setTimeout(r, n));
+    window.gpVvShift_(); const short = (n) => { nav.style.bottom = n + 'px'; Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: H - n }); Object.defineProperty(vv, 'height', { configurable: true, get: () => H - n }); };
+    const t = { clientX: 5, clientY: 5, identifier: 1 }, fire = (n, l) => document.body.dispatchEvent(Object.assign(new Event(n, { bubbles: true }), { touches: l, changedTouches: [t] })), tap = () => { fire('touchstart', [t]); fire('touchend', []); };
+    short(300); const mid = Math.round(nav.getBoundingClientRect().bottom); tap(); await wait(2200); const android = sh(); window.gpIosTest_ = true; tap(); await wait(2200); const fixed = Math.round(nav.getBoundingClientRect().bottom);
+    short(0); tap(); await wait(1200); const back = Math.round(nav.getBoundingClientRect().bottom), none = sh();
+    short(100); tap(); await wait(2200); const bars = Math.round(nav.getBoundingClientRect().bottom);
+    short(300); const i = document.createElement('input'); document.body.appendChild(i); i.focus(); tap(); await wait(1500); const typing = sh(); i.remove();
+    short(0); fire('touchstart', [t]); short(300); window.dispatchEvent(new Event('resize')); await wait(5600); const lost = Math.round(nav.getBoundingClientRect().bottom); short(0); window.gpVvShift_(); delete window.gpIosTest_; delete window.innerHeight; delete vv.height; nav.style.bottom = '';
+    return { H, mid, android, fixed, back, none, bars, typing, lost };
+  });
+  ok('stuck in the middle with both readings wrong: the next tap puts it at the bottom of the screen', m.mid === m.H - 300 && m.fixed === m.H, JSON.stringify(m));
+  ok('… and once iPhone is right again it is not pushed off the screen', m.back === m.H && m.none === '0px', JSON.stringify(m));
+  ok('… a browser’s own toolbar, a keyboard being typed on, or a phone that isn’t an iPhone: left alone', m.bars === m.H - 100 && m.typing === '0px' && m.android === '0px', JSON.stringify(m));
+  ok('… a finger whose end was never heard doesn’t hold it for ever', m.lost === m.H, JSON.stringify(m));
   ok('a spring back with no scroll events moves nothing and nudges nothing either', b.quiet && b.nudges3 === 0, JSON.stringify(b));
   ok('a bounce past the bottom moves nothing and nudges nothing', b.during === '0px' && b.nudges === 0 && b.bounced === '0px' && b.nudges2 === 0, JSON.stringify(b));
   ok('a frame still short once the page is still is put right', b.stuck === '60px', JSON.stringify(b));

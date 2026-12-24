@@ -4244,6 +4244,7 @@ Team · Health · Library. Five tabs stay on one line down to 320px; where the f
 too long for a tab, `navLabel_` uses a short one kept as 'Tab: <English>' in km.js
 (My Ministry → ការបម្រើ), and test-khmer checks no label overflows.
 
+**Stuck in the middle again** (24 Dec 2026, Uriah: "sometimes the bar … gets stuck still in the middle"): iPhone can get BOTH its numbers wrong after a keyboard (the frame and the visible part each keyboard-short), so `vvMeasure` now measures the bar where it is drawn and, on an iPhone with nothing being typed in, takes the tallest the screen has been this way round as the bottom once the reading is `SHORT_MIN` (150px) short of it. It looks again 0.7 s after every tap, and a touch whose end never reached the page (redrawn under the finger) counts as over after four seconds.
 **On an iPad** (Nov 2026, Uriah: "more iPad friendly"; end of teams.css): a phone is unchanged. From 700px wide
 (an iPad held upright) the page is 760px wide and the five tabs sit together in the middle of the bar; from 900px
 (an iPad on its side, a computer) the bar is a **rail down the left edge** (`nav.bottom` turned to a column, body
@@ -5814,6 +5815,7 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
 - tests/test-game.mjs (server), tests/test-game-ui.mjs (also the holiday catch, Santa, the points sheet and the slide-down reminder). Khmer: docs/khmer-needed.md §112, §113, §118. sw.js SHELL v27 (v28: 22-setup.js).
 
 ## Secret Santa and the Christmas countdown (end of teams/20-game.js; api.js "Secret Santa", Dec 2026, Uriah)
+**Over for 2026** (Uriah, 24 Dec 2026): `SECRET_SANTA.to` is '12-23', so its button, sheet and pop-up are gone; the draws stay saved. Next year set `from`, `to`, `by` and `start` again.
 "A Secret Santa button on the main page … like a slot machine with the names … boom, here's your dude … confetti … lock that person
 in … under $5 … everyone in YWAM Siem Reap … by Friday staff development … a little Christmas countdown … use the staff roster."
 - **The button** (`ssHomeHtml_`, `#ssHome`, on top of My Home, above the dashboard card — Dec 2026, Andrew: "bring the secret santa on top

@@ -22752,7 +22752,7 @@ async function getGame(username, pin, campus) {
    { giverId: { to, at, extra? } } } } }. Who drew whom is sent to the giver alone — never to an admin, a leader, the
    roster or anyone's boot but their own. Everyone sees how many have drawn; Campus Leadership and admins also who
    has not yet. */
-const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-18', from: '12-01', to: '12-25', start: '2026-12-15' };
+const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-18', from: '12-01', to: '12-23', start: '2026-12-15' };   // to: 23 December (Uriah, 24 Dec 2026: "Secret Santa's done") — next year, set the days again
 /* started again (Dec 2026, Andrew: "reset the secret santa with the updated things and let's start it next week … a countdown to when we
    will start it, which will be next Tuesday"): drawing opens at `start` (Phnom Penh midnight) and every draw made before it no longer
    counts — kept in the store as it was, read as not drawn. Until then the button counts down; leaders can already say who's here. */
