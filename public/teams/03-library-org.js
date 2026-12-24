@@ -937,12 +937,21 @@ function libAudioOk_(){
 /* Recorded audio (scripts/record-library-audio.mjs, Azure voices): which books have it, per
    language — loaded once when the Library opens; a phone without it falls back to
    its own voice. */
-S.libAudioIdx=null; S.libAudioIdxLoading=false;
+S.libAudioIdx=null; S.libAudioIdxLoading=false; S.libAudioIdxAt=0;
+/* Dec 2026, Uriah: "I don't see the audio for any of my books": it was asked once, and one failed try (a weak signal), or an app left open
+   since before a book was recorded, meant no 🎧 until the app was restarted. Now the last list is kept on the phone (gp-lib-audio) and
+   shows at once; a failed try is made again (15 s, then on the next look), and an old list is asked for again after ten minutes. */
+var LIB_IDX_FRESH_MS=600000, LIB_IDX_AGAIN_MS=15000, _libIdxT=0;
 function libAudioIdxLoad_(){
-  if(S.libAudioIdx || S.libAudioIdxLoading) return;
+  if(!S.libAudioIdx){ try { var kept=JSON.parse(lsGet('gp-lib-audio')||'null'); if(kept && kept.en && kept.km) S.libAudioIdx=kept; } catch(e){} }
+  if(S.libAudioIdxLoading || Date.now()<S.libAudioIdxAt) return;
   S.libAudioIdxLoading=true;
-  run('libAudioIndex',[],function(d){ S.libAudioIdxLoading=false; S.libAudioIdx=(d && d.ok && d.index) || { en:{}, km:{} }; if(S.view==='library' && libAudioAny_()) render(); },
-    function(){ S.libAudioIdxLoading=false; S.libAudioIdx={ en:{}, km:{} }; });
+  var bad=function(){ S.libAudioIdxLoading=false; S.libAudioIdxAt=Date.now()+LIB_IDX_AGAIN_MS; clearTimeout(_libIdxT); _libIdxT=setTimeout(function(){ if(S.view==='library') libAudioIdxLoad_(); }, LIB_IDX_AGAIN_MS+50); };
+  run('libAudioIndex',[],function(d){
+    if(!(d && d.ok && d.index)){ bad(); return; }
+    S.libAudioIdxLoading=false; S.libAudioIdxAt=Date.now()+LIB_IDX_FRESH_MS;
+    var was=JSON.stringify(S.libAudioIdx||{ en:{}, km:{} }), now=JSON.stringify({ en:d.index.en||{}, km:d.index.km||{} }); S.libAudioIdx=JSON.parse(now); lsSet('gp-lib-audio', now);
+    if(was!==now && S.view==='library') render(); }, bad);
 }
 function libAudioAny_(){ var x=S.libAudioIdx; return !!(x && ((x.en && Object.keys(x.en).length) || (x.km && Object.keys(x.km).length))); }
 function libRecFor_(b, lang){ var r=S.libAudioIdx && S.libAudioIdx[lang] && S.libAudioIdx[lang][b.id]; return (r && r.n===b.insights.length+2) ? r : null; }

@@ -2,7 +2,7 @@
    Dec 2026, Uriah: "make the project that everyone starts out with be getting onboarded into the app … tasks that actually walk
    them through the process"; "they can tick them manually to mimic what it's like when they're running a project"; "make it a rock,
    one of their weekly goals, and include some issues for them to think through … related to the ministry they're involved in."
-   The server makes it all once (api.js somdLearn): the rock, 26 tasks over four weeks, this week's goal, three issues of their own.
+   The server makes it all once (api.js somdLearn): the rock, 32 tasks over four weeks, this week's goal, three issues of their own.
    This file asks for it (learnMake_, the first time the app is open with a plan and no rock) and shows the way: **Show me** beside a
    task goes where it is done, puts a ring on the thing to press and says what to do in a small box (`#learnGuide`). Nothing is
    covered, so everything under it still works. When it is done they press the box's button, which takes them back to the rock with
@@ -22,7 +22,7 @@ var LG2_TX={
   meet:{en:'Ask for a 1-on-1 here. No mentor yet? Choose one on your profile first.',km:'សុំជួប ១ ទល់ ១ នៅទីនេះ។ មិនទាន់មានអ្នកណែនាំ? ជ្រើសម្នាក់នៅប្រវត្តិរូបសិន។'}, send:{en:'Answer the check-in, then send it',km:'ឆ្លើយសំណួរ រួចផ្ញើ'}, cal:{en:'Tap a day to see what is on',km:'ចុចថ្ងៃមួយដើម្បីមើលកម្មវិធី'},
   book:{en:'Pick a book',km:'ជ្រើសសៀវភៅមួយ'}, read:{en:'Start reading',km:'ចាប់ផ្តើមអាន'}, line:{en:'Swipe to turn the page. Tap a sentence you like.',km:'អូសដើម្បីបើកទំព័រ។ ចុចប្រយោគដែលអ្នកចូលចិត្ត។'}, colour:{en:'Pick a colour, or write a note',km:'ជ្រើសពណ៌ ឬសរសេរកំណត់ចំណាំ'}, plan:{en:'Pick a plan',km:'ជ្រើសផែនការមួយ'}, start:{en:'Choose when to start',km:'ជ្រើសពេលចាប់ផ្តើម'},
   level:{en:'Pick a level',km:'ជ្រើសកម្រិត'}, words:{en:'Open a list and play the flashcards',km:'បើកបញ្ជីមួយ ហើយលេងកាតពាក្យ'}, find:{en:'Tap 🔍',km:'ចុច 🔍'}, type:{en:'Type a name, a book or a page',km:'វាយឈ្មោះ សៀវភៅ ឬទំព័រ'}, leave:{en:'See your days here, and the form to ask. Don’t send one just to try.',km:'មើលថ្ងៃរបស់អ្នកនៅទីនេះ និងទម្រង់សុំ។ កុំផ្ញើគ្រាន់តែសាកល្បង។'},
-  money:{en:'Open each of these once',km:'បើកនីមួយៗម្តង'}, qr:{en:'Let a friend scan this',km:'ឲ្យមិត្តម្នាក់ស្កេនវា'}, prof:{en:'Add what is missing, then save. Reminders are further down.',km:'បន្ថែមអ្វីដែលខ្វះ រួចរក្សាទុក។ ការរំលឹកនៅខាងក្រោម។'}
+  money:{en:'Start with Support, then Budget. Pay the base shows what you owe.',km:'ចាប់ផ្តើមពី ការគាំទ្រ រួច ថវិកា។ បង់មូលដ្ឋាន បង្ហាញអ្វីដែលអ្នកជំពាក់។'}, papers:{en:'Each paper is here. Read it to the end, then sign.',km:'ឯកសារនីមួយៗនៅទីនេះ។ អានឲ្យចប់ រួចចុះហត្ថលេខា។'}, tests:{en:'Start with Personality, then Strengths and Energy at work',km:'ចាប់ផ្តើមពី បុគ្គលិកលក្ខណៈ រួច ចំណុចខ្លាំង និងថាមពលពេលធ្វើការ'}, listen:{en:'Tap Listen. When the book is finished, the quiz is here.',km:'ចុច ស្តាប់។ ពេលសៀវភៅចប់ សំណួរនៅទីនេះ។'}, quiz:{en:'Answer the three questions',km:'ឆ្លើយសំណួរទាំងបី'}, ear:{en:'Pick a book with 🎧',km:'ជ្រើសសៀវភៅដែលមាន 🎧'}, year:{en:'Add your goal for the year here, then its first steps',km:'បន្ថែមគោលដៅប្រចាំឆ្នាំនៅទីនេះ រួចជំហានដំបូង'}, jobs:{en:'Tap Q1 to begin. Each quarter asks for a first and a second choice.',km:'ចុច Q1 ដើម្បីចាប់ផ្តើម។ ត្រីមាសនីមួយៗសួរជម្រើសទីមួយ និងទីពីរ។'}, guest:{en:'Tap here, then write who you invited',km:'ចុចទីនេះ រួចសរសេរថាអ្នកបានអញ្ជើញអ្នកណា'}, qr:{en:'Let a friend scan this',km:'ឲ្យមិត្តម្នាក់ស្កេនវា'}, prof:{en:'Add what is missing, then save. Reminders are further down.',km:'បន្ថែមអ្វីដែលខ្វះ រួចរក្សាទុក។ ការរំលឹកនៅខាងក្រោម។'}
 };
 function lg2_(k, v){ var x=LG2_TX[k]||{en:k}, s=LANG==='km' && x.km ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
 function lgView_(v, f){ return function(){ if(f) f(); S.view=v; render(); window.scrollTo(0,0); }; }
@@ -54,6 +54,12 @@ var LEARN_AT={
   money:{ go:function(){ mfOpen_(); }, view:'finance', say:'money', at:[['.mfTabs','money']] },
   qr:{ go:function(){ evOpenMine_(); }, view:'', at:[['#evQr','qr']] },
   prof:{ go:lgView_('profile'), view:'profile', say:'prof', at:[] },
+  papers:{ go:function(){ openMyContract_(); }, view:'mycontract', say:'papers', at:[] },
+  tests:{ go:lgView_('tests', function(){ if(S.tests) S.tests.sub=''; }), view:'tests', views:['ptest','ptype','gtest','gstr'], say:'tests', at:[] },
+  quiz:{ go:lgView_('library', function(){ S.libBook=null; S.libStep=null; }), view:'library', say:'ear', at:[['#libQuiz','quiz'],['#libQuizGo','quiz'],['#libListenStart','listen'],['.libTile','ear']] },
+  year:{ go:lgView_('goals', function(){ S.goalsTab='goals'; }), view:'goals', say:'year', at:[] },
+  plan:{ go:function(){ jpOpen_('plan'); }, view:'jobs', say:'jobs', at:[['[data-jpstep="1"]','jobs'],['#jpDone','jobs']] },
+  invite:{ go:function(){ cniOpen_('mine'); }, view:'cninv', say:'guest', at:[['#cniNew','guest']] },
   teach:null };   // done with a person, not a page
 S.learn=null;   // the guide: {key, mode 'do' | 'tick'}
 

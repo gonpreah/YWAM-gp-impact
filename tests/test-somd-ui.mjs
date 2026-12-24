@@ -139,7 +139,7 @@ mem.beta = { open: { somd: { at: today, by: 'Ada' } } };
 }
 { // the first rock: made by itself, walked through, ticked by hand
   const p = await open('nia'); watch(p); await p.evaluate(() => { window.confirm = () => true; });
-  ok('her first rock was made the first time she opened the app', (mem.rocks.rocks || []).some((r) => r.id === 'rk_learn_nia') && mem.gpTasks.tasks.filter((t) => t.learn).length === 26 && mem.projects.issues.filter((i) => i.learn).length === 3);
+  ok('her first rock was made the first time she opened the app', (mem.rocks.rocks || []).some((r) => r.id === 'rk_learn_nia') && mem.gpTasks.tasks.filter((t) => t.learn).length === 32 && mem.projects.issues.filter((i) => i.learn).length === 3);
   await p.evaluate(() => soOpen_('', 'week')); await p.waitForSelector('[data-learnrow="move"]'); ok('her plan shows the next three, each with Show me', (await p.$$('.learnRow')).length === 3 && await fits(p)); await shot(p, 'learn-plan');
   await p.click('[data-learnrow="move"] [data-learn]'); await p.waitForSelector('#learnGuide .learnRing:not([hidden])');
   ok('Show me goes to the board and rings her rock', /Tap your rock/.test(await txt(p, '.learnBox'))); await shot(p, 'learn-1');
@@ -147,7 +147,7 @@ mem.beta = { open: { somd: { at: today, by: 'Ada' } } };
   await p.click('#pjSheet [data-pjst="doing"]'); await p.waitForFunction(() => document.querySelector('[data-pjst="doing"]').classList.contains('on'));
   ok('nothing ticks itself', !mem.gpTasks.tasks.find((t) => t.learn === 'move').done);
   await p.click('.learnBox [data-learn="tick"]'); await p.waitForFunction(() => /tick it yourself/.test(document.querySelector('.learnBox').textContent)); await shot(p, 'learn-3');
-  const mv = mem.gpTasks.tasks.find((t) => t.learn === 'move').id; await p.click(`[data-pjtick="${mv}"]`); await p.waitForFunction(() => /1 of 26 done/.test(document.querySelector('.learnBox').textContent));
+  const mv = mem.gpTasks.tasks.find((t) => t.learn === 'move').id; await p.click(`[data-pjtick="${mv}"]`); await p.waitForFunction(() => /1 of 32 done/.test(document.querySelector('.learnBox').textContent));
   ok('she ticks it, and is offered the next', mem.gpTasks.tasks.find((t) => t.id === mv).done && !!(await p.$('.learnBox [data-learn^="show|"]'))); await shot(p, 'learn-4');
   const lost = [];
   for (const k of await p.evaluate(() => Object.keys(LEARN_AT))) {

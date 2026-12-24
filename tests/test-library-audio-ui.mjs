@@ -207,6 +207,15 @@ const step = p => p.evaluate(() => S.libStep);
   await ctx.close();
   process.env.GP_GEMINI_KEY = '';
 }
+/* the list of recordings: a failed try is made again, the last one is kept on the phone, and a preview gets it too */
+{ const { ctx, page } = await open('sreilea');
+  const r = await page.evaluate(async () => { const real = run, seen = []; localStorage.removeItem('gp-lib-audio'); LIB_IDX_AGAIN_MS = 200; S.libAudioIdx = null; S.libAudioIdxAt = 0; S.libAudioIdxLoading = false;
+    let n = 0; window.run = function (fn, a, ok2, bad) { if (fn !== 'libAudioIndex') return real.apply(null, arguments); n++; if (n === 1) return setTimeout(() => bad(new Error('offline')), 5); setTimeout(() => ok2({ ok: true, index: { en: { grit: { n: 11, v: 'x', voice: 'Charon' } }, km: {} } }), 5); };
+    S.view = 'library'; libAudioIdxLoad_(); await new Promise((q) => setTimeout(q, 60)); seen.push(!!S.libAudioIdx); await new Promise((q) => setTimeout(q, 500)); seen.push(!!(S.libAudioIdx && S.libAudioIdx.en.grit), n);
+    S.libAudioIdx = null; S.libAudioIdxAt = Date.now() + 9e5; libAudioIdxLoad_(); seen.push(!!(S.libAudioIdx && S.libAudioIdx.en.grit)); window.run = real; return seen; });
+  ok('a failed try for the recordings is made again by itself', r[0] === false && r[1] === true && r[2] === 2, JSON.stringify(r)); ok('… and the last list is kept on the phone', r[3] === true);
+  const pv = await page.evaluate(() => new Promise((q) => { S.demo = true; run('libAudioIndex', [], (d) => { S.demo = false; q(!!(d && d.ok && d.index)); }, () => { S.demo = false; q(false); }); })); ok('Look around gets the recordings too', pv);
+  await ctx.close(); }
 ok('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

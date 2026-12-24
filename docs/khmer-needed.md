@@ -10967,3 +10967,10 @@ The card on Profile & settings: "Staff debt: $75", with one short line under it.
 - `for the two of you`
 - `no balance under your name`
 
+## 305. The Library's hundred books
+
+- `Faith & mission`
+
+The new shelf's name; the 28 new books' own Khmer is in `public/library-km.js` and `public/library-teach.js`. Read first: Killing Fields, Living
+Fields (the names, and the chapter on the years of loss), The Hiding Place, The Cost of Discipleship, and every title.
+- `Finish every task under this rock first. Then it is done by itself.`

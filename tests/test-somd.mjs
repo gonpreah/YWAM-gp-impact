@@ -133,7 +133,7 @@ ok('every book it starts with is in the Library, the training ones with a quiz',
 /* the first rock: made once, ticked by hand */
 const N = '2026-12-23', L = await call('somdLearn', 'nia', { lang: 'en', min: 'Cafe' });
 const rk = () => mem.rocks.rocks.find((r) => r.id === 'rk_learn_nia'), lt = () => mem.gpTasks.tasks.filter((t) => t.learn && t.by === 'nia'), li = () => mem.projects.issues.filter((i) => i.learn && i.by === 'nia');
-ok('her first rock: her own, next quarter\'s so near the end of this one, with a task for each part of the app', L.ok && rk().dept === '_me' && rk().owner === 'nia' && rk().year === 2027 && rk().q === 1 && rk().taskN === 26 && lt().length === 26 && lt().every((t) => t.rockId === 'rk_learn_nia'), [L.err, rk()]);
+ok('her first rock: her own, next quarter\'s so near the end of this one, with a task for each part of the app', L.ok && rk().dept === '_me' && rk().owner === 'nia' && rk().year === 2027 && rk().q === 1 && rk().taskN === 32 && lt().length === 32 && lt().every((t) => t.rockId === 'rk_learn_nia'), [L.err, rk()]);
 ok('… about her ministry, on working days over four weeks', lt().some((t) => t.title === 'Read the Cafe Scorecard') && !JSON.stringify(lt()).includes('{m}') && lt().every((t) => ![0, 6].includes(new Date(t.due + 'T00:00:00Z').getUTCDay())) && lt()[0].due === N && lt()[25].due <= '2027-01-20', [lt()[0].due, lt()[25].due]);
 const ls = mem.gpTasks.lists.find((x) => x.learn);
 ok('… in a list of its own, so her Inbox stays hers; only today\'s are on My Home', ls.ownerId === 'nia' && ls.title === 'Learn the YWAM GP app' && mem.gpTasks.lists.some((x) => x.title === 'Inbox' && x.ownerId === 'nia'));
@@ -141,20 +141,22 @@ const nb = await call('getMyBoot', 'nia'); ok('… My Home has today\'s', nb.gpT
 const gl = mem.goals.find((x) => x.staffId === 'nia'); ok('… it is one of this week\'s goals', gl.items.length === 1 && gl.items[0].ref === 'rock|rk_learn_nia' && gl.year === 2026 && gl.week === 52, gl);
 ok('… and three issues about the Cafe to think through', li().length === 3 && li()[0].title === 'How could more of our customers hear the gospel?' && li().filter((i) => i.title.includes('Cafe')).length === 2);
 const moP = await call('getProjects', 'mo'); ok('… that only she sees: not her team, not her mentor', !moP.issues.some((i) => i.learn) && !JSON.stringify(await call('getMyBoot', 'mo')).includes('rk_learn_nia') && nb.proj.issueN === 3, nb.proj && nb.proj.issueN);
-await call('somdLearn', 'nia', { lang: 'en' }); ok('asking again makes nothing twice', lt().length === 26 && li().length === 3 && mem.rocks.rocks.filter((r) => r.learn).length === 1 && mem.goals.find((x) => x.staffId === 'nia').items.length === 1);
-let v = await see(); ok('nothing is ticked for her', item(v, 'app').n === 0 && item(v, 'app').of === 26 && v.learn.id === 'rk_learn_nia');
+await call('somdLearn', 'nia', { lang: 'en' }); ok('asking again makes nothing twice', lt().length === 32 && li().length === 3 && mem.rocks.rocks.filter((r) => r.learn).length === 1 && mem.goals.find((x) => x.staffId === 'nia').items.length === 1);
+let v = await see(); ok('nothing is ticked for her', item(v, 'app').n === 0 && item(v, 'app').of === 32 && v.learn.id === 'rk_learn_nia');
 await call('saveGpTask', 'nia', { id: lt()[0].id, done: true });
-v = await see(); ok('she ticks one: the rock moves, and her plan', item(v, 'app').n === 1 && rk().taskDone === 1 && rk().pct === 4, rk().pct);
+v = await see(); ok('she ticks one: the rock moves, and her plan', item(v, 'app').n === 1 && rk().taskDone === 1 && rk().pct === 3, rk().pct);
 let g2 = await call('issueMove', 'nia', li()[0].id, 'up'); const gi = mem.projects.issues.find((i) => i.title.startsWith('How could more'));
 ok('she gives an issue to her team, who see it now', g2.ok && gi.dept === 'Community Service' && gi.ministry === 'Cafe' && (await call('getProjects', 'mo')).issues.some((i) => i.id === gi.id));
 g2 = await call('saveIssue', 'nia', { id: li()[1].id, status: 'solved', decision: 'Train two baristas' }); ok('… or settles one herself', g2.ok && li()[1].status === 'solved');
 ok('… nobody else can touch hers', (await call('saveIssue', 'mo', { id: li()[2].id, status: 'solved' })).err === 'not_found' && (await call('issueMove', 'mo', li()[2].id, 'up')).err === 'not_found');
+{ const q = await call('saveRock', 'nia', { id: 'rk_learn_nia', title: rk().title, status: 'done' }), dl = await call('deleteRock', 'nia', 'rk_learn_nia');
+  ok('it cannot be marked done, or dropped, while a task is open', q.err === 'learn_open' && dl.err === 'learn_open' && rk().status !== 'done', JSON.stringify([q.err, dl.err])); }
 lt().forEach((t) => { t.done = true; }); await call('saveGpTask', 'nia', { id: lt()[25].id, done: true }); v = await see();
 ok('all ticked: the rock is done', rk().status === 'done' && item(v, 'app').done);
 ok('someone not in it gets none', (await call('somdLearn', 'mo', {})).err === 'not_in');
 mem.staff.push(mk({ id: 'kai', name: 'Kai Khmer', username: 'kai', ministry: 'Sports', created: '2026-12-20T03:00:00Z' }), mk({ id: 'led', name: 'Led Leader', username: 'led', dept: 'Campus Leadership', ministry: 'Skills Training', created: '2026-12-20T03:00:00Z' }));
 for (const id of ['kai', 'led']) await call('somdHr', 'hal', '', 'add', { staffId: id });
-const kr = await call('somdLearn', 'kai', { lang: 'km', min: 'កីឡា' }); const kt = mem.gpTasks.tasks.filter((t) => t.learn && t.by === 'kai'); ok('in Khmer for a Khmer reader', kt.length === 26 && kt.every((t) => /[\u1780-\u17ff]/.test(t.title)) && kt.some((t) => t.title.includes('កីឡា')), [kr.err, kt.length]);
+const kr = await call('somdLearn', 'kai', { lang: 'km', min: 'កីឡា' }); const kt = mem.gpTasks.tasks.filter((t) => t.learn && t.by === 'kai'); ok('in Khmer for a Khmer reader', kt.length === 32 && kt.every((t) => /[\u1780-\u17ff]/.test(t.title)) && kt.some((t) => t.title.includes('កីឡា')), [kr.err, kt.length]);
 await call('somdLearn', 'led', { lang: 'en' }); const lq = mem.projects.issues.filter((i) => i.by === 'led'); ok('a director\'s are about leading; there is no team to give them to', lq[0].title.startsWith('Which leader') && (await call('issueMove', 'led', lq[0].id, 'up')).err === 'not_authorized');
 
 /* what the review found (Dec 2026) */

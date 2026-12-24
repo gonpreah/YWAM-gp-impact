@@ -258,7 +258,7 @@ function pjIssuesHtml_(){
 }
 
 /* ---------- saving ---------- */
-function pjErr_(d){ var e=d && d.err; return e==='dept_full' ? pj_('full',{n:d.max||4}) : e==='not_authorized' ? pj_('noWay') : (e==='gone' || e==='not_found') ? pj_('gone') : e==='too_many' ? pj_('many') : pj_('failed'); }
+function pjErr_(d){ var e=d && d.err; return e==='learn_open' ? t('Finish every task under this rock first. Then it is done by itself.') : e==='dept_full' ? pj_('full',{n:d.max||4}) : e==='not_authorized' ? pj_('noWay') : (e==='gone' || e==='not_found') ? pj_('gone') : e==='too_many' ? pj_('many') : pj_('failed'); }
 function pjCall_(fn, x, after, y){
   var T=pjT_(); if(T.busy) return; T.busy=true;
   run(fn,[S.auth.user,S.auth.pin,x].concat(y===undefined ? [] : [y]),function(d){ T.busy=false; if(d && d.ok){ pjTake_(d); if(after) after(d); } else { showMsg(pjErr_(d)); if(d && (d.err==='gone' || d.err==='not_found')) T.d=null; } render(); },

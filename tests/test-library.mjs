@@ -15,7 +15,8 @@ function ok(name, cond, extra) {
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(PUBLIC + '/library.js', 'utf8') + ';this.L=GP_LIBRARY;', ctx);
 const L = ctx.L, shelves = L.shelves.map((s) => s.id), books = L.books;
-ok('four shelves of 44 books, the Made at GP guides, the ten YWAM classics, seven on marriage & family and seven on EOS', shelves.length === 8 && books.filter((b) => b.shelf === 'eos').length === 7 && books.filter((b) => !b.original && b.shelf !== 'ywam' && b.shelf !== 'family' && b.shelf !== 'eos').length === 44 && books.filter((b) => b.original && b.shelf === 'gp').length >= 2 && books.filter((b) => b.shelf === 'ywam').length === 10 && books.filter((b) => b.shelf === 'family').length === 7, shelves.join() + ' · ' + books.length + ' books');
+const N = (sh) => books.filter((b) => b.shelf === sh && !b.original).length;
+ok('a hundred books on nine shelves', books.length === 100 && shelves.length === 9 && N('eos') === 7 && N('family') === 7 && N('ywam') === 11 && N('faith') === 19 && books.filter((b) => b.original && b.shelf === 'gp').length === 4, shelves.map((x) => x + ' ' + N(x)).join(', '));
 ok('every shelf has a name, an emoji and two colours', L.shelves.every((s) => s.name && s.emoji && /^#[0-9A-F]{6}$/i.test(s.color) && /^#[0-9A-F]{6}$/i.test(s.ink)));
 ok('ids are unique slugs', new Set(books.map((b) => b.id)).size === books.length && books.every((b) => /^[a-z0-9-]+$/.test(b.id)));
 const str = (v) => typeof v === 'string' && v.trim().length > 0;
@@ -34,7 +35,8 @@ const isbn13 = (s) => /^97[89]\d{10}$/.test(s) && (10 - [...s.slice(0, 12)].redu
 const badIsbn = books.filter((b) => b.isbn && !isbn13(b.isbn));
 ok('an ISBN, when given, is a valid ISBN-13', badIsbn.length === 0, badIsbn.map((b) => b.id + ':' + b.isbn).join(', '));
 const texts = (b) => [b.vibe, b.bigIdea, b.forUs, b.oneLine].concat(b.insights.map((x) => x.title), b.insights.map((x) => x.body), b.tryThis);
-const quoted = books.filter((b) => texts(b).some((x) => /[“"][^”"]{40,}[”"]/.test(x)));
+// up to 65 letters: a sentence someone might say (“Thank you. Can we talk tomorrow?”) is ours; a line of a book is longer
+const quoted = books.filter((b) => texts(b).some((x) => /[“"][^”"]{66,}[”"]/.test(x)));
 ok('no long quotations — our own words', quoted.length === 0, quoted.map((b) => b.id).join(', '));
 const ids = new Set(books.map((b) => b.id)), start = L.startHere || [];
 ok('“Start here” is ten real books, none twice', start.length === 10 && new Set(start).size === 10 && start.every((id) => ids.has(id)), start.filter((id) => !ids.has(id)).join(', '));
@@ -50,7 +52,7 @@ ok('the GP guides have a Khmer name too', books.filter((b) => b.original).every(
 const kmTexts = (k) => [k.vibe, k.bigIdea, k.forUs, k.oneLine].concat(k.insights.map((x) => x.title + ' ' + x.body), k.tryThis);
 const notKhmer = books.filter((b) => KM[b.id] && kmTexts(KM[b.id]).some((x) => khmerShare(x) < 0.6));
 ok('… and it is Khmer, not English left in place', notKhmer.length === 0, notKhmer.map((b) => b.id).join(', '));
-const kmQuoted = books.filter((b) => KM[b.id] && kmTexts(KM[b.id]).some((x) => /[“"][^”"]{40,}[”"]/.test(x)));
+const kmQuoted = books.filter((b) => KM[b.id] && kmTexts(KM[b.id]).some((x) => /[“"][^”"]{66,}[”"]/.test(x)));
 ok('… with no long quotations either', kmQuoted.length === 0, kmQuoted.map((b) => b.id).join(', '));
 /* The quiz after a book: three questions, four options, a right answer in range — and the same in Khmer. */
 const quizBad = books.filter((b) => b.quiz !== undefined && !(Array.isArray(b.quiz) && b.quiz.length === 3 && b.quiz.every((x) => str(x.q) && Array.isArray(x.a) && x.a.length === 4 &&

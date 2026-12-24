@@ -55,6 +55,13 @@ var GP_LIBRARY = {
    "ink": "#1430B0"
   },
   {
+   "id": "faith",
+   "name": "Faith & mission",
+   "emoji": "🕊️",
+   "color": "#5C6B2F",
+   "ink": "#3F4A1E"
+  },
+  {
    "id": "family",
    "name": "Marriage & family",
    "emoji": "💍",
@@ -6579,6 +6586,3201 @@ var GP_LIBRARY = {
     "motif": "hammock",
     "layout": "bottom",
     "font": "serif"
+   }
+  },
+  {
+   "id": "when-helping-hurts",
+   "tags": [
+    "mission",
+    "faith",
+    "money"
+   ],
+   "title": "When Helping Hurts",
+   "author": "Steve Corbett and Brian Fikkert",
+   "year": 2009,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Love the poor so well that they stand taller, not smaller.",
+   "bigIdea": "Christians are called to care for the poor. Steve Corbett and Brian Fikkert, who both teach and work in economic development, agree with all their hearts. But they ask a hard question: can our help do harm? Their answer is yes, and it happens often. If we think poverty is only a lack of things, we will only give things. That can feed the pride of the giver and the shame of the one who receives. The authors say poverty has deeper roots. God made us to live in four good relationships: with him, with ourselves, with other people and with creation. Sin has broken all four, in every one of us. So helping the poor means walking together toward healing in Christ, and seeing people able to work and care for their families. This changes how we help. We ask what kind of need this is. We start with the gifts people already have. We do things with them, not for them. The authors do not want us to help less. They want us to stop, think, and then help more wisely.",
+   "insights": [
+    {
+     "emoji": "👂",
+     "title": "Ask the poor what poverty is",
+     "body": "What is poverty? The authors have put this question to many churches in North America. Most people there answer with a list of missing things: food, money, clean water, medicine, a house.\n\nThen the authors show how poor people answer. In the 1990s the World Bank asked more than sixty thousand poor people in sixty countries to describe their own lives. They did speak about hunger and money. But they spoke even more about shame, fear, loneliness, and feeling small. Nobody listens to them, they said.\n\nThis difference matters, because our answer decides our medicine. The authors compare it to a visit to the doctor. A doctor can make two mistakes: treat only the signs of the sickness, or name the wrong sickness. Either way, the patient may get worse.\n\nIt is the same with poverty. If we think the problem is only a lack of things, we give things. But the real cause may be injustice, a broken family, sickness, a lack of training, or a person who has lost hope. It takes time and friendship to find out. So the first act of love is not to open our wallet. It is to sit down and listen."
+    },
+    {
+     "emoji": "🔗",
+     "title": "Four broken relationships",
+     "body": "The heart of the book is an idea from a Christian development worker, Bryant Myers. God himself lives in relationship: Father, Son and Holy Spirit. He made people for relationship too. When all is well, we live close to God. We know our own worth as people made in his image. We love one another. We care for the world through good work.\n\nIn Genesis 3 all four relationships break. Adam and Eve hide from God. They feel shame. They blame. Even the ground becomes hard to work. Poverty grows from these four breaks, the authors say, and so do unfair laws and systems.\n\nThey tell about Mary, who lives in a slum in Kenya. All her life she has been told that women are worth less, so she is afraid to look for a job. A money lender charges her a cruel rate of interest. She sells charcoal beside hundreds of others, never thinking that she could try something new. In fear, she pays a healer for a costly sacrifice.\n\nMary does need money. But money alone cannot heal all this. Good help cares for the whole person, and for the unfair things around that person too."
+    },
+    {
+     "emoji": "🪞",
+     "title": "We are all poor in some way",
+     "body": "If poverty is about broken relationships, then who is poor? The authors answer: every one of us. Some people have little money. Others have plenty, but they are proud, lonely, worried, or always working. Fikkert admits that he has often made work too important, and that this has hurt his family, his health and his time with God.\n\nThey warn helpers about a hidden danger, which they call a “god-complex.” It is the quiet feeling that I am above the poor and know what is best for them. Fikkert confesses that part of his own wish to help comes from wanting to feel important.\n\nOne Sunday he walked through Kibera, a very large slum in Nairobi. He thought that God had left that place. Then he heard singing. About thirty people were worshipping in a small church made of cardboard. They prayed for that day’s food and for safety at home. He saw that they trusted God more deeply than he did. He had come to teach, and they taught him.\n\nStill, the authors do not say that all poverty is the same. Having no money is a heavy daily struggle. But we come as fellow patients, not as the doctor. Jesus is the doctor for us all."
+    },
+    {
+     "emoji": "🎁",
+     "title": "When gifts make people smaller",
+     "body": "The authors tell a story based on real events. A church of young professionals in an American city wanted to show love at Christmas. They bought toys and took them, singing, to families in poor apartments nearby. The children smiled, and the church felt happy.\n\nAfter some years the helpers grew tired. They complained that nothing had changed, and that there were never any fathers at home. They began to look down on the families.\n\nBut the fathers had often been there. When they heard the singing and saw the presents, they felt ashamed and left by the back door. They could not buy such toys for their own children. For a man already struggling to find work, this shame could make it even harder to try again.\n\nSo both sides were hurt. The fathers felt smaller. The church became prouder, then tired and bitter.\n\nNobody meant any harm, and that is the lesson. Good intentions are not enough. The way we give also speaks. It can say, “You have something to offer.” Or it can say, “You have failed.”"
+    },
+    {
+     "emoji": "🤲",
+     "title": "People first, not projects",
+     "body": "If the problem is broken relationships, then the goal is healed ones. The authors call this the ministry of reconciliation (2 Corinthians 5:18–20). Success does not mean that poor people become like rich Westerners. It means that all of us, helper and helped, move closer to God and to one another. It also means that people who are able can support their families through their own work, as worship to God.\n\nThis is slow. The authors describe New Song, a ministry in Sandtown, a hard area of the American city of Baltimore. The founders moved in as neighbors. For more than two years they had no building program. They made friends, and they listened to what the community wanted.\n\nThe neighbors said that good houses came first. They began together with almost nothing, and the first house was finished four years after the founders had arrived. But they were building people and leaders. In time more than two hundred homes were repaired, and local people came to lead the work.\n\nThe authors also say that we must speak about Jesus. If we bring only new tools or medicine, people may learn to trust the tools and never meet the One who made them."
+    },
+    {
+     "emoji": "🚑",
+     "title": "Three kinds of help",
+     "body": "This may be the most useful tool in the book: three kinds of help, each with its own time.\n\nRelief is quick help in a crisis, such as an earthquake or a flood. People cannot help themselves at that moment, so we give food, shelter and medicine. In the Bible, the good Samaritan did this for a man left hurt beside the road (Luke 10:25–37). Relief should come fast, and it should be short.\n\nRehabilitation begins when the worst has passed. Now people can take part again. We work with them as they rebuild what they had before.\n\nDevelopment is a long walk of change. Helpers and helped both grow. It cannot be done to people or for them.\n\nThe authors say that one of the biggest mistakes churches make is to give relief when people need one of the other two. Most poor people we meet are not in a sudden crisis.\n\nSimple everyday example: when a neighbor’s house burns down, you bring rice that night. The next month you help him build. After that, you both plan how to keep your homes safe from fire."
+    },
+    {
+     "emoji": "✋",
+     "title": "Do not do what they can do",
+     "body": "The authors give a simple rule. Do not do for people what they can do for themselves. The book names five ways this happens.\n\nFirst, with things: we give clothes or food that people could buy or make, and local sellers lose their customers. Second, with spiritual life: we do all the preaching and teaching, as if local believers had nothing from God to give. Third, with knowledge: we think that we have all the answers, though local people know their own place far better. Fourth, with labor: visitors paint a wall while local people who need work stand and watch. Fifth, with management: we take over the planning because we think that others are too slow.\n\nWhen nobody local steps forward, the authors say, there may be good reasons. Perhaps they do not think it is an important problem. Perhaps they are waiting, because they know that the outsiders will do it anyway.\n\nThis rule is not cold, and it is not an excuse to walk past. Sometimes a person truly cannot do something, and then love acts. But before we act, we can ask: who here could do this, and are we taking it from them?"
+    },
+    {
+     "emoji": "🌾",
+     "title": "Start with what people have",
+     "body": "Many programs begin with a list of problems. The outsider asks, “What is wrong here?” The authors say that this first question already hurts, because it tells people that they are empty.\n\nThey suggest another beginning: what is good here? What gifts has God already put in this place? Every community has skills, land, friendships, and people who care. God was at work there long before we came. The needs are real. But we look for the strengths first, and use them before we bring anything from outside.\n\nFikkert learned this through a mistake. He was teaching in a church in a slum in Kampala, Uganda. A woman named Grace had been a witch doctor and had just turned to Christ. She became very sick and needed penicillin. He gave eight dollars at once, and she got the medicine.\n\nLater he was sorry about how he had done it. Grace did need help quickly. But the church there could probably have found eight dollars. If he had asked them first, they would have cared for their new sister, and she would have found a family."
+    },
+    {
+     "emoji": "🧑‍🌾",
+     "title": "With people, at their speed",
+     "body": "Why do so many projects fail? The authors point to one big reason: poor people had no real part in them. Experts came with a finished plan, like a restaurant that sells the same meal in every country. Things were done to people or for them, but not with them.\n\nTaking part means more than giving labor or saying yes in a meeting. It means that local people help to choose the problem, make the plan, do the work and judge the result. This is not only a way to get a better project. It is part of the healing. This way is slower, and helpers must accept that.\n\nOne example they like is the savings group. A small group of neighbors meets each week. Each one puts in a little money. Members can borrow from it and pay back with some interest. After some months, the savings and the interest are shared out. The money and the decisions belong to the members, and a local church can help such a group to start and can share God’s word there.\n\nThe authors are honest that these groups are not perfect. Loans are small, and keeping good records can be hard. But they begin with what people have."
+    },
+    {
+     "emoji": "✈️",
+     "title": "Short-term teams that bless",
+     "body": "This is the part of the book that many mission workers discuss. The authors report that about 2.2 million Americans went on short-term trips in 2006, and that 1.6 billion dollars was spent. Most trips lasted two weeks or less.\n\nThey see several dangers. A team often brings relief to a place that needs slow development. It is in a hurry, but friendship is not. It may not know the language or the culture. Its exciting program can make the local teacher look dull later. And the cost of one team could support several local workers for a whole year.\n\nNot every Christian agrees with all of this. Many can point to teams that did real good. The authors do not say that all trips must stop. They ask us to do them differently.\n\nGo only where local leaders have truly asked for you. Keep the team small. Go to be with people and to learn, more than to do and to fix. Do not take over what local people can do. Train before, during and after the trip. Let each person pay part of the cost. And be honest afterward: we did not save anyone. We met brothers and sisters, and we learned."
+    }
+   ],
+   "tryThis": [
+    "Before you give or do something for a person this week, ask first: is this a crisis, a time to rebuild, or a time to grow?",
+    "Sit with one neighbor or family and ask what they are good at and proud of. Listen for ten minutes before you speak of any need.",
+    "Choose one job you usually do for others, and ask someone local to lead it while you help."
+   ],
+   "forUs": "At YWAM GP this book is close to home. Cambodia has known war and deep loss, and in those years people truly needed relief. Many families remember who came to help them, and we honor that. Today most of our work is a longer walk. When outreach teams come, we can ask the village church and local leaders what they hope for, and let them lead. A team can visit, pray and serve quietly under them. In DTS we can teach the four relationships, and ask each student where they themselves need healing. In our community schools, parents are not only people we serve. They know their children, and they can teach, cook, build and decide with us. The cafe can give young people training and real responsibility. For Western staff, the test may be to wait, and to stop fixing. For Khmer staff, it may be to speak up, because your knowledge is a gift that we need. Khmer culture already has strong gifts: families who help each other, and villages that share the work. And when a storm or a sickness comes, we still go quickly, with open hands.",
+   "oneLine": "Do not only ask what people need; ask what God has already given them, and walk together.",
+   "quiz": [
+    {
+     "q": "According to the book, what is the root of poverty?",
+     "a": [
+      "A lack of money and nothing more",
+      "Four broken relationships: with God, self, others and creation",
+      "People who do not want to work",
+      "Living in a hot country"
+     ],
+     "c": 1
+    },
+    {
+     "q": "A flood has just happened and people cannot help themselves. Which kind of help is right first?",
+     "a": [
+      "Development",
+      "A savings group",
+      "A long training course",
+      "Relief"
+     ],
+     "c": 3
+    },
+    {
+     "q": "Why was Fikkert later sorry about how he paid for Grace’s medicine?",
+     "a": [
+      "The local church lost the chance to care for her",
+      "The medicine did not work",
+      "He had no money left to go home",
+      "Grace did not want any help"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "laterite",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "bridge",
+    "layout": "top",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "killing-fields-living-fields",
+   "tags": [
+    "faith",
+    "mission",
+    "culture"
+   ],
+   "title": "Killing Fields, Living Fields",
+   "author": "Don Cormack",
+   "year": 1997,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "The church in Cambodia was cut down, but its roots were alive.",
+   "bigIdea": "Don Cormack was a missionary with OMF International. He came to Phnom Penh late in 1974, about five months before the city fell, and later served Khmer refugees in the camps on the Thai border. There he listened to people who had lived through the Khmer Rouge years. This book is what he heard and learned: the story of the church in Cambodia, told mostly through ordinary Khmer believers. It has three parts. The first goes from 1923 to 1975, from a few rice farmers near Battambang to crowded churches in Phnom Penh. The second, very short, tells of 17 April 1975. The third, the longest, follows survivors through the years of loss, the refugee camps and the slow return of open church life. Cormack thinks like a farmer. Seed falls into the ground, seems to disappear, and then grows. He believes God never left this field. If your family lived through these years, please read slowly. Stop when you need to, and talk with someone you trust. You do not have to finish it today.",
+   "insights": [
+    {
+     "emoji": "🌱",
+     "title": "Four farmers walk to the market",
+     "body": "The book opens in 1923, when the first rains are softening the rice fields near Battambang. Four men leave their small village and walk seven or eight kilometres to town. One of them is Uncle Has, a respected farmer. He has heard that a foreigner in the market is teaching about a living God who made everything.\n\nThe foreigner is an early missionary of the Christian and Missionary Alliance. David Ellison and his family had settled in Battambang, while Arthur Hammond and his family also came to Cambodia in that first year. The missionary speaks Khmer. He shows pictures, answers questions, and then invites the four men home to eat while the rain pours down. When they leave, he gives Has the Gospel of Luke. Only a few parts of the Bible were in Khmer at that time.\n\nThat night Has gathers his family and neighbours under one lamp. Some laugh and go home. Others stay and listen for hours, among them his daughter Rose, who is expecting a child.\n\nNotice how the church began. There was no big meeting and no building. There was a question in a farmer's heart, a meal in a home, a small book, and a man who told his own family what he had heard. In Cormack's telling, the good news became a Khmer story on its very first evening."
+    },
+    {
+     "emoji": "📖",
+     "title": "God speaks Khmer",
+     "body": "In 1925, two years after the first meetings, a small Bible school opened in Battambang. Its students were Khmer. They studied, and then they travelled out to the provinces to tell others. The missionaries were few, and they knew that a church which depended on foreigners would not grow deep roots.\n\nIn the same years Arthur Hammond worked on putting the Bible into Khmer. It was long and patient work. He began in the 1920s, and the whole Khmer Bible was not printed until 1954. That is nearly thirty years. Think how many mornings that means, looking for the right Khmer word for grace, sin or forgiveness, one verse after another.\n\nMany people still read and love that Bible today. The older version used in many churches comes from this work.\n\nThis part of the book helps us honour slow work. Nobody could see then what was coming. But twenty years later, when the missionaries were gone and the churches were empty, some believers still had verses in their memory. A few still had a Bible hidden away. What was planted slowly in the quiet years fed people in the terrible years.\n\nSimple everyday example: a mother teaches her child one short verse each week. She may never know the day when that child will need it most."
+    },
+    {
+     "emoji": "🌾",
+     "title": "Small, tested and still there",
+     "body": "For about forty-five years the church stayed very small. Cormack does not hide this. Believers were often alone in their village. Where nearly everyone was Buddhist, choosing another way seemed strange, even dangerous. Some believers grew cold and went back. Leaders were discouraged by dishonesty and immorality in their own churches. It sounds like church life in many places today.\n\nThen came a harder time. In 1965 the government sent the American missionaries away, and most Protestant churches in the country were closed. By 1970, there were perhaps three hundred committed believers left.\n\nIf you had visited in that year, you might have said that the mission had failed. Nearly fifty years, and only three hundred people! But Cormack asks us to look with a farmer's eyes. The rice field looks dead at the end of the dry season. The farmer does not cry over it. He knows what is under the soil.\n\nSomething else had happened as well. With the missionaries gone, the Khmer believers had to stand by themselves. Some of them stayed faithful and full of joy, and kept going. God was not absent in the small years.\n\nThis is a comfort for anyone who has served for a long time and can count the fruit on one hand. Numbers tell us something, but they do not tell us everything."
+    },
+    {
+     "emoji": "🕊️",
+     "title": "Suddenly the harvest came",
+     "body": "In 1970 the government changed, the churches could open again, and missionaries came back. But war was spreading through the country. Families ran from their villages, and Phnom Penh filled with tired and frightened people who had lost almost everything.\n\nIn those years the small church grew faster than anyone had imagined. When Cormack arrived in 1974, people were asking about Jesus everywhere. By the end of that year there were about twenty-six churches in the city, with more than three thousand members, and new people believed every week. There were very few trained pastors. Someone who had believed for one or two years was already an old Christian, and led a group of new ones.\n\nWhy did so many come? Fear was surely part of it, because people were looking for hope. But another reason was love. The believers cared for others without thinking of themselves, and people saw it and wanted to know their God.\n\nIt was not tidy. There was too much to do, and new believers had little time to grow. Yet the young church did not wait until it was ready. Each person taught the next one what they had just learned.\n\nCormack sees God's kindness here. Before the darkest night, he believes, God gathered thousands of people to himself."
+    },
+    {
+     "emoji": "🤝",
+     "title": "He went home to his people",
+     "body": "One of the people we meet is Taing Chhirc, a major in the army and a leader in the church. In 1972 he went to Britain to study with his wife. He was safe there. He spoke at a large Christian meeting at Keswick, and asked British believers to pray for Cambodia while there was still time.\n\nThen a pastor wrote to him from Phnom Penh. The church was growing quickly and needed help. In 1973 he went home, while his wife and their little daughter stayed in Scotland. He served the churches, helped children in need, and wrote to friends that Bibles were running short.\n\nEarly in 1975 the foreign missionaries had to leave. Easter that year was on 30 March. Christians in the city met with joy, although everyone could feel the danger. Less than three weeks later, on 17 April, the Khmer Rouge took Phnom Penh, and the people were ordered out of the city. In the crowds, believers prayed together and said goodbye. Soon after, Taing Chhirc lost his life.\n\nThe book does not say that every Christian must stay in danger. Others left, and served faithfully too. But his choice asks us a quiet question. Who are the people God has given me to love, and what will I do to be near them?"
+    },
+    {
+     "emoji": "🕯️",
+     "title": "The years of great loss",
+     "body": "From April 1975 to January 1979 the whole country suffered. It is thought that between one and a half and two million people died, from hunger, sickness, overwork and killing. Almost every Khmer family lost someone. Buddhist monks, Muslims, Catholics, teachers and farmers all suffered. Christians were a small part of a very great sorrow.\n\nThe Protestant church was nearly destroyed. Cormack's estimate is that about nine of every ten Christians died or were lost. Of the pastors who had stayed in the country, only three survived.\n\nHe remembers some of them by name. One is Haim, a Christian teacher in Siem Reap province. When Haim and his family knew that their lives would be taken, they spent their last night praying and comforting one another. He asked for time to pray, and he spoke gently of Jesus to the people who were watching. One son had run into the forest, but came back to be with his family. They trusted that they would be together again with God. Neighbours remembered, and told others.\n\nWe do not explain this pain, and we should be careful of anyone who does. The Bible gives us psalms of tears, like Psalm 88, that end without an answer. Sometimes the right response is to be silent, to remember the names, and to weep together."
+    },
+    {
+     "emoji": "💍",
+     "title": "Faith in hidden places",
+     "body": "In those years there were no church services, no songs and no open prayer. Yet Cormack met people whose faith had lived on in secret.\n\nOne was a young man called Radha. He had believed in 1973, and he had lost many of his close family. He kept a Bible hidden. In 1978 the leaders of his work group ordered many young people to marry in one large ceremony, to partners they did not choose. Radha was very sad. How could he share his life with a stranger who did not know his Lord? After the ceremony, at a meal, he bowed his head without thinking. His new wife saw it, and understood that he was a Christian. He must have been afraid. Then she told him that she was a Christian too.\n\nAnother was Hom, from Battambang province. He had read the Bible every day from the time he was ten, and had become a young pastor. He also hid his Bible through all those years. A photograph in the book shows him holding it open in a refugee camp.\n\nMany marriages ordered in those years brought deep pain, and many prayers for safety were not answered in this way. Radha's story is not a promise that all will be well. It is one small light, and we can thank God for it."
+    },
+    {
+     "emoji": "🏕️",
+     "title": "A church in the camps",
+     "body": "In early 1979 Vietnamese forces ended the rule of the Khmer Rouge, but life was still very hard. People were hungry and searching for their families. Many walked to the border with Thailand, and large refugee camps grew there. One of the best known was Khao-I-Dang.\n\nCormack came to serve in the camps, because he spoke Khmer. There he met again some of the believers he had known in Phnom Penh. Few of his friends had lived. Those who had lived began at once to gather people. Hom, the young pastor with the hidden Bible, served there without rest. Thousands of refugees came to believe in Jesus.\n\nThe book is honest about the camps. They were places of help, and also of fear, waiting and pressure. Cormack is critical of some big relief agencies. He admires a group of Khmer Christians in Khao-I-Dang who quietly refused to join a large event that they did not agree with, and suffered for it. Poor people, he shows, can still have a conscience and a voice.\n\nBut something real grew too. People who had lost everything read the Bible with new eyes. They sang again. Later some went to live in other countries and started Khmer churches there. Others came home in the early 1990s, when the camps closed, and brought their faith back to their villages. God had planted a garden in a place where people were only waiting."
+    },
+    {
+     "emoji": "🌿",
+     "title": "The grandmothers kept the lamp",
+     "body": "What about the believers who never left? For ten years after 1979, Christians inside Cambodia could not meet freely. The law spoke of freedom of religion, but meetings were stopped, Bibles were taken, and some people were put in prison.\n\nMost of the trained leaders were gone. So who held the church together? Very often, Cormack says, it was the older women. In the villages, the aunties and grandmothers called a few people into a house to pray, sing and read. One whom he remembers with love is Granny Rose. These women had no title and no salary. They simply did not let the lamp go out.\n\nIn 1990 the government allowed Christians in Phnom Penh to worship openly again, for the first time in fifteen years. The book follows the story into the 1990s, and later editions carry it further. Cormack is glad about the growth. He also worries about bribery and cheating, and what these teach young people. And he loves the old Khmer hymns.\n\nLater editions call the book an unfinished portrait. That is a good name for it. It is one missionary's view, mostly of the Protestant church, with strong opinions about Buddhism that not every reader will share. Catholics have their own long story here. And the next pages belong to us, and to the children we teach."
+    }
+   ],
+   "tryThis": [
+    "Ask an older Khmer believer how they came to know Jesus. Listen without hurrying, and do not press for painful stories.",
+    "Write down the names of three people who carried the faith to you, thank God for each one, and thank one of them in person.",
+    "Read Psalm 88 and Psalm 126 slowly with one friend, then pray for families in Cambodia who still carry loss."
+   ],
+   "forUs": "This is our own ground. The book begins near Battambang, not far from Poipet, and Haim lived in Siem Reap province. For our Khmer staff it may be family history. For our Western staff it is a reason to come humbly: the church was here long before YWAM GP, and Khmer people carried it at a great price. So in DTS we can teach this story with care, letting people leave the room, cry or stay quiet. On outreach, ask first who is already praying in the village. It may be one grandmother, and she can teach us much. Do not take photos of old wounds or ask for sad stories to send home. In our community schools, a child learning to read and a teacher who comes every day are slow, good seed. At the cafe, a meal and a listening ear are how Uncle Has first heard. In youth work, trust young believers early, as the churches of 1974 did, but walk beside them and teach them well. And with our Buddhist neighbours, be kind and respectful. We share the same history and the same tears.",
+   "oneLine": "The seed looked dead, but God was in the field, and Khmer hands kept planting.",
+   "quiz": [
+    {
+     "q": "How did the story of Uncle Has begin in 1923?",
+     "a": [
+      "He met soldiers on the road to Phnom Penh",
+      "He walked to Battambang market to hear a teacher",
+      "He was sent to a school in Britain",
+      "He found a Bible in a refugee camp"
+     ],
+     "c": 1
+    },
+    {
+     "q": "About how many committed believers were there in 1970, after nearly fifty years?",
+     "a": [
+      "About ten thousand",
+      "About three thousand",
+      "About fifty thousand",
+      "About three hundred"
+     ],
+     "c": 3
+    },
+    {
+     "q": "Who often held the village churches together after 1979?",
+     "a": [
+      "Older women, the aunties and grandmothers",
+      "Foreign teachers with new money",
+      "Army officers from the city",
+      "Young men who had studied abroad"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "ink",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "teal",
+    "motif": "angkor",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "friend-raising",
+   "tags": [
+    "money",
+    "mission",
+    "faith"
+   ],
+   "title": "Friend Raising",
+   "author": "Betty Barnett",
+   "year": 1991,
+   "shelf": "ywam",
+   "mins": 10,
+   "vibe": "Do not hunt for money. Build real friendships that carry the mission together.",
+   "bigIdea": "Many people hear God's call to missions and then meet a wall: money. They feel afraid to ask, so they ask badly, or they do not ask at all. Some go home, not because the call was wrong, but because the support ran out. Betty Barnett knows this road. She began full-time Christian service in 1975, living on gifts from her church and from friends, and later worked with Youth With A Mission in Kona, Hawaii. In this book she shares what she learned, including her own mistakes. She does not teach fund raising. She teaches friend raising. A support team that lasts is built from real relationships, where people love each other, need each other and carry each other's burdens. She describes four pillars that hold the team up: friend raising, generosity, communication, and prayer with promises from the Bible. Then she becomes practical. She looks at first steps, hidden hindrances, other cultures and newsletters. The money matters, but it is not the centre. When people truly walk together in God's work, giving becomes one part of the friendship.",
+   "insights": [
+    {
+     "emoji": "😟",
+     "title": "Why asking feels so hard",
+     "body": "The book begins with a problem. God calls someone to serve. The person is full of joy. Then comes the question of who will pay for food, rent, visas and travel. Many good people become quiet at this point.\n\nBetty Barnett writes for people who fear support raising. For many of them, it feels like begging. They worry that friends will run away when they see them coming.\n\nShe says the way we think about support is often the problem. If I see people as wallets, I will feel ashamed, and they will feel used. If I see them as friends who also care about God's work, everything changes.\n\nThe Bible shows this pattern. Jesus and His disciples received help from a group of women who gave from what they had (Luke 8:1-3). Paul was helped by believers who loved him. It was part of how God's people worked together.\n\nSo the first step is not a letter or a phone call. The first step is a new way of seeing. You are not a beggar, and your friend is not a bank. You are two people whom God may be joining for one work."
+    },
+    {
+     "emoji": "🤝",
+     "title": "First pillar: friends, not donors",
+     "body": "The first pillar gives the book its name. Friend raising means caring about the person first, whether or not that person ever gives money.\n\nThis changes how we spend our time. We listen as well as talk. We ask about their children, their work and their worries. We remember what they told us last time.\n\nBetty Barnett also says that new support mostly comes from this same place. It comes from being faithful in the relationships God brings into our lives. So stay awake to people in daily life. After a good talk with someone new, you can simply ask if they would like to receive your news.\n\nSimple everyday example: Dara writes to an old classmate only when his support is low. After a year, the classmate stops answering. Sophy writes to her classmate on his birthday, asks about his sick mother and prays for her. When Sophy later shares a need, it does not feel like a trick. It is one more honest talk between friends.\n\nFriendship cannot be only a method. If we pretend to care so that people will give, they will feel it. The love has to be real."
+    },
+    {
+     "emoji": "🧵",
+     "title": "We were made to need each other",
+     "body": "Many of us want to be strong and need nobody. Betty Barnett uses the word interdependence instead. It means that I need you, and you need me.\n\nShe connects this with bearing one another's burdens (Galatians 6:2). The missionary has a burden of money, distance and loneliness. The supporter has burdens too: a hard job, a sick parent, a child far from God. In a true team, both sides carry.\n\nOne edition of the book points to Ecclesiastes 4:12, where a rope made of three cords is not easily broken. One gift is a thin thread. A friendship with God at the centre is a strong rope.\n\nThis also changes who is doing the mission. The person who goes and the person who sends share one work. Paul told the believers in Philippi that they were partners with him in the gospel, and that the fruit was counted to them too (Philippians 1:5; 4:17).\n\nSo we can say to a friend, with a clear heart, that we cannot do this alone. A nurse, a farmer or a shop owner may never live in another country, but through prayer and giving they stand in the middle of what God is doing there."
+    },
+    {
+     "emoji": "🎁",
+     "title": "Second pillar: generosity goes both ways",
+     "body": "Some people think generosity is the supporter's job, and receiving is the missionary's job. Betty Barnett makes generosity a pillar for the whole team. The relationship is one of giving and receiving, on both sides.\n\nA person who lives on gifts should also be a giver. It may be a small gift of money. It may be time, a meal, a kind letter, a skill or a room for a guest. Generous people trust that God, not the next bank transfer, takes care of them. Paul praised very poor churches that begged for the chance to give (2 Corinthians 8:1-5).\n\nWe can also be generous to our supporters. Ask what they need prayer for, and then really pray. Visit them when they are in hospital, not only when you are home to talk about your work.\n\nThere is a danger here, and readers have noticed it. We may start to think of giving as a machine: if I put this in, God must send that out. The Bible does promise that God cares for givers (2 Corinthians 9:6-11), but He is a Father, not a machine. Christians explain these promises in different ways. We give because we love, and we leave the result with Him."
+    },
+    {
+     "emoji": "💌",
+     "title": "Third pillar: say thank you, and keep talking",
+     "body": "Friendship dies when nobody speaks. So the third pillar is communication. A supporter who hears nothing for a year may wonder if the gift arrived, if the work is still going, or if anyone cares.\n\nOne habit in the book is simple and strong: write a thank-you note straight after a gift comes. Do not wait for the next newsletter. Three honest lines today are better than two pages next month.\n\nA good thank-you is personal. Use the person's name. Say what the gift made possible. Add one true piece of news. Ask one question about their life, so that they can answer.\n\nSimple everyday example: Sokha writes to Uncle Peter on the day his gift comes. She says it helped her stay with the students in the village this week. She tells him that a boy who never speaks asked her to pray for him. Then she asks how his knee is after the operation.\n\nCommunication also means telling the truth when life is hard. We can share a struggle without making people feel guilty, and we can share a need without hints and hidden messages.\n\nPaul's letter to Philippi is partly a thank-you letter. He thanked them warmly and told them how he was (Philippians 4:10-20)."
+    },
+    {
+     "emoji": "🙏",
+     "title": "Fourth pillar: prayer with promises",
+     "body": "The fourth pillar holds up the other three. Betty Barnett calls it prayer with promises. She teaches us to pray about support with an open Bible, holding on to what God has already said.\n\nGod promises to know our needs before we ask (Matthew 6:31-33). He promises to meet the needs of His people (Philippians 4:19). When we pray these truths, our eyes move from the empty bank account to the Father.\n\nPrayer also protects our friendships. When we bring the need to God first, we do not have to push people. We can invite a friend and let them answer freely, because our hope is not resting on that one person.\n\nPray for your supporters, and not only for their money. Ask them how to pray, and tell them how to pray for you.\n\nWhat about telling people the need? Christians differ here. Some, like George Müller and Hudson Taylor, chose to tell God and not ask people for money. Betty Barnett respects this, but she gives a careful warning. First check that God is leading you to be silent, and that you are not only avoiding a hard talk. Even if you stay silent about money, keep the friendships strong and keep sending news."
+    },
+    {
+     "emoji": "📝",
+     "title": "Making it practical",
+     "body": "After the four pillars, the book becomes a workbook. It has a chapter on practical steps, and at the back there are study questions, sample reply cards, help with a budget and ways to keep track of letters and calls.\n\nFirst, count honestly what you need. Betty Barnett says that short-term workers can sometimes just get by. But if God has called you for many years, plan for what it takes to stay for many years. Many who only got by did not last. Rest, health, children and visits home belong in the budget too.\n\nSecond, write down the people God has already put in your life: family, church, old friends, teachers and neighbours. Pray over each name. Do not decide for them that they are too poor or too busy.\n\nThird, meet people face to face when you can. She believes that lasting fruit comes from personal time together, and that a visit home only every three or four years is usually too rare. Going home costs money, but she calls it a wise long-term investment.\n\nFourth, keep simple records. Who gave? Who did you thank? Who asked for prayer? A small notebook is enough. We do this because we love people, and love remembers."
+    },
+    {
+     "emoji": "🪨",
+     "title": "Hidden hindrances",
+     "body": "Sometimes we do all the right steps and still feel stuck. The book gives a whole chapter to hindrances that we may not see. One reviewer says it points to areas we may never have thought about.\n\nWe can ask God to show us our own. Here are some that many workers know, in our own words. Fear says that people will reject me. Pride says that I should not need anyone. Shame says that a poor worker is a worthless worker. Old debt and careless spending take away trust, ours and other people's.\n\nIt helps to bring these into the light. Tell God plainly. Tell a leader or mentor you trust. If the problem is debt, make a simple plan and ask someone to walk with you.\n\nSometimes the hindrance is something we did. Perhaps we asked in a pushy way, or took money and never said thank you. Betty Barnett's advice is humble. Go back, ask forgiveness and work to rebuild the friendship. Do this for the person's sake, not to get the money back.\n\nNot every low month is caused by a sin or a mistake. Economies fall, and friends lose jobs. Ask, listen, put right what you can, and keep walking."
+    },
+    {
+     "emoji": "🌏",
+     "title": "Will it work in Timbuktu?",
+     "body": "One chapter has a funny title. It asks if all this works in Timbuktu, which means a place very far away.\n\nBetty Barnett's answer has two parts. The principles come from the Bible, so they are for every culture: friendship, generosity, honest talk, prayer. But the methods belong to a culture, and they must change. A letter, a phone card, a dinner, a bag of rice or a visit with an elder may each be right in a different place.\n\nHow do we know if a method is good? She gives one easy test from Jesus' teaching about treating others as we want to be treated (Matthew 7:12). Ask yourself: if someone did this to me, how would I feel? Honoured or used?\n\nThis matters for people from places without much money. Support does not have to come from far away, and it does not have to be cash. A church in the province may give vegetables, a motorbike ride, a room or faithful prayer every Friday.\n\nIt also asks us to be patient with each other. In one culture it is polite to say a number clearly. In another, that feels rude, and an older friend may speak for you. Learn from local believers how people ask, give and thank with respect."
+    },
+    {
+     "emoji": "📰",
+     "title": "Letters that last, and a team that lasts",
+     "body": "The book gives a chapter to newsletters, because this is where many workers struggle. A newsletter should feel like a letter from a friend, not like a report from an office.\n\nSome simple habits help. Send it regularly. Keep it short enough to read with a cup of coffee. Tell one real story about one person, and ask that person's permission first. Add a good photo, one or two things to pray for, and thanks. Not every letter should ask for money.\n\nWhat if you are simply not good at this? Betty Barnett says to build a team of advocates. An advocate is a friend back home who speaks for you. They can receive your photos and news, gather some friends in their house and help them to consider joining. Look at your own strengths, and ask people in your church or your pastor to help with the parts you find hard.\n\nThe word in her subtitle is important: a team that lasts. A lasting team grows slowly, like a tree, with small regular care over many years.\n\nSo do not measure only this month's total. Ask better questions. Do my friends know me? Do I know them? Have I thanked them? Are we praying for each other?"
+    }
+   ],
+   "tryThis": [
+    "Write a personal thank-you today to one person who has helped you. Use three lines, their name, and one question about their life.",
+    "Write down ten people God has put in your life. Pray for two of them each day, and ask for nothing.",
+    "Send one friend a true story and one prayer request, and ask how you can pray for them too."
+   ],
+   "forUs": "At YWAM GP, many of us serve because someone else gives. Some gifts come from a church overseas. Some come from a mother in the province who sends rice. All of them are precious. In the app, ☰ → My finances has a Support page where you can keep your partners, see whom to thank or follow up, and mark who gave each month. Use it to remember people, not only numbers. Khmer and Western staff can teach each other here. For many Khmer staff, asking can bring shame, and an elder or pastor may need to speak with them. Western staff may ask quickly and forget to visit. Let us help each other, and never compare our support. Mentors, ask gently about this in a 1-on-1. DTS students can start now with one list, one prayer and one thank-you note. Outreach teams, the community schools, the cafe and our youth work are full of stories that friends would love to hear. Tell them truly, protect the names and faces of children, and never use someone's poverty to get a gift. And let us be generous ourselves, with a teammate whose support is low this month.",
+   "oneLine": "Raise friends before funds: love people, thank them, pray with them, and carry the mission together.",
+   "quiz": [
+    {
+     "q": "What are the four pillars of a support team in this book?",
+     "a": [
+      "Planning, advertising, events and savings",
+      "Friend raising, generosity, communication and prayer with promises",
+      "Preaching, music, travel and writing",
+      "A budget, a website, a video and a card"
+     ],
+     "c": 1
+    },
+    {
+     "q": "When is the best time to write a thank-you note?",
+     "a": [
+      "At the end of the year",
+      "When you need more money",
+      "In the next newsletter",
+      "Straight after the gift comes"
+     ],
+     "c": 3
+    },
+    {
+     "q": "How can we test if a way of asking is good in our culture?",
+     "a": [
+      "Ask how I would feel if someone did it to me",
+      "See if it is used in America",
+      "Choose the way that brings money fastest",
+      "Use only letters"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "teal",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "multiply",
+    "layout": "top",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "emotionally-healthy-spirituality",
+   "tags": [
+    "faith",
+    "growth",
+    "habits"
+   ],
+   "title": "Emotionally Healthy Spirituality",
+   "author": "Peter Scazzero",
+   "year": 2006,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Let Jesus into the deep places, not only the parts people can see.",
+   "bigIdea": "Peter Scazzero was a busy pastor in Queens, New York. He became a Christian at nineteen, planted a church and worked very hard for God. But at home his wife, Geri, felt lonely, as if she were raising their four daughters alone. In the end she told him she was leaving the church he led. It was a painful gift. Peter began to see that he knew a lot about God and very little about his own heart. He could preach about love, but the people closest to him did not feel loved. From that crisis came the main point of this book: we cannot be spiritually mature while we stay emotionally immature. The two grow together. Peter then describes a path. We learn to notice what we feel. We look honestly at our family story. We keep walking with God when faith feels dry. We grieve our losses and accept our limits. We stop to be with God every day and every week. And we learn to love people well. It is slow work. But God already knows what is under the surface, and He is kind.",
+   "insights": [
+    {
+     "emoji": "🧊",
+     "title": "Most of the iceberg is under the water",
+     "body": "Peter uses a simple picture: an iceberg. We see only a small part, about ten percent, above the water. The rest is hidden below. Our lives are like that. People see us pray, sing, teach and serve. They do not see our fear, anger, shame or old hurts.\n\nMany of us let Jesus change the part on top. We stop some bad habits, learn the Bible and join a ministry. These changes are real and good. But the deeper part may stay almost untouched. Then, under pressure, it comes up. We shout at our children, go silent for days, or feel crushed by one small correction.\n\nPeter says this was his own story. He was growing in knowledge and in work, but not in love. He is not saying that Bible study and service are wrong. He is saying they are not meant to stay on the surface.\n\nDavid prayed for God to search him and know his anxious thoughts (Psalm 139:23-24). That is a brave prayer, and a safe one, because God already sees everything and still loves us.\n\nSimple everyday example: a team member says, “I'm fine,” but closes the door hard. The words are above the water. The door tells us what is below. A kind question may help more than a quick lecture."
+    },
+    {
+     "emoji": "🩺",
+     "title": "Signs that something is not healthy",
+     "body": "A doctor looks at the signs before giving medicine. Peter lists ten signs of a faith that is not emotionally healthy. He writes as someone who found them in himself, so we can read them without shame.\n\nSome are about hiding. We use God to run away from God, for example by staying busy with religious work so we do not have to face a problem. We push down anger, sadness and fear. We cover our weakness and failure.\n\nSome are about how we see life. We say the past has no effect on us today. We live one way at church and another way at home or at work. We give up good gifts from God, such as friendship, music or rest, as if joy were a sin.\n\nOthers are about how we serve and relate. We do many things for God but spend little time with Him. We avoid conflict and call it peace. We live as if we had no limits. We judge other people's walk with God.\n\nJesus gently told Martha that she was worried about many things, while Mary had chosen to sit with Him (Luke 10:38-42). Martha's service was not bad. But her heart had become heavy. Which one or two signs do you recognize? Start there, not with all ten."
+    },
+    {
+     "emoji": "💓",
+     "title": "Know your heart as you come to know God",
+     "body": "Many Christians learn that some feelings are bad and should be hidden. Peter disagrees. God made us with feelings. The Psalms are full of joy, fear, anger and tears. Jesus wept at the tomb of His friend (John 11:35), and He told His disciples how deep His sorrow was in Gethsemane (Matthew 26:38).\n\nA feeling is not a command, and it is not always right. Some Christians worry that Peter trusts feelings too much. It is wise to test them with the Bible and with trusted people. But we cannot bring to God something we refuse to name.\n\nPeter also writes about the false self, the mask we wear so that people will accept us. He looks at the three temptations of Jesus in the desert (Matthew 4:1-11). We are tempted to believe that we are what we do, what we have, or what other people think of us. In Jesus we can say something better: I am loved by God before I do anything.\n\nHow do we take off the mask? Peter suggests quiet time alone with God, a few trusted friends who tell us the truth, small steps outside what is comfortable, and prayer for courage. Some people may not like the change. Go slowly, and keep loving them."
+    },
+    {
+     "emoji": "🌳",
+     "title": "Go back in order to go forward",
+     "body": "When we come to Christ, we become a new creation. We are part of God's family. But we still carry habits that we learned at home: how to handle money, anger, praise, silence and conflict. Peter asks us to look back, not to blame anyone, but to see clearly.\n\nIn Genesis, the same kinds of trouble appear again and again. Isaac and Jacob each had a favorite child, and both families were hurt by it. Peter suggests drawing a simple family tree over three generations. Write down the good gifts as well as the pain. Then ask: what do I want to pass on, and what can stop with me?\n\nJoseph shows the way. His brothers sold him. He did not pretend that it was nothing, and he wept many times. Yet he saw that God had been working for good through it all, and he chose to bless his family (Genesis 50:15-21).\n\nLooking back is not dishonoring our parents. Many of them carried heavy things and gave us all they could. In Cambodia, many families lost people they loved, and some stories are still hard to tell. Never push anyone to speak. If old memories bring strong pain, do not walk there alone. Go gently, with a mentor or a trained counselor beside you."
+    },
+    {
+     "emoji": "🧱",
+     "title": "When faith hits a wall",
+     "body": "Peter uses a map of faith with six stages, adapted from Janet Hagberg and Robert Guelich. First we meet God. Then we learn. Then we serve. Many of us think that is the whole journey. But in the fourth stage we often meet what he calls the Wall.\n\nThe Wall may come through a death, an illness, a broken relationship, a lost job or a church that disappoints us. Sometimes nothing special happens, but prayer feels dry. What used to help no longer helps. We ask, “Where is God?” Abraham waited twenty-five years for the son God had promised.\n\nIt is easy to run away, work harder or pretend. Peter says that God can do deep work here. He uses an old name for this time, the dark night of the soul, from a Spanish writer, John of the Cross. People who go through it often become humbler. They judge less, accept that they do not know everything, wait better and hold things more loosely.\n\nChristians differ here. Some do not agree that every believer must pass through such a time. But most of us will know someone who is in one. Do not give them quick answers. Sit with them, pray and help them stay near God's people. If the darkness is heavy or does not lift, help them find a counselor or a doctor too."
+    },
+    {
+     "emoji": "🌧️",
+     "title": "Give your losses time and tears",
+     "body": "Every life has losses. Some are big, such as the death of someone we love. Some are quieter: a friend moves away, a dream ends, our body grows older. Peter says that when we do not grieve, the pain does not disappear. It leaks out in other ways.\n\nWe have many ways to avoid it. We say it was nothing. We blame others or ourselves. We explain it with clever words. We stay busy, or look for something to make us numb.\n\nPeter points to Job, who lost his children, his wealth and his health. Job did not hide his pain. He tore his robe and he worshiped (Job 1:20-21). Later he asked God very hard questions. His friends did well at first, when they sat with him in silence for seven days (Job 2:11-13). Later they tried to explain everything, and they hurt him.\n\nSo there is a path. Pay attention to the loss and tell God the truth about it. Then wait, even when nothing makes sense yet. God can use this time to make our hearts larger and softer toward others.\n\nGrief has no fixed time. Each person, family and culture shows it differently. Tears are not weak faith, and a quiet person may be grieving deeply too. Be patient with yourself, and with others."
+    },
+    {
+     "emoji": "🚧",
+     "title": "Receive your limits as a gift",
+     "body": "We are not God. We have one body, one day at a time and a certain amount of strength. We each have a personality, a family, a season of life and some gifts, but not all gifts. Peter says that many Christians live as if this were not true. They say yes to everyone and feel guilty when they rest.\n\nHe had lived this way. He could not say no to people, and his family paid the price.\n\nPeter teaches that limits can be a gift. They keep us humble. They remind us that the world stays in God's hands while we sleep. They also show us what God has really asked us to do.\n\nJesus had limits when He lived among us. He slept, He got tired, and He did not heal every sick person in Israel. When everyone was looking for Him in one town, He went on to other places, because He knew why He had come (Mark 1:35-39).\n\nThis is not an excuse for being lazy or for refusing to help. Sometimes God asks us to stretch, and love often costs something. The question is honest: is God asking me for this, or am I afraid of what people will say?\n\nSimple everyday example: “Not on Friday, but I can bring the chairs” is a true and kind answer."
+    },
+    {
+     "emoji": "🕯️",
+     "title": "Stop with God every day and every week",
+     "body": "Peter compares two old practices to a rope. In a snowstorm, a rope can guide a person safely home. In a storm of work and noise, these practices lead us back to God.\n\nThe first is often called the Daily Office. It means stopping a few times each day to be with God. Daniel prayed three times a day (Daniel 6:10). Peter gives four parts: stop, become still before God, be silent and read some Scripture. It can take two minutes or twenty. It is not a way to earn God's love.\n\nThe second is the Sabbath, one full day in every week. Peter gives four words for it: stop, rest, delight and contemplate. We put down our work. We do things that give us strength. We enjoy God's gifts, such as food, family and nature. And we turn our eyes to God. Jesus said the Sabbath was made for people (Mark 2:27).\n\nChristians keep the Sabbath in different ways and on different days, and some are careful about silent prayer. Keep your prayer full of Jesus and His Word.\n\nPeter ends the book with a simple plan for life, which old Christian communities called a rule. Think of a wooden frame that helps a plant grow upward. It holds prayer, rest, work and relationships together. Begin small, and change it when you need to."
+    },
+    {
+     "emoji": "🤝",
+     "title": "Grow up in the way you love",
+     "body": "How do we know that we are growing? Peter's answer is love. Paul says that great gifts without love are nothing (1 Corinthians 13:1-3).\n\nPeter describes four levels of emotional growth. Emotional infants want others to take care of them. Emotional children are happy until they do not get what they want. Emotional adolescents defend themselves and keep score. Emotional adults can say clearly what they need, own their feelings, respect people who are different and work through conflict. Our age in years does not tell us our level, and most of us move between levels on a hard day.\n\nThe good news is that loving well can be learned. When you speak, talk about yourself: “I felt sad when the plan changed.” When you listen, do not interrupt. Say back what you heard. Do not guess what another person is thinking. Ask. And say your hopes aloud, because people cannot keep an agreement they never heard.\n\nPeter also warns about false peace. When we hide every problem to keep things calm, the hurt grows underground. True peace needs truth told with respect. In a culture that protects face, this can be done privately and gently.\n\nThis does not mean staying in danger. If someone is hurting you, or a child is not safe, tell a trusted leader and get help."
+    }
+   ],
+   "tryThis": [
+    "Three times this week, stop for two minutes, name one feeling and tell God about it honestly.",
+    "Draw a simple family tree. Write one gift you received and one habit you would like to change, and share it only with someone you trust.",
+    "Choose one block of time to rest this week. Put your phone away, stop your work and enjoy something God has given you."
+   ],
+   "forUs": "At YWAM GP, we give a lot: early mornings, DTS lectures, outreach teams, community schools, the cafe and youth nights. It is easy to look strong on the outside and be empty inside. This book gives us permission to be honest. Leaders can go first by saying, “I was tired and I spoke badly. I am sorry.” In DTS, let students tell their story when they are ready, and never push. On outreach, plan rest as carefully as ministry. Khmer and Western staff often show feelings in different ways. One person speaks directly; another smiles, goes quiet or asks a friend to help. Neither way is always right, so ask kindly and do not guess. Some of our families still carry grief from years of war and loss. We can honor them, listen when they want to talk and leave space when they do not. Use your 1-on-1 to talk about your heart, not only your tasks. If the pain is deep, ask your mentor or leader to help you find a counselor. That is wise, not shameful. And keep your weekly rest day. The ministry belongs to God, and He does not sleep.",
+   "oneLine": "Let God love and change the hidden part of you, and the people near you will feel the difference.",
+   "quiz": [
+    {
+     "q": "What is the main point of the book?",
+     "a": [
+      "Feelings are a danger to faith",
+      "Hard work for God will heal us",
+      "We cannot be spiritually mature while we stay emotionally immature",
+      "Only leaders need emotional health"
+     ],
+     "c": 2
+    },
+    {
+     "q": "What does the picture of the iceberg teach?",
+     "a": [
+      "Faith becomes cold when we travel",
+      "Most of our life is hidden below the surface, and Jesus wants to change that part too",
+      "We should hide our problems from others",
+      "Only what people see is important"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What are Peter’s four words for the Sabbath?",
+     "a": [
+      "Stop, rest, delight, contemplate",
+      "Plan, work, check, finish",
+      "Sing, preach, give, go",
+      "Clean, cook, visit, sleep"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "blue",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "depth",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "practicing-the-way",
+   "tags": [
+    "faith",
+    "habits",
+    "growth"
+   ],
+   "title": "Practicing the Way",
+   "author": "John Mark Comer",
+   "year": 2024,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Do not only believe in Jesus. Learn to live like him.",
+   "bigIdea": "What does it mean to follow Jesus? John Mark Comer, who was a pastor in Portland, Oregon, for almost twenty years, thinks many churches have made the answer too small. People believe the right things, attend a service, and wait for heaven. But when Jesus said to follow him, he was calling people to be his apprentices: to live close to him and learn his whole way of life. Comer says an apprentice has three goals. Be with Jesus. Become like him. Do as he did. The order matters, because everything grows out of time with him. Then comes the honest question: how? Good intentions are not enough, and neither is trying harder. Comer's answer is an old Christian tool called a Rule of Life: a simple plan of habits and relationships that makes room for God in ordinary days. The plan does not change us. God does. Our part is to slow down, make space and surrender. The book is an invitation to ordinary people, with jobs, children and phones, to begin where they are and learn from Jesus for the rest of their lives.",
+   "insights": [
+    {
+     "emoji": "👣",
+     "title": "Jesus was a rabbi with apprentices",
+     "body": "Comer begins with a picture from the first century. Jesus was a rabbi, a Jewish teacher who travelled, taught, and gathered students around him. A rabbi's students did not only listen to lessons. They walked with him, ate with him, and watched how he prayed, rested and treated people.\n\nThe Hebrew word for such a student is talmid. We usually say \"disciple\". Comer prefers the word \"apprentice\", because it tells us what kind of learning this was. It was less like sitting in a classroom and more like learning a trade beside a master.\n\nSimple everyday example: a young man wants to repair motorbikes. He can read a book about engines. But he learns best by working in the shop every day, watching the mechanic's hands, trying, making mistakes and trying again.\n\nAn apprentice of a rabbi had three goals: to be with the rabbi, to become like him, and to do what he did. These three goals shape the whole book.\n\nComer is clear that Jesus was more than a wise teacher. He is the Messiah. But if we call him Saviour and never let him teach us how to live, we miss something he plainly offered."
+    },
+    {
+     "emoji": "❓",
+     "title": "A Christian, or an apprentice?",
+     "body": "Comer asks an uncomfortable question. Am I a Christian only by name, or am I an apprentice of Jesus? He points out that the New Testament uses the word \"Christian\" only three times. It speaks of disciples more than two hundred times.\n\nHe believes many churches have created two levels. On the first level, people believe in Jesus so that they can go to heaven. On the second level, a few serious people really follow him. Comer cannot find these two levels in the Gospels. There he sees the apprentices and the crowds. The invitation to move from the crowd to the road was open to anyone: fishermen, tax collectors, women, people with a bad past.\n\nSalvation, he says, is not only about us getting into heaven. It is also about the life of heaven getting into us, now.\n\nIs this trying to earn God's love? Comer follows the teacher Dallas Willard here. Grace is against earning, but it is not against effort. God gives freely, and we respond with our whole life.\n\nSome Christian reviewers think he should say much more about the cross, repentance and new birth. It is wise to hold both together: Jesus died for us, and he teaches us to live."
+    },
+    {
+     "emoji": "🍇",
+     "title": "Goal one: be with Jesus",
+     "body": "The first goal is not to do something for Jesus. It is to be with him. In John 15, Jesus says he is the vine and we are the branches. A branch does not work hard to produce grapes. It stays connected, and fruit comes. The old word for this is abide: stay, remain, make your home.\n\nComer says that everyone is already abiding in something. We make our home in our worries, our phone, our work or our anger. The question is not whether we abide, but where. Whatever we live in will show in the fruit of our lives.\n\nSo can a busy person really stay with God all day? Comer points to Brother Lawrence, a monk who lived in the 1600s and worked in a kitchen. He learned to talk with God among the pots as much as in the chapel. It took him practice.\n\nThat is the hopeful part. Turning our mind to God can become a habit. At first we forget for hours. Then we remember, and turn back, without blaming ourselves. Slowly, the turning becomes easier.\n\nAnd the reward for following Jesus, Comer says, is Jesus himself."
+    },
+    {
+     "emoji": "🤫",
+     "title": "Find a quiet place, and stop hurrying",
+     "body": "Jesus was busy. Crowds followed him, sick people waited for him, and his friends needed him. Yet the Gospels show him slipping away again and again to quiet places to pray (Luke 5:16). Comer describes a rhythm like breathing. Jesus went away to be with the Father, then he came back to love people.\n\nIf Jesus needed this, we do too. Comer believes that a life with God is almost impossible without some time alone in quiet. It may be a corner of a room, a chair before the family wakes up, or a walk. Jesus taught his friends to go in, close the door and pray to the Father who is there (Matthew 6:6).\n\nThe biggest enemy is not usually evil plans. It is hurry. Comer learned this from Dallas Willard, who told a friend to get rid of hurry completely. Love, prayer and listening all need time, and hurry steals it.\n\nSo Comer suggests an honest check of your week. Where do the hours go? How many go to a screen? The answer is often to take something away before adding something new. Quiet time does not find us. We must choose a place and a time, and protect it."
+    },
+    {
+     "emoji": "🧱",
+     "title": "You are already being formed",
+     "body": "The second goal is to become like Jesus. Christians call this spiritual formation. But Comer makes a surprising point: formation is not only for Christians. Every person is being shaped into someone, every day. The only question is who, or what, is shaping us.\n\nHe names three strong forces. First, the stories we believe: about God, about success, about what will make us happy. Second, our habits: the small things we do again and again, until they begin to do something to us. Third, our relationships: we become like the people we spend time with. Behind all of this stands sin, which Comer describes as a sickness of the soul. There is wrong done by us, wrong done to us, and wrong done around us.\n\nPhones and social media join in too. They teach us to want everything fast, easy and under our control. We may give God ten minutes in the morning and give a screen three hours at night. Which one is forming us more?\n\nWhat does the finished work look like? For Comer the test is love. A mature Christian is not the one who knows the most or works the hardest. It is the one who is becoming a person of love, even toward difficult people."
+    },
+    {
+     "emoji": "🪤",
+     "title": "Three ways that do not work",
+     "body": "Most of us want to be more patient, more pure, more loving. Why do we stay stuck? Comer names three common plans that disappoint people.\n\nThe first is willpower. We promise God to try harder. Willpower is useful, but it is like a small battery. It runs out, usually when we are tired, hungry or hurt. It cannot heal the deep places.\n\nThe second is more Bible study. Comer loves the Bible and counts Scripture among the main practices. But he says that information alone does not change a person. We can know the right verse about anger and still shout at our children. Some readers feel he should give Scripture a more central place, and that is a fair discussion to have.\n\nThe third plan is waiting for a zap from heaven: one powerful meeting, one prayer, one feeling that fixes everything. Comer believes God can touch us in a moment. But most growth is slow, and people who only chase big moments often feel disappointed later.\n\nHis conclusion is that there are no accidental saints. Nobody drifts into being like Jesus. The people we admire were ordinary apprentices who kept going for many years. That is good news, because it means the road is open to ordinary people too."
+    },
+    {
+     "emoji": "🌱",
+     "title": "How people really change",
+     "body": "If trying harder is not the way, what is? Comer offers what he calls a working theory of change. It has several parts, and they work together.\n\nTeaching gives us true stories in place of lies. Practice puts the truth into our bodies through repeated habits. Community gives us people who know us, love us and tell us the truth. Comer says plainly that you cannot follow Jesus alone. Jesus called a group, not one person. And in all of this the Holy Spirit is the one who really changes us.\n\nThen come two parts we would rather leave out. Change happens over time, and it often happens through suffering. A hard season does not make us better by itself. But when we bring it to God, he can use it to make us deeper and softer.\n\nComer also speaks of confession. Hiding keeps us sick. Telling the truth to God and to a safe, wise friend opens the door to healing. This is not about shaming ourselves in public.\n\nHe adds something he calls terrible and wonderful: we are not in control of our own growth. A farmer can prepare the soil, plant and water, but he cannot make rice grow. We do our small part faithfully, and trust God for the harvest."
+    },
+    {
+     "emoji": "🍲",
+     "title": "Goal three: do as he did",
+     "body": "An apprentice does not watch forever. One day the master hands over the tools. Comer sees the same pattern in Jesus. First the disciples watched. Then they helped. Then they worked while he guided them. In the end he sent them out.\n\nComer describes three rhythms in the work of Jesus. The first is making space for the gospel, mostly by hospitality. Jesus ate with people whom others avoided. He even invited himself to the house of Zacchaeus, a hated tax collector, and that visit changed the man (Luke 19:1–10).\n\nThe second is telling the good news. Here Comer includes welcoming people, noticing where God is already working, speaking about what we have seen, and living a beautiful life that makes others ask why.\n\nThe third is showing the good news: healing, freedom from evil spirits, prophecy and justice for the weak. Jesus did these things by the power of the Holy Spirit, and Comer believes his apprentices can join in. Christians do not all agree about miracles and prophecy today, so we should speak about them with humility.\n\nA helpful question, he says, is this: what would Jesus do if he were me, with my family, my job and my street?"
+    },
+    {
+     "emoji": "🪜",
+     "title": "A Rule of Life is like a trellis",
+     "body": "How do we do all this in real life? Comer's answer is a Rule of Life. The name sounds strict, but he does not mean a list of laws. He means a schedule, a set of practices and some relationships that make space for us to be with Jesus, become like him and do as he did.\n\nHe compares it to a trellis, the frame that holds up a vine. Without support, a vine lies on the ground, where it is easily damaged and gives little fruit. The trellis does not make the grapes. Life does that. But the trellis gives the life a shape to grow on.\n\nChristians have used rules like this for many centuries, above all in monasteries. Comer wants to bring the idea home to ordinary families and friends.\n\nHe says that you already have a rule. You have a normal time to wake up, a way of spending money, habits with your phone, people you see. Is that hidden rule helping you become the person you want to be, or working against it?\n\nA good rule turns a wish into a real plan. It gives peace, because our days begin to match what we say we love."
+    },
+    {
+     "emoji": "🔁",
+     "title": "Nine practices, and beginning again",
+     "body": "Comer suggests nine practices from the life of Jesus: Sabbath, solitude, prayer, fasting, Scripture, community, generosity, service and witness. They are not a way to earn points with God. They do not measure how holy we are, and they are not for showing others. They are the road, not the goal. The goal is love.\n\nThen he gives simple advice. Start where you are, not where you think you should be. Think first about what to take away. Remember your personality and your season: a mother with a new baby cannot live like a monk. Choose some practices that come easily and some that are hard for you. Do it with others. And repeat, because habits form us only by repetition.\n\nExpect it to feel worse before it feels better. This is normal.\n\nThe last part of the book is about surrender. Following Jesus costs something; he spoke of taking up a cross (Mark 8:34). But not following him costs something too: we may lose the life we were made for.\n\nAnd you will fail. You will miss days, lose your temper and forget. Comer's answer is gentle. Turn back without shame, trust God's mercy, and begin again."
+    }
+   ],
+   "tryThis": [
+    "Choose one quiet place and one time, and sit with God for ten minutes each day, with your phone in another room.",
+    "Take away one thing that fills your evenings, and use that time to rest, pray or talk with someone you love.",
+    "Invite one person you do not know well to eat with you, and listen to their story."
+   ],
+   "forUs": "At YWAM GP we are good at being busy. There are classes to teach, teams to welcome, meals to cook and meetings to lead. This book asks a kind question: are we doing many things for Jesus, but spending little time with him? In DTS, students live together, pray together and learn by watching, which is close to how the first disciples learned. But a school ends. A small Rule of Life can help graduates and staff keep growing after the exciting months are over. Outreach teams can use the three rhythms: eat with people, tell the good news, show it with prayer and practical help. In our community schools, the cafe and youth work, people learn from how we live before they trust what we say. Khmer and Western staff can also help each other here. Many Khmer staff know how to sit, share food and give time to people. Some Western staff bring habits of planning and personal quiet time. Both are needed, and neither is holier. Let us choose a few practices together, keep them simple, ask each other how it is going, and begin again without shame when we fall.",
+   "oneLine": "Be with Jesus, become like him, do as he did, and begin again each day.",
+   "quiz": [
+    {
+     "q": "What are the three goals of an apprentice of Jesus?",
+     "a": [
+      "Study more, work harder, lead others",
+      "Believe, attend, wait for heaven",
+      "Be with him, become like him, do as he did",
+      "Pray, fast, travel"
+     ],
+     "c": 2
+    },
+    {
+     "q": "Which of these is one of the three ways that do not work well?",
+     "a": [
+      "Relying on willpower alone",
+      "Being part of a community",
+      "Keeping good habits over time",
+      "Being honest with a safe friend"
+     ],
+     "c": 0
+    },
+    {
+     "q": "Why does the book compare a Rule of Life to a trellis?",
+     "a": [
+      "It keeps other people out",
+      "It gives life a shape to grow on",
+      "It makes the fruit by itself",
+      "It shows others how holy we are"
+     ],
+     "c": 1
+    }
+   ],
+   "cover": {
+    "bg": "paper",
+    "fg": "ink",
+    "a": "laterite",
+    "b": "teal",
+    "motif": "steps",
+    "layout": "top",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "how-to-read-the-bible-for-all-its-worth",
+   "tags": [
+    "faith",
+    "growth",
+    "focus"
+   ],
+   "title": "How to Read the Bible for All Its Worth",
+   "author": "Gordon D. Fee and Douglas Stuart",
+   "year": 1982,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Ask what it meant to them first. Then ask what it means for us.",
+   "bigIdea": "The Bible is for everyone, not only for pastors and scholars. But good people read the same page and teach very different things. Why? Gordon Fee, a New Testament teacher, and Douglas Stuart, an Old Testament teacher, wrote this book to help ordinary Christians read well. Their main idea is simple. The Bible is God's word, and it speaks to all people at all times. But God spoke it through real people, to real people, in one time and place. So we have two jobs. First, find out what the words meant then. Second, listen for what they mean now. The order must not change. The Bible is not one kind of writing. It has letters, stories, laws, poems, wise sayings, parables and visions. We do not read a song in the same way as a letter from our boss. Each kind has its own rules, and most of the book explains them one by one. With a good translation, patient questions and humble hearts, any small group can hear God's word more clearly and obey it.",
+   "insights": [
+    {
+     "emoji": "🔎",
+     "title": "First then, then now",
+     "body": "Many of us say we just read the Bible and do what it says. Fee and Stuart say it is not so simple. Every reader is already an interpreter. We bring our culture, our church and our own experience to the page, and we think that what we understand is what the writer meant.\n\nSo the authors give us two jobs, and the order matters. The first job is to look for what the words meant to the people who first received them. The second is to ask what the same words mean for us today. If we skip the first job, we can make a verse say almost anything.\n\nThis gives a simple guard rail. A passage cannot mean today something it could never have meant to its writer or first readers.\n\nThe authors also warn us not to hunt for a secret meaning that no one has seen before. The goal is the plain meaning, not a clever one. This is good news for a young leader. You do not need to be brilliant to lead a Bible study. You need to be patient, honest and willing to ask first: what was God saying to them?"
+    },
+    {
+     "emoji": "🧩",
+     "title": "Ask about the world and the words around it",
+     "body": "How do we find the first meaning? The book teaches us to ask good questions about two kinds of context.\n\nThe first is the historical context. Who wrote this, and to whom? When? What was life like there? Why was it written? A Bible dictionary, or the introduction in a study Bible, can answer many of these questions.\n\nThe second is the literary context. Words have meaning in sentences, and sentences have meaning beside other sentences. The most important question to ask again and again is: what is the point here, and why does the writer say it now, after what came before?\n\nThink of Jeremiah 29:11, where God speaks of good plans and hope. We often put it on a card for one person. But read the verses before it. God is speaking to a whole people taken away to Babylon, and He tells them to wait seventy years. The promise shows us a faithful God, but it was not a promise of quick success.\n\nThe authors value commentaries, but not as the first step. Do your own careful reading, write down your questions, and then ask the experts. In this way you learn to see for yourself."
+    },
+    {
+     "emoji": "📚",
+     "title": "Choose a good translation, and use more than one",
+     "body": "The Bible was written in Hebrew, Aramaic and Greek. Most of us read it through the work of translators, so the translation is our basic tool. The authors want us to know how this tool is made.\n\nTranslators make choices on every page. Some stay close to the words and grammar of the old language. Others put the meaning into natural words that people use today. A very free version may explain more than it translates. Each way has strengths. The first can sound strange and hide the meaning. The last can add ideas that the writer did not say.\n\nFee and Stuart prefer, for main reading, a translation that carries the meaning faithfully into normal language. But they tell us not to study with one version only. When several good translations differ, stop there. The difference shows you a place that needs more study.\n\nIn Khmer, you can put the older 1954 version beside the newer Khmer Standard Version. Compare one paragraph together.\n\nChristians love different versions, sometimes strongly. The authors' aim is not to start a fight, but to help ordinary people hear God clearly."
+    },
+    {
+     "emoji": "✉️",
+     "title": "Letters: read someone else's mail with care",
+     "body": "The New Testament letters look easy, because they speak so directly. But they are real letters, written because something had happened. We hear only one side of the conversation, like listening to a friend on the phone.\n\nTake 1 Corinthians. The book tells us to read the whole letter in one sitting, as the church would have heard it. Then divide the letter into parts and follow it paragraph by paragraph. For each one, say in a sentence or two what Paul says and why he says it here.\n\nNext comes our own time. Where our situation is truly like theirs, God's word to us is the same as His word to them. Where it is different, such as the question of food offered to idols in 1 Corinthians 8 to 10, first find the principle. Then use it only in situations that are really similar. In Paul's teaching, love for a weaker brother or sister matters more than my freedom.\n\nSome questions are hard. Which teaching belongs to that culture, and which is for all times? Faithful Christians disagree, for example, about women in church leadership. The authors ask us to be consistent, humble and loving with those who see it differently."
+    },
+    {
+     "emoji": "📜",
+     "title": "Stories: God is the hero",
+     "body": "A large part of the Bible is story. The authors see three levels in Old Testament stories. At the top is God's great plan for His whole creation. In the middle is the story of the people He saves for Himself. At the bottom are the hundreds of single stories, such as Joseph, Ruth or David. Read each small story inside the bigger ones, and remember that God is the main character.\n\nA story tells what happened. It does not always tell us what should happen. When Gideon put out his fleece (Judges 6:36-40), the story is not teaching us a method for finding God's will. So do not look for a hidden meaning in every detail, or a small moral lesson in every scene.\n\nActs is also a story. Luke shows how the good news, by the power of the Holy Spirit, moved from Jerusalem to Rome and opened its doors to all peoples. He does not give one fixed plan for how every church must be organized.\n\nThe authors say that something is not a rule only because it happened in Acts. We should ask whether Luke meant to teach it as a rule. Some Christians, including many Pentecostals, give these examples more weight."
+    },
+    {
+     "emoji": "👑",
+     "title": "Gospels and parables: hear them like the first crowd",
+     "body": "There is one Jesus, but there are four Gospels. Each writer chose, ordered and told the events for his own readers. So we ask two things: what was happening when Jesus said this, and why did Matthew, Mark, Luke or John put it here?\n\nThe big idea in Jesus' teaching is the kingdom of God. The authors say it has already come in Jesus, but it is not yet complete. We live between these two times. This helps us pray for healing with faith, and also cry with those who still suffer.\n\nParables work a little like a joke. People either catch the point or they do not, and long explanations can kill it. To help us catch it, the authors look for the people or things in the story that the listeners would connect with themselves.\n\nIn Luke 7:36-50, Jesus tells Simon about two people who owed money, one a little and one a lot. Both debts were forgiven. The lender is like God. The two people are like the woman and Simon. Suddenly Simon sees himself.\n\nA parable calls for an answer. To help your group feel this, try telling it again with people and places from your own town."
+    },
+    {
+     "emoji": "⚖️",
+     "title": "The law: God's gift to Israel, still God's word for us",
+     "body": "The Old Testament has more than six hundred laws. The authors begin with one word: covenant. The law was part of God's agreement with Israel, after He had already saved them from Egypt. They did not keep it to be saved. They kept it because they belonged to Him.\n\nChristians live under the new covenant in Jesus. For this reason, the authors say that the old laws do not directly command us, unless the New Testament repeats them, as it does with loving God and loving our neighbor. Laws about sacrifices and about running the nation of Israel have ended. Other Christians explain this in a different way, and some give the moral law a bigger place.\n\nYet all of the law is still God's word for us, even when it is not His command to us. It shows us what He is like. Look at Deuteronomy 15:12-17. When a servant went free after serving six years, the master had to send him away with plenty. We see a God who protects weak people.\n\nMany laws are also examples, not a full list. So when you read a strange law, ask: what did this show Israel about God, and about caring for others?"
+    },
+    {
+     "emoji": "📣",
+     "title": "Prophets: calling people back to God",
+     "body": "When we hear the word prophet, we often think of someone who tells the far future. The authors say this misses most of what the prophets did. Only a small part of their words is about the Messiah or the end of time. Most of it was about the near future of Israel, Judah and the nations around them. For us, those events are already in the past.\n\nThe prophets were God's messengers. Their work was to call people back to the covenant that God had made through Moses. That covenant promised blessing for obedience and trouble for turning away. When Amos speaks against those who crush the poor, he is not bringing a new idea. He is reminding Israel of what God had already said.\n\nProphets are hard to read because their books collect many separate messages, often without telling us where one stops and the next begins. So go slowly, one message at a time. Use a Bible dictionary to learn the date, the listeners and the situation.\n\nWhat about today? When we face the same sins, God's word still speaks in the same way. The prophets will not let us separate worship from justice. It is possible to sing loudly on Sunday and treat a worker badly on Monday. God sees both."
+    },
+    {
+     "emoji": "🎵",
+     "title": "Psalms and wisdom: pray honestly, choose well",
+     "body": "Most of the Bible is God speaking to people. The psalms are different. Many are people speaking to God, or singing about Him. They are poems, so they use pictures and strong feelings. When a psalm calls God a rock, we do not study stones. We feel how safe He is.\n\nRead each psalm as a whole, and ask what kind it is. Some give thanks and some praise. The largest group is laments, songs of pain and need. They teach us that we can bring tears, fear and even anger to God.\n\nThe wisdom books teach us to choose well in daily life. Proverbs gives short sayings that are easy to remember. The authors remind us that a proverb shows how life usually works. It is not a legal promise from God. A family that trains a child well can still have a child who walks away, and we must not blame them with a verse.\n\nJob must be read as a whole. His friends speak with great confidence, but God says at the end that they were wrong about Him (Job 42:7). Ecclesiastes shows how empty life is without God, though people explain the book in different ways. The Song of Songs, the authors say, celebrates love between a man and a woman."
+    },
+    {
+     "emoji": "🕊️",
+     "title": "Revelation: courage for a suffering church",
+     "body": "Some people are afraid of Revelation. Others use it to guess dates. The authors begin in the same place as always: what did it mean to its first readers?\n\nJohn wrote to seven real churches in what is now Turkey. They were under pressure from the Roman Empire, and harder times were coming. The book mixes three kinds of writing. It is a letter. It is a prophecy. And it is a kind of Jewish writing, full of strange pictures, that shows God's final victory. Many of its pictures come from Ezekiel, Daniel and Zechariah.\n\nSo look at the big scene, and do not try to explain every small detail. Begin with the pictures that John explains himself. The authors warn us not to read it like a timetable, or like a secret code about today's news. If those seven churches could not have understood our explanation at all, we should doubt it.\n\nSuffering may come, but God is in control. Jesus, the Lamb who was killed, has won. Stay faithful to Him.\n\nChristians hold different views about the end times, and the authors speak humbly about the parts they are not sure of. We can be humble too, and still be full of hope."
+    }
+   ],
+   "tryThis": [
+    "Read one short letter, such as Philippians, in one sitting. Write down who wrote it, who received it, and what was happening to them.",
+    "Take a verse you love and read the whole chapter around it. Write one sentence about what it meant to the first readers.",
+    "Before your next Bible study, prepare three questions in this order: What does it say? What did it mean to them? What will we do?"
+   ],
+   "forUs": "At YWAM GP, many of us open the Bible with other people every week: in DTS small groups, on outreach, in the community schools and with young people. Some of us are asked to teach soon after we begin to follow Jesus. This book gives us a safe and simple way to prepare. First, read the whole passage in Khmer, two or three times. Next, ask who, when and why. Then ask what kind of writing it is. Only after that, ask what God wants us to do. Outreach teams can use the same steps when a village church asks them to preach tomorrow! Khmer and Western staff also need each other here. Many Khmer friends know well how it feels to honor parents, to share a harvest or to bring offerings to spirits. This is often closer to the Bible's world than life in a Western city. Western friends may have more study books, and can share them. So prepare together, and let each person speak. When someone asks a question you cannot answer, just say that you will look for the answer. This teaches people that God's word is bigger than the teacher.",
+   "oneLine": "First hear what God said to them; then you will hear more clearly what He says to us.",
+   "quiz": [
+    {
+     "q": "Which question should we ask first about a Bible passage?",
+     "a": [
+      "What does it mean to me today?",
+      "What did it mean to its first readers?",
+      "What new meaning can I find in it?",
+      "What does my favorite preacher say?"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What was the main work of the Old Testament prophets, according to the authors?",
+     "a": [
+      "Telling secrets about our own time",
+      "Writing songs for the temple",
+      "Choosing new kings for the nations",
+      "Calling people back to God's covenant"
+     ],
+     "c": 3
+    },
+    {
+     "q": "How should we read a proverb?",
+     "a": [
+      "As a wise saying about how life usually works",
+      "As a legal promise that never fails",
+      "As a law only for the kings of Israel",
+      "As a secret message about the end times"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "berry",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "openbook",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-master-plan-of-evangelism",
+   "tags": [
+    "mission",
+    "faith",
+    "lead"
+   ],
+   "title": "The Master Plan of Evangelism",
+   "author": "Robert E. Coleman",
+   "year": 1963,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Jesus wanted to reach the whole world. So he spent his time with twelve people.",
+   "bigIdea": "How did Jesus plan to reach the world? In 1955 Robert Coleman began teaching at Asbury in the United States. He was asked to teach evangelism, but he had never read a book about it. So he and his students used the four Gospels as their textbook. They asked two questions: what did Jesus do, and what does that mean for us? His notes grew into this small book, which has sold more than three million copies. Coleman saw that Jesus preached to crowds and healed the sick, but he was always doing something else too. He was training a few people who could lead the many after he was gone. People were his method. Coleman describes eight principles in this plan: selection, association, consecration, impartation, demonstration, delegation, supervision and reproduction. They are not eight separate steps. They overlap, and often they happen at the same time. His question to the church is still sharp. We are busy with meetings and programs, but are we making disciples who will make disciples?",
+   "insights": [
+    {
+     "emoji": "🗺️",
+     "title": "Jesus had a plan",
+     "body": "Coleman begins with a simple belief: nothing in the life of Jesus was an accident. Jesus knew why he came. He came to save people from every nation, and he lived each day with that goal in view. His meals, his journeys, his rest and his teaching all served it.\n\nYet his plan looks strange to us. He did not write a book. He did not build an office or raise an army. He did not chase the support of powerful leaders. When he returned to heaven, he left behind a fairly small group of believers. Many people would have called that a failure.\n\nColeman says it was wisdom. Jesus had put his life into people who could carry the message on, and the book of Acts shows what happened next.\n\nSo Coleman asks us to look again at our own work. A ministry can be full of activity and still not reach its goal. Good methods matter, but no method works without the right people, filled with the Spirit of God. Before we plan another event, we should ask: will this help to make disciples who can reach others? If we cannot answer, being busy is not enough."
+    },
+    {
+     "emoji": "👥",
+     "title": "Selection: he chose a few",
+     "body": "Jesus started calling people before he held large meetings or preached to big crowds. From his followers he chose twelve, after a whole night of prayer (Luke 6:12–13). Among those twelve, he gave Peter, James and John even more of his time.\n\nThey were not the people we might choose. Most were ordinary working men, without high education or position. They were often slow to understand, and they argued about who was the greatest. But they were willing to learn, and Jesus can shape a person who is willing.\n\nDid Jesus forget the crowds? No. He taught them, fed them and healed them, and he felt deep compassion for them. But he knew that crowds are easily led in any direction. They needed shepherds, so he prepared shepherds. Coleman's point is that Jesus gave himself to the few for the good of the many.\n\nThis takes courage, because work with a few people is slow and nobody claps. Coleman says we must decide what we want: quick praise today, or people who will carry on the work after us.\n\nThe book speaks mostly of men, in the language of its time. But the Gospels also show women who travelled with Jesus and supported his work (Luke 8:1–3)."
+    },
+    {
+     "emoji": "🚶",
+     "title": "Association: he stayed with them",
+     "body": "After Jesus chose his disciples, what was his training program? He let them be with him. Mark says this was the first reason he appointed the twelve (Mark 3:14). There was no school building and no timetable. Jesus himself was the school.\n\nThey walked together, ate together, got tired together and slept in the same places. They heard him speak to thousands, and then asked him questions in private. They saw how he treated a beggar, a child and an enemy. As time went on, Jesus gave them more of his time, not less.\n\nColeman says this is where the church often fails new believers. Someone prays to follow Christ, and we are happy. We invite them to a meeting or give them a booklet, and then we leave them alone. But a new believer is like a small child. No one raises a child with one class a week.\n\nSo he suggests something simple: give every new Christian a more mature friend to follow, until they are strong enough to help someone else.\n\nSimple everyday example: you are going to the market or to visit a sick person. Take a younger believer with you."
+    },
+    {
+     "emoji": "🤲",
+     "title": "Consecration: he asked for obedience",
+     "body": "Jesus did not ask his disciples to be clever. He asked them to be loyal. At first he simply said, follow me. Later they began to understand how much that meant: to deny themselves, to take up a cross and to put him before everything else (Luke 9:23).\n\nNot everyone wanted this. When his teaching became hard, many people turned back (John 6:66). Jesus loved them, but he did not lower the cost to keep the number high.\n\nHe was also patient. The disciples failed often, and he did not throw them away for being weak. Coleman says that we grow in truth as we obey the truth we already have. For Jesus, obedience was also the way to show love (John 14:15). And he led by example, for he obeyed his Father all the way to the cross.\n\nColeman worries that churches today ask for very little, and so they get very little.\n\nWe should add a word of care here. This obedience belongs to Christ. A mentor is not a master, and nobody should use these verses to control another person. A good leader helps people listen to Jesus, and gives them freedom to ask hard questions."
+    },
+    {
+     "emoji": "🎁",
+     "title": "Impartation: he gave himself away",
+     "body": "Jesus did not only give his disciples lessons. He gave them himself. He shared his peace, his joy, his Father's words and finally his own life.\n\nThis is how they learned what love is. They did not learn it from a definition. They saw it when he washed their feet, and most of all when he died for them. Then he told them to love one another in the same way (John 13:34–35). That love would show the world whose disciples they were.\n\nColeman says that love like this explains why Christians share the good news. It is not a duty we do to look good. If the love of Christ fills us, we want other people to know him.\n\nBut can weak people love like Jesus? Not by their own power. That is why Jesus promised the Holy Spirit. For Coleman, evangelism is God's work from beginning to end.\n\nSo the question for a leader is personal. We cannot give away what we do not have. Before we ask how to train others, we need to ask if our own life with Christ is fresh, and if we are willing to be poured out for people."
+    },
+    {
+     "emoji": "👀",
+     "title": "Demonstration: he showed them how",
+     "body": "Jesus never asked his disciples to do something that they had not seen in his own life. He lived it first, and then he explained it.\n\nThink about prayer. The disciples often saw Jesus pray. One day, after he finished, they asked him to teach them (Luke 11:1). He did not need to push them. His life had made them hungry. In the same way, they heard him use the Scriptures again and again, with friends, with crowds and with enemies. So they learned to know and use them too.\n\nThey also watched him with people. They saw him talk with a Samaritan woman at a well, and with rich and poor people. He met each one in a different way.\n\nColeman says that telling people what we mean is not enough. We need to show them. If we want people to pray, they must be able to pray with us. If we want them to share their faith, they should come with us and watch.\n\nThis also means that they will see our weaknesses. That can feel frightening. But Coleman says we should not hide. Let them see us admit our faults and ask forgiveness. That is a lesson too."
+    },
+    {
+     "emoji": "🎒",
+     "title": "Delegation: he gave them work",
+     "body": "From the beginning, Jesus told his first disciples that he would make them fish for people (Matthew 4:19). But he did not rush them. For a long time they mostly watched him work. He gave them small jobs, such as finding food or arranging a place to stay. They also helped to baptize people (John 4:2).\n\nThen the time came to send them. He sent the twelve out to preach and heal (Mark 6:7–13). First he gave clear instructions. He warned them honestly that some people would reject them. And he sent them two by two, so that no one had to stand alone. Later he sent a larger group in the same way (Luke 10:1).\n\nAfter he rose from the dead, he gave them the whole task: go and make disciples of all nations (Matthew 28:18–20). Coleman says this command is for every follower of Christ, not only for pastors and missionaries.\n\nHis advice is practical. Do not only tell people to serve. Give them a clear, real job that they can do now. Start with something small that fits them, and give more as they grow. People learn a lot by listening, but they become workers by working."
+    },
+    {
+     "emoji": "🔁",
+     "title": "Supervision: he kept checking",
+     "body": "Jesus did not send his disciples out and then forget them. When the twelve came back from their journey, they told him everything they had done, and he took them away to rest (Mark 6:30–31). When the larger group returned full of joy, he was glad with them. But he also taught them to rejoice most because they belonged to God (Luke 10:17–20).\n\nTheir failures became lessons too. Once they could not help a boy who was suffering. Jesus helped him, and later the disciples asked in private why they had failed. He talked with them about prayer (Mark 9:28–29).\n\nSo there was a rhythm. He sent them, they came back, they talked about it, and then he sent them again.\n\nColeman warns leaders not to think that a job is done because someone promised to do it. Many keen people become discouraged or lose their way because nobody asked how they were. Good supervision is not spying. It is a friend who asks: what happened? What was hard? What will you do next time?\n\nWe must not stop too early, Coleman says. Our goal is people who are mature in Christ. Until then, they need someone who walks near them, encourages them and tells them the truth."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Reproduction: he expected fruit",
+     "body": "Everything in the plan was moving toward this. Jesus expected his disciples to do for others what he had done for them. He spoke of a vine with branches that bear fruit (John 15:1–8), and of a tiny mustard seed that grows into something large (Matthew 13:31–32). Living things produce more life.\n\nFor Coleman, this is the real test of our work. It is not how many people came, or how many raised a hand. It is this: are the people we led to Christ now leading others to him, and teaching them to do the same?\n\nOne leader who does everything alone can help only a limited number of people. But if she trains three, and each of those trains three more, the work goes on when she is sick, when she moves away, and after she dies.\n\nSome readers have noted that this book says more about training believers than about explaining the gospel to people who do not believe. That is a fair point. We need both. Coleman's own answer would be that the two belong together, because trained disciples are the way the good news keeps travelling.\n\nSo he asks us to stop measuring only this year. Look at the next generation. Who will be making disciples when we are gone?"
+    },
+    {
+     "emoji": "🌾",
+     "title": "Start with a few, and start now",
+     "body": "In the last chapter, Coleman turns to the reader. Every life has some kind of plan, even if we never wrote it down. What is yours, and where is it going?\n\nHe does not give us one program to copy. Our places, cultures and gifts are different, so our plans will look different. Jesus gives us principles, not a list of rules. But people must come first.\n\nHis advice is simple. Begin with a few who are willing. Make time to be together. Meet regularly as a group to read the Bible, pray, and be honest about your lives. Then add ordinary time: a meal, a journey, some work done side by side.\n\nExpect something from them. Agree together on habits and on ways to serve. Keep checking on them with love. And from the start, let them know that one day they will do this for others. When that day comes, let them go, and be happy when they do better than you.\n\nIt will not be quick. Some people will disappoint you, as some disappointed Jesus. Coleman admits that this work has a price. But he believes that a few people, well trained and full of the Spirit, can shake their world, because it happened before."
+    }
+   ],
+   "tryThis": [
+    "Pray for one evening about two or three willing people God may want you to invest in. Write their names down.",
+    "Take one younger believer with you to something you already do: a visit, an outreach, a prayer time or a trip to the market.",
+    "Give someone a small, clear job in ministry. Afterwards, sit down together and ask what went well and what was hard."
+   ],
+   "forUs": "At YWAM GP we have many programs: DTS, outreach teams, community schools, youth work, the cafe. Coleman would ask a kind but difficult question: who is being formed in the middle of all this? A DTS already looks like his plan. Students live with staff, eat together, watch, go out in pairs and teams, and come back to talk about it. Let us protect that shared life when we are busy. On outreach, one honest talk at the end of the day may teach more than another activity. In our schools and youth groups, each leader can choose a few young people to walk with closely, while still loving the whole group. Keep these friendships open and safe, and follow our child protection rules. In Cambodia people often learn by living near a teacher or an older brother or sister, so this way can feel natural. But respect can also make people silent. Leaders need to invite questions and admit mistakes. For Khmer and Western staff together, the goal is clear: nobody should be the only one who knows how. Train someone, trust them, and one day let them lead you.",
+   "oneLine": "Give your life to a few people who will give theirs to others, and the good news will keep going.",
+   "quiz": [
+    {
+     "q": "What was Jesus' main method for reaching the world, according to Coleman?",
+     "a": [
+      "Large meetings with crowds",
+      "A few people whom he trained",
+      "Written books and letters",
+      "The help of powerful leaders"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What does \"association\" mean in this book?",
+     "a": [
+      "Joining a church committee",
+      "Raising money with partners",
+      "Being an official member",
+      "Jesus spent time living with his disciples"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What is the real test of our work, according to Coleman?",
+     "a": [
+      "The people we trained are now training others",
+      "Many people came to the event",
+      "The leader never makes a mistake",
+      "The program cost very little"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "cobalt",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "venn3",
+    "layout": "bottom",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "foreign-to-familiar",
+   "tags": [
+    "culture",
+    "teams",
+    "comm"
+   ],
+   "title": "Foreign to Familiar",
+   "author": "Sarah A. Lanier",
+   "year": 2000,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Same kindness, different customs: why good people from different cultures misread each other.",
+   "bigIdea": "Why can two kind people hurt each other without meaning to? Sarah Lanier grew up in the Middle East. She later worked for many years in Europe, training people who live and serve across cultures. In this short book she offers a simple map. Many cultures, she says, lean one of two ways. Hot-climate cultures put relationships first. Cold-climate cultures put tasks and accurate information first. The names are only a picture. They are about how people relate, not about the weather or how loving they are. From this one difference come many others: how we say no, whether we think as “I” or “we”, what privacy means, how we welcome guests, and how we use time. Lanier knows that two groups are a very wide generalization. No culture fits perfectly, and no person is only their culture. But the map helps us stop and ask a better question. Instead of asking what is wrong with this person, we can ask what this action means to them. When we understand the reason, what felt foreign can slowly become familiar.",
+   "insights": [
+    {
+     "emoji": "🌡️",
+     "title": "A simple map of two climates",
+     "body": "Lanier divides the world into two large groups. Most of Asia, Africa, Latin America and the Middle East are on the hot-climate side. Northern Europe, Canada and much of the United States are on the cold-climate side. By her description, Khmer culture leans hot, and many Western cultures lean cold.\n\nThe word “hot” does not mean angry, and “cold” does not mean unkind. Cold-climate people love their friends deeply. Hot-climate people can work hard and plan well. The difference is what usually comes first, and how care is shown.\n\nThe map is also not exact. There are differences inside one country, between city and village, and between one family and the next. People who have studied or lived abroad often carry some of both. Readers have said that the book makes very broad statements, and that is fair. It is a first lesson, not the whole subject.\n\nSo use the map as a starting place. It can help you guess why something happened. It cannot tell you who a person is. If you say that all Khmer people do this, or all Westerners do that, you have stopped looking at the person in front of you. A good guess should end in a question: how is this done in your family?"
+    },
+    {
+     "emoji": "🤝",
+     "title": "Relationship first, or task first",
+     "body": "This is the main difference in the book. In a hot-climate culture, the feeling between people matters most. Before the work begins, people greet each other, ask about family, and sit for a while. This time is not wasted. It builds the trust that the work will stand on.\n\nIn a cold-climate culture, people often show respect by doing the job well and quickly. They think you are busy, so they go straight to the point. They may feel just as warm inside, but they expect friendship to have its own time, perhaps after the work.\n\nNow see how each side can misread the other. Simple everyday example: Anna walks into the office and asks Dara for a report. She does not say good morning. Anna thinks she is being helpful and saving time. Dara wonders if she is angry with him. Later, Dara stops to talk with a visitor for thirty minutes. Anna wonders if he cares about the work.\n\nBoth of them care. Each is showing it in a way the other cannot see. Anna can greet first and ask one real question. Dara can tell Anna when the report will be ready. Two small steps, one from each side, can save a friendship. Good teams need both the friendship and the finished job."
+    },
+    {
+     "emoji": "💬",
+     "title": "Direct words and gentle words",
+     "body": "In cold-climate cultures, clear words are a kind of respect. A yes means yes, and a no means no. People want correct information, and they usually do not feel that a short, honest answer is an attack.\n\nIn hot-climate cultures, words also carry the relationship. A blunt no can feel like closing a door on someone. So people protect the good feeling. They may answer softly, tell a story, or say that they will try. A yes may only mean that they heard you, or that they want to please you. Lanier does not see this as lying. Inside that culture, people know how to hear the real answer.\n\nTrouble comes when we listen with our own rules. The direct person feels misled. The indirect person feels pushed or shamed.\n\nLanier's advice is practical. If you are speaking with an indirect person, avoid questions that force a yes or no. Ask open questions, such as what would work best. Give several choices. Sometimes a trusted third person can find out what someone feels unable to tell you. If you are speaking with a direct person, try to give the real answer, even in a gentle voice. And when their words sound hard, remember that they are probably talking about the matter, not about your worth."
+    },
+    {
+     "emoji": "👥",
+     "title": "Am I “I”, or am I “we”?",
+     "body": "Cold-climate cultures usually raise children to stand on their own feet. A child learns to choose, to have an opinion, and to speak it. An adult is seen as one person, responsible for his or her own actions.\n\nHot-climate cultures usually raise children to know that they belong. I am part of my family, my village, my team. What I do brings honour or shame to all of them. The group also protects me, so I am not alone when life is hard.\n\nThis changes daily work. Ask an individualist for an opinion, and you may get one at once. Ask a group-minded person in a meeting, and there may be silence. It may not mean they have no ideas. They may be waiting for an older person, or they may want to talk with the others first. They may not want to stand above their friends.\n\nPraise and blame are different too. Praising one person in front of everyone can feel wonderful to some and uncomfortable to others.\n\nEach way has a gift and a danger. The “I” culture can grow courage and new ideas, but also loneliness. The “we” culture can grow loyalty and care, but it can be hard to disagree. We can learn from both, and give people time to answer in the way they know."
+    },
+    {
+     "emoji": "🚪",
+     "title": "Included, or left in peace",
+     "body": "Because hot-climate people belong to a group, they naturally include others. If people are talking, you may join. If someone is eating, you are offered food. If friends make a plan in front of you, you are usually part of it. To leave someone out can hurt them. To leave someone alone may look like you do not care.\n\nCold-climate people often see private space as a need, and also as a gift they give to others. They may want time alone to rest. They may hold a private talk in a public room, and expect others not to join. A closed door may only mean that they are tired or working.\n\nBelongings can be different as well. In one home, things are easily shared among the group. In another, people expect you to ask before you borrow, and to bring the item back.\n\nSimple everyday example: Lisa goes to her room after dinner every night. Her housemates think that she does not like them. Lisa thinks that they need a rest from her too. Nobody is unkind, but everyone feels a little sad.\n\nA few words would help. Lisa can say that she needs an hour alone, and then come and sit with everyone. Her housemates can knock, and invite her again tomorrow. If you are not sure, ask kindly."
+    },
+    {
+     "emoji": "🍚",
+     "title": "Two ways to welcome a guest",
+     "body": "Both kinds of culture love guests, but they welcome them in different ways.\n\nIn hot-climate cultures, hospitality is often quick and natural. A visitor can come without a plan, and the family makes room. The relationship is the reason for the visit. The host takes care of the guest fully: food, a place to sleep, and often the costs. A guest may bring a gift. Letting the guest pay could make the host feel ashamed.\n\nIn cold-climate cultures, a visit is usually planned. The host chooses a day, cleans the house, cooks, and gives the guest full attention. An unexpected visit can be stressful, because the host wants to do it well and has not prepared. When people go out to eat or travel together, each person often pays for himself or herself, unless someone clearly says that they will pay.\n\nYou can see the possible hurt. A guest from a hot-climate culture may arrive somewhere new with little money, expecting to be looked after, and feel forgotten. A guest from a cold-climate culture may insist on paying, and not see that the host is embarrassed.\n\nSo say it clearly and kindly before the day. Hosts can explain what is covered. Guests can ask a local friend what is polite. And when someone gives to you, receive it with joy."
+    },
+    {
+     "emoji": "👞",
+     "title": "Many unwritten rules, or few",
+     "body": "Lanier adds a second map. Some cultures are high-context. This means that many things are understood without being said. There is a proper way to greet, dress, sit, serve food and speak to an older person. Everyone there knows it, because they learned it as children. Family name, position, and who introduced you can all matter.\n\nOther cultures are low-context. They are more relaxed about these things, often because people from many backgrounds have had to live together. People use first names quickly, dress simply, and explain the rules in words.\n\nThis is not the same as hot and cold. A cold-climate culture can still be formal and full of manners. Its history has shaped it.\n\nThe danger is easy to see. A relaxed person enters a formal place and thinks that nobody minds the old T-shirt or the feet on the chair. People do mind, but they may be too polite to say so. A formal person enters a relaxed place and feels that nobody respects anybody.\n\nLanier's direction is clear: when you enter a high-context place, take care. Watch what others do. Dress a little better than you think you need to. Greet people properly. Ask someone you trust to tell you your mistakes. It is easier to become more relaxed later than to win back lost respect."
+    },
+    {
+     "emoji": "⏰",
+     "title": "The clock and the event",
+     "body": "In cold-climate cultures, time is like something you can save, spend or waste. A meeting at nine begins at nine. Being late can say that your time matters more than mine. People plan far ahead, and a changed plan can feel like a broken promise.\n\nIn hot-climate cultures, the event and the people matter more than the clock. The meeting really begins when the right people are there. If a friend needs help on the way, you stop. People often respond to what the day brings, because life can change quickly.\n\nEven dinner can confuse us. In some places, coming exactly on time can seem strange, as if you came only for the food. In other places, coming late seems rude to the person who cooked.\n\nNeither way is lazy, and neither is heartless. Planning lets many people work together, and buses do leave on time. Flexibility makes room for a person in need, and for the surprises God allows.\n\nA mixed team should talk about time before it becomes a fight. Decide which things must begin exactly on time, such as class, transport or opening the shop. Decide which things can be slow, such as a visit or a shared meal. Then say it aloud, so that nobody has to guess or feel judged."
+    },
+    {
+     "emoji": "🧭",
+     "title": "How the foreign becomes familiar",
+     "body": "Near the end, Lanier gives help for people who are crossing into another culture. The first step is in the heart. Do not judge a custom before you know the reason for it. Believe the best about people until you understand more. Their way matters to them, just as yours matters to you.\n\nNext, find a guide. You might think that the best guide is always a local person. Lanier has a surprising idea. A foreigner who has already adjusted well may explain some things more easily, because he or she remembers what was confusing. Local people may not notice their own rules, just as fish do not notice water. We would add: go on listening to local people too, and let them correct what you have learned.\n\nThen expect it to cost something. Being tired, homesick or annoyed does not mean that you have failed. It is part of learning.\n\nGoing home can be hard too. You have changed, and home may feel strange. This is often called reverse culture shock. It takes real effort and time, much like the first move. Lanier suggests asking foreigners in your home country what was hard for them. Their answers may show you what will be hard when you return. Be patient with yourself, and with people who come back."
+    }
+   ],
+   "tryThis": [
+    "Before each task this week, greet the person first and ask one real question about their day or family.",
+    "Ask a teammate from another culture how people in their home politely say no, and listen without correcting.",
+    "Choose one shared activity with your team and agree aloud: does it start by the clock, or when everyone arrives?"
+   ],
+   "forUs": "At YWAM GP, Khmer and Western staff eat, pray and work together, so we meet this book every day. Please use it to understand people, never to put them in a box. Your Khmer teammate may love exact plans. Your Western teammate may love long visits. Ask them. In DTS, students can share how their own family shows respect, says no and welcomes guests. Before outreach, teams can learn local greetings, dress and mealtimes from local staff, and also hear why the van must leave on time. In our community schools, take time with parents before you talk about a problem. In the cafe, a warm greeting and a quick, correct order are both ways to love a customer. In youth work, make room for the quiet ones, perhaps in small groups. Nobody should do all the changing. Those who are guests in Cambodia should be the first to learn. Paul chose to adapt to different people for the sake of the gospel (1 Corinthians 9:19-23). To go deeper, read our own guides in this Library, “Working Well with Westerners” and “Working Well with Cambodians”. Read the one about the other side first, then talk about it together.",
+   "oneLine": "Before you judge what someone did, ask what it means in their culture, and believe the best.",
+   "quiz": [
+    {
+     "q": "What does Lanier mean by a “hot-climate” culture?",
+     "a": [
+      "A culture where people get angry easily",
+      "A culture that puts relationships first",
+      "Any country where the weather is hot",
+      "A culture that plans everything early"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What is a good way to ask an indirect person something?",
+     "a": [
+      "Ask for a quick yes or no in front of everyone",
+      "Repeat the question more loudly",
+      "Do not ask, and decide alone",
+      "Ask an open question or offer several choices"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What does “reverse culture shock” mean?",
+     "a": [
+      "Finding it hard to adjust when you return home",
+      "Being surprised by food in a new country",
+      "Teaching your culture to other people",
+      "Refusing to learn a new language"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "marigold",
+    "fg": "ink",
+    "a": "berry",
+    "b": "cobalt",
+    "motif": "split",
+    "layout": "top",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "essentialism",
+   "tags": [
+    "focus",
+    "habits",
+    "growth"
+   ],
+   "title": "Essentialism",
+   "author": "Greg McKeown",
+   "year": 2014,
+   "shelf": "habits",
+   "mins": 10,
+   "vibe": "Less but better: choose the few things that matter most, and do them well.",
+   "bigIdea": "Many good people are busy all day and still feel that the most important work is not done. Greg McKeown wrote this book for them. He is a leadership teacher and writer, and he noticed that capable people often say yes to too much. Their energy goes in many directions, and they move only a little way in each one. His answer is a way of living that he calls essentialism. It does not mean being lazy, or doing less just to have an easy life. It means asking, again and again, whether this is the best use of my time and strength right now. The book has three steps. First, explore: look at many options before you choose. Second, eliminate: say no to what is not essential, even when it is good. Third, execute: make it easier to do the few things that remain. This is a book about work and life, not a Bible study. But its question fits well with a Christian question: Lord, what have You given me to do, and what can I leave to others?",
+   "insights": [
+    {
+     "emoji": "🚪",
+     "title": "You can choose",
+     "body": "McKeown tells a painful story about himself. Hours after one of his daughters was born, he left his wife and the baby to go to a meeting with a client. He thought people would respect him for coming. Later he saw that he had given up something precious for something that did not matter much.\n\nFrom this he learned a simple lesson. If we do not decide what comes first in our life, other people will decide for us. They are not bad people. They just have their own needs and plans.\n\nHe also writes about Bronnie Ware, an Australian nurse who cared for people in the last weeks of their lives. She listened to their regrets. The most common one was that they had lived the life others expected, and not a life that was true to themselves.\n\nSo the first step is to remember that we can choose. Often we say, I have to. McKeown asks us to say, I choose to. We cannot control every situation, but we can choose how we answer. For a Christian, this does not mean living only for ourselves. It means choosing on purpose what we will give to God, to our family and to our work, before the day fills up by itself."
+    },
+    {
+     "emoji": "🔍",
+     "title": "Only a few things matter most",
+     "body": "We often think that everything on our list is important. McKeown says that this is not true. A few things matter very much, and many things matter only a little.\n\nHe points to Joseph Juran, a teacher of quality in factories. Juran saw that a small number of causes made most of the problems. If a team fixed those few, the whole work became much better. He called them the vital few.\n\nMcKeown also tells us that the word priority came into English in the 1400s, and that for a long time it was used for one thing only: the very first thing. Today we make lists of ten priorities. But if ten things are first, nothing is first.\n\nThis means we must accept trade-offs. When we say yes to one thing, we say no to something else, even if nobody says it aloud. A person who tries to do everything does not escape this. They just let tiredness decide what will be dropped.\n\nSimple everyday example: a teacher has one free hour. She can make a beautiful poster, or visit a student who has stopped coming. She asks which one matters more, and she goes to visit."
+    },
+    {
+     "emoji": "🌿",
+     "title": "Make space to think, look and play",
+     "body": "People who do fewer things look at more options first. They listen, ask and think before they promise. For this they need space. McKeown says that space does not appear by itself. We must put it in our week, as we would a meeting.\n\nHe tells a story about the writer Nora Ephron. In her first journalism class, the teacher gave the students many facts about a teachers’ training day and asked for the opening line of the news story. The students put all the facts together. The teacher said the real story was simple: there would be no school on Thursday. We can have all the facts and still miss the point.\n\nSo he suggests looking for the main point. A short journal helps. Write only a little each day, and later read it again to see what is growing or repeating.\n\nHe also defends play. When we do something just for joy, we rest from stress and our mind sees new ideas.\n\nJesus was surrounded by needs, yet He got up early and went to a quiet place to pray. Then He knew where to go next, even though everyone was looking for Him (Mark 1:35-38)."
+    },
+    {
+     "emoji": "😴",
+     "title": "Sleep protects your best tool",
+     "body": "What is the most important tool you have for serving others? McKeown says it is you: your body, your mind and your heart. If you break that tool, every other work suffers.\n\nHe writes about a man named Geoff, who loved to achieve things. He pushed himself harder and harder until his body could not carry it any more, and he had to stop and rest for a long time. While he was resting, he saw something strange. For a person like him, pushing hard was easy. The really hard thing was to stop.\n\nMany of us think that one hour less of sleep gives one hour more of work. McKeown believes the opposite. A tired person thinks slowly, chooses badly and becomes angry quickly. A rested person sees more clearly what matters, and does it better.\n\nOf course, life is not the same for everyone. Parents of a new baby, or someone caring for a sick relative, cannot always sleep well. This should not make them feel guilty. It should move the rest of us to help.\n\nRest is also trust. The Bible says that working from early until late in worry is empty, because God gives rest to those He loves (Psalm 127:2)."
+    },
+    {
+     "emoji": "💯",
+     "title": "If it is not a clear yes, it is a no",
+     "body": "Bad choices are usually easy to refuse. The difficult ones are the choices that are quite good. They fill our days, and then there is no room when the best one comes.\n\nMcKeown offers a simple tool, the 90 percent rule. Choose the one question that matters most for this decision. Then give the option a score from 0 to 100. If it gets less than 90, treat it as if it were zero, and let it go. A 65 feels nice, but it takes the place of a 95.\n\nFor a new opportunity, he suggests writing things down. First write what is being offered. Then write three things it must have, and three things you would really love it to have. Say no if it misses any of the first three, or if it has fewer than two of the second three.\n\nSimple everyday example: a cafe team wants to add six new drinks. They ask one question: will our customers order this every week? Only one drink scores above 90. They learn to make that one very well.\n\nThis rule is for choosing projects and tasks. It is not for giving scores to people. Every person is precious to God."
+    },
+    {
+     "emoji": "🧭",
+     "title": "One clear purpose helps everyone",
+     "body": "When a team does not know clearly what it is trying to do, two things often happen, McKeown says. In some teams, people start to compete for the leader’s attention. In others, everyone is kind and busy, but each person goes in a different direction. Many good things are done, and they do not add up.\n\nHis answer is one clear purpose for this season. He asks: if we could be truly excellent at only one thing, what would it be? A good answer touches the heart, and it can also be checked. How will we know when we have finished?\n\nFor example, helping young people is a beautiful wish, but it is hard to know what to do on Monday. Simple everyday example: by the end of June, thirty young people from two villages will be in a weekly group with a leader who knows each of them by name. Now the team knows what to do, and what can wait.\n\nOne clear decision like this makes a thousand small decisions easier. When a new request comes, nobody has to argue. The team asks, does this help our purpose? If not, we can bless it and leave it to someone else."
+    },
+    {
+     "emoji": "🙏",
+     "title": "Say no with kindness and respect",
+     "body": "This may be the hardest part of the book. We fear that a no will hurt the relationship. McKeown says to separate the decision from the relationship. I am refusing this request. I am not refusing you.\n\nHe tells how a researcher asked the famous teacher Peter Drucker to join a study. Drucker answered politely and with some humour, but he said no, because he wanted to give his time to his own work.\n\nThe book gives several gentle ways. Wait a moment before you answer. Say that you will check your calendar and reply tomorrow. Offer the smaller thing you can do. Suggest another person who may want to help. With your leader, ask: I am glad to do this, so which of my other tasks should wait?\n\nIn Khmer culture, people often avoid a direct no, especially to an older person or a leader. This comes from respect and from care for the other person’s face. That is a good thing to keep. So speak privately, begin with thanks, use a soft voice and give an answer that is still clear.\n\nA yes that we cannot keep hurts people more in the end. Jesus taught us to let our yes mean yes and our no mean no (Matthew 5:37)."
+    },
+    {
+     "emoji": "✂️",
+     "title": "Let go of what you no longer need to carry",
+     "body": "Saying no to new things is only half of the work. We also carry old promises, meetings and projects. McKeown explains why it is hard to put them down. We have already given time and money, so we keep giving more, even when it is not working. We also value a thing more because it is ours.\n\nHe offers two helpful questions. If I did not have this already, how much would I give to get it? If I were not already part of this project, how hard would I work to join? If the answer is not much, perhaps it is time to finish.\n\nYou can also test it quietly. Stop a report or a small activity for a short time, and see if anyone misses it. If nobody does, it was not essential. But tell people who depend on you, and finish well.\n\nHe compares us to an editor. A good editor removes many good words so that the best words are clear. Life needs an editor too.\n\nLimits also help. Decide before the pressure comes: when you stop work, which evening belongs to your family, which day is for rest. A limit made early is easier to keep and easier to explain."
+    },
+    {
+     "emoji": "🐢",
+     "title": "Leave extra time and remove what slows you",
+     "body": "After choosing comes doing. McKeown says not to push harder, but to make the work easier.\n\nFirst, leave extra time. We nearly always think a task will take less time than it does, even a task we have done before. The psychologist Daniel Kahneman called this the planning fallacy. McKeown’s advice is simple: take your first guess and add half again. If you think that packing for a trip needs two hours, plan three. In Cambodia, rain, traffic and a flat tyre are normal, so extra time is wisdom.\n\nSecond, find what is slowing everything down. He uses a story from a book called The Goal by Eliyahu Goldratt. Some boys are walking in the forest, and the group keeps spreading apart. The slowest boy is called Herbie. Shouting does not help. When the others help Herbie, the whole group arrives together.\n\nSo ask: what is the one thing that slows our work most? It may be a missing key, a form nobody understands, or one person doing three jobs. Remove that, and many other problems become smaller.\n\nWhen the slowest part is a person, he says to be warm and helpful. Ask what is in their way and how you can help."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Small steps, good routines, one thing now",
+     "body": "Big plans can make us tired before we begin. McKeown prefers small beginnings. He uses research by Teresa Amabile and Steven Kramer, which found that people do their best work when they can see progress, even a small step, in something that matters. So ask: what is the smallest useful step I can finish today? Then notice it and thank people for it.\n\nNext, make it a routine. When a good thing has its own time and place, we do not need to decide again every day. He describes the swimmer Michael Phelps, who came to the pool two hours before a race and always did the same stretching and warm-up. When the race came, it was simply the next step.\n\nFinally, be where you are. We can do two easy things together, but we cannot give our full mind to two things at once. Ask what is important now, and give yourself to that person or that task.\n\nWhen Martha was worried about many things, Jesus kindly told her that only one was needed. Mary was sitting and listening to Him (Luke 10:38-42). This is not a rule against hard work. It is a reminder to put Him first."
+    }
+   ],
+   "tryThis": [
+    "Write down everything you promised to do this week. Circle the three that matter most, and do one of them first each morning.",
+    "Choose one request that is not a clear yes. Thank the person, answer kindly and clearly, and suggest another way if you can.",
+    "Choose a time to put your phone away and sleep, and keep it for five nights."
+   ],
+   "forUs": "At YWAM GP the needs never end. There is a DTS to staff, an outreach team arriving, children waiting at the community schools, customers in the cafe and young people who want to talk. All of it is good, and nobody can do all of it. This book gives us permission to choose together, in prayer. The app already helps. Rocks are the three or four big things a team wants to finish this quarter, and My Home has room for three weekly goals. When a new idea comes, look at your Rocks first and ask what it will replace. Khmer and Western staff may hear no differently. A Western friend may speak too directly. A Khmer friend may say yes, or smile and stay quiet, and mean that it is difficult. Learn each other’s way. Leaders, make it safe: ask your team what should wait, and thank the person who tells you the truth. Do not use this book to avoid people or humble work. Washing dishes and sitting with someone who is sad may be the most essential thing today. Protect sleep, the Sabbath and family evenings, so that we can serve with joy for many years.",
+   "oneLine": "You cannot do everything, so choose with God the few things that matter most, and do them well.",
+   "quiz": [
+    {
+     "q": "What are the three steps of essentialism in this book?",
+     "a": [
+      "Work, rest, repeat",
+      "Explore, eliminate, execute",
+      "Plan, spend, save",
+      "Listen, copy, finish"
+     ],
+     "c": 1
+    },
+    {
+     "q": "With the 90 percent rule, what do you do with an option that scores 65?",
+     "a": [
+      "Do it quickly before something better comes",
+      "Give it to a new staff member",
+      "Keep it on the list for next month",
+      "Let it go, as if the score were zero"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What advice does the book give about planning time for a task?",
+     "a": [
+      "Take your first guess and add half again",
+      "Cut your first guess in half to work faster",
+      "Never guess; just begin",
+      "Ask the slowest person to work alone"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "paper",
+    "fg": "ink",
+    "a": "cobalt",
+    "b": "ink",
+    "motif": "spark",
+    "layout": "top",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "the-hiding-place",
+   "tags": [
+    "faith",
+    "prayer",
+    "growth"
+   ],
+   "title": "The Hiding Place",
+   "author": "Corrie ten Boom with Elizabeth and John Sherrill",
+   "year": 1971,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "An ordinary family opened its door, and God’s love reached the darkest place.",
+   "bigIdea": "Corrie ten Boom was a watchmaker in the Dutch city of Haarlem. She lived above the family shop with her father, Casper, and her older sister, Betsie. They were ordinary church people with an old, crooked house called the Beje. In 1940 Nazi Germany took over their country and began to hunt the Jewish people. The ten Booms opened their door and hid them. In February 1944 someone betrayed the family. Casper died in prison. Corrie and Betsie were sent to camps, and at last to Ravensbrück in Germany, where Betsie died. Corrie came home and spent the rest of her life telling people what they had learned. The title has two meanings. It is the secret room in Corrie’s bedroom. It is also God himself, whom the Psalms call a hiding place (Psalm 32:7; 119:114). Corrie does not say that faith kept her family from suffering. She says that God’s love was still there, deeper than the darkness, and that this same love later helped her to do something she could not do alone: forgive.",
+   "insights": [
+    {
+     "emoji": "🍞",
+     "title": "Courage began at the family table",
+     "body": "The book opens with a party. In January 1937 the ten Boom watch shop is one hundred years old, and all kinds of people squeeze into the small rooms. Corrie’s brother Willem, a pastor who cares for elderly Jewish people, arrives with a guest. He is a Jewish man who has just escaped from Germany, and he has been hurt. It is a first sign of what is coming.\n\nThen Corrie takes us back to her childhood. The house was full. Her parents, four children and three aunts lived there. Money was often short, but there was soup for a visitor and a chair for someone lonely. Later Casper took in foster children too. Every day he read the Bible aloud to the family and the workers. Corrie’s mother was often ill, yet she kept visiting poor neighbours.\n\nNobody at that table was training to be a hero. They were learning small habits: welcome people, share food, pray, tell the truth, treat each person as important. When the terrible years came, the family did not suddenly become brave. They went on doing what they had always done, though now it could cost them everything.\n\nWhat we practise on quiet days is what we have in our hands on hard days."
+    },
+    {
+     "emoji": "🎫",
+     "title": "God gives the ticket when the train comes",
+     "body": "As a little girl, Corrie went with her mother to visit a poor family whose baby had died. She touched the baby’s cold hand. That night she could not eat or sleep. She cried and told her father that he must never die.\n\nCasper sat beside her bed and asked a simple question. When they travelled to Amsterdam together, when did he give her the train ticket? Just before they got on the train, she said. He told her that their Father in heaven is wise in the same way. When a hard time comes, we will find the strength we need, and it will come at the right moment. We do not need to carry it today.\n\nOn one of those train trips Corrie asked him about an adult subject. He asked her to lift his heavy work case. She could not. He explained gently that some knowledge is also too heavy for a child, and that for now she could trust him to carry it.\n\nThese two pictures stayed with her for life. In prison she met questions that nobody could answer. She learned to leave them in her Father’s hands. The strength came on the day."
+    },
+    {
+     "emoji": "💔",
+     "title": "A closed door does not have to close the heart",
+     "body": "Corrie fell in love with Karel, a friend of her brother. They took long walks and talked about the home they might have one day. Willem warned her that Karel’s family expected him to marry a woman with money. She did not want to believe it. Then one day Karel came to the door and introduced the woman he was going to marry.\n\nCorrie went upstairs and cried. Her father came up. She was afraid he would say that someone else would come along soon, because she knew it was not true. He did not say it. He told her that love is the strongest force in the world, and that when it is blocked, it hurts. We can try to kill the love, and then part of us dies too. Or we can ask God to open another way for it to travel.\n\nSo Corrie gave her feelings for Karel to God. She asked for God’s own way of loving him, one that wanted his good and asked for nothing back. She never married. Her love found many other roads: foster children, girls’ clubs, and Bible classes for people with learning disabilities.\n\nShe says this prayer was a key she would need again, for much harder doors."
+    },
+    {
+     "emoji": "🚪",
+     "title": "One small yes, and then another",
+     "body": "Germany invaded the Netherlands in May 1940, and the Dutch army gave up after five days. Then the rules changed little by little. Jewish people were kept out of shops and parks. They had to wear a yellow star. Families began to disappear.\n\nThe ten Booms did not start with a plan. A Jewish shopkeeper across the street was in danger, so they brought him inside. Later a woman knocked at night with a suitcase, and Casper welcomed her. Each person needed food, and food needed ration cards. Corrie visited Fred Koornstra, a man she knew at the Food Office. She meant to ask for a few cards. When she opened her mouth, she asked for one hundred, and he found a way.\n\nSoon she was helping a network of about eighty people. A builder who called himself Mr. Smit made a false wall in her bedroom at the top of the house. Behind it was a narrow space where people could stand.\n\nCorrie was about fifty, single, and a watchmaker. She did not say yes to a great mission. She said yes to the person at the door, and then to the next one."
+    },
+    {
+     "emoji": "🕯️",
+     "title": "Different people, one table",
+     "body": "The people who hid at the Beje were not easy to place. One was Meyer Mossel, a Jewish cantor, a man who leads the singing in a synagogue. Others were afraid to take him because his face looked too Jewish. The family called him Eusie. He and Casper became close friends over the Bible. Later the group welcomed Mary, an older woman whose cough might give them all away. Everyone voted in secret, and everyone said yes.\n\nEvenings were full of life. They made music, read plays, and learned Hebrew and Italian. They celebrated Hanukkah beside Christmas. They also practised hiding, clearing plates and beds until they could do it in about two minutes.\n\nThey did not agree about everything. Was it right to lie to save a life? Corrie’s sister Nollie believed she must always tell the truth. When police asked if the young woman in her house was Jewish, she said yes, and both were arrested. Corrie was angry. Days later the young woman was freed when others rescued the prisoners. Corrie tells the story without making a rule. Christians still differ about this.\n\nWhat held them together was not sameness. It was shared danger, shared prayer and real respect for one another."
+    },
+    {
+     "emoji": "📖",
+     "title": "A light in the prison",
+     "body": "On 28 February 1944 a man came asking for money to help his wife. Corrie was ill in bed, but she agreed. He was an informer. That evening the secret police filled the house. They searched, but did not find the people behind the wall. Later friends helped them get out.\n\nThe family was arrested. An officer offered to send old Casper home if he would cause no more trouble. Casper answered that if he went home, he would open his door the next morning to anyone who knocked. He was 84. Ten days later he died.\n\nCorrie was kept alone in a cell. A nurse had secretly given her the four Gospels in small books, and she read them again and again. A hidden message from Nollie, written in tiny letters under a postage stamp, told her that the people in the room were safe.\n\nThen a German officer, Lieutenant Rahms, questioned her. She told him about her Bible classes for people with learning disabilities. He called it a waste. She answered that God may see worth where we do not. The next day he wanted to hear more about the Bible. He said that he felt like a prisoner too. Before long he arranged for the family to meet."
+    },
+    {
+     "emoji": "🙏",
+     "title": "Thanks, even for the fleas",
+     "body": "In September 1944 Corrie and Betsie were taken to Ravensbrück, a camp for women in Germany. Corrie had a small Bible hidden under her dress, and it passed through the inspection without being found.\n\nTheir crowded building, Barracks 28, was full of fleas. Corrie said she could not live there. Betsie remembered what they had read that morning: give thanks in every situation (1 Thessalonians 5:18). So she thanked God that they were together, that they had a Bible, and that so many women would hear it. Then she thanked him for the fleas. Corrie was sure that this time her sister was wrong.\n\nAt night women gathered around the little Bible under a weak lamp. They came from many countries and different churches. Words were passed from one language to the next, in whispers. The sisters wondered why the guards never came in. Later Betsie learned the reason. The guards did not want to catch the fleas.\n\nThe book does not call the camp good, or the suffering small. Betsie did not say thank you for cruelty. She believed that God was with them in that very room, and she looked for signs of him. Sometimes the sign was the thing they most disliked."
+    },
+    {
+     "emoji": "💛",
+     "title": "Betsie saw people, not only enemies",
+     "body": "In Vught, the Dutch camp where they were held first, the sisters learned the name of the man who had betrayed them: Jan Vogel. Corrie thought of her father and shook with anger. She could not pray or lead the Bible group. She felt that if he stood before her, she could kill him.\n\nShe asked Betsie how she could be so calm. Betsie said that she prayed for him whenever his name came to mind, because he must be suffering so much inside. Corrie lay awake. She saw that hatred had taken hold of her own heart too. She asked God to forgive her, told him that she forgave Jan Vogel, and asked him to bless the man’s family. That night she slept.\n\nBetsie was not blind. She knew what the guards were doing, and she was often weak and ill. But when Corrie said she wanted to help “those people” one day, she meant the prisoners. Betsie meant the guards as well. If people can be taught to hate, she believed, they can be taught to love.\n\nCorrie is honest that she herself was slower. God was patient with both sisters, and he used both."
+    },
+    {
+     "emoji": "🌷",
+     "title": "A home for wounded people",
+     "body": "In the camp Betsie spoke about a big house. It had beautiful floors, a wide staircase and gardens. After the war, she said, hurt people would come there to grow flowers and learn to live again. She also spoke of a camp in Germany, painted in fresh spring colours, where people harmed by hatred could heal.\n\nBetsie died in December 1944. Corrie saw her face, peaceful and young again. About two weeks later Corrie was released. She later learned that it was a mistake in the office. She came home thin and sick.\n\nShe began to tell their story. A wealthy widow heard her and offered her large house in Bloemendaal. It was as Betsie had described it. After the Netherlands was freed in May 1945, survivors came. Some could not sleep or talk. Nobody hurried them. Many began to heal in the garden, each at their own time.\n\nCorrie also opened the Beje to Dutch people who had worked with the Nazis and were now hated by everyone. Slowly, some of them shared vegetables from their garden with them. Later Corrie helped at a former camp in Germany too."
+    },
+    {
+     "emoji": "🤝",
+     "title": "The hand she could not lift",
+     "body": "After the war Corrie spoke about forgiveness in many places. At a church in Munich, a man came to her with a smile. She knew him at once. He had been a guard at Ravensbrück. He thanked her for her message and held out his hand.\n\nCorrie, who had just preached forgiveness, could not move. She felt no warmth at all. She prayed silently and told Jesus that she could not forgive this man, and asked him to give her his own forgiveness. As she took the man’s hand, she felt a love that did not come from her. She understood that when Jesus tells us to love our enemies, he also gives the love.\n\nWe should read this story carefully. Corrie had been praying about hatred for a long time. Even then it was a battle, and she writes elsewhere that she had to come back to forgiveness again. She does not say that the wrong was small, or that justice does not matter. She does not order other people to do it by a certain day.\n\nForgiveness here is not pretending. It is a gift that God gives to a person who is honest enough to say, “I can’t.”"
+    }
+   ],
+   "tryThis": [
+    "Invite someone who is often left out to eat with you this week, and give them your full attention.",
+    "Each evening, thank God for one good thing and one small “flea” from the day, and look for him in it.",
+    "If you carry a hurt, tell God honestly how you feel about it. You do not need to finish today. If it is heavy, ask someone you trust to pray with you."
+   ],
+   "forUs": "Many families in Cambodia lived through terrible years of their own. Some of our staff, students and neighbours lost parents, brothers and sisters, and some have never told the story. We do not compare one people’s pain with another’s. We read this book quietly, and we honour those who survived and those who did not. If someone wants to talk, we listen. If they do not, we respect that. Forgiveness takes time, and we never force it. It also never means staying silent about harm or going back to a person who is not safe. In DTS, let students be as honest as Corrie was. On outreach, remember that the elderly person in front of you may carry a long story, so sit down before you speak. In our community schools and youth work, every child has worth, also the one who learns slowly. At the cafe and at our shared meals, a chair and a kind word can be a hiding place for someone. Khmer and Western staff will not always agree, as the people at the Beje did not, but we can pray and eat at one table. And if you feel too ordinary, remember the watchmaker who said yes to the person at her door.",
+   "oneLine": "Open the door to the person in front of you, and trust God for the love and strength you do not have yet.",
+   "quiz": [
+    {
+     "q": "What did Corrie’s father teach her with the train ticket?",
+     "a": [
+      "Always arrive early",
+      "God gives us strength when we need it",
+      "Save money for hard times",
+      "Never travel alone"
+     ],
+     "c": 1
+    },
+    {
+     "q": "Why did the guards stay out of Barracks 28?",
+     "a": [
+      "They respected the Bible",
+      "The door was locked",
+      "They were afraid of the women",
+      "They did not want to catch the fleas"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What did Corrie do when the former guard held out his hand?",
+     "a": [
+      "She prayed, because she could not forgive him by herself",
+      "She walked out of the church",
+      "She asked him to come back the next day",
+      "She felt love for him at once"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "ink",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "laterite",
+    "motif": "flame",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "celebration-of-discipline",
+   "tags": [
+    "faith",
+    "habits",
+    "prayer"
+   ],
+   "title": "Celebration of Discipline",
+   "author": "Richard J. Foster",
+   "year": 1978,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Old habits of the heart that open the door to freedom and joy.",
+   "bigIdea": "Many of us want to change, but we stay the same. We try harder, we feel guilty, and then we stop. Richard Foster knew this feeling. As a young Quaker pastor in a tiny church, he gave the people everything he knew in about three months, and he saw that it had not helped them. He felt empty. A friend's teaching, the needs of his people and old Christian writers led him to practices that believers have used for centuries. He calls them the spiritual disciplines, and this book, first published in 1978, describes twelve. Four are inward: meditation, prayer, fasting and study. Four are outward: simplicity, solitude, submission and service. Four are corporate, done together: confession, worship, guidance and celebration. None of them earns God's love. None of them can change us by its own power. They simply place us before God, so that he can do in us what we cannot do. Foster's surprise is in the title. The purpose of discipline is not a heavy life of rules. It is freedom, and the feeling that goes with it is joy.",
+   "insights": [
+    {
+     "emoji": "🌾",
+     "title": "A door to freedom, not a law",
+     "body": "Most of us fight our bad habits with willpower. Foster says this will not work for long. What is in the heart comes out in the end. Real change has to happen inside, and only God can work there.\n\nSo do we do nothing? No. Foster uses a picture from Paul's letter to the Galatians (6:8). A farmer cannot make rice or wheat grow. He can only prepare the ground, plant and water. The disciplines are like planting. They put us where God can grow something in us.\n\nHe gives another picture: a narrow path along a high ridge. On one side you can fall into trying to be good by your own strength. On the other side you can fall into doing nothing at all. The disciplines are the path between them, and it is God who changes us as we walk.\n\nFoster also gives a strong warning. Any discipline can become a law. Then we use it to feel proud, to control others or to measure who is more holy. When that happens, it brings death instead of life. And these practices are not only for pastors or monks. They are for ordinary people with jobs and children."
+    },
+    {
+     "emoji": "🌿",
+     "title": "Meditation: listen, then obey",
+     "body": "Foster begins with meditation because our world is full of noise, hurry and crowds. If we live only on the surface, he says, we will have nothing deep to give.\n\nWhat does he mean by meditation? For him it is hearing God's voice and obeying his word. He explains that it is different from the Eastern forms he describes, which try to empty the mind. Christian meditation seeks to fill the mind and heart with God. The Psalms speak often of thinking about God's word day and night (Psalm 1:2).\n\nThe centre is Scripture. When we study a passage, we ask what it means. When we meditate, we receive one small part as a word spoken to us. You might stay with one verse for a whole week. Enter the scene. What do you see and hear? What is Jesus saying to you?\n\nHe also teaches a simple exercise. Sit with your palms down and give God your worries. Then turn your palms up and receive what you need, such as peace.\n\nChristians do not all agree here. Some are careful about using the imagination in prayer. Foster welcomes it, but he keeps the Bible as the guide that tests everything else."
+    },
+    {
+     "emoji": "🙏",
+     "title": "Prayer is something we learn",
+     "body": "Foster says that to pray is to change. As we come close to God, we begin to want what he wants. If we do not wish to change, we will soon stop praying.\n\nHe was helped by one small detail. The disciples asked Jesus to teach them to pray (Luke 11:1). These men had prayed all their lives, yet they saw that they still had much to learn. This set Foster free. He could try, fail and ask questions, because he was a learner.\n\nSo he cut out every reference to prayer in the Gospels and pasted them on paper. He looked for people who prayed well and asked them to teach him. And he did not wait until he understood everything. He began to pray for others at once.\n\nHis advice is practical. First be quiet and listen, and ask God what to pray. Start with small things near you. Let love lead you, because we pray for people, not for problems. Come simply, as a child comes to a good father.\n\nFoster writes with great confidence that prayer changes things. Christians differ about how we should understand prayers that seem unanswered. He tells us to keep listening, keep learning and not give up."
+    },
+    {
+     "emoji": "🍚",
+     "title": "Fasting shows what controls us",
+     "body": "To fast, in the Bible, is usually to go without food for a spiritual purpose. Foster noticed that Jesus spoke about \"when\" his followers fast, as if they would do it (Matthew 6:16). Yet when Foster looked for books on the subject, he could not find one that was published in a period of nearly a hundred years.\n\nThe first purpose is God himself. A fast is not a way to push God. Fasting also shows us what controls us. When we are hungry, our anger or pride may come to the surface, and we can bring it to God.\n\nFoster tells beginners to go slowly. Start by missing two meals, from lunch one day to lunch the next, and drink fruit juice. Do your normal work, but let your heart be with God. Do not tell everyone about it.\n\nPlease be careful. Fasting is not for every body. Anyone who has a health condition, takes medicine, is pregnant or is nursing should ask a doctor first, or choose another way. Children, and anyone who has struggled with eating, should choose another way too. You can fast from your phone, from social media or from shopping. God does not love you more because you are hungry."
+    },
+    {
+     "emoji": "📖",
+     "title": "Study: the truth sets us free",
+     "body": "Many people sing with joy and pray with passion, Foster says, but their lives do not change. Often the reason is that they have never given their minds to the truth. Jesus said that knowing the truth makes us free (John 8:32). Good feelings alone will not do it.\n\nFoster describes four steps in study. The first is repetition: we return to the same thing again and again, until it shapes how we think. The second is concentration: we give it our full attention. The third is comprehension: we begin to understand, and sometimes a light suddenly comes on. The fourth is reflection: we ask what it means for us and see things as God sees them.\n\nStudy needs humility. We come as students, not as judges. A person can collect a lot of knowledge and only become proud.\n\nWe can also study things that are not books. Foster invites us to watch nature, to notice how people treat each other and to look honestly at ourselves. What makes me angry? Why did I say that?\n\nHe suggests taking one book of the Bible and staying with it for a long time. Reading a little deeply is better than reading a lot quickly."
+    },
+    {
+     "emoji": "🧺",
+     "title": "Simplicity: own things, but do not let them own you",
+     "body": "Simplicity starts in the heart and then shows on the outside. Foster builds it on the words of Jesus: seek God's kingdom first, and the other things will be given to you (Matthew 6:33). If we change only the outside, we become proud of our old clothes and look down on people with new ones.\n\nInside, there are three attitudes. We receive what we have as a gift from God. We trust God to take care of it. And we make it available to others when it is right and good.\n\nThen Foster offers ten ideas for daily life, and he says clearly that they are not laws. Buy things because they are useful, not to look important. Say no to anything that is becoming an addiction. Make a habit of giving things away. Enjoy things without needing to own them. Be very careful with offers to buy now and pay later. Speak honestly, so that your yes means yes. Refuse things that keep other people down.\n\nHe is not saying that poverty is holy. God's good gifts are for us to enjoy. Simplicity means that we can have much or little and still be free."
+    },
+    {
+     "emoji": "🌅",
+     "title": "Solitude: being alone without being lonely",
+     "body": "We are often afraid to be alone, so we fill the day with people, words and screens. Foster makes a careful difference here. Loneliness is an empty feeling inside. Solitude is being full inside, because God is there. You can have it in a quiet field or in the middle of a crowd.\n\nJesus often went away to pray, before big decisions, after busy days and in times of sorrow (Mark 1:35; Luke 6:12). Then he went back to the people. Good solitude does not make us run from others. It makes us kinder when we return.\n\nSolitude goes together with silence. Foster says that we often talk to control what people think of us. When we are silent, we learn to leave our good name in God's hands.\n\nHe suggests small beginnings. Use the little quiet moments that every day already has: before the family wakes up, or with your morning coffee. Find a quiet place, even one chair. Four times a year, take three or four hours to think with God about where your life is going.\n\nSimple everyday example: you share a room with five people. You wake up ten minutes early and sit outside under a tree. That can be your quiet place."
+    },
+    {
+     "emoji": "🧼",
+     "title": "Submission and service: the way of the towel",
+     "body": "Foster knows that no discipline has been abused more than submission. Leaders have used it to control people. So he starts with freedom. Submission lets us put down the heavy weight of always needing our own way. Most things in life are not big issues.\n\nThis does not mean hating ourselves, and it has limits. When submission becomes destructive, it must stop. Peter told believers to respect the rulers, but he also said that we must obey God rather than people (Acts 5:29). Nobody should use this teaching to keep a person in violence or abuse. If you are being hurt, tell someone safe and get help.\n\nService is submission with working hands. On his last night, Jesus took a towel and washed his friends' feet (John 13). Foster compares two kinds of service. Self-righteous service wants to do big things, to be seen and to be thanked. It stops when the feeling stops. True service is happy with small, hidden jobs. It serves anyone, and it becomes a way of life.\n\nHe lists many ways to serve: protecting someone's good name, listening, opening our home and carrying another person's burden. He adds one that surprises us: letting other people serve us."
+    },
+    {
+     "emoji": "🤲",
+     "title": "Confession: coming out of hiding",
+     "body": "Why is it so hard to say, \"I have sinned\"? Foster thinks it is because we see the church as a group of saints before we see it as a group of sinners. We believe that everyone else is doing well, so we hide. Then we carry our secret alone.\n\nWe can confess to God directly. But James also tells us to confess to one another and pray for one another (James 5:16). When a friend reminds us that God forgives us, we may finally believe it.\n\nFoster tells his own story. He wanted to know if anything was blocking God's life in him. He divided his life into three parts: childhood, teenage years and adult years. On three days he sat quietly and wrote down whatever God brought to mind. Then he read the pages to a trusted friend. When he tried to put the paper back in his bag, his friend took it, tore it into tiny pieces and threw it away. Then the friend prayed for his healing.\n\nChoose the person wisely. Look for someone mature, kind and able to keep a secret. Some churches do this with a priest, others with a friend. And if a child or anyone is in danger, that is not a secret to keep. Safe leaders must know."
+    },
+    {
+     "emoji": "🎉",
+     "title": "Worship, guidance and joy: we do this together",
+     "body": "The last disciplines need other people. In worship we answer the love of God. Foster asks us to come expecting to meet him. Listen to God during the week, arrive ten minutes early and pray for the people who walk in. And real worship changes us: it ends in obedience.\n\nIn guidance, a group listens to God together. Foster tells how Francis of Assisi did not know if he should only pray or also preach. He asked two trusted friends to seek God, and both brought the same answer: go and preach. Foster also tells of 1758, when Quakers in Philadelphia were arguing about owning slaves. John Woolman sat silent, with tears in his eyes. Then he spoke, and the meeting agreed to remove slavery from among them. But Foster warns that leaders can misuse guidance. A group can be wrong too, so everything must fit the Bible.\n\nHe ends with celebration. Joy, he says, gives strength to all the other disciplines, and without it we will soon give up. Joy is not pretending that life is easy. It grows when we obey God and bring him our worries. So sing, laugh, eat together and make family days special. The path that began with discipline ends in a feast."
+    }
+   ],
+   "tryThis": [
+    "Sit quietly for ten minutes on three mornings. Turn your palms down to give God your worries, then turn them up to receive his peace.",
+    "Give away one useful thing that you like, and tell nobody except the person who receives it.",
+    "Do one small, hidden job for your team, and let someone else do something kind for you without paying them back."
+   ],
+   "forUs": "At YWAM GP our days are full: DTS lectures, outreach, children at the community schools, customers in the cafe and young people at the door. It is easy to work for God and have no time with him. This book invites us to stop and plant again. In DTS, students can try one discipline a week and talk about it honestly, without comparing. Outreach teams can end the day with a few minutes of silence before they plan tomorrow. In our kitchens and cafe, the hidden jobs can become true service. Khmer and Western staff can also learn from each other. Khmer friends often know much about respect, sharing and eating together. Western friends may bring the habit of speaking openly. Many Khmer staff have seen monks meditate and people give up food at certain hours, so let us explain with respect that we seek a Father who already loves us. No leader should force anyone to fast, confess or submit. We invite, we go first, and we keep it joyful. Then our work can come from a full heart.",
+   "oneLine": "We plant and water; God changes the heart, and the harvest is joy.",
+   "quiz": [
+    {
+     "q": "In the picture of the farmer, what do the disciplines do?",
+     "a": [
+      "They earn God's love for us",
+      "They put us where God can grow something in us",
+      "They make us change by our own strength",
+      "They show who is the most holy"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What did Foster's friend do with the paper after the confession?",
+     "a": [
+      "He gave it to the church leaders",
+      "He read it again out loud",
+      "He kept it in a safe place",
+      "He tore it into tiny pieces and threw it away"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What should a person who is pregnant or has a health condition do about fasting?",
+     "a": [
+      "Ask a doctor first or choose another way",
+      "Fast for only one week",
+      "Fast secretly and tell nobody",
+      "Drink only water for a day"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "plum",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "mountain",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-pursuit-of-god",
+   "tags": [
+    "faith",
+    "prayer",
+    "growth"
+   ],
+   "title": "The Pursuit of God",
+   "author": "A. W. Tozer",
+   "year": 1948,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "You can know God Himself, not only know about Him.",
+   "bigIdea": "A. W. Tozer was a busy pastor in Chicago who had little schooling and taught himself by reading. It is often told that he wrote most of this small book in one night, on a train to Texas. He saw a problem in the churches around him. People had good Bible teaching and correct beliefs, but many were still hungry inside. Tozer says that truth is meant to lead us to a Person. The Bible itself is given so that we can know Him, love Him and enjoy Him. The good news is that we do not start this search. God looked for us first, and our hunger is a sign that He is already drawing us. The ten short chapters show what gets in the way: things that rule our hearts, our proud self, our noise and our pretending. They also show the way in: let go, come near, listen, look to Jesus, put God first and offer Him all of ordinary life. Each chapter ends with a prayer, because Tozer wanted his readers to meet God.",
+   "insights": [
+    {
+     "emoji": "🔥",
+     "title": "Keep seeking the One you found",
+     "body": "Tozer begins with a surprise. Before we look for God, God has already looked for us. If you feel even a small wish to know Him, He put it there. So we cannot be proud of our search. We are answering Him, and His hand holds us while we follow (Psalm 63:8).\n\nBut we do need to answer. Tozer was sad that many Christians were taught to accept Christ once and then stop. God is a Person, he says, and no one gets to know a person in one meeting. To have found God and still to seek Him is what love does.\n\nHe points to people in the Bible. Moses already knew God, and because of that he asked to see God’s glory (Exodus 33:13-18). Paul gave up everything he was proud of so that he could know Christ (Philippians 3:8-10).\n\nHow do we seek? Simply. Tozer warns about wanting “God and” something else: God and success, God and praise. Drop the “and”, he says. Whoever has God as their treasure has everything in One. And if you feel no hunger, tell God honestly, and ask Him to make you want Him."
+    },
+    {
+     "emoji": "👐",
+     "title": "Have things, but hold them loosely",
+     "body": "God made a good world full of useful things. They were meant to stay outside us, as gifts to use. The centre of the heart was for God. Our trouble began, Tozer says, when things moved into that centre. Listen to how often we say “my” and “mine”.\n\nHis example is Abraham (Genesis 22). Isaac was the son he had waited for all his life, and Tozer thinks that the boy had slowly taken God’s place in his father’s heart. God asked Abraham to give him up, and then stopped him before any harm was done. Abraham walked home with his son beside him. He had everything, Tozer says, but he owned nothing.\n\nThis is what it means to be poor in spirit (Matthew 5:3). It does not praise hunger or an empty house. It is about an inner freedom that rich and poor people both need. Our gifts and abilities are included too, because they are on loan from God.\n\nMany of us are afraid to give God the people we love. Tozer answers that whatever we place in His hands is safe there. This chapter can be tender for anyone who has lost family. It does not explain those losses. It invites us to trust the One who holds the people we love."
+    },
+    {
+     "emoji": "🚪",
+     "title": "The curtain is open, so come in",
+     "body": "In Israel’s tent of worship, a heavy curtain closed off the most holy room, where God showed His presence. Only the high priest could go in, once a year. When Jesus died, the temple curtain was torn from top to bottom (Matthew 27:51). Now everyone who trusts Him may come near (Hebrews 10:19-22).\n\nSo why do many Christians stay outside? They believe that the way is open, but they do not go in. Tozer’s answer is that a second curtain hangs in our own hearts. It is woven from our self: self-pity, self-confidence, self-love and the feeling that we are better than others.\n\nThis self can hide very well in church work. A leader can lift up his own name while he seems to lift up the name of Christ.\n\nMore lessons will not remove this curtain, and neither will trying harder. Only the cross can do it. Our part is to admit it, turn from it and trust God to do His work. Tozer is honest that this hurts. After the cross comes new life, and the joy of being near God.\n\nSimple everyday example: a worship leader notices that he is angry because nobody thanked him. He does not hide it. He tells God."
+    },
+    {
+     "emoji": "👀",
+     "title": "Taste and see for yourself",
+     "body": "For many people, God is only an idea. They heard about Him from their parents or pastor. Even Christians can say “Our Father” and still live as if He were far away.\n\nThe Bible speaks in a different way. It invites us to taste and see that the Lord is good (Psalm 34:8). Jesus says that His sheep hear His voice (John 10:27) and that people with pure hearts will see God (Matthew 5:8). Tozer concludes that our hearts have senses, as our bodies do. Sin put them to sleep. When we are born again, the Holy Spirit wakes them, and faith helps us to use them.\n\nFaith is not imagination. Imagination makes a picture that is not there. Faith counts on Someone who is already there. The world we can see is loud, and it calls to us all day. The unseen world is just as real.\n\nSo we need a new habit of mind. We turn our attention to God, trust that He is here, and do what Jesus says. As we obey, He makes Himself known (John 14:21). Nobody else can taste food for you, and nobody else can know God in your place."
+    },
+    {
+     "emoji": "🌏",
+     "title": "God is already here",
+     "body": "Jacob slept alone in an empty place, with a stone under his head. After his dream he said that the Lord was there and he had not known it (Genesis 28:16). Tozer says that this is our problem too. God is not absent. We have not noticed.\n\nGod is everywhere, but Tozer explains that He is not the same as the things He made. A tree is not God, and a stone is not God. He made them, He is greater than them, and He is present in every place.\n\nThen what do we mean by coming nearer to God? Think of a father and son who live in one house. The father may say that his son is closer to him now. The distance is the same, but they know each other better.\n\nWhy do some people know God so deeply? Tozer looks at Moses, David, Paul and others through history. They were very different people, but they shared one thing. When they felt a longing for God, they did something about it. He calls this being receptive, or open to God. It is a gift, and it grows when we use it often, not when we always hurry."
+    },
+    {
+     "emoji": "👂",
+     "title": "God is still speaking",
+     "body": "John calls Jesus the Word (John 1:1). Words are how we share what is inside us. So Tozer says that it is God’s nature to speak. He spoke, and the world came to be (Psalm 33:6-9). His voice still holds the world together, and it touches the conscience of every person.\n\nThis changes how we read the Bible. Some people think that God was silent, spoke for a while in a book, and then became silent again. Then the Bible feels like an old record. Tozer calls the Bible God’s sure and true message to us in human words. He asks us to open it as a book that is speaking today.\n\nFirst we must become quiet. Tozer says that people wrongly think noise, size and activity please God. Psalm 46:10 tells us to be still and know that He is God. He suggests time alone with an open Bible. At first we may only sense that God is near. Then the words slowly become clear and warm, like the words of a friend.\n\nChristians have different views about how God speaks today outside the Bible. All of us can agree on this: test what you think you heard by the Bible, and share it with wise believers."
+    },
+    {
+     "emoji": "🎯",
+     "title": "Faith is looking at Jesus",
+     "body": "What is faith? Tozer notices that the Bible does not spend much time defining it. In the desert, snakes had bitten many people in Israel. Moses lifted up a bronze snake on a pole, and whoever looked at it lived (Numbers 21:4-9). Jesus used this story to explain what it means to believe in Him (John 3:14-15).\n\nSo believing is looking. Faith is the heart turning its eyes to God who saves, and going on looking. An eye sees everything except itself. In the same way, faith does not keep checking itself. While we look at Christ, God is changing us.\n\nMinds wander, and Tozer knows it. Make one clear decision to look to Jesus. Then, each time your attention flies away, let it come back, like a bird returning to its window. Slowly it becomes a habit.\n\nThis is possible for everyone, in a factory, in a kitchen or on a sickbed. Prayer alone, Bible reading, church and service still matter, and this look gives them life.\n\nIt also brings us together. A hundred pianos tuned to one tuning fork are in tune with each other. People who look to Christ grow close in the same way."
+    },
+    {
+     "emoji": "👑",
+     "title": "Put God back above everything",
+     "body": "Things work well when they are in the right place. Tozer says that human pain began when people left their right place under God. Being saved means coming home to it, like the son who went back to his father (Luke 15:11-24).\n\nSailors once found their way by looking at the sun. We find our way by looking at God, because He does not change. We often want to change Him a little, so that He agrees with us. But we must take Him as He is.\n\nHow do we know who is really first? Look at our choices. When we must choose between God and money, or God and people’s opinion, or God and our own plans, which one wins? The prayer “Be exalted, O God” (Psalm 57:5) is like a small key. When this is settled, many small problems become simple.\n\nThis does not make us less human. Everyone serves someone, and Jesus is a kind Master. God promised to honour those who honour Him (1 Samuel 2:30). He looks for a true intention, Tozer says, and not for a perfect record. So pray about it slowly, naming your things, your friends, your comfort and your good name one by one."
+    },
+    {
+     "emoji": "🍃",
+     "title": "Put down the heavy load of pride",
+     "body": "Jesus invites tired people to come to Him and rest, because He is gentle and humble in heart (Matthew 11:28-30). What makes us so tired? Tozer names three loads that we carry inside.\n\nThe first is pride. We guard our name all day. One careless word hurts us, and we lie awake because someone else was chosen. The second is pretending. We hide our weakness and fear that people will find out. The third is living a false, polished life, always trying to look clever or rich.\n\nTozer says that little children enjoy what they have, until they learn to compare. In many cultures, and in Cambodia too, saving face matters a great deal, so this chapter speaks to us all.\n\nThe rest that Jesus gives is meekness. A meek person is not a frightened mouse. He may be as brave as a lion. But he has stopped fooling himself. He knows that he is weak, and he knows that he is precious to God. He lets God defend him, and what God thinks is enough.\n\nThis takes courage at first. But we do not carry the yoke alone. Jesus is on the other side of it."
+    },
+    {
+     "emoji": "🧹",
+     "title": "Ordinary work can be holy",
+     "body": "Many Christians cut life into two parts. Prayer, singing and church are holy. Cooking, sleeping and working are not. So they feel uneasy most of the day.\n\nTozer says that the New Testament does not teach this. Jesus lived one whole life, and all of it pleased His Father (John 8:29). Paul tells us to do everything for God’s glory, and he mentions eating and drinking (1 Corinthians 10:31). Our bodies are not shameful, because God made them. When we give our whole selves to God, each act can say that we belong to Him.\n\nThis does not mean that every job has the same importance. Paul made tents, and he wrote the letter to the Romans. The letter matters more, but God received both as worship. What makes work holy is why we do it. A farmer’s day can be as holy as a pastor’s.\n\nOld habits die slowly, so practise. Offer the day to God in the morning, and send Him many small prayers while you work.\n\nTozer also thought that no place or day is more holy than another, and he was unhappy that churches were keeping seasons such as Lent. Many Christians disagree, and find that these days help them. We can still share his main point: all of life belongs to God."
+    }
+   ],
+   "tryThis": [
+    "Sit alone for ten minutes with your phone away and one psalm open. Read slowly, be quiet, and tell God what you noticed.",
+    "Write down three things or people you hold tightly. Open your hands and give each one to God by name.",
+    "Choose one ordinary job, like washing dishes or sweeping, and do it every day this week as a gift to God."
+   ],
+   "forUs": "At YWAM GP we want to know God and to make Him known, and the order matters. It is easy to be busy for God and slowly stop meeting with Him. A DTS student can fill a notebook and still be hungry. An outreach team can count people and forget to listen. So keep time to be quiet before the day begins, and let intercession and worship be more than a programme. When you teach in the community schools, make coffee in the cafe, cook, clean rooms or play football with young people, remember the last chapter: this work can be worship. Chapter nine can help us as a team. Khmer and Western staff both know the fear of looking weak, though we may show it in different ways. When a leader says “I was wrong” or “I do not know”, others can rest too. Speak gently about giving things up. Some of us grew up with very little, or carry loss in our families, and nobody should be told that poverty makes them holy. Tozer’s invitation is the same for each of us: God is here, so come near.",
+   "oneLine": "God found you first, so keep coming near to Him, with open hands, in every part of ordinary life.",
+   "quiz": [
+    {
+     "q": "Why do we begin to look for God, according to Tozer?",
+     "a": [
+      "Because we are better than other people",
+      "Because a teacher tells us that we must",
+      "Because God looked for us first and is drawing us",
+      "Because we have finished studying the Bible"
+     ],
+     "c": 2
+    },
+    {
+     "q": "What picture did Tozer use to explain faith?",
+     "a": [
+      "A strong wall around a city",
+      "Eyes that keep looking to God",
+      "A long list of rules to follow",
+      "A prize for people who work hard"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What makes everyday work holy?",
+     "a": [
+      "The reason we do it: for God",
+      "How important other people think it is",
+      "Doing it inside a church building",
+      "Doing it without any mistakes"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "teal",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "compass",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "mere-christianity",
+   "tags": [
+    "faith",
+    "growth",
+    "comm"
+   ],
+   "title": "Mere Christianity",
+   "author": "C. S. Lewis",
+   "year": 1952,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "What Christians believe, and why, in plain words.",
+   "bigIdea": "What do Christians really believe, once we put aside the things they argue about? C. S. Lewis was a university teacher at Oxford who had once been an atheist. During the Second World War, the BBC asked him to explain the Christian faith on the radio. His listeners were living with bombs, loss and fear. He spoke simply, like a friend at the table. The talks became three small books, and in 1952 he joined them into this one. It has four parts. Part one begins with something everyone knows: right and wrong. Part two asks what kind of God could be behind it, and who Jesus is. Part three describes how Christians try to live. Part four is about God as Father, Son and Spirit, and the new life He gives. By the word mere, Lewis does not mean small. He means the central faith that Christians in most churches have shared for centuries. His claim is that Christianity is more than good advice. God Himself came to us, to make us His children and to share His own life with us.",
+   "insights": [
+    {
+     "emoji": "🚪",
+     "title": "One house with many rooms",
+     "body": "Before he starts, Lewis explains what he will not do. He will not tell readers which church to join. He even sent part two to four church ministers, from the Anglican, Methodist, Presbyterian and Roman Catholic churches, to check that he was explaining the faith they shared.\n\nHe gives us a picture. Think of a large house with a hall, and doors that open from the hall into many rooms. The hall is the faith that Christians hold in common. The rooms are the different churches. Lewis wants to bring people into the hall. But the hall is not a place to live. The fire, the chairs and the meals are in the rooms, so each person needs to find a church family.\n\nHow do we choose a room? He says not to ask first which one we like best. Ask whether its teaching is true, whether holiness is there, and whether pride is keeping us away from it.\n\nThen he adds a kind word. When you have found your room, be good to those who chose another door, and to those still waiting in the hall."
+    },
+    {
+     "emoji": "🧭",
+     "title": "We all know about right and wrong",
+     "body": "Lewis does not begin with the Bible. He begins with people quarrelling. Someone takes your seat, or breaks a promise, and you say it is not fair. The other person almost never answers that fairness does not matter. Instead he makes an excuse. Both of you seem to know the same rule.\n\nLewis calls this the Law of Human Nature. He knows that cultures differ, but he thinks the differences are smaller than people say. He mentions the moral teaching of ancient Egypt, Babylon, India, China, Greece and Rome, and finds much that is alike.\n\nHe then says a second thing. None of us really keeps this rule. We know it, and we break it.\n\nFor Lewis, these two facts are a clue. A stone simply does what stones do. But we feel that we ought to act in a certain way, even when we do not want to. He argues that Someone is behind this law, and that He cares about right behaviour. Not every thinker accepts this step. Some explain the moral sense in other ways, and Lewis answers several of them. But most of us, whatever our religion, know that inner voice."
+    },
+    {
+     "emoji": "🌏",
+     "title": "A good world that went wrong",
+     "body": "Part two asks what people believe about God. Lewis is generous here. When he was an atheist, he had to think that most people in history were wrong about the most important question. As a Christian, he says, he is free to see that other religions hold some truth. Still, where they truly disagree, he believes that Christianity is right.\n\nThen he compares some answers. Some people think that God is in everything, both what we call good and what we call bad. Christians believe that God made the world as a painter makes a picture. The painter is not the painting. God is good, and He is against the evil that has come into His world.\n\nBut if God is good and strong, why is there evil? Lewis answers with free will. God made creatures who can choose. If we can love freely, we can also refuse to love. A world of machines would never do wrong, but it would never love either.\n\nThis does not explain every tear, and Lewis does not claim that it does. When people carry great loss, they usually need us to sit with them before they need a reason. But the Christian answer begins here: evil is real, and God is not its friend."
+    },
+    {
+     "emoji": "✝️",
+     "title": "Who is Jesus?",
+     "body": "Many people respect Jesus as a great teacher, and it is a good place to start. Lewis asks us to look again at what Jesus said about Himself. He told people that their sins were forgiven, even sins against others (Mark 2:5-7). You can forgive a man who steps on your foot. But who can forgive him for stepping on someone else's foot? Only the One whose law was broken every time.\n\nJesus lived among Jews, who believed in one God, the Maker of all things. So Lewis says that a man who spoke like this could not be only a good moral teacher. Either he was out of his mind, or he was a deceiver, or he was telling the truth. Lewis believed the third.\n\nThis is the most famous argument in the book, and people still discuss it. Some scholars say there are other possibilities, for example that Jesus' followers misunderstood Him or added to His words. We should be honest about that when we use it.\n\nStill, his question is a good one for anybody: not only what Jesus taught, but who He is. The best way to begin is to read one of the four Gospels slowly."
+    },
+    {
+     "emoji": "🌉",
+     "title": "God did what we could not",
+     "body": "Christians believe that the death of Jesus has put us right with God and given us a new start. How does it work? Lewis says that Christians have explained it in several ways, and that the explanations are not the main thing. A hungry man can eat his dinner and be helped by it without knowing how food feeds the body.\n\nHe then offers the picture that helped him. We are not just imperfect people who need to improve. We are rebels who need to put down our weapons. That means saying sorry, giving up our own way and starting again from the ground. This is repentance.\n\nHere is the problem. Only a bad person needs to repent, but only a good person can do it perfectly. God in His own nature never needs to surrender. So God became a man. As a man, Jesus could surrender fully, suffer and die. As God, He could do it perfectly. And He shares this with us.\n\nFor someone who grew up believing that each person must carry his own debts, this may sound strange, or too easy. Christians call it grace. Lewis says that if this picture does not help you, leave it and use another. What matters is trusting Christ, not one explanation."
+    },
+    {
+     "emoji": "⛵",
+     "title": "Three questions for a good life",
+     "body": "Part three is about behaviour. Many people think that morality is a list of rules to stop us having fun. Lewis says that moral rules are more like directions for running a machine. They are there to prevent a breakdown.\n\nHe asks us to imagine a group of ships sailing together. The voyage goes well only if three things are true. The ships must not crash into each other. Each ship must be in good order inside, with an engine that works. And the ships must know where they are going. If they were meant to reach New York and arrived in Calcutta, the voyage failed.\n\nSo morality has three parts: fairness between people, good order inside each person, and the purpose of human life as a whole. Today, he says, we talk mostly about the first. But good laws do not help much if people are greedy and afraid inside.\n\nHe also says that every choice changes us a little. Slowly, we come closer to God and others, or move further away.\n\nIn this part he also writes about sex and marriage. Some of it, such as the husband as head, is an area where Christians still differ today."
+    },
+    {
+     "emoji": "👑",
+     "title": "Pride, the great sin",
+     "body": "Lewis says there is one fault that everyone hates in others and almost nobody sees in himself. It is pride. He calls it the worst sin, the one that leads to all the others.\n\nWhy so serious? Because pride always compares. A proud person does not simply enjoy being clever, rich or good-looking. He enjoys having more than the next person. So pride makes enemies. Pride also shuts the door to God. If you are always looking down on others, you cannot see Someone above you.\n\nIt can hide inside religion, too. Lewis gives a test: if our prayer life makes us feel that we are better than other people, something other than God is at work in us.\n\nHe is careful to say what pride is not. It is not wrong to be pleased when someone praises our work. A child who is glad when the teacher praises her lesson is not proud. The trouble starts when I think mainly about how wonderful I am.\n\nAnd what does a humble person look like? Not someone who keeps saying he is nobody. He is probably cheerful, and he takes a real interest in you. The first step, says Lewis, is to notice that we are proud."
+    },
+    {
+     "emoji": "❤️",
+     "title": "Love is something you do",
+     "body": "Everyone agrees that forgiveness is beautiful, Lewis says, until there is something to forgive. He was speaking in wartime, to people whose homes and families had been hurt. He knew that it was not a light subject, and he admitted that he found it hard himself.\n\nHe asks: how do I love myself? I do not always like myself, or think that I am nice. I may hate what I did. But I still want good for myself. To love an enemy is to do the same: to hate the wrong, and still hope that the person can be made well. It does not mean calling evil good, and it does not remove justice. He advises us to start with something small, perhaps in our own family, and not with the hardest thing of all.\n\nThen comes very practical advice. Do not spend time asking whether you feel love for someone. Act as if you do. When you do good to a person, you often find that you begin to like him more. When you hurt him, you like him less.\n\nThis works in both directions, so small acts matter. For Christians, love is first a choice of the will. The feelings may follow later."
+    },
+    {
+     "emoji": "⚓",
+     "title": "Faith when feelings change",
+     "body": "What is faith? Lewis describes two kinds. The first is simply holding on to what you have good reason to believe, even when your moods change. He says that he had moods as a Christian when it all looked unlikely. But when he was an atheist, he also had moods when Christianity looked very likely! So faith needs to be trained, like a habit. Pray, read, and go to church, so that every day you remember what you believe. Many people do not leave the faith because of an argument. They just drift away.\n\nThe second kind goes deeper. Try hard to be good for some weeks, Lewis says, and you will learn something. We are weaker than we thought. We cannot earn God's favour. Everything we could give Him came from Him already. A small child asks his father for money to buy the father a present. The father is pleased, but he is no richer.\n\nSo we stop bargaining, and we trust Christ to do in us what we cannot. Do we then stop trying to do good? No. Lewis says that faith and good actions belong together, like the two blades of a pair of scissors. But now we do it with less worry."
+    },
+    {
+     "emoji": "🏠",
+     "title": "New people, not just nicer people",
+     "body": "The last part is about God Himself. Do ordinary people need theology? Lewis says yes. Walking on the beach is more fun than looking at a map, he says, but you need the map if you want to cross the sea.\n\nChristians believe in one God who is Father, Son and Spirit. Love has always been alive in Him, like a dance. We are invited to join it. We have natural life, but God wants to give us His own kind of life. It is as if statues in a workshop were going to come alive.\n\nThe change can hurt. As a boy, Lewis did not tell his mother about a toothache at once. She would help, but she would also take him to the dentist, who would not stop at one tooth. God is like that dentist. We ask for help with one bad habit, and He plans to make us whole.\n\nBorrowing a picture from the writer George MacDonald, Lewis says that we are like a house. God comes in to fix the roof, and we are glad. Then He begins to knock down walls, and it hurts. We expected a nice little cottage. He is building a palace, because He plans to live there Himself. And when we give ourselves to Him, we become more truly ourselves."
+    }
+   ],
+   "tryThis": [
+    "Read Mark chapter 2 slowly, and write down what Jesus says and does that shows who He is.",
+    "Choose one person you find hard to like, and do one kind thing for them without telling anyone.",
+    "Explain what you believe to a friend in three simple sentences, with no church words, and ask what was not clear."
+   ],
+   "forUs": "Many of our Khmer friends grew up in Buddhist families, where parents and monks taught them kindness, respect and self-control. Lewis helps us to begin there, with thanks. We do not need to attack anyone's beliefs. We can talk about the right and wrong we both know, listen well, and then tell honestly what is different in our faith: a God who made us, loves us and came to find us. People must always be free to say yes, no or not yet. In DTS, this book can give students simple words for the faith, and room for real questions. Outreach teams can use his pictures of the house, the ships and the statues, or find new ones from village life. In the community schools and youth work, children notice how we live before they notice what we say. In the cafe, a kind answer speaks too. YWAM GP brings together people from many churches and nations, so we live in the hall every day. Let us not argue over the rooms. And when Khmer and Western staff misunderstand each other, let us each look at our own pride first, and do the next loving thing.",
+   "oneLine": "God did not come only to make us nicer; He came to make us new.",
+   "quiz": [
+    {
+     "q": "What does Lewis use the picture of a hall with many rooms to explain?",
+     "a": [
+      "The rich and the poor in one city",
+      "The faith Christians share, and their different churches",
+      "The four parts of the human mind",
+      "The different countries that fought in the war"
+     ],
+     "c": 1
+    },
+    {
+     "q": "In the picture of the ships, what are the three parts of morality?",
+     "a": [
+      "Work, rest and prayer",
+      "Money, family and country",
+      "The past, the present and the future",
+      "Fairness between people, order inside us, and our purpose"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What does Lewis advise when we do not feel love for someone?",
+     "a": [
+      "Act as if we love them, and do them good",
+      "Wait until the feeling comes",
+      "Stay away from them",
+      "Tell them honestly that we do not like them"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "paper",
+    "fg": "ink",
+    "a": "berry",
+    "b": "cobalt",
+    "motif": "tablets",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-ruthless-elimination-of-hurry",
+   "tags": [
+    "faith",
+    "habits",
+    "focus"
+   ],
+   "title": "The Ruthless Elimination of Hurry",
+   "author": "John Mark Comer",
+   "year": 2019,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Hurry and love do not mix. Learn to live at the pace of Jesus.",
+   "bigIdea": "John Mark Comer was the pastor of a large, growing church in the United States. From the outside, his life looked like success. Inside, he was tired, irritable and far from God. This book tells how he began to change. Its title comes from advice that the teacher Dallas Willard once gave: hurry is the great enemy of spiritual life, so we must remove it without mercy. Comer is not against work or a full day. His problem is with a soul that always rushes, because love, joy and peace cannot grow there. First he shows how the world became so fast and what this does to us. Then he turns to the invitation of Jesus, who calls tired people to come to Him and find rest. If we want the life of Jesus, Comer says, we need to copy the way Jesus lived, not only believe what He taught. He offers four old practices to help us: silence and solitude, Sabbath, simplicity, and slowing. These are not ways to earn God's love. They make room for us to receive it.",
+   "insights": [
+    {
+     "emoji": "🎭",
+     "title": "Success outside, empty inside",
+     "body": "Comer begins with his own story. His church was growing quickly, and many people wanted to hear him teach. But he felt like a ghost, half alive and half dead. He was often short with the people he loved most. He looked ahead at the person he was becoming, and he did not like that person.\n\nHe saw something painful. It is possible to succeed as a pastor and fail as a follower of Jesus. A leader can gain a big church and lose his own soul on the way.\n\nSo he made a hard choice. He stepped down from leading the large church and began again with a slower life. He did not know where this road would end. He decided that who he was becoming mattered more than where he arrived.\n\nThis is a good question for all of us, not only for pastors. We often ask what we are getting done. Comer invites us to ask who we are becoming while we do it. The people who live with us usually know the answer before we do."
+    },
+    {
+     "emoji": "❤️",
+     "title": "Hurry is the enemy of love",
+     "body": "Years ago, the pastor John Ortberg asked his mentor, Dallas Willard, what he needed to do to become the person he wanted to be. Willard answered that he must ruthlessly remove hurry from his life. Ortberg asked what else there was. Willard had nothing to add.\n\nWhy hurry? Comer's answer is simple: hurry and love are like oil and water. When he looks back at his worst moments as a father, a husband and a pastor, he finds that he was in a rush. When Paul describes love, the first word he uses is patient (1 Corinthians 13:4). Love takes time, and hurry has none to give.\n\nJoy and peace suffer too. We cannot enjoy a moment while our mind is already in the next one.\n\nComer is careful here. A full day is not the problem. Jesus had many full days. The trouble starts when we have so much to do that we can only keep up by rushing. Then we stop seeing people. They become things in our way. Prayer becomes short, because our heart has already left the room."
+    },
+    {
+     "emoji": "⏰",
+     "title": "How the world became so fast",
+     "body": "Has life always been this fast? Comer says no, and he gives a short history of speed.\n\nFor most of history, people lived by the sun and the seasons. Then clocks divided the day into hours, and people began to follow the clock instead of their body. Later, electric light made it easy to work far into the night, and we slept less. Machines promised to save us time. Yet we did not use that time to rest. We filled it with more work and more things.\n\nComer sees 2007 as another turning point, because that was the year of the first iPhone. He reminds us that many apps are free because our attention is what is being sold. Some of the people who helped build them have said openly that they were designed to keep us looking.\n\nComer does not say that every tool is bad. His point is that tools are never neutral. Each one quietly teaches us how to live. If we never decide how to use our phone, the phone will decide how to use us. What we give our attention to, day after day, shapes the person we become."
+    },
+    {
+     "emoji": "🌡️",
+     "title": "Know the signs of a rushed soul",
+     "body": "A doctor who studied the heart, Meyer Friedman, noticed that many of his patients were always in a rush. People began to speak of a hurry sickness: the constant fight to do more and more in less and less time. Comer says that hurry does violence to our soul.\n\nHe gives ten signs to look for. We get angry easily. Small words hurt us. We cannot rest, even when we have the time. We cannot stop working. We feel numb, with nothing left for the pain of others. Our days no longer match what we say is important. We do not care for our body. We run to food, films or the phone to escape. We drop prayer and Scripture, the very things that help us. And we pull away from people.\n\nMany readers will find themselves in this list. That is not a reason for shame. A sign only tells us that something needs care.\n\nOne word of our own: some of these signs can also come from illness, grief or old wounds, and not only from hurry. If they stay with you, do not carry them alone. Talk with someone you trust, and see a doctor or counselor if you can."
+    },
+    {
+     "emoji": "🧍",
+     "title": "More time is not the answer",
+     "body": "When we feel too busy, we often wish for more hours in the day. Comer says this would not help. If God gave us ten more hours, we would fill them too, and be even more tired. The answer is not more time. It is to slow down and make life simple around what matters most.\n\nThis means accepting two truths about ourselves. We are made in the image of God, so we have great potential. We are also made from dust, so we have limits (Genesis 1:27; 2:7). Many voices tell us to reach for our potential. Few people teach us to accept our limits.\n\nComer names many of them. Our body can be in only one place. Our mind knows only a part. We have some gifts and not others. Our family, our background and our season of life all matter. A mother with a new baby cannot live like a single student. Our years on earth are few.\n\nLimits are not always our enemy. They can show us the will of God, because He does not ask us to do everything. So \"no\" can be a good and honest word. Each time we say yes to one thing, we are already saying no to another, often to rest, to family or to prayer."
+    },
+    {
+     "emoji": "🐂",
+     "title": "The easy yoke needs a trellis",
+     "body": "Jesus calls everyone who is tired and carrying a heavy load to come to Him. He offers rest for the soul and a yoke that is easy (Matthew 11:28-30). A yoke is a tool for work. Jesus is not promising an easy life, but a better way to carry the life we have.\n\nHow do we receive this? Following Willard, Comer says that if we want the life of Jesus, we must take up the lifestyle of Jesus. A disciple is an apprentice, someone who learns by living close to the master. An apprentice has three goals: to be with Jesus, to become like Him, and to do what He would do in our place.\n\nThis needs some structure. Comer uses the picture of a grapevine. Without a wooden frame, called a trellis, it lies on the ground and gives little fruit. Christians have long called such a frame a rule of life: a simple plan of daily and weekly habits that keeps us close to Jesus.\n\nThe frame is not the goal. The fruit is. If a habit helps you love God and people, keep it. If it only makes you proud, look at it again."
+    },
+    {
+     "emoji": "🌿",
+     "title": "Silence and solitude",
+     "body": "Before Jesus began to preach, He spent forty days in the wilderness, praying and fasting (Matthew 4:1-11). We often think that the enemy came to Him there because He was weak. Comer sees it differently. The quiet place was where Jesus became strong, so He was ready to stand.\n\nJesus kept going back to quiet places. Luke tells us that when the news about Him spread and the crowds grew, He often went away alone to pray (Luke 5:15-16). When we get busier, prayer is often the first thing we drop. When Jesus got busier, He seems to have prayed more.\n\nThere are two kinds of noise. One is around us: music, traffic, messages. The other is inside us: worry, anger, plans, old conversations. The inner noise takes longer to grow quiet, so we need to stay a while.\n\nSolitude is not the same as hiding from people. When we hide, we run away. In solitude, we open our heart to God, and we return to people with more love. At first it may feel boring or even painful, because we meet our own feelings there. For someone who carries deep hurt, it can help to begin with a few minutes and a trusted friend close by."
+    },
+    {
+     "emoji": "🛑",
+     "title": "Sabbath: stop and delight",
+     "body": "The word Sabbath comes from a Hebrew word that means to stop. God worked six days and rested on the seventh. For Comer, this rhythm is built into the world. When we live against it, we get hurt. He warns that if we will not stop by choice, one day sickness or exhaustion may stop us.\n\nHe looks at the command in two places. In Exodus 20, Israel rests because God rested after creation. In Deuteronomy 5, they rest because they were slaves in Egypt, and God set them free. Slaves cannot take a day off. So Sabbath reminds us that we are free, and that our worth is not in how much we produce.\n\nWhat do we do on this day? Comer keeps it simple: rest and worship. Turn off the phone, share a good meal, sleep, walk, laugh, pray and thank God. It should be the best day of the week, a day of delight and not a list of rules. Jesus said that the Sabbath was made for people (Mark 2:27).\n\nChristians differ on this. Some keep Saturday and some Sunday. Some see Sabbath as a command for today, and others as a wise gift. Comer says that even if it were not a command, he would still want to keep it."
+    },
+    {
+     "emoji": "🎒",
+     "title": "Simplicity: own less, live more",
+     "body": "Jesus warned that life is not measured by how many things we own (Luke 12:15). Comer thinks many Christians in rich countries do not really believe Him about this. Advertising tells us that the next purchase will make us happy. So we want more, work more to pay for it, and rush more to look after it all.\n\nSimplicity means keeping what we value most and removing what pulls us away from it. It includes our time, our money and our promises to people.\n\nComer gives practical habits. Before you buy, ask what this thing will really cost, including the time to care for it. Ask whether poor workers were hurt in making it. Do not buy on impulse. Buy fewer things, and choose ones that last. Keep a budget. Share. Learn to enjoy things without owning them, like a park, a library or a sunset. Make giving a habit. He tells how he slowly cut down his own clothes until he had only a few sets for each season.\n\nThere is an important difference between simplicity and poverty. Simplicity is a free choice. Many families have no such choice, and their need is not a spiritual practice. For them, our simplicity can mean that we have more to share."
+    },
+    {
+     "emoji": "🐢",
+     "title": "Slowing: train your body to wait",
+     "body": "Slowing means choosing to put ourselves where we have to wait. Comer's thinking is that when we slow down the body, the soul can follow.\n\nHe gives twenty small ideas, and many can be done today. Drive at the speed limit, and use the slow lane. Arrive ten minutes early for a meeting, and leave the phone alone while you wait. Join the longest line at the shop. Walk more slowly. Do one thing at a time, because we cannot truly pay attention to two things at once. Cook at home and eat with others.\n\nSeveral ideas are about the phone. Take away the apps that call to you. Put the phone to bed before you go to bed. In the morning, let God speak to you before the screen does. Choose set times for messages and limits for social media.\n\nNobody has to do all twenty. They are ideas, not laws. Pick one and laugh when you fail.\n\nComer ends the book with Paul's advice to make it our aim to live a quiet life (1 Thessalonians 4:11). A quiet life has room in it: room to notice God, and room to notice the person in front of us."
+    }
+   ],
+   "tryThis": [
+    "Sit in a quiet place for ten minutes each morning before you touch your phone. Breathe slowly, and tell God you are here.",
+    "Plan your next Sabbath now. Finish the shopping and messages the day before, turn off your phone, and choose one thing that brings you joy.",
+    "Once each day, choose to wait: take the longest line, drive slowly, or arrive early. Use that time to pray for someone near you."
+   ],
+   "forUs": "At YWAM GP, our week is full of good things: DTS lectures, outreach teams, children at the community schools, guests at the cafe, young people who need a friend. Because the work is for God, we can forget that hurry still hurts us and the people we serve. The base keeps Saturday as its Sabbath. Let us protect it for one another. If a message can wait until Sunday, let it wait. Leaders go first, because staff and students copy what we do more than what we say. Those who cook, host guests or care for children may have to serve on that day, so help them find another time to stop. Rest can look different, too. A Khmer staff member may go home to a family that needs help with the farm or the shop. An international staff member may need time alone. Ask each other what is truly restful, and do not judge. In outreach plans, leave empty space, because the best conversations in a village often come when nobody is looking at the time. Slowness is also kindness when we speak in a second language. When a student or a neighbor comes to you, put the phone down and sit with them.",
+   "oneLine": "Love needs time, so slow down and live at the pace of Jesus.",
+   "quiz": [
+    {
+     "q": "What did Dallas Willard say must be removed from life?",
+     "a": [
+      "Hard work",
+      "Hurry",
+      "Money",
+      "Crowds"
+     ],
+     "c": 1
+    },
+    {
+     "q": "In this book, what is a rule of life like?",
+     "a": [
+      "A fence that keeps people out",
+      "A heavy load to carry",
+      "A race with a clock",
+      "A trellis that supports a vine"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What did Jesus often do when the crowds grew bigger?",
+     "a": [
+      "He went to quiet places to pray",
+      "He stopped teaching",
+      "He sent the disciples home",
+      "He slept less and worked more"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "paper",
+    "fg": "ink",
+    "a": "teal",
+    "b": "blue",
+    "motif": "waves",
+    "layout": "bottom",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "gods-smuggler",
+   "tags": [
+    "mission",
+    "faith",
+    "prayer"
+   ],
+   "title": "God's Smuggler",
+   "author": "Brother Andrew with John and Elizabeth Sherrill",
+   "year": 1967,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "A blacksmith’s son, a small blue car, and a God who opens doors.",
+   "bigIdea": "Brother Andrew was born in 1928 in a small Dutch village. His father was a blacksmith, and the family was poor. He was not a scholar, and an old war wound made him limp. Yet for many years he carried Bibles to Christians in communist countries, where Bibles were scarce and churches were closely watched. People called that border the Iron Curtain. In this book, written with John and Elizabeth Sherrill and first published in 1967, he tells his own story: a war that broke him, a quiet prayer in bed, a chocolate factory, a mission school with no money, and a little car full of Bibles. The main thought is simple. God does not first look for clever or fearless people. He looks for people who will say yes, and then He goes ahead of them. Andrew also found that Bibles were not the only gift he carried. Believers who felt forgotten were strengthened because a brother had come to see them. This is a true adventure, but underneath it is a book about trust, prayer and love for the whole family of God.",
+   "insights": [
+    {
+     "emoji": "🪖",
+     "title": "Adventure could not fill the emptiness",
+     "body": "As a boy, Andrew dreamed of being a spy and a hero. He was still young when Germany occupied the Netherlands in the Second World War. Food became so scarce that people ate tulip bulbs. When the war ended, he wanted to get out of his village and find a big life. He joined the Dutch army.\n\nThe army sent him to Indonesia, where people were struggling for their independence. There was no glory in it. He took part in killing, and ordinary villagers died. He writes honestly about this. The memory followed him day and night. He drank, fought and took foolish risks, because he no longer cared if he lived. Then a bullet broke his ankle, and his army life was over.\n\nBefore he left home, his mother had given him her Bible. He had put it at the bottom of his bag and forgotten it. In the hospital a friend found it and laid it by his bed, and he began to read.\n\nAndrew does not hide this part of his life or make excuses for it. That is a gift to the reader. Some of us also carry memories of war, or of something we did, or of something done to us. His story does not say that the past was small. It says that God came looking for him there, and that a mother’s quiet gift was not wasted."
+    },
+    {
+     "emoji": "✊",
+     "title": "Open your hand",
+     "body": "In the hospital, nuns took care of the wounded soldiers. Andrew noticed how cheerful they were, and asked one of them why. She told him it was the love of Christ, and pointed to the Bible beside him.\n\nOne nun told him how people catch a monkey. They put a pebble inside a coconut with a small hole. The monkey pushes in its hand and grabs the pebble, but its closed fist cannot come out again. It could be free at once if it opened its hand. It will not let go, so it is caught. Then she asked Andrew if he was holding on to something too.\n\nHe did not answer her with his life that day. He went out and got drunk. Back in the Netherlands, though, he became hungry for God. He read the Bible for hours and went to church after church. At a meeting he heard the old song about letting God’s people go, and he remembered the monkey.\n\nEarly in 1950, alone in bed at night, he finally opened his hand. His prayer was short, and he says there was not much faith in it. He simply told God that if God would show him the way, he would follow.\n\nWe may hold on to pride, a hurt, a plan or a secret. Freedom often begins with one honest sentence to God."
+    },
+    {
+     "emoji": "🍫",
+     "title": "The factory was his first mission field",
+     "body": "After he gave his life to God, Andrew expected something great to happen. He took a job in a chocolate factory near his village. He imagined his fellow workers gathering round him to hear about Jesus and turning to God together.\n\nIt did not go like that. The talk in the factory was rough, and people laughed at him. So he learned a slower way. He worked well, made friends, listened, and spoke about Jesus when the moment came. There he led a person to Christ for the first time. There he also met Corry, the young woman who later became his wife.\n\nAt the time, it may have looked like waiting. Looking back, it was training. He learned to share his faith quietly, without making a show of it. He learned to care for one person at a time. Later, in countries where a loud foreigner would bring trouble to a church, he needed exactly those lessons.\n\nJesus said that a person who is faithful in small things will also be faithful in big things (Luke 16:10). Many of us want the big calling first.\n\nSimple everyday example: a young woman washes cups in a cafe. She learns the names of the regular guests and prays for one of them each day. Nobody claps for her. But God is already using her, and He is preparing her as well."
+    },
+    {
+     "emoji": "👑",
+     "title": "Say yes, and trust the King",
+     "body": "Andrew wanted to be a missionary, but he had many reasons why he could not. He had little schooling. He had a bad ankle. For a long time his answer to God was “yes, but”. One day, praying beside a canal, he took away the “but”. He called this the step of yes. He tells us that as he stood up and walked, his ankle was healed. God does not heal every wound in this way, and Andrew’s story is not a rule. The yes is what matters.\n\nIn 1953 he went to a mission training school in Glasgow, Scotland. He had only enough money for the first fees. He decided to test, with great seriousness, if God could be trusted for daily needs. He would not beg, borrow or drop hints. If the fees were late even once, he would go back to the factory.\n\nThe money came, often at the last moment and in surprising ways. He called this living in a royal way: a child of the King does not need to crawl for help, and he can be generous too.\n\nChristians do this differently. Some tell only God about their needs. Others share them openly with friends and churches. Both can honour Him. What Andrew teaches us is to stay honest, never to use people, and to expect the Father to care."
+    },
+    {
+     "emoji": "🇵🇱",
+     "title": "“Just seeing you” was enough",
+     "body": "In July 1955 Andrew saw a notice about a huge youth festival in Warsaw, Poland. It was organised to show young people how good communism was. He wrote that he was a Christian and asked if he could still come. They said yes. He packed a small suitcase with some clothes and hundreds of Christian booklets.\n\nIn Warsaw he slipped away from the programme to visit churches. In a Baptist church he was asked to say a few words. Afterwards the pastor thanked him in a way he never forgot. Even if he had said nothing, the pastor told him, seeing him would have meant so much, because they often felt alone.\n\nOn the last days, Andrew sat and watched thousands of young people march past, singing and sure of what they believed. He opened his Bible and his eyes fell on Revelation 3:2, a call to wake up and strengthen what is left before it dies. He took it as God’s word for his life.\n\nSoon after, he visited Czechoslovakia. There the government controlled what pastors could preach, and believers could lose their work.\n\nNotice how his ministry began. He had no plan and no organisation. He went, he listened, and he let the need of other people touch his heart. Being present is already a ministry."
+    },
+    {
+     "emoji": "🚙",
+     "title": "God was getting things ready",
+     "body": "Andrew longed to go back with more than a suitcase could hold. He could not drive, and he had no money for a car.\n\nThen a man named Karl de Graaf came to him. He belonged to a group that prayed for hours, and he believed that God wanted Andrew to learn to drive. It sounded strange. Andrew saw no use for it, but in the end he took the lessons, and De Graaf taught him.\n\nSome time later he understood. Friends of his, the Whetstra family, had also been praying. They gave him their own new car, a blue Volkswagen. It was small and ordinary. In the years that followed it carried great loads over terrible roads, and people began to call it the miracle car.\n\nLook at how many people are in this story. One man obeyed God and gave driving lessons. One family gave up a car. Others prayed. Most readers know Brother Andrew’s name, but few know theirs. Without them there would have been no journey.\n\nThis helps us in two ways. If God asks you to learn something, you may not see the reason yet. Learn it well. And if your part is to teach, give, repair or pray, it is not a smaller part. God was preparing the driver, the car and the Bibles at the same time, through different people."
+    },
+    {
+     "emoji": "🙏",
+     "title": "Praying at the border",
+     "body": "In 1957 Andrew drove towards Yugoslavia with Bibles and Christian booklets hidden in the car. He was not allowed to bring them in. As he waited, he watched the guards search the cars in front of him. Then he prayed. He reminded Jesus that on earth He had made blind eyes see, and asked Him now to make seeing eyes blind, so that the guards would not see what God did not want them to see. The guards let him through. It became the prayer of his life.\n\nIn a church in Belgrade he asked who had a Bible. Only seven hands went up. Now he understood why he had come.\n\nAt the border of Romania the search was even harder, and he knew that no clever trick would help him. So he took some of the Bibles and put them in the open, where anyone could see them. He wanted to depend on God alone. The guard looked at his passport and waved him on.\n\nThese are his own memories, told with wonder. We should not turn them into a method. Andrew was also afraid, and he prepared, prayed and fasted. Christians disagree about what he did: some think it was wrong to break those laws, while others point to the apostles, who obeyed God when rulers told them to stop speaking (Acts 5:29)."
+    },
+    {
+     "emoji": "🌾",
+     "title": "Nobody should feel forgotten",
+     "body": "In Romania, believers told Andrew something that hurt him deeply. Years before, they had known that Christians in other countries prayed for them. Then the letters stopped. For thirteen years nothing had come. They began to think that nobody knew about them, nobody cared and nobody prayed. Andrew promised that he would go home and tell their story.\n\nHe also met a church leader there, and the two men had no language in common. There was no one to translate. Then Andrew saw the leader’s old Bible, its pages worn from use. The two of them began to talk with Bible verses. One found a verse in his Bible and showed the place. The other looked it up in his own, smiled, and answered with another verse. They greeted, thanked and encouraged each other that way.\n\nThat day, a hotel clerk had doubted that Andrew could understand anyone in a church. Andrew told him that Christians share a language called agape. The clerk later looked it up and found that it was only a Greek word for love. Exactly, said Andrew.\n\nPaul wrote that the church is one body: when one part suffers, every part suffers with it (1 Corinthians 12:26). A visit, a letter or a prayer by name can tell a tired believer, “You are still part of us.”"
+    },
+    {
+     "emoji": "🤝",
+     "title": "It was never meant to be one man",
+     "body": "At first Andrew travelled alone. But the need was much bigger than one driver and one car, and he had a home too. He married Corry in 1958. She carried the work with him: the waiting, the praying, the children, and a house full of guests, boxes and letters.\n\nSlowly, others joined. They learned to travel two by two, which is how Jesus sent out His disciples (Luke 10:1). They prayed before they planned. They kept quiet about names and places, because a careless word could hurt local believers. A visitor could go home. The church had to stay.\n\nThat is a serious point. Outside the book, some respected Christian organisations criticised Bible smuggling. They feared that it put local Christians in danger. Good intentions do not remove the duty to be wise and to listen to the people who live there.\n\nAfter the book came out, Andrew’s face was too well known, and others had to make the journeys. The work grew into the ministry called Open Doors, which still serves persecuted Christians in many countries. Andrew died in 2022, aged 94.\n\nHe always said he was an ordinary man. His name for the work shows what he believed: for God, no door is really closed. But we go through it together."
+    }
+   ],
+   "tryThis": [
+    "Pray for five minutes each day this week for Christians in one country where following Jesus is hard. Say the name of the country aloud.",
+    "Send a message to one believer who may feel forgotten, or visit them with a friend. Go to listen, not to fix.",
+    "Ask God where your answer to Him is still “yes, but”. Tell your mentor or leader about it, and pray together."
+   ],
+   "forUs": "Most of us at YWAM GP will never drive a car full of Bibles, and this book is not telling us to copy that. We live in Cambodia, where we can meet, pray and share openly, and we thank God for it. We respect the law, and we keep the rules of every country that our outreach teams visit. If someone feels called to a hard place, they do not go alone or in secret. They pray with others, listen to their leaders and to the local church, and wait until there is agreement. What we can copy is Andrew’s heart. DTS students can say their own full yes to God. An outreach team can visit a small village church and simply sit with the people, because being there may matter more than the programme. In the cafe, the community schools and our work with young people, we can be faithful with one person at a time. Khmer and Western staff can speak the language of love while we are still learning each other’s words. And we can keep Khmer Bibles in people’s hands, and read them ourselves, remembering that some people waited years for one.",
+   "oneLine": "Say yes to God, go with others, and let no one feel forgotten.",
+   "quiz": [
+    {
+     "q": "What did the story of the monkey teach Andrew?",
+     "a": [
+      "Never trust strangers",
+      "He could be free if he let go",
+      "Work harder than others",
+      "Stay away from the forest"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What did the pastor in Warsaw thank him for most?",
+     "a": [
+      "The money he gave",
+      "His long sermon",
+      "A new church building",
+      "Simply being there with them"
+     ],
+     "c": 3
+    },
+    {
+     "q": "How did Andrew and the Romanian church leader talk without a common language?",
+     "a": [
+      "With Bible verses",
+      "With drawings",
+      "Through a hotel clerk",
+      "By telephone"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "laterite",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "ink",
+    "motif": "map",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "bruchko",
+   "tags": [
+    "mission",
+    "culture",
+    "faith"
+   ],
+   "title": "Bruchko",
+   "author": "Bruce Olson",
+   "year": 1973,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "He came as a stranger with a message. First he had to become a brother.",
+   "bigIdea": "In 1961 a nineteen-year-old from Minnesota, USA, flew to South America with a one-way ticket. No mission had agreed to send him. He believed God was calling him to the Motilone, a people of the forest on the border of Colombia and Venezuela. Motilone is a name outsiders gave; they call themselves the Barí. His first meeting with them ended with an arrow in his leg. In time they accepted him, and Bruchko was how they said his name. This book is Bruce Olson's own account, first published in 1973 as For This Cross I'll Kill You. He tells how he learned their language, ate their food, slept in their shared house and made one deep friend. Only after years did he see how to speak about Jesus, and he did it through a story they already knew. His main message is that Jesus does not ask a people to become foreigners in order to follow him. Olson is honest about his mistakes, and others have questioned parts of his story and his methods. So we read with thanks and with open eyes.",
+   "insights": [
+    {
+     "emoji": "🕯️",
+     "title": "From fear of God to friendship with God",
+     "body": "Olson begins with his own heart, not with the forest. He grew up in a strict Lutheran church in Minnesota. As a boy he was afraid of God. He knew about judgment, but he did not know that God loved him. He was good at languages and studied Greek and Hebrew, so he could read about Jesus for himself.\n\nThere he met someone different from the God he feared. He saw that Jesus came close to people, forgave them and changed them. He asked Jesus to change him too, and he found peace. His family and home church did not understand or support this, so he joined another group of believers.\n\nLater he heard missionaries speak, and he slowly became sure that God wanted him to go to the indigenous peoples of South America.\n\nThe order matters. He did not go to earn God's love or to quiet his fear. He went because he had already been loved. Paul says the same in 2 Corinthians 5:14: the love of Christ is what moves us. A person who is still afraid of God will pass on fear. A person who knows God's welcome can carry that welcome to others, even a long way from home."
+    },
+    {
+     "emoji": "🧳",
+     "title": "He went alone, and it was costly",
+     "body": "Olson applied to several mission organisations. They said no, because he was young and not trained. He went anyway. When he arrived in Venezuela, missionaries there did not want to work with him either, because no one had sent him. He had very little money and almost no Spanish.\n\nHe found a way. He learned Spanish, studied at a university and read about the peoples of the region. But the road was lonely. He was often sick. He admits that some of his choices were not wise.\n\nIt is easy to read this and think that real faith means ignoring everyone. That is not the lesson for us. In Acts 13:1-3 the church prays, listens and sends Barnabas and Saul together. Jesus sent his disciples two by two (Mark 6:7). God cared for Olson when he was alone, but that does not make being alone the plan.\n\nWe can admire his courage and still choose a better way: training, prayer, leaders who know us, permission from the country, and a team. A sending team protects the worker. It also protects the people we go to, because someone can ask us hard questions."
+    },
+    {
+     "emoji": "🏹",
+     "title": "Enter as a guest who needs help",
+     "body": "Olson first lived for about a year with the Yuko, a neighbouring people. Then he went on to find the Motilone. Warriors shot an arrow into his leg and marched him to their home. For a time he did not know if he would live.\n\nThe Barí had good reason to be careful. Settlers and oil companies had been pushing into their land for many years, and people on both sides had died. They were defending their families. Later Olson heard about another reason they may have let him live: an old promise about a tall, light-skinned stranger who would bring God to them.\n\nHis leg became infected and he had to leave to find a doctor. Then he came back. He had no power there. He depended on the Barí for food, shelter and safety. He slept in a hammock among many others in the big shared house, and he learned to eat what they ate, even the fat grubs from the palm trees.\n\nThat weakness helped him. A visitor who has everything only gives. A visitor who has needs must receive, and receiving gives honour to the host. Jesus also sent his friends out with little, to stay in other people's homes (Luke 10:5-8)."
+    },
+    {
+     "emoji": "👂",
+     "title": "Learn before you teach",
+     "body": "Olson wanted to talk about Jesus at once, but he had no words. The Barí language uses tones, so the same sound can mean different things when the voice goes up or down. Once he was hungry and asked for bananas. He asked again and again, and they brought him an axe. His tone was wrong.\n\nSo he became a learner. He went fishing and hunting with the men, and he was often bad at it. He listened to how people joked, worked, worried and prayed. He learned what they were proud of and what they feared at night.\n\nThis took years, and most of the book is finished before he tells the people clearly about Jesus. He himself wondered if he was waiting too long, and some Christian readers think he was. We do not need to wait years to speak of Jesus with love. But we can agree on this: words without understanding can say something we never meant.\n\nSimple everyday example: a new foreign volunteer says a Khmer word with the wrong vowel, and everyone laughs. If she laughs too and asks for help, she has gained a teacher and perhaps a friend. If she feels ashamed and goes back to English, she stays outside the door."
+    },
+    {
+     "emoji": "🤝",
+     "title": "One true friend opens the door",
+     "body": "The heart of the book is a friendship. Bobarishora was a young Barí man, and Olson called him Bobby. They fished together, walked the trails and shared their thoughts. In time they made a promise of brotherhood, as Barí men do. From then on they were not teacher and student. They were brothers.\n\nBobby taught Olson how to live there. He corrected him, protected him and explained what others were thinking. Olson told Bobby about his own life. Later Bobby became the first of his people to follow Jesus, and he grew into a respected leader.\n\nOlson did not plan this friendship as a method. He needed a friend, and so did Bobby. The trust was real before any question about faith was answered. Bobby could therefore ask honest questions and bring his doubts, because he knew he would still be loved.\n\nWe often count how many people came to an event. This book asks us to count differently. Who knows us well enough to correct us? Whose family do we know? Jesus spoke to crowds, but he shared his life with a few, and he called them friends (John 15:15). One deep friendship may do more than a hundred short visits."
+    },
+    {
+     "emoji": "🌿",
+     "title": "Give honour to the healer",
+     "body": "An eye infection spread through the community. Olson had a medicine that would help, but the woman who was their healer did not want it. She had cared for her people for a long time. Why should she trust a stranger?\n\nHe could have treated people behind her back. This would have made her look small. Instead he did something surprising. He took the infection into his own eyes on purpose and went to her as a patient. She treated him in her usual way, and he did not get better. Then he asked her to try the medicine. It worked, and she began to use it for the others.\n\nThe healer was still the healer. She now had one more good tool, and new ideas about keeping clean came to the people through her, a person they already trusted. Olson did not need to be the hero.\n\nPlease do not copy the part about infecting yourself. Copy the respect. Before starting something new, ask who already does this work here: a grandmother, a teacher, a village chief or a health worker. Go to that person first. Learn from them, offer what you have, and let them lead. Good change lasts longer when a trusted local person carries it."
+    },
+    {
+     "emoji": "🐜",
+     "title": "God had already prepared a story",
+     "body": "One day Olson met some Barí men who had dug a hole in the ground. They were looking for God. The Barí believed that they had been separated from God long ago, and they were searching for the way back.\n\nOlson wanted to explain that God had come near in Jesus. But how can you say that God became a man? He remembered an old Barí story about a man who wanted to help the ants with their home. He could only do it by becoming an ant himself. Olson used that story. God loved people so much, he said, that he became one of us.\n\nThey understood. The message was new, but it did not arrive like something from another planet. It answered a question they had been asking for generations. Paul did something like this in Athens, when he began with an altar the people already had (Acts 17:22-23).\n\nA local story is a bridge, not the whole road. The real Jesus was born in Israel, died and rose again, and people need to hear that too. One Christian reviewer feels the book does not say enough about this. So we begin with a bridge people know, and then we open the Bible and walk on together."
+    },
+    {
+     "emoji": "🎶",
+     "title": "The good news travelled as a song",
+     "body": "Bobby had believed, but Olson did not push him to preach. He was not even sure when or how the others would hear. Then came a time when the Barí gathered to sing. They pass on news and stories in long chants, and this is how important things are shared and remembered.\n\nBobby sang about Jesus. He used Barí music, Barí words and Barí pictures. The people listened to one of their own. Over the next months many others chose to follow Jesus too. Olson had not organised a meeting or taught them his songs. He had to step back and trust God.\n\nThat was not easy. At first he was uncomfortable, because it did not look or sound like church at home. Then he saw that this was the point. Jesus was no longer a visitor's God. He was walking on their own paths.\n\nOlson and Bobby also began to put the Gospel of Mark into the Barí language. The song and the book need each other. The song makes the message their own, and the Bible keeps it true. In our work too, the best messenger is often a new believer speaking to family in their heart language."
+    },
+    {
+     "emoji": "🏫",
+     "title": "Following Jesus without becoming foreign",
+     "body": "Olson says that the Barí did not have to stop being Barí. They kept their shared houses, their songs and their way of deciding together. What changed was inside, and it showed in how they treated each other. A later magazine report says they began to care for orphans and old people in a new way.\n\nPractical help grew too: health posts, schools in their own language, better farming and legal rights to their land. The people did much of this work themselves. In 2007 the same magazine reported that Barí workers were staffing 24 health centres. It also said about 400 students had finished high school, and the graduates had gone back to serve their people.\n\nThese numbers come from Olson's side of the story, so we hold them lightly. But the direction is a good one. The outsider's work becomes smaller, and the people's own work becomes bigger.\n\nIn Acts 15 the first church faced the same question. Must new believers take on the customs of another people? They answered no. We can ask it in our own ministry. Are we asking people to follow Jesus, or to follow our style of music, clothes and meetings?"
+    },
+    {
+     "emoji": "⚖️",
+     "title": "Love costs, and stories need care",
+     "body": "Two great losses mark this book. Gloria, the woman Olson hoped to marry, died in a car accident before the wedding. Later Bobby was killed by men who wanted Barí land. Olson does not give easy answers. He grieves, and he stays. The first title of the book points to this: his faith came with a cross.\n\nWe should also know the debate. French anthropologist Robert Jaulin accused Olson of using and harming the Barí. A Swedish journalist, Andres Küng, travelled there, spoke with Barí people and reported in Olson's favour. In 1988 a guerrilla group kidnapped Olson and accused him too. Indigenous leaders spoke up for him, and he was freed after nine months.\n\nWe cannot settle every detail from far away. This is one man's memory, and the Barí should be heard in their own voices. Some Christians also ask if he questioned local customs too little.\n\nOne more warning matters. In 2018 John Allen Chau, who admired Olson, died trying to reach the isolated Sentinelese people of India. Outsiders can carry sickness to such peoples, and the law protects them. Courage is good. Courage with wisdom, permission and accountability is better."
+    }
+   ],
+   "tryThis": [
+    "Ask one person from another culture to teach you five words you need this week, and use them every day, even with mistakes.",
+    "Before you start or change something, visit a local person who already does that work, ask two questions, and listen.",
+    "Find one Khmer story, proverb or song that could be a bridge to Jesus, and ask a Khmer believer if it is a good bridge."
+   ],
+   "forUs": "YWAM GP is a family of Khmer and international staff, so we are all sometimes the guest and sometimes the host. This book invites the guest to slow down. If you come from another country, language study is not extra work beside your ministry. It is part of loving people. If you are Khmer, you hold stories, songs and wisdom that visitors cannot bring, and a village may hear Jesus most clearly in your voice. But Khmer staff can be guests too, for example when a team visits a minority village with its own language. Our DTS students can learn courage from Bruchko, but we do not send anyone alone. We go in teams, with training, prayer, leaders, permission and care for children's safety. On outreach, visit the village chief and the local church first, and ask what they are already doing. In our community schools and youth work, let local teachers lead. In the cafe, learn a customer's name and story before you offer yours. Then the good news will not feel like something foreign. It will feel like a friend has come to the house.",
+   "oneLine": "Come as a learner, stay as a friend, and let people meet Jesus in their own language and their own songs.",
+   "quiz": [
+    {
+     "q": "What happened when Olson first met the Motilone (Barí)?",
+     "a": [
+      "They gave him a feast",
+      "They shot an arrow into his leg",
+      "They asked him to open a school",
+      "They sent him to the president"
+     ],
+     "c": 1
+    },
+    {
+     "q": "How did Olson help the healer to trust his medicine?",
+     "a": [
+      "He paid her to use it",
+      "He treated people secretly at night",
+      "He asked the chief to order her",
+      "He became her patient with the same infection"
+     ],
+     "c": 3
+    },
+    {
+     "q": "Which local story helped Olson explain that God became a man?",
+     "a": [
+      "A man who became an ant",
+      "A bird that carried fire",
+      "A river that learned to sing",
+      "A hunter who lost his bow"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "teal",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "ink",
+    "motif": "globe",
+    "layout": "bottom",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "peace-child",
+   "tags": [
+    "mission",
+    "culture",
+    "comm"
+   ],
+   "title": "Peace Child",
+   "author": "Don Richardson",
+   "year": 1974,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Listen to a people first, and find the picture that opens the gospel.",
+   "bigIdea": "In 1962 a young couple from Canada, Don and Carol Richardson, went with their baby son to live among the Sawi, a forest people in what is now Papua, Indonesia. They learned the language, cared for the sick and waited for the day when they could tell the story of Jesus. When that day came, the listeners admired the wrong person. They honoured clever betrayal, so Judas looked like the hero. Don did not know what to do. Then war between two villages brought him close to leaving. To stop the fighting, a father did something Don had never seen. He gave his only son to his enemies as a peace child. Don understood that the Sawi already had a picture that could help them see what God had done in Jesus. He calls such a picture a redemptive analogy: something inside a culture that helps people understand how God saves us. The book is an adventure, but its lesson is quiet. Live with people. Learn their words. Listen for a long time. God was at work there before you arrived. Then tell the story of Jesus in a way that people can truly hear.",
+   "insights": [
+    {
+     "emoji": "🌿",
+     "title": "Begin with their world, not yours",
+     "body": "Many missionary books begin with the missionary. This one does not. The first part is about life among the Sawi before any foreigner came to live with them. Only later do Don and Carol step out of the boat.\n\nThis order teaches us something. The Sawi were not waiting in the dark for a foreigner to begin their story. They already had a history, customs, songs and wisdom. Don writes openly about things that troubled him, above all the killing and the revenge between villages. Yet he also says he could not help respecting the people around him. They knew the names and habits of hundreds of plants and animals. They could live well in a forest where he would soon have been lost and hungry.\n\nRead the book with care. It was written in 1974 by an outsider, and some of its words for the Sawi sound harsh today. The Sawi themselves would tell parts of it differently. Every people, including Don's own, has things to celebrate and things that need healing.\n\nSo before we serve in a new place, we can ask a humble question: what was happening here before I came? A guest who asks this will see much more than a guest who has only come to teach."
+    },
+    {
+     "emoji": "🛶",
+     "title": "Arrive as a family that needs help",
+     "body": "Don and Carol sailed from Canada in 1962 with their son Stephen, who was only seven months old. They were sent by a mission called the Regions Beyond Missionary Union. The land was hot, wet and full of rivers. Malaria and other sickness were common. They travelled the last part by canoe, and hundreds of Sawi people were waiting to see them.\n\nThey came with very little power over daily life. They did not know the language, the paths or the dangers of the river. They needed their neighbours. The Sawi wanted them too. They had heard good reports about foreigners, and they hoped for useful things such as steel axes and medicine.\n\nYears later the family learned something beautiful. By carrying a baby in their arms, they had given a sign of peace without knowing it.\n\nCarol was a nurse, and her work spoke before Don could make a good sentence. She treated wounds and fevers and helped mothers give birth. The Sawi gave her a name that meant she was the woman who made everyone well. People often trust our hands and our faces before they understand our message. Needing help is not a weakness. It opens a door for friendship."
+    },
+    {
+     "emoji": "👂",
+     "title": "Learn the language until it surprises you",
+     "body": "There was no Sawi textbook, no teacher and no dictionary. Don pointed at things, listened, wrote down sounds and tried again. He gave eight to ten hours a day to this work. He made many mistakes, and the people helped him.\n\nHe soon found that the language was not simple at all. One Sawi verb could have nineteen tenses. The language was also full of poetry. A sweet flower speaks to your nose. A star whispers when it shines. Even the mud talks when it moves under your feet. Don came to admire the minds that spoke this way every day.\n\nLanguage learning did two jobs. It gave Don words to use, and it also taught him how the Sawi saw the world. A translator can carry your sentence to another person. But only slow listening shows you what makes people laugh, what makes them afraid and what they honour.\n\nIf you feel slow in a new language, take heart. The hours you spend listening are already part of your ministry."
+    },
+    {
+     "emoji": "😮",
+     "title": "What you say is not always what they hear",
+     "body": "At last Don felt ready. He sat with the men and told them about Jesus. They were polite, but not very interested. Then he came to the story of Judas, who ate with Jesus, walked with Him for three years and handed Him over to His enemies. Suddenly everyone was listening. Some men showed their admiration. To them, Judas was the clever one.\n\nDon was shocked. He then learned about an old ideal among the Sawi. A man could win honour by making friends with an enemy, slowly gaining his trust and then betraying him. In that way of thinking, Jesus looked like a man who had been tricked.\n\nDon had used correct words, and the story was true. But his listeners put it inside their own values, and it came out with a different meaning. This happens to all of us, in every culture. We speak from our world, and people hear from theirs.\n\nNotice what Don did next. He did not mock the people or shout the same story louder. He was discouraged, and he prayed. He kept living there, watching and learning. When a message goes wrong, the first step is to ask what people heard."
+    },
+    {
+     "emoji": "🕊️",
+     "title": "Peace has a price",
+     "body": "The Richardsons' home drew people from different villages to live close together. Old enemies were now neighbours, and fighting broke out again and again between two of them, Kamur and Haenam. Don pleaded with them, and Carol cared for the wounded. In the end Don decided that his family should leave. He feared that by staying, they were making things worse.\n\nThe leaders did not want them to go. They promised to make peace the next day. In the morning both villages gathered. A man from Haenam named Mahaen tried to bring one of his sons, but it was too painful, and at first he could not do it.\n\nThen Kaiyo, a man of Kamur, went quietly into his house. He had only one child, a boy of six months called Biakadon. Kaiyo picked him up and ran to the other village before he could change his mind. His wife, Wumi, ran after him, weeping, until she fell in the mud.\n\nDon does not make this moment pretty. He and Carol wept for Wumi as they looked at their own small son. The book does not ask us to copy this custom. It asks us to see how much peace can cost, and how deeply a father and mother can love."
+    },
+    {
+     "emoji": "🤝",
+     "title": "Trust needs more than words",
+     "body": "Kaiyo called out to Mahor, a man of Haenam, and asked if he would speak for peace among his own people. Mahor said yes. Then Kaiyo placed his son in Mahor's arms, and gave Mahor his own name as well. Soon Mahaen came forward again. This time he gave his baby son, Mani, to Kaiyo in the same way.\n\nIn each village the people came one by one, young and old, and gently laid a hand on the child. Each person was saying: I accept this peace. Don was afraid for the babies. A young man called Ari explained that both villages would guard these children with great care. There was no real peace, he said, without a peace child. As long as the child lived, the peace would stand.\n\nDon saw why this was so strong. Among people who admired betrayal, a promise was not enough. Anyone could pretend to be a friend. But a man who gave his own son to his enemies could be trusted.\n\nWe also know that words can be cheap. Trust grows when someone pays a real cost: tells the truth first, says sorry first or gives up something precious for the good of the other side."
+    },
+    {
+     "emoji": "✝️",
+     "title": "God gave His own Son",
+     "body": "Don went back to the men and spoke with them again. He told them they were right: true peace needs a peace child. Then he asked simple questions. Did Kaiyo give another man's son, or his own? His own, they said. So did God, Don answered.\n\nHe opened the Bible at Isaiah's promise of a child who would be called the Prince of Peace (Isaiah 9:6), and at John's words about the Father who loved the world and gave His only Son (John 3:16). God did not wait for us to become His friends. He made peace with us while we were still His enemies (Romans 5:10). And a Sawi peace child could keep peace only while he lived. Jesus died and rose again, and He lives for ever, so His peace does not end.\n\nNow the men saw Judas in a new light. To harm a peace child was the worst thing a person could do. The betrayer was no longer a hero. Jesus stood at the centre of the story.\n\nThe message had not changed. Don had told them about Jesus before. What changed was the door through which it came. The Sawi heard good news about a father, a son and an enemy, in words and feelings they already knew."
+    },
+    {
+     "emoji": "🌊",
+     "title": "People watch how we live",
+     "body": "The new picture opened minds, but people did not all believe the next day. Don kept explaining, week after week, and still no one was ready to follow Jesus. Understanding a message and trusting your life to it are two different steps.\n\nThen came an accident. The family was travelling on the Kronkel River when their boat turned over. Don and Carol held on to the boat and to their two small boys in the strong water, until a man in a canoe came and rescued them. The Sawi heard what had happened. They also saw how the family lived afterwards, with thankful hearts and without leaving.\n\nOne Sawi leader said this helped him to believe. If God could give Don peace when his sons were nearly lost, then God could take care of his family too. He and his household decided to follow Jesus. Others came later.\n\nWe cannot plan moments like this, and we should never pretend to be brave. Yet our neighbours notice what we do when a plan breaks, when money is late or when a child is sick. The good news needs clear words. It also needs lives where people can see that the peace we talk about is real, even on a hard day."
+    },
+    {
+     "emoji": "🧭",
+     "title": "A picture is a bridge, not the Bible",
+     "body": "From this experience Don drew his best-known idea. He believed that God has left helpful pictures in many cultures: a custom, a story or a belief that can prepare people to understand Jesus. Paul did something like this in Athens. He began with an altar to an unknown god, and from there he spoke of the Creator (Acts 17:22-31).\n\nChristians do not all agree about how far this idea goes. Many missionaries have found it very useful. Some are more careful. They say that not every culture has one special key, and that a local custom must never be treated as equal to Scripture. Every picture also breaks somewhere. A Sawi father gave his son because there was no other way. God gave His Son freely, in love, and Jesus chose to give Himself.\n\nDon saw this danger too. In the book he thanks God for the picture, but he says that God's Word, not the picture, is the standard.\n\nSo use bridges with wisdom. Ask local believers whether a picture truly helps or only sounds clever to a foreigner. Say where it fits and where it does not. A bridge is for crossing. We cross it to come to Jesus Himself."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Help people stand, then step back",
+     "body": "Don and Carol did more than preach. They helped to give the Sawi language its own alphabet, taught people to read and worked on the New Testament in Sawi, which was finished in 1973. In 1972 the Sawi built a very large round meeting house from forest poles, a place where people of villages that once fought could worship together.\n\nThe outside world was coming quickly. Don worried that newcomers would control the trade and take the land. So some Sawi people were trained to run shops of their own.\n\nAfter about fifteen years, the Richardsons left the work with Sawi church leaders and other helpers. Sawi believers carried the good news to other peoples, even to some they had once feared.\n\nAnd the children? Biakadon grew up and followed Jesus, but he died as a young man. Mani later took the name Yohannes. He trained as a teacher and became the head of a primary school in a Sawi village. The baby once given for peace grew up to lead a school.\n\nIn 2012, fifty years after the first canoe journey, Don returned with his sons. The church was still there, and new believers were baptised. Good ministry does not need us for ever."
+    }
+   ],
+   "tryThis": [
+    "Ask a teammate from another culture to tell you about one custom from their childhood. Ask three questions and give no opinion.",
+    "After you teach or share a Bible story this week, ask one listener to tell it back to you. Notice what they heard.",
+    "Think of one broken trust in your life. Ask God for one small, costly step towards peace, and take it safely."
+   ],
+   "forUs": "YWAM GP is a place where many cultures eat at one table, so this book is close to us. For international staff, the first lesson is to learn Khmer and to listen before we give advice. Khmer staff are not only translators. They know which words, stories and pictures truly speak to a Khmer heart, and they should lead us in this. Outreach teams stay only a short time, so they can come as learners, ask the local church what helps, and follow its lead. In DTS, students can tell the story of Jesus to each other and check what was heard. In the community schools, youth work and the cafe, a kind face and faithful work may speak long before a sermon does. Let us also be gentle with this story. Many families in Cambodia know the pain of war and of losing people they love. We should never use a parent's grief to make our teaching exciting. And when trust breaks between us, Khmer and Western, leader and student, we can remember Jesus. He came to His enemies first, at great cost to Himself, and made peace.",
+   "oneLine": "Listen until you understand, then show people the Son whom God gave to make peace.",
+   "quiz": [
+    {
+     "q": "Why did the Sawi men admire Judas when they first heard the story?",
+     "a": [
+      "He was brave in battle",
+      "They honoured clever betrayal of a trusting friend",
+      "He gave money to the poor",
+      "They thought he was a chief"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What did Kaiyo do to bring peace between Kamur and Haenam?",
+     "a": [
+      "He moved his village far away",
+      "He paid with steel axes",
+      "He asked Don to be the judge",
+      "He gave his only son to the other village"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What does the book say is the standard for our message?",
+     "a": [
+      "God's Word, not the picture",
+      "The oldest custom in the village",
+      "The ideas of the missionary",
+      "The picture that people like most"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "marigold",
+    "fg": "ink",
+    "a": "teal",
+    "b": "berry",
+    "motif": "heart",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-emotionally-healthy-leader",
+   "tags": [
+    "lead",
+    "growth",
+    "teams"
+   ],
+   "title": "The Emotionally Healthy Leader",
+   "author": "Peter Scazzero",
+   "year": 2015,
+   "shelf": "lead",
+   "mins": 10,
+   "vibe": "Lead from a deep inner life, not from an empty heart.",
+   "bigIdea": "Peter Scazzero started New Life Fellowship in Queens, New York, and led it for twenty-six years. People from more than seventy nations worship there. He learned the hard way that a church can grow while its leader is falling apart. In this book he says that who we are as leaders matters more than what we do. An unhealthy leader keeps giving out more than he takes in. His work for God is bigger than his life with God can carry. Sooner or later, his family, his team and his own soul pay the price. So the book has two halves. The first is about the inner life: face your shadow, lead out of your marriage or singleness, slow down to be with Jesus, and enjoy a weekly Sabbath. The second is about the outer work: making plans, building a team, using power well, and handling endings. We cannot simply add a prayer to normal business methods and call it Christian leadership. The roots must feed the branches. When Jesus changes the leader inside, the meetings, plans and relationships outside begin to change too.",
+   "insights": [
+    {
+     "emoji": "🏗️",
+     "title": "Go deep before you build high",
+     "body": "In Manhattan, tall buildings need strong supports driven deep into the rock below. Without them, a high building will crack or lean. Scazzero uses this picture for leaders. The more responsibility we carry, the deeper our life with God must go.\n\nHe knows this from his own story. In January 1996 his wife, Geri, told him that she was leaving the church he led. From outside, the ministry looked successful. Inside, both of them were worn out. That painful time began a long journey of change for them.\n\nHe describes four signs of an unhealthy leader. The leader does not know what is happening inside himself. He puts ministry before his marriage, or before a healthy single life. He does more for God than his relationship with God can support. And he has no real rhythm of work and rest.\n\nMany leaders do not see these signs, because people praise the results. No one asks how the leader is sleeping, or how things are at home.\n\nScazzero does not say that we must be perfect before we lead. He says growth happens step by step. Start with one small change."
+    },
+    {
+     "emoji": "🌗",
+     "title": "Face your shadow",
+     "body": "Scazzero says that the first and hardest job of a leader is to lead himself. That means facing what he calls the shadow.\n\nThe shadow is the part of us that we hide or do not see: strong feelings, mixed motives and old hurts that push us from behind. Some of it is sin. Some of it is only weakness or a wound. It can look like anger, jealousy or a need to control. It can also look very nice, like always rescuing people, or never being able to say no.\n\nOften it stands right behind our gifts. A good speaker may be hungry for praise. A person who loves excellence may leave no room for mistakes. A faithful servant may stay in the kitchen so that nobody can ask how he is.\n\nHow can we notice it? Perhaps we say things under pressure that we regret later. Perhaps we feel unhappy when a certain person does well. Perhaps we get busier when we are worried.\n\nJesus told us to take the big piece of wood out of our own eye before we help with the small piece in someone else's (Matthew 7:3-5). Facing the shadow is not hating ourselves. We are weak, and we are deeply loved. Both are true."
+    },
+    {
+     "emoji": "🔎",
+     "title": "Four ways to bring it into the light",
+     "body": "Knowing that we have a shadow is a start. Scazzero then gives four simple ways to face it.\n\nFirst, name your feelings. Stop and ask what you feel, where you feel it in your body, and why. A feeling with a name loses some of its power over us.\n\nSecond, look at your family story. He uses a genogram, a drawing of the family over several generations. How did they handle anger, money, sadness and success? Jesus lives in our hearts, but family habits stay with us too. For families who have lost people, this can hurt, so go gently and only as far as feels safe.\n\nThird, find the hidden messages you learned as a child. One may be that you are worth something only when you do well. Another may be that you must never make a mistake. Hold each message beside what God says about you.\n\nFourth, ask for honest feedback. Choose several wise people, such as a mentor, a counselor or a trusted friend, and ask how it feels to work with you. Then listen without defending yourself.\n\nSome Christians are careful with tools like the genogram. They are only helps. It is God's Spirit who changes us."
+    },
+    {
+     "emoji": "💍",
+     "title": "Lead out of your marriage or singleness",
+     "body": "Many leaders think of marriage or singleness as private life, separate from the work. Scazzero disagrees. He says that how we live it is one of the main ways we show people the gospel.\n\nFor a married leader, he says the marriage comes right after God, and before the ministry. A husband who gives all his best energy to the church and only what is left to his wife is preaching the wrong message. In the Bible, marriage is a picture of Christ's love for His church (Ephesians 5:31-32). So he and Geri plan time together, pray for their love and tell each other what they value.\n\nSingle leaders are not waiting for real life to begin. Jesus was single. Paul wrote that a single person can give full attention to the Lord (1 Corinthians 7:32-35). But people often think that singles have endless time, so they give them endless work. A healthy single leader needs good friends, rest, a home life and clear limits too.\n\nAt New Life, leaders ask about this in one-on-one meetings with their staff. The aim is care, not control. If the love at home or among close friends is growing cold, that matters more than the next event."
+    },
+    {
+     "emoji": "🐢",
+     "title": "Slow down to be with Jesus",
+     "body": "Scazzero uses the words \"loving union\" for a close life with God. It means opening every part of our life to His love and His will. It cannot be hurried, just as a friendship cannot be hurried.\n\nWe may think that our service for Jesus is the same as time with Jesus. It is not. In the Bible, some people did powerful things while their hearts were far from God. Good results do not prove that the root is healthy. Jesus said that a branch can bear fruit only if it stays in the vine (John 15:5).\n\nSo he builds quiet into the day: silence, slow Bible reading and short times of prayer. He also uses a Rule of Life. This is a simple written plan for prayer, rest, relationships and work. It helps him choose. Once he was invited to speak at a large conference. He wanted to go, but his plan helped him to say no.\n\nChristians pray in different ways, and you do not need to copy his. Begin small, with something that fits your season of life. The question is simple. Is my time with Jesus enough to carry what I do for Him?"
+    },
+    {
+     "emoji": "🕯️",
+     "title": "Enjoy a weekly Sabbath",
+     "body": "A day off is often full of washing, shopping and messages. Scazzero means something richer. He describes Sabbath as twenty-four hours with four parts: we stop our work, paid and unpaid. We rest. We enjoy what is good. And we turn our eyes to God.\n\nGod rested after He made the world (Genesis 2:2-3), and He gave His people a day of rest (Exodus 20:8-11). Christians differ about which day it should be, and how strictly to keep it. Scazzero's point is that we need the rhythm.\n\nWhy do leaders find it so hard? Sometimes work covers our shame. When we stop, we may feel useless, or hear painful thoughts. Sabbath tells us each week that God loves us when we produce nothing at all.\n\nIt should be a happy day. He tells of a seventeen-year-old girl whose family begins on Saturday evening with candles and a good meal. They put screens away, walk, play games, make music and go to church.\n\nTo begin, choose the hours, prepare the food and jobs the day before, and write down what brings you joy. Decide what you will not do. Then try it, and change what does not work. Leaders must do it first, before they teach it to a team."
+    },
+    {
+     "emoji": "🧭",
+     "title": "Plan with a listening heart",
+     "body": "Many Christian meetings open with prayer, make the plans in the normal way, and close with prayer. Scazzero says that prayer at the two ends does not mean God was heard in the middle.\n\nHe gives four marks of healthy planning. First, change what success means. Numbers can be useful, but success is becoming the people God wants and doing what He asks. An open door is not always God's door.\n\nSecond, prepare your heart. Before a big decision, his team is quiet and prays to want God's will more than their own idea. They may even give a number from one to ten to show how open they really are.\n\nThird, ask for prudence, which means wisdom that thinks ahead. Learn from the past, look at all the facts, and do not rush. After three hours of listening together, one team saw that six months was too soon to open new places.\n\nFourth, look for God in your limits. Moses did not speak well (Exodus 4:10). Gideon's army was made very small (Judges 7). Our small budget, our tired team or our stage of life may not be an enemy to beat. Through it God may be showing us the way."
+    },
+    {
+     "emoji": "🐘",
+     "title": "Build a team that tells the truth",
+     "body": "Every team has a culture. It is the way we do things here, even when nobody has said it aloud. If leaders do not shape it on purpose, it will grow by itself.\n\nScazzero looks for four things. Work and spiritual growth belong together, so a good worker who hurts people is not doing well. Problems that everyone sees and no one mentions are brought into the open. Time and money are spent on helping the team grow with God. And people's marriages and single lives are cared for.\n\nHe tells about Phil, a staff member whose family came from India. A colleague, Myrna, made a mistake that spoiled a special weekend for his family. Phil told her it was no problem. That was not true. He was troubled by how easily he had lied. In his culture, a younger person did not raise a problem with someone older.\n\nWith help, Phil took six weeks to prepare his words. Then, in front of about three hundred leaders, he told Myrna the truth with respect.\n\nThis is a skill that can be learned. A team needs new habits, new words and patient follow-up. And the leader goes first, because no one can give what he does not have."
+    },
+    {
+     "emoji": "⚖️",
+     "title": "Know your power and use it to serve",
+     "body": "Power is the ability to influence people. Scazzero says that everybody has some. It comes from a title, from gifts and knowledge, from long friendship, and from speaking for God, which is very heavy. People may also see us as bigger than we are.\n\nDanger begins when we say that we have no power. Then we do not see how our words land. Some leaders push people. Others are afraid to lead, and leave confusion behind them.\n\nSo he asks for three things. Make an honest list of the power you hold. Use it to help others grow, not to look important. And watch relationships where you are two things to one person, such as boss and close friend. These are common in ministry and are not always wrong, but they need care. He admits that he treated one staff member like family, and did not give her the same clear work reviews as the others.\n\nThe person with more power must set the boundaries and keep them clear. He should also ask wise people outside for advice, and learn how other cultures see power.\n\nJesus told His disciples not to rule over people as the world's rulers do. The one who wants to be great must serve (Mark 10:42-45)."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Let things end, so new things can begin",
+     "body": "Programs end. People move away. Leaders hand over their work. Many of us feel that every ending is a failure, so we avoid it, stay busy or blame someone. Scazzero says that some things are meant to end, and that a leader must help people walk through it.\n\nHe describes four steps. First, accept that an ending is a real loss, a kind of death, and let people be sad. Second, expect a confusing time of waiting, which is often longer than we want. Third, see that God is making us more like Christ in the waiting. Fourth, trust that He brings a new beginning. Jesus said that a grain of wheat must fall into the ground and die before it gives much fruit (John 12:24).\n\nHe had to live this himself. He and his church took more than four years to prepare for a new leader. They made clear what each person's role would be, and the new pastor had a year of testing. In 2013 Rich Villodas became lead pastor. Scazzero stayed as a teacher, under Rich's leadership.\n\nTwo questions can help us. What is it time to let go of? What new thing may be waiting to begin?"
+    }
+   ],
+   "tryThis": [
+    "Each evening for three days, write down one strong feeling you had, and what was behind it. Tell God about it.",
+    "Choose your Sabbath hours this week. Prepare the day before, turn off work messages, and do one thing that brings you joy.",
+    "Ask one person you trust how it feels to work with you. Listen, say thank you, and do not explain."
+   ],
+   "forUs": "At YWAM GP we live, eat, pray and work in the same place. That is a gift, and it also means that a leader's inner life touches everybody. In a DTS, students learn as much from how staff handle stress as from the lectures. During outreach, in the community schools, in the cafe and with youth, needs never finish. So we guard rest, for married staff, for parents and for single staff, who should not get all the extra work. Many of us are friend, neighbor, mentor and leader to the same person. Speak about this openly, and let the one with more power take the first step. Khmer and Western staff also learned different things about respect. In Khmer culture, a younger person may say that everything is fine in order to honor an elder. A Western teammate may speak too directly. Leaders can make it safe by asking in private, giving time and thanking people for the truth. Many families here carry deep losses. Never press anyone to tell their story. And when staff leave or a ministry closes, stop to grieve, give thanks and bless them before the next plan.",
+   "oneLine": "Let Jesus lead and change you inside first, because your team lives from what overflows from you.",
+   "quiz": [
+    {
+     "q": "What does Scazzero mean by the \"shadow\"?",
+     "a": [
+      "A bad person on the team",
+      "The hidden feelings, motives and hurts that push us from behind",
+      "The leader who will come after us",
+      "A time when God seems far away"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What are the four parts of Sabbath in this book?",
+     "a": [
+      "Clean, cook, shop, sleep",
+      "Fast, study, preach, give",
+      "Plan, meet, review, pray",
+      "Stop, rest, enjoy, look to God"
+     ],
+     "c": 3
+    },
+    {
+     "q": "When two people have different amounts of power, who must set the boundaries?",
+     "a": [
+      "The person with more power",
+      "The person with less power",
+      "The person who is older",
+      "No one, if they are friends"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "berry",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "basin",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "changes-that-heal",
+   "tags": [
+    "growth",
+    "faith",
+    "conflict"
+   ],
+   "title": "Changes That Heal",
+   "author": "Henry Cloud",
+   "year": 1992,
+   "shelf": "people",
+   "mins": 10,
+   "vibe": "Grace, truth and time: how wounded people grow up whole.",
+   "bigIdea": "Many sincere Christians pray, serve and read the Bible, and still feel lonely, anxious or stuck. Henry Cloud, a Christian psychologist, wrote this book for them. He says that people do not usually heal by trying harder or by hiding the problem. They heal the way a living thing grows. They need grace, which is being accepted as they are. They need truth, which is honesty about what is real. And they need time. When all three come together, in a relationship with God and with safe people, change can begin. Cloud then describes four tasks of growing up. We learn to bond with others. We learn to be separate from others, with clear boundaries. We learn to live with both good and bad, in ourselves and in the people around us. And we become adults who stand under God, equal with other adults. If we missed one of these tasks when we were young, it is not too late. We can go back and learn it now. For Cloud, this is how we slowly become more like the God whose image we carry.",
+   "insights": [
+    {
+     "emoji": "🤲",
+     "title": "Grace: you can come out of hiding",
+     "body": "Cloud begins with grace. Grace is love that we did not earn and cannot lose by failing. It means that God, and God's people, are for us even when they see our worst part.\n\nWhy does this come first? Because guilt and shame make us hide. In Genesis 3, Adam and Eve hid as soon as they had sinned, and people have been hiding ever since. We hide behind a busy life, a strong face, a joke or a religious answer. But no one can help the person we are hiding. The false self gets the praise, and the real self stays alone and hungry.\n\nCloud compares two kinds of groups. In a strict, rule-loving church, having a problem is shameful, so people look better and quietly get worse. In a good recovery group, everyone already admits a problem, so people look worse at first and then get better. He tells of a friend, Jake, who first tasted this kind of grace in a group for people fighting alcohol. Cloud is careful to add that there are also good churches and poor groups.\n\nSo the first question for any team, family or church is simple. Is it safe to tell the truth here? If it is not, people will keep hiding, and nothing deep will heal."
+    },
+    {
+     "emoji": "💡",
+     "title": "Truth: love that is honest",
+     "body": "Grace is only half of the medicine. Truth is the other half. Truth tells us what is real: what God says, what we have done, what was done to us, and what we need to change.\n\nCloud says that each one goes wrong alone. Truth without grace feels like a judge. We hear the rule, we feel condemned, and we hide again or rebel. Grace without truth feels kind, but nothing changes, because nobody names the problem. People can be warm with each other for years and still not really know one another.\n\nJohn's Gospel says that Jesus came full of both grace and truth (John 1:14). Cloud shows this in the story of the woman caught in adultery (John 8:3–11). Her accusers held only a law and stones. Jesus did not condemn her. He also did not pretend that nothing was wrong; he told her to leave her life of sin. She received safety and direction from the same person.\n\nThis is a good test for anyone who guides others. Some of us find grace easy and avoid hard words. Others find truth easy and forget to be gentle. Ask which one you usually leave out. The person in front of you needs both, and needs to feel the grace before the truth can be heard."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Time: growth cannot be hurried",
+     "body": "The third part is time. We want healing to come in one prayer, one seminar or one good talk. God can heal in a moment, but Cloud says that growing up on the inside normally takes time, as it does with a tree.\n\nHe points to the fig tree in Luke 13:6–9. It has no fruit, and the owner wants to cut it down. The gardener asks for one more year, and he promises to dig around it and feed it. He does not simply leave the tree and hope. He gives it care and time together.\n\nThat is why Cloud speaks of good time and bad time. Time alone does not heal. Some of us have a hurt part that we put away long ago, and that part has not grown since. A man of forty may handle work very well, yet feel like a frightened boy when someone is angry. The years passed, but that part of him was never in them. Good time begins when we bring the hidden part into the open, where grace and truth can reach it.\n\nSo we should be patient, but not passive. Do not ask only how long it has been. Ask what has been given to the roots. And do not despair of someone who is slow. A slow tree in good soil is still alive."
+    },
+    {
+     "emoji": "🫂",
+     "title": "Task one: we are made to belong",
+     "body": "The first task is bonding. To bond is to join our heart to another person: to be known, to trust, to need and be needed. Cloud sees this at the centre of the Bible. God himself is love. In Genesis 2 it was not good for the man to be alone, even in a perfect garden. And Jesus said that the greatest commandments are to love God and to love our neighbour (Matthew 22:37–40).\n\nSo needing people is not a weakness or a lack of faith. It is how God made us. A baby lives and grows by being held and answered. An adult still needs a few people who truly know what is happening inside.\n\nWhen this need is not met, Cloud describes a sad path. First we protest; we are sad and angry, and we still reach out. Then we despair. At last we detach, and we stop feeling the need at all. A detached person may look strong and calm. Inside there may be emptiness, and food, alcohol, constant work or something else may try to fill it.\n\nThis helps a mentor. An angry young person may still be reaching for love. The quiet one who says that everything is fine may need more care. Both need someone who comes near and stays."
+    },
+    {
+     "emoji": "🌉",
+     "title": "Learning to open your heart again",
+     "body": "If someone was hurt or left alone early in life, closeness can feel dangerous. The heart makes rules to protect itself: people always leave; if they knew me, they would reject me; I do not need anyone. These rules may have grown from real pain. But Cloud says that they now keep out the very love that could heal.\n\nLearning to bond means taking small steps against those old rules. First, admit the need. Then move towards safe people, and do not only wait for them to come. Tell one person one true thing. Let yourself be comforted. Notice how you push people away, perhaps by joking, by being busy or by always being the helper. Pray honestly, and ask God to open what is closed.\n\nSimple everyday example: Dara serves everyone on his team, but never says when he is sad. One evening he tells his friend that he misses his father. His friend does not give advice. He sits with him and listens. Next time, speaking is a little easier.\n\nChoose carefully. Not everyone is safe, and trust should grow step by step. Where there has been abuse, violence or great loss, a kind friend is a gift but is not enough. That person should also have the help of a trained counselor, and must never be pushed to tell their story."
+    },
+    {
+     "emoji": "🚪",
+     "title": "Task two: know what is yours",
+     "body": "The second task seems to be the opposite of the first. After learning to be close, we learn to be separate. Cloud uses the picture of a property line. A boundary shows where I end and where you begin. It tells me what I must look after, and what belongs to you.\n\nInside my line are my body, my feelings, my attitudes, my thoughts, my choices, my abilities and my limits. I am responsible for these before God. Inside your line are yours. I can love you, encourage you and tell you the truth. But I cannot choose for you, and I cannot carry your feelings as if they were mine.\n\nTrouble comes when the lines are not clear. The book describes a daughter who feels that her mother's happiness depends on her. It describes a man in ministry who cannot say no to anyone and is worn out. From outside, this can look like love. Inside, it is often fear, guilt and quiet anger. Paul says that gifts should be given freely, and not because of pressure (2 Corinthians 9:7).\n\nBoundaries do not end love. They make it real. If I am not free to say no, then my yes does not mean very much. God himself is clear about what he loves and what he will not accept."
+    },
+    {
+     "emoji": "✋",
+     "title": "Practising an honest no",
+     "body": "People who grew up without clear boundaries often do not notice what they feel or want. They agree at once, and later they feel angry, tired or used. Others do not respect the lines of other people. They control, push or make someone feel guilty. Cloud says that both need to learn the same thing: each person must carry their own life, and let others carry theirs.\n\nHe treats this as a skill that grows with practice. Start by noticing. When you feel anger or heaviness, ask if a line was crossed, or if you gave what you did not want to give. Take back what is yours, and stop blaming others for your own choices. Then practise a small no with a safe person. Expect to feel guilty at first. That feeling does not always mean that you have done wrong.\n\nJesus is our example. He gave his life freely, but he was not controlled by crowds, by religious leaders or even by the wishes of his family. He knew what his Father had asked of him.\n\nIn many cultures, including Khmer culture, people think more about the family than about one person, and a direct no can hurt. A good boundary can be soft and respectful: thanking, explaining and offering another time. The words may change, but the honesty stays."
+    },
+    {
+     "emoji": "🌗",
+     "title": "Task three: live with good and bad together",
+     "body": "The third task is to accept that this world is mixed. God made it good, and sin has damaged it. So we are both good and bad, and so are our parents, our leaders, our church and our friends. Many of us find this very hard. We want people to be all good. When they fail, we decide that they are all bad, and we go to find a new hero.\n\nWe do this to ourselves too. Cloud speaks of an ideal self, the perfect person whom we think we should be, and a real self, the person we are today. When the two are enemies, we may hide our faults, attack ourselves for them, or stop trying. A mistake then feels like the end of our worth.\n\nCloud offers a better way, and it is acceptance. The ideal becomes a goal that we walk towards, not a whip. The real self can be weak, sad or wrong, and is still loved. This does not excuse sin. In fact, we can confess honestly only when we know that we will not be thrown away (1 John 1:8–9).\n\nThis changes teams. We can say that a leader is gifted and also made a mistake. We can forgive a friend and still speak about the hurt. We can stay when things are not perfect, because nothing on earth is."
+    },
+    {
+     "emoji": "🌳",
+     "title": "Task four: stand up as an adult",
+     "body": "The last task is becoming an adult. A child lives under big people, who decide for him and tell him if he is good. This is right for a child. But some of us are thirty or fifty and still feel small beside others. We need approval before we can think, choose or disagree. Others do the opposite: they put themselves above people and act like everyone's parent.\n\nCloud says that an adult is neither below nor above other adults. Jesus told his followers that they are all brothers and sisters, with one Father in heaven (Matthew 23:8–10). So the step into adulthood is moving from living under human parents to living directly under God. We make our own decisions, use our gifts, accept the results, and treat others as equals.\n\nThis is not rebellion. A rebel is still controlled by the person he fights. An adult can honour parents, obey the law and follow a leader freely. He can also disagree calmly and still respect the person.\n\nIn Cambodia, honour for parents and elders is a precious strength, and an adult child keeps it. Growing up changes the reason: we care for them from love, not only from fear. Good leaders and mentors help this along. They ask more questions, give fewer answers, and are happy when people no longer need them in the same way."
+    }
+   ],
+   "tryThis": [
+    "Ask yourself which you give more easily, grace or truth, and add the missing one to a conversation this week.",
+    "Tell one safe person one true thing about how you are, without making it sound better than it is.",
+    "Choose which of the four tasks is hardest for you now, and pray about one small step in it each morning."
+   ],
+   "forUs": "At YWAM GP we live close together, and old hurts come with us. In DTS, a student may open a painful story for the first time. Grace, truth and time give mentors a simple guide: listen first, be honest and gentle, and do not hurry. Khmer and Western staff can also help each other here. Some of us know how to belong and stay loyal, but find it hard to say no. Others say no easily, but do not ask for help. Both groups have something to learn. In the cafe, in the community schools and on outreach, leaders can make it safe to say that something went wrong. Many Cambodian families carry great loss, and some never speak of it. We respect that silence, and we never press for a story. Please remember that this is a book for growth. It is not therapy, and a mentor is not a counselor. If someone speaks of abuse, of wanting to die, or of pain that stops daily life, stay with them, tell the right leader or safeguarding contact, and help them reach a trained counselor. Some Christians are careful about mixing psychology with Bible teaching, so read it with an open Bible and talk about it together.",
+   "oneLine": "People heal when grace, truth and time meet in the same safe place.",
+   "quiz": [
+    {
+     "q": "What three things does Cloud say people need in order to grow?",
+     "a": [
+      "Rules, effort and speed",
+      "Grace, truth and time",
+      "Money, rest and success",
+      "Silence, distance and strength"
+     ],
+     "c": 1
+    },
+    {
+     "q": "In the story of the fig tree, what does the gardener ask for?",
+     "a": [
+      "Permission to cut it down today",
+      "A better tree from another garden",
+      "A stronger wall around the garden",
+      "One more year, with digging and feeding"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What does becoming an adult mean in this book?",
+     "a": [
+      "Living under God, equal with other adults",
+      "Never listening to parents again",
+      "Being above other people",
+      "Needing nobody at all"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "blue",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "loop",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-culture-map",
+   "tags": [
+    "culture",
+    "comm",
+    "teams"
+   ],
+   "title": "The Culture Map",
+   "author": "Erin Meyer",
+   "year": 2014,
+   "shelf": "people",
+   "mins": 10,
+   "vibe": "Eight simple scales that show why good people misunderstand each other.",
+   "bigIdea": "Two good workers can sit in the same meeting, both trying their best, and each go home thinking the other was rude. Erin Meyer, a professor at the business school INSEAD, wrote this book to explain why. Her answer is that culture shapes how we talk, correct, lead, decide and trust, and most of us never notice our own habits until they meet somebody else's. Meyer places cultures along eight scales: communicating, evaluating, persuading, leading, deciding, trusting, disagreeing and scheduling. Each scale is a line between two ends, and neither end is better. What matters most is the distance between two cultures, not the exact spot where one of them stands. The book is written for business people and is full of stories from international offices. Her positions show what is common in a country. They never tell you what one person is like. Used well, the map does not put people in boxes. It gives us better questions, more patience and a kinder first guess when something feels wrong between us.",
+   "insights": [
+    {
+     "emoji": "🗺️",
+     "title": "It is the distance that matters",
+     "body": "Is a culture direct or indirect? Meyer says the better question is: compared with whom? Every position on her scales is relative. The same team can seem slow and relaxed to one visitor, and strict about time to another.\n\nGermany and the United States show how surprising this can be. By Meyer's account, Germans tend to be more hierarchical than Americans, yet more likely to build agreement in the group before they decide. So a simple label such as “formal” or “easy-going” misses half the story. You have to look at one scale at a time.\n\nShe also explains what a dot on the map means. It is not one fixed point that everybody shares. It is the middle of a range of behaviour that people in that country would accept as normal. Inside every country there are quiet people and loud people, careful people and quick people.\n\nSo she warns against two mistakes. The first is to use the map as a stereotype: “You are from there, so you must be like this.” The second is to say that culture does not matter, because everyone is an individual. We need both truths. Respect the person in front of you, and stay curious about the culture that taught that person what is polite."
+    },
+    {
+     "emoji": "💬",
+     "title": "Communicating: said, or between the lines",
+     "body": "The first scale is about how much we say in words. In what Meyer calls low-context cultures, a good message is simple, clear and complete. People repeat the main points and write them down. The United States is close to that end. In high-context cultures, a good message is layered. Much is left unsaid, because people expect the listener to understand from the situation. Japan is close to that end, and there people speak of “reading the air” in a room.\n\nNeither side is hiding or foolish. But a high-context listener may feel that a very clear speaker treats them like a child. A low-context listener may feel that the other person is not being open.\n\nWhere do most misunderstandings happen? You may think between the two ends. Meyer says the hardest case is often two high-context people from different cultures. Both send messages between the lines, but each reads with a different code.\n\nHer advice for a mixed team is practical. Agree together to be more explicit than anyone would be at home. Explain why, so nobody feels insulted. End the meeting with a short summary of what was decided, then send it in writing."
+    },
+    {
+     "emoji": "🪞",
+     "title": "Evaluating: how we give hard feedback",
+     "body": "Many people think that a direct speaker will also give direct criticism. Meyer shows that these are two different scales. Americans speak plainly, yet they often wrap a criticism in kind words. The French may speak with more hidden meaning, yet give negative feedback more openly and offer praise more sparingly.\n\nShe tells of Sabine Dulac, a French finance director who moved to Chicago. Sabine felt that things were going very well and that her boss was pleased. In fact, her job was in danger. Her American boss had said several warm things and then named the problems. For him, the warning was clear. Sabine heard a good report, because in France she would not expect so much praise around a serious problem.\n\nMeyer's advice is not simply to copy the direct cultures. People from softer cultures who try to be blunt often go too far and cause real hurt. It is safer to learn how the other person hears you.\n\nWith people who prefer softer feedback, speak in private, never in front of the group. Give the message slowly, over time. With people who prefer direct feedback, do not hide the hard part. Afterwards, ask them to tell you what they heard."
+    },
+    {
+     "emoji": "🧩",
+     "title": "Persuading: the reason or the result first",
+     "body": "What makes an idea convincing? Some of us want to know why before we hear what to do. Others want the main point first, with a real example, and will ask about the theory later if they need it.\n\nMeyer calls these principles-first and applications-first. France is an example of the first. The United States and Australia lean to the second. A principles-first listener can feel that a quick proposal has no foundation. An applications-first listener can feel that a long explanation is wasting time.\n\nShe adds another difference. Western thinking tends to separate a problem into parts and study each one. In many Asian cultures, people tend to begin with the whole picture and how the parts are connected. So when a leader from Asia starts with the background, that is not avoiding the point. It is the way to the point.\n\nSimple everyday example: you ask the team to change the time of a kids' club. One teammate wants to hear about the families, the school and last year first. Another only wants the new time. Give both. Say the main point, tell a real story, explain the reason, and show how it touches everybody else."
+    },
+    {
+     "emoji": "🚲",
+     "title": "Leading: how far away is the boss?",
+     "body": "Meyer asks her readers what a good boss looks like. In egalitarian cultures, such as Denmark or Sweden, the boss is one of the team. People use first names, disagree with the leader and write to anyone. In hierarchical cultures, such as Russia or China, the leader stands a little apart. Rank is respected, and in return the leader is expected to care for and protect the people below.\n\nShe tells of a Danish manager, Ulrich Jepsen, who went to lead a team in Russia. At home, his friendly and equal style was good leadership. In Russia, his staff thought he was weak and did not know how to manage. In time he learned to keep more distance and accept a fatherly role that he had not expected.\n\nAnother foreign manager rode a bicycle to work in China. For him it was healthy and humble. His team was embarrassed, because people might think their leader was not important.\n\nThe lesson is not that leaders should become proud. It is that the same action sends a different message in a different place. Before you skip a level, send a message past someone's leader, or ask a junior person to disagree in public, find out how that will look to everyone there."
+    },
+    {
+     "emoji": "🗳️",
+     "title": "Deciding: together, or by one person",
+     "body": "We may think that a strong boss decides alone and that an equal team decides together. Often it is so, but not always. That is why Meyer gives deciding its own scale. Japan is her clearest example: strongly hierarchical, and strongly consensual too. Many people are consulted before something becomes final. The United States is quite egalitarian, yet one person often decides quickly.\n\nThese two ways also use the word “decision” differently. In a consensual culture, deciding takes a long time because many voices are heard. Once it is made, though, it is firm, and the work can move fast. In a top-down culture, the decision comes early, but it can be changed when new information arrives. The talking happens afterwards.\n\nOne side asks, “Why are we still talking?” The other asks, “Why do you keep changing what we agreed?” Both can feel that the other is not serious.\n\nThe answer is to talk about how you will decide before you talk about what to decide. Will we all agree, or will one person choose after listening? By what day? Can it be changed later? Two minutes on these questions can save a team weeks of quiet frustration."
+    },
+    {
+     "emoji": "🤝",
+     "title": "Trusting: from the head, or from the heart",
+     "body": "Meyer describes two kinds of trust. One comes from the head. You do good work, you are reliable, so I trust you. The other comes from the heart. We have eaten together, laughed together and seen each other as we are, so I trust you.\n\nIn task-based cultures, such as the United States, work trust grows mostly through work, and it can end when the project ends. In relationship-based cultures, such as Saudi Arabia, Brazil or India, trust is built through shared meals and time. There, a long lunch is not a break from work. It may be the most important part.\n\nBeing friendly is not the same as being a friend. Meyer uses two fruits to explain this. “Peach” cultures are soft outside. People smile at strangers and share personal things quickly, but there is a hard stone that protects the private self. “Coconut” cultures are hard outside. People may seem cool at first, but once you are in, the friendship tends to be deep and long.\n\nSo the coconut may call the peach false, and the peach may call the coconut cold. Both are wrong. Her advice is to put time into relationships in every culture."
+    },
+    {
+     "emoji": "🪡",
+     "title": "Disagreeing: the idea, or the person",
+     "body": "In some cultures, open debate is a gift to the group. People attack an idea hard, and then go out for a meal as friends. Israel and France are examples in the book. In others, such as Indonesia or Japan, open disagreement can harm the harmony of the group and leave somebody feeling shamed. There, to attack my idea is close to attacking me.\n\nMeyer warns us not to judge this by how much feeling people show. Some cultures are warm and expressive, yet avoid open confrontation. Others look calm, yet disagree very openly. Loud does not always mean that a person welcomes debate, and quiet does not always mean agreement.\n\nThis makes silence easy to misread. A leader asks, “Is everyone happy with this plan?” Nobody speaks, and the leader hears yes. Perhaps three people see a serious problem, but have no safe way to say it.\n\nSo make a safe way. Talk to people one by one before the meeting. Let the team write down worries without names. Ask what could go wrong with the plan, instead of asking who disagrees. And if you love debate, say so gently: “I am testing the idea, and I am glad you brought it.”"
+    },
+    {
+     "emoji": "⏰",
+     "title": "Scheduling: the clock, or the moment",
+     "body": "In linear-time cultures, such as Switzerland, one thing follows another. The plan is a promise, and being on time shows respect. In flexible-time cultures, such as Kenya or India, plans move as life moves. Many things happen together, and being fully present with a person can matter more than the clock.\n\nMeyer tells of speaking at a conference in South America. She had forty minutes, and her host was ready with cards to show how much time was left. The talk ended up lasting sixty-five minutes, and the audience would gladly have stayed longer. For her host's boss, giving people what they wanted was good service, not a failure.\n\nEven a queue shows the difference. In Sweden, stepping ahead of others is a serious offence. In India, she watched people gather in a shape that grew sideways as well as back.\n\nEach style has a strength. Linear teams keep many people together. Flexible teams adapt well when things change suddenly. Trouble comes when nobody says which style we are using. So agree as a team: which times are fixed, which may move, and how we let each other know."
+    },
+    {
+     "emoji": "🌉",
+     "title": "Using the map on a mixed team",
+     "body": "Early in the book Meyer tells about Bo Chen, a Chinese colleague who came to a session with good examples to share. The others spoke quickly, one after another. He stayed quiet, and it looked as if he had nothing to say. At last she asked him directly. Out came one clear and fascinating example after another. He had been waiting for a space, or an invitation, that never came.\n\nNobody in that room was unkind. There was a gap, and no one saw it until someone asked. This is how the book wants us to work. When something feels strange, do not begin with, “What is wrong with this person?” Begin with, “Which scale are we standing far apart on?”\n\nFor a team, Meyer suggests comparing cultures on all eight scales together. Some gaps will be small. Give your care to the largest ones. Then talk about them openly, with humour and humility, and speak about your own culture first.\n\nNot everyone agrees with every place on her map. Some readers say it rests too much on stories, and that countries are more mixed than one dot can show. That is a fair warning. Hold the map lightly. It is a first guess to test, and the people themselves are better teachers than any chart."
+    }
+   ],
+   "tryThis": [
+    "Draw the eight scales on paper. Mark yourself, then ask a teammate from another culture to mark themselves, and talk about the widest gap.",
+    "In one meeting, ask the quietest person beforehand what they think, then invite them by name to share if they want to.",
+    "At the end of one conversation about work, say together what was decided, who will do it and by when, then send it in a short message."
+   ],
+   "forUs": "At YWAM GP, Khmer and international staff pray, plan and eat together every week, so we live inside this book. We should not guess where Cambodia belongs on each scale, or tell a Khmer friend what Khmer people are like. We can ask, and listen. In DTS, let students draw their own maps and explain them, because a class may hold many cultures. Before outreach, a visiting team can ask its Khmer hosts how to greet leaders, how to correct a mistake and what a delay means. In our community schools and youth work, teachers can agree how to speak to a parent about a hard problem without causing shame. In the cafe, a shift can decide which times are fixed and which can move. Leaders can say clearly how a decision will be made. The Bible gives us a reason that is deeper than good teamwork. Paul became like the people he served, for the sake of the gospel (1 Corinthians 9:19–23), and James tells us to be quick to listen and slow to speak (James 1:19). Jesus came close and lived among us (John 1:14). So the one who crosses the gap first is not losing. That person is following him.",
+   "oneLine": "Before you judge the person, look for the gap between your two maps.",
+   "quiz": [
+    {
+     "q": "What does Meyer say matters most when two cultures work together?",
+     "a": [
+      "Which country has the better way",
+      "The distance between them on a scale",
+      "How long each culture has existed",
+      "Whether both speak good English"
+     ],
+     "c": 1
+    },
+    {
+     "q": "Why did Sabine Dulac not know that her job was in danger?",
+     "a": [
+      "Her boss never spoke to her",
+      "The report was lost in the post",
+      "She could not understand English",
+      "Her boss put the warning among warm praise, and she heard only good news"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What was happening with Bo Chen when he stayed quiet?",
+     "a": [
+      "He was waiting for a space or an invitation to speak",
+      "He was angry with the team",
+      "He had not prepared anything",
+      "He did not agree with the meeting"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "paper",
+    "fg": "ink",
+    "a": "berry",
+    "b": "teal",
+    "motif": "globe",
+    "layout": "top",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "dare-to-lead",
+   "tags": [
+    "lead",
+    "conflict",
+    "teams"
+   ],
+   "title": "Dare to Lead",
+   "author": "Brené Brown",
+   "year": 2018,
+   "shelf": "lead",
+   "mins": 10,
+   "vibe": "Courage is not something you are born with. You can learn it.",
+   "bigIdea": "Many of us think some people are simply brave and the rest of us are not. Brené Brown, a research professor who has studied courage, shame and empathy for many years, disagrees. After listening to a great many leaders, she says courage is a set of skills. It can be taught, practised and measured. For her, a leader is anyone who looks for the good possibilities in people and in ideas, and has the courage to help them grow. The book teaches four skills. First, stay in an honest conversation even when you feel exposed. Second, know your values and live by them. Third, build trust through clear, small actions. Fourth, learn how to get up again after a fall. The first skill holds up the other three. What stops us, she says, is usually not fear itself, because brave people feel fear too. What stops us is the armor we put on when we are afraid. This is not a Bible book, and it uses some rough language, but much of it will feel familiar to people who follow Jesus.",
+   "insights": [
+    {
+     "emoji": "🦁",
+     "title": "Courage is a skill you can learn",
+     "body": "Think of someone you call brave. Did they feel no fear? Brown says that is the wrong picture. In her research, daring leaders said they felt afraid often. Being afraid and being brave can happen in the same person at the same moment.\n\nSo the question changes. We stop asking whether we are the brave type. We ask how we act when we are afraid. That can be practised, like cooking, football or a new language. Brown names four sets of skills: having honest conversations while feeling exposed, living by our values, building trust, and rising after we fall.\n\nShe begins with an old picture from a speech by Theodore Roosevelt, once president of the United States. The person who counts is not the critic in the seats. It is the one in the arena, dusty and tired, who tries, fails and tries again. Brown adds a warning. If you step into the arena, you will sometimes fall.\n\nThis also tells us whose voice matters. Some people only shout from the cheap seats and never risk anything themselves. But we must not close our ears to everyone. Choose a few people who love you and tell you the truth, and listen well to them."
+    },
+    {
+     "emoji": "💗",
+     "title": "Vulnerability is not weakness",
+     "body": "Vulnerability is a difficult English word. Brown uses it for the feeling we have when something is uncertain, when there is risk, and when our heart is open for others to see. Saying sorry first is vulnerable. So is asking for help, or trying something new in front of people.\n\nMany of us learned that this is weakness. Brown tested that idea with soldiers. She asked if they could name one act of courage, their own or another soldier's, that had no uncertainty, no risk and no open heart. One of them, a man who had been sent to war three times, could not think of any. There is no courage without it.\n\nShe also corrects other wrong ideas. Nobody can avoid vulnerability. If we do not choose it, it still drives our behaviour from behind. We do not have to wait for perfect trust before we open up. Trust and openness grow together, one small step at a time.\n\nBut being open does not mean telling everyone everything. A leader does not pour out private pain on the team. Good openness has limits. Before sharing, ask yourself why you are sharing, and whether these are the right people to hear it."
+    },
+    {
+     "emoji": "🗣️",
+     "title": "Clear is kind",
+     "body": "This is one of the best-known lessons in the book: being clear is kind, and being unclear is unkind. We often keep quiet because we want to be nice. Brown says that we are often protecting our own comfort. The other person is left guessing, or is blamed later for something nobody ever told them.\n\nWhen we do not talk to a person, we usually talk about that person. The team grows tired. Small problems become big ones.\n\nSimple everyday example: Dara comes late every week. His leader smiles and says nothing, but gives the good jobs to others. A kinder leader sits with him alone and says, “We start at eight. What is making it hard?”\n\nBrown writes from America. In Khmer culture, protecting a person's face is a real form of respect, and we can keep it. Clear does not mean loud, and it does not mean in public. Speak alone, gently, at a good time, and begin with real thanks. With an older person, ask permission first, or go with someone they respect. Protect the person's face, but do not hide the truth. If you hide it, they cannot grow."
+    },
+    {
+     "emoji": "🤝",
+     "title": "Stay in the hard conversation",
+     "body": "Brown has a special name for an honest talk about something hard. She calls it a rumble. It is not a fight. It is a promise to stay open, to stay curious, to own our part, and to listen as strongly as we want to be heard.\n\nShe says leaders must give a fair amount of time to people's fears and feelings. If they do not, they will lose far more time managing the bad behaviour that grows from them.\n\nHer tools are simple. Talk one to one when you can. Leave silence, because the real thing often comes after a pause. Say, “Tell me more.” Ask what support would look like, so that the other person can name what they need. If the talk gets too hot or stuck, take a break for some minutes and then come back.\n\nCuriosity helps most of all. When we are afraid, we want to be the one who knows. Brown says it is better to be a learner who wants to get it right than a person who needs to be right. A leader who can say, “I do not know yet, help me understand,” makes the room safe for other people's ideas."
+    },
+    {
+     "emoji": "🛡️",
+     "title": "Take off your armor",
+     "body": "When we feel afraid of looking bad, we put on armor. As children we may have needed it. As adults, it keeps out the hurt, but it also keeps out love, trust and new ideas. Brown compares armored leadership with daring leadership, side by side.\n\nOne piece of armor is perfectionism. We think that if we do everything perfectly, nobody can blame us. But this is about what people will think. Healthy effort asks a different question: how can I get better? Another piece is always being the one who knows. Another is cynicism, when we laugh at every idea so that nobody sees we care. Another is numbing: filling our pain with food, screens, drink or endless work. Brown warns that we cannot numb only the sad feelings. When we numb pain, we also numb joy.\n\nThere is a better way. Rest properly and set limits. Give thanks and celebrate small steps. Say plainly what is hard, and still show hope. Share power with people instead of holding it over them.\n\nStart by noticing yours. What do you do when you feel small? Do you get busy, make jokes, go silent, or get angry? Name it, and you can choose something braver."
+    },
+    {
+     "emoji": "🫂",
+     "title": "Empathy is stronger than shame",
+     "body": "Brown is careful with two words. Guilt says, “I did something bad.” Shame says, “I am bad.” Guilt can help us change. Shame makes us hide, blame others or give up. Shame, she writes, is the painful belief that something is so wrong with us that we do not deserve love and connection.\n\nShame hides in teams too. Look for gossip, blaming, favourites, teasing, comparing people, and covering up mistakes. A leader who shames people in front of others may get quick obedience, but will lose honesty and new ideas.\n\nShame grows in secret and in silence. It loses its power when someone tells their story to a safe person and is met with empathy. Empathy is not fixing. It is not giving quick advice, or telling a bigger story of our own. It means trying to see as the other person sees, not judging, understanding the feeling, and letting them know we understand. Often a few words are enough: “That sounds really hard. Thank you for telling me.”\n\nIn any culture where face is important, public shame cuts deeply. So correct in private and honour in public. Be kind to yourself as well. Speak to yourself as you would speak to a friend you love. A mistake is something you did. It is not your name."
+    },
+    {
+     "emoji": "🧭",
+     "title": "Live your values, do not only say them",
+     "body": "Many organisations have beautiful values on the wall. Brown says that this is not enough. A value matters only when people can see it in what we do. Her second skill is living into our values.\n\nThe first step is to name them. She gives a long list of words and asks us to choose just one or two that matter most to us. If everything is most important, nothing guides us when a hard choice comes.\n\nThe second step is to move from belief to behaviour. For each value, ask what it looks like on an ordinary day. What actions fit it? What actions pull us away from it? A team that says it values respect should be able to say what respect looks like in a meeting, in a message, and when someone makes a mistake.\n\nThe third step is to stay close to people who know our values and support us in living them. We also need to be kind to ourselves, because living by our values can be lonely and tiring.\n\nValues help most when we want to stay silent. Our values remind us why we came into the arena at all."
+    },
+    {
+     "emoji": "🪑",
+     "title": "Sit on the same side of the table",
+     "body": "How do you know if you are ready to give feedback? Brown offers a checklist, and its first picture is easy to remember. You are ready when you are willing to sit next to the person, not across from them. The problem goes in front of both of you, not between you like a wall.\n\nThe other points follow the same spirit. Be ready to listen, to ask questions, and to accept that you may not understand everything. Say what the person does well, and not only what went wrong. Look for how their strengths can help with this challenge. Hold them responsible without blaming or shaming. Own your part.\n\nIf you are still boiling with anger, wait. But do not wait for months.\n\nBrown also teaches us to believe that people are usually doing the best they can. This does not mean lowering the standard. It works together with clear limits: this is fine, and this is not fine. In her research, very generous people were often very clear about their limits.\n\nReceiving feedback takes courage too. Breathe, listen, and look for the piece that is true, even when it is given badly. You can say, “Thank you. I need time to think about this. Can we talk tomorrow?”"
+    },
+    {
+     "emoji": "🫙",
+     "title": "Trust grows in small moments",
+     "body": "Brown learned a picture of trust from her daughter's school. The teacher kept a glass jar in the classroom. When the class made good choices together, marbles went in. Trust is like that jar. It fills slowly, one marble at a time: someone remembers your mother's name, keeps your secret, or sits with you when you are sad.\n\nHer team asked a thousand leaders what people do that wins their trust. The most common answer surprises many of us. It was asking for help. Leaders gave important work to people who say when they are stuck, because problems would not stay hidden.\n\nTo help us talk about trust, Brown breaks it into seven parts. Respect limits, and say no when you need to. Do what you said you would do. Own your mistakes and make them right. Keep private things private. Choose what is right over what is easy. Let people ask for help without judging them. And believe the kindest true reason for what others say and do.\n\n“I do not trust you” hurts and explains nothing. “You promised the report on Friday, and it came on Tuesday” can be repaired. Check the list for yourself first: do you keep the promises you make to yourself?"
+    },
+    {
+     "emoji": "🌱",
+     "title": "Learn how to rise",
+     "body": "If we ask people to be brave, some will fall. Brown says it is not fair to wait until they are on the ground before we teach them how to get up. Learn it early, as people who jump from planes first practise how to land.\n\nShe teaches three steps. First, notice that a strong feeling has caught you. Is your chest tight? Are you planning an angry answer? Breathe slowly and get curious before you act. Second, look honestly at the story you are telling yourself. Third, write a braver ending, using what you learned.\n\nThe second step matters most. When we do not have all the facts, our mind makes up a story, and it is usually a story of fear. Brown tells one about herself. She was very stressed when her husband said there was no meat in the house for a sandwich. In her mind, he was saying she was a bad wife and mother. He was only hungry.\n\nOne sentence can save many friendships: “The story I am telling myself is…” Then we can ask, “Is that right?” Before you believe the first story, ask what you really know, and what you only guessed."
+    }
+   ],
+   "tryThis": [
+    "Choose one thing you have avoided saying. Pray, then say it this week: alone, gently and clearly.",
+    "Ask one teammate for help with something real, and notice what it does to the trust between you.",
+    "When you feel hurt, finish this sentence in a notebook: “The story I am telling myself is…” Then check the facts."
+   ],
+   "forUs": "At YWAM GP, Khmer and Western staff often have different ideas of courage. Westerners may speak quickly and think silence means agreement. Khmer staff may stay silent to show respect, and hope the leader sees that something is wrong. Neither one is bad. Both can be misunderstood. So let us agree together: we protect each other's face, and we also tell each other the truth. Go to the person first, alone, as Jesus taught (Matthew 18:15). Speak the truth in love (Ephesians 4:15). Leaders can go first by saying sorry, or by asking a younger person for help. In DTS and in our community schools, never correct a student by shaming them in front of others. On outreach, take a few minutes each evening to ask what was hard. In the cafe and in youth work, name one thing done well before one thing to improve. Some people around us carry old pain from war, loss or poverty. Never push anyone to share their story. Our deepest courage does not come from skill alone. We are already loved in Christ, so we have less to hide, and his strength meets us in our weakness (2 Corinthians 12:9).",
+   "oneLine": "Be brave enough to be honest, and kind enough to be clear.",
+   "quiz": [
+    {
+     "q": "What does Brown say about courage?",
+     "a": [
+      "Only a few people are born with it",
+      "It means you feel no fear",
+      "It is a set of skills we can learn",
+      "It belongs only to people with a title"
+     ],
+     "c": 2
+    },
+    {
+     "q": "A thousand leaders were asked what wins their trust. What was the most common answer?",
+     "a": [
+      "Asking for help",
+      "Working the longest hours",
+      "Never making a mistake",
+      "Agreeing with the leader"
+     ],
+     "c": 0
+    },
+    {
+     "q": "Which sentence helps when you feel hurt but do not know all the facts?",
+     "a": [
+      "“You always do this to me”",
+      "“I do not trust you”",
+      "“It is nothing, forget it”",
+      "“The story I am telling myself is…”"
+     ],
+     "c": 3
+    }
+   ],
+   "cover": {
+    "bg": "cobalt",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "arrowup",
+    "layout": "bottom",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "in-the-name-of-jesus",
+   "tags": [
+    "lead",
+    "faith",
+    "prayer"
+   ],
+   "title": "In the Name of Jesus",
+   "author": "Henri J. M. Nouwen",
+   "year": 1989,
+   "shelf": "lead",
+   "mins": 10,
+   "vibe": "Lead with empty hands: pray, walk with others, and let Jesus lead you.",
+   "bigIdea": "Henri Nouwen was a Dutch Catholic priest, a famous teacher and a writer of many books. In 1986 he left the university world, where he had taught at Harvard, and went to live at Daybreak, a L'Arche community near Toronto in Canada. There, people with and without intellectual disabilities share a home. This small book began as a talk about Christian leadership that he gave in Washington, D.C. He did not go alone. Bill, a man with a disability from his community, went with him. Nouwen puts two Bible stories side by side: the three temptations of Jesus in the desert (Matthew 4:1-11), and the three times Jesus asked Peter if he loved Him (John 21:15-19). He sees three temptations that every leader meets: to be useful, to be popular and to be powerful. For each one he offers a different way, and a simple practice to keep us on it: prayer, confession and forgiveness, and careful thinking with God. The Christian leader, he says, comes with nothing to offer but a weak and loved self.",
+   "insights": [
+    {
+     "emoji": "🏡",
+     "title": "From a famous school to a shared home",
+     "body": "Nouwen had what many leaders dream about. He taught at well-known universities, his books were read by many people, and he was often invited to speak. But inside he was not well. He felt that his prayer was poor and that he was living far from other people. He was talking about God while his own heart grew tired.\n\nSo he went to live at Daybreak. The people with disabilities who lived there did not know his books, and his degrees meant nothing to them. They saw only the person in front of them that day. Was he kind? Was he angry? Was he really there with them?\n\nThis was hard for him. He had to discover who he was without them. He calls this one of the most important experiences of his new life, because it made him look again at his true self: open to give love and to receive it, whatever he had achieved.\n\nSimple everyday example: a new staff member had a good job title at home. Here she cannot yet speak the language, and a small child has to teach her how to buy vegetables. She can feel ashamed. Or she can receive this as a gift, and let people meet her, not her title."
+    },
+    {
+     "emoji": "🍞",
+     "title": "Temptation one: to be useful",
+     "body": "In the desert Jesus was hungry, and the devil told Him to turn stones into bread (Matthew 4:3). Nouwen calls this the temptation to be relevant. We could say: the wish to be useful, to be needed, to have an answer for every problem.\n\nThere are hungry people in the world, and Jesus did feed people. Nouwen does not say that we should stop helping. His question is about our identity. Who am I if today I fix nothing? If my worth depends on my results, I will be proud on good days and empty on bad days.\n\nHe saw that many ministers felt less and less useful. Doctors, counselors and other experts seemed to do the helping better. But Nouwen looks under the success of our modern world and sees many people who are lonely, empty and without hope. They need more than a skill. They need someone who will be with them and bring God's love.\n\nSimple everyday example: a team visits a sick grandmother. They have no medicine and no clever words. They want to leave quickly, because they feel useless. But they sit, hold her hand and pray. On that day, their presence is the gift."
+    },
+    {
+     "emoji": "💛",
+     "title": "The one question: do you love Me?",
+     "body": "After Peter had failed badly and denied Jesus, the risen Jesus met him by the lake. He did not ask Peter about his plans, his skills or his results. Three times He asked if Peter loved Him, and then He gave him people to care for (John 21:15-17).\n\nNouwen says this question must be at the center of all Christian leadership. We usually ask other things. How many people came? How much did you finish? Jesus asks something deeper, and we need to hear it again and again.\n\nBut our love is not the start of the story. God loved us first (1 John 4:19). Nouwen calls this the first love. It has no limits and no conditions. The love we get from parents, friends, husbands, wives and teammates is good, but it is a second love. It can be broken, and sometimes it hurts us. If we ask people to give us what only God can give, we will become angry or afraid when they fail us.\n\nSimple everyday example: a teacher prepares all night, and only two students come. She is disappointed. Then she remembers that she was loved before the class began, and she teaches the two with joy."
+    },
+    {
+     "emoji": "🙏",
+     "title": "Practice one: quiet prayer",
+     "body": "How can a leader stay close to that love when each day is full of work? Nouwen's answer is contemplative prayer. This means being quiet with God, not only bringing Him a list. We stay near Him, listen to His voice and let Him tell us again that we belong to Him.\n\nWithout this, Nouwen warns, we are easily pulled from one urgent thing to another. Our own views start to matter too much. Leaders must take a position on difficult questions, but he wants that position to grow from friendship with Jesus. Then we can be firm without becoming hard, and gentle without losing the truth.\n\nFor him, the central question about future leaders is not only whether they are well trained or good at organizing. It is whether they are truly people of God, who long to live in His presence and know His heart.\n\nSimple everyday example: before opening his phone in the morning, a leader sits for ten minutes with a short Bible passage. He says little. The problems are still there, but now he does not carry them alone."
+    },
+    {
+     "emoji": "🎪",
+     "title": "Temptation two: to be popular",
+     "body": "Next the devil took Jesus to the highest point of the temple and told Him to throw Himself down, so that angels would catch Him (Matthew 4:5-6). Everybody would have talked about it. Jesus refused. He had not come to put on a show.\n\nNouwen calls this the temptation to be spectacular: to do something amazing so that people will clap. He knew it from the inside. His training had taught him to think of ministry as something he did alone, like a performer walking on a high rope while the crowd watches from below. If he did well, he was praised. If he fell, he fell alone.\n\nHe saw the same thing in much of church life. We admire the star, the person who can do everything without help. Many leaders feel that they must be strong, interesting and successful all the time.\n\nNouwen does not say that gifts are bad, or that a big event is wrong. He asks who the event is about.\n\nSimple everyday example: after an outreach, one person posts a photo of himself on the stage. Another remembers the people who washed the pots and set up the chairs, and thanks each of them by name."
+    },
+    {
+     "emoji": "👣",
+     "title": "Never alone: serve side by side",
+     "body": "When Jesus told Peter to feed His sheep, He was not calling a solo hero. Nouwen reminds us that Jesus sent His followers out two by two (Mark 6:7). Ministry is something we do together, and it goes both ways. The shepherd knows the sheep and is known by them (John 10:14). We are weak brothers and sisters who are also cared for by the people we serve.\n\nHe lived this out on the trip to Washington. The community did not want him to go alone, so they chose Bill to go with him. Nouwen first thought of it as something kind for Bill. Bill had another idea. From the beginning he was sure that he was going to help, and he kept saying that they were doing it together.\n\nBill also took part at the conference. Afterwards Nouwen believed that people would probably forget much of his talk, but would remember the two of them, side by side.\n\nJesus promised to be there where two or three gather in His name (Matthew 18:20). That is a good reason not to travel, teach or visit alone. A partner keeps us humble and honest, and shows people that the good news is not about one gifted person."
+    },
+    {
+     "emoji": "🤲",
+     "title": "Practice two: confession and forgiveness",
+     "body": "If a leader lives among people, sooner or later they will see that the leader is weak too. The second practice helps us here: confession and forgiveness. We tell the truth about our sins and struggles, and we receive grace from one another (James 5:16).\n\nNouwen noticed something sad. Ministers often help others to confess, but they may be the ones who confess least. They are afraid of what people will think. So they carry their loneliness, anger or secret sin alone, and in the dark it grows stronger. Some then lead with words that are holy but empty, far from real life. Others look for comfort in ways that hurt people.\n\nHe does not mean that leaders should tell all their sins from the front of the church. That is not healthy, and it can put a heavy load on others. He means that every leader needs a safe place: a few mature people who love them, ask honest questions, hold them accountable and remind them of God's forgiveness.\n\nChristians practice this in different ways. Nouwen, as a Catholic, valued confession to a priest. Many Protestants confess to God and to a trusted friend or small group.\n\nOne thing is important for us to add. If someone has been harmed, private confession is not enough. That person must be protected, and the right leaders must be told."
+    },
+    {
+     "emoji": "👑",
+     "title": "Temptation three: to be powerful",
+     "body": "In the third temptation, the devil offered Jesus all the kingdoms of the world (Matthew 4:8-9). Jesus said no. He is Lord, but He gave up His rights and came as a servant, even to death on the cross (Philippians 2:5-8).\n\nNouwen believes that this is the most dangerous temptation for the church. We tell ourselves that power is good if we use it for God. But he looks back at history and sees leaders who used political, military, economic and even spiritual power in the name of Jesus, and who hurt many people.\n\nWhy is power so attractive? Nouwen answers that power looks like an easy way around the hard work of love. Often the person who wants control is someone who finds it hard to be close to others. When we do not know how to give and receive love, we may start to build a little kingdom.\n\nSimple everyday example: a leader is hurt because a young worker questions his plan. He could use his position to make her silent. Instead he takes a breath and asks her to explain. He may still say no. But he has chosen to treat her as a sister, not as a danger."
+    },
+    {
+     "emoji": "🚶",
+     "title": "From leading to being led",
+     "body": "Jesus then told Peter something surprising. When Peter was young, he went where he wanted. When he was older, he would stretch out his hands, and someone else would take him where he did not want to go (John 21:18).\n\nThe world often says the opposite. When you are young, others lead you. When you grow up, you become free, and you lead. Nouwen says that in the life of Jesus, growing up means becoming more willing to be led, even to hard places. The way of a Christian leader does not go up to more comfort and control. It goes down, toward the cross, and through the cross to life.\n\nThis is not a life for weak people who let others do anything they want to them. It is a strong choice, made by people who love Jesus so much that they follow Him wherever He goes. It never means that we must accept abuse, or obey a leader who asks us to do wrong.\n\nSimple everyday example: a founder has led a ministry for years. Now a younger leader is ready. The founder gives her the work, and then asks how he can help, without taking it back."
+    },
+    {
+     "emoji": "📖",
+     "title": "Practice three: think with God",
+     "body": "How do we know if we are being led by God, or only pushed by people and by our own wishes? Nouwen's third practice is theological reflection. We look at our real life and ask, with the Bible and with prayer: where is God in this, and where is He leading us?\n\nHe was worried that many Christian leaders had stopped asking this. They talked about people's problems like a doctor, a social worker or a politician would. Those fields can help us, and he had studied psychology himself. But if a leader never asks what Jesus is doing, something important is missing.\n\nThis is learning to think with the mind of Christ. In sadness, we look for His comfort. In success, we stay humble. In a time of injustice, we ask how the God who suffered with us calls us to act.\n\nIt also needs honest study and wise friends, because we can easily say that God wants what we want.\n\nSimple everyday example: a team loses its building. They make a budget and call the owner, as they should. Then they open the Bible, pray, and ask one another what God may be teaching them. The meeting becomes a time of listening."
+    }
+   ],
+   "tryThis": [
+    "Sit quietly with God for ten minutes on three days this week. Bring no list. Read John 21:15-17 and let Jesus ask you His question.",
+    "Take one job you usually do alone, such as a visit, a lesson or a talk, and do it side by side with someone who is often not noticed.",
+    "Meet one mature person you trust. Tell them honestly about one struggle, and pray for each other."
+   ],
+   "forUs": "At YWAM GP it is easy to feel that we are only as good as our last outreach. Nouwen gives us a kinder and deeper way to lead. Before we ask how many people came, we can ask whether we love Jesus and the people He gave us. In DTS, let students see leaders who pray, and who can say sorry. On outreach, go two by two, and let quiet people help to carry the message. In the community schools and youth work, remember that a child may forget the lesson but remember who sat beside them. In the cafe, a warm welcome is ministry too. Khmer and Western staff can help each other here. In Khmer culture people often respect older people and leaders deeply, so it can be hard to tell a leader the truth. Western staff may move fast and want control. All of us need a safe place to be honest, and all of us need to learn to be led. Leaders can begin: ask for prayer, listen before deciding, and give good work away. And welcome people with disabilities as friends and partners, who have much to give us.",
+   "oneLine": "Jesus does not first ask what you can do; He asks if you love Him, and then He sends you out together.",
+   "quiz": [
+    {
+     "q": "Which three things does Nouwen say tempt a leader?",
+     "a": [
+      "To be rich, lazy and angry",
+      "To be useful, popular and powerful",
+      "To be young, clever and busy",
+      "To be quiet, slow and poor"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What did Jesus ask Peter three times beside the lake?",
+     "a": [
+      "How many people he had taught",
+      "Why he had gone fishing",
+      "If he was ready to be in charge",
+      "If he loved Him"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What do people often remember more than the talk, as Bill's trip with Nouwen shows?",
+     "a": [
+      "Two people serving side by side",
+      "The size of the room",
+      "The degrees of the speaker",
+      "The number of books he sold"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "plum",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "crown",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "teaching-to-change-lives",
+   "tags": [
+    "comm",
+    "growth",
+    "lead"
+   ],
+   "title": "Teaching to Change Lives",
+   "author": "Howard Hendricks",
+   "year": 1987,
+   "shelf": "create",
+   "mins": 10,
+   "vibe": "Seven simple laws for anyone who wants people to change, not only to listen.",
+   "bigIdea": "Howard Hendricks taught for many years at Dallas Theological Seminary in Texas. His students called him Prof. In this book he does not write only for professors. He writes for parents, Sunday school teachers, small group leaders and anyone who helps another person learn. His main point is simple. The test of teaching is not what the teacher says or does. The test is what the student does because of it. If nobody changes, we have talked, but we have not really taught. For Hendricks, learning is change: in how a person thinks, feels and acts. To help us remember, he gives seven laws, one for each letter of the word TEACHER. They are the Teacher, Education, Activity, Communication, Heart, Encouragement and Readiness. Together they say this. Keep growing yourself. Know how people learn. Let them take part. Build a bridge to them. Teach from your heart to theirs. Wake up their desire. And help everyone come prepared. None of this needs a big talent. It needs love, work and trust in the Holy Spirit, who does the deepest change.",
+   "insights": [
+    {
+     "emoji": "🌱",
+     "title": "Keep growing, or stop teaching",
+     "body": "The first law is about you. Hendricks says that if you stop growing today, you will stop teaching tomorrow. We teach out of who we are. When our own life with God becomes dry, our lessons become dry too.\n\nHe tells of a professor he knew as a student. Early in the morning and late at night, he saw this man at his desk, still studying. Why, after so many years? The professor explained that he wanted his students to drink from a moving stream, not from a pool of still water.\n\nAnother story is about an 83-year-old woman from Michigan. Hendricks met her at a Sunday school convention in Chicago. Her church was small, but she taught a class of 13 teenage boys. At her age she still came to learn how to teach better. Over the years, many young men she influenced went into Christian ministry.\n\nSo a good teacher is first a student. Never think that you have arrived. Read your Bible for yourself, too. Get to know your students' real needs, not only their age group. And after you teach, look back honestly. What will I change next time? Experience alone does not make us better. Experience that we stop and think about does."
+    },
+    {
+     "emoji": "🔍",
+     "title": "Draw out, do not only pour in",
+     "body": "The second law is the law of Education. How people learn should decide how we teach. Many of us picture teaching as pouring water into an empty cup. Hendricks turns this around. Good teaching wakes up the learner's own mind and guides it.\n\nIn his picture, the student is the one who explores and discovers. The teacher is more like a coach beside the field. The coach plans, asks, corrects and cheers, but the players must play. So he gives a strong rule: do not tell people something they can find for themselves. What I discover, I keep. What I am only told, I easily forget.\n\nSimple everyday example: you teach the story of the lost son (Luke 15:11-32). You could explain six lessons. Or you could ask three people to read it together and find every surprising thing the father does. The second way feels slower, but the story becomes theirs.\n\nHendricks is not against ever telling. Sometimes time is short. Beginners and discouraged people need more help. Some students are so hungry that they can take a lot at once. And sometimes a real expert is in the room. Then tell clearly. But do not let telling become the only thing you do."
+    },
+    {
+     "emoji": "🧠",
+     "title": "Teach them to think, learn and work",
+     "body": "What are we trying to grow in a student? Hendricks gives three goals that go deeper than one lesson.\n\nFirst, teach people to think. If you want to change someone for good, help them change how they think, not only how they behave for a day. A person who only copies you will be lost when a new problem comes. The Bible also connects a changed life with a renewed mind (Romans 12:2).\n\nSecond, teach people to learn. Learning does not end when a school ends. It goes on for a whole life. Show the big picture first, then look closely at the parts, then put the whole together again. A student who has learned how to do this can study long after you are gone.\n\nThird, teach people to work. Hendricks warns us never to do for students what they can do for themselves. When we do everything, we feel useful, but they stay weak and dependent on us.\n\nSimple everyday example: a student asks what a verse means. Before you answer, ask what comes before it, who is speaking, and what the words say. Then wait. Next year that student may be helping someone else with the same questions."
+    },
+    {
+     "emoji": "🙌",
+     "title": "More taking part, more learning",
+     "body": "The third law is the law of Activity. People learn the most when they are the most involved. But Hendricks adds an important word: the activity must have meaning. A busy, happy room is not always a learning room. The teacher should know what it is for.\n\nHe also corrects some popular sayings. Practice does not make perfect; it makes habits, good or bad. So people need guided practice. Experience is a good teacher only when we think about it afterwards. And we learn by doing when we do the right things.\n\nHe shares numbers often heard in teaching: we remember a little of what we hear, more of what we see, and most of what we do. Please do not trust such exact percentages, because they do not come from solid research. But most teachers know the main idea is true.\n\nWhat does a good activity look like? It gives direction but leaves people free. It is close to real life, and it works on problems that students really have.\n\nFor a Christian teacher, the goal is obedience, not only knowledge. James says to be doers of the word, not hearers only (James 1:22). So give people something to do."
+    },
+    {
+     "emoji": "🌉",
+     "title": "Build a bridge first",
+     "body": "The fourth law is the law of Communication. Before we can pass on information, we must build a bridge to the other person. A bridge needs ground on both sides. So we look for what we have in common: family, food, work, fear, hope.\n\nJesus shows us how. He met a Samaritan woman at a well (John 4). He did not begin with a sermon. He asked for a drink. They began with water and came to the living water that God gives.\n\nHendricks says every message has three parts. There is something I know, something I feel, and something I do. If I only know it, my teaching is cold information. If I also feel it, people start to listen. If I live it, they believe me. He thinks many churches are strong in ideas but weak in feeling and action.\n\nOur words are also only part of the message. Our face, hands, voice and daily life speak too. If the words say joy and the face says boredom, people believe the face.\n\nSo before you prepare your points, think about your people. What did they do today? What worries them? What do they already understand? Start there, and walk across the bridge together."
+    },
+    {
+     "emoji": "🗣️",
+     "title": "Prepare well, then check it arrived",
+     "body": "Good communication does not just happen. Hendricks asks us to prepare the message and also how we will present it.\n\nGive the message a shape. The beginning wins attention and shows why this matters. The middle carries the content, with pictures and stories from your life and from theirs. The end is planned too, so people leave knowing what to do. Many teachers prepare the middle and only hope for the beginning and the end.\n\nThen think about delivery. Speak clearly. Be loud enough. Change your speed and your voice. Look at people. Use something they can see. And take away distractions you can control, such as heat, noise and poor seating.\n\nLast, find out what arrived. We often think we have taught something because we said it. Hendricks wants feedback. What do you know now? How do you feel about it? What will you do? Let students say the idea in their own words. When they can do that, it has started to belong to them.\n\nSimple everyday example: do not ask a class if they understand. Most will politely say yes. Ask each pair to explain the point to each other, and listen as you walk around."
+    },
+    {
+     "emoji": "❤️",
+     "title": "Teach from heart to heart",
+     "body": "The fifth law is the law of the Heart. Teaching that changes people does not go only from head to head. It goes from heart to heart. In the Bible, the heart means the whole person: mind, feelings and will.\n\nHendricks uses three old Greek words to explain what moves people. The first is about character: can they trust you? The second is about compassion: do they know that you care? The third is about content: does it make sense? Students usually meet your character and your love before they accept your content.\n\nHendricks knew this from his own life. When he was a boy in Philadelphia, a man named Walt wanted to teach a Sunday school class. He was told he could have any boys he could find. So he went out and gathered 13 of them. Walt had only a sixth-grade education, but he loved those boys, and he led Hendricks to Christ.\n\nWhat can we do? Know your students. Arrive early and stay late, because much of the best teaching happens outside the lesson. Live what you teach. And be open about your own struggles, in a wise way. People need an honest teacher more than a perfect one."
+    },
+    {
+     "emoji": "🔥",
+     "title": "Wake up the desire to learn",
+     "body": "The sixth law is the law of Encouragement. Teaching works best when the student wants to learn. So when a class looks lazy, Hendricks does not ask only what is wrong with them. He asks what would move them.\n\nThere are two kinds of motivation. One comes from outside: marks, prizes, praise, or fear of trouble. The other comes from inside: I do this because I want to and because it matters. We can only touch the outside. But our aim is to help the inside grow, until people learn and serve when nobody is watching.\n\nHow do we do that? Help people see their need. Give them real responsibility, and follow up kindly to see how it went. Build a relationship, because it is hard to influence someone from far away. And notice what they do well. Say it clearly and truthfully.\n\nPraise should be specific. \"Good job\" is nice. But it helps more to say exactly what you saw: how they waited for the shy person to speak.\n\nAlso remember your limits. You cannot force change in a heart. Hendricks reminds us to depend on the Holy Spirit, who works inside people in ways that we cannot."
+    },
+    {
+     "emoji": "🏊",
+     "title": "Tell, show, practise, then send",
+     "body": "Nobody learns to swim by reading a book about water. Under the law of Encouragement, Hendricks describes training in four steps. They fit almost any skill, from prayer to cooking.\n\nFirst, tell. Explain what it is and why it matters. Second, show. Let them watch you do it. Third, let them practise in a safe place, where mistakes are small and you can help. Fourth, let them do it in real life.\n\nMany of us are good at step one and then stop. We explain how to share our faith and think people can now do it. Then they are afraid, and we say they are not serious. Perhaps they were only told. Nobody showed them or practised with them.\n\nJesus trained His disciples in a similar way. He taught them, they watched Him, He sent them out with instructions, and then He listened to their report (Mark 6:7-13, 30).\n\nSimple everyday example: you want a new staff member to lead worship at a small meeting. Talk about it on Monday. Let them watch you on Wednesday. Practise together on Friday with two friends. Next week they lead, and you sit in the front row and smile. Afterwards, talk about it. Confidence grows with each step, and motivation grows with confidence."
+    },
+    {
+     "emoji": "🎒",
+     "title": "Come prepared, both of you",
+     "body": "The last law is the law of Readiness. Teaching works best when both teacher and student are prepared. Hendricks likes good assignments before a class. They start the mind working early, give a base to build on, and train people to study alone.\n\nA good assignment is not busy work. It makes people think, and it connects to their life. One question to carry for a day can do more than ten pages to copy.\n\nWhat if they come unprepared? Then prepare them in the first minutes. Ask a question from their own experience, so everyone has something to bring.\n\nHe also helps with common problems in a group. If people are afraid to speak, let them think or write alone first, then talk with one person, then with everyone. If they are silent, wait, or ask in another way. No question is stupid. If one person talks too much, thank them, and ask them to help you bring others in.\n\nAnd do not be too predictable. If students always know what comes next, they stop paying attention. Change the order. Move the seats. Begin with an object or a problem.\n\nReadiness is a kind of respect. It tells students that their time is valuable, and that you expect God to do something when you meet."
+    }
+   ],
+   "tryThis": [
+    "Before your next lesson, finish this sentence on paper: when we are done, I want them to know, feel and do this.",
+    "Change one part you usually explain into one question that people answer in pairs, then listen to what they found.",
+    "Spend ten minutes with one student outside class. Ask about their life, and do not teach anything."
+   ],
+   "forUs": "Almost everyone at YWAM GP teaches someone. We speak in DTS, lead small groups, prepare outreach teams, teach in the community schools and YDC, train new people in the cafe, and share books from this Library with its slides. The slides are only a tool. Put one up, say a little, then ask the question and let groups of three talk. That is where the learning happens. In many classrooms in Cambodia, students show respect by listening quietly. That is a beautiful thing, not a problem. So do not suddenly call on a shy student in front of everyone. Give time to write, then to talk in pairs, and then invite answers. International speakers, stop often for your translator, choose examples from life here, and ask Khmer staff to check them. Khmer staff, your stories and your language reach hearts in a way that a visitor cannot, so please do not wait until you feel like an expert. Walt did not have much schooling either. Before you teach, pray for your students by name. After you teach, ask a friend what was clear and what was not. Then go and practise it together.",
+   "oneLine": "You have not taught until someone has learned, so love them, let them take part and keep growing yourself.",
+   "quiz": [
+    {
+     "q": "What is the real test of teaching, according to Hendricks?",
+     "a": [
+      "How well the teacher speaks",
+      "What the student does because of it",
+      "How many points were covered",
+      "How quiet the class was"
+     ],
+     "c": 1
+    },
+    {
+     "q": "Why did the old professor keep studying early and late?",
+     "a": [
+      "He was writing an exam",
+      "He was afraid of losing his job",
+      "He was learning a new language",
+      "He wanted students to drink from a moving stream"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What are the four steps of training?",
+     "a": [
+      "Tell, show, practise, do it in real life",
+      "Read, write, test, repeat",
+      "Pray, sing, preach, go home",
+      "Plan, buy, build, clean"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "marigold",
+    "fg": "ink",
+    "a": "cobalt",
+    "b": "berry",
+    "motif": "bubbles",
+    "layout": "top",
+    "font": "sans"
+   }
+  },
+  {
+   "id": "spiritual-leadership",
+   "tags": [
+    "lead",
+    "faith",
+    "prayer"
+   ],
+   "title": "Spiritual Leadership",
+   "author": "J. Oswald Sanders",
+   "year": 1967,
+   "shelf": "lead",
+   "mins": 10,
+   "vibe": "Leading God’s way: serve first, pray much, and help others grow.",
+   "bigIdea": "J. Oswald Sanders was a New Zealander who trained in law, taught at a Bible college, and then led a large mission in Asia, the China Inland Mission, which became the Overseas Missionary Fellowship. This book began as talks to the leaders of that mission in Singapore in the 1960s. His message is simple and serious. Leadership is influence: one person helps others to follow. Spiritual leadership is influence that comes from the Holy Spirit, not only from a strong personality, a good education or an important title. People can give us a position. Only God can make us spiritual leaders. So Sanders asks what kind of person God can use. He looks at Jesus, Paul, Peter, Moses and Nehemiah, and at Christians from history. He talks about our motives, our character, our prayer, our time and our tiredness. He does not hide the cost. But he also gives hope, because God often chose people whom others did not notice. If we are willing to serve, to be trained and to depend on Him, God can use us too.",
+   "insights": [
+    {
+     "emoji": "🌱",
+     "title": "A good desire with a clean motive",
+     "body": "Is it wrong to want to lead? Many of us feel shy about this question. Sanders begins with it. Paul told Timothy that a person who wants to serve as an overseer wants a good work (1 Timothy 3:1). So the desire can be good.\n\nBut Sanders puts another verse beside it. God warned Baruch, the helper of Jeremiah, not to look for great things for himself (Jeremiah 45:5). The problem is in those last two words. Ambition for my own name is wrong. Ambition for God’s glory and for the good of His people is a strong force for good.\n\nSanders also reminds us of the time when Paul wrote. A church leader then could expect trouble, not comfort and honour. When leadership brings respect, a car or a better chair, we need to check our hearts more carefully.\n\nSo we do not need to kill every dream. We are called to use fully what God gave us. We bring the dream to Him and ask honest questions. Would I still do this work if nobody thanked me? Would I be happy if God gave it to my friend? The answers show us who the dream is really for."
+    },
+    {
+     "emoji": "🧺",
+     "title": "Great people serve",
+     "body": "James and John asked Jesus for the best seats beside Him. The other disciples were angry, perhaps because they wanted those seats too. Jesus called them together and turned their idea upside down. Rulers in the world use their power over people. Among His followers, whoever wants to be great must be a servant. He Himself came to serve and to give His life (Mark 10:35-45).\n\nSanders calls this the master principle of Jesus. Serving is not a step up to leadership. Serving is what leadership is.\n\nHe finds a picture of this in God’s servant in Isaiah 42. That servant depends on God. He does not shout to be noticed. He is gentle with people who are weak or almost broken. He keeps hoping until the work is done, and God’s Spirit is on him.\n\nJesus also told James and John about suffering, and that places of honour are the Father’s to give. So a servant leader leaves the position with God and accepts that serving costs something. Simple everyday example: after the big meeting, the leader stays to stack chairs, and asks the quiet new person how the week has been."
+    },
+    {
+     "emoji": "🔥",
+     "title": "Natural gifts are not enough",
+     "body": "Some people lead easily. They speak well, think quickly and make friends fast. Sanders is glad for these gifts. God gave them, and He is ready to use them. But they are not enough for spiritual work.\n\nA natural leader may trust in himself. A spiritual leader trusts in God. A natural leader makes his own plans and enjoys giving orders. A spiritual leader looks for God’s will and is happy to obey. Sanders says that there is no self-made spiritual leader. We influence people for God only because the Spirit is at work in us.\n\nThat is why he puts one quality above all the others: to be filled with the Holy Spirit. When the first church chose people to look after the food for widows, it asked for people full of the Spirit and wisdom (Acts 6:1-6). For Sanders, being filled means that we willingly give the Spirit control of our lives. Christians explain this filling in different ways, but we can agree that we need Him.\n\nThis is good news for ordinary people. Jesus did not choose the famous or the highly trained. He saw what they could become. If you feel small, you can still give yourself fully to Him."
+    },
+    {
+     "emoji": "🪞",
+     "title": "Lead yourself first",
+     "body": "We cannot take people further than we have walked ourselves. Pointing at the road is not enough. So we must first learn to lead ourselves.\n\nSanders studies Paul’s list in 1 Timothy 3. A leader should have a good name, be faithful in marriage, control himself, welcome guests, be gentle, and not love money. He should care well for his own family and not be a new believer. Most of these are not skills. They are character. Churches differ about which roles are open to women, and Sanders wrote in the language of his time, but these qualities are good for every one of us.\n\nHe puts discipline very high. A leader first learns to obey others, then accepts an even stronger discipline from inside. If we do not like to be corrected, we are not ready to correct anyone.\n\nBut he does not describe a cold person. He wants leaders with wisdom, courage, patience, real friendships and a sense of humour. He wants people who listen for a long time and talk for a short time. He also says that some people love to give but refuse to receive help, and that this cuts them off from others. Letting a friend help you is part of growing."
+    },
+    {
+     "emoji": "🙏",
+     "title": "Prayer is the first work",
+     "body": "Sanders believes that a leader should be ahead of others most of all in prayer. But he is honest. Many of us say that prayer is important, and then fill the day with other things. We learn to pray by praying, and it takes training and time.\n\nHe points us to Jesus. Jesus was busier than we are, and people needed Him all day. Still, He went away to quiet places to pray. Before He chose the twelve apostles, He prayed all night (Luke 6:12-13). We need this too.\n\nPrayer is also how a leader moves people. We may want to change someone by pushing, by arguing or by making them feel guilty. Sanders teaches another way. We speak to God about the person, and God works in the heart. The power is not in our words. It is in the God who hears us.\n\nWe do not pray alone. The Holy Spirit helps us when we are weak and do not know what to say (Romans 8:26). So start small and be faithful. Write down the names of your team. Pray for one person by name before you give that person a task."
+    },
+    {
+     "emoji": "⏳",
+     "title": "Use your time as a gift",
+     "body": "Every person receives the same number of hours in a day. Sanders says that what we do with our free hours, after work, meals and sleep, shapes who we become. He tells of Mary Slessor and David Livingstone, two missionaries to Africa. Both worked in factories when they were young, and both used their spare time to study.\n\nHe gives practical advice. Plan the day with God. Do important things first. Say no to things that do not matter. Do not put off decisions, because they usually become harder. He also wants leaders to read good books that feed the mind and the soul, for at least half an hour a day.\n\nWhat about interruptions? Jesus was often interrupted, but He was calm, because He trusted His Father’s plan. Sanders asks us to see that a person at the door may be part of God’s plan for the day.\n\nHe writes strongly, and some readers have felt that they must never stop working. But he also says that not every need is a call from God, and that people must sleep. If we take on more than God gave us, we should not be surprised when we break. Each of us has enough time for what God asks, but not for what everybody asks."
+    },
+    {
+     "emoji": "🪨",
+     "title": "Count the cost",
+     "body": "Sanders does not want anyone to be surprised. Leading for God costs something, and we do not pay it once. We pay a little every day.\n\nWe give up some of our own wishes. We get tired, because the work is often more than the hours. We may be lonely. Moses had many people around him, but he often had to stand alone before God for them. A leader sometimes knows things that cannot be shared. The family pays a part of the cost too.\n\nThere is criticism. Sanders tells of Samuel Brengle, a Salvation Army leader, who received a hard letter. He thanked the writer, said that he probably deserved the correction, and asked the person to pray for him. Not every criticism is true, but a humble person looks for the part that is.\n\nEven guidance may become harder. Hudson Taylor, who began the China Inland Mission, said that when he was young, things came to him clearly. Later, he often felt like a man walking in fog. Sanders thinks that God trusts older believers to use good judgement. If this is you, God has not left you. Tell a wise friend, rest, and keep walking with Him."
+    },
+    {
+     "emoji": "⚠️",
+     "title": "Watch for the hidden dangers",
+     "body": "Some dangers come from success, not from trouble. Sanders names several. Pride puts me in God’s place. Jealousy makes me afraid of someone else’s gift. Popularity makes me say what people like to hear. Then I may feel that I am never wrong, or that the work cannot live without me.\n\nThese are hard to see in ourselves. So we need friends who can speak honestly to us. Sanders says that a leader who admits a mistake does not lose influence. Where people protect face, this can feel very hard. But a leader who says “I was wrong” makes it safe for the whole team to be honest.\n\nHe also speaks about failure. Many people who look strong carry a secret feeling that they have failed. In the Bible, many leaders failed badly. Peter said that he did not know Jesus, but Jesus restored him and gave him people to care for (John 21:15-19). Sanders says that no failure has to be the end, neither ours nor someone else’s.\n\nThis does not mean that wrong actions have no result. We tell the truth, turn back to God and make things right. If people were hurt, their safety comes first, and it may take time before trust and responsibility return."
+    },
+    {
+     "emoji": "🤲",
+     "title": "Share the work, and share the authority",
+     "body": "Moses once sat from morning until evening to settle everyone’s problems. His father-in-law, Jethro, watched and told him that this was not good. It would wear out Moses and the people too. Choose good people, he said. Let them decide the small matters, and bring you the hard ones (Exodus 18:13-26).\n\nSanders sees delegation as one of the highest skills of a leader. If all the work passes through one person, it can only be as big as what that person can carry. Often we keep a job because we think that nobody does it as well as we do. Sometimes that is just pride.\n\nHe makes an important point. We must give the authority together with the responsibility. Some leaders give away the work but keep every decision. Then the helper carries the load but cannot move. It is also hard to do well when someone is always watching over your shoulder.\n\nOther people may not do it perfectly. Give it to them anyway. Explain the goal, the limits and the date. Agree on when you will talk again. Money, safety and the care of children still need clear rules and checking. If things go wrong, stand with your people. If things go well, let everyone hear their names."
+    },
+    {
+     "emoji": "👣",
+     "title": "Raise up the next leaders",
+     "body": "How do we know if someone has led well? Sanders gives a surprising test. Look at the work after that person has gone. If everything falls down, too much depended on one person. So a good leader works to become less needed.\n\nThis is what Paul did with Timothy. He took him along on journeys, gave him real and difficult work, expected much of him, and wrote to him like a father. He also told him to teach faithful people who could then teach others (2 Timothy 2:2). In that one verse we can see four generations.\n\nSanders says that leaders are not made in a crowd. People grow through patient, personal care over a long time. Young leaders need real weight on their shoulders and freedom to try new things. They need to be trusted, and to be thanked in front of others. They will make mistakes. That is the price of training.\n\nAt the same time, he warns us not to put new believers in high places too quickly. Roots come before fruit. And when a loved leader leaves, we do not need to be afraid. God’s servants change, but Jesus is the same, and He continues to lead His own work."
+    }
+   ],
+   "tryThis": [
+    "Write down the names of the people you lead or care for, and pray for one of them by name every day this week.",
+    "Give one task to someone younger, with the authority to decide, and set a day to talk about it together.",
+    "Ask a friend you trust: “What is it like to work with me?” Listen, say thank you, and do not defend yourself."
+   ],
+   "forUs": "At YWAM GP, many people lead, even if they have no title. A DTS leader leads. So does the person who opens the cafe, teaches a class in a community school, or helps young people on a Friday night. Sanders would tell all of us the same thing: serve first, and pray first. For Khmer staff, respect for older people is a beautiful part of our culture. But a young person may have a wise idea and be too shy to say it. Ask kindly, and wait for the answer. For Western staff, it may be easy to speak quickly and to decide before others have spoken. Slow down, and ask what you do not see. We all need to share the real decisions, not only the work. International staff often go home one day, and outreach teams leave after a few weeks. So let us ask of each ministry: who is learning to lead this? Can they decide, and do they know that we trust them? If you are already tired, hear the other half too: rest, let others help you, and tell someone when the load is too heavy. The work belongs to God.",
+   "oneLine": "God makes a leader through serving, praying and helping others to lead.",
+   "quiz": [
+    {
+     "q": "What does Sanders say about wanting to lead?",
+     "a": [
+      "It is always a sin",
+      "It is good for educated people only",
+      "It can be good, if it is for God and His people and not for our own name",
+      "It is good if it brings honour to our family"
+     ],
+     "c": 2
+    },
+    {
+     "q": "When we give someone a responsibility, what else must we give?",
+     "a": [
+      "The authority to do it",
+      "A higher title",
+      "A promise that it will be easy",
+      "Someone to watch every step"
+     ],
+     "c": 0
+    },
+    {
+     "q": "According to Sanders, how can we see if a person has led well?",
+     "a": [
+      "By how many people know the leader’s name",
+      "By how the work is doing after the leader has gone",
+      "By how tired the leader is",
+      "By how few mistakes the team makes"
+     ],
+     "c": 1
+    }
+   ],
+   "cover": {
+    "bg": "ink",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "cobalt",
+    "motif": "incense",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-cost-of-discipleship",
+   "tags": [
+    "faith",
+    "growth",
+    "mission"
+   ],
+   "title": "The Cost of Discipleship",
+   "author": "Dietrich Bonhoeffer",
+   "year": 1937,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Grace is free, but it is not cheap. It cost God his Son, and it calls us to follow.",
+   "bigIdea": "Can a person believe in Jesus and never follow him? Dietrich Bonhoeffer, a young German pastor, said no. He published this book in 1937, while Hitler ruled Germany and many churches stayed silent or went along. Its German title is one word that means following. Bonhoeffer saw a church that spoke often about forgiveness but asked nothing of anyone. He called this cheap grace, and he believed it was destroying the church from inside. Against it he set costly grace: the same free gift of God, received by people who get up and follow Jesus. The first part of the book looks at Jesus' call, simple obedience, the cross, and the Sermon on the Mount in Matthew 5 to 7. The second part turns to Paul's letters and asks how we follow Jesus today, when we cannot see him walking past. His answer is through baptism and life together in the church, where Christ is still present. He does not teach that we earn God's love, but that real grace takes hold of a whole life.",
+   "insights": [
+    {
+     "emoji": "🏷️",
+     "title": "Cheap grace asks for nothing",
+     "body": "Bonhoeffer begins with a warning. The greatest enemy of the church, he says, is not outside. It is cheap grace: grace treated like goods in a market, thrown away at a low price.\n\nWhat does it look like? It is forgiveness preached with no call to turn from sin. It is baptism with no life of learning afterwards. It is taking the Lord's Supper with no honest confession. People hear that everything is already paid, so they decide that nothing needs to change. It costs nothing, and it changes nothing.\n\nHe makes a careful point here. Real grace makes the sinner right with God. Cheap grace only makes the sin feel acceptable.\n\nSimple everyday example: a man borrows his friend's motorbike and breaks it. His friend forgives him fully. The next week he takes it again without asking and drives just as badly, saying, he always forgives me. He has enjoyed the forgiveness, but he has not understood his friend.\n\nBonhoeffer also includes himself. So the honest question is for us: where have I used God's kindness as a reason to stay the same?"
+    },
+    {
+     "emoji": "💎",
+     "title": "Costly grace is a gift worth everything",
+     "body": "The answer to cheap grace is not less grace. It is grace seen at its true worth. Bonhoeffer reminds us of the treasure in the field and the fine pearl in Matthew 13. The person who finds them sells everything, and does it with joy, because he has found something better.\n\nGrace is costly, he says, because it calls us to follow. It is grace because the one we follow is Jesus. It costs a person their old life, and it gives them the only true life. Above all, it is costly because it cost God the life of his Son.\n\nBonhoeffer tells the story of Martin Luther. Luther had left everything to become a monk. But following Jesus had become a special work for a few holy people, and Luther found that his own holy efforts could not save him. Grace met him there. So he left the monastery and went back into the ordinary world, to follow Jesus in daily work and family life.\n\nLater, people repeated Luther's words about grace but forgot the following. For Luther, grace was the answer at the end of a long struggle. They used it as an excuse at the beginning."
+    },
+    {
+     "emoji": "👣",
+     "title": "The call, then the first step",
+     "body": "In Mark 2:14 Jesus passes a tax collector named Levi and calls him. Levi gets up and goes. The Bible does not explain why. Bonhoeffer says the only reason is Jesus himself, who has the right to call.\n\nFollowing is not first about a set of ideas, a programme or a rule of life. It is being tied to a living person. Without the living Christ, he says, there is no real discipleship, only a religion we have designed for ourselves.\n\nThen comes one of the most famous thoughts in the book. Faith and obedience belong together. Only a person who believes can truly obey, and only a person who obeys can truly believe. We often want to wait for strong faith before we obey. Bonhoeffer replies that the first step puts us in the place where faith can grow. Peter had to get out of the boat.\n\nHe speaks to pastors who care for someone who says, I cannot believe any more. Sometimes, he suggests, the kind question is whether there is one thing that person is refusing to give to God. This needs gentleness. Doubt has many causes, and grief or illness is not disobedience."
+    },
+    {
+     "emoji": "🧒",
+     "title": "Do the simple thing he said",
+     "body": "A rich young man asks Jesus how to have eternal life, in Matthew 19. Jesus tells him to sell what he has, give to the poor, and come. The young man goes away sad. Bonhoeffer sees that he wanted an interesting discussion, but Jesus gave him something to do.\n\nWe are often cleverer. We do not walk away. We explain. We say that Jesus only meant we should not love money too much inside our hearts, so we can keep everything and feel free. Bonhoeffer calls us back to single-minded obedience: hearing the word and doing it.\n\nHe gives a small picture of a child. A father tells his child to go to bed. The child thinks: father says this because he thinks I am tired. But I can also stop being tired by playing. So really, father means that I should go and play. Adults do this with the words of Jesus.\n\nBonhoeffer is careful too. He does not say every Christian must sell everything, and he does not make poverty a new law. But he warns us to be suspicious when our explanation always ends with us doing nothing. Obedience is not the price of grace. It is how we take hold of the hand that is already holding us."
+    },
+    {
+     "emoji": "✝️",
+     "title": "Every follower has a cross",
+     "body": "In Mark 8 Jesus tells his friends that he must suffer, and Peter tries to stop him. Then Jesus says that anyone who wants to come after him must deny themselves and take up their cross. Bonhoeffer notices the word anyone. Jesus leaves people free. Nobody is forced.\n\nWhat does it mean to deny ourselves? Not hating ourselves, and not punishing our bodies. It means looking at Christ so much that we stop looking at ourselves all the time.\n\nThe cross is also not every trouble in life. The cross is the suffering that comes to us because we belong to Jesus. The first part of it is letting go of our old ties to this world.\n\nThen there is a daily part: carrying the burdens of others, as Galatians 6:2 says. Bonhoeffer includes their sins here. We carry another person's sin when we forgive it.\n\nWe should be careful, though. This teaching is never a reason to keep someone in a home or a team where they are being harmed. Seeking safety and help is not running from the cross."
+    },
+    {
+     "emoji": "🤝",
+     "title": "Alone with Jesus, then given each other",
+     "body": "Jesus says hard words about father, mother, wife and children in Luke 14:26. In Cambodia, where family is so precious, these words can hurt. Bonhoeffer does not use them to teach disrespect. He asks who stands closest to us.\n\nEach person must answer the call of Jesus alone. No parent, teacher or crowd can follow for us. From then on, Jesus stands in the middle: between me and God, and also between me and every other person.\n\nThis changes how we love. I no longer own the people around me. I cannot control them or make them into copies of me. I meet them through Jesus, who loves them more truly than I do. For Bonhoeffer, this is why praying for a person can be the best way to come near to them.\n\nSometimes this break with old ties can be seen by everyone, and sometimes it is hidden in the heart. Bonhoeffer points to Abraham, who left his homeland openly, and later had to trust God with his son Isaac when nobody was watching.\n\nAnd the story does not finish in loneliness. In Mark 10:28–30 Jesus promises brothers, sisters and mothers to those who left something for him, together with troubles. We come one by one, and we find a family."
+    },
+    {
+     "emoji": "🕊️",
+     "title": "The extraordinary love of Matthew 5",
+     "body": "The Sermon on the Mount is the heart of the book. Many people say it is beautiful but impossible. Bonhoeffer reads it as words Jesus meant his followers to do, because he is with them.\n\nHe starts with the blessings in Matthew 5. The disciples are poor, sad and gentle people, and Jesus calls them blessed, not because need is good, but because he has called them and they belong to him. Then he tells them they are salt and light. He does not say that they should try to become so. They already are, because of his call.\n\nThen Bonhoeffer asks a question from Matthew 5:47. What is extraordinary here? Loving our friends is normal. The special mark of Jesus' people is love for enemies. They do good to them, and they pray for them. They do not answer evil with evil, because evil grows when it is paid back, and loses its power when it finds nothing to fight.\n\nChristians differ about what this means for police, soldiers and governments. Bonhoeffer himself struggled with it later. But this was not a soft idea. He wrote about loving enemies when he already had real ones."
+    },
+    {
+     "emoji": "🌙",
+     "title": "The good you do not notice",
+     "body": "Matthew 5 says our light should be seen. Matthew 6 says we should give, pray and fast in secret. Is this a contradiction? Bonhoeffer asks: hidden from whom? His answer is surprising. Above all, hidden from ourselves.\n\nA follower looks at Jesus and at the next step, not at how good he is becoming. When I stop to admire my own love, it has already begun to turn into something else.\n\nPrayer is like this too. It is not a show. Jesus gives us the Lord's Prayer so that we do not need many clever words. The Father already knows what we need.\n\nThen comes worry. Things promise us safety, but the more we store up, the more we fear losing them. Bonhoeffer remembers the manna in the desert, enough for each day. Tomorrow is in God's hands, so today is free for following.\n\nFinally, Matthew 7 warns us not to judge. When we judge others, we stand above them and look at them from a distance. We can see what is wrong, in ourselves first, and still come to the other person with the forgiveness we live from."
+    },
+    {
+     "emoji": "⛪",
+     "title": "A church you can see",
+     "body": "Bonhoeffer then looks at Matthew 9 and 10. Jesus sees tired crowds, like sheep with no shepherd, and he feels compassion. So he sends messengers. They go simply, without greed, and they are not to fear people, because the Father knows them.\n\nIn the second part he asks what we often ask: the first disciples could see Jesus, but how do I hear his call today? Bonhoeffer answers that we should not envy them. Christ is alive and speaks through his word, through baptism and the Lord's Supper, and in his body, the church. He defends baptizing babies, where Christians differ, but he insists that it needs a living community of faith.\n\nThis body takes up real space in the world. It has preaching, a shared table, shared goods and people who serve each other. In it the old walls fall, as Galatians 3:28 teaches. He points to Paul's letter to Philemon, where a slave is welcomed as a brother.\n\nThe book ends with the image of Christ. God became human, so to harm even the least person is to touch Christ himself. And as we keep looking at Jesus, we are slowly shaped to be like him, by his work and not by our effort."
+    },
+    {
+     "emoji": "🕯️",
+     "title": "The man who wrote it",
+     "body": "Bonhoeffer was born in 1906, in a large and educated family. When Hitler came to power in 1933, he spoke against him early. He also said that the church must help the victims of the state. Yet the same essay repeated old, wrong Christian teaching about the Jewish people. He was brave, not perfect.\n\nFrom 1935 he trained young pastors at Finkenwalde. This book grew in those years. The secret police closed the seminary in 1937, and that year twenty-seven of its former students were arrested.\n\nIn June 1939 he reached safety in America. After a few weeks he went home. He felt he could not help rebuild his people's life after the war if he did not share their trials. He joined a circle in military intelligence that was working against Hitler. Historians still discuss exactly what he did, and how he understood it beside his teaching on peace.\n\nHe was arrested in April 1943, soon after his engagement to Maria von Wedemeyer. In 1944 he wrote from prison that he could now see dangers in this book, perhaps in trying to make oneself holy, but that he still stood by it.\n\nHe was put to death on 9 April 1945, aged 39, a month before the war in Europe ended. His brother Klaus and two brothers-in-law were killed too. A family lost its sons."
+    }
+   ],
+   "tryThis": [
+    "Read Matthew 5 slowly, one part a day. Each day choose one thing Jesus says that you can do before you sleep, and do it.",
+    "Think of one person who has hurt you or whom you avoid. Pray for their good by name every day this week. If they are not safe for you, pray from a distance.",
+    "Do one kind thing that nobody will know about, tell no one, and do not write it down. Let only the Father see it."
+   ],
+   "forUs": "We often tell people in DTS that God loves them freely. Bonhoeffer helps us say the next sentence too: so come, follow him. We can teach grace and obedience together, and never use one to hide the other. On outreach, our teams can invite people to know Jesus himself, and be honest that following him may cost something, especially in a family where nobody else believes. We should honour parents, go slowly, and stand beside new believers as brothers and sisters. In the community schools, the cafe and youth work, following is mostly small: keeping a promise, telling the truth about money, forgiving a teammate before the day ends. Khmer and Western staff can help each other here. Some of us obey quickly but fear asking questions; others ask much and obey slowly. One warning for leaders at YWAM GP: this book is about the call of Jesus, not our own demands. We never say costly grace to make tired people work more, stay silent about harm, or give up rest. And some of our own families know what cruel power took from them. We can read Bonhoeffer's story quietly beside theirs, and thank God that death does not have the last word.",
+   "oneLine": "Grace is free, but it was never cheap: receive it by getting up and following Jesus.",
+   "quiz": [
+    {
+     "q": "What does Bonhoeffer mean by cheap grace?",
+     "a": [
+      "Giving very little money to the church",
+      "Forgiveness with no call to turn and follow Jesus",
+      "Grace that only monks can receive",
+      "Good works that earn God’s love"
+     ],
+     "c": 1
+    },
+    {
+     "q": "What does he say about faith and obedience?",
+     "a": [
+      "Obedience matters only for pastors",
+      "We must feel strong faith before we obey",
+      "Faith is for the heart and obedience is for the law",
+      "They belong together: we cannot truly have one without the other"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What does he see as the special mark of Jesus’ people in Matthew 5?",
+     "a": [
+      "Love for their enemies",
+      "Many clever prayers",
+      "Leaving ordinary work",
+      "Never feeling sad"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "berry",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "ink",
+    "motif": "edge",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-prodigal-god",
+   "tags": [
+    "faith",
+    "growth",
+    "mission"
+   ],
+   "title": "The Prodigal God",
+   "author": "Timothy Keller",
+   "year": 2008,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "One father, two lost sons, and a love that comes outside to find them both.",
+   "bigIdea": "Many of us know the story in Luke 15 about the son who left home, wasted everything and came back. Timothy Keller, who was a pastor in New York City, says we often miss half of it. Jesus told us about two sons, and both were lost. The younger one ran far away. The older one stayed, worked hard and obeyed, but his heart was far from his father too. So Keller says we can run from God by breaking all His rules, and we can also run from Him by keeping them, if we keep them to control Him. The word prodigal does not mean wayward. It means spending everything, without holding back. The son spent that way, but the father in the story loves that way. That is why Keller calls God the prodigal God. Being bad does not put us beyond His love, and being good does not earn it. We come home only by grace. That grace is free to us, but it was costly for Jesus, who came to look for us. And at the end of the road there is a feast.",
+   "insights": [
+    {
+     "emoji": "👥",
+     "title": "Two kinds of people were listening",
+     "body": "Keller begins with the crowd, not with the story. Luke 15:1-2 says that two groups were around Jesus. One group was tax collectors and people known as sinners. The other was the Pharisees and the teachers of the law, serious people who kept the religious rules carefully.\n\nThe second group was complaining. Jesus welcomed the wrong people. He even ate with them, and in that culture sharing a meal was a sign of acceptance. So Jesus answered with three stories: a lost sheep, a lost coin and a lost son.\n\nThis changes how we hear the third story. The younger son is like the sinners who were coming near. The older son is like the religious people who were complaining. Keller believes Jesus was speaking most of all to the second group. The story is a warm welcome to people who have failed. It is also a loving warning to people who think they have not.\n\nThen Keller asks churches a hard question. People far from religion loved to be near Jesus, while religious people were often upset by Him. Today many churches see the opposite. If broken people do not feel drawn to us, perhaps we do not sound like Jesus."
+    },
+    {
+     "emoji": "🌾",
+     "title": "A request that broke a family’s honour",
+     "body": "The younger son asked for his share of the property while his father was still alive (Luke 15:12). Keller explains how painful this was. A son received his inheritance when his father died. To ask for it early was like saying that he wanted his father’s things, but not his father.\n\nBy the custom of that time, the oldest son received a double share. With two sons, the younger one would get a third. The family’s wealth was mostly land, so the father would have to sell a large part of it. Land was not only money. It was the family’s name and place in the village.\n\nPeople in Cambodia may feel this more quickly than many Western readers. We know what parents give up for their children, and how one child’s choice can bring sadness or shame on a whole house. Everyone listening to Jesus would expect the father to be angry and send this son away.\n\nHe did not. He divided the property. Keller says this is what it is like when our love is rejected. Usually we become angry, to protect our own hearts. This father carried the pain and left the door open. That is how God has loved us."
+    },
+    {
+     "emoji": "🏃",
+     "title": "The father who ran",
+     "body": "The money was soon gone. There was a famine, and the son ended up feeding pigs, hungry and alone. He made a plan. He would go home, confess, and ask to be a hired worker (Luke 15:17-19). Keller thinks he hoped to earn wages and slowly pay back what he owed.\n\nBut his father saw him while he was still a long way off, and he ran. In that culture, a respected older man did not run in public. He held his son and kissed him before the son could finish the speech he had prepared.\n\nThe son never reached the part about being a worker. The father was already calling for the best robe, a ring and sandals. These were signs that he was a son again. Then came the fattened calf. Meat was not everyday food, so this was a feast for the whole village.\n\nNotice the order. The father did not wait for the son to wash, to prove himself or to pay. The love came first. No failure is too big for this Father, and nothing we offer can buy our place in the family."
+    },
+    {
+     "emoji": "🚪",
+     "title": "The son who would not come in",
+     "body": "Many people stop at the party. Jesus did not. The older brother came in from the field, heard the music, and was told the news. He was so angry that he refused to go in (Luke 15:25-28).\n\nTo stay outside his father’s feast, with the guests watching, was a public insult. He spoke to his father without respect. He said he had worked like a slave for years and never disobeyed. He complained about the cost of the calf too. After the property was divided, what remained would come to him one day, so he felt he was paying for the party.\n\nNow the father was hurt a second time, by the son who stayed. And again he went out. He left his own guests and spoke gently to this angry son. He reminded him that everything he had was his, and asked him to come and be glad.\n\nThen the story stops. We never learn whether the older brother went in. Keller says Jesus left it open because the people listening had to finish it themselves. The bad son was inside, at the feast. The good son was outside."
+    },
+    {
+     "emoji": "🪞",
+     "title": "Two ways to be your own saviour",
+     "body": "Most of us think sin means breaking rules. Keller says this story goes deeper. The younger son broke the rules openly. The older son kept them. Yet both wanted the same thing. They wanted what the father owned more than they wanted the father.\n\nThe younger one tried to get it by leaving and pleasing himself. The older one tried to get it by staying and being good. He believed his obedience gave him rights.\n\nSo Keller describes two ways people look for a good life. One is self-discovery: I will decide for myself what is right. The other is moral effort: I will do everything right, and then God and other people must treat me well. Each side looks at the other and says that they are the problem. Jesus says both are lost, and both are loved.\n\nThis is hard for people who serve. We can pray, fast and work for God mainly so that He will give us what we want. Then we are using God, not loving Him. In this way a person can avoid Jesus as Saviour by being very good. The good news is a third way."
+    },
+    {
+     "emoji": "🌡️",
+     "title": "Signs of an older-brother heart",
+     "body": "The older brother is in more danger, Keller says, because he does not know that he is lost. The younger son knew he was far from home. So Keller gives us signs to look for.\n\nThe first is anger when life goes badly. If I have been good, I think God owes me. When trouble comes, I am bitter with Him, or bitter with myself for not being good enough. The second is feeling better than others. This can grow around hard work, correct teaching, or culture. It makes forgiving very difficult.\n\nThe third is duty without joy. The older brother called his work slavery. He did what was right, but there was fear and heaviness in it. The fourth is that we are never sure God loves us. Criticism breaks us. Guilt stays with us. Our prayers are mostly requests, with little simple enjoyment of God.\n\nSimple everyday example: a team member washes the dishes every night, and nobody says thank you. After a month she is angry with everyone who rests. The washing was good. But somewhere it became a way to earn her place, and the joy went out of it."
+    },
+    {
+     "emoji": "🤝",
+     "title": "The brother we needed",
+     "body": "Keller learned a great deal from a sermon by Edmund Clowney, and this is the centre of it. In the first two stories of Luke 15, someone goes out to search. The shepherd looks for the sheep. The woman looks for the coin. But when the son is lost, nobody goes.\n\nWho should have gone? Keller answers that it was the older brother. A true older brother would have seen his father’s sadness. He would have said that he would go, find his brother and bring him home, even if he had to pay for it himself.\n\nAnd bringing him back did have a cost. The son’s own share was gone. Everything left in the house belonged to the older brother’s future. Forgiveness was free for the younger son, but it was not free.\n\nKeller says Jesus is letting us feel the need for a better brother, and that He Himself is that brother. He came from heaven to look for us, and on the cross He paid with His own life. Jesus does not say this directly in the parable. It is Keller’s reading, and some teachers explain the older brother more simply. But the whole New Testament agrees that Jesus came to seek and save the lost (Luke 19:10)."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Turning from more than bad actions",
+     "body": "How do both kinds of lost people come home? First, Keller says, we need the Father to come to us. In the story he goes out to each son. We do not find God because we are clever or good.\n\nSecond, we need a deeper kind of repentance. The younger son listed his wrong actions, and we should do that too. But the older brother had almost no list, and he was still lost. So we also need to turn from the reasons behind our good actions: the wish to be in charge, to be our own saviour, and to make God owe us.\n\nThird, we need to see what it cost Jesus to bring us in. That is what changes the heart. Goodness from fear or pride breaks under pressure. When we see how much we are loved, we begin to obey because we want to please Him.\n\nSo the gospel is not only for the first day of the Christian life. Keller says we never grow past it. When we are proud, stingy, jealous or afraid, it helps to go back and ask what we have forgotten about grace. We grow by going deeper into the same good news, again and again."
+    },
+    {
+     "emoji": "🧳",
+     "title": "Everyone is looking for home",
+     "body": "Keller sees this small story as the story of the whole Bible. A person leaves home, suffers far away, and longs to return. Adam and Eve had to leave the garden (Genesis 3). The people of Israel were taken into exile.\n\nHe says all of us carry this longing. We remember a house or a face and want to go back, but the feeling does not stay. People change, sickness comes and those we love die. Our hearts want a home that this world cannot fully give.\n\nWe say this gently in Cambodia. Many families lost their homes and their loved ones in the war years. Many people today work far from their village. For some, home was not a safe place. This longing is not weakness. God hears it.\n\nJesus left His own home for us. He was born away from His family’s town, He had no place to lay His head (Matthew 8:20), and He was put to death outside the city. Keller says He took our exile so that we could be brought in. One day God will make the whole earth new, without death or tears (Revelation 21:1-4), and we will finally be home."
+    },
+    {
+     "emoji": "🍲",
+     "title": "Come in to the feast",
+     "body": "The story ends with food, music and dancing. Keller says that is what salvation is like, and he shows four sides of it. First, it is something we taste. We can know about God’s love, as we know that honey is sweet, and then we can taste it for ourselves.\n\nSecond, it is about real things. God made the body and the earth, and Jesus fed the hungry and healed the sick. So the church cares about poverty, sickness and injustice, not only about souls. Third, it is personal. Each of us keeps coming back to the gospel, and our hearts slowly change.\n\nFourth, it is shared. A feast is not for one person. We need a church family where people know us and help us grow.\n\nHe closes with “Babette’s Feast”, a story by the Danish writer Isak Dinesen. A small, strict religious group has grown old, and its members are carrying old quarrels. Then Babette, a cook who has come to them from France, spends all she has on one wonderful dinner. Around that table their hearts become soft and they are kind to each other again. Rules had not healed them. A costly gift did. There is still room at God’s table."
+    }
+   ],
+   "tryThis": [
+    "Read Luke 15:11-32 slowly, twice. The first time, stand with the younger son. The second time, stand with the older one. Write down where you see yourself.",
+    "Choose one good thing you do every week. Ask God why you really do it, and tell Him honestly if you were hoping He would owe you.",
+    "Go out to one person who is far away or upset. Send a message, visit or share a meal, without a lecture."
+   ],
+   "forUs": "Khmer families teach children to honour their parents and to remember what they gave. That is beautiful, and the Bible also tells us to honour father and mother. This story does not take that away. It shows us a Father whose love is even greater than the hurt to His name. Some of our DTS students come carrying shame, and are afraid they can never go home, to God or to their family. Tell them about the father who ran. Do not promise that every family will open its door quickly, but walk with them. Others among us are good workers who serve in the kitchen, the cafe, the community schools and the office. We are the ones in danger of standing outside, tired and angry. If you feel that no one sees your work, talk with your mentor before it becomes bitterness. Khmer and Western staff can each quietly feel that their own way is better, and that is an older-brother feeling too. When outreach teams and youth workers go out, let us go as brothers and sisters who are searching, not as judges. And when someone comes back, let us be the first ones at YWAM GP to cook the rice and be glad.",
+   "oneLine": "You can be lost far away or lost at home, and the same Father comes out to bring you in.",
+   "quiz": [
+    {
+     "q": "What does the word prodigal really mean, according to the book?",
+     "a": [
+      "Badly behaved and running away",
+      "Spending everything without holding back",
+      "Coming home after a long time",
+      "Being the youngest child"
+     ],
+     "c": 1
+    },
+    {
+     "q": "Why does Keller say the older brother was lost too?",
+     "a": [
+      "He had also left home for a time",
+      "He had stolen part of the property",
+      "He did not work hard enough in the fields",
+      "He wanted the father’s things and used his obedience to get them"
+     ],
+     "c": 3
+    },
+    {
+     "q": "In the first two stories of Luke 15 someone goes out to search. What is different in the third?",
+     "a": [
+      "Nobody goes to look for the lost son",
+      "The whole village goes to look",
+      "The father sends his workers",
+      "The son was never really lost"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "laterite",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "fork",
+    "layout": "top",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "hudson-taylors-spiritual-secret",
+   "tags": [
+    "mission",
+    "faith",
+    "prayer"
+   ],
+   "title": "Hudson Taylor's Spiritual Secret",
+   "author": "Dr. and Mrs. Howard Taylor",
+   "year": 1932,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "He trusted God for money, for safety and, at last, for rest in his own heart.",
+   "bigIdea": "Hudson Taylor was a small man with weak health. Yet he started the China Inland Mission, which had about 750 missionaries by the time he stepped down. How did he carry so much without breaking? His son Howard and his daughter-in-law Geraldine wrote this short book to answer that question. They tell his life as a story, from a teenager in England to an old man at peace in China. Their answer is simple. In everything he needed, whether money, courage, workers or a clean heart, he learned to depend on Jesus and not on himself. He learned it slowly. For years he trusted God for food and safety, but he was still worn out inside, trying hard to be holy. Then, at thirty-seven, he saw that Christ already lived in him and would never leave. He could stop struggling and rest in Him. They loved him, so they show few of his faults, and they write as British people of their time. But the question they leave us is still fresh: where do you go when you have nothing left?",
+   "insights": [
+    {
+     "emoji": "🌱",
+     "title": "A mother prayed, and a boy believed",
+     "body": "James Hudson Taylor was born in 1832 in Barnsley, a town in the north of England. His parents loved God and prayed for China before he was even born. But as a teenager he had lost interest in faith.\n\nOne afternoon, when he was seventeen, he picked up a small Christian booklet to pass the time. Many miles away, his mother felt a strong burden for him, and she stayed on her knees until she was sure God had answered. In the booklet, the boy read that the work of Christ was finished. If Jesus had already paid everything, he thought, there was nothing left to do but receive it with thanks. He knelt down and believed. His sister Amelia had also prayed for him every day for a month.\n\nSoon after, in a time of deep prayer, he became certain that God was calling him to China. He began to prepare at once. He slept on a hard bed and visited poor families. He could not afford a Chinese dictionary, so he compared a Chinese Gospel of Luke with his English Bible and worked out more than six hundred characters.\n\nThe big call began with small, daily steps."
+    },
+    {
+     "emoji": "🪙",
+     "title": "The last coin in his pocket",
+     "body": "Hudson moved to the city of Hull to work for a doctor and learn medicine. He knew that in China he would have no one to depend on but God. So he decided to practise trusting God now, at home. He rented a small room, ate mostly oatmeal and rice, and gave away more than half of his pay.\n\nThe busy doctor asked Hudson to remind him about his pay. Hudson chose to pray instead. One Sunday night he had only one silver coin left. A poor man asked him to come and pray for his sick wife. The family was starving. Hudson spoke of a loving Father in heaven, but he felt like a hypocrite, holding on to his coin. At last he gave it away, and his joy came back.\n\nThe next morning a packet arrived with no name. Inside was a coin worth four times as much.\n\nThe writers admit that he may have gone too far in some of these tests. We do not have to copy them. Reminding someone about your salary is not a sin. But his reason was good. He wanted his faith to grow strong in small things, before the big things came."
+    },
+    {
+     "emoji": "🧵",
+     "title": "Dressed like the people he loved",
+     "body": "Hudson landed in Shanghai in March 1854. He was twenty-one. There was war around the city, food was expensive, and his mission society in London sent little help. Still, he studied the language and travelled by boat to towns that had never heard the gospel.\n\nHe noticed a problem. People stared at his European clothes and did not listen to his words. So in August 1855 he put on the robe of a Chinese teacher. He shaved the front of his head and wore a long braid, as Chinese men did at that time. Many foreigners were shocked and avoided him. But homes opened to him. Women and children came closer. The crowds became calmer.\n\nAn older missionary, William Burns, travelled with him for seven months. Burns saw that people listened better to the younger man, and he changed his clothes too. He became like a spiritual father to Hudson.\n\nHudson's thinking was simple. If he wanted to reach Chinese people, their respect mattered more than the approval of a few foreigners. Later, the whole China Inland Mission followed the same rule. Clothes alone do not build trust. But they said something clear: I have come to live with you, and to learn your ways."
+    },
+    {
+     "emoji": "🍚",
+     "title": "The last bag of rice",
+     "body": "In Ningpo (today Ningbo), Hudson met Maria Dyer, a young teacher who spoke Chinese very well. They married in January 1858 and served a small group of new believers.\n\nOne was Mr. Ni, a cotton merchant who had led a Buddhist society. He had searched for truth for years. The first time he heard about Jesus, he stood up in the meeting and said that he believed. Then he asked Hudson a painful question. How long had people in England known this good news? Hundreds of years, Hudson had to say. Mr. Ni's father had died still searching. Why had no one come sooner? Hudson never forgot it.\n\nIn 1859 a doctor friend had to leave suddenly, and Hudson took over his hospital. There was money for only one month. The paid helpers left. The Chinese believers came to help, without any promise of wages, and prayed with him.\n\nOne day the cook said that the last bag of rice was open. Before it was finished, a letter came from an English friend, Mr. Berger, with fifty pounds. He knew nothing of the need, and asked if he could send more. The patients had been watching, and they were amazed."
+    },
+    {
+     "emoji": "🌊",
+     "title": "The prayer on the beach",
+     "body": "After six years in China, Hudson was so ill that the family went home to England in 1860. For five years he lived quietly in a poor part of London. He worked long hours on a better translation of the New Testament for the Ningpo believers. On his wall hung a map of China.\n\nThe map troubled him. Eleven inland provinces had no Protestant missionary at all. He asked mission societies to help, but none was ready for such a big task. Slowly he understood that God might want him to lead. He was afraid. He believed that God would send workers and money. But what if those workers suffered, gave up and blamed him? He could hardly sleep.\n\nOn Sunday, 25 June 1865, he walked alone on the beach at Brighton. There he finally gave in. He told God that the results were in His hands. His own part was only to obey and follow. Peace came at once. He asked for twenty-four workers, two for each province and two for Mongolia, and wrote the prayer in his Bible.\n\nThat night he slept well. The work had not become smaller. But he had stopped carrying what only God can carry. Many leaders need a beach like that."
+    },
+    {
+     "emoji": "🤝",
+     "title": "A new kind of mission",
+     "body": "The China Inland Mission began in 1865 with a bank account of about fifty dollars. It had a few clear principles.\n\nWorkers would have no promised salary. The mission would never go into debt. It would not take up collections or ask people for money, but tell the needs to God in prayer. Workers could come from different churches, if they agreed on the main truths of the Bible. People without a university education were welcome. Everyone would wear Chinese dress and be ready to go inland. He believed that if the work was God's, and was done in God's way, God would supply what it needed.\n\nGod often supplied through ordinary people. One was George Müller, who cared for about two thousand orphans in England and also lived by prayer. When money for China was low, he sent gifts to every member of the mission.\n\nChristians still see this differently. Some follow Hudson and speak of their needs only to God. Others share them openly, as Paul sometimes did for the poor. Both can be faithful. But his main points help us all: no debt, no pressure on people, honest accounts, and prayer before plans."
+    },
+    {
+     "emoji": "⛈️",
+     "title": "Storms, loss and a riot",
+     "body": "In 1866 the first large group sailed for China. Storms almost sank the ship, but everyone arrived alive. They settled in Hangchow (today Hangzhou), where Wang Lae-djun, a Chinese believer, became the pastor of a growing church.\n\nThen the hard years came. In 1867 the Taylors' daughter Gracie died. She was almost eight. The next year they moved to Yangchow (Yangzhou). Some of the city's educated leaders spread false stories that foreigners were stealing children. An angry crowd attacked the house and set it on fire. The family and their friends escaped, and some were hurt. Months later they went back, and three men who had helped them became believers.\n\nIn Britain, newspapers blamed the missionaries, and gifts became smaller.\n\nWe should also be honest about the time. Britain had fought wars to open China to trade, and that trade included opium. The agreements after those wars opened doors for missionaries too. So many Chinese people had real reasons to fear foreigners. The book says little about this, and it uses words about Chinese people that we would not choose today. It does say that Hudson had not asked for the pressure that Britain put on China after the riot."
+    },
+    {
+     "emoji": "🍇",
+     "title": "He stopped striving and rested",
+     "body": "By 1869 Hudson was praying, working and fasting, but he felt like a failure inside. He began each day wanting to stay close to Jesus, and then the pressure made him forget. He tried harder, and it only became worse.\n\nThen a letter came from a fellow worker, John McCarthy. McCarthy had felt the same struggle. Do not try to make your faith stronger, he wrote. Look at Jesus, who is faithful.\n\nAs Hudson read, he saw it. Jesus had promised never to leave him. He was already joined to Christ, as a branch is part of the vine (John 15). A branch does not fight to get life from the vine. It stays, and the life flows. He told a friend that God had made him a new man.\n\nPeople saw the difference. The work was as heavy as before, but he worried less. He went to bed earlier and got up at five to read the Bible and pray. Even as an old man, sleeping in noisy inns, he lit a candle before dawn to be with God.\n\nChristians explain holiness in different ways, and growth still takes time. But every tired worker can hear this: Christ is not far away, waiting for you to do better. He is with you."
+    },
+    {
+     "emoji": "💧",
+     "title": "Peace that lived with tears",
+     "body": "Would this new rest last when life became very hard? The next year gave the answer.\n\nIn early 1870 the Taylors decided to send their older children to England for their health and school. Before they left, five-year-old Samuel died. The parents said goodbye to the others and returned to their work in a summer of fear and riots. In July a baby boy was born, but he lived only a short time. Maria was very ill with cholera, and on 23 July she died too. She was thirty-three.\n\nHudson knelt beside her and thanked God for their twelve and a half years together. Later he was sick and could not sleep. He missed her, and he cried when he looked at his children's photos.\n\nMany times a day he prayed about one promise. Jesus said that whoever drinks the water He gives will never thirst (John 4:14). Hudson noticed that we do not drink only once. We keep coming. Each time the sadness returned, he asked Jesus to keep His word, and he found comfort.\n\nHis rest was not a life without pain. It was Jesus with him inside the pain. Christian hope does not tell us to stop crying."
+    },
+    {
+     "emoji": "🏗️",
+     "title": "Missionaries are only scaffolding",
+     "body": "Hudson compared foreign missionaries to scaffolding, the poles around a new building. They are needed for a time. Then they should come down. The real building was the Chinese church. He believed that China's hope lay with its own believers.\n\nHe also kept praying for more workers. In 1875, ill in bed, he asked people to pray for eighteen, and they came. In 1887 the mission prayed for one hundred, and one hundred and two were sent. He married again, and his second wife, Jennie Faulding, led the way for women to serve far inland.\n\nIn 1900 came the Boxer uprising, with great anger against foreigners and Chinese Christians. Many believers lost their lives. History books say that the mission lost fifty-eight adults and twenty-one children. Hudson, sick in Switzerland, said that he could hardly think or pray, but he could still trust. The mission later refused money offered to pay for its losses.\n\nBefore he died, one old Chinese pastor said that kingdoms may fall, but the church of Christ cannot be destroyed.\n\nIn 1905 Hudson returned to China one last time. He died peacefully in Changsha, in a province he had prayed for over many years."
+    }
+   ],
+   "tryThis": [
+    "Write down one worry that is too heavy for you. Tell God that the result belongs to Him, and ask Him to show you your part.",
+    "Choose one thing that makes you a stranger to the people you serve, such as language, food or habits. Take one small step closer.",
+    "Each morning, sit quietly for ten minutes with John 15:1–8. Do not try harder. Thank Jesus that He is with you."
+   ],
+   "forUs": "Many of us at YWAM GP live by faith, as Hudson Taylor did. We raise support, wait for gifts and pray for the needs of DTS, outreach teams, community schools, the cafe and youth work. His story encourages us to pray first, to spend honestly and to stay out of debt. It also asks our Western staff a loving question. Do we wear, eat, speak and live in a way that opens doors, or do we ask Khmer people to come to us? Learning Khmer is our Chinese robe. For outreach teams, the first gift can be to listen. To our Khmer staff the book says something strong. You are not helpers of a foreign work. You are the building, and foreigners are the scaffolding. So let us give Khmer leaders real trust, real training and real decisions. Some of us know riots, war and loss from our own family stories. We do not hurry anyone to feel peace. We sit with them, as Jesus does. And when we are tired from doing good, let us tell each other the truth early. Rest in Christ is not a reward for finishing the work. It is where the work begins.",
+   "oneLine": "Do your part and trust God with the rest, because Jesus lives in you and never leaves.",
+   "quiz": [
+    {
+     "q": "Why did Hudson Taylor begin to wear Chinese clothes?",
+     "a": [
+      "His own clothes were lost in a storm",
+      "The law in Shanghai made him do it",
+      "So that people would listen and open their homes",
+      "To hide from his mission society"
+     ],
+     "c": 2
+    },
+    {
+     "q": "What helped Hudson find rest in 1869?",
+     "a": [
+      "A friend's letter that told him to look at Jesus",
+      "A long holiday in Switzerland",
+      "A large gift of money from England",
+      "A decision to give up leading the mission"
+     ],
+     "c": 0
+    },
+    {
+     "q": "What did he mean when he compared foreign missionaries to scaffolding?",
+     "a": [
+      "They should build large churches",
+      "They must always stay in charge",
+      "They are stronger than local workers",
+      "They are needed for a time, but the local church is the real building"
+     ],
+     "c": 3
+    }
+   ],
+   "cover": {
+    "bg": "blue",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "ink",
+    "motif": "rise",
+    "layout": "bottom",
+    "font": "serif"
+   }
+  },
+  {
+   "id": "the-purpose-driven-life",
+   "tags": [
+    "faith",
+    "growth",
+    "vision"
+   ],
+   "title": "The Purpose Driven Life",
+   "author": "Rick Warren",
+   "year": 2002,
+   "shelf": "faith",
+   "mins": 10,
+   "vibe": "Forty days with one big question: why am I here?",
+   "bigIdea": "Almost everyone asks this question at some time: why am I here? Rick Warren, the pastor who started Saddleback Church in California, says most of us look for the answer in the wrong place. We look inside ourselves. We ask what we want, what we are good at and what will make us happy. Warren begins somewhere else. We did not make ourselves, so we cannot tell ourselves what we are for. God made us, and only He can tell us. The book is a journey of forty short chapters, one for each day. The first seven days ask what life is about. The other days look at five purposes God has for every person: worship, fellowship, discipleship, ministry and mission. In simple words, we are made to please God, to belong to His family, to become like Jesus, to serve others and to tell the world about Him. These purposes are not only for pastors and missionaries. A student, a cook, a mother and a driver can live all five. Tens of millions of people have read the book, many of them together in churches and small groups.",
+   "insights": [
+    {
+     "emoji": "🌅",
+     "title": "It starts with God, not me",
+     "body": "The first thing Warren tells the reader is a surprise. This book is not about you. Your purpose is much bigger than your own happiness, your family, your career or your dreams.\n\nThink about a tool you have never seen before. You can guess what it does. But the best way to know is to ask the person who made it, or to read what the maker wrote. Warren says it is the same with us. We can guess about the meaning of life, or we can listen to our Maker. God has spoken in the Bible.\n\nPaul writes that everything was created through Christ and for Him (Colossians 1:16). That includes you. Warren adds that no one is an accident. Parents may not have planned a baby, but God did. He knew each of us before we were born (Psalm 139:13-16).\n\nThis is good news for a young person who feels small, unwanted or without a future. Your value does not depend on your family's money, your school marks or what people say about you. God wanted you. Finding your purpose begins with knowing Him."
+    },
+    {
+     "emoji": "🚗",
+     "title": "What is driving you?",
+     "body": "Warren says that every life is driven by something. A driver decides where the car goes and how fast. In the same way, something inside us is making our decisions, even when we do not notice it.\n\nHe names five common drivers. Some people are driven by guilt, and spend their lives running from the past. Some are driven by resentment, and hold on to old hurts. Some are driven by fear, and never try anything new. Some are driven by the desire to own more things. And some are driven by the need for approval, always worrying about what others think.\n\nSimple everyday example: a young man says yes to every request at church. But inside he is afraid that people will be disappointed in him. He is tired and secretly angry. The work is good, but the driver is wrong.\n\nWarren invites us to let God's purposes drive us instead. Knowing our purpose makes life simpler. We can say yes to what matters and no to other things without shame. It gives us focus, energy and hope. And it helps us get ready for eternity, because we stop living only for today. We are forgiven people, so the past does not have to hold the wheel."
+    },
+    {
+     "emoji": "🎒",
+     "title": "A test, a trust, a short stay",
+     "body": "The way we see life shapes how we live it. Warren offers three pictures from the Bible.\n\nFirst, life is a test. God watches how we respond to people, problems, success, and even days when nothing special happens. Small moments matter, because He is growing our character. Second, life is a trust. Our time, energy, gifts, friends and money belong to God, and we take care of them for a while. Jesus told a story about servants who had to report what they did with their master's money (Matthew 25:14-30). Third, life on earth is a temporary assignment. This is not our final home. We are travelers here, and our real citizenship is in heaven (Philippians 3:20).\n\nWarren says we are made to last forever. One day God will ask what we did with Jesus, and what we did with what He gave us. This is not meant to make us afraid. It helps us choose well now.\n\nWhen we remember that our stay is short, we hold our things more loosely. Losing something still hurts, and it is right to be sad. But the best is still to come."
+    },
+    {
+     "emoji": "😊",
+     "title": "Worship: live to make God smile",
+     "body": "The first purpose is worship. Many of us think worship means the songs on Sunday or Monday morning. Warren says it is much bigger. Worship is anything we do that brings pleasure to God.\n\nHe looks at Noah, who pleased God when the people around him had forgotten Him (Genesis 6:8-9). God smiles, Warren says, when we love Him, trust Him, obey Him, praise and thank Him, and use our abilities for Him. So washing dishes, studying, cooking rice or playing football can become worship when we do it for God with a thankful heart.\n\nThe heart of worship is surrender. Paul asks us to offer our whole selves to God as a living sacrifice (Romans 12:1). For some of us, surrender sounds like losing. But we are giving ourselves to a Father who loves us, not to an enemy.\n\nGod also wants our friendship. We grow close to Him by talking with Him through the day, thinking about His Word, being honest about how we feel, and obeying Him. Sometimes He seems far away. Warren says this is normal, and it does not always mean we have done wrong. Worship is not hunting for a feeling. We keep praising Him because of who He is, even on the days when we feel nothing."
+    },
+    {
+     "emoji": "🏠",
+     "title": "Fellowship: we belong to a family",
+     "body": "The second purpose is fellowship. God is building a family, and He made us to be part of it. Warren says that following Jesus is not only about believing. It is also about belonging. Nobody can learn to love by staying alone.\n\nHe says every believer needs a church, and also a small group inside it. In a small group people can be real. They share honestly, help each other, understand each other's pain and forgive. This takes honesty, humility, politeness, time together and keeping private things private.\n\nFamilies also fight. Warren gives practical help. Talk to God before you talk to the other person. Take the first step yourself, even if you think they are more to blame. Listen to their feelings. Admit your own part. Attack the problem, not the person. Try to restore the friendship, even if you cannot agree about everything. Jesus said that people who make peace are blessed (Matthew 5:9).\n\nWarren also asks us to protect the unity of our church. Look for what we share, encourage people instead of judging them, and refuse to listen to gossip. A wise word must be added here: when someone is being harmed, telling a safe leader is not gossip. It is love."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Discipleship: become like Jesus",
+     "body": "The third purpose is to become like Christ. Warren says God cares more about our character than our comfort. If we think God's plan is to make life easy, we will be confused when trouble comes. If His plan is to make us like His Son (Romans 8:29), then even trouble can be used.\n\nHow do we change? We cannot do it by our own strength. The Holy Spirit works in us. But we also have a part. We make choices, let go of old ways and learn to think in new ways. Warren points to three things God uses: His Word, other people, and the situations we live in.\n\nGod uses problems to teach us to depend on Him. This does not mean that every bad thing is good, or that we should tell a hurting person to be happy. Romans 8:28 says that God can work in all things for the good of those who love Him. He also uses temptation. Every time we choose what is right, a good habit grows a little stronger.\n\nAnd it takes time. A mushroom grows quickly, but a strong tree needs many years. Do not lose heart when you fall. Get up, keep going and be patient with others who are still growing too."
+    },
+    {
+     "emoji": "🧩",
+     "title": "Ministry: find your SHAPE",
+     "body": "The fourth purpose is ministry, which simply means serving. Warren says every Christian is a minister, not only the pastor. God prepared good work for each of us to do (Ephesians 2:10). If you help someone in Jesus' name, you are doing ministry.\n\nBut where should I serve? Warren uses the word SHAPE. S is for the spiritual gifts the Holy Spirit gives. H is for heart: the things you love and care about deeply. A is for abilities, the things you can do well. P is for personality: maybe you are quiet, or maybe you love a crowd. E is for experience, which includes family, school, work, spiritual life and also pain.\n\nThe last one touches many people. Warren believes God never wastes a hurt. A person who has walked through grief, sickness or failure can often comfort another person in a way nobody else can (2 Corinthians 1:3-4). No one should be pushed to tell their story. But in God's time, a wound can become a place of help.\n\nHow do you find your shape? Do not wait for a perfect plan. Start serving. Try different things, notice what bears fruit and ask people who know you well."
+    },
+    {
+     "emoji": "🧺",
+     "title": "Servants say yes to small jobs",
+     "body": "Your shape shows where you may serve best. But Warren quickly adds something important. Sometimes God asks you to serve where you are simply needed. A person with a gift for teaching can still carry chairs. If we only do the jobs that fit us, we may be using God's gifts to serve ourselves.\n\nReal servants, he says, are ready when they are needed. They notice what others do not see. They do their best with what they have now, and do not wait for perfect conditions. They finish what they start. And they do not need everyone to know about it. Jesus Himself washed His friends' feet (John 13:14-15).\n\nWhat about our weak places? Warren says God loves to use weak people, because then everyone can see that the power is His. Paul had a problem that God did not take away. God told him that His grace was enough, and Paul learned to be glad even about his weakness (2 Corinthians 12:7-10).\n\nYour English may be poor, or your Khmer. You may be shy, or have little schooling. You may live with an illness. Be honest about it, and offer yourself anyway. People may admire our strengths, but they often come close to us through our weakness."
+    },
+    {
+     "emoji": "🌍",
+     "title": "Mission: you are sent",
+     "body": "The fifth purpose is mission. Ministry, in Warren's words, is our service to believers. Mission is our service to people who do not yet know Jesus. The Father sent the Son, and the Son sends us (John 20:21).\n\nMany of us are afraid because we think we must know every answer. Warren says God has given each of us a life message. It has four parts: the story of how we began to follow Jesus, the lessons God has taught us, the things He has made us care about, and the good news itself. We are witnesses. We tell what we have seen.\n\nWarren's own father was a pastor who helped to build churches. In his last days, very sick, he said again and again that they must reach one more for Jesus. Warren decided to make those words the theme of his own life.\n\nHe also asks us to lift our eyes from ourselves to the whole world. Pray for other countries. Read the news as a list of things to pray for. If you can, go on a short mission trip, because meeting people changes how we see them. And remember how to share: with gentleness and respect (1 Peter 3:15), with real love, and never by pushing."
+    },
+    {
+     "emoji": "✍️",
+     "title": "Write it down and live it",
+     "body": "The last days of the book are about keeping going. Warren says the five purposes need balance, as a body needs all its parts. It is easy to love worship and forget people who do not know Jesus, or to serve so much that we stop growing. He suggests four helps: talk about it with a friend or small group, check yourself regularly, write down what God is teaching you, and pass it on to someone else.\n\nThen he asks us to write a life purpose statement. Five questions help. What will be the center of my life? What will be my character? What will be my contribution? What will be my communication, my message to the world? What will be my community?\n\nHis model is King David, who served God's purpose in his own generation (Acts 13:36).\n\nNot every Christian agrees with everything in the book. Some teachers say it explains sin, repentance and the cross too briefly, and that it leans on easy Bible versions that fit its point. This is a fair reason to read it with an open Bible. We do not live these purposes to earn God's love. Jesus has already given His life for us, and we live them because we are loved."
+    }
+   ],
+   "tryThis": [
+    "Each night, ask which driver sat in the front today: guilt, resentment, fear, things, approval, or God's purposes.",
+    "Write your SHAPE on one page, then ask a friend who knows you well what they would add.",
+    "Do one small job nobody asked you to do, and tell only God about it."
+   ],
+   "forUs": "Many DTS students come to YWAM GP asking one question: what is my calling? This book gives a kind answer. Before asking what job God has for me, I can ask who He is and what He made every person for. A student can begin living all five purposes today, long before knowing where to go next year. Our week already has them. We worship together and pray. We belong to a family, where Khmer and Western staff eat, laugh and sometimes need to say sorry. We grow through teaching, one-on-ones and hard days. We serve in the kitchen, the cafe, the community schools and youth work. And we go out with outreach teams to share Jesus. Leaders can use SHAPE to help people find a good place, and still ask everyone to wash dishes, ourselves included. Be careful with one thing. In Cambodia, a young person often carries duties to parents, brothers and sisters. Purpose is not a reason to forget them. Honor your family, talk with them, pray, and let wise leaders walk with you. God's calling is usually found step by step, together with others.",
+   "oneLine": "You were made by God and for God, so start with Him, and live your purpose one day at a time.",
+   "quiz": [
+    {
+     "q": "Where does Rick Warren say we should begin when we look for our purpose?",
+     "a": [
+      "With our own dreams",
+      "With God, who made us",
+      "With the job we studied for",
+      "With what our friends expect"
+     ],
+     "c": 1
+    },
+    {
+     "q": "In the word SHAPE, what does the letter E stand for?",
+     "a": [
+      "Energy",
+      "Education",
+      "Evangelism",
+      "Experience"
+     ],
+     "c": 3
+    },
+    {
+     "q": "What are the five purposes in the book?",
+     "a": [
+      "Worship, fellowship, discipleship, ministry and mission",
+      "Prayer, money, family, work and rest",
+      "Faith, hope, love, joy and peace",
+      "Study, travel, teaching, giving and leading"
+     ],
+     "c": 0
+    }
+   ],
+   "cover": {
+    "bg": "teal",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "cobalt",
+    "motif": "expo",
+    "layout": "top",
+    "font": "sans"
    }
   }
  ]

@@ -3361,6 +3361,7 @@ function canWriteRock_(s, campus, dept, ministry) {
 }
 /* One rock in or changed. `x`: {id?, campus?, dept?, ministry?, title, owner, year, q, status, note}. A new rock
    with no place named is the caller's own campus and department's; an existing one stays where it is. */
+function learnOpen_(r) { return !!(r && r.learn && r.taskN > (r.taskDone || 0)); }
 async function rockSave_(s, x, only) {
   x = x && typeof x === 'object' ? x : {};
   const title = dutyText_(x.title, ROCK_MAX.title); if (!title) return { ok: false, err: 'bad_title' };
@@ -3380,6 +3381,9 @@ async function rockSave_(s, x, only) {
       if (dept === PERSONAL_ROCK_DEPT) campus = s.campus;
     }
     const meRock = dept === PERSONAL_ROCK_DEPT;
+    /* the first rock (learn the app) is finished by its tasks, start to finish, never by the Done button (Dec 2026, Uriah: "requires you to
+       finish that whole project") */
+    if (prev && prev.learn && x.status === 'done' && prev.status !== 'done' && learnOpen_(prev)) return { abort: true, ok: false, err: 'learn_open', left: prev.taskN - (prev.taskDone || 0) };
     if (meRock && prev && prev.owner !== s.id) return { abort: true, ok: false, err: 'not_authorized' };   // someone's own rocks are theirs to change
     const gpRock = !inRoom && campus === GP_CAMPUS && dept === GP_DEPT;
     if ((inRoom ? campus !== BOARD_ROOM : (CAMPUS_IDS_.indexOf(campus) === -1 && !gpRock)) || !dept) return { abort: true, ok: false, err: 'bad_target' };
@@ -3433,6 +3437,7 @@ async function rockDelete_(s, id, only) {
     if (i === -1 || (only && !only(d.rocks[i]))) return { abort: true, ok: false, err: 'not_found' };
     const r = d.rocks[i];
     if (!canWriteRock_(s, r.campus, r.dept, r.ministry || '') || (isMeRock_(r) && r.owner !== s.id)) return { abort: true, ok: false, err: 'not_authorized' };
+    if (learnOpen_(r)) return { abort: true, ok: false, err: 'learn_open' };   // the first rock is finished, not dropped
     if (!((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q))) return { abort: true, ok: false, err: 'past' };
     d.rocks.splice(i, 1);
     return { ok: true, rocks: d.rocks };
@@ -14783,7 +14788,7 @@ function libOut_(s, staff, club, hl) {
     .sort(function (a, b) { return (b.n - a.n) || (a.bookId < b.bookId ? -1 : 1); }).slice(0, 8);
   const recs = (club.recs || []).filter(function (r) { return r.to === s.id; })
     .map(function (r) { return { id: r.id, from: { id: r.from, name: names[r.from] || '' }, bookId: r.bookId, note: r.note || '', at: r.at }; }).reverse().slice(0, 20);
-  return { month: month, canPick: canLead_(s), feed: feed.slice(0, 12), top: top, recs: recs, mine: libMine_(s), people: campus.length,
+  return { month: month, canPick: canLead_(s), canRec: libCanRec_(s), feed: feed.slice(0, 12), top: top, recs: recs, mine: libMine_(s), people: campus.length,
     notesFeed: hl ? lnFeed_(s, staff, hl) : [] };
 }
 async function libAnswer_(username, pin, extra) {
@@ -14851,10 +14856,14 @@ async function libSaveMine(username, pin, p) {
   if (!res.ok) return res;
   return libAnswer_(username, pin);
 }
-/* "You'd like this one": to anyone on staff, up to five a day. */
+/* "You'd like this one": to anyone on staff, up to five a day. Leaders and admins only (Dec 2026, Uriah: "remove recommend to someone
+   and make this the book of the month for anyone except admins and leaders"): Campus Leadership, admins, whoever leads a ministry, and
+   YWAM GP's own leaders. The month's book is Campus Leadership's and admins' (canLead_) — it is the whole campus's. */
+function libCanRec_(s) { return canLead_(s) || leadsOf_(s).length > 0 || !!s.gpHome || gpRolesOf_(s).length > 0; }
 async function libRecommend(username, pin, toId, bookId, title, note) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
+  if (!libCanRec_(s)) return { ok: false, err: 'not_authorized' };
   const id = String(bookId || ''), to = String(toId || '');
   if (!LIB_ID.test(id)) return { ok: false, err: 'bad_book' };
   const who = (await getStaff_()).find(function (r) { return r.id === to; });
@@ -22259,6 +22268,7 @@ const LEARN_STEPS = [   // key, week, English title and note, Khmer title and no
   ['verse', 1, 'Read the verse of the day', 'Open it on My Home, and leave a word of encouragement for the others.', 'អានខគម្ពីរប្រចាំថ្ងៃ', 'បើកវានៅទំព័រដើម ហើយសរសេរពាក្យលើកទឹកចិត្តដល់អ្នកដទៃ។'],
   ['habit', 1, 'Tick a habit', 'On My Home, tap a habit you did today. Do it again tomorrow and watch your streak grow.', 'គូសទម្លាប់មួយ', 'នៅទំព័រដើម ចុចទម្លាប់ដែលអ្នកបានធ្វើថ្ងៃនេះ។ ធ្វើម្តងទៀតថ្ងៃស្អែក ហើយមើលចំនួនថ្ងៃជាប់គ្នាកើនឡើង។'],
   ['check', 1, 'Answer the weekly health check-in', 'We answer it every Tuesday. Only your mentor can see your answers.', 'ឆ្លើយសំណួរសុខភាពប្រចាំសប្តាហ៍', 'យើងឆ្លើយវារាល់ថ្ងៃអង្គារ។ មានតែអ្នកណែនាំរបស់អ្នកអាចឃើញចម្លើយ។'],
+  ['papers', 1, 'Read and sign your papers', 'On Profile, open My contract. Read each paper to the end, then sign it with your finger.', 'អាន និងចុះហត្ថលេខាលើឯកសាររបស់អ្នក', 'នៅប្រវត្តិរូប បើកកិច្ចសន្យារបស់ខ្ញុំ។ អានឯកសារនីមួយៗឲ្យចប់ រួចចុះហត្ថលេខាដោយម្រាមដៃ។'],
   ['team', 2, 'Find your team', 'On Team, open Structure and find {m}: who leads it, and who serves with you.', 'រកក្រុមរបស់អ្នក', 'នៅទំព័រក្រុម បើករចនាសម្ព័ន្ធ ហើយរក {m}៖ អ្នកណាដឹកនាំ និងអ្នកណាបម្រើជាមួយអ្នក។'],
   ['sched', 2, 'Find your name on the weekly schedules', 'Look at the cooking schedule and the morning chores for this week.', 'រកឈ្មោះអ្នកក្នុងកាលវិភាគប្រចាំសប្តាហ៍', 'មើលកាលវិភាគចម្អិនអាហារ និងការងារពេលព្រឹកសម្រាប់សប្តាហ៍នេះ។'],
   ['min', 2, 'Open every tool on the {m} page', 'On My Ministry, open each tab once. Ask your leader what each one is for.', 'បើកឧបករណ៍ទាំងអស់នៅទំព័រ {m}', 'នៅការបម្រើរបស់ខ្ញុំ បើកផ្ទាំងនីមួយៗម្តង។ សួរអ្នកដឹកនាំថាវាសម្រាប់អ្វី។'],
@@ -22266,16 +22276,21 @@ const LEARN_STEPS = [   // key, week, English title and note, Khmer title and no
   ['think', 2, 'Think through your three issues', 'They are waiting on your Issues list, about {m}. Write what you decide on each, turn it into a project, or give it to your team.', 'គិតអំពីបញ្ហាទាំងបីរបស់អ្នក', 'វារង់ចាំក្នុងបញ្ជីបញ្ហារបស់អ្នក អំពី {m}។ សរសេរអ្វីដែលអ្នកសម្រេច ប្រែវាទៅជាគម្រោង ឬប្រគល់ឲ្យក្រុម។'],
   ['issue', 2, 'Raise one issue for {m}', 'Something is not working, or your team needs to decide something? Add it to Issues so it can be settled together.', 'លើកបញ្ហាមួយសម្រាប់ {m}', 'មានអ្វីមិនដំណើរការ ឬក្រុមត្រូវសម្រេចអ្វីមួយ? បន្ថែមវាទៅបញ្ហា ដើម្បីដោះស្រាយជាមួយគ្នា។'],
   ['project', 2, 'Start a small project for {m}', 'Something you can finish in a few weeks. Give it at least three tasks. This can be the project your mentor signs off by day 90.', 'ចាប់ផ្តើមគម្រោងតូចមួយសម្រាប់ {m}', 'អ្វីដែលអ្នកអាចបញ្ចប់ក្នុងពីរបីសប្តាហ៍។ ដាក់កិច្ចការយ៉ាងតិចបី។ នេះអាចជាគម្រោងដែលអ្នកណែនាំបញ្ជាក់ត្រឹមថ្ងៃទី ៩០។'],
+  ['tests', 2, 'Take the tests: how God made you', 'Personality, Strengths and Energy at work. They help your team know you. You choose what others can see.', 'ធ្វើតេស្ត៖ របៀបដែលព្រះបានបង្កើតអ្នក', 'បុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង និងថាមពលពេលធ្វើការ។ វាជួយឲ្យក្រុមស្គាល់អ្នក។ អ្នកជ្រើសថាអ្នកដទៃអាចឃើញអ្វី។'],
   ['rock', 3, 'Set a rock of your own', 'A rock is a big thing you want finished by the end of the quarter. Add one on the Projects board.', 'ដាក់ថ្មធំផ្ទាល់ខ្លួនមួយ', 'ថ្មធំ គឺជាកិច្ចការធំដែលអ្នកចង់បញ្ចប់មុនចុងត្រីមាស។ បន្ថែមមួយនៅលើក្តារគម្រោង។'],
   ['meet', 3, 'Ask your mentor for a 1-on-1', 'On Mentorship. Answer the short check-in first, so your mentor knows how you are.', 'សុំជួប ១ ទល់ ១ ជាមួយអ្នកណែនាំ', 'នៅទំព័រការណែនាំ។ ឆ្លើយសំណួរខ្លីជាមុន ដើម្បីឲ្យអ្នកណែនាំដឹងថាអ្នកយ៉ាងណា។'],
   ['cal', 3, 'See what is coming up', 'Open the Calendar: the campus’s events, and your own tasks that have a day.', 'មើលអ្វីដែលនឹងមកដល់', 'បើកប្រតិទិន៖ កម្មវិធីរបស់សាខា និងកិច្ចការរបស់អ្នកដែលមានថ្ងៃ។'],
   ['book', 3, 'Read a book in the Library', 'Ten minutes. Tap a sentence you like to highlight it, and write a note.', 'អានសៀវភៅមួយក្នុងបណ្ណាល័យ', 'ដប់នាទី។ ចុចប្រយោគដែលអ្នកចូលចិត្តដើម្បីគូសពណ៌ ហើយសរសេរកំណត់ចំណាំ។'],
+  ['quiz', 3, 'Listen to a book, then take its quiz', 'Open a book with 🎧 and tap Listen, while you cook or ride. When you finish, check what you remember.', 'ស្តាប់សៀវភៅមួយ រួចធ្វើសំណួរ', 'បើកសៀវភៅដែលមាន 🎧 ហើយចុច ស្តាប់ ពេលអ្នកចម្អិន ឬធ្វើដំណើរ។ ពេលចប់ សូមពិនិត្យថាអ្នកចាំអ្វីខ្លះ។'],
+  ['year', 3, 'Set one goal for this year', 'On Goals & Tasks. Make it clear, and add the first two steps with a month for each.', 'ដាក់គោលដៅមួយសម្រាប់ឆ្នាំនេះ', 'នៅ គោលដៅ និងកិច្ចការ។ ធ្វើឲ្យវាច្បាស់ ហើយបន្ថែមជំហានពីរដំបូង ដោយមានខែសម្រាប់ជំហាននីមួយៗ។'],
   ['bible', 3, 'Start a Bible reading plan', 'Pick one under Bible → Plans, and tick today’s reading.', 'ចាប់ផ្តើមផែនការអានព្រះគម្ពីរ', 'ជ្រើសមួយក្រោម ព្រះគម្ពីរ → ផែនការ ហើយគូសការអានថ្ងៃនេះ។'],
   ['lang', 3, 'Learn ten new words', 'In Learn Khmer / English, open a list and play the flashcards.', 'រៀនពាក្យថ្មីដប់', 'ក្នុង រៀនខ្មែរ / អង់គ្លេស បើកបញ្ជីមួយ ហើយលេងកាតពាក្យ។'],
   ['find', 4, 'Find something with search', 'Tap 🔍 at the top and type a person, a book or a page.', 'ស្វែងរកអ្វីមួយ', 'ចុច 🔍 ខាងលើ ហើយវាយឈ្មោះមនុស្ស សៀវភៅ ឬទំព័រ។'],
   ['leave', 4, 'Learn how to ask for time off', 'Open Leave Request and see how many days you have left. Send one only if you really need it.', 'រៀនពីរបៀបសុំច្បាប់', 'បើកសំណើសុំច្បាប់ ហើយមើលថានៅសល់ប៉ុន្មានថ្ងៃ។ ផ្ញើតែពេលអ្នកពិតជាត្រូវការ។'],
-  ['money', 4, 'Look at My finances', 'What you owe the base, how to pay it, your supporters and your budget. Only you see this page.', 'មើលហិរញ្ញវត្ថុរបស់ខ្ញុំ', 'អ្វីដែលអ្នកជំពាក់មូលដ្ឋាន របៀបបង់ អ្នកគាំទ្រ និងថវិការបស់អ្នក។ មានតែអ្នកឃើញទំព័រនេះ។'],
+  ['money', 4, 'Fill in My finances', 'Add one supporter, write your budget for this month, and see what you owe the base. Only you see this page.', 'បំពេញហិរញ្ញវត្ថុរបស់ខ្ញុំ', 'បន្ថែមអ្នកគាំទ្រម្នាក់ សរសេរថវិកាខែនេះ ហើយមើលអ្វីដែលអ្នកជំពាក់មូលដ្ឋាន។ មានតែអ្នកទេដែលឃើញទំព័រនេះ។'],
+  ['plan', 4, 'Start your plan for the year', 'Look through the jobs at YWAM GP and see which ones fit you. Pick a first and a second choice for each quarter.', 'ចាប់ផ្តើមផែនការប្រចាំឆ្នាំរបស់អ្នក', 'មើលការងារនៅ YWAM GP ហើយមើលថាមួយណាសមនឹងអ្នក។ ជ្រើសជម្រើសទីមួយ និងទីពីរសម្រាប់ត្រីមាសនីមួយៗ។'],
   ['qr', 4, 'Show someone your invite QR', 'Let a friend scan it. They see Community Night, our map and the JESUS film in Khmer.', 'បង្ហាញ QR អញ្ជើញរបស់អ្នកដល់គេ', 'ឲ្យមិត្តម្នាក់ស្កេនវា។ គេនឹងឃើញ Community Night ផែនទី និងភាពយន្តព្រះយេស៊ូវជាភាសាខ្មែរ។'],
+  ['invite', 4, 'Invite someone to Community Night', 'Write down who you invited, and which night. Afterwards, say if they came.', 'អញ្ជើញម្នាក់មករាត្រីសហគមន៍', 'សរសេរថាអ្នកបានអញ្ជើញអ្នកណា និងយប់ណា។ ក្រោយមក ប្រាប់ថាគេបានមកឬអត់។'],
   ['prof', 4, 'Finish your profile', 'A clear photo, your phone number and your birthday. Turn on reminders there too if your phone offers them.', 'បញ្ចប់ប្រវត្តិរូបរបស់អ្នក', 'រូបថតច្បាស់ លេខទូរស័ព្ទ និងថ្ងៃកំណើត។ បើកការរំលឹកនៅទីនោះផង បើទូរស័ព្ទអ្នកមាន។'],
   ['teach', 4, 'Teach someone one thing you learned', 'The best way to know it well. When this is ticked, your first rock is done!', 'បង្រៀនគេម្នាក់នូវអ្វីមួយដែលអ្នកបានរៀន', 'នេះជារបៀបល្អបំផុតដើម្បីចេះច្បាស់។ ពេលគូសរួច ថ្មធំដំបូងរបស់អ្នកក៏រួចរាល់!']];
 const LEARN_TITLE = { en: 'Learn the YWAM GP app', km: 'រៀនប្រើកម្មវិធី YWAM GP' };
@@ -22316,7 +22331,8 @@ const LEARN_ASK = {   // one question for each ministry
 function learnState_(r, X) {   // what they have ticked themselves: {n, of, id (the rock), steps: {step: done}}
   const steps = {}; (X.tasks || []).forEach(function (t) { if (t && t.learn && t.by === r.id) steps[t.learn] = !!t.done || !!steps[t.learn]; });
   const rock = (X.rocks || []).filter(function (k) { return k && k.learn && k.owner === r.id; }).pop();
-  return { n: LEARN_STEPS.filter(function (s) { return steps[s[0]]; }).length, of: LEARN_STEPS.length, id: rock ? rock.id : '', made: !!rock || Object.keys(steps).length > 0, steps: steps };
+  const mine = LEARN_STEPS.filter(function (s) { return steps[s[0]] !== undefined; }).length;   // a rock made before a step was added is finished by the steps it has
+  return { n: LEARN_STEPS.filter(function (s) { return steps[s[0]]; }).length, of: mine || LEARN_STEPS.length, id: rock ? rock.id : '', made: !!rock || Object.keys(steps).length > 0, steps: steps };
 }
 function learnDays_(from) {   // a day for each task: a week's worth spread over its working days, four weeks long
   const work = []; for (let d = from; work.length < 20; d = addDays_(d, 1)) { const w = new Date(d + 'T00:00:00Z').getUTCDay(); if (w && w !== 6) work.push(d); }

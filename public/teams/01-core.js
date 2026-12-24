@@ -299,7 +299,10 @@ function gpStudentArgs_(fn, args){ args=args||[]; return [args[0], args[1], fn, 
    can never count twice. */
 var BUSY_AGAIN={ saveGoals:1, saveMyWeek:1, deleteMyWeek:1, saveDaily:1, saveMyKpiDay:1, saveKpiDayFor:1, saveMyMinistry:1, saveMinistryFor:1 }, BUSY_TRIES=3;
 function run(fn, args, onOk, onErr, again){
-  if(S.stuPreview && fn!=='studentAdminView' && fn!=='schoolAppView'){   // an admin looking at a student's app: nothing goes out, nothing is saved (but the view itself, live — ↻ and See it as)
+  /* which books are recorded is the same for everyone, and open to all: it goes straight out from the preview, a student's or a
+     team's app and User view too (Dec 2026: 🎧 never showed there), and doesn't wait for the fresh boot */
+  var open_=fn==='libAudioIndex';
+  if(!open_ && S.stuPreview && fn!=='studentAdminView' && fn!=='schoolAppView'){   // an admin looking at a student's app: nothing goes out, nothing is saved (but the view itself, live — ↻ and See it as)
     if(/^(save|lib|studentSetMentor)/.test(fn)) showMsg(t('Just a preview — nothing is saved.'));
     var pv={ ok:false, err:'preview' }, sc=S.sched;
     if(fn==='getDuty'){   // a week's schedule: the published ones that came with the student's boot
@@ -310,17 +313,17 @@ function run(fn, args, onOk, onErr, again){
     return;
   }
   /* the preview (Look around, 22-setup.js): every call runs on the made-up campus, never the real one */
-  if(S.demo && fn!=='demoCall'){
+  if(!open_ && S.demo && fn!=='demoCall'){
     if(!/^(get|list)/.test(fn) && !DEMO_QUIET[fn]) gpDemoNote_();
     return run('demoCall', [fn, args], onOk, onErr);
   }
-  if(S.student && !S.stuPreview && fn!=='studentCall'){
+  if(!open_ && S.student && !S.stuPreview && fn!=='studentCall'){
     if(STUDENT_FNS_C[fn]) return run('studentCall', gpStudentArgs_(fn, args), onOk, onErr);
     if(onOk) setTimeout(function(){ onOk({ ok:false, err:'student' }); }, 0);
     return;
   }
   /* a short-term team's view (43-teamapp.js): one door, teamCall, as the student app has */
-  if(S.tappPreview && fn!=='teamAppView'){   // Admin → User view's made-up team, or a real team's app seen from the portal: nothing goes out
+  if(!open_ && S.tappPreview && fn!=='teamAppView'){   // Admin → User view's made-up team, or a real team's app seen from the portal: nothing goes out
     var tp={ ok:false, err:'preview' };
     if(fn==='getDuty'){ var tsc=S.sched, twk=args[3], tside=tsc && tsc.ok && tsc.here!==false ? (twk===tsc.week ? tsc.now : twk===tsc.nextWeek ? tsc.next : null) : null;
       tp={ ok:true, kind:args[2], week:twk, canEdit:false, sched:(tside && tside[args[2]]) || null }; }
@@ -328,7 +331,7 @@ function run(fn, args, onOk, onErr, again){
     if(onOk) setTimeout(function(){ onOk(tp); }, 0);
     return;
   }
-  if(S.teamApp && fn!=='teamCall' && fn!=='teamAppView'){
+  if(!open_ && S.teamApp && fn!=='teamCall' && fn!=='teamAppView'){
     if(TEAM_FNS_C[fn]) return run('teamCall', gpStudentArgs_(fn, args), onOk, onErr);
     if(onOk) setTimeout(function(){ onOk({ ok:false, err:'team' }); }, 0);
     return;
@@ -338,7 +341,7 @@ function run(fn, args, onOk, onErr, again){
      today's data, not the copy, and a read answers with what is true now. They
      go out in order the moment it lands (gpBootFresh_), or, if it fails, fall
      to the offline handling they already have. */
-  if(S.bootStale && fn!=='getMyBoot' && fn!=='getTasksBoot' && fn!=='voiceTasks' && fn!=='voiceResult' && fn!=='voiceAudio' && fn!=='callHear' && fn!=='callTurn' && fn!=='callSay'){ _gpHeld.push([fn, args, onOk, onErr]); return; }
+  if(!open_ && S.bootStale && fn!=='getMyBoot' && fn!=='getTasksBoot' && fn!=='voiceTasks' && fn!=='voiceResult' && fn!=='voiceAudio' && fn!=='callHear' && fn!=='callTurn' && fn!=='callSay'){ _gpHeld.push([fn, args, onOk, onErr]); return; }
   /* the Advisory Board's own room (teams/30-boardroom.js): the leadership team's tools sent through boardRoom, which
      runs them on the board's own data. An answer that lands after the room was left (or entered) is let go, so the
      board's Kanban and a campus's never end up in each other's place. */

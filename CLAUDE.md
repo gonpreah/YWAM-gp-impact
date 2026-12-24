@@ -3421,9 +3421,12 @@ time-management project is a **real project** their mentor signs off; at day 90 
 - **The first rock: learn the app** (public/teams/75-learn.js, api.js `somdLearn`; Uriah: "make the project that everyone starts out with be
   getting onboarded into the app", "make it a rock, one of their weekly goals, and include some issues … related to the ministry",
   "they can tick them manually"). Step `app` of 17. Made once, the first time the app opens with a plan (`learnMake_`): a personal rock
-  `rk_learn_<id>` (`learn`; next quarter's when under four weeks are left), 26 tasks (`LEARN_STEPS`, `learn: <key>`) over four working
+  `rk_learn_<id>` (`learn`; next quarter's when under four weeks are left), 32 tasks (`LEARN_STEPS`, `learn: <key>`) over four working
   weeks in a list of their own (today's show on My Home, the Inbox stays empty), a goal this week with `ref` to it, and three personal
   issues (`dept '_me'`, `LEARN_ASK` has one question a ministry; a new ministry needs its line) — "Give it to my team" = `issueMove … 'up'`.
+  **It is finished by its tasks** (Uriah: "requires you to finish that whole project from start to finish"): the Done button and deleting it are
+  refused (`learn_open`, `learnOpen_`) while any task is open. Papers, the tests, a book heard and its quiz, a goal for the year, the year's plan and
+  a Community Night invite joined on 24 Dec 2026, and My finances asks to be filled in.
   **Nothing ticks itself.** Show me → a ring and a box (`#learnGuide`, `LEARN_AT`), then back to the rock to tick it. A new thing in the
   app worth knowing: a line in both lists; tests/test-somd-ui.mjs walks every step and fails when a ring finds nothing.
   Opening `somd` opens `projects` too (`betaOk_`). Learn tasks are never read by What our tasks got done.
@@ -5518,6 +5521,16 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
 - "Read" ticks (`gp-lib-read`) and where you are in a book (`gp-lib-progress`) are this
   phone's only (localStorage). To add a book, add an object to `GP_LIBRARY.books`;
   tests/test-library.mjs checks the shape.
+
+## A hundred books, and 🎧 that comes back by itself (Dec 2026, Uriah)
+- **28 books more** ("let's make it a full 100"): the **Faith & mission** shelf (`faith`, 🕊️, 19) and nine on the older shelves, each in English and Khmer with a
+  quiz and slides. Written from reviews, excerpts and reading notes, not the books (The Pursuit of God from its full text) — someone who has read
+  one should check it; the Khmer is a draft. "Jesus" is ព្រះយេស៊ូវ throughout. New books have no recording until Admin → 🎧 Book audio makes it.
+- **🎧 was missing** with no connection or a failed first try, and always in Look around, the previews, the student and the team app: `libAudioIndex` is
+  open to all, so `run()` sends it straight out (`open_`); the last list is kept on the phone (`gp-lib-audio`), a failed try is made again after 15 s,
+  and a list older than ten minutes is asked for again (`libAudioIdxLoad_`).
+- **Recommend to someone** is for leaders and admins (`libCanRec_` → `lib.canRec`: Campus Leadership, whoever leads a ministry, YWAM GP's leaders); the
+  book of the month stays Campus Leadership's and admins'.
 
 ## Teach this book — in beta, part `teach` (teams/88-teach.js, public/library-teach.js, Dec 2026, Uriah)
 "Can you make slideshows for all of the books in [Khmer] and English? And then just easy presentation for people who want to … teach it."

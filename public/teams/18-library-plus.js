@@ -193,11 +193,11 @@ function libBookExtrasHtml_(b){
   var M=libMineS_(), note=M.notes[b.id], isMonth=S.lib.month && S.lib.month.bookId===b.id, h='';
   if(note && S.libDone!==b.id) h+='<div class="card libNote" id="libNote"><div class="libKicker">📝 '+esc(t('My one thing'))+'</div><p style="margin:4px 0 0">'+esc(note.text)+'</p><button class="linkbtn" id="libNoteEdit" style="padding-left:0">'+esc(t('Change'))+'</button></div>';
   h+='<div class="libActs">';
-  h+='<button class="btn ghost" id="libRecOpen">💌 '+esc(t('Recommend to someone'))+'</button>';
+  if(S.lib.canRec) h+='<button class="btn ghost" id="libRecOpen">💌 '+esc(t('Recommend to someone'))+'</button>';
   if(S.lib.canPick) h+= isMonth ? '<button class="btn ghost" id="libMonthClear">⭐ '+esc(t('This is the book of the month — take it down'))+'</button>'
                                 : '<button class="btn ghost" id="libMonthSet">⭐ '+esc(t('Make this the book of the month'))+'</button>';
   h+='</div>';
-  if(S.libRecOpen){
+  if(S.libRecOpen && S.lib.canRec){
     var people=(S.roster||[]).filter(function(p){ return p.id!==S.me.id; }).sort(function(x,y){ return String(x.name).localeCompare(String(y.name)); })
       .map(function(p){ return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||''), first:p.campus===S.me.campus, group:'' }; });
     h+='<div class="card libRecForm" id="libRecForm"><label class="f">'+esc(t('Who would like this book?'))+'</label>'+

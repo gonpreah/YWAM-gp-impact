@@ -398,7 +398,7 @@ function rkReportHtml_(campus, year, q){
 }
 
 /* ---------- saving ---------- */
-var RK_ERR={ dept_full:'Four rocks is the most a department has in a quarter — finish or drop one first.', not_authorized:'Only that team can change its rocks.', too_many:'That’s the most this list can hold.', past:'An earlier quarter’s rocks are kept as they were.', bad_title:'Give it a name first.', not_found:'That rock is no longer there.' };
+var RK_ERR={ learn_open:'Finish every task under this rock first. Then it is done by itself.', dept_full:'Four rocks is the most a department has in a quarter — finish or drop one first.', not_authorized:'Only that team can change its rocks.', too_many:'That’s the most this list can hold.', past:'An earlier quarter’s rocks are kept as they were.', bad_title:'Give it a name first.', not_found:'That rock is no longer there.' };
 function rocksTake_(list){
   if(!Array.isArray(list)) return; S.rocks=list;
   if(S.meet && S.meet.campus) S.meet.rocks=list.filter(function(r){ return r.campus===S.meet.campus && r.dept===BL_DEPT && !r.ministry; });

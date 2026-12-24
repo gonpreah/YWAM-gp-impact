@@ -41,7 +41,7 @@ const P = (o) => ({ campus: 'siemreap', dept: 'Community Service', ministry: 'Ca
 const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 await blobs.getStore({ name: 'gp-data' }).setJSON('staff', [
   P({ id: 's_lead', name: 'Lena Lead', username: 'lena', dept: 'Campus Leadership', ministry: 'Campus Director' }),
-  P({ id: 's_dara', name: 'Dara Sok', username: 'dara', mentorId: 's_tom', mentorStatus: 'approved', libRead: { 'atomic-habits': today, 'grit': today } }),
+  P({ id: 's_dara', name: 'Dara Sok', username: 'dara', mentorId: 's_tom', mentorStatus: 'approved', leads: ['Community Service|Cafe'], libRead: { 'atomic-habits': today, 'grit': today } }),
   P({ id: 's_tom', name: 'Tom Reed', username: 'tom', libRead: { 'atomic-habits': today } }),
   P({ id: 's_pp', name: 'Pich Poipet', username: 'pich', campus: 'poipet', libRead: { 'grit': today } }),
   P({ id: 's_old', name: 'Old Hand', username: 'old', active: false })
@@ -97,7 +97,10 @@ ok('her mentor gives her a plan: it is on her list, from him', r.ok && r.plans['
 r = await call('libGivePlan', ['tom', '1234', 's_dara', 'pre-marriage', false]);
 ok('… and can take it back', r.ok && !r.plans['pre-marriage']);
 
-/* ---- recommending a book ---- */
+/* ---- recommending a book: leaders and admins ---- */
+r = await call('libRecommend', ['tom', '1234', 's_pp', 'grit', 'Grit', '']);
+ok('someone who leads nothing cannot recommend, and is not offered it', !r.ok && r.err === 'not_authorized' && (await call('libState', ['tom', '1234'])).lib.canRec === false);
+ok('… a ministry leader can, but the month\'s book is Campus Leadership\'s', (await call('libState', ['dara', '1234'])).lib.canRec === true && (await call('libState', ['dara', '1234'])).lib.canPick === false && (await call('libState', ['lena', '1234'])).lib.canPick === true);
 r = await call('libRecommend', ['dara', '1234', 's_dara', 'grit', 'Grit', '']);
 ok('not to yourself', !r.ok && r.err === 'bad_person');
 r = await call('libRecommend', ['dara', '1234', 's_old', 'grit', 'Grit', '']);
