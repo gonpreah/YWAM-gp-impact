@@ -1537,7 +1537,7 @@ every minute you're late, they lose 5 points … another QR code … end race �
     thirty teams of five; the 151st is told the game is full.
 - **The Christmas list is all on campus** (24 Dec 2026, Andrew: "just have them do it here on campus … make it so that they can do it here and to
   get creative"): `HEV_XMAS` is 20 creative team challenges and 5 bonus ones a team does together here (a human tree, a nativity, a Jingle Bells band,
-  grass angels, a card for someone on campus…) — no city items, nothing that needs anyone to go out. A new Christmas game (and switching an empty-rules
+  grass angels, a card for someone on campus…) — no city items, nothing that needs anyone to go out. A rule the admin writes in English with its Khmer on the next line (or English lines first, then their Khmer in the same order) shows as one rule with the Khmer under it (`ownRulesHtml` in hunt.html, `hevOwnRules_` on the admin page). A new Christmas game (and switching an empty-rules
   game to the Christmas list) starts with `HEV_XMAS_RULES`: stay on campus, get creative, put back what you borrow (English and Khmer). Admin's
   "Include the city ones" tick shows only when the list has a city item.
 - **What each one looks like, and Khmer on every line** (24 Dec 2026, Andrew: "make sure that there's Khmer translation … show examples or visuals on
@@ -2568,6 +2568,8 @@ campuses, live (ministry pages change live, not in beta). It replaces the shared
   views, interactions, followers gained, followers, pages and posts, Instagram posts and likes + comments, Stories Told for Ministries, Days Filmed. All weeks our
   copy covers are worked out again (so about 25 past weeks appear on the first read); a week Facebook no longer sends keeps its number; a typed number or
   a `tool:socials` one always stays. The boot's `socialAuto` names them, so nobody is asked. The Dashboard's Scorecard card (`mdScoreHtml_`) shows last week's goals.
+- **Tell GP Media a story is in beta** (24 Dec 2026, Andrew): beta part `mediastory` — the ☰ item only while `featureOn_('mediastory')`, and
+  `mediaStory` answers `beta` to anyone the part isn't open to (`betaOk_`). GP Media's own page (Sent to us) is unchanged.
 - **Heard outside the page**: the boot's `media` (`medGlance_`: what I am to make or film, gear due, how many wait — null when nothing) → the bell
   (`mdNotifItems_`, today and tomorrow only), my GP Calendar (`mdCalEvents_`) and the daily phone reminder (`mediaDay`, `mediaFilm`, `mediaGear`).
 - **Gear** (`mediakit`, `mdKitHtml_`): who has which camera and until when, our files and links (https only), words we use again.
@@ -3794,6 +3796,10 @@ leaves others as just projects, also … an issues list … issues can become pr
   `#hmToday`) · Weekly goals · Issues (`pjIssueBox_`, opens the list) · Scorecard. The boot's `proj` = {mine, issues, issueN, up}.
 - **Weekly goals from the list**: `#goalPick` on the goals card → a goal with `ref` 'rock|id' / 'project|id' / 'task|id' (`[data-goalref]` opens it). A task's goal and the
   task finish together (`goalTicksTasks_`, `goalFollowsTask_`); a rock's or project's goal has its own slider — the week's part of it.
+- **A leader's Issues are the leadership team's alone** (24 Dec 2026, Andrew: "make sure that what I see now it's only the issues discussed in our
+  leadership team and that it doesn't show in the staff pages"): for Campus Leadership and admins (`pjIssLeadOnly_` = `pjLeads_`) the Issues page
+  and My Home's Issues box show only Campus Leadership's issues of their campus — the meeting's agenda — with no team picker (`#pjLeadOnly`);
+  `projGlance_` sends them only those. Nobody outside Campus Leadership is sent leadership's issues (`projLeadCards_` only for `canLead_`).
 - A department's own weekly meeting reads this same list: see "The department meeting".
 - `rocktasks` (the leadership Rocks tab's own views) is unchanged and can go once this is opened.
 - tests/test-projects.mjs, tests/test-projects-ui.mjs (`PJ_SHOTS=<folder>`). Words inline {en, km}, Khmer a draft. sw.js SHELL v84.
@@ -5532,6 +5538,21 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
 - **Recommend to someone** is for leaders and admins (`libCanRec_` → `lib.canRec`: Campus Leadership, whoever leads a ministry, YWAM GP's leaders); the
   book of the month stays Campus Leadership's and admins'.
 
+## Projects & tasks scorecard — in beta, part `workscore` (teams/89-workscore.js; api.js getWorkScore, Dec 2026, Uriah)
+"A scorecard for … each department's ministries projects in progress … how many projects and tasks are running, and how many are completed … overall base …
+week by week progress." Read only and counted on every read — nothing typed, nothing new stored.
+- **Where**: `wscHtml_({where, dept, campus, only})` on every leadership role's Overview (`#wsc_over`, a department's director has their own first and open), the
+  leadership meeting's Scorecard above the league table (`#wsc_meet`, not the board room) and a department meeting's Scorecard (`#wsc_dept`, that department by
+  ministry). Projects & rocks | Tasks (`[data-wsck]`), four figures, two charts of thirteen weeks (`[data-wscwk]`, a tap says the week in words; a table
+  under them), a row a department (`[data-wscdept]` → `[data-wscmin]`), its % = finished in the thirteen weeks of those and what is still going. Admins pick
+  the campus. Asked once, kept five minutes (`S.wsc`).
+- **What counts** (`getWorkScore(user, pin, campus)`): tasks of ministry and department lists (created → ticked); projects (the projects board, leadership's board,
+  Technical's `ops` projects — whose linked task isn't counted again); rocks for their own quarter (unfinished at its end, they stop being counted, not
+  "finished"). Not: personal lists, `_me` rocks and projects, the starter project (`learn`), `cnh`, 1-on-1 tasks, requests. **Counts only — no titles or names.**
+  A deleted task or project is gone from past weeks too. A rock now keeps `doneAt` (`rocksMutate_`); one finished before that counts on its last change.
+- **Who**: Campus Leadership and admins the whole campus (`scope 'base'`); whoever leads a ministry, their department only (`all` null); nobody else.
+- tests/test-workscore.mjs, tests/test-workscore-ui.mjs (`WSC_SHOTS=<folder>`). Words inline (`WSC_TX`), Khmer a draft. sw.js SHELL v96.
+
 ## Teach this book — in beta, part `teach` (teams/88-teach.js, public/library-teach.js, Dec 2026, Uriah)
 "Can you make slideshows for all of the books in [Khmer] and English? And then just easy presentation for people who want to … teach it."
 - **A Library book's page → 🧑‍🏫 Teach this book** (`#tchGo` → `#tchCard`): slides in English · ខ្មែរ · both (Khmer big, English under), 15 minutes (three
@@ -5898,6 +5919,8 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
 - **The sheet asks afresh when it opens** (Dec 2026, Andrew: "it says that Tinh hasn't drawn yet, but on his app, it says the person he
   drew"): `ssFresh_()` → `secretSantaGlance(user, pin)` (a read: the same `ssGlance_` the boot carries), so a leader's "Not drawn yet"
   and the tally are as they are now, not as they were when the app loaded (or the phone's kept copy).
+- **Over for 2026** (24 Dec 2026, Andrew: "let's remove secret Santa now. We finished it"): `SECRET_SANTA.done` = '2026-12-24' — from that day to the
+  end of the year `ssOpen_` answers false, so no button, pop-up, sheet or draw; the draws stay saved. Next year: new dates, and move or drop `done`.
 - tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
   tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 

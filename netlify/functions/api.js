@@ -3343,7 +3343,10 @@ async function rocksMutate_(fn) {
   return mutateKey_('rocks', {}, function (d) {
     rocksFix_(d);
     if (!d.seeded) { rocksSeed_(d, ctx || {}); d.seeded = baseToday_(); }
-    return fn(d);
+    const was = {}; d.rocks.forEach(function (r) { was[r.id] = r.status; });
+    const out = fn(d), now = new Date().toISOString();   // the day a rock was finished, for the week-by-week count (getWorkScore)
+    d.rocks.forEach(function (r) { if (r.status !== 'done') delete r.doneAt; else if (!r.doneAt && was[r.id] !== 'done') r.doneAt = now; });
+    return out;
   });
 }
 function canWriteRock_(s, campus, dept, ministry) {
@@ -8963,7 +8966,7 @@ const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'teach'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'teach', 'mediastory', 'workscore'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -18317,8 +18320,8 @@ const HEV_ANIMALS = [['Chicken', '🐔', 'Bawk bawk!', 'មាន់', 'កុ�
   ['Sea lion', '🦭', 'Arf arf!', 'តោសមុទ្រ', 'អាវ អាវ!'], ['Bear', '🐻', 'Grrr… (big hug!)', 'ខ្លាឃ្មុំ', 'គ្រឹ… (ឱបធំ!)'], ['Tiger', '🐯', 'Rrrraaa!', 'ខ្លា', 'គ្រាំ!']];
 /* our Christmas list — creative things a team does together, all of it here on campus (Dec 2026, Andrew: "just have them do it here on campus …
    make it so that they can do it here and to get creative"); nothing needs anyone to go out. [id, icon, en, tip, km, tipKm, points, bonus] */
-const HEV_XMAS_RULES = 'Stay on campus — everything can be done here. Get creative!\nPut back anything you borrow.\n' +
-  'នៅក្នុងមូលដ្ឋាន — អ្វីៗទាំងអស់អាចធ្វើនៅទីនេះបាន។ ច្នៃប្រឌិតឲ្យបាន!\nដាក់របស់ដែលអ្នកខ្ចីត្រឡប់ទៅកន្លែងដើមវិញ។';
+const HEV_XMAS_RULES = 'Stay on campus — everything can be done here. Get creative!\nនៅក្នុងមូលដ្ឋាន — អ្វីៗទាំងអស់អាចធ្វើនៅទីនេះបាន។ ច្នៃប្រឌិតឲ្យបាន!\n' +
+  'Put back anything you borrow.\nដាក់របស់ដែលអ្នកខ្ចីត្រឡប់ទៅកន្លែងដើមវិញ។';
 /* what each one looks like (Dec 2026, Andrew: "show examples or visuals on what it says because some may be confusing"): an emoji picture
    (lines split by "/") and a worked example, English and Khmer — shown under "👀 What does it look like?" on each card */
 const HEV_XMAS_EX = {
@@ -22804,14 +22807,17 @@ async function getGame(username, pin, campus) {
    { giverId: { to, at, extra? } } } } }. Who drew whom is sent to the giver alone — never to an admin, a leader, the
    roster or anyone's boot but their own. Everyone sees how many have drawn; Campus Leadership and admins also who
    has not yet. */
-const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-18', from: '12-01', to: '12-23', start: '2026-12-15' };   // to: 23 December (Uriah, 24 Dec 2026: "Secret Santa's done") — next year, set the days again
+const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-18', from: '12-01', to: '12-25', start: '2026-12-15', done: '2026-12-24' };
+/* over (24 Dec 2026, Andrew: "let's remove secret Santa now. We finished it"): from `done` to the end of that year nothing shows — no
+   button, no pop-up, no draw. The draws stay saved. Next year: set new dates and take `done` away (or move it). */
 /* started again (Dec 2026, Andrew: "reset the secret santa with the updated things and let's start it next week … a countdown to when we
    will start it, which will be next Tuesday"): drawing opens at `start` (Phnom Penh midnight) and every draw made before it no longer
    counts — kept in the store as it was, read as not drawn. Until then the button counts down; leaders can already say who's here. */
 function ssStartMs_() { return SECRET_SANTA.start ? Date.parse(SECRET_SANTA.start + 'T00:00:00+07:00') : 0; }
 function ssValid_(p) { return !!(p && p.to && (Number(p.at) || 0) >= ssStartMs_()); }
 function ssOpen_(campus, today) {
-  const md = String(today || baseToday_()).slice(5, 10);
+  const day = String(today || baseToday_()), md = day.slice(5, 10);
+  if (SECRET_SANTA.done && day >= SECRET_SANTA.done && day.slice(0, 4) === SECRET_SANTA.done.slice(0, 4)) return false;
   return SECRET_SANTA.campuses.indexOf(campus) >= 0 && md >= SECRET_SANTA.from && md <= SECRET_SANTA.to;
 }
 /* only campus staff and YAP (Dec 2026, Andrew: "keep it for campus and yap staff … for those who are not those, it won't show up in the
@@ -25673,6 +25679,73 @@ async function rockForTask_(s, id) {
   const n = meetNow_(), next = rockNext_(n);
   return rocksSeen_(s, await getRocks_()).find(function (r) { return r.id === rid && ((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q)); }) || null;
 }
+/* ==================== Projects & tasks, week by week — beta part 'workscore' (teams/89-workscore.js, Dec 2026, Uriah) ====================
+   "Each department's ministries' projects in progress … how many projects and tasks are running, and how many are completed … and overall base …
+   week by week." Counted on every read from what is already saved — nobody types anything and nothing new is stored: tasks from GP Tasks' ministry and
+   department lists, projects from the projects board, leadership's board and Technical's own, and this quarter's rocks. Counts only: no titles, no names.
+   Left out: anyone's own list and own rocks, the first 90 days' starter tasks, 1-on-1s, requests nobody has said yes to.
+   The leadership team and admins get the whole campus; a ministry's leader their own department's. */
+const WSC_WEEKS = 13;
+function wscRow_(n) { const z = function () { return Array(n).fill(0); }; return { open: 0, late: 0, stuck: 0, doing: 0, fin: z(), run: z(), made: z(), pSum: 0, pN: 0 }; }
+function wscAdd_(row, x, W, today) {   // x = {from, to, fin, due, st, pct}: from and to are days; to '' = still going
+  W.forEach(function (w, i) {
+    if (x.from >= w.mon && x.from <= w.sun) row.made[i]++;
+    if (x.to && x.fin && x.to >= w.mon && x.to <= w.sun) row.fin[i]++;
+    if (x.from <= w.sun && (!x.to || x.to > w.sun)) row.run[i]++;
+  });
+  if (x.to || x.from > today) return;
+  row.open++; if (x.due && x.due < today) row.late++;
+  if (x.st === 'stuck') row.stuck++; else if (x.st === 'doing') row.doing++;
+  if (x.pct != null) { row.pSum += x.pct; row.pN++; }
+}
+async function getWorkScore(username, pin, campus) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'workscore'))) return { ok: false, err: 'beta' };
+  const cam = s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus, all = canLead_(s);
+  if (CAMPUS_IDS_.indexOf(cam) === -1) return { ok: false, err: 'not_authorized' };
+  const mine = {}; if (!all) leadsOf_(s).forEach(function (k) { const d = k.split('|')[0]; if (d && d !== LEADERSHIP_DEPT) mine[d] = 1; });
+  if (!all && !Object.keys(mine).length) return { ok: false, err: 'not_authorized' };
+  const today = baseToday_(), mon = gameMonday_(today), W = [];
+  for (let i = 0; i < WSC_WEEKS; i++) W.push({ mon: addDays_(mon, -7 * i), sun: addDays_(mon, -7 * i + 6) });   // this week first
+  const got = await Promise.all([getGpt_(), getProj_(), getRocks_(), readJSON('ops:' + cam, {}), all ? readJSON(leadKey_(cam), {}) : {}]);
+  const G = got[0], P = got[1], ops = opsDoc_(got[3]), board = got[4] || {}, depts = {};
+  const row = function () { return { p: wscRow_(WSC_WEEKS), t: wscRow_(WSC_WEEKS) }; }, base = row();
+  const put = function (k, dept, min, x) {
+    if (!dept || dept === PERSONAL_ROCK_DEPT || !x.from || (!all && !mine[dept])) return;
+    const D = depts[dept] = depts[dept] || Object.assign(row(), { mins: {} }), M = D.mins[min || ''] = D.mins[min || ''] || row();
+    [base, D, M].forEach(function (r) { wscAdd_(r[k], x, W, today); });
+  };
+  const lists = {}; G.lists.forEach(function (L) { if (L && L.campus === cam && (L.scope === 'ministry' || L.scope === 'dept') && L.dept) lists[L.id] = L; });
+  const opsTask = {}; ops.projects.forEach(function (p) { if (p && p.taskId) opsTask[p.taskId] = 1; });
+  G.tasks.forEach(function (t) {
+    const L = t && lists[t.listId]; if (!L || t.learn || t.cnh || t.ooId || opsTask[t.id] || t.status === 'request' || t.status === 'declined') return;
+    const to = t.done ? pnpDay_(t.doneAt || t.updated) || today : '';
+    put('t', L.dept, L.scope === 'ministry' ? L.ministry : '', { from: pnpDay_(t.created) || to || W[WSC_WEEKS - 1].mon, to: to, fin: true, due: t.due });
+  });
+  const n = projCounts_(G.tasks);
+  P.projects.forEach(function (x) {
+    if (!x || x.campus !== cam) return; const c = n[x.id], to = x.status === 'done' ? pnpDay_(x.doneAt || x.updated) || today : '';
+    put('p', x.dept, x.ministry, { from: pnpDay_(x.at) || to, to: to, fin: true, due: x.due, st: x.status, pct: c && c.n ? 100 * c.done / c.n : null });
+  });
+  ops.projects.forEach(function (x) {
+    if (x) put('p', 'Skills Training', 'Technical', { from: pnpDay_(x.at) || x.doneOn || W[WSC_WEEKS - 1].mon, to: x.status === 'done' ? x.doneOn || today : '', fin: true, due: x.due });
+  });
+  const cols = Array.isArray(board.cols) && board.cols.length ? board.cols : LEAD_DEFAULT.cols, over = {}; cols.forEach(function (c) { if (c.done) over[c.id] = 1; });
+  (Array.isArray(board.cards) ? board.cards : []).forEach(function (c) {
+    if (!c || c.type !== 'project' || c.todoCard) return; const tk = c.tasks || [], to = over[c.col] ? pnpDay_(c.doneAt || c.updated) || today : '';
+    put('p', LEADERSHIP_DEPT, '', { from: pnpDay_(c.created) || to || W[WSC_WEEKS - 1].mon, to: to, fin: true, due: c.due, st: c.col === (cols[0] || {}).id ? 'todo' : 'doing', pct: tk.length ? 100 * tk.filter(function (y) { return y.done; }).length / tk.length : null });
+  });
+  got[2].forEach(function (r) {   // a rock runs for its own quarter: not finished by its last day, it stops being counted (carried on, it is a new one)
+    if (!r || r.campus !== cam || r.learn) return;
+    const from0 = dayOfNo_(mondayOfWeek1No_(r.year) + (r.q - 1) * 91), end = weekEndDay_(r.year, r.q * 13), at = pnpDay_(r.at), done = r.status === 'done';
+    const to = done ? pnpDay_(r.doneAt || r.updated) || end : end < today ? end : '', from = at > from0 ? at : from0, pct = rockPct_(undefined, r, r.status);
+    if (to && to < W[WSC_WEEKS - 1].mon) return;
+    put('p', r.dept, r.ministry, { from: to && from > to ? to : from, to: to, fin: done, st: r.status === 'off' ? 'stuck' : pct > 0 || r.stage === 'doing' ? 'doing' : 'todo', pct: pct });
+  });
+  const out = function (r) { ['p', 't'].forEach(function (k) { const y = r[k]; y.pct = y.pN ? Math.round(y.pSum / y.pN) : null; delete y.pSum; delete y.pN; }); return { p: r.p, t: r.t }; };
+  return { ok: true, campus: cam, scope: all ? 'base' : 'dept', weeks: W.map(function (w) { return w.mon; }), all: all ? out(base) : null,
+    depts: Object.keys(depts).sort().map(function (d) { return Object.assign(out(depts[d]), { dept: d, mins: Object.keys(depts[d].mins).sort().map(function (m) { return Object.assign(out(depts[d].mins[m]), { min: m }); }) }); }) };
+}
 async function getRocksNow(username, pin) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   return { ok: true, rocks: rocksSeen_(s, await getRocks_()) };
@@ -25773,7 +25846,8 @@ async function projGlance_(s) {
   let iss = d.issues.filter(function (x) { return x.status === 'open' && x.level !== 'lead' && x.campus === s.campus && projTeam_(s, x) && (x.dept === PERSONAL_ROCK_DEPT || own.indexOf(x.dept + '|' + (x.ministry || '')) > -1 || (x.level === 'dept' && own.indexOf(x.dept + '|') > -1)); })
     .map(function (x) { return { id: x.id, title: x.title, level: x.level || '', ministry: x.ministry || x.dept, by: x.by, at: (x.level === 'dept' && x.upAt) || x.at }; });
   const up = deptOf_(s) === LEADERSHIP_DEPT ? iss.filter(function (x) { return x.level === 'dept' && x.by !== s.id; }).slice(-20) : [];
-  if (deptOf_(s) === LEADERSHIP_DEPT && canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
+  if (deptOf_(s) === LEADERSHIP_DEPT || s.isAdmin) iss = iss.filter(function (x) { return x.level === 'dept'; });   // a leader's Issues are the leadership team's, and what was pushed up to them on its way there (24 Dec 2026, Andrew)
+  if (canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
   iss.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
   return { issueN: iss.length, issues: iss.slice(0, 6), up: up, mine: d.projects.filter(function (x) { return x.owner === s.id && x.status !== 'done' && projTeam_(s, x); }).slice(0, 20)
     .map(function (x) { const c = n[x.id] || { n: 0, done: 0 }; return { id: x.id, title: x.title, status: x.status, due: x.due || '', taskN: c.n, taskDone: c.done }; }) };
@@ -28944,6 +29018,7 @@ async function mediaKit(username, pin, x) {
 /* anyone on staff: something God did, for GP Media to tell */
 async function mediaStory(username, pin, x) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'mediastory'))) return { ok: false, err: 'beta' };   // in beta (24 Dec 2026, Andrew)
   x = x && typeof x === 'object' ? x : {};
   const staff = await getStaff_(), now = new Date().toISOString(), today = baseToday_(), o = medClean_(Object.assign({ title: x.title, note: x.note, ok: x.ok }, x.film ? { kind: 'shoot', date: x.date, time: x.time, place: x.place } : {}), null, staff, s.campus), rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
   if (!o.title) return { ok: false, err: 'no_title' };
@@ -32791,6 +32866,7 @@ const HANDLERS = {
   saveEntries: function (a) { return saveEntries(a[0], a[1], a[2], a[3], a[4]); },
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },
+  getWorkScore: function (a) { return getWorkScore(a[0], a[1], a[2]); },
   getRocksNow: function (a) { return getRocksNow(a[0], a[1]); },
   getProjects: function (a) { return getProjects(a[0], a[1]); },
   saveProject: function (a) { return saveProject(a[0], a[1], a[2]); },

@@ -23,6 +23,7 @@ const DASH = { at: new Date().toISOString(), pages: [
   { id: '111000', kind: 'fb', name: 'Mango Base', n: 45210, days: days(4000, 0), posts: POSTS('a', 1, 3, 30, 5000), where: { all: 45000, KH: 38000, TH: 3000, US: 1200 } },
   { id: '222000', kind: 'fb', name: 'Lotus School', n: 2100, days: days(120, 0), posts: POSTS('b', 23, 9, 9, 300), where: { all: 2100, KH: 2000 } },
   { id: 'ig333000', kind: 'ig', name: 'mango.base', n: 1980, days: {}, posts: POSTS('c', 4, 6, 20, 0).map((p) => Object.assign(p, { v: null, l: p.kind === 'reel' ? 300 : 60 })), where: {} }] };
+mem.beta = { open: { mediastory: { at: Date.now(), by: 'admin' } } };   // Tell GP Media a story is in beta (Dec 2026)
 mem['mediaDash:siemreap'] = DASH; process.env.GP_META_TOKEN_SIEMREAP = 'made-up'; process.env.ANTHROPIC_API_KEY = 'made-up';
 const calls = [], TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer(async (req, res) => {

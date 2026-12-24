@@ -270,6 +270,7 @@ function lmScoreHtml_(meeting){
   /* my own numbers, to star right here (Dec 2026, Uriah: "I don't know how to star them to get to … the leadership EOS meeting") */
   if(starsOnly && !meeting && S.myScore && (S.myScore.rows||[]).length && typeof msCardHtml_==='function') h+='<div id="lmMyStars">'+msCardHtml_()+'</div>';
   if(hid>0 && !meeting) h+='<p class="hint" id="lmTypedGone">'+esc(ms_('typedGone',{n:hid}))+'</p>';
+  if(!brOn_() && typeof wscHtml_==='function') h+=wscHtml_({ where:'meet' });   // projects and tasks, by department, week by week (teams/89-workscore.js)
   if(!brOn_() && !(meeting && lmFun_())) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
   return h+'</div>';
 }

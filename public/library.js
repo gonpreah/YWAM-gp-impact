@@ -6694,7 +6694,7 @@ var GP_LIBRARY = {
     }
    ],
    "cover": {
-    "bg": "laterite",
+    "bg": "cobalt",
     "fg": "paper",
     "a": "marigold",
     "b": "paper",

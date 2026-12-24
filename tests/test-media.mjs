@@ -77,6 +77,8 @@ ok('no key in anything sent', !JSON.stringify([d, await call('lina', 'getMedia')
 /* who */
 for (const u of ['cal', 'appl']) { ok(u + ' cannot open or change GP Media’s page', !(await call(u, 'getMedia')).ok && !(await call(u, 'mediaSave', { title: 'x' })).ok && !(await call(u, 'mediaKit', { list: 'gear', rec: { name: 'x' } })).ok && !(await call(u, 'mediaCaption', { title: 'x' })).ok); }
 ok('an applicant cannot send a story', !(await call('appl', 'mediaStory', { title: 'x' })).ok);
+ok('in beta: a story from someone on staff waits until an admin opens it', (await call('cal', 'mediaStory', { title: 'x' })).err === 'beta');
+mem.beta = { open: { mediastory: { at: Date.now(), by: 'admin' } } };
 ok('the other campus has its own', !(await call('poi', 'getMedia')).pages.length);
 ok('the goal is the leader’s', !(await call('mo', 'mediaSave', { goal: 9 })).ok && (await call('lina', 'mediaSave', { goal: 5 })).goal === 5);
 

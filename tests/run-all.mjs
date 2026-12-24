@@ -57,7 +57,7 @@ const SERVER = [
   'test-week-auth.mjs',  // weekly health: anonymity + mentor visibility
   'test-okr-auth.mjs',   // OKR writes stay inside your campus + department
   'test-okr-easy.mjs',   // (was the OKR editor) the OKR pages are gone from the page's code and its words; the stored objectives and their handlers stay
-  'test-rock-tasks.mjs', 'test-projects.mjs', 'test-deptmeet.mjs',      // Rocks and tasks, joined (beta): a task under a rock, the rock's progress from its tasks, the meeting's task for a rock
+  'test-rock-tasks.mjs', 'test-projects.mjs', 'test-deptmeet.mjs', 'test-workscore.mjs',      // Rocks and tasks, joined (beta): a task under a rock, the rock's progress from its tasks, the meeting's task for a rock
   'test-rocks.mjs',      // Rocks: who writes which (campus and department from the staff record), every staff member reads; objectives and the meeting's rocks move across once; the Scorecard's goals
   'test-ministry-today.mjs',   // My Ministry → Today on the server: the win of the day (who writes, one line of 200, ten a day, 60 days), the day's own value saved twice is saved once, the days a ministry was active, a page open writes nothing
   'test-year.mjs',       // weeks belong to a year; writing numbers needs a name
@@ -161,6 +161,7 @@ const BROWSER = [
   'test-tests-ui.mjs',         // ☰ → Tests: the fivefold gifts, the couple check-up from start to results, who sees it
   'test-photo-thumbs-ui.mjs',  // an upload makes the small copy; an old photo gets one after a good boot
   'test-khmer-learn-ui.mjs',   // Learn Khmer: the data, cards / quiz / match, readings, the game, grammar, the level test
+  'test-workscore-ui.mjs',   // Projects & tasks, by department, week by week, on the page
   'test-teach.mjs',       // Teach this book: every book's slide words, the slides on a phone and a TV, the PowerPoint, the notes on paper
   'test-library-ui.mjs',  // Menu → Library: loads when opened, covers or drawn ones, shelves, book page, read ticks, Khmer, retry
   'test-library-audio-ui.mjs', // 🎧 reads the screen aloud (phone's voice stood in), turns the page, ⏸, speed kept, stops on close, Khmer needs a Khmer voice

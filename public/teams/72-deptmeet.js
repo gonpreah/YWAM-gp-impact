@@ -175,7 +175,7 @@ function dmPastHtml_(){
   return '<div id="dmPast">'+l.map(function(p){ return '<details class="card lmPastItem"><summary><b>'+esc(hospDate_(p.date))+'</b> <span class="hint">· '+esc(dm_('minOf',{n:p.total, m:p.planned}))+(p.avg!=null ? ' · ⭐ '+p.avg : '')+(p.todo && p.todo.pct!=null ? ' · ☑️ '+p.todo.pct+'%' : '')+'</span></summary>'+
     '<p class="hint" style="margin:8px 0">'+esc(dm_('there',{n:(p.present||[]).map(firstName_).join(', ')||'—'}))+'</p>'+(p.solved||[]).map(dmSolvedLine_).join('')+(p.newTodos||[]).map(function(x){ return '<div class="lmLine"><span class="lmLineText">☑️ '+esc(x.text)+(x.owner ? ' — '+esc(firstName_(x.owner)) : '')+'</span></div>'; }).join('')+(p.headlines||[]).map(function(x){ return '<div class="lmLine"><span class="lmLineText">'+(x.kind==='hard'?'💔 ':'🎉 ')+esc(x.text)+'</span></div>'; }).join('')+'</details>'; }).join('')+'</div>';
 }
-function dmPartHtml_(k){ return k==='score' ? dmScoreHtml_() : k==='rocks' ? dmRocksHtml_() : k==='headlines' ? dmHeadsHtml_() : k==='todos' ? dmTodosHtml_() : k==='issues' ? dmIssuesHtml_() : k==='past' ? dmPastHtml_() : k==='checkin' ? dmCheckinHtml_() : dmWrapHtml_(); }
+function dmPartHtml_(k){ return k==='score' ? dmScoreHtml_()+(!dmT_().demo && typeof wscHtml_==='function' ? wscHtml_({ where:'dept', campus:dmT_().d.campus, only:dmT_().d.dept }) : '') : k==='rocks' ? dmRocksHtml_() : k==='headlines' ? dmHeadsHtml_() : k==='todos' ? dmTodosHtml_() : k==='issues' ? dmIssuesHtml_() : k==='past' ? dmPastHtml_() : k==='checkin' ? dmCheckinHtml_() : dmWrapHtml_(); }
 
 /* ---------- the page ---------- */
 function dmHtml_(dept, embed){

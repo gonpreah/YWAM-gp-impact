@@ -6,6 +6,7 @@
    **Open to everyone** / **Back to beta** for admins (`betaRelease`). Each part in beta carries a small 🧪 Beta tag
    (`betaTag_`). The words are inline {en, km} (`BT_TX`, Khmer drafts). */
 var BETA_C = {
+  mediastory:{ ic:'🎬', en:'Tell GP Media a story', km:'ប្រាប់រឿងដល់ GP Media', where:{en:'☰ menu → Operations: send GP Media a story, or ask them to come and film', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ផ្ញើរឿងទៅ GP Media ឬសុំឲ្យពួកគេមកថត'}, go:'mediastory' },
   somd:{ ic:'🎓', en:'SOMD: the first 90 days, and who needs help', km:'SOMD៖ ៩០ ថ្ងៃដំបូង និងអ្នកដែលត្រូវការជំនួយ', where:{en:'My Ministry → HR, and ☰ → HR: SOMD and Needs help most. New staff see their 90-day plan on My Home; everyone picks a skill on Profile, shown beside their name', km:'ការបម្រើរបស់ខ្ញុំ → HR និង ☰ → HR៖ SOMD និងត្រូវការជំនួយបំផុត។ បុគ្គលិកថ្មីឃើញផែនការ ៩០ ថ្ងៃលើទំព័រដើម; អ្នករាល់គ្នាជ្រើសជំនាញក្នុងប្រវត្តិរូប បង្ហាញក្បែរឈ្មោះ'}, go:'somd' },
   deptmeet:{ ic:'🤝', en:'Department meetings', km:'ប្រជុំតាមផ្នែក', where:{en:'My Ministry: a department director’s page → Department. The leadership meeting, shorter, for a director and their ministry leaders — on the same rocks, issues, scorecard and tasks.', km:'ការបម្រើរបស់ខ្ញុំ៖ ទំព័រនាយកផ្នែក → ផ្នែក។ ប្រជុំខ្លីសម្រាប់នាយក និងអ្នកដឹកនាំការបម្រើ ដោយប្រើថ្មធំ បញ្ហា តារាងពិន្ទុ និងកិច្ចការដដែល។'}, go:'deptmeet' },
   projects:{ ic:'📁', en:'Projects and issues', km:'គម្រោង និងបញ្ហា', where:{en:'GP Tasks: Projects and Issues beside Tasks. Rocks and ordinary projects on one board or list, and issues that turn into either', km:'GP Tasks៖ កិច្ចការ | គម្រោង | បញ្ហា។ ថ្មធំ និងគម្រោងនៅលើក្តារ ឬបញ្ជីតែមួយ ហើយបញ្ហាក្លាយជាគម្រោង ឬថ្មធំបាន'}, go:'projects' },
@@ -23,6 +24,7 @@ var BETA_C = {
   hpbar:{ ic:'❤️', en:'Your health bar', km:'របារសុខភាពរបស់អ្នក', where:{en:'My Home: under your photo, and a row in the dashboard card', km:'ទំព័រដើម៖ ក្រោមរូបថតរបស់អ្នក និងជួរមួយក្នុងកាតផ្ទាំងគ្រប់គ្រង'}, go:'home' },
   wins:{ ic:'🏆', en:'Accomplishments', km:'សមិទ្ធផល', where:{en:'☰ menu, and the tags on finished tasks in GP Tasks', km:'ម៉ឺនុយ ☰ និងស្លាកលើកិច្ចការដែលបានបញ្ចប់ក្នុងកិច្ចការ GP'}, go:'wins' },
   cnight:{ ic:'🌙', en:'Community Night in the menu', km:'រាត្រីសហគមន៍ក្នុងម៉ឺនុយ', where:{en:'☰ menu → Operations: Community Night invites and rota', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ការអញ្ជើញ និងកាលវិភាគរាត្រីសហគមន៍'}, go:'cnight' },
+  workscore:{ ic:'📈', en:'Projects & tasks scorecard', km:'តារាងពិន្ទុគម្រោង និងកិច្ចការ', where:{en:'My Ministry → Overview, and the Scorecard of the leadership and department meetings',km:'ការបម្រើរបស់ខ្ញុំ → ទិដ្ឋភាពទូទៅ និងតារាងពិន្ទុនៃកិច្ចប្រជុំដឹកនាំ និងផ្នែក'}, go:'ministry' },
   teach:{ ic:'🧑‍🏫', en:'Teach a book', km:'បង្រៀនសៀវភៅ', where:{en:'☰ → Library → a book → Teach this book', km:'☰ → បណ្ណាល័យ → សៀវភៅ → បង្រៀនសៀវភៅនេះ'}, go:'teach' }
 };
 var BT_TX = {
@@ -108,7 +110,7 @@ function bindBeta_(){
   var bk=document.getElementById('betaBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-betago]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-betago'), go=BETA_C[f].go;
     if(go==='teach'){ libOpen_(); return; } else if(go==='projects'){ pjOpen_('projects'); return; } else if(go==='deptmeet'){ dmOpen_(''); return; } else if(go==='somd'){ S.view='hr'; S.hrTab='somd'; S.hrSub='home'; } else if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; } else if(go==='ministry'){ S.view='ministry'; } else if(go==='ydc'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='YDC'; S.mmTab='scgrade'; }
-    else if(go==='wins'){ if(typeof twOpenPage_==='function'){ twOpenPage_(); return; } } else if(go==='cnight'){ if(typeof cniOpen_==='function'){ cniOpen_(); return; } }
+    else if(go==='wins'){ if(typeof twOpenPage_==='function'){ twOpenPage_(); return; } } else if(go==='cnight'){ if(typeof cniOpen_==='function'){ cniOpen_(); return; } } else if(go==='mediastory'){ if(typeof mdStoryOpen_==='function'){ mdStoryOpen_(); return; } }
     render(); window.scrollTo(0,0); }; });
   document.querySelectorAll('[data-betarel]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-betarel').split('|'), on=p[1]==='1';
     if(on && !gpAsk_(bt_('ask',{f:btName_(p[0])}))) return;

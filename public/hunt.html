@@ -265,8 +265,22 @@ body.camOn { overflow:hidden; }
       (shown ? '<div class="animal">' + t.emoji + '</div><div class="name">' + esc(KM ? t.km : t.animal) + '</div><div class="noise">' + esc(KM ? t.noiseKm : t.noise) + '</div>' : '<div class="animal">❓</div><div class="cover">' + two('hold') + '</div>') +
       '</div><p class="warn" style="margin-top:14px">' + two('dontShow') + '</p><p style="color:var(--muted);text-align:center">' + two('found') + '</p></div>' + rulesHtml();
   }
+  /* our own rules: an English line and its Khmer are one rule — written one under the other, or the English lines first and
+     then the Khmer ones in the same order. The Khmer goes under the English (Khmer alone in Khmer); a line without a twin stays as it is. */
+  function ownRulesHtml(txt){
+    var L = String(txt || '').split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean), out = '', i = 0;
+    function isKm(l){ return /[\u1780-\u17FF]/.test(l); }
+    while (i < L.length) {
+      var E = [], K = [];
+      while (i < L.length && !isKm(L[i])) E.push(L[i++]);
+      while (i < L.length && isKm(L[i])) K.push(L[i++]);
+      if (E.length && E.length === K.length) out += E.map(function(e, j){ return '<li>' + (KM ? esc(K[j]) : esc(e) + '<span class="km">' + esc(K[j]) + '</span>') + '</li>'; }).join('');
+      else out += E.concat(K).map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('');
+    }
+    return out;
+  }
   function rulesHtml(){
-    var lines = ['r1', 'r2', G.end ? 'r3' : 'r3b', 'r4', 'r5', 'r6'].map(function(k){ var p = { t: hhmm(G.end), p: G.late, m: G.mins }; return '<li>' + two(k, p) + (KM ? '' : '<span class="km">' + esc(trKm(k, p)) + '</span>') + '</li>'; }).join('') + (G.rules ? String(G.rules).split(/\n+/).filter(Boolean).map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') : '');
+    var lines = ['r1', 'r2', G.end ? 'r3' : 'r3b', 'r4', 'r5', 'r6'].map(function(k){ var p = { t: hhmm(G.end), p: G.late, m: G.mins }; return '<li>' + two(k, p) + (KM ? '' : '<span class="km">' + esc(trKm(k, p)) + '</span>') + '</li>'; }).join('') + ownRulesHtml(G.rules);
     return '<details class="card" id="rules"' + (rulesOpen ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer">' + (G.status === 'lobby' || G.status === 'teams' ? two('rulesFirst') : '📜 ' + two('rulesT')) + '</summary><ol class="rules">' + lines + '</ol></details>';
   }
   function barHtml(){
