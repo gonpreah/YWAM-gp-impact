@@ -14,6 +14,7 @@
 
    The phone fetches the file whole (fine for iPhones, which want byte ranges for a streamed <audio> but
    play a fetched blob). Versioned by the index's `v`, so a re-recorded book is never served stale. */
+import { clipPage, clipWord } from './audio-clip.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -169,13 +170,13 @@ export default async (req) => {
       if (!buf && audioConfigured()) { try { buf = await synthesize(lang, VOCAB_VOICE[lang], text); await st.set(key, buf); } catch (e) { buf = null; } }
       if (!buf) return new Response('Not available', { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
-    return new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400',
+    return new Response(clipWord(buf), { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400',
       'Netlify-CDN-Cache-Control': 'public, max-age=31536000, durable' } });
   }
   const book = u.searchParams.get('book'), step = Number(u.searchParams.get('step'));
   if (AUDIO_LANGS.indexOf(lang) === -1 || !bookIdOk(book) || !(step >= 0 && step < 20 && Math.floor(step) === step)) return new Response('Bad request', { status: 400 });
   const buf = await st.get(stepKey(lang, book, step), { type: 'arrayBuffer' });
   if (!buf) return new Response('Not found', { status: 404 });
-  return new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400',
+  return new Response(clipPage(buf), { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400',
     'Netlify-CDN-Cache-Control': 'public, max-age=31536000, durable' } });
 };

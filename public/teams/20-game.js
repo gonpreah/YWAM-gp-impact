@@ -422,6 +422,33 @@ function gameIntroMaybe_(){
    { on, year, max, by, total, drawn, mine:{id,name}|null, notYet? }. S.ssSpinMs sets the spin's length (tests). Not under a
    test browser unless 'gp-ss-test' is set. */
 var _ss={ open:false, spinning:false, timer:0, won:false, err:'' };
+/* Admin → a person: who had them (secretSantaWho), from the day the gifts are given (24 December) to the end of January */
+var SSW_TX={
+  q:{en:'🎅 Who had them for Secret Santa?', km:'🎅 តើអ្នកណាចាប់បានឈ្មោះគាត់?'},
+  one:{en:'{who} had {name}.', km:'{who} ចាប់បានឈ្មោះ {name}។'},
+  none:{en:'Nobody drew {name}.', km:'គ្មាននរណាចាប់បានឈ្មោះ {name} ទេ។'},
+  old:{en:'Before the draw was started again, {who} had {name}.', km:'មុនពេលចាប់ឆ្នោតឡើងវិញ {who} ចាប់បានឈ្មោះ {name}។'},
+  gone:{en:'someone no longer in the app', km:'អ្នកដែលលែងនៅក្នុងកម្មវិធី'},
+  bad:{en:'Could not look it up. Try again.', km:'រកមើលមិនបានទេ។ សូមព្យាយាមម្តងទៀត។'}
+};
+function sswT_(k, o){ var x=SSW_TX[k], s=(LANG==='km' ? x.km : x.en); Object.keys(o||{}).forEach(function(n){ s=s.split('{'+n+'}').join(o[n]); }); return s; }
+function sswShow_(){ var d=new Date(Date.now()+7*3600000).toISOString().slice(5,10); return d>='12-24' || d<='01-31'; }
+function sswHtml_(x){
+  if(!x || x.campus!=='siemreap' || !sswShow_()) return '';
+  return '<div class="card" id="admSsWho"><button class="btn ghost" data-sswhohad="'+esc(x.id)+'">'+esc(sswT_('q'))+'</button><p class="sub" id="admSsWhoOut" role="status" style="margin:8px 0 0" hidden></p></div>';
+}
+document.addEventListener('click',function(e){
+  var b=e.target && e.target.closest ? e.target.closest('[data-sswhohad]') : null; if(!b) return;
+  var id=b.getAttribute('data-sswhohad'), x=(S.adminStaff||[]).filter(function(p){ return p.id===id; })[0], name=x ? x.name : '';
+  b.disabled=true;
+  run('secretSantaWho',[S.auth.user,S.auth.pin,id],function(d){
+    b.disabled=false;
+    var out=document.getElementById('admSsWhoOut'); if(!out || !document.contains(b)) return;
+    var say=function(l){ return l.map(function(n){ return n || sswT_('gone'); }).join(', '); };
+    out.hidden=false;
+    out.textContent=!(d && d.ok) ? sswT_('bad') : (d.had.length ? sswT_('one',{who:say(d.had), name:name}) : sswT_('none',{name:name}))+(d.before.length ? ' '+sswT_('old',{who:say(d.before), name:name}) : '');
+  });
+});
 function ssOn_(){
   if(navigator.webdriver && !lsGet('gp-ss-test')) return false;   // like Santa's flights: every other browser test sees My Home as it is the rest of the year
   return !!(gameOn_() && !S.demo && !S.teamApp && S.secretSanta && S.secretSanta.on);

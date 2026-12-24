@@ -79,11 +79,13 @@ export async function synthesize(lang, voice, text) {
 
 export async function readIndex(st) { const v = await (st || audioStore()).get('index', { type: 'json' }); return v && typeof v === 'object' ? v : { en: {}, km: {} }; }
 /* What a phone needs: which books are recorded, how many screens, a version for caching. */
+/* added to every book's version, so phones fetch again what is now clipped as it plays (audio-clip.js); raise it with new clip data */
+export const CLIP_V = 'c1';
 export function publicIndex(ix) {
   const out = {};
   AUDIO_LANGS.forEach(function (l) {
     out[l] = {};
-    Object.keys(ix[l] || {}).forEach(function (id) { const r = ix[l][id]; if (r && r.n) out[l][id] = { n: r.n, v: r.v, voice: r.voiceName || '' }; });
+    Object.keys(ix[l] || {}).forEach(function (id) { const r = ix[l][id]; if (r && r.n) out[l][id] = { n: r.n, v: r.v + CLIP_V, voice: r.voiceName || '' }; });
   });
   return out;
 }
@@ -157,32 +159,19 @@ export function gemPieces(text, max) {
   if (cur) out.push(cur);
   return out;
 }
-/* How Gemini is asked to read. English used to be asked in a sentence before the text ("Read the text below aloud…"),
-   and Gemini sometimes read that sentence out too (Uriah, Dec 2026). Now the reading notes and the words are set apart
-   the way Google's own speech guide lays them out — notes, then a TRANSCRIPT heading — and nothing before the words is
-   a sentence to say. Khmer kept the old sentence at first and then read it out too (Uriah, Dec 2026: "the Khmer books
-   are reading the prompt first"), so it is asked the same way now. How each language is asked has its own number
-   (GEM_PROMPT_LANG), which is in every Gemini page's hash: changing one language's makes only that language's pages
-   record again. GEM_PROMPT_V sends a job listed before the change round once more. */
+/* How Gemini is asked to read: with the words themselves and nothing else. Everything sent beside them was read out sooner
+   or later — a sentence before the text, then notes under a DIRECTOR'S NOTES heading (Uriah, Dec 2026) — so the voice
+   chosen is the only instruction. The recordings that begin with the notes are clipped as they play (audio-clip.js).
+   These numbers are in every page's hash: raising one records every page of that language again. Asking this way did
+   NOT raise them, on purpose — "I don't want to re-record them". */
 export const GEM_PROMPT_V = 3;
 export const GEM_PROMPT_LANG = { en: 2, km: 3 };
-export function gemPrompt(lang, piece) {
-  if (lang === 'km') return '### DIRECTOR\'S NOTES\nStyle: a warm, clear audiobook narrator.\nPace: easy and natural, a short pause between paragraphs.\n' +
-    'Language: Khmer, the way a native Cambodian speaker reads.\nSpeak only the words under TRANSCRIPT, exactly as written. Never speak these notes or the headings.\n\n' +
-    '#### TRANSCRIPT\n' + piece;
-  return '### DIRECTOR\'S NOTES\nStyle: a warm, clear audiobook narrator.\nPace: easy and natural, a short pause between paragraphs.\n' +
-    'Accent: clear, neutral English.\nSpeak only the words under TRANSCRIPT, exactly as written. Never speak these notes or the headings.\n\n' +
-    '#### TRANSCRIPT\n' + piece;
-}
+export function gemPrompt(lang, piece) { return piece; }
 /* the hash a page is kept under: its voice, its text, and with Gemini how that language was asked */
 export function pageVoiceKey(lang, voice) { return /^gemini:/.test(String(voice || '')) ? voice + '|p' + (GEM_PROMPT_LANG[lang] || GEM_PROMPT_V) : voice; }
 function gemWait_(n) { return new Promise(function (ok) { setTimeout(ok, Number(process.env.GP_GEMINI_WAIT_MS || 3000) * (n + 1)); }); }
-/* one word or phrase said for a learner to repeat (Learn Khmer's 🔊): its own way of asking, slower than a book */
-export function gemWordPrompt(lang, text) {
-  return '### DIRECTOR\'S NOTES\nStyle: a language teacher saying one word or phrase for a learner to repeat.\nPace: slow and very clear.\n' +
-    (lang === 'km' ? 'Language: Khmer, the way a native Cambodian speaker says it.\n' : 'Accent: clear, neutral English.\n') +
-    'Say only the words under TRANSCRIPT, once, exactly as written. Never speak these notes or the headings.\n\n#### TRANSCRIPT\n' + text;
-}
+/* one word or phrase for a learner to repeat (Learn Khmer's 🔊): the word alone, for the same reason */
+export function gemWordPrompt(lang, text) { return text; }
 /* o: { prompt, attempts, until } — `until` (a time) cuts a request off, for a caller with seconds, not minutes */
 async function gemSay_(lang, name, piece, o) {
   o = o || {};

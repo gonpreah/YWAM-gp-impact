@@ -91,15 +91,13 @@ gem.length = 0;
 const mp3 = await lib.synthesize('km', 'gemini:Kore', 'សួស្តី។\n\nអរគុណ។');
 ok('Gemini’s voice gives an MP3', mp3.length > 500 && mp3[0] === 0xFF && (mp3[1] & 0xE0) === 0xE0, mp3.length + ' bytes');
 ok('… the key only in Gemini’s header, never in the address', gem[0].headers['x-goog-api-key'] === 'gem-secret-123' && !/gem-secret/.test(gem[0].url));
-ok('… asked to read it word for word as an audiobook narrator, in Khmer, in the voice chosen — notes, then TRANSCRIPT, no sentence to read out first',
-  !/Read the text below/.test(gem[0].body.contents[0].parts[0].text) && /#### TRANSCRIPT\nសួស្តី/.test(gem[0].body.contents[0].parts[0].text) && /audiobook narrator/.test(gem[0].body.contents[0].parts[0].text) && /Khmer/.test(gem[0].body.contents[0].parts[0].text) && /អរគុណ/.test(gem[0].body.contents[0].parts[0].text) &&
-  gem[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName === 'Kore');
+ok('… sent the words and nothing else (Gemini read out every note put beside them), in the voice chosen',
+  gem[0].body.contents[0].parts[0].text === 'សួស្តី។\n\nអរគុណ។' && gem[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName === 'Kore', gem[0].body.contents[0].parts[0].text);
 gemBusy = 2; gem.length = 0;
 await lib.synthesize('en', 'gemini:Charon', 'Hello.');
 ok('a busy Gemini (429) is waited for and asked again', gem.length === 3);
-{ const t = gem[gem.length - 1].body.contents[0].parts[0].text;
-  ok('English is asked with notes and a TRANSCRIPT heading, never a sentence to read out first',
-    /#### TRANSCRIPT\nHello\.$/.test(t) && !/Read the text below/.test(t) && /DIRECTOR/.test(t), t); }
+ok('… English the same: only the words', gem[gem.length - 1].body.contents[0].parts[0].text === 'Hello.');
+ok('… and asking this way records nothing again: the numbers in every page’s hash are as they were', lib.GEM_PROMPT_LANG.en === 2 && lib.GEM_PROMPT_LANG.km === 3 && lib.GEM_PROMPT_V === 3);
 ok('… and a page’s hash says how Gemini was asked in its language: English as before (not recorded again), Khmer new',
   lib.pageVoiceKey('en', 'gemini:Charon') === 'gemini:Charon|p2' && lib.pageVoiceKey('km', 'gemini:Kore') === 'gemini:Kore|p' + lib.GEM_PROMPT_LANG.km && lib.GEM_PROMPT_LANG.km !== lib.GEM_PROMPT_LANG.en &&
   lib.pageVoiceKey('en', 'azure:andrew') === 'azure:andrew');
@@ -188,7 +186,7 @@ function j0v(j) { return (j.voices && j.voices.km) || 'gemini:Kore'; }
   await lib.runBookJob(j.id, { store: st, root: TMP, noKick: true, runMs: 600000 });
   const j2 = await lib.readJob(st);
   ok('an old job starts over once with the new way of asking', j2.pv === lib.GEM_PROMPT_V && j2.state === 'done');
-  const kmCalls = gem.filter(g => /Language: Khmer/.test(g.body.contents[0].parts[0].text)).length;
+  const kmCalls = gem.filter(g => /[\u1780-\u17ff]/.test(g.body.contents[0].parts[0].text)).length;
   ok('… the English and the Khmer pages asked the old way are made again', gem.length - kmCalls >= bk.steps.length && kmCalls >= kb.steps.length, gem.length + ' calls, ' + kmCalls + ' Khmer');
   j2.state = 'running'; j2.pos = 0; j2.lease = null; await st.setJSON('job', j2); gem.length = 0;
   await lib.runBookJob(j2.id, { store: st, root: TMP, noKick: true, runMs: 600000 });
@@ -255,6 +253,31 @@ ok('the background function does nothing for an id that isn’t the job’s', ge
   ok('trim: a run out of time carries on where it stopped', h1.ok && !h1.done && h1.cut === 0 && h2.done && h2.cut === 2, JSON.stringify([h1, h2]));
   const real = trim.trimWork();
   ok('trim: the measured table is whole', real.length > 0 && real.every((w) => /^(en|km)$/.test(w.lang) && w.rec[0] % 144 === 0 && w.rec[1] >= 0 && w.rec[1] <= w.rec[0] / 144 && w.rec.slice(2).every((c) => c[0] < c[1] && c[1] <= (w.rec[1] || w.rec[0] / 144))), String(real.length));
+}
+
+const J = JSON.stringify;
+// ---- the reading notes Gemini read out, clipped as a page plays (audio-clip.js): nothing recorded again, the store untouched ----
+{
+  const clip = await import(TMP + '/audio-clip.js'), audio = await import(TMP + '/audio.js'), { BOOK_CLIP } = await import(TMP + '/book-clip-data.js');
+  /* frames as Gemini's pages have them; `quiet` frames carry a low global gain, and each carries its number */
+  const mk = (n, quiet) => Buffer.concat(Array.from({ length: n }, (_, i) => { const f = Buffer.alloc(144); f[0] = 0xff; f[1] = 0xf3; f[2] = 0x64; f[3] = 0xc4;
+    const g = quiet && quiet(i) ? 145 : 180; f[7] = g >> 6; f[8] = (g & 63) << 2; f.writeUInt16BE(i, 100); return f; }));
+  const ids = (b) => Array.from({ length: b.length / 144 }, (_, i) => b.readUInt16BE(i * 144 + 100));
+  const page = mk(3000), data = { [clip.clipKey(page)]: [[0, 700], [1500, 2200]] }, out = clip.clipPage(page, data);
+  ok('clip: a measured page loses the notes at its start and at the join, the rest byte for byte', J(ids(out)) === J([...Array(800).keys()].map((i) => i + 700).concat([...Array(800).keys()].map((i) => i + 2200))));
+  ok('clip: any other file — a page recorded since — plays whole', clip.clipPage(mk(2999), data).length === 2999 * 144);
+  ok('clip: a cut that is not on a frame is refused, and something that is not our MP3 plays as it is', clip.dropFrames(page, [[0, 3000]]) === null && clip.dropFrames(page, [[10, 5]]) === null && clip.clipPage(Buffer.from('hello'), data).toString() === 'hello');
+  const word = mk(860, (i) => (i > 300 && i < 330) || (i >= 760 && i < 800) || i > 845), w = clip.clipWord(word);
+  ok('clip: a word that begins with the notes starts just before the word itself', ids(w)[0] === 792 && w.length === (860 - 792) * 144, String(ids(w)[0]));
+  ok('clip: a word or sentence without them is untouched', clip.clipWord(mk(200, (i) => i > 90 && i < 130)).length === 200 * 144);
+  const gs = blobs.getStore({ name: 'gp-audio' });
+  await gs.set('en/clip-book/0', page); BOOK_CLIP[clip.clipKey(page)] = [[0, 700]];
+  const res = await audio.default(new Request('https://x/.netlify/functions/audio?lang=en&book=clip-book&step=0'));
+  ok('clip: the player is given the clipped page, and the recording in the store is as it was', res.status === 200 && (await res.arrayBuffer()).byteLength === 2300 * 144 && (await gs.get('en/clip-book/0', { type: 'arrayBuffer' })).byteLength === 3000 * 144);
+  delete BOOK_CLIP[clip.clipKey(page)];
+  ok('clip: every book has a new version on phones, so the copies with the notes are not played', lib.publicIndex({ en: { a: { n: 2, v: 'abc' } }, km: {} }).en.a.v === 'abc' + lib.CLIP_V);
+  const rows = Object.entries(BOOK_CLIP);
+  ok('clip: the measured table is whole', rows.length > 500 && rows.every(([k, c]) => /^[0-9a-f]{12}$/.test(k) && c.length && c.every((x, i) => x[0] < x[1] && x[1] - x[0] < 1300 && (!i || x[0] > c[i - 1][1]))), String(rows.length));
 }
 
 /* Once more by itself: the books never recorded and the Khmer that read its instructions aloud */

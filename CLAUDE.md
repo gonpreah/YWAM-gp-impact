@@ -5952,6 +5952,10 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   and the tally are as they are now, not as they were when the app loaded (or the phone's kept copy).
 - **Over for 2026** (24 Dec 2026, Andrew: "let's remove secret Santa now. We finished it"): `SECRET_SANTA.done` = '2026-12-24' — from that day to the
   end of the year `ssOpen_` answers false, so no button, pop-up, sheet or draw; the draws stay saved. Next year: new dates, and move or drop `done`.
+- **Who had them?** (Dec 2026, Uriah: "one of our guys did not get a gift … who got him?"): Admin → a person (Siem Reap) → **🎅 Who had them
+  for Secret Santa?** (`sswHtml_`, `[data-sswhohad]`, `#admSsWhoOut`) → `secretSantaWho(user, pin, staffId)`: admins only, one person at a time,
+  from `SECRET_SANTA.done` (24 December) to the end of January; `had`, and `before` for a draw from before the fresh start.
+  Until then who drew whom is still the giver's alone. tests/test-secret-santa-who.mjs.
 - tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
   tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 
@@ -8588,7 +8592,7 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   made is noted at once in the index (`done`), so a stopped run resumes mid-book; a book reaches phones (`n`) only when
   every page is made; recording again makes only what changed. A refused key stops the job (`gemini_key`).
 - **The voice** (`synthesize` with a `gemini:<Name>` voice → `synthGem_`): each page in pieces of whole paragraphs ≤1,400
-  characters (`gemPieces`), asked to be read word for word as a warm audiobook narrator (`gemPrompt`), models
+  characters (`gemPieces`), sent alone with nothing beside them (`gemPrompt`; see the reading notes below), models
   `gemini-3.8-flash-tts` then `-lite-tts` (`GP_GEMINI_BOOK_MODEL` first), 429 / 5xx waited for; the raw 24 kHz PCM joined
   with 0.7 s pauses and made into one 48 kbps MP3 with **lamejs** (`@breezystack/lamejs`, package.json — the one new
   dependency; ~20 MB an hour of listening).
@@ -8621,6 +8625,14 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   since is left alone; a changed book's `v` gets a `t` so phones fetch it again. `runBookTrim` ('trim-job' in 'gp-audio',
   `TRIM_RUN`) is started and carried on by the hourly reminders (`bookTrimNudge` → library-audio-background `{kind:'trim'}`); it
   stands down while books are recording.
+- **The reading notes, clipped off as it plays** (Dec 2026, Uriah: "clip all the director's notes without re-recording"): Gemini read the
+  DIRECTOR'S NOTES out at the start of many pages, again where two pieces were joined, and before most Learn Khmer words. Now only the
+  words are sent (`gemPrompt` / `gemWordPrompt` return the text itself) — **`GEM_PROMPT_LANG`, `GEM_PROMPT_V` and `VOCAB_GEM_V` were not
+  raised, so nothing records again**. What is recorded stays in the store untouched; audio.js clips it on the way out
+  (`netlify/functions/audio-clip.js`, whole 144-byte frames): book pages by `book-clip-data.js` (`BOOK_CLIP` = {first 12 hex of the file's
+  sha256: [[from, to]…]}, measured from the recordings, never edited by hand; a page recorded since is another file and plays whole),
+  words by a rule (`clipWord`: over 11 s means the notes are in it, and the word follows the longest silence after them, read off each
+  frame's gain). `CLIP_V` (library-audio-lib.js) is added to every book's version so phones fetch the clipped page; `&c=1` does it for words.
 - **Started again by itself, once** (Dec 2026, Uriah: "Build and fix the audio books" — 21 English books had never been recorded and
   all 72 Khmer books were still the recordings that read the instructions aloud): `bookAudioAgain_` (hourly, flag `once:bookAudio2`)
   starts a recording of both languages in the voices chosen before; pages still right are skipped. A running one goes round from the

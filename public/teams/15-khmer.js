@@ -35,7 +35,7 @@ function khTitle_(){ return khLearningEn_() ? t('Learn English') : t('Learn Khme
 S.khAudio={ el:null, unlocked:false, none:{} };
 function khAudioEl_(){ if(!S.khAudio.el && typeof Audio!=='undefined'){ S.khAudio.el=new Audio(); S.khAudio.el.preload='auto'; } return S.khAudio.el; }
 function khSpeak_(text, km){
-  var say=String(text).split(' / ')[0].replace(/◌/g,'').replace(/\s*\(.*\)$/,'').replace(/\s*·.*$/,'').trim(), lang=km?'km':'en', url='/.netlify/functions/audio?lang='+lang+'&say='+encodeURIComponent(say);
+  var say=String(text).split(' / ')[0].replace(/◌/g,'').replace(/\s*\(.*\)$/,'').replace(/\s*·.*$/,'').trim(), lang=km?'km':'en', url='/.netlify/functions/audio?lang='+lang+'&c=1&say='+encodeURIComponent(say);   /* c: past the copies kept with the reading notes in them */
   var a=khAudioEl_();
   /* the recording, if the site has it (or makes it now): one tap unlocks the element on iPhones */
   if(a && !S.khAudio.none[url] && !(window.navigator && navigator.webdriver && !S.khAudio.test)){

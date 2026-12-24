@@ -23134,6 +23134,25 @@ async function secretSantaGlance(username, pin) {
   const staff = await getStaff_();
   return { ok: true, secretSanta: ssGlance_(s, staff, await readJSON('secretSanta', {})) };
 }
+/* Who had this person? (Dec 2026, Uriah: "one of our guys did not get a gift … who got him?") Admins only, one person at a time, and
+   only once the gifts are given out (`done`) — until then who drew whom stays the giver's alone — to the end of January. `nobody` is
+   an answer too; a draw from before the fresh start (`start`) is told apart, in case that is who they bought for. */
+function ssWhoOpen_(day) { const y = Number(SECRET_SANTA.done.slice(0, 4)); return day >= SECRET_SANTA.done && day <= (y + 1) + '-01-31'; }
+async function secretSantaWho(username, pin, staffId) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  if (!s.isAdmin || isApplicant_(s)) return { ok: false, err: 'not_authorized' };
+  if (!ssWhoOpen_(baseToday_())) return { ok: false, err: 'not_yet' };
+  const id = str_(staffId, 60), staff = await getStaff_(), who = staff.filter(function (r) { return r.id === id && !isApplicant_(r); })[0];
+  if (!who || !id) return { ok: false, err: 'not_found' };
+  const c = ssCamp_(await readJSON('secretSanta', {}), SECRET_SANTA.done.slice(0, 4), who.campus), picks = c.picks && typeof c.picks === 'object' ? c.picks : {}, had = [], before = [];
+  Object.keys(picks).forEach(function (g) {
+    if (!picks[g] || picks[g].to !== id) return;
+    const r = staff.filter(function (x) { return x.id === g; })[0];
+    (ssValid_(picks[g]) ? had : before).push(r ? String(r.name || '') : '');
+  });
+  return { ok: true, had: had, before: before };
+}
 /* Campus Leadership or an admin says someone on the campus is (on) or isn't (off) here for Christmas. Taking someone out
    drops their own draw (whoever they had is free again) and the draw of whoever had them — that person draws again and
    is told so (`redraw`). Letting someone in who isn't campus staff or YAP puts them in the pool. */
@@ -33267,6 +33286,7 @@ const HANDLERS = {
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },
   secretSantaDraw: function (a) { return secretSantaDraw(a[0], a[1]); },
+  secretSantaWho: function (a) { return secretSantaWho(a[0], a[1], a[2]); },
   secretSantaPeople: function (a) { return secretSantaPeople(a[0], a[1], a[2], a[3]); },
   secretSantaGlance: function (a) { return secretSantaGlance(a[0], a[1]); },
   saveQuickApps: function (a) { return saveQuickApps(a[0], a[1], a[2]); },

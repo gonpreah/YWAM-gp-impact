@@ -1016,6 +1016,7 @@ function adminPersonHtml_(){
     '<p class="sub" style="margin:4px 0 8px">'+esc([x.archived.at ? gpT('Since {date}',{date:String(x.archived.at).slice(0,10)}) : '', x.archived.reason||''].filter(Boolean).join(' · ') || t('No reason given'))+'</p>'+
     '<p class="hint" style="margin:0 0 8px">'+esc(t('They can’t sign in and aren’t counted on the base.'))+'</p>'+
     (mine ? '' : '<button class="btn ghost" id="adminUnarchive">'+esc(t('Bring them back'))+'</button>')+'</div>';
+  h+=sswHtml_(x);   // who had them for Secret Santa (20-game.js)
   h+='<div class="card">'+adminRowBodyHtml_(x)+'</div>';
   return h;
 }

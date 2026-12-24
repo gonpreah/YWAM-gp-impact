@@ -37,7 +37,7 @@ fs.mkdirSync(TMP + '/scripts', { recursive: true }); fs.mkdirSync(TMP + '/netlif
 fs.copyFileSync(REPO + '/scripts/record-library-audio.mjs', TMP + '/scripts/record-library-audio.mjs');
 fs.copyFileSync(REPO + '/netlify/functions/library-audio-lib.js', TMP + '/netlify/functions/library-audio-lib.js');
 for (const f of ['km.js', 'library.js', 'library-km.js', 'khmer-vocab.js', 'khmer-grammar.js']) fs.copyFileSync(REPO + '/public/' + f, TMP + '/public/' + f);
-fs.copyFileSync(REPO + '/netlify/functions/audio.js', TMP + '/netlify/functions/audio.js');
+for (const f of ['audio.js', 'audio-clip.js', 'book-clip-data.js']) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/netlify/functions/' + f);
 fs.copyFileSync(REPO + '/scripts/record-khmer-vocab.mjs', TMP + '/scripts/record-khmer-vocab.mjs');
 
 /* Azure and our own background function, stood in */
@@ -173,7 +173,7 @@ console.log('\n=== Learn Khmer words in Gemini\'s voice ===');
 process.env.GP_GEMINI_KEY = 'gem-secret-9'; process.env.GP_GEMINI_WAIT_MS = '1';
 res = await get('lang=km&say=' + encodeURIComponent('គ'));
 ok('with the Gemini key, a word never recorded is said by Gemini and played', res.status === 200 && res.headers.get('Content-Type') === 'audio/mpeg' && (await res.arrayBuffer()).byteLength > 50 && gem.length === 1, res.status + ' ' + gem.length);
-ok('… asked as one word for a learner, in the Khmer voice, the key only in the header', /TRANSCRIPT\nគ$/.test(gem[0].body.contents[0].parts[0].text) && /language teacher/.test(gem[0].body.contents[0].parts[0].text) &&
+ok('… sent the word alone (notes beside it were read out), in the Khmer voice, the key only in the header', gem[0].body.contents[0].parts[0].text === 'គ' &&
   gem[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName === 'Kore' && gem[0].headers['x-goog-api-key'] === 'gem-secret-9' && !/gem-secret/.test(gem[0].url));
 ok('… kept under its own key', st.has(audio.vocabGemKey('km', 'គ')) && audio.vocabGemKey('km', 'គ') !== audio.vocabKey('km', 'គ'));
 res = await get('lang=km&say=' + encodeURIComponent('គ'));
