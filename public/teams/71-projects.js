@@ -37,6 +37,7 @@ var PJ_TX={
   goalPick:{en:'＋ Pick from my projects and tasks…',km:'＋ ជ្រើសពីគម្រោង និងកិច្ចការរបស់ខ្ញុំ…'}, todoN:{en:'{n} to do',km:'ត្រូវធ្វើ {n}'}, lateN:{en:'{n} late',km:'យឺត {n}'}, openBoard:{en:'Open the board and list',km:'បើកក្តារ និងបញ្ជី'}, noProj:{en:'No projects or tasks yet',km:'មិនទាន់មានគម្រោង ឬកិច្ចការ'}, nIssues:{en:'{n} open',km:'នៅបើក {n}'}, addIssue:{en:'Tap to write one down',km:'ចុចដើម្បីសរសេរមួយ'},
   aTask:{en:'Task',km:'កិច្ចការ'},
   noIssues:{en:'No open issues.',km:'គ្មានបញ្ហានៅបើកទេ។'},
+  leadOnly:{en:'The leadership team’s issues — what we bring to the leadership meeting. Only Campus Leadership sees them.',km:'បញ្ហារបស់ក្រុមដឹកនាំ — អ្វីដែលយើងយកមកកិច្ចប្រជុំក្រុមដឹកនាំ។ មានតែក្រុមដឹកនាំមណ្ឌលទេដែលឃើញ។'},
   carryT:{en:'Not finished last quarter',km:'មិនទាន់រួចកាលពីត្រីមាសមុន'}, carry:{en:'Carry on this quarter',km:'បន្តក្នុងត្រីមាសនេះ'}, carryP:{en:'Just a project',km:'តែជាគម្រោង'},
   part:{en:'Part of a project or rock',km:'ជាផ្នែកនៃគម្រោង ឬថ្មធំ'}, noPart:{en:'Not part of a project',km:'មិនមែនជាផ្នែកនៃគម្រោង'},
   myP:{en:'My projects',km:'គម្រោងរបស់ខ្ញុំ'}, openAll:{en:'Open all projects',km:'បើកគម្រោងទាំងអស់'}, seeBoard:{en:'See rocks and projects together',km:'មើលថ្មធំ និងគម្រោងជាមួយគ្នា'},
@@ -105,7 +106,15 @@ function pjLeft_(){
   return all.filter(function(r){ return r.year===y && r.q===q && r.status!=='done' && !taken[r.id]; }).map(pjRockItem_).filter(function(x){ return x.can && pjShown_(x); });
 }
 /* an issue is on its own team's list, and once pushed up on its department's too */
-function pjIssueShown_(i, team){ var k=team||pjT_().team, dk=i.campus+'|'+i.dept+'|'; if(k==='me') k='mine'; if(i.dept===ME_ROCK) return k==='mine' && i.owner===S.me.id;
+/* leaders' issues are the leadership team's alone (24 Dec 2026, Andrew: "make sure that what I see now it's only the issues discussed in
+   our leadership team"): Campus Leadership and admins see only Campus Leadership's issues of their own campus — the meeting's agenda — and
+   what a ministry of the department they direct pushed up to them (on its way to the leadership team); and the three questions
+   their own first 90 days gave them to think through (`learn`, theirs alone) */
+function pjIssLeadOnly_(){ return pjLeads_(); }
+function pjLeadTeams_(){ var k=S.me.campus+'|'+BL_DEPT+'|'; return [{ key:k, name:pj_('lead') }]; }
+function pjIssueShown_(i, team){ var k=team||pjT_().team, dk=i.campus+'|'+i.dept+'|'; if(k==='me') k='mine';
+  if(pjIssLeadOnly_()) return (i.dept===ME_ROCK && i.learn && i.owner===S.me.id) || i.campus===S.me.campus && (i.dept===BL_DEPT || ((i.level==='dept' || i.level==='lead') && pjOwn_().indexOf(i.dept+'|')>-1));   // and what a ministry of my own department pushed up to me, on its way there or already with the leadership team
+  if(i.dept===ME_ROCK) return k==='mine' && i.owner===S.me.id;
   if(k!=='mine') return pjKey_(i)===k || (!!i.level && dk===k);
   if(i.campus===GP_ROCK.campus) return !!S.me.gpHome; var own=pjOwn_();
   return i.campus===S.me.campus && (own.indexOf(i.dept+'|'+(i.ministry||''))>-1 || (!!i.level && own.indexOf(i.dept+'|')>-1)); }
@@ -124,7 +133,8 @@ function pjPageHtml_(){
   var T=pjT_(), iss=T.part==='issues';
   var h='<button class="linkbtn" id="pjBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+ctSegHtml_(T.part);
   if(!T.d){ pjNeed_(); return h+'<div class="card"><p class="sub" style="margin:0">'+esc(pj_(T.err ? 'noLoad' : 'loading'))+'</p>'+(T.err ? '<button class="btn small" id="pjRetry" style="margin-top:10px">'+esc(pj_('again'))+'</button>' : '')+'</div>'; }
-  var teams=pjTeams_();
+  var teams=iss && pjIssLeadOnly_() ? pjLeadTeams_() : pjTeams_();
+  if(iss && pjIssLeadOnly_()) return h+'<p class="sub pjSub" id="pjLeadOnly">'+esc(pj_('leadOnly'))+'</p>'+pjAddHtml_(teams, true)+pjIssuesHtml_()+pjSheetHtml_();
   h+=(iss ? '<p class="sub pjSub">'+esc(pj_('isub'))+'</p>' : '')+
     '<div class="pjBar"><select id="pjTeam" aria-label="'+esc(pj_('whose'))+'"><option value="mine"'+(T.team==='mine'?' selected':'')+'>'+esc(pj_('mine'))+'</option>'+(iss ? '' : '<option value="me"'+(T.team==='me'?' selected':'')+'>'+esc(pj_('me'))+'</option>')+
       teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(T.team===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select>'+
@@ -247,9 +257,9 @@ function pjMake_(kind, id, to, when, typed){
 function pjRid_(){ return 'pj'+Date.now().toString(36)+Math.random().toString(36).slice(2, 8); }
 function pjAdd_(){
   var T=pjT_(), iss=T.part==='issues', A=T.add, f=iss ? 'issue' : 'title', v=String(A[f]||'').trim(); if(!v){ showMsg(pj_('need')); return; }
-  var k=pjAddTeam_(pjTeams_()), p=k==='me' ? [S.me.campus, ME_ROCK, ''] : k.split('|'), x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:v };
+  var k=pjAddTeam_(iss && pjIssLeadOnly_() ? pjLeadTeams_() : pjTeams_()), p=k==='me' ? [S.me.campus, ME_ROCK, ''] : k.split('|'), x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:v };
   A.rid=A.rid||pjRid_(); x.rid=A.rid;
-  var after=function(){ A[f]=''; A.rid=''; if(k!=='me' && T.team!=='mine' && T.team!=='me') T.team=k; };
+  var after=function(){ A[f]=''; A.rid=''; if(k!=='me' && T.team!=='mine' && T.team!=='me' && !(iss && pjIssLeadOnly_())) T.team=k; };
   if(iss) return pjCall_('saveIssue', x, after);
   if(A.kind==='rock'){ var Q=rkQ_('now'); x.owner=S.me.id; x.year=Q.year; x.q=Q.q; return pjCall_('saveRock', x, after); }
   pjCall_('saveProject', x, after);

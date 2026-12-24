@@ -190,8 +190,9 @@ async function leader() {
   ok('last quarter’s unfinished rock is offered', !!(await page.$('[data-pjleft="old"]')));
   await page.click('#pjLeft summary'); await page.click('[data-pjcarry="rock|old"]'); await settle(page);
   ok('carried on: in this quarter, no longer offered', !(await page.$('[data-pjleft="old"]')) && mem.rocks.rocks.some((r) => r.fromRock === 'old' && r.q === q));
-  await page.click('[data-pjpart="issues"]'); await page.selectOption('#pjTeam', 'mine'); await page.waitForTimeout(300);
+  await page.click('[data-pjpart="issues"]'); await page.waitForTimeout(300);
   ok('leadership’s issues are the meeting’s agenda', /road floods/.test(await page.textContent('#pjIssues')) && /leadership meeting/.test(await page.textContent('#pjIssues')));
+  ok('… a leader sees only the leadership team’s issues (and what was pushed up to them): no team picker, nobody else’s', !(await page.$('#pjTeam')) && !!(await page.$('#pjLeadOnly')) && (await page.evaluate(() => (pjT_().d.issues || []).filter((i) => pjIssueShown_(i)).every((i) => i.dept === BL_DEPT || i.level === 'dept' || i.level === 'lead'))));
   await page.click('[data-pjissue="lc:lc_road"] [data-pjpick]'); await page.waitForTimeout(100); await page.click('[data-pjmake="rock|next|lc:lc_road"]'); await settle(page);
   ok('one becomes a rock next quarter, and is finished on the board', mem.rocks.rocks.some((r) => r.title === 'The road floods' && r.q === nq.q && r.year === nq.year) && mem['leadBoard:siemreap'].cards[0].col === 'done');
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'okrs'; render(); }); await page.waitForTimeout(400);

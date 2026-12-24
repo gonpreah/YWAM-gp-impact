@@ -8920,7 +8920,7 @@ const BOOT_KEYS = ['mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vi
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -22747,14 +22747,17 @@ async function getGame(username, pin, campus) {
    { giverId: { to, at, extra? } } } } }. Who drew whom is sent to the giver alone — never to an admin, a leader, the
    roster or anyone's boot but their own. Everyone sees how many have drawn; Campus Leadership and admins also who
    has not yet. */
-const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-18', from: '12-01', to: '12-25', start: '2026-12-15' };
+const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-18', from: '12-01', to: '12-25', start: '2026-12-15', done: '2026-12-24' };
+/* over (24 Dec 2026, Andrew: "let's remove secret Santa now. We finished it"): from `done` to the end of that year nothing shows — no
+   button, no pop-up, no draw. The draws stay saved. Next year: set new dates and take `done` away (or move it). */
 /* started again (Dec 2026, Andrew: "reset the secret santa with the updated things and let's start it next week … a countdown to when we
    will start it, which will be next Tuesday"): drawing opens at `start` (Phnom Penh midnight) and every draw made before it no longer
    counts — kept in the store as it was, read as not drawn. Until then the button counts down; leaders can already say who's here. */
 function ssStartMs_() { return SECRET_SANTA.start ? Date.parse(SECRET_SANTA.start + 'T00:00:00+07:00') : 0; }
 function ssValid_(p) { return !!(p && p.to && (Number(p.at) || 0) >= ssStartMs_()); }
 function ssOpen_(campus, today) {
-  const md = String(today || baseToday_()).slice(5, 10);
+  const day = String(today || baseToday_()), md = day.slice(5, 10);
+  if (SECRET_SANTA.done && day >= SECRET_SANTA.done && day.slice(0, 4) === SECRET_SANTA.done.slice(0, 4)) return false;
   return SECRET_SANTA.campuses.indexOf(campus) >= 0 && md >= SECRET_SANTA.from && md <= SECRET_SANTA.to;
 }
 /* only campus staff and YAP (Dec 2026, Andrew: "keep it for campus and yap staff … for those who are not those, it won't show up in the
@@ -25716,7 +25719,8 @@ async function projGlance_(s) {
   let iss = d.issues.filter(function (x) { return x.status === 'open' && x.level !== 'lead' && x.campus === s.campus && projTeam_(s, x) && (x.dept === PERSONAL_ROCK_DEPT || own.indexOf(x.dept + '|' + (x.ministry || '')) > -1 || (x.level === 'dept' && own.indexOf(x.dept + '|') > -1)); })
     .map(function (x) { return { id: x.id, title: x.title, level: x.level || '', ministry: x.ministry || x.dept, by: x.by, at: (x.level === 'dept' && x.upAt) || x.at }; });
   const up = deptOf_(s) === LEADERSHIP_DEPT ? iss.filter(function (x) { return x.level === 'dept' && x.by !== s.id; }).slice(-20) : [];
-  if (deptOf_(s) === LEADERSHIP_DEPT && canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
+  if (deptOf_(s) === LEADERSHIP_DEPT || s.isAdmin) iss = iss.filter(function (x) { return x.level === 'dept'; });   // a leader's Issues are the leadership team's, and what was pushed up to them on its way there (24 Dec 2026, Andrew)
+  if (canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
   iss.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
   return { issueN: iss.length, issues: iss.slice(0, 6), up: up, mine: d.projects.filter(function (x) { return x.owner === s.id && x.status !== 'done' && projTeam_(s, x); }).slice(0, 20)
     .map(function (x) { const c = n[x.id] || { n: 0, done: 0 }; return { id: x.id, title: x.title, status: x.status, due: x.due || '', taskN: c.n, taskDone: c.done }; }) };
@@ -28771,6 +28775,7 @@ async function mediaKit(username, pin, x) {
 /* anyone on staff: something God did, for GP Media to tell */
 async function mediaStory(username, pin, x) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'mediastory'))) return { ok: false, err: 'beta' };   // in beta (24 Dec 2026, Andrew)
   x = x && typeof x === 'object' ? x : {};
   const staff = await getStaff_(), now = new Date().toISOString(), today = baseToday_(), o = medClean_(Object.assign({ title: x.title, note: x.note, ok: x.ok }, x.film ? { kind: 'shoot', date: x.date, time: x.time, place: x.place } : {}), null, staff, s.campus), rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
   if (!o.title) return { ok: false, err: 'no_title' };
