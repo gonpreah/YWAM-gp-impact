@@ -11,7 +11,7 @@
 var HW_TX = {
   rocks:{en:'Rocks',km:'ថ្មធំ'}, goals:{en:'Weekly goals',km:'គោលដៅប្រចាំសប្តាហ៍'}, tasks:{en:'Tasks',km:'កិច្ចការ'}, score:{en:'Scorecard',km:'តារាងពិន្ទុ'},
   glance:{en:'My week at a glance',km:'សប្តាហ៍របស់ខ្ញុំមួយភ្លែត'}, tap:{en:'Tap to open',km:'ចុចដើម្បីបើក'},
-  onTrack:{en:'on track · Q{q}',km:'ដំណើរការល្អ · ត្រីមាសទី{q}'},
+  onTrack:{en:'on track · Q{q}',km:'ដើរតាមផែនការ · ត្រីមាសទី{q}'},
   noRocks:{en:'No rocks yet',km:'មិនទាន់មានថ្មធំ'},
   goalsDone:{en:'{d} of {n} done this week',km:'រួចរាល់ {d} ក្នុងចំណោម {n} សប្តាហ៍នេះ'},
   noGoals:{en:'Set this week’s goals',km:'កំណត់គោលដៅសប្តាហ៍នេះ'},
@@ -238,7 +238,7 @@ var DS_TX = {
   books:{en:'Books finished',km:'សៀវភៅអានចប់'}, langKm:{en:'Took the Khmer level test',km:'បានធ្វើតេស្តកម្រិតភាសាខ្មែរ'}, langEn:{en:'Took the English level test',km:'បានធ្វើតេស្តកម្រិតភាសាអង់គ្លេស'},
   conv:{en:'{n} conversational or better',km:'{n} និយាយបាន ឬល្អជាងនេះ'}, tests:{en:'Took all three tests',km:'បានធ្វើតេស្តទាំងបី'},
   debt:{en:'Staff debt',km:'បំណុលបុគ្គលិក'}, owing:{en:'{n} owe',km:'{n} នាក់ជំពាក់'}, debtNone:{en:'No report from Finances yet',km:'មិនទាន់មានរបាយការណ៍ពីហិរញ្ញវត្ថុ'},
-  rocks:{en:'Their rocks on track · Q{q}',km:'ថ្មធំរបស់ពួកគេតាមផែនការ · Q{q}'}, applied:{en:'Applications sent in',km:'ពាក្យសុំបានផ្ញើ'}, accepted:{en:'Accepted',km:'បានទទួល'},
+  rocks:{en:'Their rocks on track · Q{q}',km:'ថ្មធំរបស់ពួកគេដើរតាមផែនការ · Q{q}'}, applied:{en:'Applications sent in',km:'ពាក្យសុំបានផ្ញើ'}, accepted:{en:'Accepted',km:'បានទទួល'},
   of:{en:'{a} of {b}',km:'{a} ក្នុងចំណោម {b}'}, was:{en:'{m}: {v}',km:'{m}៖ {v}'}, unsaid:{en:'{n} staff haven’t said where they’re from, so they’re in neither.',km:'បុគ្គលិក {n} នាក់មិនទាន់ប្រាប់ថាមកពីណា ដូច្នេះមិនបានរាប់ក្នុងក្រុមណាមួយ។'},
   hidden:{en:'— (under 3 answers)',km:'— (ក្រោម ៣ ចម្លើយ)'}, last:{en:'Last month · {m}',km:'ខែមុន · {m}'}, nowT:{en:'Today',km:'ថ្ងៃនេះ'}
 };
@@ -301,7 +301,7 @@ var MS_TX = {
   fixed:{en:'Its goal is set on the ministry’s Scorecard.',km:'គោលដៅរបស់វាកំណត់នៅលើតារាងពិន្ទុរបស់កិច្ចការបម្រើ។'},
   onTarget:{en:'{d} of {n} on target · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, noGoals:{en:'Set goals to see green and red',km:'កំណត់គោលដៅដើម្បីឃើញបៃតង និងក្រហម'},
   detail:{en:'All the detail',km:'ព័ត៌មានលម្អិតទាំងអស់'}, failed:{en:'Could not save — check your connection and try again.',km:'មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្ដងទៀត។'},
-  needGoal:{en:'Give it a goal first — the meeting needs one to say on track or off track.',km:'សូមដាក់គោលដៅឱ្យវាសិន — កិច្ចប្រជុំត្រូវការគោលដៅ ដើម្បីប្រាប់ថាដើរត្រូវផ្លូវ ឬអត់។'},
+  needGoal:{en:'Give it a goal first — the meeting needs one to say on track or off track.',km:'សូមដាក់គោលដៅឱ្យវាសិន — កិច្ចប្រជុំត្រូវការគោលដៅ ដើម្បីប្រាប់ថាដើរតាមផែនការ ឬអត់។'},
   typedGone:{en:'{n} older numbers are no longer shown. The scorecard is only what the leaders starred.',km:'លេខចាស់ {n} លែងបង្ហាញទៀតហើយ។ តារាងពិន្ទុគឺមានតែអ្វីដែលអ្នកដឹកនាំដាក់ផ្កាយប៉ុណ្ណោះ។'},
   starGo:{en:'★ Star it',km:'★ ដាក់ផ្កាយ'}, goalFor:{en:'Its goal each week — then it goes on the team’s scorecard:',km:'គោលដៅប្រចាំសប្តាហ៍ — រួចវានឹងទៅលើតារាងពិន្ទុរបស់ក្រុម៖'},
   mineT:{en:'⭐ My numbers — tap a star',km:'⭐ លេខរបស់ខ្ញុំ — ចុចផ្កាយ'},
@@ -309,8 +309,8 @@ var MS_TX = {
   qEnd:{en:'Q{q} ends in {n} weeks. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} នឹងចប់ក្នុង {n} សប្តាហ៍។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
   qEndNow:{en:'Q{q} ends this week. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} ចប់សប្តាហ៍នេះ។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
   prepToday:{en:'Leadership meeting today',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃនេះ'}, prepTomorrow:{en:'Leadership meeting tomorrow',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃស្អែក'},
-  prepOff:{en:'Off track last week',km:'មិនត្រូវគោលដៅសប្តាហ៍មុន'}, prepStale:{en:'Rocks not updated this week',km:'ថ្មធំមិនទាន់បានធ្វើបច្ចុប្បន្នភាពសប្តាហ៍នេះ'},
-  prepGood:{en:'Your starred numbers are on track and your starred rocks are up to date.',km:'លេខដែលអ្នកដាក់ផ្កាយត្រូវគោលដៅ ហើយថ្មធំដែលអ្នកដាក់ផ្កាយបានធ្វើបច្ចុប្បន្នភាពហើយ។'},
+  prepOff:{en:'Off track last week',km:'មិនដើរតាមផែនការសប្តាហ៍មុន'}, prepStale:{en:'Rocks not updated this week',km:'ថ្មធំមិនទាន់បានធ្វើបច្ចុប្បន្នភាពសប្តាហ៍នេះ'},
+  prepGood:{en:'Your starred numbers are on track and your starred rocks are up to date.',km:'លេខដែលអ្នកដាក់ផ្កាយដើរតាមផែនការ ហើយថ្មធំដែលអ្នកដាក់ផ្កាយបានធ្វើបច្ចុប្បន្នភាពហើយ។'},
   prepNone:{en:'Star the numbers and rocks you want the team to track.',km:'ដាក់ផ្កាយលើលេខ និងថ្មធំដែលអ្នកចង់ឱ្យក្រុមតាមដាន។'},
   prepOpen:{en:'Open the meeting',km:'បើកកិច្ចប្រជុំ'}, prepScore:{en:'My scorecard',km:'តារាងពិន្ទុរបស់ខ្ញុំ'},
   autoTag:{en:'auto',km:'ស្វ័យប្រវត្តិ'}, autoHow:{en:'Goals marked “auto” come from your last four weeks. Tap any goal to change it.',km:'គោលដៅដែលមានសញ្ញា «ស្វ័យប្រវត្តិ» មកពីបួនសប្តាហ៍ចុងក្រោយរបស់អ្នក។ ចុចលើគោលដៅណាមួយដើម្បីប្តូរ។'},

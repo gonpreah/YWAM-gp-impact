@@ -3652,6 +3652,11 @@ rocks." (This replaces what the two sections below say where they differ.)
   is the plan plus the meeting's "what to tell our teams" as the announcements → **Copy for the group chat** (`#lmSpCopy`),
   Share, Telegram (`#lmSpTg`); Past meetings show it with Copy (`[data-lmspcopy]`). Khmer §178.
 
+## EOS words in Khmer: one wording everywhere (Uriah, 24 Dec 2026)
+On track = ដើរតាមផែនការ, off track = មិនដើរតាមផែនការ (it had six wordings), in km.js and every inline {en, km}. Check-in, as a part of a meeting, =
+សួរសុខទុក្ខ ("ask how everyone is": `lmName_`, `DM_TX`) — people's own check-in forms (weekly, 1-on-1) keep ការរាយការណ៍, which a native speaker reviewed.
+Rocks ថ្មធំ · Scorecard តារាងពិន្ទុ · Issues បញ្ហា · Tasks កិច្ចការ · Projects គម្រោង. Still drafts: ask a native speaker about ថ្មធំ first. A new screen uses these words.
+
 ## The leadership meeting (teams/27-meeting.js, Nov 2026, Uriah)
 "We want to move more to an EOS-style leadership meeting, and still use our Kanban board … we need a little more training
 to do the meeting well … who's going to lead the Tuesday morning leadership meeting, topics and all that … where everyone is

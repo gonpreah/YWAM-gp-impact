@@ -53,6 +53,8 @@ var LM_GUIDE=[
   'An issue is anything in the way: a problem, a question, an idea. Add it to the list the moment you think of it, any day of the week.',
   'To solve an issue: say the real issue in one sentence, let everyone speak once, then decide and write down who does what.'
 ];
+/* a part's name. Check-in is asking after each other (Uriah, Dec 2026), not the "report" the same English word is on people's own check-in forms */
+function lmName_(I){ return I===LM_INFO.checkin && LANG==='km' ? 'សួរសុខទុក្ខ' : t(I.name); }
 function lmM_(){ return S.meet; }
 function lmT_(){ return S.mt || (S.mt={ sec:null, d:{}, rockQ:'now' }); }
 function lmDay_(){ var n=S.lead && Number(S.lead.meetDay); return (S.lead && S.lead.meetDay!=null && n>=0 && n<=6) ? n : 1; }   // Monday unless changed (Dec 2026)
@@ -218,7 +220,7 @@ function lmFineHtml_(){ return '<p class="hint lmFine" id="lmFine">'+esc(t('This
 function lmGuideHtml_(){
   var h='<details class="card lmGuide" id="lmGuide"'+(lmT_().guide?' open':'')+'><summary class="goalCardTitle">📖 '+esc(t('How this meeting works'))+'</summary>'+
     '<p class="sub" style="margin:8px 0 6px">'+esc(t('Ninety minutes, the same seven parts every week. The first five are quick reports; the sixth is where the work is done.'))+'</p><ol class="lmParts">';
-  LM_PARTS.forEach(function(k){ var I=LM_INFO[k]; h+='<li><b>'+I.icon+' '+esc(t(I.name))+'</b> · '+esc(gpT('{n} min',{n:lmM_().minutes[k]}))+'<div class="lmPartDo">'+esc(t(I.yes))+'</div></li>'; });
+  LM_PARTS.forEach(function(k){ var I=LM_INFO[k]; h+='<li><b>'+I.icon+' '+esc(lmName_(I))+'</b> · '+esc(gpT('{n} min',{n:lmM_().minutes[k]}))+'<div class="lmPartDo">'+esc(t(I.yes))+'</div></li>'; });
   h+='</ol><div class="lbListH">'+esc(t('Rules of thumb'))+'</div><ul class="lmRules">'+LM_GUIDE.map(function(x){ return '<li>'+esc(t(x))+'</li>'; }).join('')+'</ul></details>';
   return h;
 }
@@ -227,7 +229,7 @@ function lmSettingsHtml_(){
   var h='<div class="card" id="lmSettings"><h3 style="margin-top:0">⚙️ '+esc(brOn_() ? t('Minutes for each part') : t('Meeting day and minutes'))+'</h3>'+(brOn_() ? '' : '<label class="f">'+esc(t('We meet every'))+'</label><select id="lmSetDay">'+
     LM_DAYS.map(function(d, i){ return '<option value="'+i+'"'+(Number(st.day)===i?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select>'+
     '<p class="hint" style="margin:4px 0 8px">'+esc(t('The plan of who leads follows this day. Weeks already planned move to it.'))+'</p><label class="f">'+esc(t('Minutes for each part'))+'</label>');
-  LM_PARTS.forEach(function(k){ h+='<div class="lmSetRow"><span>'+LM_INFO[k].icon+' '+esc(t(LM_INFO[k].name))+'</span><input type="number" inputmode="numeric" min="1" max="180" data-lmsetmin="'+k+'" value="'+esc(st.minutes[k])+'" aria-label="'+esc(t(LM_INFO[k].name))+'"></div>'; });
+  LM_PARTS.forEach(function(k){ h+='<div class="lmSetRow"><span>'+LM_INFO[k].icon+' '+esc(lmName_(LM_INFO[k]))+'</span><input type="number" inputmode="numeric" min="1" max="180" data-lmsetmin="'+k+'" value="'+esc(st.minutes[k])+'" aria-label="'+esc(lmName_(LM_INFO[k]))+'"></div>'; });
   return h+'<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmSetSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="lmSetCancel">'+esc(t('Cancel'))+'</button></div></div>';
 }
 
@@ -433,14 +435,14 @@ function lmRunHtml_(){
   var M=lmM_(), r=M.run, k=LM_PARTS[r.part]||LM_PARTS[0], I=LM_INFO[k], last=r.part===LM_PARTS.length-1;
   var h='<div id="lmRun"'+(lmFun_() ? ' class="lfRun"' : '')+' data-lmpartnow="'+k+'">'+(lmFun_() ? '<button class="linkbtn inline lfLeave" id="lfLeave">← '+esc(lf_('leave'))+'</button>' : '')+'<div class="lmBar"><div class="lmBarTop"><span class="lmStep">'+esc(gpT('Part {n} of {m}',{n:r.part+1, m:LM_PARTS.length}))+'</span>'+
     '<span class="lmClocks"><span class="lmClock" id="lmPartClock" title="'+esc(t('This part'))+'">0:00</span><span class="lmClock total" id="lmTotalClock" title="'+esc(t('The whole meeting'))+'">0:00</span></span></div>'+
-    '<h3 class="lmRunTitle">'+I.icon+' '+esc(t(I.name))+'</h3>'+
-    '<div class="lmDots">'+LM_PARTS.map(function(x, i){ return '<button class="lmDot'+(i===r.part?' on':i<r.part?' past':'')+'" data-lmpart="'+i+'" aria-label="'+esc(t(LM_INFO[x].name))+'" title="'+esc(t(LM_INFO[x].name))+'">'+LM_INFO[x].icon+'</button>'; }).join('')+'</div></div>'+
+    '<h3 class="lmRunTitle">'+I.icon+' '+esc(lmName_(I))+'</h3>'+
+    '<div class="lmDots">'+LM_PARTS.map(function(x, i){ return '<button class="lmDot'+(i===r.part?' on':i<r.part?' past':'')+'" data-lmpart="'+i+'" aria-label="'+esc(lmName_(LM_INFO[x]))+'" title="'+esc(lmName_(LM_INFO[x]))+'">'+LM_INFO[x].icon+'</button>'; }).join('')+'</div></div>'+
     '<div class="lmLedBy run">🎤 '+esc(gpT('Led by {name}',{name:lmWho_(r.leader) || '—'}))+' · <button class="linkbtn inline" id="lmRefresh">↻ '+esc(t('Check again'))+'</button></div>'+
     (lmFun_() ? lfRunTopHtml_(k, I) : '<div class="lmCoach"><p class="lmDo"><b aria-hidden="true">✓</b> '+esc(t(I.yes))+'</p><p class="lmDont"><b aria-hidden="true">✗</b> '+esc(t(I.no))+'</p></div>');
   if(lmFun_()) h+=lfPartSumHtml_(k);
   h+= k==='checkin' ? lmCheckinHtml_() : k==='score' ? lmScoreHtml_(true) : k==='rocks' ? lmRocksHtml_(true) : k==='headlines' ? lmHeadsHtml_(true) : k==='todos' ? lmTodosHtml_(true) : k==='issues' ? lmIssuesHtml_() : lmWrapHtml_();
   h+='<div class="btnRow lmNav">'+(r.part>0 ? '<button class="btn ghost" id="lmBack">‹ '+esc(t('Back'))+'</button>' : '')+
-    (last ? '<button class="btn" id="lmEnd">🏁 '+esc(t('End the meeting'))+'</button>' : '<button class="btn" id="lmNext">'+esc(gpT('Next: {part}',{part:t(LM_INFO[LM_PARTS[r.part+1]].name)}))+' ›</button>')+'</div>'+
+    (last ? '<button class="btn" id="lmEnd">🏁 '+esc(t('End the meeting'))+'</button>' : '<button class="btn" id="lmNext">'+esc(gpT('Next: {part}',{part:lmName_(LM_INFO[LM_PARTS[r.part+1]])}))+' ›</button>')+'</div>'+
     '<div class="lmFoot"><button class="linkbtn inline teamDelete" id="lmCancel">'+esc(t('Started by mistake? Cancel this meeting'))+'</button></div>';
   return h+'</div>';
 }
@@ -709,8 +711,8 @@ function bindMeeting_(){
 var LF_TX={
   how:{en:'How this part works',km:'របៀបដែលផ្នែកនេះដំណើរការ'}, leave:{en:'Overview (the meeting keeps going)',km:'ទិដ្ឋភាពទូទៅ (កិច្ចប្រជុំនៅបន្ត)'}, deptRocks:{en:'Each department’s rocks',km:'ថ្មធំរបស់នាយកដ្ឋាននីមួយៗ'},
   tag_checkin:{en:'Good news first. Thirty seconds each.',km:'ដំណឹងល្អមុនគេ។ ម្នាក់សាមសិបវិនាទី។'},
-  tag_score:{en:'On track or off track. That’s all.',km:'ត្រូវគោលដៅ ឬមិនត្រូវ។ ប៉ុណ្ណឹងបានហើយ។'},
-  tag_rocks:{en:'Each rock: on track, or off track.',km:'ថ្មធំនីមួយៗ៖ ដើរត្រូវផ្លូវ ឬអត់។'},
+  tag_score:{en:'On track or off track. That’s all.',km:'ដើរតាមផែនការ ឬមិនដើរតាមផែនការ។ ប៉ុណ្ណឹងបានហើយ។'},
+  tag_rocks:{en:'Each rock: on track, or off track.',km:'ថ្មធំនីមួយៗ៖ ដើរតាមផែនការ ឬអត់។'},
   tag_headlines:{en:'One line each. Good news or hard news.',km:'ម្នាក់មួយបន្ទាត់។ ដំណឹងល្អ ឬដំណឹងពិបាក។'},
   tag_todos:{en:'Done, or not done. No stories.',km:'ធ្វើរួច ឬមិនទាន់។ មិនបាច់រៀបរាប់។'},
   tag_issues:{en:'Pick three. Solve one at a time.',km:'ជ្រើសបី។ ដោះស្រាយម្ដងមួយ។'},
@@ -718,7 +720,7 @@ var LF_TX={
   ice:{en:'Warm-up question',km:'សំណួរកម្ដៅ'}, iceNext:{en:'Another one',km:'សំណួរផ្សេង'},
   here:{en:'Who is here? Tap each face.',km:'នរណានៅទីនេះ? ចុចលើមុខម្នាក់ៗ។'}, everyone:{en:'Everyone is here',km:'គ្រប់គ្នានៅទីនេះ'},
   nHere:{en:'{n} of {m} here',km:'{n} ក្នុងចំណោម {m} នៅទីនេះ'}, allHere:{en:'Everyone is here — let’s go!',km:'គ្រប់គ្នានៅទីនេះ — តោះចាប់ផ្ដើម!'},
-  onTrack:{en:'{d} of {n} on track',km:'{d} ក្នុងចំណោម {n} ដើរត្រូវផ្លូវ'}, todoPct:{en:'{d} of {n} done · {p}%',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} · {p}%'},
+  onTrack:{en:'{d} of {n} on track',km:'{d} ក្នុងចំណោម {n} ដើរតាមផែនការ'}, todoPct:{en:'{d} of {n} done · {p}%',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} · {p}%'},
   w_all:{en:'All green!',km:'បៃតងទាំងអស់!'}, w_most:{en:'Looking good.',km:'ល្អណាស់។'}, w_some:{en:'Off-track ones go to the agenda.',km:'អ្វីដែលមិនត្រូវគោលដៅ ដាក់ទៅរបៀបវារៈ។'},
   w_todoHit:{en:'Nine in ten — that’s the goal!',km:'ប្រាំបួនក្នុងដប់ — នោះជាគោលដៅ!'}, w_todoMiss:{en:'We aim for nine in ten.',km:'យើងតម្រង់ប្រាំបួនក្នុងដប់។'},
   decided:{en:'Decided! On to the next.',km:'សម្រេចហើយ! បន្តទៅមួយទៀត។'},

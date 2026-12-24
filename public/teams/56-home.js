@@ -33,7 +33,7 @@ var HM_TX = {
   allTasks:{en:'All tasks ›',km:'កិច្ចការទាំងអស់ ›'},
   minT:{en:'Your ministry',km:'កិច្ចការបម្រើរបស់អ្នក'},
   minLog:{en:'📊 Today’s numbers',km:'📊 លេខថ្ងៃនេះ'},
-  minRocks:{en:'Our rocks: {d} of {n} on track',km:'ថ្មធំរបស់យើង៖ {d} ក្នុងចំណោម {n} តាមគោលដៅ'},
+  minRocks:{en:'Our rocks: {d} of {n} on track',km:'ថ្មធំរបស់យើង៖ {d} ក្នុងចំណោម {n} ដើរតាមផែនការ'},
   minOpen:{en:'Open ›',km:'បើក ›'},
   tue:{en:'It’s Tuesday — time for this week’s check-in.',km:'ថ្ងៃអង្គារហើយ — ដល់ពេលធ្វើការពិនិត្យប្រចាំសប្តាហ៍។'},
   added:{en:'Added to today',km:'បានបន្ថែមទៅថ្ងៃនេះ'},

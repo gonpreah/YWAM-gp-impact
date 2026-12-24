@@ -17,7 +17,7 @@ var RT_TX={
   hidden:{en:'{n} more in lists you can’t see',km:'{n} ទៀតក្នុងបញ្ជីដែលអ្នកមើលមិនឃើញ'},
   fromTasks:{en:'Progress comes from its tasks',km:'វឌ្ឍនភាពមកពីកិច្ចការរបស់វា'},
   loading:{en:'Loading the tasks…',km:'កំពុងផ្ទុកកិច្ចការ…'},
-  none:{en:'Not started',km:'មិនទាន់ចាប់ផ្តើម'}, on:{en:'On track',km:'ដំណើរការល្អ'}, off:{en:'Off track',km:'យឺតយ៉ាវ'}, done:{en:'Done',km:'រួចរាល់'},
+  none:{en:'Not started',km:'មិនទាន់ចាប់ផ្តើម'}, on:{en:'On track',km:'ដើរតាមផែនការ'}, off:{en:'Off track',km:'មិនដើរតាមផែនការ'}, done:{en:'Done',km:'រួចរាល់'},
   empty:{en:'No rocks here yet. Add them in the List view.',km:'មិនទាន់មានថ្មធំនៅទីនេះទេ។ បន្ថែមវាក្នុងទិដ្ឋភាពបញ្ជី។'},
   tapRock:{en:'Tap a rock to open its tasks.',km:'ចុចលើថ្មធំដើម្បីបើកកិច្ចការរបស់វា។'},
   tlHelp:{en:'The red line is today. A bar that stops short of it is behind. Dots are tasks on their due day.',km:'បន្ទាត់ក្រហមគឺថ្ងៃនេះ។ របារដែលខ្លីជាងវាគឺយឺត។ ចំណុចគឺកិច្ចការនៅថ្ងៃកំណត់របស់វា។'},
