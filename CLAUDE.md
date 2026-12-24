@@ -7156,6 +7156,18 @@ widget and the Advisory Board's look. The older board stays for typing and for t
   `toolMetricsFor` answers `WHUB_AUTO_METRICS`, and for GP Media `MED_AUTO_METRICS`. A plan book that can't be read changes nothing.
 - tests/test-scorecard-live.mjs (server), test-scorecard-live-ui.mjs (`LSC_SHOTS=<folder>`). Khmer §297; the page's words inline (`LSC_TX`).
 
+## A community school's Dashboard (teams/85-schoolhome.js, Dec 2026, Uriah: "keep improving the other ministry pages")
+GP Education (Poipet) opened on a line saying its school tool was ready. Tabs now (`schTabs_` for an `optIn` school, `mmTopX_`): **Dashboard** (`skhome`,
+`skhHtml_`) · **Roll** · **Students** · Our tools (Tests, Payments, Year and set-up = the old dashboard `scdash`) · Our plan. The shared Today isn't used there.
+- **Dashboard**: the rolls to take today (one tap to each), else how many came, else the next class day; the share who came this month as the ring; three
+  steps while there are no classes or children. Then today's classes; **who has stopped coming**; what else waits (fees, no class, no family phone, switching
+  the count on); each class this month; eight weeks of attendance; birthdays in two weeks; the children (sponsored = fee 'free').
+- **Who has stopped coming?** (`skhFollowHtml_`, `#schFollow`, on YDC's dashboard too, above its quick jobs): three missed in a row (`schMissedRun_`), Call the
+  family, **I checked** → `schoolCheck(user, pin, scope, studentId, note)` (`schoolGate_`) keeps `check` {date, by, note ≤200} on the student, the last one
+  only. Checked children fold away, and wait again after two more missed classes. A student edit keeps `check` and can't write it.
+- Children's details stay in the school tool. Everything is drawn from one `schoolBoard`. Words inline (`SKH_TX`), Khmer a draft.
+- tests/test-school.mjs, test-school-ui.mjs §4 (`SKH_SHOTS=<folder>`).
+
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
   NAMES come from the reviewed `BUILTIN_KM` dictionary in `public/km.js`.

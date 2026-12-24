@@ -460,6 +460,19 @@ console.log('=== the community schools: their own school each, on their own camp
   ok('its Scorecard payload is the ministry’s own, typed number and all', r.body && r.body.ok && r.body.ministry === 'Ponlork School' && r.body.entries['Students Enrolled'][String(wkNow)] === 120);
 }
 
+console.log('=== a child who stopped coming: who checked, and what they found out (Dec 2026) ===');
+{
+  const S = mem['school:' + Object.keys(mem).find(k => k.startsWith('school:') && (mem[k].students || []).length).slice(7)], id = S.students[0].id, key = Object.keys(mem).find(k => k.startsWith('school:') && (mem[k].students || []).length);
+  let r = await call('schoolCheck', ['tom', '1234', SC, id, '  Sick, back on Monday ' + 'x'.repeat(400)]);
+  r = r.body;
+  const c = mem[key].students.find(x => x.id === id).check;
+  ok('kept with the day and who, cut to a short note', r.ok && c && c.date === TODAY && c.by && c.note.length <= 200 && c.note.startsWith('Sick'), JSON.stringify(c));
+  ok('nobody by that id', (await call('schoolCheck', ['tom', '1234', SC, 'ghost', 'x'])).body.err === 'bad_student');
+  ok('a wrong PIN, or another school, is refused', !(await call('schoolCheck', ['tom', '9999', SC, id, 'x'])).body.ok && !(await call('schoolCheck', ['tom', '1234', { dept: 'Community Service', ministry: 'LTN' }, id, 'x'])).body.ok);
+  const st = mem[key].students.find(x => x.id === id); r = await call('schoolSave', ['lina', '1234', SC, 'student', Object.assign({}, st, { village: 'Changed', check: { date: '2020-01-01', by: 'x', note: 'forged' } })]);
+  const st2 = mem[key].students.find(x => x.id === id); ok('editing the child keeps it, and can’t write it', st2.village === 'Changed' && st2.check && st2.check.note === c.note, JSON.stringify([r && r.err, st2.check]));
+}
+
 console.log('=== the two lists agree ===');
 {
   const tax = fs.readFileSync(REPO + '/public/taxonomy.js', 'utf8');

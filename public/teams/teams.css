@@ -8608,6 +8608,7 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 @media (max-width:359px) { .mdFan { display:none; } .mdBig b { font-size:38px; } }
 /* five tabs on a phone: each as wide as its word, none broken */
 @media (max-width:699px) { .mmTabs.mmTop3:has([data-mmtab="mediaplan"]) { display:flex; gap:2px; } .mmTabs.mmTop3:has([data-mmtab="mediaplan"]) .gtTab { flex:1 1 auto; min-width:0; padding-left:4px; padding-right:4px; font-size:13.5px; overflow-wrap:normal; word-break:normal; hyphens:none; } }
+@media (max-width:699px) { .mmTabs.mmTop3:has([data-mmtab="skhome"]) { display:flex; gap:2px; } .mmTabs.mmTop3:has([data-mmtab="skhome"]) .gtTab { flex:1 1 auto; min-width:0; padding-left:4px; padding-right:4px; font-size:13.5px; overflow-wrap:normal; word-break:normal; hyphens:none; } }
 @media (min-width:700px) {
   .mdStats { grid-template-columns:repeat(4, minmax(0,1fr)); } .mdTwo { grid-template-columns:repeat(2, minmax(0,1fr)); align-items:start; } .mdTwo > .card:only-child { grid-column:1 / -1; }
   .mdGal { grid-template-columns:repeat(4, minmax(0,1fr)); } .mdPost.big { grid-column:span 2; grid-row:span 2; } .mdPost.big .mdPic { aspect-ratio:auto; flex:1 1 auto; min-height:320px; }
@@ -8768,3 +8769,12 @@ body:has(#dmRun) #mmBanner, body:has(#dmRun) #mmMine, body:has(#dmRun) .orgYou, 
 .cptPage .cptSave .btn { width:100%; min-height:50px; font-size:17px; } .cptPage > .linkbtn { align-self:flex-start; min-height:42px; margin:0; }
 @media (max-width:360px) { .cptNeed .cptActs { padding-left:0; } }
 @media (min-width:700px) { .cptGo { grid-template-columns:auto auto; justify-content:start; } .cptPage .cptGo .btn { width:auto; padding-left:24px; padding-right:24px; } .cptCards { grid-template-columns:repeat(2, minmax(0,1fr)); } .cptPray { grid-template-columns:repeat(3, minmax(0,1fr)); } .cptMain .btn:first-child { flex:0 1 auto; } .cptMain .btn { flex:0 0 auto; } .cptForm { max-width:640px; } }
+
+/* ---------- a community school's Dashboard (teams/85-schoolhome.js) ---------- */
+.skhPage .mdHeroIn small { display:block; } .skhI { flex:0 0 26px; font-size:19px; text-align:center; } .skhC small { display:block; } .skhOk { color:var(--good) !important; font-weight:700; }
+.skhF { padding:11px 0; border-top:1px solid var(--line); } .skhWho { display:flex; align-items:center; gap:11px; width:100%; min-height:46px; margin:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.skhWho .avatar { flex:0 0 44px; width:44px; height:44px; margin:0; } .skhWho b { display:block; font-size:15.5px; } .skhWho small, .skhAct small { font-size:13.5px; color:var(--muted); }
+.skhAct { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:9px 0 0; } .skhAct .btn { width:auto; min-height:44px; margin:0; padding:9px 16px; text-decoration:none; }
+.skhSaid { margin:7px 0 0; font-size:14px; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; } .skhForm { margin-top:8px; } .skhForm input { margin:8px 0; } .skhForm .chip { min-height:42px; } .skhDone { border-top:1px solid var(--line); } .skhDone summary { min-height:44px; display:flex; align-items:center; font-weight:700; font-size:14px; cursor:pointer; }
+.skhBars { display:flex; align-items:flex-end; gap:6px; margin-top:12px; } .skhBars span { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:4px; } .skhBars i { width:100%; max-width:38px; border-radius:4px 4px 0 0; background:var(--vizIn); } .skhBars b { font-size:12.5px; } .skhBars small { font-size:12.5px; color:var(--muted); }
+#skhKids .btn { width:auto; margin:6px 0 0; }

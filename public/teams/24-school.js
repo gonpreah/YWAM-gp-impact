@@ -9,7 +9,7 @@
    One schoolBoard load per open (S.sch), every save answers with the whole board again. The roll is
    kept on this phone when there is no connection (the offline queue, 01-core.js) and sent later.
    Children's details: only the ministry's own people see any of it. */
-var SCH_TABS=['sctoday','scstu','sctest','scgrade','scplace','scpay','scdash'];
+var SCH_TABS=['skhome','sctoday','scstu','sctest','scgrade','scplace','scpay','scdash'];
 function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' && !!schoolToolFor(dept, min); }
 /* a community school (SCHOOL_TOOL optIn — Ponlork School, LTN, Sry Noi, GP Education): its page still opens on the shared
    Today and keeps its Scorecard — every metric typed as before — with the school tool's tabs between them. The tool
@@ -26,7 +26,8 @@ function schTabs_(sel){
   if(sel && typeof isMbookMin_==='function' && isMbookMin_(sel)){ var aft=ydTrackOn_() ? 'scstu' : 'yfin', at=own.findIndex(function(x){ return x[0]===aft; }); if(at<0) at=own.findIndex(function(x){ return x[0]==='sctoday'; }); own.splice(at+1, 0, ['mbook',mbTabLabel_(sel)]); }   // YDC's quarterly numbers (teams/41-mbook.js)
   if(!sel || !schOptIn_(sel.dept, sel.min)) return own;
   own[0]=['sctoday',t('Roll')];
-  return [['mmtoday',t('Today')]].concat(own, [['numbers',t('Scorecard')]]);
+  own[own.length-1]=['scdash',skh_('more')];
+  return [['skhome',skh_('tab')]].concat(own, [['numbers',t('Scorecard')]]);   // Dec 2026: a Dashboard of its own (teams/85-schoolhome.js), Roll and Students beside it (mmTopX_), the rest on Our tools
 }
 function schScope_(){ var d=S.sch && S.sch.d; return { dept:S.mmBrowseDept, ministry:S.mmBrowseMinistry, campus:(d && d.campus) || S.me.campus }; }
 function schKey_(){ return (S.mmBrowseDept||'')+'|'+(S.mmBrowseMinistry||''); }
@@ -96,6 +97,7 @@ function schPaneHtml_(cur){
     if(pg.indexOf('report:')===0) return h+schReportHtml_(pg.slice(7));
     if(pg.indexOf('receipt:')===0) return h+schReceiptHtml_(pg.slice(8));
   }
+  if(cur==='skhome') return h+skhHtml_(d);
   if(cur==='scstu') return h+schStudentsHtml_(d);
   if(cur==='sctest') return h+schTestsHtml_(d);
   if(cur==='scgrade' && ydTrackOn_()) return h+ydGradesHtml_(d);
@@ -392,11 +394,8 @@ function schDashHtml_(d){
   h+='<h4>'+esc(t('Students by location'))+'</h4><div class="schBars">'+d.data.locations.map(function(l){
     var k=active.filter(function(s){ var c=schClass_(s.classId); return c && c.locationId===l.id; }).length, w=active.length ? Math.round(k/active.length*100) : 0;
     return '<div class="schBarRow"><span>'+esc(l.name)+'</span><span class="schBar"><i style="width:'+w+'%"></i></span><b>'+k+'</b></div>'; }).join('')+'</div></div>';
-  // follow up
-  var miss=active.map(function(s){ return { s:s, n:schMissedRun_(s) }; }).filter(function(x){ return x.n>=3; }).sort(function(a,b){ return b.n-a.n; });
-  h+='<div class="card" id="schFollow"><h3 style="margin-top:0">📞 '+esc(t('Missed 3 classes or more in a row'))+'</h3>'+(miss.length ? miss.map(function(x){
-    return '<button class="schRowBtn" data-scstu="'+esc(x.s.id)+'"><span>'+esc(schName_(x.s))+'<span class="hint"> · '+esc((schClass_(x.s.classId)||{}).name||'')+'</span></span><span class="schRowRight">'+esc(gpT('{n} in a row',{n:x.n}))+(x.s.guardianPhone ? ' · 📞' : '')+'</span></button>'; }).join('')
-    : '<p class="sub" style="margin:0">'+esc(t('Nobody — everyone has been coming.'))+'</p>')+'</div>';
+  // follow up: who has stopped coming (teams/85-schoolhome.js); a community school and YDC have it higher up
+  if(!d.optIn && !ydTrackOn_()) h+=skhFollowHtml_(d);
   // tests over time: by month
   var byMo={}; d.data.tests.forEach(function(x){ if(x.date.slice(0,4)!==yr) return; var st=schTestStats_(x); if(!st.n) return; var k=x.date.slice(0,7); byMo[k]=byMo[k]||{ s:0, n:0, p:0 }; byMo[k].s+=st.avg*st.n; byMo[k].n+=st.n; byMo[k].p+=st.pass; });
   var mos=Object.keys(byMo).sort();
@@ -1237,7 +1236,8 @@ function bindYdcBeta_(){
   on('ydtRetry', function(){ T.err=''; ydtLoad_(); render(); });
   on('ydtLinkOpen', function(){ gpTap(); if(typeof gpQrLoad==='function') gpQrLoad(function(){});
     ydtCall_('ydcTestLink',[false]); });
-  if(document.getElementById('ydtQr') && typeof gpQrSvg!=='function' && typeof gpQrLoad==='function' && !T.qrAsked){ T.qrAsked=true; gpQrLoad(function(){ render(); }); }
+  if(document.getElementById('ydtQr') && typeof gpQrLoad==='function' && !gpQrReady() && !T.qrAsked){ T.qrAsked=true;   // the maker is loaded the first time a code is wanted (it used to be asked for never, once socials.js was in)
+    gpQrLoad(function(){ render(); }); }
   on('ydtStart', function(){ gpTap(); var go=function(tok){ window.open(ydtUrl_(tok)+'&here=1', '_blank'); };
     if(T.data.link) go(T.data.link); else ydtCall_('ydcTestLink',[false], '', function(r){ if(r.link) go(r.link); }); });
   on('ydtCopy', function(){ var u=document.getElementById('ydtUrl'); if(u && typeof gpCopyText_==='function') gpCopyText_(u.value); else if(u){ u.select(); try { document.execCommand('copy'); } catch(e){} } showMsg(t('Copied')); });
@@ -1331,6 +1331,7 @@ function ydHomeHtml_(d){
         '<span class="'+(m ? 'ydOk' : 'hint')+'">'+esc(m ? yd_('hmTaken',{p:n.p, a:n.a}) : yd_('hmNotYet'))+'</span></span><span class="schRowRight">'+(m ? '›' : '<span class="btn small" style="margin:0">'+esc(yd_('hmTake'))+'</span>')+'</span></button>'; }).join('');
     h+='</div>';
   }
+  if(cls.length && active.length) h+=skhFollowHtml_(d);   // who has stopped coming, and who checked (teams/85-schoolhome.js)
   // the jobs done less often, a tap each
   var T=S.ydt && S.ydt.key===S.sch.key ? S.ydt : null, waiting=T && T.data ? (T.data.results||[]).filter(function(r){ return r.status==='open'; }).length : 0;
   var job=function(attr, ic, label, note){ return '<button class="mmTool ydJob" '+attr+'><span class="mmToolIc" aria-hidden="true">'+ic+'</span><b>'+esc(label)+'</b>'+(note ? '<small>'+esc(note)+'</small>' : '')+'</button>'; };

@@ -23994,7 +23994,7 @@ const SCH_CLEAN = {
       // app's id (`src`) are set only by ydcTestPlace / schoolImport and kept through an edit
       level: (function () { const lv = Math.round(Number(r.level)); return lv >= 1 && lv <= SCH_LEVELS ? lv : (r.level === undefined && old && old.level) || 0; })(),
       phone: schText_(r.phone, 30), age: (function () { const a = Math.round(Number(r.age)); return a >= 3 && a <= 99 ? a : 0; })(),
-      test: old && old.test ? old.test : undefined, src: old && old.src ? old.src : undefined };
+      test: old && old.test ? old.test : undefined, src: old && old.src ? old.src : undefined, check: old && old.check ? old.check : undefined };   // check: the last follow-up when they stopped coming (schoolCheck)
   },
   test: function (r, doc, staff, campus, old) {
     const subject = schText_(r.subject, 60); if (!subject) return { err: 'subject_needed' };
@@ -24105,6 +24105,17 @@ function schDayScores_(v, ids) {
     const n = Number(x); if (isFinite(n) && n >= 0 && n <= 10) o[sid] = Math.round(n * 10) / 10;
   });
   return o;
+}
+/* someone looked for a child who had stopped coming, and what they found out: { date, by, note } on the student, the last one only */
+async function schoolCheck(username, pin, scope, studentId, note) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const s = (Array.isArray(raw.students) ? raw.students : []).find(function (x) { return x && x.id === studentId; });
+    if (!s) return { abort: true, ok: false, err: 'bad_student' };
+    s.check = { date: baseToday_(), by: g.s.id, note: schText_(note, 200) }; return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return schoolOut_(g);
 }
 async function schoolRoll(username, pin, scope, classId, date, marks, hw, quiz) {
   const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
@@ -32435,6 +32446,7 @@ const HANDLERS = {
   whubImport: function (a) { return whubImport(a[0], a[1], a[2]); },
   whubInvite: function (a) { return whubInvite(a[0], a[1], a[2]); },
   cafeGet: function (a) { return cafeGet(a[0], a[1], a[2]); },
+  schoolCheck: function (a) { return schoolCheck(a[0], a[1], a[2], a[3], a[4]); },
   schoolBoard: function (a) { return schoolBoard(a[0], a[1], a[2]); },
   schoolSave: function (a) { return schoolSave(a[0], a[1], a[2], a[3], a[4]); },
   schoolDelete: function (a) { return schoolDelete(a[0], a[1], a[2], a[3], a[4]); },
