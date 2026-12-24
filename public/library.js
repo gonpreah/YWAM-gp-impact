@@ -6697,7 +6697,7 @@ var GP_LIBRARY = {
     "bg": "cobalt",
     "fg": "paper",
     "a": "marigold",
-    "b": "paper",
+    "b": "ink",
     "motif": "bridge",
     "layout": "top",
     "font": "sans"
@@ -6922,7 +6922,7 @@ var GP_LIBRARY = {
     "bg": "teal",
     "fg": "paper",
     "a": "marigold",
-    "b": "paper",
+    "b": "ink",
     "motif": "multiply",
     "layout": "top",
     "font": "sans"
@@ -7947,7 +7947,7 @@ var GP_LIBRARY = {
     "bg": "teal",
     "fg": "paper",
     "a": "marigold",
-    "b": "paper",
+    "b": "ink",
     "motif": "compass",
     "layout": "top",
     "font": "serif"
@@ -9547,7 +9547,7 @@ var GP_LIBRARY = {
     "bg": "laterite",
     "fg": "paper",
     "a": "marigold",
-    "b": "paper",
+    "b": "ink",
     "motif": "fork",
     "layout": "top",
     "font": "serif"
