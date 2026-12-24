@@ -1212,18 +1212,6 @@ function bindOrPlan_(){
   ['orFrFrom','orFrTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onchange=function(){ S.or.fr[id==='orFrFrom'?'from':'to']=el.value; var L=document.getElementById('orFrList'); if(L) L.outerHTML=orFreeListHtml_(); }; });
 }
 
-/* ---------- Outreach Teams' Today: the teams coming that still need a schedule ---------- */
-function orTodayHtml_(){
-  if(!orHave_()) return '<div id="orToday" class="orTodayWait"></div>';
-  var today=todayStr(), soon=orAddDays_(today, 60);
-  var need=(S.or.data.trips||[]).filter(function(x){ return x.status!=='cancelled' && x.from && x.to>=today && x.from<=soon && orStatusOf_(x.id)!=='pub' && orStatusOf_(x.id)!=='changed'; })
-    .sort(function(a,b){ return a.from<b.from?-1:1; });
-  var h=orTodayComingHtml_()+'<div class="card" id="orToday"><h3 style="margin-top:0">📅 '+esc(t('Outreach schedules'))+'</h3>';
-  if(!need.length) return h+'<p class="sub" style="margin:0">'+esc(t('Every team coming in the next two months has a published schedule.'))+'</p></div>';
-  h+='<p class="sub" style="margin:0 0 8px">'+esc(gpT('{n} teams coming in the next two months still need a published schedule',{n:need.length}))+'</p><div class="orList">';
-  return h+need.slice(0,6).map(function(x){ return orTripRowHtml_(x).replace('data-ortrip=', 'data-orgo data-ortrip='); }).join('')+'</div></div>';
-}
-
 /* ---------- 📇 Ministries & contacts ---------- */
 /* Ministries & contacts, remade (Dec 2026, Andrew: "i dont like how it looks and things dont really work … when click on base ministry or
    outside ministry show what you're selecting … for base ministries, can we bunch media, cafe, hospitality, kitchen into work duties and
@@ -1702,7 +1690,7 @@ function orCalListHtml_(shown, n, compact){
   if(!compact) h+='<button type="button" class="btn ghost small" id="orListMore">'+esc(t('Show more days'))+'</button>';
   return h+'</div>';
 }
-/* Outreach Teams' Today: what is coming today and tomorrow, every team, in its colour */
+/* Outreach Teams' Dashboard (82-teamhub.js): what is coming today and tomorrow, every team, in its colour */
 function orTodayComingHtml_(){
   var trips=orCalTrips_(), h='<div class="card orTodayComing" id="orTodayComing"><h3 style="margin-top:0">🗓️ '+esc(t('Coming up'))+' <small>· '+esc(t('today and tomorrow'))+'</small></h3>';
   if(!trips.length) return h+'<p class="sub" style="margin:0">'+esc(t('No teams here or coming.'))+'</p></div>';

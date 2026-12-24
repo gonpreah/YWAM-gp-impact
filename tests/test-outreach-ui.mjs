@@ -116,8 +116,8 @@ const rowState = (page, key) => page.$eval('[data-orfmin="' + key + '"]', b => b
 console.log('=== Outreach Teams: Today and Our tools ===');
 let { ctx, page } = await open('sok');
 await toTeams(page);
-await page.waitForSelector('#orToday .orTrip', { timeout: 8000 });
-ok('Today lists the team coming with no schedule', /Harbour Church/.test(await txt(page, '#orToday')) && /Schedule not made yet/.test(await txt(page, '#orToday')));
+await page.waitForSelector('[data-thteam="ta_cand_1"]', { timeout: 8000 });
+ok('the Dashboard lists the team coming, its outreach schedule not started (82-teamhub.js)', /Harbour Church/.test(await txt(page, '[data-thteam="ta_cand_1"]')) && /○ Outreach schedule|! Outreach schedule|Not started yet/.test((await page.$eval('[data-thteam="ta_cand_1"]', e => e.textContent)).replace(/([○!])/g, '$1 ')));
 await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools');
 const tools = await page.$$eval('#mmTools .mmTool', b => b.map(x => x.getAttribute('data-mmtab')));
 ok('Our tools has the schedules and the ministries directory', tools.indexOf('orsched') > -1 && tools.indexOf('ordir') > -1, tools.join(','));

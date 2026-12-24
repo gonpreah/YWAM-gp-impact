@@ -956,6 +956,34 @@ students, board, files), each finding proved against the real handlers. Fixed:
   record); `staffRegister`'s typed email (approval stops it; everyone is moving to Google); deleting a whole GP Tasks list;
   a team's signing link never expiring; flood limits on public sign-ups; the server's error text.
 
+## Outreach Teams: the Dashboard (teams/82-teamhub.js; api.js "Outreach Teams' Dashboard", Dec 2026)
+Outreach Teams' My Ministry opened on an almost empty Today. Its first tab (the key is still `teams`) is now a **Dashboard** for the people who
+host short-term teams: who is here, who is next, and **what each team still needs**, each line a tap to where it is done. Database, Our tools
+and Our plan are as they were. Nothing new is stored and nothing is typed.
+- **The page** (`thHtml_`, `#thDash`; one listener, `data-th="op|…"`; words `TH_TX`, a draft in Khmer): the hero (`#thHero`: how many things are
+  OURS to do now, teams here, who is next, one **Start with** button `#thFirst`); ministries asking for a team (`#thAsks`, Yes / We can't →
+  `respondGpTask`; what we said yes to is `#thPromised` lower down); a card a team, here first, then the soonest (`thCardHtml_`,
+  `[data-thteam]`: "6 of 12 ready · flights and beds missing", a bar, the lines wanted now with the longest overdue first `[data-thk]`, birthdays,
+  Write to the team · Schedule · Application · In the Database, and the whole list folded); today's and tomorrow's visits (`orTodayComingHtml_`,
+  inside `#orToday`; it replaces the old card of teams needing a schedule, which is now a line on each team); just left (`#thLeft`: last
+  numbers in or not, a thank-you); no dates yet; the year, small; the application link and Add a team. Then the streak and win strip, moved
+  from the top to the foot. With no teams the hero says how to start. Teams here or within `TH_OPEN` 30 days are open, others one line.
+- **Where a line goes** (`thGo_`): the portal application, only for someone who can open it (`open`; anyone else is told who can, `.thWhy`); SR
+  Hospitality's requests for its people, else a message to copy for them; the team's schedule; its card or form in the Database (`T.edit`,
+  `thEditGo_`). **Visits to sort out** open in place and are marked there with `outreachCoord`, the call Evangelism's page uses.
+- **Messages** (`TH_MSG`, `#thMsg`): what the team still owes us, the beds, a thank-you with its totals; changed as liked, then copied or shared —
+  nothing is sent by the app. Khmer for a team from Cambodia, else English. "Thank-you copied" is this phone's only (`gp-th-thanked`).
+- **Server** (`thGet(user, pin)`, read only, asked when the tab opens, is come back to, or the app returns to the front): `thItems_` from
+  `teamSteps_`, SR Hospitality's bookings (all the beds, not some), the published schedule (changed since = not done), signatures (everyone, every
+  document that is on; the count is never less than the team's size), the team's app (link made and two thirds in). A team added by hand: people,
+  host, beds, schedule. **`TH_LEAD`** = how many days before arrival each is wanted (flights 60, beds 45, schedule 21…): our starting guess, one
+  line to change; before it a thing is only "later", and one that waits on another (e-visas on our letter) says so. `thVisits_` the next 14
+  days; `thWeeksOut_` finished weeks with no numbers. A base with no rooms set up isn't asked for beds.
+- **Who**: `canLogFor_` Outreach Teams on their own campus (its people, leader, the Community Service director, admins); not Evangelism, applicants
+  or the board. Only steps, counts and team names are sent — never a document, an answer or who has not signed; birthdays are the ones
+  `outreachBoard` already gives them. Asks only to those who see that list in GP Tasks.
+- tests/test-team-hub.mjs, tests/test-team-hub-ui.mjs (`TH_SHOTS=<folder>`), fixtures in tests/teamhub-fixtures.mjs. sw.js SHELL v92.
+
 ## Outreach Teams — one record per team, not a weekly form
 Outreach Teams (Community Service) doesn't log week by week: a team comes for a stretch
 and its numbers are gathered once, when it leaves. So picking it on My Ministry shows a

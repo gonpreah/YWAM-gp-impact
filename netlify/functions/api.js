@@ -30938,6 +30938,112 @@ async function churchesTeamOut_(campus) {
   });
 }
 
+/* ==================== Outreach Teams' Dashboard (teams/82-teamhub.js, Dec 2026) ====================
+   What each short-term team still needs before it comes, worked out from what the app already holds: the Teams Database, the team's steps on the
+   portal (teamSteps_), SR Hospitality's bookings, the outreach schedule and its marks (sc.coord), who has signed, who has joined the team's app,
+   the weekly numbers, the birthdays, and what other ministries asked of Outreach Teams in GP Tasks. One read (thGet), nothing stored, nothing written.
+   - Who: canLogFor_ Outreach Teams — its people, its leader, the Community Service director, admins — on their own campus. Evangelism, which
+     shares the schedule (orAuth_), is not let in here: its own page has what it needs.
+   - What is sent about an application is only whether a step is done and how many (3 of 12 signed): never a document, an answer, a passport or who
+     has not signed. The birthdays (name and day) are the ones outreachBoard already gives these same people. `open` says whether THIS person may open
+     the application in the portal (canPortal_ and portalMaySee_), so the page never offers a link that ends in "not one you can see".
+   - TH_LEAD: how many days before a team arrives each thing is wanted. Before that day it is only "later"; a step that waits on another (the e-visas
+     on our invitation letter) waits until that one is done. */
+const TH_LEAD = { form: 120, call1: 90, passports: 60, photo: 45, flights: 60, invitation: 50, evisa: 30, rooms: 45, schedule: 21, signed: 21, call2: 21, joined: 14, arrived: 0, size: 45, host: 30 };
+const TH_WHO = { form: 'team', call1: 'us', passports: 'team', photo: 'team', flights: 'team', invitation: 'us', evisa: 'team', rooms: 'hosp', schedule: 'us', signed: 'team', call2: 'us', joined: 'team', arrived: 'us', size: 'us', host: 'us' };
+const TH_VISITS = 14, TH_LEFT = 45, TH_MAX = 60;
+/* where a team stands: [{k, who, done, n, of, now, over}] — now: wanted by today and nothing in its way; over: by how many days it has passed */
+function thItems_(t, c, x) {
+  const today = x.today, sc = x.sched, out = [], size = Number(t.size) || 0;
+  const add = function (k, done, o) { out.push(Object.assign({ k: k, who: TH_WHO[k], done: !!done }, o || {})); };
+  const beds = x.beds || 0, rooms = !!beds && beds >= size, sched = !!(sc && sc.pub) && !sc.changed;
+  if (c) {
+    const st = {}; teamSteps_(c).forEach(function (y) { st[y.id] = y; });
+    const ppl = teamPhotoPeople_(c), of = Math.max(ppl.length, size), sg = (c.portal && c.portal.signed) || {}, came = st.arrived.done;
+    add('form', st.form.done); add('call1', st.call1.done, { wait: st.form.done ? '' : 'form' });
+    ['passports', 'photo', 'flights'].forEach(function (k) { add(k, st[k].done, { wait: st.form.done ? '' : 'form' }); });
+    if (st.invitation) add('invitation', st.invitation.done, { wait: teamDocsIn_(c) || visaOpen_(c) ? '' : 'docs' });
+    if (st.evisa) add('evisa', st.evisa.done, { wait: visaOpen_(c) ? '' : 'invitation' });
+    if (x.hosp) add('rooms', came || rooms, beds && size ? { n: beds, of: size } : {});
+    add('schedule', sched, { part: sc && sc.pub ? 'changed' : sc && (sc.items || []).length ? 'draft' : '' });
+    if (x.legal.length) {
+      const n = ppl.filter(function (p) { const s = Object.prototype.hasOwnProperty.call(sg, p.key) ? sg[p.key] : null; return !!s && x.legal.every(function (id) { return s[id]; }); }).length;
+      const link = !!(c.portal && c.portal.signLink);
+      add('signed', of > 0 && n >= of, { n: n, of: of, wait: st.form.done ? '' : 'form', part: link || n ? '' : 'link', who: link || n ? 'team' : 'us' });
+    }
+    add('call2', st.call2.done, { wait: st.call1.done ? '' : 'call1' });
+    const jn = teamAppJoined_(c).filter(function (p) { return p.joined; }).length, jl = !!(c.portal && c.portal.appLink);
+    add('joined', jl && jn * 3 >= of * 2, { n: jn, of: of, wait: st.form.done ? '' : 'form', part: jl ? '' : 'link', who: jl ? 'team' : 'us' });   // most of them: a child or a shared phone never holds a team back
+    if (t.from && t.from <= today) add('arrived', came);
+  } else {
+    add('size', size > 0); add('host', !!t.staff);
+    if (x.hosp) add('rooms', rooms, beds && size ? { n: beds, of: size } : {});
+    add('schedule', sched, { part: sc && sc.pub ? 'changed' : sc && (sc.items || []).length ? 'draft' : '' });
+  }
+  out.forEach(function (i) {
+    if (!t.from) { i.now = !i.done && !i.wait && (i.k === 'form' || i.k === 'call1'); i.over = 0; return; }
+    const due = addDays_(t.from, -TH_LEAD[i.k]);
+    i.over = Math.round((Date.parse(today) - Date.parse(due)) / 864e5); i.now = !i.done && !i.wait && i.over >= 0;
+  });
+  return out;
+}
+/* visits in the next two weeks still to sort out, one line a visit however often it repeats: a ministry that can't, or an outside one that hasn't
+   said yes yet, and the ride to an outside ministry — the marks Evangelism's page keeps too (outreachCoord) */
+function thVisits_(t, sc, list, today) {
+  const out = [], coord = (sc && sc.coord) || {}, end = addDays_(today, TH_VISITS - 1), by = {}; list.forEach(function (m) { by[m.key] = m; });
+  ((sc && sc.items) || []).forEach(function (it) {
+    if (!it || !it.min) return; const days = orOccur_(it, today, t.to && t.to < end ? t.to : end); if (!days.length) return;
+    const m = by[it.min], far = !!m && m.group === 'outside', c = coord[it.id] || {};
+    const ask = c.ask === 'yes' ? '' : c.ask === 'no' ? 'no' : far ? (c.ask || 'none') : '', ride = c.ride === 'need' || (far && !c.ride);
+    if (ask || ride) out.push({ id: it.id, name: m ? m.name : it.min.split('|')[1], date: days[0], more: days.length - 1, from: it.allDay ? '' : it.from, to: it.allDay ? '' : it.to, ask: ask, ride: ride });
+  });
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : 1; });
+}
+/* the team's own weeks that are over with nothing in; a team added by hand has one total for the visit, wanted once it has left */
+function thWeeksOut_(t, today) {
+  if (t.weeks && t.weeks['0']) return [];
+  if (!t.candidateId) return t.to < today && !hasNumbers_(t) ? [0] : [];
+  if (!t.weeks && hasNumbers_(t)) return [];
+  return tripWeeksOf_(t.from, t.to).filter(function (w) { return w.to < today && !(t.weeks && t.weeks[w.n]); }).map(function (w) { return w.n; });
+}
+async function thGet(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s || isApplicant_(s)) return { ok: false };
+  const campus = s.campus; if (!canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN)) return { ok: false, err: 'not_authorized' };
+  const today = baseToday_(), byC = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id && c.type === 'team') byC[c.id] = c; });
+  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), list = orList_(od, campus), book = await getHosp_(campus), legal = (await legalDocs_()).map(function (d) { return d.id; });
+  const beds = {}; book.bookings.forEach(function (k) { if (k && k.tripId) beds[k.tripId] = (beds[k.tripId] || 0) + Math.max(Number(k.count) || 0, (k.bedIds || []).length); });
+  const all = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.status !== 'cancelled'; }), Y = today.slice(0, 4), teams = [], year = { y: Y, teams: 0, people: 0, countries: 0, gospel: 0 }, lands = {};
+  const portal = canPortal_(s);
+  all.forEach(function (t) {
+    const c = t.candidateId && Object.prototype.hasOwnProperty.call(byC, t.candidateId) ? byC[t.candidateId] : null; if (c && c.archived && !c.archived.left) return;   // closed in the portal
+    const came = !c || c.stage === 'arrived' || !!c.archived || teamFlightsIn_(c), m = tripMetrics_(t);
+    if (t.to && t.to <= today && t.to.slice(0, 4) === Y && came) { year.teams++; year.people += Number(t.size) || 0; year.gospel += Number(m['People Heard the Gospel']) || 0; const k = cleanCountry_(t.country) || str_(t.country, 60); if (k) lands[k] = 1; }
+    const state = !t.from || !t.to ? 'nodate' : t.to < today ? 'left' : t.from <= today ? 'here' : 'coming';
+    if (state === 'left' && t.to < addDays_(today, -TH_LEFT)) return;
+    const o = { id: t.id, name: t.name || '', country: cleanCountry_(t.country) || t.country || '', from: t.from || '', to: t.to || '', size: Number(t.size) || 0, state: state, cand: c ? c.id : '', open: !!c && portal && portalMaySee_(s, c) };
+    if (state === 'left') {
+      if (!came) return;   // never came: nothing to thank them for, nothing to wait for
+      if (c && c.stage !== 'arrived' && !c.archived) o.tick = true;   // staff never ticked Arrived, so the team can't enter its numbers
+      o.weeks = thWeeksOut_(t, today); o.sums = { gospel: Number(m['People Heard the Gospel']) || 0, salv: Number(m['Salvations']) || 0 };
+    } else {
+      const sc = Object.prototype.hasOwnProperty.call(od.scheds, t.id) ? od.scheds[t.id] : null;
+      o.items = thItems_(t, c, { today: today, sched: sc, beds: beds[t.id] || 0, hosp: book.rooms.length > 0, legal: legal });
+      o.visits = state === 'nodate' ? [] : thVisits_(t, sc, list, today); o.weeks = state === 'here' ? thWeeksOut_(t, today) : [];
+      o.bdays = c && state !== 'nodate' ? bdaysInStay_(c, t.from < today ? today : t.from, t.to).slice(0, 12).map(function (b) { return { date: b.date, name: dutyText_(b.name, DUTY_MAX.name) }; }) : [];
+    }
+    teams.push(o);
+  });
+  year.countries = Object.keys(lands).length;
+  const ord = { here: 0, coming: 1, nodate: 2, left: 3 };
+  teams.sort(function (a, b) { return ord[a.state] - ord[b.state] || (a.state === 'left' ? (a.to < b.to ? 1 : -1) : a.from < b.from ? -1 : a.from > b.from ? 1 : a.name < b.name ? -1 : 1); });
+  /* what other ministries asked for (Church Partnerships' "a team to come" among them): only for those who see the list in GP Tasks */
+  const g = await getGpt_(), mine = {}, nm = {}; g.lists.forEach(function (L) { if (L.campus === campus && L.scope === 'ministry' && L.dept === TEAM_DEPT && L.ministry === TEAM_MIN && gptSees_(s, L)) mine[L.id] = 1; });
+  const asks = g.tasks.filter(function (k) { return k && mine[k.listId] && k.from && !k.done && (k.status === 'request' || !k.status || k.status === 'open'); }); if (asks.length) (await getStaff_()).forEach(function (r) { if (r && r.id) nm[r.id] = r.name || ''; });
+  return { ok: true, campus: campus, today: today, teams: teams.slice(0, TH_MAX), year: year, hosp: canHosp_(s),
+    asks: asks.sort(function (a, b) { return (a.status === 'request' ? 0 : 1) - (b.status === 'request' ? 0 : 1) || (String(a.created) < String(b.created) ? -1 : 1); }).slice(0, 20)
+      .map(function (k) { return { id: k.id, title: k.title, notes: String(k.notes || '').slice(0, 300), due: k.due || '', wait: k.status === 'request', from: String((k.from && k.from.label) || ''), by: nm[k.by] || '' }; }) };
+}
+
 /* ==================== Church Partnerships (teams/80-churchp.js, Dec 2026) ====================
    The heart of it is keeping up with our partner churches, so nobody is forgotten: which one is due a visit, who goes and what for, how it
    went, and what they asked for. Nobody types a number to report it — they come from the visits.
@@ -31907,6 +32013,7 @@ const HANDLERS = {
   mbookSave: function (a) { return mbookSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   opsGet: function (a) { return opsGet(a[0], a[1], a[2], a[3], a[4]); },
   opsSave: function (a) { return opsSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
+  thGet: function (a) { return thGet(a[0], a[1]); },
   cptGet: function (a) { return cptGet(a[0], a[1]); },
   cptSave: function (a) { return cptSave(a[0], a[1], a[2], a[3]); },
   opsPhoto: function (a) { return opsPhoto(a[0], a[1], a[2], a[3], a[4]); },
