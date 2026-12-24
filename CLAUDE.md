@@ -6777,6 +6777,18 @@ themselves). Long lists show five and fold the rest.
   refreshes the copy. Only same-origin GETs: the API (a POST), `/.netlify/` and Google
   Fonts are never touched. Bump `SHELL` when `PRECACHE` changes — and add any new
   `<script src>` teams.html loads to `PRECACHE`.
+- **A release costs a phone only what changed** (Dec 2026: nearly every release bumps SHELL, and each phone then fetched all
+  of PRECACHE again, ~3.3 MB compressed; a one-phrase, one-style release is now ~3 files, ~200 KB before compression). Three
+  parts, all done at deploy by `stampSite` (scripts/stamp-assets.mjs), nothing of it in the repository:
+  - `swStamp` fills sw.js's `GP_VERS` ({file: version}) and `GP_SPLIT`; install then fetches into `gp-files` only the versions it
+    doesn't have (`cache:'no-cache'`, so a copy the page has just fetched is reused) and `oldFiles_` on activate drops outdated
+    versions and parts that are gone. Empty (the repository, or a failed step) → install fetches everything, as before.
+  - `splitKm`: km.js goes out as `km-p-<hash>.js` parts of the drafts plus `km-core.js` (the reviewed ones and the rest);
+    `splitCss`: teams.css as `teams/css-<hash>.css`, cut only between whole rules. Cuts depend on the text itself (`cutParts`),
+    so a phrase or rule added in the middle changes one part, not all after it. Both check the parts add up to the original and
+    refuse otherwise — the file then goes out whole.
+  - km.js must keep `var PENDING_KM = {` and `var REVIEWED_KM = ` each at the start of a line, in that order; teams.css's braces
+    must balance. tests/test-load-fast-ui.mjs plays two releases on a phone browser and counts what is sent.
 - **The data is the page's last getMyBoot,** kept in localStorage as `gp-boot-cache`
   (`{user, at, d}`; skipped over 3 MB). With no connection — or a server that answers
   but not with a page — a remembered session boots from it (`gpBootFromCache_`) with

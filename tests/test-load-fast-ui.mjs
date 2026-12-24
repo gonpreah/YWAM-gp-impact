@@ -11,7 +11,7 @@
 import { PUBLIC, CHROMIUM, tmpDir } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-import { stampHtml } from '../scripts/stamp-assets.mjs';
+import { stampHtml, stampSite, splitKm, splitCss, swStamp } from '../scripts/stamp-assets.mjs';
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
@@ -36,7 +36,9 @@ ok('… and the name is the contents: the same file, the same name', hashOf(stam
 /* ---- a deployed copy: stamped, served with ETags, the worker on ---- */
 const SITE = tmpDir('load-fast-site');
 fs.cpSync(PUBLIC, SITE, { recursive: true });
-fs.writeFileSync(SITE + '/teams.html', stampHtml(fs.readFileSync(SITE + '/teams.html', 'utf8'), SITE).html);
+const did = stampSite(SITE); ok('the deploy step: the two big files in parts, the pages and the worker told every version', /km\.js — \d+ parts/.test(did.join()) && /teams\.css — \d+ parts/.test(did.join()) && /sw\.js — knows/.test(did.join()), did.join(' | ')); ok('… run twice it changes nothing', /stamped already/.test(stampSite(SITE).join()));
+/* a later release, on top of the same folder: the repository's files with one change, stamped afresh */
+const release = (change) => { for (const f of fs.readdirSync(SITE)) if (/^km-(p-|core)/.test(f)) fs.unlinkSync(SITE + '/' + f); for (const f of fs.readdirSync(SITE + '/teams')) if (/^css-/.test(f)) fs.unlinkSync(SITE + '/teams/' + f); fs.cpSync(PUBLIC, SITE, { recursive: true }); change(); stampSite(SITE); };
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 let hits = [];
 const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -52,11 +54,12 @@ const srv = http.createServer(async (q, s) => {
     if (fn === 'getMyBoot') { if (BOOT_WAIT) await new Promise((w) => setTimeout(w, BOOT_WAIT)); o = FRESH; bootAt = Date.now(); }
     s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); return;
   }
-  hits.push({ url: q.url, method: q.method, at: Date.now() });
+  const hit = { url: q.url, method: q.method, at: Date.now(), sent: true }; hits.push(hit);
   let u = q.url.split('?')[0]; if (u === '/') u = '/teams.html';
   const f = path.join(SITE, decodeURIComponent(u));
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
   const body = fs.readFileSync(f), etag = '"' + body.length + '-' + fs.statSync(f).mtimeMs + '"';
+  if (q.method === 'GET' && q.headers['if-none-match'] === etag) { hit.sent = false; s.writeHead(304, { ETag: etag }); s.end(); return; }   // as Netlify does
   s.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: etag });
   s.end(q.method === 'HEAD' ? undefined : body);
 }).listen(0);
@@ -78,11 +81,10 @@ ok('opening again asks the server for none of the files it already has', vfiles(
 ok('… the page itself still comes from the network first', hits.filter((h) => /^\/teams\.html/.test(h.url) && h.method === 'GET').length >= 1);
 ok('… and the app is drawn from them as before', await p.evaluate(() => !!document.querySelector('.hero') && typeof gpBootFresh_ === 'function'));
 // a release changes one file: only that one is asked for, under its new name; its old copy goes
-fs.appendFileSync(SITE + '/teams/12-tasks.js', '\n/* a new release */\n');
-fs.writeFileSync(SITE + '/teams.html', stampHtml(src, SITE).html);
+release(() => fs.appendFileSync(SITE + '/teams/12-tasks.js', '\n/* a new release */\n'));
 hits = [];
 await p.reload(); await p.waitForSelector('.hero'); await p.waitForTimeout(1500);
-ok('a release that changes one file: just that file is fetched', vfiles(hits).length === 1 && /teams\/12-tasks\.js\?v=/.test(vfiles(hits)[0].url), vfiles(hits).map((h) => h.url).join(', '));
+ok('a release that changes one file: just that file is fetched', vfiles(hits).filter((h) => h.sent).length === 1 && vfiles(hits).every((h) => /teams\/12-tasks\.js\?v=/.test(h.url)), vfiles(hits).map((h) => h.url + (h.sent ? '' : ' (304)')).join(', '));
 const kept = await p.evaluate(async () => (await (await caches.open('gp-files')).keys()).map((k) => new URL(k.url).pathname + new URL(k.url).search).filter((u) => /12-tasks/.test(u)));
 ok('… and only its new version is kept', kept.length === 1 && kept[0].indexOf(hashOf(stampHtml(src, SITE).html, 'teams/12-tasks.js')) > -1, kept.join(' '));
 
@@ -106,6 +108,24 @@ const between = freshH.filter((h) => h > small + 1 && h < big - 1);
 ok('when the fresh boot brings goals and GP Tasks the kept copy lacked, My Home’s card stays exactly the same size', staleH.length > 0 && freshH.length > 0 && Math.max.apply(null, freshH) === small && Math.min.apply(null, freshH) === small, 'copy ' + small + 'px → fresh ' + big + 'px; ' + staleH.length + ' stale, fresh ' + Math.min.apply(null, freshH) + '–' + Math.max.apply(null, freshH));
 const heads = hits.filter((h) => h.method === 'HEAD' && /\?ver=/.test(h.url));
 ok('the new-version check waits until the fresh boot has landed', heads.length > 0 && heads.every((h) => h.at >= bootAt), heads.length + ' HEADs, first ' + (heads.length ? heads[0].at - bootAt : '-') + 'ms after the boot');
+/* a release with a new worker, a new Khmer phrase and a new style: only those parts come down (Dec 2026: it used to be all 3.3 MB) */
+release(() => { const w = (f, fn) => fs.writeFileSync(SITE + '/' + f, fn(fs.readFileSync(SITE + '/' + f, 'utf8'))); w('sw.js', (x) => x.replace("SHELL = 'gp-shell-v", "SHELL = 'gp-shell-v9")); w('km.js', (x) => x.replace('var PENDING_KM = {', 'var PENDING_KM = {\n  "A phrase from the next release": "ឃ្លាថ្មី",')); fs.appendFileSync(SITE + '/teams/teams.css', '\n.fromTheNextRelease { color:var(--ink); }\n'); });
+hits = []; await p.reload(); await p.waitForSelector('.hero'); await p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update())); await p.waitForTimeout(3500);
+const got = hits.filter((h) => h.sent && h.method === 'GET' && !/\.html|sw\.js|manifest|^\/$/.test(h.url)), bytes = got.reduce((n, h) => n + fs.statSync(path.join(SITE, h.url.split('?')[0])).size, 0);
+ok('a new worker, a new phrase and a new style: a handful of files, not the app again', hits.some((h) => /sw\.js/.test(h.url)) && got.length > 0 && got.length <= 12, got.length + ' files, ' + Math.round(bytes / 1024) + ' KB: ' + got.map((h) => h.url).join(' ')); console.log('     ' + got.length + ' files, ' + Math.round(bytes / 1024) + ' KB before compression');
+ok('… the phrase and the style are there', await p.evaluate(() => BUILTIN_KM['A phrase from the next release'] === 'ឃ្លាថ្មី' && [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((r) => r.selectorText === '.fromTheNextRelease'); } catch (e) { return false; } })));
+const stale = await p.evaluate(async () => { const ks = (await (await caches.open('gp-files')).keys()).map((k) => new URL(k.url)); const n = {}; ks.forEach((u) => { n[u.pathname] = (n[u.pathname] || 0) + 1; }); return { twice: Object.keys(n).filter((k) => n[k] > 1), parts: ks.filter((u) => /km-p-/.test(u.pathname)).length }; });
+ok('… and nothing old is left behind', !stale.twice.length && stale.parts === fs.readdirSync(SITE).filter((f) => /^km-p-/.test(f)).length, stale);
+/* offline, right after that release: the whole app opens, the Library's books and Learn Khmer's words too */
+await ctx.setOffline(true); await p.reload(); await p.waitForSelector('.hero'); ok('offline after a release it opens whole', await p.evaluate(async () => { const r = await fetch('library.js'); return typeof gpBootFresh_ === 'function' && Object.keys(PENDING_KM).length > 3000 && r.ok; })); await ctx.setOffline(false);
+/* the other two pages load the same parts, in Khmer */
+for (const pg of ['tasks.html', 'portal.html']) { const q = await ctx.newPage(); const bad = []; q.on('pageerror', (e) => bad.push(e.message)); await q.goto(BASE + '/' + pg + '?lang=km'); await q.waitForTimeout(900);
+  const r = await q.evaluate(() => ({ n: Object.keys(PENDING_KM).length, km: BUILTIN_KM['A phrase from the next release'], text: /[\u1780-\u17FF]/.test(document.body.innerText), parts: document.querySelectorAll('script[src^="km-"]').length })); ok(pg + ' has the whole dictionary from the parts, and draws', r.n > 3000 && r.km === 'ឃ្លាថ្មី' && r.parts > 5 && r.text && !bad.length, JSON.stringify(r) + bad.join('|')); await q.close(); }
+/* the parts themselves */
+{ const km = fs.readFileSync(PUBLIC + '/km.js', 'utf8'), css = fs.readFileSync(PUBLIC + '/teams/teams.css', 'utf8'), names = (l) => l.map((x) => x.name), diff = (a, c) => names(c).filter((x) => names(a).indexOf(x) < 0).length;
+  const all = (files) => new Function(files.map((f) => f.text).join('\n') + '\nreturn BUILTIN_KM;')(), whole = new Function(km + '\nreturn BUILTIN_KM;')(); ok('km.js in parts is the same dictionary', JSON.stringify(all(splitKm(km))) === JSON.stringify(whole));
+  ok('one phrase changed in the middle moves one part', diff(splitKm(km), splitKm(km.replace('"Setting up this site?": "', '"Setting up this site?": "X'))) === 1); ok('teams.css in parts is the same text; one rule more, one part', splitCss(css).map((x) => x.text).join('\n') === css && diff(splitCss(css), splitCss(css + '\n.x { top:0; }\n')) === 1);
+  let threw = 0; for (const f of [() => splitCss('a { b'), () => splitKm('var x = 1;'), () => swStamp('nothing', PUBLIC, {})]) try { f(); } catch (e) { threw++; } ok('a file that isn’t as expected is refused, so it goes out whole', threw === 3); }
 ok('no page errors', errs.length === 0, errs.join(' | '));
 await b.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

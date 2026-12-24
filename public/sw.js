@@ -15,6 +15,10 @@
 var SHELL = 'gp-shell-v94';   // v94: around the department meeting (teams/87-deptlook.js); v93: Sports (teams/86-sports.js); v92: Dashboards for Outreach Teams, Culinary, Intercession and a community school (teams/82–85); v91: HR, Community Night and Church Partnerships (teams/78, 79, 80) and the Scorecard that counts itself (teams/81-scorecard.js); v90: Technical's Dashboard, every A/C and Tools (teams/77-tech.js); v89: GP Media's Dashboard, Posts and Gear (teams/76-media.js); v85: department meetings (teams/72-deptmeet.js); v84: projects and issues (teams/71-projects.js); v83: Admin → App problems (teams/70-problems.js); v82: rocks and tasks, joined (teams/69-rocktasks.js); v81: the scavenger hunt with a link (teams/68-huntevent.js, hunt.html); v80: the Admin office (teams/67-govreport.js); v79: merged v77 (teams/65-ops.js) and v78; v78: the Cafe's day, one step at a time (teams/66-cafeday.js); v76: the student app's Share, Learn and Team tabs (teams/64-stuapp.js); v75: the good news in four steps (gospel.html); v74: DTS outreach teams and their strengths (teams/63-dtscoach.js); v73: students added by an admin, their school's staff, their class (teams/62-students.js); v72: Admin → What people use (teams/61-featureuse.js); v71: My Home with four widgets, in beta (teams/60-homew.js); v70: beta, new parts for leaders and admins first (teams/59-beta.js); v69: our vision, one plan for all of YWAM GP (teams/58-vision.js); v68: accomplishments from finished tasks (teams/57-taskwins.js); v67: My Home's three horizons (teams/56-home.js); v66: my UofN degree (teams/55-uofn.js); v65: the life game (teams/54-lifegame.js); v64: YDC's finances (teams/53-ydcfin.js); v63: Hospitality's finances (teams/52-hospfin.js); v62: one address — on the old Netlify address the worker moves people to impact.gonpreah.org; v61: merged with v58, GPDTS → Finances → Advances (teams/16-dts.js, teams.css); v60: the Cafe's events and who will join (teams/50-cafeev.js); v59: the churches we go to (teams/51-churches.js); v57: Evangelism's week, the bridge to the ministries (teams/49-evhub.js); v56: call the coach, a voice call in the app (teams/48-call.js); v55: the invite QR (teams/47-invite.js, go.html); v52: local outreach, the campus's outreach calendar (teams/44-localout.js); v54: Community Night invites (teams/46-cninvite.js); v51: our socials with QR codes and Learn Khmer in a team's view (socials.js, vendor/qrcode.js); v50: a short-term team's own view of the app (teams/43-teamapp.js); v49: the sign-up's four parts, the access code, Getting set up and the tour (teams/42-tour.js); v48: Train's and the Cafe's numbers month by month (teams/41-mbook.js); v47: the Community Night and Friday staff development rotas (teams/40-rota.js); v46: jobs and the year's plan (teams/39-jobs.js, jobs.js); v45: SR Ministries' quarter book (teams/38-srmin.js); v44: the Bible's reading plans (bible-plans.js); v43: the verse of the day (teams/37-bible.js); v42: Outreach Teams' schedules and the ministries directory (teams/36-outreach.js); v41: Worship Hub on My Ministry (teams/35-worshiphub.js, worship.html, worship-shim.js — it opens offline); v40: My finances (teams/34-myfinance.js); v39: performance improvement plans (teams/33-pip.js); v38: Culinary's Kitchen Finance (teams/32-kitchen.js); v37: My Ministry opens on Today (teams/31-today.js); v36: the Advisory Board's invite, oversight and room (teams/30-boardroom.js); v35: the quarterly report, ministry by ministry (teams/29-report.js); v34: Rocks and the Scorecard (teams/28-rocks.js); v33: the leadership meeting (teams/27-meeting.js); v32: the Worship rota (teams/26-worship.js); v31: Intercession's Wednesdays and the fast (teams/25-intercession.js); v30: the school tool (teams/24-school.js); v29: the structure whiteboard (teams/23-structure.js); v28: the steps after sign-up (teams/22-setup.js); v27: Santa and the welcome to points (teams/20-game.js); v26: talk it through → tasks (teams/21-voice.js); v25: the week's board (teams/20-game.js); v24: Today, search and the app's own sheets (teams/19-ux.js); v23: the Library together (teams/18-library-plus.js); v22: Tests (teams/17-tests.js); v21: GP Tasks as an app of its own (tasks.html); v20: GPDTS on My Ministry (teams/16-dts.js); v19: Learn Khmer's grammar (khmer-grammar.js); v18: Learn Khmer (teams/15-khmer.js, khmer-vocab.js); v17: GP Tasks and the Calendar redone; v16: student preview + student portal; v15: the Calendar (teams/13-calendar.js); v14: GP Tasks (teams/12-tasks.js); v2: the portal is in the shell too; v3: the Library; v4: its Khmer; v5: the letterhead;
                               // v6: the Library's Khmer is kept the first time it's read, not downloaded on install;
                               // v7: the legal documents' Khmer (legal-km.js); v8: teams.html's code in teams/; v9: the dashboard joins it; v10: and goes (numbers are My Ministry's); v11: the finance tool (finance.js, teams/09-finance.js); v12: the app's own fonts (fonts/); v13: 360 reviews (teams/10-review360.js)
+/* Filled in at deploy (scripts/stamp-assets.mjs, swStamp): each kept file's version, and the files sent in parts. With it a
+   release costs a phone only what changed: install keeps the files it has in GP_FILES (a SHELL bump used to fetch all of
+   PRECACHE again, 3.3 MB). Empty — in the repository, or if that step failed — install fetches everything, as before. */
+var GP_VERS = {}, GP_SPLIT = {};
 var NET_WAIT_MS = 4000;
 /* A reload the page asked for to pick up a new version (pull to refresh adds
    ?fresh=) waits longer for the network — falling back to the old copy after 4s
@@ -87,7 +91,14 @@ self.addEventListener('install', function (e) {
   if (GP_MOVING) { e.waitUntil(self.skipWaiting()); return; }   // nothing to keep on the old address
   e.waitUntil(caches.open(SHELL).then(function (c) {
     // one missing file must not stop the rest from being kept
-    return Promise.all(PRECACHE.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); }));
+    return caches.open(GP_FILES).then(function (files) {
+      var known = Object.keys(GP_VERS).map(function (u) {   // by version: kept already, or fetched once
+        var req = new Request(u + '?v=' + GP_VERS[u], { cache: 'no-cache' });   // the name is the contents: a copy the page just fetched will do
+        return files.match(req).then(function (hit) { return hit ? null : files.add(req); }).catch(function () {});
+      });
+      return Promise.all(known.concat(PRECACHE.filter(function (u) { return !GP_VERS[u] && !GP_SPLIT[u]; }).map(function (u) {
+        return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); })));
+    });
   }).then(function () { return self.skipWaiting(); }));
 });
 
@@ -95,8 +106,20 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.filter(function (k) { return GP_MOVING || (k.indexOf('gp-shell-') === 0 && k !== SHELL); })
       .map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+  }).then(oldFiles_).catch(function () {}).then(function () { return self.clients.claim(); }));
 });
+
+/* versions of the kept files no page asks for any more: a file's older ones, and parts that are gone */
+function oldFiles_() {
+  if (GP_MOVING || !Object.keys(GP_VERS).length) return;
+  return caches.open(GP_FILES).then(function (c) { return c.keys().then(function (ks) {
+    var base = new URL(self.registration.scope).pathname;
+    return Promise.all(ks.map(function (k) {
+      var u = new URL(k.url), f = u.pathname.slice(base.length), part = /(^|\/)(km-p|css)-[0-9a-f]{12}\.(js|css)$/.test(f);
+      return (GP_VERS[f] ? u.searchParams.get('v') !== GP_VERS[f] : (GP_SPLIT[f] || part)) ? c.delete(k) : null;
+    }));
+  }); });
+}
 
 self.addEventListener('fetch', function (e) {
   var req = e.request;
