@@ -500,6 +500,7 @@ body { background:var(--bg); color:var(--ink); font-family:'Kantumruy Pro',syste
     else document.addEventListener('DOMContentLoaded', paint);
   }
   window.addEventListener('error', function(e){
+    if(e && /^ResizeObserver loop/.test(e.message||'')) return;   // a browser's note that a size settled a frame later, not a fault (it took the whole page down, Dec 2026)
   /* A failed <script src> fires an error event on the element itself.
 
      Only some scripts are load-bearing. logo.js and km.js are marked

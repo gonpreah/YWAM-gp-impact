@@ -97,6 +97,7 @@ async function open(user, o) {
 }
 const col = (page, key) => page.$eval('[data-pjcard="' + key + '"]', (c) => c.closest('[data-pjcol]').getAttribute('data-pjcol')).catch(() => null);
 const go = async (page, part) => { await page.evaluate((p) => pjOpen_(p), part || 'projects'); await page.waitForSelector('#pjBoard, #pjList, #pjIssues', { timeout: 8000 }); await page.waitForTimeout(200); };
+const pane = async (page, k) => { await page.click('[data-pjpane="' + k + '"]'); await page.waitForFunction((x) => { const p = document.querySelector('.pjPane:not([inert])'), b = document.getElementById('pjList'); return p && p.getAttribute('data-pjpanel') === x && Math.abs(b.scrollLeft - (x === 'project' ? b.clientWidth : 0)) < 2; }, k, { timeout: 4000 }); };
 const settle = (page) => page.waitForFunction(() => !pjT_().busy, null, { timeout: 8000 }).then(() => page.waitForTimeout(200));
 
 async function member() {
@@ -127,8 +128,16 @@ async function member() {
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('#pjSeg', { timeout: 6000 });
   ok('GP Tasks has one row: Calendar | Tasks | Projects | Issues', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Calendar,Tasks,Projects,Issues');
   await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjList', { timeout: 6000 });
-  ok('it opens on the list: this quarter’s rocks, then projects; next quarter’s folded', (await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup')))).join() === 'rock,project,next', await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup'))));
+  ok('it opens on the list: this quarter’s rocks, next quarter’s folded, and projects beside them', (await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup')))).join() === 'rock,next,project', await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup'))));
   ok('… what is stuck comes first', (await page.$eval('[data-pjgroup="rock"] [data-pjitem]', (x) => x.getAttribute('data-pjitem'))) === 'rock|r2'); await page.screenshot({ path: SHOTS + '/list0.png' });
+  /* a finger sideways: it follows, and stops on Projects */
+  await pane(page, 'rock'); await page.screenshot({ path: SHOTS + '/rocks.png' });
+  { const c = await ctx.newCDPSession(page), b = await (await page.$('#pjList')).boundingBox(), y = b.y + 60, at = () => page.$eval('#pjList', (e) => e.scrollLeft);
+    await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 330, y }] }); for (let k = 1; k <= 10; k++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 330 - 24 * k, y }] }); await page.waitForTimeout(16); }
+    const mid = await at(), line = await page.$eval('#pjLine', (e) => e.style.transform); await page.screenshot({ path: SHOTS + '/slide.png' }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(900);
+    if (mid > 0) ok('a swipe follows the finger, the line under the tabs with it, and stops on Projects', mid > 40 && mid < 340 && /translateX\([1-9]/.test(line) && (await page.$eval('[data-pjpane].on', (e) => e.getAttribute('data-pjpane'))) === 'project' && (await page.evaluate(() => pjT_().pane)) === 'project', { mid, line }); else { console.log('skip this browser doesn’t scroll from made-up touches'); await pane(page, 'project'); } }
+  await page.evaluate(() => dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' }))); await page.waitForTimeout(100); ok('a browser’s resize note is not a crash', !!(await page.$('#pjList')));
+  await page.evaluate(() => render()); await page.waitForTimeout(100); ok('… and a redraw leaves it there', (await page.$eval('#pjList', (e) => e.scrollLeft / e.clientWidth)) === 1 && (await page.$eval('[data-pjpanel="rock"]', (e) => e.inert)));
   await page.click('[data-pjstat="project|pj_goals"]'); await page.click('[data-pjmv="stuck"]'); await settle(page); ok('a tap on where it stands, a tap on another: moved, nothing opened', mem.projects.projects[0].status === 'stuck' && !(await page.$('#pjSheet')) && !(await page.$('[data-pjmv]')));
   await page.click('[data-pjstat="project|pj_goals"]'); await page.click('[data-pjmv="todo"]'); await settle(page);
   await page.click('[data-pjfold="project|pj_goals"]'); await page.waitForSelector('#pjTaskNew'); await page.fill('#pjTaskNew', 'Buy string'); await page.press('#pjTaskNew', 'Enter'); await settle(page); await page.waitForTimeout(200);
@@ -148,11 +157,11 @@ async function member() {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(page);
   ok('held and dragged with a finger, it moves and is saved', (await col(page, 'project|pj_goals')) === 'doing' && mem.projects.projects[0].status === 'doing', mem.projects.projects[0].status);
   ok('… and doesn’t open as well', !(await page.$('#pjSheet')));
-  await page.click('[data-pjlook="list"]'); await page.waitForTimeout(200);
+  await page.click('[data-pjlook="list"]'); await page.waitForTimeout(200); await pane(page, 'rock'); await pane(page, 'project');
   ok('List: the same ones, grouped', (await page.$$('#pjList [data-pjcard]')).length >= 4 && !(await page.$('#pjBoard')));
   await page.screenshot({ path: SHOTS + '/list.png' });
   await page.click('#pjPlus'); await page.waitForTimeout(150); await page.screenshot({ path: SHOTS + '/add.png' }); await page.fill('#pjNew', 'Order new balls'); await page.click('#pjAddBtn'); await settle(page);
-  ok('a new project is my ministry’s, and mine', mem.projects.projects.some((p) => p.title === 'Order new balls' && p.ministry === 'Sports' && p.owner === 'nel') && !(await page.$('#pjAddSheet')));
+  ok('a new project is my ministry’s, and mine', mem.projects.projects.some((p) => p.title === 'Order new balls' && p.ministry === 'Sports' && p.owner === 'nel') && !(await page.$('#pjAddSheet')) && (await page.$eval('[data-pjpane].on', (e) => e.getAttribute('data-pjpane'))) === 'project');
   await page.click('.pjName:has-text("Order new balls")'); await page.waitForSelector('#pjTaskNew');
   await page.fill('[data-pjf="note"]', 'Size four'); await page.fill('#pjTaskNew', 'Ask three shops'); await page.click('#pjTaskAdd'); await settle(page);
   ok('a task added inside it counts, and what was typed stays', /0 of 1 tasks/.test(await page.textContent('#pjSheet')) && (await page.$eval('[data-pjf="note"]', (e) => e.value)) === 'Size four');

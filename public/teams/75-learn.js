@@ -27,7 +27,7 @@ var LG2_TX={
 function lg2_(k, v){ var x=LG2_TX[k]||{en:k}, s=LANG==='km' && x.km ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
 function lgView_(v, f){ return function(){ if(f) f(); S.view=v; render(); window.scrollTo(0,0); }; }
 function lgRockId_(){ var p=S.so && S.so.plan, r; if(p && p.self && p.learn && p.learn.id) return p.learn.id; r=(typeof rocksAll_==='function' ? rocksAll_() : []).filter(function(x){ return x.learn && x.owner===S.me.id; }).pop(); return r ? r.id : ''; }
-function lgBoard_(add, kind){ return function(){ var T=pjT_(); T.add.kind=kind||'project'; pjOpen_('projects','me'); T.kind='all'; T.look='list'; T.open={ done:true, next:true }; T.addOpen=!!add; render(); }; }
+function lgBoard_(add, kind){ return function(){ var T=pjT_(); T.add.kind=kind||'project'; pjOpen_('projects','me'); T.kind='all'; T.look='list'; T.pane='rock'; T.open={ doneR:true, next:true }; T.addOpen=!!add; render(); }; }
 var LEARN_AT={
   move:{ go:lgBoard_(), view:'projects', at:[['#pjSheet [data-pjst="doing"]','doing'],[function(){ return '[data-pjcard="rock|'+lgRockId_()+'"]'; },'card']] },
   goals:{ go:lgView_('week'), view:'week', at:[['#sec-goals','goalW'],['[data-hmw="goals"]','goalB']] },

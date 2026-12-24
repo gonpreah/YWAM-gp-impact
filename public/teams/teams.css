@@ -8393,10 +8393,14 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 .pjIssue .lmAddRow { margin-top:8px; }
 .pjClosed { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--line); padding:8px 4px; } .pjClosed b { display:block; font-size:14px; } .pjClosed small { color:var(--muted); font-size:13px; }
 /* the list: a section a kind; a row = its name, where it stands, its progress (which folds out its tasks) */
-.pjList, .pjBoard { padding-bottom:84px; }
+.pjBoard, .pjPane { padding-bottom:84px; }
+.pjTwo { position:relative; display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--line); margin:0 0 12px; } .pjTwo .gtTab { min-height:46px; font-size:15.5px; border:0; } .pjTwo i { position:absolute; left:0; bottom:-1px; width:50%; height:3px; border-radius:3px; background:var(--accent); }
+.pjList { display:flex; align-items:flex-start; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; touch-action:pan-x pan-y; scrollbar-width:none; } .pjList::-webkit-scrollbar { display:none; }
+.pjPane { flex:0 0 100%; min-width:0; box-sizing:border-box; scroll-snap-align:start; scroll-snap-stop:always; }
 .pjSec { padding:14px 14px 4px; } .pjHead { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 6px; } .pjHead h3 { margin:0; } .pjHead small { color:var(--muted); font-size:13px; } .pjSec > .hint { padding-bottom:12px; }
 .pjMore { padding-bottom:14px; } .pjMore[open] { padding-bottom:4px; } .pjMore summary { cursor:pointer; }
 .pjItem { border-top:1px solid var(--line); padding:10px 0 6px; } .pjMore .pjItem:first-of-type { margin-top:12px; }
+.pjSec > .pjItem:first-child { border-top:0; padding-top:0; }
 .pjTop { display:flex; align-items:flex-start; gap:10px; }
 .pjName { flex:1; min-width:0; min-height:44px; padding:0; border:0; background:none; font:inherit; color:var(--ink); text-align:left; overflow-wrap:anywhere; cursor:pointer; } .pjName b { display:block; font-size:16px; line-height:1.3; } .pjName small { display:block; margin-top:2px; color:var(--muted); font-size:13px; }
 .pjChip { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; white-space:nowrap; cursor:pointer; } .pjChip:disabled { cursor:default; border-color:transparent; }

@@ -3758,8 +3758,9 @@ leaves others as just projects, also … an issues list … issues can become pr
   Calendar), `S.view='projects'` (`?view=projects`), `S.pj`. Also the Rocks tab ("See rocks and projects together", `[data-pjteam]`), My Home's Rocks page
   (`#pjHome`, my open projects from the boot's `proj` → `S.projGlance`) and the Beta page. Not in the tasks app, nor for students, guests, teams or the board.
 - **Easier to use** (Dec 2026, Uriah: "it looked just a little messy … improve the ease of use layout"; where the notes below differ, this is how it is):
-  opens on the **List** (`#pjList`): this quarter's rocks (weeks left), then projects, stuck and late first; next quarter's, last quarter's and Done folded
-  (`[data-pjgroup]`). A row (`[data-pjitem]`): its name opens the sheet (`[data-pjcard]`), where it stands is a chip that changes on the spot
+  opens on the **List**: two tabs, 🪨 Rocks | 📁 Projects (`[data-pjpane]`), and a swipe goes between them following the finger (`#pjList` is a scroll-snap row of two
+  `.pjPane`s, `pjSlide_`; `#pjLine` under the tabs moves with it; the one not shown is `inert`; `T.pane`). Stuck and late first; next quarter's, last quarter's and Done
+  folded (`[data-pjgroup]`). ＋ starts on the kind being looked at. A row (`[data-pjitem]`): its name opens the sheet (`[data-pjcard]`), where it stands is a chip that changes on the spot
   (`[data-pjstat]` → `[data-pjmv]`), its progress folds out its tasks to tick and add (`[data-pjfold]`, one row at a time, `T.exp`, `pjAt_`). ＋ is the round
   corner button (`#pjPlus` → the sheet `#pjAddSheet`). The **Board** on a phone is one full column at a time (`.pjTabs [data-pjtab]`; hold a card and drop it
   on a word), four columns to drag between and the All · Rocks · Just projects filter from 700px. The sheet has tasks right under where it stands and a

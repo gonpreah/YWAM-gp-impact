@@ -135,10 +135,10 @@ function pjPageHtml_(){
     (iss ? '' : '<div class="ctSeg pjLook" role="group">'+['list','board'].map(function(v){ return '<button class="ctTab'+(T.look===v?' on':'')+'" data-pjlook="'+v+'" aria-pressed="'+(T.look===v)+'">'+esc(pj_(v))+'</button>'; }).join('')+'</div>')+'</div>';
   if(iss) return h+pjAddHtml_(teams, true)+pjIssuesHtml_()+pjSheetHtml_();
   if(T.look==='board') h+='<div class="pjBar pjBarK"><div class="leadFilters pjKinds" role="group">'+[['all','all'],['rock','rocks'],['project','just']].map(function(x){ return '<button class="leadSeg'+(T.kind===x[0]?' on':'')+'" data-pjkind="'+x[0]+'" aria-pressed="'+(T.kind===x[0])+'">'+esc(pj_(x[1]))+'</button>'; }).join('')+'</div></div>';
-  var left=T.look==='board' && T.kind==='project' ? [] : pjLeft_();
-  if(left.length) h+='<details class="card pjLeft" id="pjLeft"'+(T.leftOpen ? ' open' : '')+'><summary><b>🪨 '+esc(pj_('carryT'))+'</b> <span class="pjN">'+left.length+'</span></summary>'+left.map(function(x){ return '<div class="pjLeftRow" data-pjleft="'+esc(x.id)+'"><span>🪨 '+esc(x.title)+' <small>'+esc(pjTeamName_(x))+' · '+x.pct+'%</small></span><span class="pjBtns"><button class="btn small" data-pjcarry="rock|'+esc(x.id)+'">'+esc(pj_('carry'))+'</button><button class="btn small ghost" data-pjcarry="project|'+esc(x.id)+'">'+esc(pj_('carryP'))+'</button></span></div>'; }).join('')+'</details>';
+  var left=T.look==='board' && T.kind==='project' ? [] : pjLeft_(), lh='';
+  if(left.length) lh='<details class="card pjLeft" id="pjLeft"'+(T.leftOpen ? ' open' : '')+'><summary><b>🪨 '+esc(pj_('carryT'))+'</b> <span class="pjN">'+left.length+'</span></summary>'+left.map(function(x){ return '<div class="pjLeftRow" data-pjleft="'+esc(x.id)+'"><span>🪨 '+esc(x.title)+' <small>'+esc(pjTeamName_(x))+' · '+x.pct+'%</small></span><span class="pjBtns"><button class="btn small" data-pjcarry="rock|'+esc(x.id)+'">'+esc(pj_('carry'))+'</button><button class="btn small ghost" data-pjcarry="project|'+esc(x.id)+'">'+esc(pj_('carryP'))+'</button></span></div>'; }).join('')+'</details>';
   var items=pjItems_();
-  h+=T.look==='board' ? pjBoardHtml_(items) : pjListHtml_(items);
+  h+=T.look==='board' ? lh+pjBoardHtml_(items) : pjListHtml_(items, lh);
   if(T.addOpen) h+='<div class="scrim" id="pjAddScrim"></div>'+pjAddHtml_(teams, false); else if(!T.sheet) h+='<button class="gtFab" id="pjPlus" aria-label="'+esc(pj_('addOne'))+'">＋</button>';
   return h+pjSheetHtml_();
 }
@@ -177,14 +177,29 @@ function pjItemHtml_(x, multi){
     (x.lead ? '' : '<button class="pjFold" data-pjfold="'+esc(key)+'" aria-expanded="'+op+'">'+(x.taskN || x.pct ? '<span class="rtBar"><i style="width:'+x.pct+'%"></i></span>' : '')+'<span>'+(x.k==='rock' && !x.taskN && x.pct ? x.pct+'% · ' : '')+esc(tx)+'</span><span aria-hidden="true">'+(op ? '▴' : '▾')+'</span></button>')+
     (op ? pjTasksHtml_(x, true) : '')+'</div>';
 }
-function pjListHtml_(items){
+function pjListHtml_(items, left){
   var T=pjT_(), C=rkQ_('now'), N=rkQ_('next'), keys={}; items.forEach(function(x){ keys[pjKey_(x)]=1; }); var multi=Object.keys(keys).length>1, wl=rkWeeksLeft_();
   var L=items.slice().sort(function(a, b){ var o=function(x){ return pjLate_(x) ? 1 : PJ_ORD[x.col]; }; return o(a)-o(b); }), row=function(x){ return pjItemHtml_(x, multi); };
-  var A=L.filter(function(x){ return x.k==='rock' && !x.next && x.col!=='done'; }), B=L.filter(function(x){ return x.k==='project' && x.col!=='done'; }), X=L.filter(function(x){ return x.k==='rock' && x.next && x.col!=='done'; }), D=L.filter(function(x){ return x.col==='done'; });
-  var sec=function(g, head, side, l, none){ return '<section class="card pjSec" data-pjgroup="'+g+'"><div class="pjHead"><h3>'+head+'</h3><small>'+esc(side)+'</small></div>'+(l.length ? l.map(row).join('') : '<p class="hint" style="margin:0">'+esc(none)+'</p>')+'</section>'; };
+  var of=function(k, f){ return L.filter(function(x){ return x.k===k && f(x); }); }, open=function(x){ return x.col!=='done'; }, done=function(x){ return x.col==='done'; }, A=of('rock', function(x){ return open(x) && !x.next; }), B=of('project', open), pane=pjPane_(A, B);
+  var sec=function(g, head, l, none){ return '<section class="card pjSec" data-pjgroup="'+g+'">'+head+(l.length ? l.map(row).join('') : '<p class="hint" style="margin:0">'+esc(none)+'</p>')+'</section>'; };
   var fold=function(g, head, l){ return l.length ? '<details class="card pjSec pjMore" data-pjgroup="'+g+'"'+(T.open && T.open[g] ? ' open' : '')+'><summary><b>'+head+'</b> <span class="pjN">'+l.length+'</span></summary>'+l.map(row).join('')+'</details>' : ''; };
-  return '<div class="pjList" id="pjList">'+sec('rock', '🪨 '+esc(pj_('rocks'))+' · Q'+C.q, wl===1 ? pj_('wk1') : pj_('wkN',{n:wl}), A, pj_('noRocks'))+sec('project', '📁 '+esc(pj_('projects')), B.length ? String(B.length) : '', B, pj_('noProjs'))+
-    fold('next', '🪨 '+esc(pj_('qNext',{q:N.q})), X)+fold('done', '✓ '+esc(pj_('done')), D)+'</div>';
+  var tab=function(k, ic, name, n){ var on=pane===k; return '<button class="gtTab'+(on ? ' on' : '')+'" role="tab" aria-selected="'+on+'" data-pjpane="'+k+'">'+ic+' '+esc(pj_(name))+(n ? ' <span class="pjN">'+n+'</span>' : '')+'</button>'; }, box=function(k, h){ return '<div class="pjPane" role="tabpanel" data-pjpanel="'+k+'"'+(pane===k ? '' : ' inert')+'>'+h+'</div>'; };
+  return '<div class="pjTwo" role="tablist">'+tab('rock', '🪨', 'rocks', A.length)+tab('project', '📁', 'projects', B.length)+'<i id="pjLine"'+(pane==='project' ? ' style="transform:translateX(100%)"' : '')+'></i></div><div class="pjList" id="pjList">'+
+    box('rock', left+sec('rock', '<div class="pjHead"><h3>Q'+C.q+'</h3><small>'+esc(wl===1 ? pj_('wk1') : pj_('wkN',{n:wl}))+'</small></div>', A, pj_('noRocks'))+fold('next', esc(pj_('qNext',{q:N.q})), of('rock', function(x){ return open(x) && x.next; }))+fold('doneR', '✓ '+esc(pj_('done')), of('rock', done)))+
+    box('project', sec('project', '', B, pj_('noProjs'))+fold('doneP', '✓ '+esc(pj_('done')), of('project', done)))+'</div>';
+}
+/* Rocks | Projects, side by side (Uriah: "that Google Tasks slidey on the top … it slides between projects and rocks"): the list is one row of two
+   panes the phone itself scrolls and snaps, so it follows the finger; the line under the tabs goes with it. Whichever it stops on is T.pane. */
+function pjPane_(A, B){ var T=pjT_(); return T.pane || (T.sheet && T.sheet.k) || (!A.length && B.length ? 'project' : 'rock'); }
+function pjSlide_(){
+  var box=document.getElementById('pjList'), line=document.getElementById('pjLine'); if(!box) return;
+  var P=[].slice.call(box.querySelectorAll('.pjPane')), tabs=document.querySelectorAll('[data-pjpane]'), stop=0, at=P[0].hasAttribute('inert') ? 1 : 0;
+  var fit=function(all){ box.style.height=(all ? Math.max(P[0].offsetHeight, P[1].offsetHeight) : P[at].offsetHeight)+'px'; };
+  var rest=function(){ at=box.scrollLeft>box.clientWidth/2 ? 1 : 0; var k=P[at].getAttribute('data-pjpanel'), moved=pjT_().pane!==k; pjT_().pane=k; if(moved) pjT_().add.kind=k;
+    P.forEach(function(p, i){ p.inert=i!==at; }); tabs.forEach(function(b, i){ b.classList.toggle('on', i===at); b.setAttribute('aria-selected', i===at); }); fit(); };
+  box.scrollLeft=at*box.clientWidth; fit();
+  box.onscroll=function(){ if(!box.clientWidth) return; line.style.transform='translateX('+(100*box.scrollLeft/box.clientWidth)+'%)'; fit(true); clearTimeout(stop); stop=setTimeout(rest, 110); };
+  if(window.ResizeObserver){ var w=box.clientWidth, ro=new ResizeObserver(function(){ requestAnimationFrame(function(){ if(!box.isConnected){ ro.disconnect(); return; } if(box.clientWidth!==w){ w=box.clientWidth; box.scrollLeft=at*w; } fit(); }); }); ro.observe(P[0]); ro.observe(P[1]); }
 }
 
 /* ---------- a card, opened ---------- */
@@ -269,7 +284,7 @@ function pjClose_(){ var T=pjT_(), H=T.sheet, x=H && pjFind_(H.k, H.id), ch=pjTy
 function pjMove_(key, col){ var p=ppickSplit_(key), x=pjFind_(p[0], p[1]); if(!x || !x.can || x.col===col) return; pjMoved_(x, col); }
 function pjMake_(kind, id, to, when, typed){
   var Q=rkQ_(when==='next' ? 'next' : 'now'), T=pjT_();
-  var go=function(){ pjCall_('projConvert', { kind:kind, id:id, to:to, year:Q.year, q:Q.q }, function(d){ T.pick=''; T.f=null; if(kind!=='issue') S.gpt=null; if(T.sheet) T.sheet={ k:d.made.kind, id:d.made.id }; showMsg(to==='rock' ? pj_('nowRock',{q:Q.q}) : pj_('nowProj')); }); };
+  var go=function(){ pjCall_('projConvert', { kind:kind, id:id, to:to, year:Q.year, q:Q.q }, function(d){ T.pick=''; T.f=null; if(kind!=='issue') S.gpt=null; if(T.sheet) { T.sheet={ k:d.made.kind, id:d.made.id }; T.pane=d.made.kind; } showMsg(to==='rock' ? pj_('nowRock',{q:Q.q}) : pj_('nowProj')); }); };
   if(typed){ var H=T.sheet; pjSave_(pjFind_(H.k, H.id), typed, function(){ setTimeout(go, 0); }); } else go();
 }
 function pjRid_(){ return 'pj'+Date.now().toString(36)+Math.random().toString(36).slice(2, 8); }
@@ -277,7 +292,7 @@ function pjAdd_(){
   var T=pjT_(), iss=T.part==='issues', A=T.add, f=iss ? 'issue' : 'title', v=String(A[f]||'').trim(); if(!v){ showMsg(pj_('need')); return; }
   var k=pjAddTeam_(pjTeams_()), p=k==='me' ? [S.me.campus, ME_ROCK, ''] : k.split('|'), x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:v };
   A.rid=A.rid||pjRid_(); x.rid=A.rid;
-  var after=function(){ A[f]=''; A.rid=''; if(!iss){ T.addOpen=false; T.tab=''; showMsg(pj_('added')); } if(k!=='me' && T.team!=='mine' && T.team!=='me') T.team=k; };
+  var after=function(){ A[f]=''; A.rid=''; if(!iss){ T.addOpen=false; T.tab=''; T.pane=A.kind; showMsg(pj_('added')); } if(k!=='me' && T.team!=='mine' && T.team!=='me') T.team=k; };
   if(iss) return pjCall_('saveIssue', x, after);
   if(A.kind==='rock'){ var Q=rkQ_('now'); x.owner=S.me.id; x.year=Q.year; x.q=Q.q; return pjCall_('saveRock', x, after); }
   pjCall_('saveProject', x, after);
@@ -332,6 +347,7 @@ function pjFromRocksHtml_(sel){ return pjOn_() ? '<button class="linkbtn" data-p
 /* ---------- dragging a card: at once with a mouse, after a hold with a finger ---------- */
 function bindProjects_(){
   rkBindSliders_('pj', function(id, v){ var x=pjFind_('rock', id); if(x) pjSave_(x, Object.assign({}, pjTyped_()||{}, { pct:v }), function(){ if(v>=100 && typeof gpConfetti==='function') gpConfetti(); }); });
+  pjSlide_();
   var wrap=document.getElementById('pjBoardWrap'); if(!wrap) return;
   if(pjT_().bx) wrap.scrollLeft=pjT_().bx; wrap.onscroll=function(){ pjT_().bx=wrap.scrollLeft; };
   wrap.querySelectorAll('[data-pjdrag]').forEach(function(card){
@@ -362,10 +378,10 @@ function bindProjects_(){
   document.addEventListener('click', function(e){
     var b, T, i=id(e), v;
     if((b=hit(e, 'data-pjpart'))){ v=b.getAttribute('data-pjpart'); gpTap(); T=pjT_(); T.sheet=null; T.f=null; T.pick=''; T.solve=''; T.addOpen=false; T.stFor=''; T.dec=''; if(v===S.view) return; if(v==='calendar'){ S.view='calendar'; if(!S.cal) S.calMonth=null; } else if(v==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; S.view='tasks'; } else { T.part=v; if(v==='issues' && T.team==='me') T.team='mine'; S.view='projects'; } render(); window.scrollTo(0,0); return; }
-    if((b=hit(e, 'data-pjgo'))){ v=b.getAttribute('data-pjgo'); gpTap(); S.hmOpen=null; pjOpen_('projects'); if(v) pjT_().sheet={ k:'project', id:v }; return; }
+    if((b=hit(e, 'data-pjgo'))){ v=b.getAttribute('data-pjgo'); gpTap(); S.hmOpen=null; pjOpen_('projects'); if(v){ pjT_().sheet={ k:'project', id:v }; pjT_().pane='project'; } return; }
     if((b=hit(e, 'data-pjteam'))){ gpTap(); pjOpen_('projects', b.getAttribute('data-pjteam')); return; }
     if(hit(e, 'data-pjgoissues')){ gpTap(); S.bellOpen=false; if(typeof renderNotifPanel==='function') renderNotifPanel(); pjOpen_('issues'); return; }
-    if((b=hit(e, 'data-goalref'))){ var gr=ppickSplit_(b.getAttribute('data-goalref')); gpTap(); if(gr[0]==='task'){ S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; S.gptOpen=gr[1]; S.gptDraft=null; S.hmOpen=null; render(); window.scrollTo(0,0); } else { S.hmOpen=null; pjOpen_('projects'); pjT_().sheet={ k:gr[0], id:gr[1] }; } return; }
+    if((b=hit(e, 'data-goalref'))){ var gr=ppickSplit_(b.getAttribute('data-goalref')); gpTap(); if(gr[0]==='task'){ S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; S.gptOpen=gr[1]; S.gptDraft=null; S.hmOpen=null; render(); window.scrollTo(0,0); } else { S.hmOpen=null; pjOpen_('projects'); pjT_().sheet={ k:gr[0], id:gr[1] }; pjT_().pane=gr[0]; } return; }
     if(S.view!=='projects') return; T=pjT_();
     if(i==='pjBack'){ if(S.pjHw && T.part==='issues' && typeof hwCloseApp_==='function' && hwOn_()){ hwCloseApp_('issues', function(){ S.view='week'; S.pjHw=false; }); return; } gpTap(); S.pjHw=false; S.view='week'; render(); window.scrollTo(0,0); return; }
     if(i==='pjRetry'){ T.err=false; pjLoad_(); render(); return; }
@@ -374,12 +390,13 @@ function bindProjects_(){
     if((b=hit(e, 'data-pjaddkind'))){ T.add.kind=b.getAttribute('data-pjaddkind'); gpTap(); render(); return; }
     if(i==='pjAddScrim' || i==='pjAddNo'){ T.addOpen=false; render(); return; }
     if((b=hit(e, 'data-pjtab'))){ if(Date.now()-(T.dragged||0)<350) return; T.tab=b.getAttribute('data-pjtab'); gpTap(); render(); return; }
+    if((b=hit(e, 'data-pjpane'))){ var bx=document.getElementById('pjList'); gpTap(); if(bx) bx.scrollTo({ left:b.getAttribute('data-pjpane')==='project' ? bx.clientWidth : 0, behavior:window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
     if((b=hit(e, 'data-pjstat'))){ v=b.getAttribute('data-pjstat'); T.stFor=T.stFor===v ? '' : v; gpTap(); render(); return; }
     if((b=hit(e, 'data-pjmv'))){ v=T.stFor; T.stFor=''; gpTap(); var mx=pjFind_(ppickSplit_(v)[0], ppickSplit_(v)[1]), mc=b.getAttribute('data-pjmv'); if(mx && mx.col!==mc) pjMoved_(mx, mc); render(); return; }
     if((b=hit(e, 'data-pjfold'))){ v=b.getAttribute('data-pjfold'); T.exp=T.exp===v ? '' : v; gpTap(); render(); return; }
     if((b=e.target.closest && e.target.closest('.pjMore > summary'))){ T.open=T.open||{}; T.open[b.parentNode.getAttribute('data-pjgroup')]=!b.parentNode.open; return; }
     if((b=hit(e, 'data-pjdec'))){ v=b.getAttribute('data-pjdec'); T.dec=T.dec===v ? '' : v; gpTap(); render(); return; }
-    if(i==='pjPlus'){ gpTap(); T.addOpen=true; render(); var ni=document.getElementById('pjNew'); if(ni && T.addOpen) ni.focus(); return; }
+    if(i==='pjPlus'){ gpTap(); T.addOpen=true; if(T.look==='list') { var pn=document.querySelector('.pjPane:not([inert])'); T.add.kind=pn ? pn.getAttribute('data-pjpanel') : 'project'; } render(); var ni=document.getElementById('pjNew'); if(ni && T.addOpen) ni.focus(); return; }
     if(b=e.target.closest && e.target.closest('#pjLeft summary')){ T.leftOpen=!document.getElementById('pjLeft').open; return; }
     if(i==='pjAddBtn'){ gpTap(); pjAdd_(); return; }
     if((b=hit(e, 'data-pjcarry'))){ var c=ppickSplit_(b.getAttribute('data-pjcarry')); gpTap(); pjMake_('rock', c[1], c[0], 'now'); return; }
