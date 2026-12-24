@@ -2568,6 +2568,8 @@ campuses, live (ministry pages change live, not in beta). It replaces the shared
   views, interactions, followers gained, followers, pages and posts, Instagram posts and likes + comments, Stories Told for Ministries, Days Filmed. All weeks our
   copy covers are worked out again (so about 25 past weeks appear on the first read); a week Facebook no longer sends keeps its number; a typed number or
   a `tool:socials` one always stays. The boot's `socialAuto` names them, so nobody is asked. The Dashboard's Scorecard card (`mdScoreHtml_`) shows last week's goals.
+- **Tell GP Media a story is in beta** (24 Dec 2026, Andrew): beta part `mediastory` — the ☰ item only while `featureOn_('mediastory')`, and
+  `mediaStory` answers `beta` to anyone the part isn't open to (`betaOk_`). GP Media's own page (Sent to us) is unchanged.
 - **Heard outside the page**: the boot's `media` (`medGlance_`: what I am to make or film, gear due, how many wait — null when nothing) → the bell
   (`mdNotifItems_`, today and tomorrow only), my GP Calendar (`mdCalEvents_`) and the daily phone reminder (`mediaDay`, `mediaFilm`, `mediaGear`).
 - **Gear** (`mediakit`, `mdKitHtml_`): who has which camera and until when, our files and links (https only), words we use again.
@@ -3778,6 +3780,10 @@ leaves others as just projects, also … an issues list … issues can become pr
   `#hmToday`) · Weekly goals · Issues (`pjIssueBox_`, opens the list) · Scorecard. The boot's `proj` = {mine, issues, issueN, up}.
 - **Weekly goals from the list**: `#goalPick` on the goals card → a goal with `ref` 'rock|id' / 'project|id' / 'task|id' (`[data-goalref]` opens it). A task's goal and the
   task finish together (`goalTicksTasks_`, `goalFollowsTask_`); a rock's or project's goal has its own slider — the week's part of it.
+- **A leader's Issues are the leadership team's alone** (24 Dec 2026, Andrew: "make sure that what I see now it's only the issues discussed in our
+  leadership team and that it doesn't show in the staff pages"): for Campus Leadership and admins (`pjIssLeadOnly_` = `pjLeads_`) the Issues page
+  and My Home's Issues box show only Campus Leadership's issues of their campus — the meeting's agenda — with no team picker (`#pjLeadOnly`);
+  `projGlance_` sends them only those. Nobody outside Campus Leadership is sent leadership's issues (`projLeadCards_` only for `canLead_`).
 - A department's own weekly meeting reads this same list: see "The department meeting".
 - `rocktasks` (the leadership Rocks tab's own views) is unchanged and can go once this is opened.
 - tests/test-projects.mjs, tests/test-projects-ui.mjs (`PJ_SHOTS=<folder>`). Words inline {en, km}, Khmer a draft. sw.js SHELL v84.
@@ -5843,6 +5849,8 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
 - **The sheet asks afresh when it opens** (Dec 2026, Andrew: "it says that Tinh hasn't drawn yet, but on his app, it says the person he
   drew"): `ssFresh_()` → `secretSantaGlance(user, pin)` (a read: the same `ssGlance_` the boot carries), so a leader's "Not drawn yet"
   and the tally are as they are now, not as they were when the app loaded (or the phone's kept copy).
+- **Over for 2026** (24 Dec 2026, Andrew: "let's remove secret Santa now. We finished it"): `SECRET_SANTA.done` = '2026-12-24' — from that day to the
+  end of the year `ssOpen_` answers false, so no button, pop-up, sheet or draw; the draws stay saved. Next year: new dates, and move or drop `done`.
 - tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
   tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 
