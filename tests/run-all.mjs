@@ -161,6 +161,7 @@ const BROWSER = [
   'test-tests-ui.mjs',         // ☰ → Tests: the fivefold gifts, the couple check-up from start to results, who sees it
   'test-photo-thumbs-ui.mjs',  // an upload makes the small copy; an old photo gets one after a good boot
   'test-khmer-learn-ui.mjs',   // Learn Khmer: the data, cards / quiz / match, readings, the game, grammar, the level test
+  'test-teach.mjs',       // Teach this book: every book's slide words, the slides on a phone and a TV, the PowerPoint, the notes on paper
   'test-library-ui.mjs',  // Menu → Library: loads when opened, covers or drawn ones, shelves, book page, read ticks, Khmer, retry
   'test-library-audio-ui.mjs', // 🎧 reads the screen aloud (phone's voice stood in), turns the page, ⏸, speed kept, stops on close, Khmer needs a Khmer voice
   'test-guest-ui.mjs',    // Look around without an account: the preview — the app itself on a made-up campus, the real Library, the real store untouched, no credentials ever sent

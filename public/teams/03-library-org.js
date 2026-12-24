@@ -846,7 +846,7 @@ function libBookHtml_(b){
   h=libQuizHtml_(b)+libDoneCardHtml_(b)+h;
   h+='<button class="btn libCta" id="libStart" style="background:'+sh.color+';border-color:'+sh.color+'">'+
     esc(at && !read ? gpT('Continue — key idea {n}',{n:Math.min(at, b.insights.length)}) : read ? t('Read again') : '▶ '+t('Start reading'))+'</button>'+
-    (libAudioOk_() ? '<button class="btn ghost libListenCta" id="libListenStart">🎧 '+esc(t('Listen'))+'</button>' : '')+
+    (libAudioOk_() ? '<button class="btn ghost libListenCta" id="libListenStart">🎧 '+esc(t('Listen'))+'</button>' : '')+tchBtnHtml_(b)+
     (typeof libQuizBtnHtml_==='function' ? libQuizBtnHtml_(b) : '');
   h+=libBookExtrasHtml_(b);
   h+='<div class="libSec'+(T.km?' libKm':'')+'"><h3>'+esc(t('What’s it about?'))+'</h3>'+libParas_(T.bigIdea)+'</div>';

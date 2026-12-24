@@ -5519,6 +5519,21 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
   phone's only (localStorage). To add a book, add an object to `GP_LIBRARY.books`;
   tests/test-library.mjs checks the shape.
 
+## Teach this book — in beta, part `teach` (teams/88-teach.js, public/library-teach.js, Dec 2026, Uriah)
+"Can you make slideshows for all of the books in [Khmer] and English? And then just easy presentation for people who want to … teach it."
+- **A Library book's page → 🧑‍🏫 Teach this book** (`#tchGo` → `#tchCard`): slides in English · ខ្មែរ · both (Khmer big, English under), 15 minutes (three
+  ideas) · 30 (five) · every idea; the slides in a row to look through (`#tchStrip`), **▶ Start**, **⬇ PowerPoint**, **🖨 Print the notes**.
+- **One deck** (`tchDeck_(b, len)`) that the screen, the PowerPoint and the paper all draw: cover, a question to open with, the big idea, a slide an
+  idea (three points), talk in threes, the book's quiz (the answer on the next slide; not in 15 minutes), try it this week, one line to remember.
+  The notes are the book's own summary, plus a line on how to lead that part (`TCH_N`).
+- **The slide words** are `library-teach.js` (`GP_TEACH[bookId]` = {top, en|km: {open, i, q}}), loaded only when a card opens; the Khmer is a draft. **A
+  new or changed book needs its entry there** (three points an idea, in library.js's order) — tests/test-teach.mjs fails without it.
+- **Presenting** (`#tchLayer`, outside #main): tap right / left, swipe, arrows or space; N or 📝 for the notes, Esc / ✕ closes; the screen stays
+  awake; a phone held upright has the notes under the slide. Slide sizes are in cqw, its colours set on it (`TCH_C`), alike in light and dark.
+- **The PowerPoint** is written on the phone (`tchPptxFiles_` → `tchZip_`: plain Office XML, speaker notes included, Khmer in "Khmer UI"); a phone
+  gets its share sheet. No text is a picture, so it can be edited in PowerPoint, Keynote or Google Slides.
+- tests/test-teach.mjs draws every slide of all 72 books in each language and fails if one is cut off (`TCH_SHOTS=<folder>`). sw.js SHELL v95.
+
 ## The Library, read together (teams/18-library-plus.js, Nov 2026, Uriah: "improvements that will motivate our team to read")
 All of it rides on the boot's `lib` (`libOut_`; `libClub` is in BOOT_KEYS) — no extra call on open. Guests and students get
 none of it (`libOn_()`).

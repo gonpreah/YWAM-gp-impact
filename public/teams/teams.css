@@ -8902,3 +8902,53 @@ button.cuhSlot.gap { border-style:dashed; border-color:var(--border2); } button.
 .dlMin { padding:9px 0 3px; border-top:1px solid var(--line); } .dlMin > b { display:block; font-size:15px; } .dlMin .lmLine { border-top:0; padding:3px 0; } .dlMin .hospChip { min-width:42px; min-height:38px; }
 .dlSay { margin:0 0 12px; padding:0 14px; border-radius:14px; background:var(--accentSoft); } .dlSay summary { min-height:42px; display:flex; align-items:center; font-size:14.5px; font-weight:700; color:var(--ink); cursor:pointer; } .dlSay p { margin:0 0 12px; font-size:15.5px; line-height:1.55; color:var(--ink); }
 .dlTry { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); } .dlTry .hint { margin:0 0 8px; } .dlDemo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; padding:10px 14px; border-radius:14px; background:var(--banner); color:var(--bannerInk); font-size:14px; font-weight:600; } .dlDemo span { flex:1 1 180px; }
+/* ---------- Teach this book (88-teach.js). A slide is a 16:9 box sized in its own width (cqw), its colours set on it, the same in light and dark ---------- */
+#tchCard { margin:10px 0 14px; }
+.tchLb { display:block; margin:10px 0 6px; }
+.tchSeg { margin-bottom:4px; }
+.tchCount { margin:0 0 12px; }
+.tchStrip { display:flex; gap:10px; overflow-x:auto; padding:14px 2px 8px; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; }
+.tchStrip button { flex:0 0 230px; padding:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:none; text-align:left; cursor:pointer; font:inherit; }
+.tchS { container-type:inline-size; position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; font-family:'Hanken Grotesk','Kantumruy Pro',sans-serif; }
+.tchS::before { content:""; position:absolute; left:0; top:0; bottom:0; width:1.2%; background:var(--tc); }
+.tchS .tchIn { position:absolute; inset:0; padding:4cqw 6cqw 4cqw 7cqw; display:flex; flex-direction:column; justify-content:center; gap:1.4cqw; min-width:0; }
+.tchS h2, .tchS p, .tchS ol { margin:0; padding:0; color:inherit; }
+.tchS h2 { font-family:inherit; font-weight:800; line-height:1.14; letter-spacing:-.01em; text-transform:none; overflow-wrap:anywhere; }
+.tchS.km h2 { line-height:1.5; letter-spacing:0; }
+.tchS .tchOver { font-size:1.9cqw; font-weight:700; line-height:1.5; }
+.tchS .tchOver i, .tchS .tchT i { font-style:normal; }
+.tchS .tchT { display:flex; align-items:center; gap:2cqw; }
+.tchS .tchT > i { font-size:5cqw; line-height:1; flex:none; }
+.tchS .tchU { margin-top:.8cqw; line-height:1.35; }
+.tchS .tchSub { font-size:2.4cqw; line-height:1.5; }
+.tchS .tchSmall { font-size:1.6cqw; line-height:1.5; }
+.tchS .tchL { list-style:none; display:flex; flex-direction:column; gap:1.3cqw; margin-top:1cqw; }
+.tchS .tchL li { display:flex; align-items:center; gap:2cqw; padding:.7cqw 1cqw; margin:0 -1cqw; border-radius:1.4cqw; line-height:1.3; }
+.tchS.km .tchL li > span > span { line-height:1.55; }
+.tchS .tchL li.off { opacity:.5; }
+.tchS .tchL b { flex:none; width:4cqw; height:4cqw; border-radius:50%; display:grid; place-items:center; font-size:2cqw; line-height:1; }
+.tchS .tchL small { display:block; margin-top:.3cqw; line-height:1.35; }
+.tchS .tchNo { position:absolute; right:3cqw; bottom:1.6cqw; font-size:1.3cqw; }
+.tchS .tchArt { position:absolute; right:7cqw; top:50%; width:22cqw; transform:translateY(-50%) rotate(2deg); }
+.tchS .tchArt > * { width:100%; }
+.tchS.tch-cover .tchIn { right:33cqw; }
+.tchLayer { position:fixed; inset:0; z-index:9000; display:flex; flex-direction:column; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+.tchStage { flex:1; min-height:0; display:grid; place-items:center; container-type:size; }
+.tchStage .tchS { width:min(100cqw, 177.77cqh); }
+.tchNote { display:none; overflow-y:auto; padding:14px 18px; font-size:1.05rem; line-height:1.6; }
+.tchNote p { margin:8px 0; color:inherit; }
+.tchLayer.notes .tchNote { display:block; flex:0 0 34%; border-top:1px solid rgba(255,255,255,.18); }
+.tchBar { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px; font-size:.9rem; }
+.tchBar button { min-height:44px; min-width:44px; border:0; border-radius:10px; background:rgba(255,255,255,.12); color:inherit; font:inherit; cursor:pointer; }
+.tchBar .tchNx { padding:0 18px; font-weight:800; }
+.tchBar button[disabled] { opacity:.35; }
+.tchBar .tchNb { padding:0 12px; }
+.tchBar .tchPos { margin-left:auto; white-space:nowrap; }
+#tchTime { font-variant-numeric:tabular-nums; opacity:.8; }
+@media (orientation:portrait) and (max-width:700px) { .tchStage { flex:0 0 auto; container-type:inline-size; } .tchStage .tchS { width:100cqw; } .tchLayer .tchNote, .tchLayer.notes .tchNote { display:block; flex:1; border-top:0; } .tchBar .tchNb { display:none; } }
+body.tchOn { overflow:hidden; }
+#tchPaper { display:none; }
+@media print { body.tchPrintOn > *:not(#tchPaper) { display:none !important; } body.tchPrintOn { padding:0; background:none; } body.tchPrintOn #tchPaper { display:block; color:currentColor; font-size:11pt; line-height:1.5; } #tchPaper section { break-inside:avoid-page; border-top:1px solid currentColor; padding-top:6pt; margin-top:8pt; } #tchPaper h1, #tchPaper h2 { color:currentColor; font-family:inherit; } #tchPaper h2 { font-size:13pt; margin:0 0 4pt; } #tchPaper p, #tchPaper li { color:currentColor; margin:3pt 0; } #tchPaper.km { line-height:1.8; } #tchPaper details { display:none; } }
+.tchS.full .tchIn { gap:.8cqw; padding-top:3cqw; padding-bottom:3cqw; }
+.tchS.full .tchL { gap:.6cqw; margin-top:.4cqw; }
+.tchS.full .tchL li { padding-top:.4cqw; padding-bottom:.4cqw; }

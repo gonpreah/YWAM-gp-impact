@@ -10951,3 +10951,9 @@ The page’s own words are beside their English in public/teams/86-sports.js (SP
 ## 302. Around the department meeting
 
 The page’s own words are beside their English in public/teams/87-deptlook.js (DL_TX, DL_WAIT, DL_SAY) — drafts. Check first: what a director says in each part (DL_SAY), as it is read out loud.
+
+## 303. Teach a Library book: the slides (draft)
+
+Not in km.js: the slide words for all 72 books are in `public/library-teach.js` (`km`), and the buttons and the teacher's notes in
+`public/teams/88-teach.js` (`TCH_TX`, `TCH_S`, `TCH_N`). Worth a native speaker's eye first, since people will teach from them: the EOS books,
+Why Not Women?, the marriage books, and Spiritual Warfare (its line from Genesis 3:15 against the Khmer Bible's own wording).
