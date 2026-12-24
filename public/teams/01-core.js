@@ -407,19 +407,25 @@ function gpQueueList_(){
   try { return JSON.parse(localStorage.getItem(GP_QUEUE_KEY) || '[]'); } catch(e){ return []; }
 }
 function gpQueueSave_(list){
-  try { localStorage.setItem(GP_QUEUE_KEY, JSON.stringify(list)); } catch(e){}
+  try { localStorage.setItem(GP_QUEUE_KEY, JSON.stringify(list)); return true; } catch(e){ return false; }
 }
-function gpQueueCount(){ return gpQueueList_().length; }
-function gpQueuePut_(key, fn, args){
-  var list = gpQueueList_().filter(function(x){ return x.key!==key; });
-  list.push({ key:key, fn:fn, args:args, ts:Date.now() });
-  gpQueueSave_(list);
+function gpQueueCount(){ return gpQueueList_().filter(function(x){ return !x.bad; }).length; }
+/* keep (Dec 2026: who came to a practice, a room's check): if the server turns it away it isn't dropped but stays, marked
+   `bad` with the reason, for its own page to show. Answers false when the phone couldn't keep it. */
+function gpQueuePut_(key, fn, args, keep){
+  var list = gpQueueList_().filter(function(x){ return x.key!==key; }), it={ key:key, fn:fn, args:args, ts:Date.now() };
+  if(keep) it.keep=1;
+  list.push(it);
+  var ok=gpQueueSave_(list);
+  render(); return ok;
+}
+/* ts: only that very one — a newer one put in its place while it was being sent stays */
+function gpQueueRemove_(key, ts){
+  gpQueueSave_(gpQueueList_().filter(function(x){ return x.key!==key || (ts && x.ts!==ts); }));
   render();
 }
-function gpQueueRemove_(key){
-  gpQueueSave_(gpQueueList_().filter(function(x){ return x.key!==key; }));
-  render();
-}
+/* mine, waiting or turned away, whose key starts so */
+function gpQueueMine_(prefix){ var u=(S.auth && S.auth.user)||''; return gpQueueList_().filter(function(x){ return x.key.indexOf(prefix)===0 && x.args && x.args[0]===u; }); }
 /* Real network status only, never a guess: does the browser itself think
    it has a connection right now. */
 function gpOnline_(){ return typeof navigator==='undefined' || navigator.onLine!==false; }
@@ -430,7 +436,7 @@ function gpOnline_(){ return typeof navigator==='undefined' || navigator.onLine!
 var _gpQueueFlushing = false;
 function gpQueueFlush(){
   if(_gpQueueFlushing || !gpOnline_()) return;
-  var list = gpQueueList_();
+  var list = gpQueueList_().filter(function(x){ return !x.bad; });
   if(!list.length) return;
   _gpQueueFlushing = true;
   var i = 0;
@@ -439,7 +445,13 @@ function gpQueueFlush(){
     var item = list[i];
     run(item.fn, item.args, function(d){
       if(d && d.ok===false && d.err==='busy'){ _gpQueueFlushing=false; return; }   // not saved: it stays queued for next time
-      gpQueueRemove_(item.key);
+      if(item.keep && d && d.ok===false){
+        if(d.err==='locked'){ _gpQueueFlushing=false; return; }
+        gpQueueSave_(gpQueueList_().map(function(x){ if(x.key===item.key && x.ts===item.ts) x.bad=d.err||'failed'; return x; })); render(); i++; next(); return;
+      }
+      gpQueueRemove_(item.key, item.ts);
+      if(item.fn==='sprSave' && typeof sprSent_==='function') sprSent_(d);   // who came, taken with no signal (86-sports.js)
+      if(item.fn==='opsSave' && typeof tcSent_==='function') tcSent_(d);   // a room's check (77-tech.js)
       if(item.fn==='saveGoals' && d && d.goals) S.goals=d.goals;
       if(item.fn==='saveMyWeek' && d && d.checkins) S.checkins=d.checkins;
       if(item.fn==='saveMyMinistry' && d && d.ok) S.ministry=d;
@@ -450,8 +462,14 @@ function gpQueueFlush(){
   }
   next();
 }
-window.addEventListener('online', gpQueueFlush);
-document.addEventListener('visibilitychange', function(){ if(!document.hidden) gpQueueFlush(); });
+/* signal again: what waits goes out, and a page drawn from the phone's own copy asks afresh (GP_ON_SIGNAL). A phone with a bad
+   signal says it is online all along, so while something waits it is tried again each minute too. */
+var GP_ON_SIGNAL = [];
+function gpSignal_(){ gpQueueFlush(); GP_ON_SIGNAL.forEach(function(f){ try { f(); } catch(e){} }); }
+window.addEventListener('online', gpSignal_);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) gpSignal_(); });
+setInterval(function(){ if(!document.hidden && gpOnline_() && S.me) gpSignal_(); }, 60000);
+function gpTodayBase_(){ return new Date(Date.now()+7*36e5).toISOString().slice(0,10); }   // the base's date, when no answer has said it
 
 /* Every Weekly Goals action — add, remove, mark complete, drag the slider,
    link a KPI, edit the wording — already sends the whole week's list, not a

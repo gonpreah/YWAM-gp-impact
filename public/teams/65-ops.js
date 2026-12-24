@@ -97,18 +97,19 @@ function opsSt_(){ S.ops=S.ops||{}; var sel=opsSel_(), k=(S.me && S.me.campus)+'
 function opsLoad_(force){
   var st=opsSt_(), sel=opsSel_();
   if(st.loading || (!force && (st.d || st.err))) return;
-  st.loading=true;
-  run('opsGet',[S.auth.user,S.auth.pin,sel.dept,sel.min,st.y||0],function(d){ st.loading=false; if(d && d.ok){ st.d=d; st.err=''; if(!st.y) st.y=d.year; } else st.err=(d && d.err)||'load'; if(S.view==='ministry') render(); },
-    function(){ st.loading=false; st.err='load'; if(S.view==='ministry') render(); });
+  st.loading=true; var tech=opsKind_(sel)==='tech', show=function(){ if(S.view==='ministry') render(); }, kept=function(){ if(st.d) return true; var k=tech && tcKept_(); if(k){ st.d=k; st.err=''; } return !!k; };
+  run('opsGet',[S.auth.user,S.auth.pin,sel.dept,sel.min,st.y||0],function(d){ st.loading=false; if(d && d.ok){ st.d=d; st.err=''; if(!st.y) st.y=d.year; if(tech) tcKeep_(d); } else if(!st.d || !st.d.kept) st.err=(d && d.err)||'load'; show(); },
+    function(){ st.loading=false; if(!kept()) st.err='load'; show(); });
+  if(tech && !st.d) setTimeout(function(){ if(st.loading && !st.d && kept()) show(); }, 4000);   // a slow signal: the phone's copy meanwhile
 }
-function opsSave_(op, x, done){
+function opsSave_(op, x, done, lost){
   var st=opsSt_(), sel=opsSel_();
-  if(st.saving) return; st.saving=true;
+  if(st.saving) return; if(lost && !gpOnline_()){ lost(); return; } st.saving=true;
   run('opsSave',[S.auth.user,S.auth.pin,sel.dept,sel.min,op,x,st.y||0],function(d){
-    st.saving=false;
+    st.saving=false; if(lost && (!d || d.err==='busy')){ lost(); return; }
     if(d && d.ok){ st.d=d; if(done) done(d); render(); return; }
     showMsg(op_('notSaved')+(d && d.err && d.err!=='load' ? ' ('+d.err+')' : ''));
-  }, function(){ st.saving=false; showMsg(op_('notSaved')); });
+  }, function(){ st.saving=false; if(lost) lost(); else showMsg(op_('notSaved')); });
 }
 function opsN_(n){ return Math.round(+n||0).toLocaleString('en-US'); }
 function opsDate_(iso){ if(!iso) return ''; try { return new Date(iso+'T00:00:00Z').toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { day:'numeric', month:'short', timeZone:'UTC' }); } catch(e){ return iso; } }

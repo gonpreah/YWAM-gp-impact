@@ -23,6 +23,8 @@ var TC_TX={
   acs:{en:'Every A/C on the base',km:'ម៉ាស៊ីនត្រជាក់ទាំងអស់នៅមូលដ្ឋាន'}, acsHow:{en:'Tap the ones you cleaned, then tap Done.',km:'ចុចលើអ្វីដែលអ្នកបានលាង រួចចុចរួចរាល់។'}, filter:{en:'Rinse the filter',km:'លាងតម្រង'}, clean:{en:'Full clean',km:'លាងទាំងស្រុង'}, filterDone:{en:'filters rinsed',km:'តម្រងបានលាង'}, due:{en:'due',km:'ដល់ពេល'}, lateK:{en:'Late',km:'យឺត'}, soonK:{en:'This week',km:'សប្តាហ៍នេះ'}, okK:{en:'Fine',km:'ល្អ'}, brokenK:{en:'Not working',km:'ខូច'}, d0:{en:'today',km:'ថ្ងៃនេះ'}, dn:{en:'in {n} d',km:'{n} ថ្ងៃទៀត'}, dl:{en:'{n} d late',km:'យឺត {n} ថ្ងៃ'}, noPlace:{en:'Other places',km:'កន្លែងផ្សេង'}, pickLate:{en:'Pick all that are due ({n})',km:'ជ្រើសទាំងអស់ដែលដល់ពេល ({n})'},
   doneN:{en:'Done: {n} A/Cs',km:'រួចរាល់៖ {n}'}, done1:{en:'Done: 1 A/C',km:'រួចរាល់៖ ១'}, today:{en:'Today',km:'ថ្ងៃនេះ'}, yest:{en:'Yesterday',km:'ម្សិលមិញ'}, clear:{en:'Clear',km:'សម្អាត'}, saved:{en:'Saved. Next time it is due is on the schedule.',km:'បានរក្សាទុក។ ពេលបន្ទាប់មាននៅលើកាលវិភាគ។'}, undo:{en:'Undo',km:'មិនធ្វើវិញ'}, undone:{en:'Taken back',km:'បានដកវិញ'}, lastN:{en:'Last: {d}, {who}',km:'ចុងក្រោយ៖ {d}, {who}'}, neverN:{en:'Not done yet. First due {d}',km:'មិនទាន់ធ្វើ។ ដល់ពេលដំបូង {d}'}, nextN:{en:'next {d}',km:'បន្ទាប់ {d}'},
   broke:{en:'It isn’t working',km:'វាមិនដំណើរការ'}, brokeQ:{en:'What is wrong? (water dripping, no cold air…)',km:'មានបញ្ហាអ្វី? (ទឹកស្រក់ មិនត្រជាក់…)'}, brokeGo:{en:'Make it a repair',km:'បង្កើតការជួសជុល'}, brokeYes:{en:'It is in Jobs now',km:'វានៅក្នុងការងារហើយ'}, works:{en:'It works again',km:'វាដំណើរការវិញហើយ'}, edit:{en:'Edit',km:'កែ'}, save:{en:'Save',km:'រក្សាទុក'}, cancel:{en:'Cancel',km:'បោះបង់'}, del:{en:'Take off the list',km:'ដកចេញពីបញ្ជី'}, delQ:{en:'Take {t} off the list? Its history goes too.',km:'ដក {t} ចេញ? ប្រវត្តិរបស់វាក៏បាត់ដែរ។'}, nm:{en:'Name or room',km:'ឈ្មោះ ឬបន្ទប់'}, pl:{en:'Building or place',km:'អគារ ឬកន្លែង'}, nt:{en:'Note: brand, size, where the switch is',km:'កំណត់ចំណាំ៖ ម៉ាក ទំហំ កុងតាក់នៅឯណា'}, hist:{en:'What was done',km:'អ្វីដែលបានធ្វើ'},
+  noSig:{en:'No signal here',km:'គ្មានសេវាទូរស័ព្ទនៅទីនេះ'}, noSigSub:{en:'You can still check rooms. They are kept on this phone and send by themselves later. This page is as it was last time.',km:'អ្នកនៅតែអាចពិនិត្យបន្ទប់បាន។ វារក្សាទុកក្នុងទូរស័ព្ទនេះ ហើយផ្ញើដោយខ្លួនឯងពេលក្រោយ។ ទំព័រនេះគឺដូចលើកមុន។'}, wait:{en:'On this phone',km:'ក្នុងទូរស័ព្ទនេះ'}, wait1:{en:'1 room waits for a signal',km:'បន្ទប់ 1 កំពុងរង់ចាំសេវា'}, waitN:{en:'{n} rooms wait for a signal',km:'បន្ទប់ {n} កំពុងរង់ចាំសេវា'},
+  badNewer:{en:'Someone checked this room after you, so theirs was kept. Look at it again if something needs fixing.',km:'មាននរណាម្នាក់បានពិនិត្យបន្ទប់នេះក្រោយអ្នក ដូច្នេះរក្សារបស់គេ។ សូមមើលម្តងទៀតបើមានអ្វីត្រូវជួសជុល។'}, badGone:{en:'This room is no longer on Hospitality’s list.',km:'បន្ទប់នេះលែងមានក្នុងបញ្ជីផ្នែកទទួលភ្ញៀវហើយ។'}, badSent:{en:'This check could not be sent. Please check the room again.',km:'មិនអាចផ្ញើការពិនិត្យនេះបានទេ។ សូមពិនិត្យបន្ទប់ម្តងទៀត។'}, gotIt:{en:'Got it',km:'យល់ហើយ'}, tryNow:{en:'Try now',km:'សាកល្បងឥឡូវ'}, trying:{en:'Trying…',km:'កំពុងសាកល្បង…'}, savedP:{en:'{t} is saved on this phone. It sends by itself when there is a signal.',km:'បានរក្សាទុក {t} ក្នុងទូរស័ព្ទនេះ។ វាផ្ញើដោយខ្លួនឯងពេលមានសេវា។'},
   rooms:{en:'Rooms',km:'បន្ទប់'}, rTitle:{en:'Every room on the base',km:'បន្ទប់ទាំងអស់នៅមូលដ្ឋាន'}, rHow:{en:'Tap a room to check it. The rooms come from SR Hospitality.',km:'ចុចលើបន្ទប់ដើម្បីពិនិត្យ។ បន្ទប់មកពី SR Hospitality។'}, rNone:{en:'No rooms yet. Once Hospitality adds its rooms in SR Hospitality, they show here.',km:'មិនទាន់មានបន្ទប់ទេ។ ពេលផ្នែកបដិសណ្ឋារកិច្ចបន្ថែមបន្ទប់ក្នុង SR Hospitality វានឹងបង្ហាញនៅទីនេះ។'},
   toilet:{en:'Toilet',km:'បង្គន់'}, sink:{en:'Sink',km:'ឡាបូ'}, drain:{en:'Drains',km:'លូបង្ហូរទឹក'}, light:{en:'Lights',km:'អំពូលភ្លើង'}, fan:{en:'Fan',km:'កង្ហារ'}, plug:{en:'Plugs and switches',km:'ព្រីភ្លើង និងកុងតាក់'}, heater:{en:'Water heater',km:'ម៉ាស៊ីនទឹកក្តៅ'}, water:{en:'Water',km:'ទឹក'}, elec:{en:'Electric',km:'អគ្គិសនី'},
   r_ok:{en:'Working',km:'ដំណើរការ'}, r_fix:{en:'Fix it',km:'ត្រូវជួសជុល'}, r_none:{en:'Hasn’t one',km:'គ្មាន'}, rFixN:{en:'{n} to fix',km:'ត្រូវជួសជុល {n}'}, rOkN:{en:'{n} working',km:'ដំណើរការ {n}'}, rOf:{en:'{a} of {b} checked',km:'បានពិនិត្យ {a} ក្នុង {b}'}, rNew:{en:'not checked',km:'មិនទាន់ពិនិត្យ'}, rNewK:{en:'Not checked yet',km:'មិនទាន់ពិនិត្យ'}, rDue:{en:'check again',km:'ពិនិត្យម្តងទៀត'}, rFixK:{en:'Needs fixing',km:'ត្រូវជួសជុល'}, rNa:{en:'none here',km:'គ្មាននៅទីនេះ'}, rAll:{en:'Show everything',km:'បង្ហាញទាំងអស់'},
@@ -57,7 +59,7 @@ function tcDashHtml_(){
   var jobs=d.projects.filter(function(p){ return p.status!=='done'; }).concat(d.tasks.filter(function(x){ return !x.done; })), lateJ=jobs.filter(function(x){ return x.due && x.due<today; }).length, broken=A.filter(function(u){ return u.broken; });
   var checks=d.maint.filter(function(m){ return m.due<=wkEnd; }), lateC=checks.filter(function(m){ return m.due<today; }).length, uniq={}; W.forEach(function(x){ uniq[x.u.id]=x.late||uniq[x.u.id]||false; });
   var nW=Object.keys(uniq).length, lateA=A.filter(function(u){ return !u.broken && TC_K.some(function(k){ return u.due[k]<today; }); }).length, okA=A.filter(function(u){ return !u.broken && TC_K.every(function(k){ return u.due[k]>=today; }); }).length, pct=A.length ? Math.round(okA/A.length*100) : 0;
-  var h='<div class="mdPage tcPage" id="tcDash">';
+  var h='<div class="mdPage tcPage" id="tcDash">'+tcNoSigHtml_(d);
   h+='<section class="hero mdHero tcHero" id="tcHero"><div class="mdHeroIn"><small>🔧 '+esc(t('Technical'))+'</small>'+(A.length ? '<p class="tcHeroT">'+esc(tc_('hero',{n:pct}))+'</p><small>'+esc(tc_('heroSub',{a:okA, b:A.length}))+'</small>' : '<p class="tcHeroT">'+esc(tc_('heroNone'))+'</p><small>'+esc(tc_('heroNoneSub'))+'</small>'+(can ? '<button class="btn tcHeroB" data-tc="goAdd">❄️ '+esc(tc_('add'))+'</button>' : ''))+'</div>'+
     (A.length ? '<div class="tcRing" style="--p:'+pct+'" aria-hidden="true"><b>'+pct+'<i>%</i></b></div>' : '')+'</section>';
   var tile=function(k, ic, n, sub, bad, go){ return '<button data-tc="go|'+go+'" data-tctile="'+k+'" class="'+(bad ? 'bad' : '')+'"><small>'+ic+' '+esc(tc_('t_'+k))+'</small><b>'+n+'</b><i class="mdDelta '+(bad ? 'down' : 'up')+'">'+esc(sub)+'</i></button>'; };
@@ -139,7 +141,28 @@ function tcPrintHtml_(d){
 
 /* ---------- Rooms ---------- */
 var TC_RI=['toilet','sink','drain','light','fan','plug','heater'], TC_RI_IC={ toilet:'🚽', sink:'🚰', drain:'🌀', light:'💡', fan:'🪭', plug:'🔌', heater:'🚿' }, TC_RG=[['water','💧',['toilet','sink','drain']],['elec','⚡',['light','fan','plug','heater']]];
-function tcRooms_(d){ return d.roomChecks||[]; }
+/* No signal in the back rooms (Dec 2026): the page as it was is kept on the phone (tcKeep_), a check is saved there and sends by
+   itself (01-core.js's queue, one a room) and shows on the wall at once. If someone checked the room after it, it says so instead of
+   writing over theirs. */
+function tcKeepKey_(){ return 'tech:'+((S.me && S.me.campus)||''); }
+function tcKeep_(d){ if(d.can && d.can.write) gpKeepPut_(tcKeepKey_(), d); }
+function tcKept_(){ var e=gpKeep_(tcKeepKey_(), 45*864e5), d=e && e.d; return d && d.roomChecks ? Object.assign({}, d, { kept:true, today:gpTodayBase_() }) : null; }
+GP_ON_SIGNAL.push(function(){ if(S.view!=='ministry' || !S.ops || opsKind_(opsSel_())!=='tech') return; var st=opsSt_(); if(st.d && st.d.kept) opsLoad_(true); });
+function tcWait_(){ return gpQueueMine_('room:'+((S.me && S.me.campus)||'')+'|'); }
+function tcSent_(d){ if(!d || !d.ok || !d.roomChecks || !S.ops || opsKind_(opsSel_())!=='tech') return; opsSt_().d=d; tcKeep_(d); if(S.view==='ministry') render(); }
+function tcWaitDay_(x){ return new Date(Date.parse(x.when)+7*36e5).toISOString().slice(0,10); }
+function tcRooms_(d){
+  var L=d.roomChecks||[], W=tcWait_().filter(function(i){ return !i.bad; }); if(!W.length) return L;
+  return L.map(function(r){ var w=W.filter(function(i){ return i.args[5].roomId===r.id; })[0]; if(!w) return r; var x=w.args[5], day=tcWaitDay_(x), it=Object.assign({}, r.items);
+    Object.keys(x.items).forEach(function(k){ var was=r.items[k]; it[k]={ st:x.items[k], at:was && was.st===x.items[k] ? was.at : day, note:x.notes[k]||'' }; });
+    return Object.assign({}, r, { items:it, wait:true }, TC_RI.every(function(k){ return x.items[k]; }) ? { last:day, lastBy:S.me.name||'', due:tcAdd_(day, d.roomEvery) } : {}); });
+}
+function tcNoSigHtml_(d){
+  var W=tcWait_(), nm=function(i){ var r=(d.roomChecks||[]).filter(function(x){ return x.id===i.args[5].roomId; })[0]; return r ? tcName_(r) : '?'; }, B=W.filter(function(i){ return i.bad; }), n=W.length-B.length; if(!d.kept && !W.length) return '';
+  return '<section class="card" id="tcNoSig"><h3>📶 '+esc(d.kept ? tc_('noSig') : tc_('wait'))+'</h3>'+(d.kept ? '<p class="hint">'+esc(tc_('noSigSub'))+'</p>' : '')+(n ? '<p>📱 '+esc(tc_(n===1 ? 'wait1' : 'waitN',{n:n}))+'</p>' : '')+
+    B.map(function(i){ return '<div class="mdTipRow" data-tcbad><span class="mdTipIc" aria-hidden="true">⚠️</span><p>'+esc(nm(i))+'<small>'+esc(tc_(i.bad==='newer' ? 'badNewer' : i.bad==='not_found' ? 'badGone' : 'badSent'))+'</small></p><button class="btn small ghost" data-tc="wOk|'+W.indexOf(i)+'">'+esc(tc_('gotIt'))+'</button></div>'; }).join('')+
+    '<button class="linkbtn inline" data-tc="wGo">'+esc(tc_('tryNow'))+' ›</button></section>';
+}
 function tcRFix_(r){ return TC_RI.filter(function(k){ return r.items[k] && r.items[k].st==='fix'; }); }
 function tcRSort_(l){ return l.slice().sort(function(a,b){ return String(a.place).localeCompare(b.place) || a.name.localeCompare(b.name, undefined, { numeric:true }); }); }
 /* a room's colour: for one thing (k), or for the room */
@@ -156,7 +179,7 @@ function tcRoomsHtml_(){
   var T=S.tc, d=opsSt_().d, R=tcRSort_(tcRooms_(d)), can=d.can.write, today=d.today, k=T.ri, h='<div class="mdPage tcPage" id="tcRooms">';
   if(!R.length) return h+'<section class="card"><h3>🚪 '+esc(tc_('rTitle'))+'</h3><p class="hint">'+esc(tc_('rNone'))+'</p></section></div>';
   var bad=R.filter(function(r){ return tcRFix_(r).length; });
-  h+='<section class="card" id="tcRSum"><div class="mdHd"><h3>🚪 '+esc(tc_('rTitle'))+'</h3><small>'+esc(tc_('rOf',{a:R.filter(function(r){ return r.last; }).length, b:R.length}))+'</small></div>'+tcRSumHtml_(d)+'</section>';
+  h+=tcNoSigHtml_(d)+'<section class="card" id="tcRSum"><div class="mdHd"><h3>🚪 '+esc(tc_('rTitle'))+'</h3><small>'+esc(tc_('rOf',{a:R.filter(function(r){ return r.last; }).length, b:R.length}))+'</small></div>'+tcRSumHtml_(d)+'</section>';
   h+='<section class="card" id="tcRWall"><div class="mdHd"><h3>'+(k ? TC_RI_IC[k]+' '+esc(tc_(k)) : esc(tc_('rooms'))+' · '+R.length)+'</h3>'+(k ? '<button class="linkbtn inline" data-tc="ri|">'+esc(tc_('rAll'))+'</button>' : bad.length ? '<button class="linkbtn inline" data-tc="rCopy">📋 '+esc(tc_('rCopy'))+'</button>' : '')+'</div>'+(can ? '<p class="hint">'+esc(tc_('rHow'))+'</p>' : '')+
     '<p class="hint tcKey">'+[['late','rFixK']].concat(k ? [] : [['soon','rDue']]).concat([['ok','okK'],['none','rNewK']]).map(function(x){ return '<u class="'+x[0]+'"></u> '+esc(tc_(x[1])); }).join(' ')+'</p>';
   var P=[]; R.forEach(function(r){ if(P.indexOf(r.place)===-1) P.push(r.place); });
@@ -171,7 +194,7 @@ function tcRoomsHtml_(){
 /* one room: each thing with its three answers; what was said last time is filled in */
 function tcRoomHtml_(r, d, can){
   var C=S.tc.rc, left=TC_RI.filter(function(k){ return !C.items[k]; }).length;
-  var h='<div class="mdKf tcRoom" id="tcRoom"><b class="tcOneT">'+esc(tcName_(r))+'</b><p class="hint">'+[r.notes ? esc(r.notes) : '', r.last ? esc(tc_('rLast',{d:opsDate_(r.last), who:String(r.lastBy).split(' ')[0]})) : ''].filter(Boolean).join(' · ')+'</p><p class="hint" id="tcRStay">'+(r.empty ? '🟢 '+esc(tc_('rEmpty')) : '🛏️ '+esc(tc_('rFull')))+'</p>';
+  var h='<div class="mdKf tcRoom" id="tcRoom"><b class="tcOneT">'+esc(tcName_(r))+'</b><p class="hint">'+[r.notes ? esc(r.notes) : '', r.last ? esc(tc_('rLast',{d:opsDate_(r.last), who:String(r.lastBy).split(' ')[0]})) : ''].filter(Boolean).join(' · ')+'</p>'+(d.kept ? '' : '<p class="hint" id="tcRStay">'+(r.empty ? '🟢 '+esc(tc_('rEmpty')) : '🛏️ '+esc(tc_('rFull')))+'</p>');
   if(can) h+='<button class="btn" data-tc="rGood">✓ '+esc(tc_('rGood'))+'</button>';
   h+=TC_RG.map(function(g){ return '<b class="tcRGt">'+g[1]+' '+esc(tc_(g[0]))+'</b>'+g[2].map(function(k){ var v=C.items[k]||'';
     return '<div class="tcRI" data-tcrow="'+k+'"><span>'+TC_RI_IC[k]+' '+esc(tc_(k))+'</span><div role="group" aria-label="'+esc(tc_(k))+'">'+['ok','fix','none'].map(function(s){ var on=v===s; return '<button class="'+s+(on ? ' on' : '')+'" data-tc="rSet|'+k+'|'+s+'" aria-pressed="'+on+'"'+(can ? '' : ' disabled')+'>'+esc(tc_('r_'+s))+'</button>'; }).join('')+'</div>'+
@@ -187,12 +210,14 @@ function tcROpen_(id){
 function tcRSave_(){
   var T=S.tc, C=T.rc, d=opsSt_().d, r=tcRooms_(d).filter(function(x){ return C && x.id===C.id; })[0]; if(!r) return;
   if(!Object.keys(C.items).length){ showMsg(tc_('rNothing')); return; }
-  opsSave_('roomCheck', { roomId:C.id, items:C.items, notes:C.notes }, function(nd){
-    var n=TC_RI.filter(function(k){ return C.items[k]==='fix'; }).length; showMsg(n ? tc_('rSavedFix',{t:r.name, n:n}) : tc_('rSaved',{t:r.name}));
+  var x={ roomId:C.id, items:C.items, notes:C.notes }, key='room:'+(S.me.campus||'')+'|'+C.id, next=function(nd, msg){
+    showMsg(msg);
     /* the next room in order that still waits for a check */
-    var L=tcRSort_(nd.roomChecks||[]), at=L.map(function(x){ return x.id; }).indexOf(C.id), nx=L.slice(at+1).concat(L.slice(0, at)).filter(function(x){ return !x.last || x.due<=nd.today; })[0];
+    var L=tcRSort_(tcRooms_(nd)), at=L.map(function(x){ return x.id; }).indexOf(C.id), nx=L.slice(at+1).concat(L.slice(0, at)).filter(function(x){ return !x.last || x.due<=nd.today; })[0];
     T.rc=null; if(nx){ opsSt_().d=nd; tcROpen_(nx.id); setTimeout(tcRShow_, 60); } else if(typeof gpConfetti==='function') gpConfetti();
-  });
+  };
+  opsSave_('roomCheck', x, function(nd){ var n=TC_RI.filter(function(k){ return C.items[k]==='fix'; }).length; gpQueueRemove_(key); tcKeep_(nd); next(nd, n ? tc_('rSavedFix',{t:r.name, n:n}) : tc_('rSaved',{t:r.name})); },
+    function(){ x.when=new Date().toISOString(); if(gpQueuePut_(key, 'opsSave', [S.auth.user, S.auth.pin, opsSel_().dept, opsSel_().min, 'roomCheck', x, 0], true)){ next(d, tc_('savedP',{t:r.name})); render(); } else showMsg(op_('notSaved')); });
 }
 function tcRShow_(){ var el=document.getElementById('tcRoom'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start', behavior:'smooth' }); }
 
@@ -244,6 +269,8 @@ document.addEventListener('click', function(e){
   else if(op==='rSet' && T.rc){ if(T.rc.items[a[1]]===a[2]) delete T.rc.items[a[1]]; else T.rc.items[a[1]]=a[2]; render(); if(T.rc.items[a[1]]==='fix'){ var ni=document.querySelector('[data-tcrn="'+a[1]+'"]'); if(ni) ni.focus(); } }
   else if(op==='rGood' && T.rc){ TC_RI.forEach(function(k){ if(T.rc.items[k]!=='none') T.rc.items[k]='ok'; }); tcRSave_(); }
   else if(op==='rSave') tcRSave_();
+  else if(op==='wOk'){ var wi=tcWait_()[Number(a[1])]; if(wi && wi.bad) gpQueueRemove_(wi.key); }
+  else if(op==='wGo'){ gpQueueFlush(); opsLoad_(true); showMsg(tc_('trying')); }
   else if(op==='rEvery') opsSave_('roomEvery', { n:Number(a[1]) });
   else if(op==='rCopy') mdCopyText_(tcRSort_(tcRooms_(d)).filter(function(r){ return tcRFix_(r).length; }).map(function(r){ return '• '+tcName_(r)+': '+tcRFix_(r).map(function(k){ return tc_(k)+(r.items[k].note ? ' ('+r.items[k].note+')' : ''); }).join(', '); }).join('\n'), tc_('copied'));
   else if(op==='goAdd'){ S.mmTab='opsmaint'; T.add={ off:[], place:'', n:1 }; render(); window.scrollTo(0,0); }

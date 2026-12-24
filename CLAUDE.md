@@ -6803,6 +6803,19 @@ themselves). Long lists show five and fold the rest.
   metric** (newer box wins) instead of replacing. Shown at once (`gpMinistryOverlay_`)
   and re-applied over a fresh boot until sent. The daily count path (`saveMyKpiDay`)
   does not queue: its numbers add up, and replaying one twice would double it.
+- **Who came to a practice, and a room's check, save with no signal** (Dec 2026). `gpQueuePut_(key, fn, args, keep)`: with `keep`,
+  one the server turns away is not dropped but stays marked `bad` with the reason, and its page shows it (every other queued save is
+  still dropped when refused). `gpQueueMine_(prefix)` lists mine; `gpQueueRemove_(key, ts)` leaves a newer one put in its place while
+  the old was being sent; `GP_ON_SIGNAL` functions run with every flush — on `online`, on coming back to the app, and once a minute
+  while it is in front (a bad signal still says "online").
+  - **Sports** (key `spr:<campus>|<team>|<date>`, a game `…|g|<id>`): `#sprWait` lists what waits, opened again as typed
+    (`[data-spr="wOpen|n"]`). The phone keeps the teams and players' NAMES only (`sprKeep_`, gp-keep, 45 days, dropped at log-out) so
+    Who came? opens cold; the other tabs say they need a signal. `sprSave 'sess'` takes `was` = {came, guests, salv, note} as the
+    form was opened: two coaches' lists are **joined** (names the other added stay, ones I took off go), and the same form sent twice
+    changes nothing.
+  - **Technical's rooms** (key `room:<campus>|<roomId>`): the page's last answer is kept (`tcKeep_`), `tcRooms_` lays what waits over
+    it, so the wall and the next room carry on. `roomCheck` takes `when` (only when sent late): it counts for that day, and a room
+    checked since answers `newer` — theirs stays and `#tcNoSig` says so.
 - **The copy draws first on every open,** not only offline. With a remembered session
   and a copy for that user, `boot()` applies it at once with `S.bootStale` (a thin
   "Updating…" bar) and the fresh boot replaces it (`gpBootFresh_`). If that changes My Home's card's

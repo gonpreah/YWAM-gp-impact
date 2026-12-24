@@ -45,6 +45,15 @@ ok('the Scorecard: a session, four young people, a salvation', row('Sessions / L
 ok('… marked as the tool’s', row('Sessions / Leagues Run').by === 'tool:sports');
 /* a game */
 ok('a game is planned from today on', (await save('kim', 'plan', { team: G, date: plus(-1), opp: 'River' })).err === 'bad_date');
+/* two coaches, one practice, one of them with no signal (Dec 2026): the lists are joined, never replaced */
+{ const keep = JSON.stringify(store().sess), pl = JSON.stringify(store().players), was = { came: [], guests: 0, salv: 0, note: '' }, D = plus(-6), at = () => store().sess.find((s) => s.date === D && s.team === G), nm = () => at().came.map((i) => store().players.find((x) => x.id === i).name).sort().join();
+  await save('kim', 'sess', { team: G, date: D, fresh: ['Bopha', 'Aaa'], guests: 1, salv: 1, note: 'Warm', rid: 'online000001', was });
+  const x = { team: G, date: D, fresh: ['Bopha', 'Bbb'], guests: 3, salv: 0, note: 'Good game', rid: 'offline00001', was }; await save('kim', 'sess', x);
+  ok('sent later: joined to what another coach wrote', nm() === 'Aaa,Bbb,Bopha' && at().guests === 3 && at().salv === 1 && at().note === 'Warm\nGood game', at());
+  await save('kim', 'sess', x); ok('… sent twice (the answer was lost): the same', nm() === 'Aaa,Bbb,Bopha' && at().note.split('Good game').length === 2 && store().sess.filter((s) => s.date === D).length === 1, at());
+  const now = at(), a = now.came.find((i) => store().players.find((q) => q.id === i).name === 'Aaa'), rest = now.came.filter((i) => i !== a); await save('kim', 'sess', { id: now.id, team: G, date: D, came: rest, guests: 0, salv: 1, note: '', was: { came: now.came, guests: 3, salv: 1, note: now.note } });
+  ok('… one I took off goes, a number I changed is mine', nm() === 'Bbb,Bopha' && at().guests === 0 && at().salv === 1 && at().note === '', at());
+  store().sess = JSON.parse(keep); store().players = JSON.parse(pl); }
 d = await save('kim', 'plan', { team: G, date: plus(3), time: '09:00', opp: 'River School', place: 'River field', rid: 'gamegame1234' }); const g1 = d.saved; ok('planned; not a number yet', d.games.length === 1 && d.games[0].opp === 'River School' && row('Games Played').value === undefined);
 pinNodeClock(plus(3) + 'T17:00:00+07:00'); d = await save('kim', 'sess', { id: g1, date: plus(3), came: [P('Bopha').id], opp: 'River School', us: 3, them: 1 });
 ok('played and won; she is one young person this week, not two', !d.games.length && row('Games Played').value === 1 && row('Games Won').value === 1 && row('Youth Participating').value === 4 && row('Sessions / Leagues Run').value === 1, row('Youth Participating').value);

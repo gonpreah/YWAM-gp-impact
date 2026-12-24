@@ -29437,6 +29437,9 @@ function tcOp_(doc, op, x, a, staff, today, me, H) {
     const B = H.buildings.find(function (b) { return b.id === room.buildingId; }), where = room.name + (B ? ', ' + B.name : ''), ks = Object.keys(TC_ITEMS), said = x.items && typeof x.items === 'object' ? x.items : {}, notes = x.notes && typeof x.notes === 'object' ? x.notes : {};
     const mine = ks.filter(function (k) { return Object.prototype.hasOwnProperty.call(said, k); }); if (!mine.length || mine.some(function (k) { return TC_RST.indexOf(said[k]) < 0; })) return no('bad_op');
     const own = Object.prototype.hasOwnProperty.call(doc.roomChecks, room.id) ? doc.roomChecks[room.id] : { items: {}, last: '', log: [] }, news = [], ticked = [];
+    /* when: checked with no signal, sent later (Dec 2026) — it counts for its own day, and never over a check made after it */
+    const nowT = Date.parse(me.at), w = Date.parse(typeof x.when === 'string' ? x.when : ''), late = w > nowT - 60 * 864e5 && w < nowT ? w : 0; if (late) today = new Date(late + 7 * 36e5).toISOString().slice(0, 10);
+    if (late && ((own.at && Date.parse(own.at) > late) || (own.last && own.last > today))) return no('newer'); own.at = late ? new Date(late).toISOString() : me.at;
     if (doc.projects.length + mine.filter(function (k) { return said[k] === 'fix'; }).length > OPS_MAX.projects) return no('too_many');
     mine.forEach(function (k) {
       const was = own.items[k] || {}, it = { st: said[k], at: was.st === said[k] ? was.at : today, byName: was.st === said[k] ? was.byName : a.s.name || '' };
@@ -31854,7 +31857,8 @@ function sprOp_(doc, op, x, a, today, staff) {
     const t = one(doc.teams, s ? s.team : x.team), date = cptDay_(x.date); if (!t) return no('no_team');
     if (!date || (op === 'plan' ? date < today || date > addDays_(today, 400) : date > today || (date < addDays_(today, -SPR_MAX.back) && !(s && s.date === date)))) return no('bad_date');
     const kind = op === 'plan' ? 'game' : op === 'skip' ? 'off' : s ? (s.kind === 'off' ? 'practice' : s.kind) : x.kind === 'game' ? 'game' : 'practice', rid = /^[a-z0-9]{8,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
-    if (!s && rid) { const again = doc.sess.find(function (y) { return y.rid === rid; }); if (again) return { ok: true, id: again.id }; }   // the same form sent twice is one
+    const was = op === 'sess' && x.was && typeof x.was === 'object' ? x.was : null;   // as it was when that person opened it: two people's changes are joined
+    if (!s && rid) { const again = doc.sess.find(function (y) { return y.rid === rid; }); if (again && !was) return { ok: true, id: again.id }; if (again) s = again; }   // the same form sent twice is one
     if (op === 'plan' && s && !s.plan) return no('not_found');
     if (kind !== 'game') { const day = doc.sess.find(function (y) { return y !== s && y.team === t.id && y.date === date && y.kind !== 'game'; });
       if (day && s) return no('exists'); if (day && op === 'skip' && day.kind === 'practice') return no('exists'); if (day) s = day; }
@@ -31865,7 +31869,13 @@ function sprOp_(doc, op, x, a, today, staff) {
     if (op === 'plan') { s.plan = true; return { ok: true, id: s.id }; }
     delete s.plan; const came = pick(x.came, doc.players, 400);
     (Array.isArray(x.fresh) ? x.fresh : []).slice(0, SPR_MAX.fresh).forEach(function (n) { n = chStr_(n, 80); if (!n) return; let p = same(n); if (!p) p = newPlayer(n, t.id, date); else { p.off = false; if (p.teams.indexOf(t.id) < 0 && p.teams.length < 6) p.teams.push(t.id); } if (p && came.indexOf(p.id) < 0) came.push(p.id); });
-    s.came = came; s.guests = cptNum_(x.guests, SPR_MAX.guests) || 0; s.salv = cptNum_(x.salv, 500) || 0; s.note = cptText_(x.note, 800);
+    const g = cptNum_(x.guests, SPR_MAX.guests) || 0, v = cptNum_(x.salv, 500) || 0, n = cptText_(x.note, 800);
+    if (was) {   // written down with no signal while another coach did too (Dec 2026): theirs stay, the ones I took off go
+      const had = Array.isArray(was.came) ? was.came : []; (s.came || []).forEach(function (id) { if (came.indexOf(id) < 0 && had.indexOf(id) < 0) came.push(id); });
+      const num = function (now, mine, old) { now = now || 0; old = Number(old) || 0; return mine === old ? now : now === old ? mine : Math.max(now, mine); }, old = cptText_(was.note, 800), now = s.note || '';
+      s.guests = num(s.guests, g, was.guests); s.salv = num(s.salv, v, was.salv); s.note = n === old || (n && now.indexOf(n) > -1) ? now : now === old ? n : cptText_(now + '\n' + n, 800);
+    } else { s.guests = g; s.salv = v; s.note = n; }
+    s.came = came;
     if (kind === 'game') { s.us = cptNum_(x.us, 999); s.them = cptNum_(x.them, 999); }
     came.forEach(function (id) { const p = one(doc.players, id); if (p) p.reach = ''; });
     return { ok: true, id: s.id };

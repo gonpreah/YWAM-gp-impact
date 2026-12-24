@@ -32,11 +32,14 @@ var SPR_TX={
   f_name:{en:'Name',km:'ឈ្មោះ'}, f_teamName:{en:'Name of the team',km:'ឈ្មោះក្រុម'}, f_teamPh:{en:'For example Girls football',km:'ឧទាហរណ៍ បាល់ទាត់នារី'}, f_sport:{en:'Which sport?',km:'កីឡាអ្វី?'}, f_days:{en:'Which days do they practise?',km:'ហ្វឹកហាត់ថ្ងៃណាខ្លះ?'}, f_daysSub:{en:'On these days the Dashboard asks who came.',km:'នៅថ្ងៃទាំងនេះ ផ្ទាំងគ្រប់គ្រងនឹងសួរថាអ្នកណាមក។'}, f_time:{en:'Time',km:'ម៉ោង'}, f_place:{en:'Where?',km:'នៅឯណា?'}, f_coaches:{en:'Who coaches them?',km:'អ្នកណាបង្វឹក?'}, f_coachNo:{en:'Add coaches under Coaches & kit, then pick them here.',km:'បន្ថែមគ្រូនៅ “គ្រូ និងឧបករណ៍” រួចជ្រើសរើសនៅទីនេះ។'},
   f_team:{en:'Which team?',km:'ក្រុមណា?'}, f_when:{en:'When?',km:'ពេលណា?'}, f_date:{en:'Day',km:'ថ្ងៃ'}, f_everyone:{en:'Everyone came',km:'មកទាំងអស់'}, f_noone:{en:'Clear',km:'សម្អាត'}, f_new:{en:'Someone new',km:'អ្នកថ្មី'}, f_newPh:{en:'Type a name',km:'វាយឈ្មោះ'}, f_add:{en:'Add',km:'បន្ថែម'}, f_newSub:{en:'New names join this team.',km:'ឈ្មោះថ្មីនឹងចូលក្រុមនេះ។'}, f_guests:{en:'Others you didn’t name',km:'អ្នកផ្សេងដែលមិនបានដាក់ឈ្មោះ'}, f_salv:{en:'Said yes to Jesus',km:'បានទទួលជឿព្រះយេស៊ូ'}, f_note:{en:'Anything to remember?',km:'មានអ្វីគួរចងចាំទេ?'}, f_noPlayers:{en:'This team has no players yet. Type the first names below.',km:'ក្រុមនេះមិនទាន់មានកីឡាករទេ។ វាយឈ្មោះដំបូងខាងក្រោម។'},
   f_opp:{en:'Who do they play against?',km:'ប្រកួតជាមួយអ្នកណា?'}, f_us:{en:'Our score',km:'ពិន្ទុយើង'}, f_them:{en:'Their score',km:'ពិន្ទុគេ'}, f_teams:{en:'Teams',km:'ក្រុម'}, f_sexM:{en:'Boy',km:'ប្រុស'}, f_sexF:{en:'Girl',km:'ស្រី'}, f_phone:{en:'Phone (theirs or a parent’s)',km:'ទូរស័ព្ទ (របស់ពួកគេ ឬឪពុកម្តាយ)'}, f_discQ:{en:'Is someone discipling them?',km:'មាននរណាកំពុងបង្កើតពួកគេជាសិស្សទេ?'}, yes:{en:'Yes',km:'បាទ/ចាស'}, notYet:{en:'Not yet',km:'មិនទាន់'}, f_noteP:{en:'Good to know',km:'គួរដឹង'},
+  noSig:{en:'No signal here',km:'គ្មានសេវាទូរស័ព្ទនៅទីនេះ'}, noSigSub:{en:'You can still write down who came. It is kept on this phone and sends by itself later.',km:'អ្នកនៅតែអាចកត់អ្នកដែលមក។ វារក្សាទុកក្នុងទូរស័ព្ទនេះ ហើយផ្ញើដោយខ្លួនឯងពេលក្រោយ។'}, noSigTab:{en:'This part needs a signal.',km:'ផ្នែកនេះត្រូវការសេវាអ៊ីនធឺណិត។'},
+  wait:{en:'On this phone',km:'ក្នុងទូរស័ព្ទនេះ'}, waitSub:{en:'Sends by itself when there is a signal',km:'ផ្ញើដោយខ្លួនឯងពេលមានសេវា'}, waitBad:{en:'It could not be sent.',km:'មិនអាចផ្ញើបានទេ។'}, open:{en:'Open',km:'បើក'}, savedP:{en:'Saved on this phone. It sends by itself when there is a signal.',km:'បានរក្សាទុកក្នុងទូរស័ព្ទនេះ។ វាផ្ញើដោយខ្លួនឯងពេលមានសេវា។'},
+  e_not_found:{en:'Someone took it off meanwhile. Open it to save it again.',km:'មាននរណាម្នាក់បានលុបវា។ បើកដើម្បីរក្សាទុកម្តងទៀត។'},
   save:{en:'Save',km:'រក្សាទុក'}, saveN:{en:'Save · {n} came',km:'រក្សាទុក · មក {n} នាក់'}, saved:{en:'Saved',km:'បានរក្សាទុក'}, notSaved:{en:'Not saved. Check the connection and try again.',km:'មិនបានរក្សាទុកទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។'}, savedS:{en:'Saved. Well done, coach!',km:'បានរក្សាទុក។ ល្អណាស់ គ្រូ!'},
   stopTeam:{en:'This team has stopped',km:'ក្រុមនេះឈប់ហើយ'}, startTeam:{en:'It plays again',km:'ចាប់ផ្តើមលេងវិញ'}, stopPl:{en:'Not playing now',km:'មិនលេងឥឡូវនេះ'}, startPl:{en:'Playing again',km:'លេងវិញ'}, del:{en:'Delete',km:'លុប'}, delQ:{en:'Delete {x}?',km:'លុប {x} មែនទេ?'}, sureQ:{en:'We already have a player called {x}. Add another with the same name?',km:'មានកីឡាករឈ្មោះ {x} រួចហើយ។ បន្ថែមម្នាក់ទៀតដែលមានឈ្មោះដូចគ្នាទេ?'}, stopQ:{en:'{x} has stopped? Its practices stay written down, and games planned for it go.',km:'{x} ឈប់ហើយមែនទេ? កំណត់ត្រាហ្វឹកហាត់នៅដដែល តែការប្រកួតដែលបានគ្រោងនឹងត្រូវលុប។'},
   coaches:{en:'Coaches',km:'គ្រូបង្វឹក'}, train:{en:'Learning to coach',km:'កំពុងរៀនធ្វើជាគ្រូ'}, coachNo:{en:'Nobody yet.',km:'មិនទាន់មានទេ។'}, coachAdd:{en:'Add someone',km:'បន្ថែមនរណាម្នាក់'}, coachPick:{en:'Someone on staff',km:'បុគ្គលិក'}, coachName:{en:'or type a name',km:'ឬវាយឈ្មោះ'}, asCoach:{en:'Coach',km:'គ្រូ'}, asTrain:{en:'Learning',km:'កំពុងរៀន'}, ready:{en:'Ready to coach',km:'អាចបង្វឹកបានហើយ'}, stopC:{en:'Has stopped',km:'ឈប់ហើយ'}, stopCQ:{en:'{x} no longer coaches?',km:'{x} លែងបង្វឹកហើយមែនទេ?'},
   kit:{en:'Balls and equipment',km:'បាល់ និងឧបករណ៍'}, kitNo:{en:'Write down the balls, bibs and goals, so nothing goes missing.',km:'កត់បាល់ អាវក្រុម និងទីគោល ដើម្បីកុំឲ្យបាត់។'}, kitAdd:{en:'Add equipment',km:'បន្ថែមឧបករណ៍'}, kitN:{en:'How many?',km:'ប៉ុន្មាន?'}, kitSt:{en:'How is it?',km:'ស្ថានភាព?'}, kitPh:{en:'For example Footballs, size 5',km:'ឧទាហរណ៍ បាល់ទាត់ លេខ ៥'}, k_ok:{en:'Good',km:'ល្អ'}, k_fix:{en:'Needs fixing',km:'ត្រូវជួសជុល'}, k_lost:{en:'Missing',km:'បាត់'}, k_buy:{en:'To buy',km:'ត្រូវទិញ'}, kitWait:{en:'Equipment to sort out',km:'ឧបករណ៍ត្រូវដោះស្រាយ'},
-  e_no_team:{en:'Choose a team first.',km:'សូមជ្រើសរើសក្រុមជាមុន។'}, e_no_name:{en:'Write a name first.',km:'សូមសរសេរឈ្មោះជាមុន។'}, e_exists:{en:'We already have that one.',km:'មានរួចហើយ។'}, e_bad_date:{en:'Check the day.',km:'សូមពិនិត្យថ្ងៃ។'}, e_in_use:{en:'Something is written down about this already, so it stays.',km:'មានកំណត់ត្រារួចហើយ ដូច្នេះវានៅដដែល។'}, e_too_many:{en:'The list is full.',km:'បញ្ជីពេញហើយ។'}, e_nobody:{en:'Tap who came, or say how many others.',km:'ចុចអ្នកដែលមក ឬប្រាប់ចំនួនអ្នកផ្សេង។'}, e_not_found:{en:'Someone else removed this.',km:'មាននរណាម្នាក់បានលុបវាហើយ។'}
+  e_no_team:{en:'Choose a team first.',km:'សូមជ្រើសរើសក្រុមជាមុន។'}, e_no_name:{en:'Write a name first.',km:'សូមសរសេរឈ្មោះជាមុន។'}, e_exists:{en:'We already have that one.',km:'មានរួចហើយ។'}, e_bad_date:{en:'Check the day.',km:'សូមពិនិត្យថ្ងៃ។'}, e_in_use:{en:'Something is written down about this already, so it stays.',km:'មានកំណត់ត្រារួចហើយ ដូច្នេះវានៅដដែល។'}, e_too_many:{en:'The list is full.',km:'បញ្ជីពេញហើយ។'}, e_nobody:{en:'Tap who came, or say how many others.',km:'ចុចអ្នកដែលមក ឬប្រាប់ចំនួនអ្នកផ្សេង។'},
 };
 function spr_(k, v){ var x=SPR_TX[k]||{ en:k }, s=LANG==='km' && x.km ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
 function isSprMin_(sel){ return !SPR_OLD && !!sel && sel.dept===SPR_D && sel.min===SPR_M; }
@@ -46,13 +49,32 @@ S.spr=null;
 function sprSt_(){ var k=((S.auth && S.auth.user)||'')+'|'+((S.me && S.me.campus)||''); if(!S.spr || S.spr.key!==k) S.spr={ key:k, d:null, err:'', busy:false, one:'', form:null, q:'', team:'', cst:'coach', cname:'', cstaff:'' }; return S.spr; }
 function sprLoad_(force){
   var T=sprSt_(); if(T.loading || (!force && (T.d || T.err))) return; T.loading=true;
-  run('sprGet',[S.auth.user, S.auth.pin],function(d){ T.loading=false; if(d && d.ok){ T.d=d; T.err=''; } else T.err=(d && d.err)||'load'; if(S.view==='ministry') render(); }, function(){ T.loading=false; T.err='load'; if(S.view==='ministry') render(); });
+  var kept=function(){ if(T.d) return true; var k=sprKept_(); if(k){ T.d=k; T.err=''; } return !!k; }, show=function(){ if(S.view==='ministry') render(); };
+  run('sprGet',[S.auth.user, S.auth.pin],function(d){ T.loading=false; if(d && d.ok){ T.d=d; T.err=''; sprKeep_(d); } else if(!T.d || !T.d.kept) T.err=(d && d.err)||'load'; show(); }, function(){ T.loading=false; if(!kept()) T.err='load'; show(); });
+  if(!T.d) setTimeout(function(){ if(T.loading && !T.d && S.spr===T && kept()) show(); }, 4000);   // a slow signal: the phone's copy meanwhile
 }
-function sprSave_(op, x, done, bad){
-  var T=sprSt_(); if(T.busy) return; T.busy=true;
+/* No signal on the field (Dec 2026): the phone keeps the teams and who plays in them — names only, never a phone number, a note or
+   discipleship — for this coach alone (gpKeepPut_: another sign-in or logging out drops it), so Who came? always opens. */
+function sprKeepKey_(){ return 'spr:'+((S.me && S.me.campus)||''); }
+function sprKeep_(d){ if(d && d.can && d.can.write) gpKeepPut_(sprKeepKey_(), { coaches:d.counts.coaches, teams:d.teams.filter(function(x){ return !x.off; }).map(function(x){ return { id:x.id, name:x.name, sport:x.sport, days:x.days, time:x.time }; }), players:d.players.filter(function(p){ return !p.off; }).map(function(p){ return { id:p.id, name:p.name, teams:p.teams }; }) }); }
+function sprKept_(){
+  var e=gpKeep_(sprKeepKey_(), 45*864e5), k=e && e.d, day=gpTodayBase_(); if(!k || !k.teams || !k.teams.length) return null;
+  return { ok:true, kept:true, today:day, can:{ write:true }, year:{ y:day.slice(0,4) }, counts:{ teams:k.teams.length, players:k.players.length, coaches:k.coaches||0 }, coaches:[], kit:[], games:[], sess:[], quiet:[],
+    teams:k.teams.map(function(x){ return Object.assign({ place:'', coaches:[], off:false }, x); }), players:k.players.map(function(p){ return Object.assign({ sex:'', phone:'', note:'', disc:false, off:false, last:'', n90:0, reach:'' }, p); }),
+    due:k.teams.filter(function(x){ return (x.days||[]).indexOf(sprDow_(day))>-1; }).map(function(x){ return { team:x.id, date:day }; }) };
+}
+GP_ON_SIGNAL.push(function(){ if(S.spr && S.spr.d && S.spr.d.kept && S.view==='ministry') sprLoad_(true); });
+/* who came, waiting on this phone (01-core.js's queue): one a practice, or a game */
+function sprWait_(){ return gpQueueMine_('spr:'+((S.me && S.me.campus)||'')+'|'); }
+function sprWaitKey_(x){ return 'spr:'+((S.me && S.me.campus)||'')+'|'+(x.kind==='practice' ? x.team+'|'+x.date : 'g|'+(x.id||x.rid)); }
+function sprWaitFor_(kind, team, date, id){ return sprWait_().filter(function(i){ var x=i.args[3]; return id && x.id===id ? true : kind==='practice' && x.kind==='practice' && x.team===team && x.date===date; })[0]||null; }
+function sprSent_(d){ var T=S.spr; if(T && d && d.ok && d.year){ T.d=d; T.err=''; sprKeep_(d); if(S.view==='ministry') render(); } }
+function sprSave_(op, x, done, bad, lost){
+  var T=sprSt_(); if(T.busy) return; if(lost && !gpOnline_()){ lost(); return; } T.busy=true;
   run('sprSave',[S.auth.user, S.auth.pin, op, x],function(d){ T.busy=false;
-    if(d && d.ok){ T.d=d; if(done) done(d); render(); return; }
-    if(bad && bad(d||{})) return; var e=d && d.err; showMsg(SPR_TX['e_'+e] ? spr_('e_'+e) : spr_('notSaved')); }, function(){ T.busy=false; showMsg(spr_('notSaved')); });
+    if(d && d.ok){ T.d=d; sprKeep_(d); if(done) done(d); render(); return; }
+    if(lost && (!d || d.err==='busy')){ lost(); return; }
+    if(bad && bad(d||{})) return; var e=d && d.err; showMsg(SPR_TX['e_'+e] ? spr_('e_'+e) : spr_('notSaved')); }, function(){ T.busy=false; if(lost) lost(); else showMsg(spr_('notSaved')); });
 }
 function sprGate_(){
   var T=sprSt_(); sprLoad_(); if(T.d) return '';
@@ -81,11 +103,13 @@ function sprDashHtml_(){
   var g=sprGate_(); if(g) return g; var T=sprSt_(), d=T.d, can=d.can.write; if(T.form && T.form.tab==='dash' && can) return sprFormHtml_();
   var h='<div class="mdPage tcPage cptPage" id="sprDash">', year='<section class="card" id="sprYear"><h3>📈 '+esc(spr_('year',{y:d.year.y}))+'</h3><div class="tcYear">'+['practice','game','young','salv'].map(function(k){ return '<span><b>'+opsN_(d.year[k])+'</b>'+esc(spr_('y_'+k))+'</span>'; }).join('')+'</div></section>';
   if(!can) return h+'<section class="hero mdHero tcHero cptHero" id="sprHero"><div class="mdHeroIn"><small>⚽ '+esc(t(SPR_M))+'</small><p class="tcHeroT">'+esc(sprSumTx_())+'</p><small>'+esc(spr_('heroRead'))+'</small></div></section>'+year+'</div>';
-  var L=sprLive_(), now=d.due.filter(function(x){ return x.date===d.today; }), old=d.due.filter(function(x){ return x.date!==d.today; }), today=L.filter(function(x){ return x.days.indexOf(sprDow_(d.today))>-1; }), gm=d.games.filter(function(s){ return s.date===d.today; })[0], nx=sprNext_();
+  var L=sprLive_(), wt=sprWait_(), dueW=d.due.filter(function(x){ return !sprWaitFor_('practice', x.team, x.date); }), now=dueW.filter(function(x){ return x.date===d.today; }), old=dueW.filter(function(x){ return x.date!==d.today; }), today=L.filter(function(x){ return x.days.indexOf(sprDow_(d.today))>-1; }), gm=d.games.filter(function(s){ return s.date===d.today; })[0], nx=sprNext_();
   var head=!L.length ? spr_('heroStart') : gm ? spr_('heroGame',{x:sprGameTx_(gm)}) : today.length===1 ? spr_('heroToday',{x:today[0].name}) : today.length ? spr_('heroTodayN',{n:today.length}) : nx ? spr_('heroNext',{x:nx.t.name, d:sprDay_(nx.d)}) : spr_('heroIdle');
   h+='<section class="hero mdHero tcHero cptHero" id="sprHero"><div class="mdHeroIn"><small>⚽ '+esc(t(SPR_M))+'</small><p class="tcHeroT">'+esc(head)+'</p><small>'+esc(L.length ? sprSumTx_() : spr_('heroStartSub'))+'</small><div class="cptGo">'+
     (L.length ? '<button class="btn cptBig" data-spr="who|'+(now.length===1 ? esc(now[0].team) : '')+'">✓ '+esc(spr_('who'))+'</button><button class="btn cptSecond" data-spr="game">🏆 '+esc(spr_('addGame'))+'</button>' : '<button class="btn cptBig" data-spr="team">＋ '+esc(spr_('addTeam'))+'</button>')+'</div></div></section>';
-  if(!L.length && !d.sess.length) return h+'</div>';
+  if(d.kept) h+='<section class="card cptHow" id="sprNoSig"><h3>📶 '+esc(spr_('noSig'))+'</h3><p class="hint">'+esc(spr_('noSigSub'))+'</p><button class="linkbtn inline" data-spr="retry">'+esc(spr_('retry'))+' ›</button></section>';
+  if(wt.length) h+='<section class="card" id="sprWait"><h3>📱 '+esc(spr_('wait'))+' · '+wt.length+'</h3>'+wt.map(function(i, n){ var x=i.args[3]; return '<div class="mdTipRow" data-sprwait="'+n+'"><span class="mdTipIc" aria-hidden="true">'+(i.bad ? '⚠️' : x.kind==='game' ? '🏆' : sprTeamIc_(x.team))+'</span><p>'+esc(x.kind==='game' ? sprGameTx_(x) : sprTeam_(x.team))+'<small>'+esc([sprWhen_(x.date), spr_('came',{n:opsN_(sprCount_(x))})].join(' · '))+'</small><small>'+esc(i.bad ? spr_('waitBad')+' '+(SPR_TX['e_'+i.bad] ? spr_('e_'+i.bad) : '') : spr_('waitSub'))+'</small></p><button class="btn small ghost" data-spr="wOpen|'+n+'">'+esc(spr_('open'))+'</button>'+(i.bad ? '<button class="linkbtn inline danger" data-spr="wDel|'+n+'">'+esc(spr_('del'))+'</button>' : '')+'</div>'; }).join('')+'</section>';
+  if(d.kept || (!L.length && !d.sess.length)) return h+'</div>';
   var ask=now.length>1 ? now.concat(old) : old;
   h+='<section class="card'+(ask.length ? ' cptHow' : '')+'" id="sprDue"><h3>✏️ '+esc(spr_('due'))+(ask.length ? ' · '+ask.length : '')+'</h3>'+(ask.length ? '<p class="hint">'+esc(spr_('dueSub'))+'</p>'+ask.slice(0, T.allD ? 99 : 5).map(function(x){ return '<div class="mdTipRow" data-sprdue="'+esc(x.team+'|'+x.date)+'"><span class="mdTipIc" aria-hidden="true">'+sprTeamIc_(x.team)+'</span><p>'+esc(sprTeam_(x.team))+'<small>'+esc(sprWhen_(x.date))+'</small></p><div class="cptActs"><button class="btn small" data-spr="who|'+esc(x.team)+'|'+x.date+'">'+esc(spr_('who'))+'</button><button class="btn small ghost" data-spr="skip|'+esc(x.team)+'|'+x.date+'">'+esc(spr_('noPr'))+'</button></div></div>'; }).join('')+(ask.length>5 && !T.allD ? '<button class="linkbtn inline" data-spr="allD">'+esc(spr_('more'))+' ›</button>' : '') : '<p class="hint">✅ '+esc(spr_('dueNo'))+'</p>')+'</section>';
   h+='<section class="card" id="sprGames"><div class="mdHd"><h3>🏆 '+esc(spr_('games'))+'</h3><button class="linkbtn inline" data-spr="plan">＋ '+esc(spr_('planGame'))+'</button></div>'+(d.games.length ? d.games.map(function(s){ var past=s.date<=d.today; return '<div class="mdTipRow cptRow"><span class="mdTipIc" aria-hidden="true">'+sprTeamIc_(s.team)+'</span><div class="cptOpen"><b>'+esc(sprGameTx_(s))+'</b><small>'+esc([sprWhen_(s.date, s.time), s.place].filter(Boolean).join(' · '))+'</small></div>'+(past ? '<button class="btn small" data-spr="ed|'+esc(s.id)+'">'+esc(spr_('result'))+'</button>' : '<button class="btn small ghost" data-spr="planEd|'+esc(s.id)+'">'+esc(spr_('edit'))+'</button>')+'</div>'; }).join('') : '<p class="hint">'+esc(spr_('gamesNo'))+'</p>')+'</section>';
@@ -104,8 +128,9 @@ function sprSessHtml_(s, ed){
 /* ---------- Players ---------- */
 function sprDaysTx_(x){ return x.days.length ? x.days.map(function(n){ return spr_('d'+n); }).join(', ')+(x.time ? ' · '+cptTime_(x.time) : '') : spr_('noDays'); }
 function sprHit_(p){ var T=sprSt_(), q=String(T.q||'').trim().toLowerCase(); return (!q || p.name.toLowerCase().indexOf(q)>-1) && (!T.team || (T.team==='_no' ? !p.teams.length : p.teams.indexOf(T.team)>-1)); }
+function sprNoSig_(){ return '<div class="card" id="sprNoSig"><p style="margin:0 0 8px">📶 '+esc(spr_('noSigTab'))+'</p><button class="btn ghost" data-spr="retry">'+esc(spr_('retry'))+'</button></div>'; }
 function sprListHtml_(){
-  var g=sprGate_(); if(g) return g; var T=sprSt_(), d=T.d; if(!d.can.write) return ''; if(T.form && T.form.tab==='list') return sprFormHtml_(); if(T.one && sprBy_('players', T.one)) return sprOneHtml_(sprBy_('players', T.one));
+  var g=sprGate_(); if(g) return g; var T=sprSt_(), d=T.d; if(!d.can.write) return ''; if(T.form && T.form.tab==='list') return sprFormHtml_(); if(d.kept) return sprNoSig_(); if(T.one && sprBy_('players', T.one)) return sprOneHtml_(sprBy_('players', T.one));
   var P=d.players.filter(function(p){ return !p.off; }).sort(function(a,b){ return a.name.localeCompare(b.name); }), R=d.players.filter(function(p){ return p.off; }), O=d.teams.filter(function(x){ return x.off; }), L=sprLive_();
   var h='<div class="mdPage tcPage cptPage" id="sprList"><section class="card" id="sprTeams"><div class="mdHd"><h3>⚽ '+esc(spr_('teams'))+'</h3><button class="linkbtn inline" data-spr="team">＋ '+esc(spr_('addTeam'))+'</button></div>'+
     L.map(function(x){ var c=x.coaches.map(function(id){ var y=sprBy_('coaches', id); return y ? y.name.split(' ')[0] : ''; }).filter(Boolean).join(', '); return '<div class="mdTipRow cptRow"><span class="mdTipIc" aria-hidden="true">'+sprIc_(x.sport)+'</span><div class="cptOpen"><b>'+esc(x.name)+'</b><small>'+esc([sprDaysTx_(x), x.place].filter(Boolean).join(' · '))+'</small><small>'+esc([sprN_('nP',sprMates_(x.id).length), c].filter(Boolean).join(' · '))+'</small></div><button class="btn small ghost" data-spr="team|'+esc(x.id)+'">'+esc(spr_('edit'))+'</button></div>'; }).join('')+
@@ -168,12 +193,19 @@ function sprFormHtml_(){
 function sprForm_(F){ var T=sprSt_(); F.tab=document.querySelector('#sprList,#sprOne') ? 'list' : document.querySelector('#sprKit') ? 'kit' : 'dash'; T.form=F; T.y=window.scrollY; render(); window.scrollTo(0,0); }   // a form belongs to the tab it was opened on
 /* a practice already written down for that team and day is opened, never started again empty (saving would lose who came) */
 function sprHad_(team, date){ return sprSt_().d.sess.filter(function(s){ return s.kind==='practice' && s.team===team && s.date===date; })[0]||null; }
+function sprWas_(s){ return { came:s ? s.came.slice() : [], guests:(s && s.guests)||0, salv:(s && s.salv)||0, note:(s && s.note)||'' }; }   // as it was when opened: the server joins two people's changes by it
 function sprAdopt_(F){
-  var s=F.k==='sess' && !F.id && F.kind==='practice' ? sprHad_(F.team, F.date) : null; if(!s) return;
-  F.id=s.id; s.came.forEach(function(id){ if(F.came.indexOf(id)<0) F.came.push(id); }); if(F.guests==='') F.guests=s.guests||''; if(F.salv==='') F.salv=s.salv||''; if(!F.note) F.note=s.note;
+  if(F.k!=='sess' || F.kind!=='practice') return;
+  var w=sprWaitFor_('practice', F.team, F.date);   // one waiting on this phone for that day: joined, not a second one
+  if(w && F.qk!==w.key){ var x=w.args[3]; if(!F.id){ F.id=w.bad==='not_found' ? '' : x.id; F.was=x.was; } F.qk=w.key; ['came','fresh'].forEach(function(k){ x[k].forEach(function(v){ if(F[k].indexOf(v)<0) F[k].push(v); }); }); ['guests','salv','note'].forEach(function(k){ if(F[k]==='') F[k]=x[k]; }); }
+  var s=!F.id ? sprHad_(F.team, F.date) : null; if(!s) return;
+  F.was=sprWas_(s); F.id=s.id; s.came.forEach(function(id){ if(F.came.indexOf(id)<0) F.came.push(id); }); if(F.guests==='') F.guests=s.guests||''; if(F.salv==='') F.salv=s.salv||''; if(!F.note) F.note=s.note;
 }
 function sprSessForm_(kind, team, date, s){ var L=sprLive_(); if(!team && L.length===1) team=L[0].id; if(!s && kind==='practice') s=sprHad_(team, date||sprSt_().d.today);
-  sprForm_({ k:'sess', id:s ? s.id : '', kind:s ? s.kind : kind, team:s ? s.team : team||'', date:s ? s.date : date||sprSt_().d.today, came:s ? s.came.slice() : [], fresh:[], nw:'', guests:s && s.guests ? s.guests : '', salv:s && s.salv ? s.salv : '', note:s ? s.note : '', opp:s ? s.opp : '', us:s && s.us!=null ? s.us : '', them:s && s.them!=null ? s.them : '', rid:cptRid_() }); }
+  var w=sprWaitFor_(s ? s.kind : kind, s ? s.team : team, s ? s.date : date||sprSt_().d.today, s && s.id); if(w){ sprWaitForm_(w); return; }
+  sprForm_({ k:'sess', id:s ? s.id : '', kind:s ? s.kind : kind, team:s ? s.team : team||'', date:s ? s.date : date||sprSt_().d.today, came:s ? s.came.slice() : [], fresh:[], nw:'', was:sprWas_(s), guests:s && s.guests ? s.guests : '', salv:s && s.salv ? s.salv : '', note:s ? s.note : '', opp:s ? s.opp : '', us:s && s.us!=null ? s.us : '', them:s && s.them!=null ? s.them : '', rid:cptRid_() }); }
+/* one waiting on this phone, opened again as it was typed */
+function sprWaitForm_(w){ var x=JSON.parse(JSON.stringify(w.args[3])); sprForm_(Object.assign({ us:'', them:'', opp:'', note:'' }, x, { k:'sess', nw:'', qk:w.key, id:w.bad==='not_found' ? '' : x.id })); }
 function sprFresh_(F){ var n=String(F.nw||'').replace(/\s+/g,' ').trim(); F.nw=''; if(!n) return false;   // a name we have is ticked, not made twice
   var p=sprSt_().d.players.filter(function(x){ return x.name.toLowerCase()===n.toLowerCase(); })[0]; if(p && !p.off && p.teams.indexOf(F.team)>-1){ if(F.came.indexOf(p.id)<0) F.came.push(p.id); } else if(!F.fresh.some(function(x){ return x.toLowerCase()===n.toLowerCase(); })) F.fresh.push(n); return true; }
 function sprFormSave_(sure){
@@ -181,7 +213,10 @@ function sprFormSave_(sure){
   if((F.k==='sess' || F.k==='plan') && !F.team) return fail('no_team');
   if((F.k==='sess' || F.k==='plan') && !F.date) return fail('bad_date');
   if(F.k==='sess'){ sprFresh_(F); sprAdopt_(F); if(!sprCount_(F)){ render(); return fail('nobody'); }
-    sprSave_('sess',{ id:F.id, kind:F.kind, team:F.team, date:F.date, came:F.came, fresh:F.fresh, guests:F.guests, salv:F.salv, note:F.note, opp:F.opp, us:F.us, them:F.them, rid:F.rid },function(){ out('savedS'); if(typeof gpConfetti==='function') gpConfetti(); }); return; }
+    var X={ id:F.id, kind:F.kind, team:F.team, date:F.date, came:F.came, fresh:F.fresh, guests:F.guests, salv:F.salv, note:F.note, opp:F.opp, us:F.us, them:F.them, rid:F.rid, was:F.was||sprWas_(null) }, qk=F.qk;
+    sprSave_('sess', X, function(){ out('savedS'); if(qk) gpQueueRemove_(qk); if(typeof gpConfetti==='function') gpConfetti(); }, null, function(){   // no signal: on this phone, sent by itself later
+      var key=sprWaitKey_(X), kept=gpQueuePut_(key, 'sprSave', [S.auth.user, S.auth.pin, 'sess', X], true); if(!kept){ showMsg(spr_('notSaved')); return; }
+      if(qk && qk!==key) gpQueueRemove_(qk); out('savedP'); render(); }); return; }
   if(F.k==='plan'){ sprSave_('plan',{ id:F.id, team:F.team, date:F.date, time:F.time, place:F.place, opp:F.opp, rid:F.rid },function(){ out('saved'); }); return; }
   if(!String(F.name||'').trim()) return fail('no_name');
   if(F.k==='team') sprSave_('team',{ id:F.id, name:F.name, sport:F.sport, days:F.days, time:F.time, place:F.place, coaches:F.coaches },function(){ out('saved'); });
@@ -203,7 +238,8 @@ document.addEventListener('click', function(e){
   var tb=e.target && e.target.closest ? e.target.closest('.mmTabs [data-mmtab="sprlist"]') : null; if(tb && S.spr && S.spr.one && !S.spr.form){ S.spr.one=''; render(); return; }   // the tab itself always shows the whole list
   var b=e.target && e.target.closest ? e.target.closest('[data-spr]') : null; if(!b || !S.me) return;
   var a=b.getAttribute('data-spr').split('|'), op=a[0], T=sprSt_(), d=T.d, F=T.form, v; gpTap();
-  if(op==='retry'){ T.err=''; sprLoad_(true); render(); return; } if(!d) return;
+  if(op==='retry'){ T.err=''; gpQueueFlush(); sprLoad_(true); render(); return; } if(!d) return;
+  if(op==='wOpen' || op==='wDel'){ v=sprWait_()[Number(a[1])]; if(!v) return; if(op==='wOpen') sprWaitForm_(v); else if(gpAsk_(spr_('delQ',{x:sprTeam_(v.args[3].team)+', '+sprDay_(v.args[3].date)}))) gpQueueRemove_(v.key); return; }
   var tog=function(l, k){ var i=l.indexOf(k); if(i>-1) l.splice(i,1); else l.push(k); }, ok=function(){ showMsg(spr_('saved')); };
   if(op==='tab'){ S.mmTab=a[1]; T.form=null; T.one=''; render(); window.scrollTo(0,0); }
   else if(op==='open'){ S.mmTab='sprlist'; T.one=a[1]; T.form=null; render(); window.scrollTo(0,0); }
