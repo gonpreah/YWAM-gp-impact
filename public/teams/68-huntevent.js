@@ -53,18 +53,22 @@ function hevS_(){ S.hev=S.hev||{ mode:'staff', d:{}, pics:{} }; return S.hev; }
 function hevUrl_(g, fin){ return location.origin+'/hunt.html?g='+encodeURIComponent(g.join)+(fin ? '&end='+encodeURIComponent(g.fin) : ''); }
 function hevCall_(op, args, ok, bad){
   var H=hevS_(); args=Object.assign({ campus:S.sh && S.sh.campus }, args||{});
-  run('huntEvent',[S.auth.user,S.auth.pin,op,args],function(d){ if(d && d.ok){ if(d.game){ H.game=d.game; H.d={}; } if(ok) ok(d); } else { if(bad) bad(d); else showMsg(hv_('failed')+(d && d.err ? ' ('+d.err+')' : '')); } if(S.view==='shunt') render(); },
+  run('huntEvent',[S.auth.user,S.auth.pin,op,args],function(d){ if(d && d.ok){ if(d.game){ hevTake_(d.game); if(/^(save|template|create|get|reset)$/.test(op)) H.d={}; } if(ok) ok(d); } else { if(bad) bad(d); else showMsg(hv_('failed')+(d && d.err ? ' ('+d.err+')' : '')); } if(S.view==='shunt') render(); },
     function(){ if(bad) bad(null); else showMsg(hv_('failed')); if(S.view==='shunt') render(); });
 }
 function hevLoadList_(){ var H=hevS_(); if(H.loadingList) return; H.loadingList=true; run('huntEvent',[S.auth.user,S.auth.pin,'list',{ campus:S.sh && S.sh.campus }],function(d){ H.loadingList=false; H.list=d && d.ok ? d.list : []; H.listFor=S.sh && S.sh.campus; if(S.view==='shunt') render(); }, function(){ H.loadingList=false; H.list=[]; }); }
+/* the game from the server, and how far this phone's clock is from the server's (the clock on the page counts from the server's) */
+function hevTake_(g){ var H=hevS_(); H.game=g; if(g && g.now) H.skew=g.now-Date.now(); }
+function hevNow_(){ return Date.now()+(hevS_().skew||0); }
 function hevPoll_(){
-  var H=hevS_(); clearTimeout(H.t);
+  var H=hevS_(); clearTimeout(H.t); H.t=0;   // 0 when nothing is waiting, so coming back to the page starts it again (bindHev_)
   if(S.view!=='shunt' || H.mode!=='link' || !H.game || (H.game.status==='done' && H.big!=='board')) return;
   H.t=setTimeout(function(){
+    H.t=0;
     if(S.view!=='shunt' || H.mode!=='link' || !H.game) return;
     if(document.hidden && H.big!=='board'){ hevPoll_(); return; }
     run('huntEvent',[S.auth.user,S.auth.pin,'get',{ id:H.game.id }],function(d){
-      if(d && d.ok && d.game && H.game && d.game.id===H.game.id){ H.game=d.game; var a=document.activeElement, typing=a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#hevPage'); if(!typing && S.view==='shunt') render(); }
+      if(d && d.ok && d.game && H.game && d.game.id===H.game.id){ hevTake_(d.game); var a=document.activeElement, typing=a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#hevPage'); if(!typing && S.view==='shunt') render(); }
       hevPoll_(); }, function(){ hevPoll_(); });
   }, H.big==='board' ? 4000 : H.game.status==='live' ? 8000 : 3000);
 }
@@ -94,7 +98,7 @@ function hevSettingsHtml_(g){
     h+='<div class="opsQ" style="margin-top:10px"><span class="opsQL">'+esc(hv_('mins'))+'</span><div class="opsChips">'+[30,45,60,90,120].map(function(n){ var on=(d.mins||g.mins)===n; return '<button type="button" class="opsChip'+(on?' on':'')+'" data-hevmins="'+n+'">'+esc(hv_('minsN',{n:n}))+'</button>'; }).join('')+'</div></div>'+
       '<label class="f" for="hevLate">'+esc(hv_('late'))+'</label><input type="number" inputmode="numeric" min="0" max="50" id="hevLate" value="'+esc(d.late!=null ? d.late : g.late)+'" style="max-width:120px">'+
       '<label class="hevTick"><input type="checkbox" id="hevPhoto"'+((d.photoNeed!=null ? d.photoNeed : g.photoNeed) ? ' checked' : '')+'> '+esc(hv_('photo'))+'</label>'+
-      '<label class="hevTick"><input type="checkbox" id="hevCity"'+((d.city!=null ? d.city : g.city) ? ' checked' : '')+'> '+esc(hv_('city'))+'</label>';
+      (items.some(function(x){ return x.city; }) ? '<label class="hevTick"><input type="checkbox" id="hevCity"'+((d.city!=null ? d.city : g.city) ? ' checked' : '')+'> '+esc(hv_('city'))+'</label>' : '');   // only when the list has city ones
   }
   h+='<label class="f" for="hevRules">'+esc(hv_('rules'))+'</label><textarea id="hevRules" rows="2" maxlength="600" placeholder="'+esc(hv_('rulesPh'))+'">'+esc(d.rules!=null ? d.rules : g.rules)+'</textarea>'+
     '<button class="btn" id="hevSaveSet">'+esc(hv_('save'))+'</button>';
@@ -133,12 +137,12 @@ function hevTeamsHtml_(g){
     '<div class="hevChips">'+t.members.map(function(m){ return '<button class="hevP'+(pick===m.pid?' on':'')+'" data-hevpick="'+esc(m.pid)+'">'+esc(m.name)+'</button>'; }).join('')+'</div></div>'; });
   return h+'</div>'+(g.status==='teams' ? '<div class="btnRow"><button class="btn ghost" id="hevTeams">'+esc(hv_('shuffle'))+'</button><button class="linkbtn" id="hevLobby">'+esc(hv_('toLobby'))+'</button></div>' : '')+'</section>';
 }
-function hevClock_(g){ var rem=g.end-Date.now(); var t=function(ms){ var s=Math.round(Math.abs(ms)/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }; return rem>=0 ? hv_('left',{t:t(rem)}) : hv_('over',{t:t(rem)}); }
+function hevClock_(g){ var rem=g.end-hevNow_(); var t=function(ms){ var s=Math.round(Math.abs(ms)/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }; return rem>=0 ? hv_('left',{t:t(rem)}) : hv_('over',{t:t(rem)}); }
 function hevScoresHtml_(g){
   var live=g.status==='live';
   return '<section class="card" id="hevScores"><b>'+esc(hv_('scoreT'))+'</b><div class="hevScoreList">'+g.scores.map(function(s,i){
     var t=(g.teams||[]).filter(function(x){ return x.id===s.id; })[0]||{ members:[] };
-    var state=s.back ? hv_('backAt',{t:new Date(s.backAt).toLocaleTimeString(LANG==='km'?'km-KH':'en-GB',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Phnom_Penh'})}) : (live && Date.now()>g.end ? hv_('out') : '');
+    var state=s.back ? hv_('backAt',{t:new Date(s.backAt).toLocaleTimeString(LANG==='km'?'km-KH':'en-GB',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Phnom_Penh'})}) : (live && hevNow_()>g.end ? hv_('out') : '');
     return '<div class="hevScore" data-hevscore="'+esc(s.id)+'"><span class="rk">'+(i+1)+'</span><span class="em">'+s.emoji+'</span><div><b>'+esc(LANG==='km'?s.km:s.animal)+'</b><small>'+esc(t.members.map(function(m){ return m.name.split(' ')[0]; }).join(', '))+'</small>'+
       '<small>'+esc(hv_('found',{n:s.found}))+(state ? ' · '+esc(state) : '')+(s.pen ? ' · '+esc(hv_('lateBy',{m:s.late,p:s.pen})) : '')+'</small></div><span class="p">'+s.pts+'</span>'+
       (live ? '<button class="linkbtn" data-hevback="'+esc(s.id)+'"'+(s.back?' data-hevundo="1"':'')+'>'+esc(s.back ? hv_('unmark') : hv_('markBack'))+'</button>' : '')+'</div>'; }).join('')+'</div></section>';
@@ -202,7 +206,7 @@ function bindHev_(){
   var ti=$('hevTitle'); if(ti) ti.oninput=function(){ H.d.title=ti.value; };
   var cr=$('hevCreate'); if(cr) cr.onclick=function(){ cr.disabled=true; hevCall_('create',{ title:($('hevTitle')||{}).value||'', theme:H.d.theme||'xmas' }, function(){ H.list=null; H.setOpen=true; hevPoll_(); }); };
   root.querySelectorAll('[data-hevopen]').forEach(function(b){ b.onclick=function(){ hevCall_('get',{ id:b.getAttribute('data-hevopen') }, function(){ hevPoll_(); }); }; });
-  var bk=$('hevBack'); if(bk) bk.onclick=function(){ clearTimeout(H.t); H.game=null; H.d={}; H.pick=''; H.big=''; H.list=null; render(); };
+  var bk=$('hevBack'); if(bk) bk.onclick=function(){ clearTimeout(H.t); H.t=0; H.game=null; H.d={}; H.pick=''; H.big=''; H.list=null; render(); };
   if(!H.game) return;
   var g=H.game, id=g.id;
   var st=$('hevSet'); if(st) st.ontoggle=function(){ H.setOpen=st.open; };
@@ -212,7 +216,7 @@ function bindHev_(){
   [['hevSTitle','title'],['hevLate','late'],['hevRules','rules']].forEach(function(p){ var el=$(p[0]); if(el) el.oninput=function(){ H.d[p[1]]=el.value; }; });
   [['hevPhoto','photoNeed'],['hevCity','city']].forEach(function(p){ var el=$(p[0]); if(el) el.onchange=function(){ H.d[p[1]]=el.checked; }; });
   var ss=$('hevSaveSet'); if(ss) ss.onclick=function(){ var x={ id:id, title:($('hevSTitle')||{}).value, rules:($('hevRules')||{}).value };
-    if($('hevLate')){ x.late=$('hevLate').value; x.photoNeed=$('hevPhoto').checked; x.city=$('hevCity').checked; x.mins=H.d.mins||g.mins; }
+    if($('hevLate')){ x.late=$('hevLate').value; x.photoNeed=$('hevPhoto').checked; if($('hevCity')) x.city=$('hevCity').checked; x.mins=H.d.mins||g.mins; }
     hevCall_('save', x, function(){ showMsg(hv_('saved')); }); };
   /* the list */
   var items=function(){ if(!H.d.items) H.d.items=JSON.parse(JSON.stringify(g.items)); return H.d.items; };

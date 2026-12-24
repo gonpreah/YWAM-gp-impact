@@ -44,7 +44,9 @@ console.log('=== the server ===');
 ok('only an admin makes and runs a game', !(await call('huntEvent', ['ben', '1234', 'create', {}])).ok && !(await call('huntEvent', ['nobody', '0', 'list', {}])).ok);
 let r = await host('create', { title: 'Christmas hunt', theme: 'xmas', campus: 'siemreap' });
 let g = r.game;
-ok('a Christmas game: its own list, a join link and a finish link', r.ok && g.items.length >= 20 && g.items.some(x => x.bonus) && g.items.some(x => x.city) && /^h[a-f0-9]+\.[a-f0-9]{24}$/.test(g.join) && /^[a-f0-9]{24}$/.test(g.fin), g.items.length);
+ok('a Christmas game: its own list, a join link and a finish link', r.ok && g.items.length >= 20 && g.items.some(x => x.bonus) && /^h[a-f0-9]+\.[a-f0-9]{24}$/.test(g.join) && /^[a-f0-9]{24}$/.test(g.fin), g.items.length);
+ok('… each one with Khmer, and what it looks like (a picture and an example, English and Khmer)', g.items.every(x => /[ក-៿]/.test(x.km) && /[ក-៿]/.test(x.tipKm) && x.pic && x.ex && /[ក-៿]/.test(x.exKm)));
+ok('… all of it on campus: no city items, and the rules say to stay on campus and get creative', !g.items.some(x => x.city) && /Stay on campus/.test(g.rules) && /creative/.test(g.rules) && /មូលដ្ឋាន/.test(g.rules));
 const TOK = g.join, ID = g.id;
 ok('listed for its campus', (await host('list', { campus: 'siemreap' })).list.some(x => x.id === ID) && !(await host('list', { campus: 'poipet' })).list.some(x => x.id === ID));
 ok('a wrong link opens nothing', (await play(ID + '.' + 'f'.repeat(24), 'info')).err === 'no_game' && (await play('nonsense', 'info')).err === 'no_game');
@@ -108,6 +110,11 @@ ok('undo takes a find back', (await play(TOK, 'tick', { pid: pa.pid, key: pa.key
 ok('the finish link must be the right one', (await play(TOK, 'finish', { pid: pa.pid, key: pa.key, end: 'nope' })).err === 'bad_end');
 r = await play(TOK, 'finish', { pid: pa.pid, key: pa.key, end: g.fin });
 ok('End our race on time: back, nothing lost', r.ok && r.game.scores.find(s => s.id === tA).back && r.game.scores.find(s => s.id === tA).pen === 0);
+ok('a team that has ended its race finds nothing more', (await play(TOK, 'photo', { pid: pa.pid, key: pa.key, item: 'x_jump', data: PNG })).err === 'back');
+mem['huntEv:' + ID].end = Date.now() - 20000;   // a photo taken just before the end, still on its way up on a slow phone
+r = await play(TOK, 'photo', { pid: pb.pid, key: pb.key, item: 'x_tree', data: PNG });
+ok('a photo up to 45 s after the end still counts', r.ok && r.game.mine.x_tree, JSON.stringify(r).slice(0, 120));
+await play(TOK, 'tick', { pid: pb.pid, key: pb.key, item: 'x_tree', on: false });
 mem['huntEv:' + ID].end = Date.now() - 3 * 60000 - 1000;   // the hour is up: three minutes and a bit ago
 ok('time up: no more finds', (await play(TOK, 'photo', { pid: pb.pid, key: pb.key, item: 'x_tree', data: PNG })).err === 'time_up');
 st = await play(TOK, 'state', { pid: pb.pid, key: pb.key });
@@ -243,11 +250,17 @@ await TVp.waitForSelector('.tvTeams', { timeout: 15000 }).catch(() => {});
 ok('📺 the TV while teams find each other: “make your animal’s noise”, no names of teams', /noise/.test(await txt(TVp, '#app')) && !/Sokha|Dara|Maly/.test(await txt(TVp, '.tvTeams')));
 await ad.click('#hevStart'); await ad.waitForSelector('#hevClock', { timeout: 8000 });
 ok('Begin: the admin sees the clock, the scores and the finish QR', /left/.test(await txt(ad, '#hevClock')) && !!(await ad.$('#hevScores')) && !!(await ad.$('#hevFin')));
+/* the admin goes to another page and comes back: the scores must keep updating (the check that the team is back, below, waits on it) */
+await ad.evaluate(() => { S.view = 'week'; render(); }); await ad.waitForTimeout(9000);   // longer than a poll, so the waiting timer has gone
+await ad.evaluate(() => { shOpen_('admin'); }); await ad.waitForSelector('#hevClock', { timeout: 8000 });
 
 console.log('=== the hunt ===');
 const P0 = pl[0].page;
 await P0.waitForSelector('.bar', { timeout: 15000 });
 ok('the player: their team, the clock, the rules, the list', /4[45]:\d\d/.test(await txt(P0, '#clock')) && /rules/i.test(await txt(P0, '#rules')) && (await P0.$$('.item')).length >= 20);
+await P0.click('details[data-ex="x_wise"] summary');
+ok('👀 What does it look like? — a picture and an example, with the Khmer under', /👑/.test(await txt(P0, 'details[data-ex="x_wise"] .exPic')) && /paper crowns/.test(await txt(P0, 'details[data-ex="x_wise"]')) && /[ក-៿]/.test(await txt(P0, 'details[data-ex="x_wise"] .exKm')));
+ok('… each hint and rule has its Khmer too', /[ក-៿]/.test(await txt(P0, '.item[data-item="x_wise"] .kmTip')) && /[ក-៿]/.test(await txt(P0, '#rules li')));
 if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-list.png', fullPage: true });
 await P0.setInputFiles('[data-photo="x_tree"]', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
 await P0.waitForSelector('.item.done[data-item="x_tree"]', { timeout: 8000 }).catch(() => {});
@@ -283,10 +296,14 @@ if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-scores.png', fullPage: t
 const finUrl = joinUrl + '&end=' + mem['huntEv:' + gid].fin;
 await P0.goto(finUrl); await P0.waitForSelector('#endBtn', { timeout: 8000 });
 ok('the finish QR opens End our race on a team member’s phone', /whole team/.test(await txt(P0, '#endCard')));
+{ const stray = await playerPage(finUrl);   // the finish code scanned in a browser that never joined (another app's scanner)
+  await stray.page.waitForFunction(() => /joined the game/.test(document.getElementById('app').innerText), null, { timeout: 8000 }).catch(() => {});
+  ok('the finish code in a browser that never joined: what to do, and no join form', /joined the game/.test(await txt(stray.page, '#app')) && !(await stray.page.$('#nm')));
+  await stray.ctx.close(); }
 await P0.click('#endBtn'); await P0.waitForFunction(() => /on time/.test(document.getElementById('app').innerText), null, { timeout: 8000 }).catch(() => {});
 ok('back on time — nothing lost', /on time/.test(await txt(P0, '#app')));
 await ad.waitForFunction(() => /back/.test(document.getElementById('hevScores').innerText), null, { timeout: 12000 }).catch(() => {});
-ok('the admin sees the team back', /back/.test(await txt(ad, '#hevScores')));
+ok('the admin sees the team back (it kept updating after the admin left the page and came back)', /back/.test(await txt(ad, '#hevScores')));
 if (SHOTS) await ad.screenshot({ path: SHOTS + '/admin-live.png', fullPage: true });
 await ad.click('#hevBoardGo'); await ad.waitForSelector('#hevBig .hbRank', { timeout: 6000 });
 await ad.waitForFunction(() => document.querySelectorAll('.hbFd img').length >= 1, null, { timeout: 8000 }).catch(() => {});

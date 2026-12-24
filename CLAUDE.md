@@ -1535,6 +1535,21 @@ every minute you're late, they lose 5 points … another QR code … end race �
     all in, slowest ~34 s.
   - **Thirty animals** (`HEV_ANIMALS`: goose, gecko, dove, parrot, cricket, dinosaur, sea lion, bear, tiger added), so 150 people are still
     thirty teams of five; the 151st is told the game is full.
+- **The Christmas list is all on campus** (24 Dec 2026, Andrew: "just have them do it here on campus … make it so that they can do it here and to
+  get creative"): `HEV_XMAS` is 20 creative team challenges and 5 bonus ones a team does together here (a human tree, a nativity, a Jingle Bells band,
+  grass angels, a card for someone on campus…) — no city items, nothing that needs anyone to go out. A new Christmas game (and switching an empty-rules
+  game to the Christmas list) starts with `HEV_XMAS_RULES`: stay on campus, get creative, put back what you borrow (English and Khmer). Admin's
+  "Include the city ones" tick shows only when the list has a city item.
+- **What each one looks like, and Khmer on every line** (24 Dec 2026, Andrew: "make sure that there's Khmer translation … show examples or visuals on
+  what it says because some may be confusing"): each Christmas item carries `pic` (an emoji picture, lines split by "/"), `ex` and `exKm` (a worked
+  example) from `HEV_XMAS_EX`; `hevCleanItems_` keeps them. On a player's card, **👀 What does it look like?** (`details[data-ex]`, `exHtml`, open
+  state kept across redraws in `exOpen`) shows the picture and the example. In English the Khmer sits under every title, hint, example and rule
+  (`.kmTip`, `trKm`); in Khmer the Khmer alone.
+- **Fixed before the first real game** (24 Dec 2026): the admin's page keeps updating after leaving it and coming back (`H.t` is 0 when no poll waits,
+  `hevPoll_`), its clock counts from the server's (`hevTake_` / `hevNow_`); a photo still uploading counts up to `HEV.grace` (45 s) after the end; a
+  team that has scanned back adds no more finds (`back`); the finish code opened in a browser that never joined says what to do and offers no join
+  form (joining there could end some team's race); the hidden animal is `touch-action:none` so a wobbling finger doesn't hide it; removing someone
+  from the waiting room no longer wipes unsaved list edits (only save / template / create / get / reset clear `H.d`).
 - tests/test-hunt-link.mjs (server and pages, with Chromium's fake camera; `HL_SHOTS=<folder>` saves pictures). Words inline {en, km} (`HEV_TX`,
   hunt.html's `T`), Khmer a draft. sw.js SHELL v81, `GP_MOVE_PAGES` has hunt.html.
 
