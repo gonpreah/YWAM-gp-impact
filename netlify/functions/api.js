@@ -4301,7 +4301,7 @@ function fin2DebtWkClean_(m) {
    campus's active staff, the way the old report did (finMatch_: the exact name, a couple's first person, a first name only one
    person has). Dec 2026, Uriah: "staff debt … showing as 0 in my scorecard, even though it's not" — the scorecards counted
    linked rows only, and most rows had never been linked. A row marked '-' (not on staff) is left alone. Only for totals: what
-   one person sees of their own balance (My finances) still needs the office's link. */
+   one person is shown of their own balance is stricter (debtRows_: the office's link, or their whole name). */
 function fin2DebtWho_(p, byId, active) {
   if (!p || typeof p !== 'object') return null;
   if (p.staffId === '-') return null;
@@ -4385,6 +4385,7 @@ async function fin2Save(username, pin, campus, state, rev) {
   next.debtWk = debtNew ? await fin2DebtWk_(d.debtWk, clean, c) : fin2DebtWkClean_(d.debtWk);
   await writeJSON(key, next);
   if (debtNew) await fin2DeptDebt_(c, clean, s.id);
+  try { await myDebtSync_(); } catch (e) { /* the hourly run does it */ }   // each person's own balance, on their profile
   await dtsAdvConvertSafe_(c);   // a DTS advance just settled: its logged spends become GPDTS expenses
   return fin2Out_(s, c, next);
 }
@@ -7665,24 +7666,57 @@ async function supportShareStop(username, pin) {
 const MF_HOW = ['aba', 'cash', 'other'];
 const MF_REPORTS_MAX = 400, MF_OPEN_EACH = 10;
 function mfRound_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+/* Whose balance each row of a campus's staff debt report is (Dec 2026, Uriah: "how much people owe … automatically push it to their
+   profile"): the person the office linked it to, a spelling the office keeps for them, else their own full name — two words or more,
+   exactly, and only one person on staff with it. Anything less sure stays with the office (its Link tab), so nobody is ever shown
+   someone else's balance. {staffId: [{name, b, tot}]} */
+function debtRows_(st, rows, c) {
+  const D = st && st.debt, ids = {}, byName = {}, seen = {}, by = {};
+  rows.forEach(function (x) { if (!x || x.active === false || x.archived || isApplicant_(x)) return; ids[x.id] = 1;
+    const n = String(x.name || '').toLowerCase().replace(/\s+/g, ' ').trim(); if (n.indexOf(' ') < 0) return; seen[n] = (seen[n] || 0) + 1; if (x.campus === c) byName[n] = x.id; });
+  Object.keys(seen).forEach(function (n) { if (seen[n] > 1) delete byName[n]; });
+  (D && Array.isArray(D.people) ? D.people : []).forEach(function (p) {
+    if (!p || typeof p !== 'object' || p.staffId === '-' || p.staffId === 'none') return;
+    const id = p.staffId ? p.staffId : finLinkedTo_(p.n, st.links, st, ids, byName); if (!id) return;
+    const b = (Array.isArray(p.b) ? p.b : []).slice(0, 5).map(mfRound_); while (b.length < 5) b.push(0);
+    (by[id] = by[id] || []).push({ name: String(str_(p.n, 80) || ''), b: b, tot: Array.isArray(p.b) ? mfRound_(b.reduce(function (a, v) { return a + v; }, 0)) : mfRound_(p.tot) });
+  });
+  return by;
+}
 async function mfOwed_(rows, me) {
-  const ids = [me.id], k = supLinkOf_(rows, me);
-  if (k && k.on) ids.push(k.other.id);
-  const out = { asOf: '', total: 0, people: [], report: false };
-  for (const id of ids) {
-    const who = rows.find(function (x) { return x.id === id; }); if (!who || CAMPUS_IDS_.indexOf(who.campus) < 0) continue;
-    const d = await readJSON(fin2Key_(who.campus), {}), D = d && d.state && d.state.debt;
+  const mine = [me.id], k = supLinkOf_(rows, me), out = { asOf: '', total: 0, people: [], report: false };
+  if (k && k.on) mine.push(k.other.id);
+  for (const c of CAMPUS_IDS_) {
+    const d = await readJSON(fin2Key_(c), {}), st = d && d.state, D = st && st.debt;
     if (!D || !Array.isArray(D.people)) continue;
-    out.report = true; if (id === me.id || !out.asOf) out.asOf = String(str_(D.asOf, 40) || '');
-    D.people.forEach(function (p) {
-      if (!p || typeof p !== 'object' || p.staffId !== id) return;
-      const b = (Array.isArray(p.b) ? p.b : []).slice(0, 5).map(mfRound_); while (b.length < 5) b.push(0);
-      const tot = Array.isArray(p.b) ? mfRound_(b.reduce(function (a, v) { return a + v; }, 0)) : mfRound_(p.tot);
-      out.people.push({ name: String(str_(p.n, 80) || ''), me: id === me.id, b: b, tot: tot });
+    const by = debtRows_(st, rows, c);
+    mine.forEach(function (id) {
+      const who = rows.find(function (x) { return x.id === id; }), L = by[id] || []; if (!who || !(L.length || who.campus === c)) return;
+      out.report = true; if (id === me.id || !out.asOf) out.asOf = String(str_(D.asOf, 40) || '');
+      L.forEach(function (r) { out.people.push({ name: r.name, me: id === me.id, b: r.b, tot: r.tot }); });
     });
   }
   out.total = mfRound_(out.people.reduce(function (a, p) { return a + p.tot; }, 0));
   return out;
+}
+/* The same balances in a small blob, so a page open doesn't read the finance tool's whole document: `myDebt` = {campus: {asOf, people:
+   {staffId: total}}}. Written when the office saves a report or a link, and by the hourly run (a new person, a changed name) — only when
+   something changed. The boot sends each person their own total and nothing else (`staffDebt`). */
+async function myDebtSync_() {
+  const rows = await getStaff_(), all = {};
+  for (const c of CAMPUS_IDS_) {
+    const d = await readJSON(fin2Key_(c), {}), st = d && d.state, D = st && st.debt; if (!D || !Array.isArray(D.people) || !D.people.length) continue;
+    const by = debtRows_(st, rows, c), people = {};
+    Object.keys(by).forEach(function (id) { people[id] = mfRound_(by[id].reduce(function (a, r) { return a + r.tot; }, 0)); });
+    all[c] = { asOf: String(str_(D.asOf, 40) || ''), people: people };
+  }
+  if (JSON.stringify(await readJSON('myDebt', {})) !== JSON.stringify(all)) await writeJSON('myDebt', all);
+}
+async function myDebtGlance_(s, rows) {
+  const all = await readJSON('myDebt', {}), k = supLinkOf_(rows, s), ids = [s.id].concat(k && k.on ? [k.other.id] : []), out = { report: false, asOf: '', total: 0, two: ids.length > 1, found: false };
+  CAMPUS_IDS_.forEach(function (c) { const R = all[c]; if (!R || !R.people) return; const has = ids.filter(function (id) { return R.people[id] !== undefined; });
+    if (!has.length && s.campus !== c) return; out.report = true; if (has.length) out.found = true; if (!out.asOf || s.campus === c) out.asOf = R.asOf || ''; has.forEach(function (id) { out.total += Number(R.people[id]) || 0; }); });
+  out.total = mfRound_(out.total); return out;
 }
 function mfPayOut_(st) {
   st = st && typeof st === 'object' ? st : null;
@@ -8736,6 +8770,7 @@ async function runReminders(now) {
   return requestScope.run(new Map(), async function () {
     const at = now || new Date();
     try { await uoSweep_(); } catch (e) { /* the next hour */ }
+    try { await myDebtSync_(); } catch (e) { /* the next hour */ }
     try { await twRun_(); } catch (e) { /* the next hour */ }
     try { await bookAudioOnce_(); } catch (e) { /* the next hour */ }
     try { await bookAudioAgain_(); } catch (e) { /* the next hour */ }
@@ -8914,7 +8949,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -9376,6 +9411,7 @@ async function getMyBoot(username, pin) {
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
     supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
+    staffDebt: await part(function () { return myDebtGlance_(s, staffRows || []); }),   // what I owe the base, by the finance office's last report: mine alone
     secretSanta: await part(async function () { return ssGlance_(s, staffRows || [], await readJSON('secretSanta', {})); }),
     staffHunt: await part(async function () { return staffHuntGlance_(s); }),   // the staff scavenger hunt: am I playing   // Secret Santa: whether I have drawn, and whom (mine alone)
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active

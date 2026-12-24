@@ -511,3 +511,11 @@ function mfNewsLinks_(){
   var tg=document.getElementById('mfNewsTg'); if(tg) tg.href='https://t.me/share/url?url=&text='+encodeURIComponent(text);
   var ml=document.getElementById('mfNewsMail'); if(ml) ml.href='mailto:?subject='+encodeURIComponent(gpT('Ministry update — {month}',{month:mfMonthName_(ym)}))+'&body='+encodeURIComponent(text);
 }
+/* ---------- on my profile (Dec 2026, Uriah: "how much people owe … automatically push it to their profile"): the finance office's own
+   figure, only mine (and my husband's or wife's while we share a tracker); a tap opens Pay the base ---------- */
+function mfDebtCardHtml_(){
+  var D=S.staffDebt; if(!D || !D.report || S.guest || S.student || S.teamApp) return '';
+  var owe=D.total>0, line=owe ? gpT('As of {date}',{date:D.asOf||''})+' · '+t('Tap to pay the base') : D.total<0 ? gpT('As of {date}',{date:D.asOf||''})+' · '+t('You have paid ahead') : gpT('As of {date}',{date:D.asOf||''})+' · '+t('If that looks wrong, ask the finance office.');
+  return '<button class="card profMyc" id="profDebt" data-owe="'+(owe ? 1 : 0)+'"><span class="profMycIc" aria-hidden="true">🏦</span><span class="profMycTxt"><b>'+esc(t('Staff debt'))+': '+(D.total ? esc(mfMoney_(Math.abs(D.total)))+(owe ? '' : ' '+esc(t('in credit'))) : esc(D.found ? t('Nothing owed ✓') : t('no balance under your name')))+'</b><span class="pmeta">'+esc(line)+(D.two ? ' · '+esc(t('for the two of you')) : '')+'</span></span><span class="profMycGo">›</span></button>';
+}
+document.addEventListener('click', function(e){ var b=e.target && e.target.closest && e.target.closest('#profDebt'); if(b){ gpTap(); mfOpen_('base'); } });

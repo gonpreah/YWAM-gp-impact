@@ -76,6 +76,23 @@ ok('… and the shared gifts and budget', r.support.received[ym].pa === 300 && r
 await call('supportShareStop', ['dara', '1234']);
 ok('… and once they stop sharing, only her own', (await call('getMyFinance', ['dara', '1234'])).owed.total === 10);
 
+console.log('=== a balance finds its person by itself, only when there is no doubt ===');
+{ const keep = mem['fin2:siemreap'], keepS = mem.staff, R = (n, tot, staffId) => ({ n, staffId: staffId || null, b: [tot, 0, 0, 0, 0], tot });
+  mem.staff = keepS.concat([mk({ id: 'n1', name: 'Vanna Chea', username: 'vanna' }), mk({ id: 'n2', name: 'Sok Dara', username: 'two1' }), mk({ id: 'n3', name: 'Sok Dara', username: 'two2', campus: 'poipet' }),
+    mk({ id: 'n4', name: 'Rith', username: 'rith' }), mk({ id: 'n5', name: 'Leak Heng', username: 'leak' }), mk({ id: 'n6', name: 'Bopha Kim', username: 'bopha' }), mk({ id: 'n7', name: 'Moni Seng', username: 'moni', campus: 'poipet' })]);
+  const state = Object.assign({}, keep.state, { links: { 'L. Heng (staff)': 'n5' }, debt: { asOf: '2026-12-20', people: [R('vanna  chea', 120), R('Sok Dara', 40), R('Rith', 30), R('L. Heng (staff)', 55), R('Bopha', 60), R('Moni Seng', 70), R('Kanha Lim', 75, 'st2'), R('Ben Office', 15, '-')] } });
+  mem['fin2:siemreap'] = { rev: 9, state: keep.state };
+  const sv = await call('fin2Save', ['ben', '1234', 'siemreap', state, 9]); ok('the office saves a new report', sv.ok === true, sv.err || '');
+  const own = async (u) => { const b = await call('getMyBoot', [u, '1234']), f = await call('getMyFinance', [u, '1234']); return [b.staffDebt, f.owed]; };
+  let [d, o] = await own('vanna'); ok('her whole name, whatever the spacing or capitals: on her profile and in My finances', d.total === 120 && d.found && d.asOf === '2026-12-20' && o.total === 120);
+  [d, o] = await own('leak'); ok('a spelling the office linked counts', d.total === 55 && o.total === 55);
+  [d, o] = await own('two1'); ok('two people with one name: neither is shown it', d.total === 0 && !d.found && o.total === 0 && (await own('two2'))[0].total === 0);
+  ok('one word is not enough ("Rith", "Bopha")', (await own('rith'))[1].total === 0 && !(await own('bopha'))[0].found);
+  ok('a name on the other campus\'s report is not taken for theirs', (await own('moni'))[1].total === 0 && (await own('moni'))[0].total === 0);
+  ok('a row marked not on staff goes to nobody', (await own('ben'))[0].total === 0);
+  const bt = await call('getMyBoot', ['vanna', '1234']); ok('a boot carries only their own figure', JSON.stringify(Object.keys(bt.staffDebt).sort()) === '["asOf","found","report","total","two"]' && !/L\. Heng \(staff\)/.test(JSON.stringify(bt)));
+  ok('and it is not on the public roster or a teammate\'s page', !/staffDebt|myDebt/.test(JSON.stringify([await call('teamRoster', []), await call('getData', ['']), await call('staffProfile', ['kanha', '1234', 'n1'])])));
+  mem['fin2:siemreap'] = keep; mem.staff = keepS; delete mem.myDebt; }
 console.log('=== support and advances from the finance tool (its Link tab) ===');
 { const keep = mem['fin2:siemreap'], keepP = mem['fin2:poipet'];
   mem['fin2:siemreap'] = { rev: 4, state: Object.assign({}, keep.state, {
@@ -194,6 +211,10 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
   await page.screenshot({ path: OUT + '/from-finance.png', fullPage: true });
   await ctx.close(); mem['fin2:siemreap'] = keep; }
 {
+  mem.myDebt = { siemreap: { asOf: 'Nov 30, 2026', people: { st2: 75 } } };
+  { const { ctx, page } = await open('kanha'); await page.click('nav.bottom [data-tab="profile"]'); await page.waitForSelector('#profDebt');
+    ok('Profile & settings: Staff debt $75, as of its day', /Staff debt: \$75/.test(await page.innerText('#profDebt')) && /As of Nov 30, 2026/.test(await page.innerText('#profDebt')));
+    await page.screenshot({ path: OUT + '/profile-debt.png' }); await page.click('#profDebt'); await page.waitForSelector('#mfPage'); await page.waitForTimeout(300); ok('… a tap opens Pay the base', await page.evaluate(() => S.view === 'finance' && S.mfTab === 'base')); await ctx.close(); }
   const { ctx, page } = await open('kanha');
   const first = await page.$eval('#qaBar .qaItem', (e) => e.getAttribute('data-qa')).catch(() => '');
   ok('My Home\'s dashboard has 💰 Finance as its first quick app', first === 'finance' && /Finance/.test(await page.$eval('#qaBar [data-qago="finance"]', (e) => e.innerText)));

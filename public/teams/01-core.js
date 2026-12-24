@@ -1032,6 +1032,7 @@ function applyBoot(d, fromCache){
   S.hrFollowUps = (d.hrFollowUps===undefined) ? null : d.hrFollowUps;
   S.reqDocs = d.reqDocs || [];
   S.required = d.required || null;      // what this profile still needs (the papers and the contract)
+  S.staffDebt = d.staffDebt || null;   // what I owe the base (34-myfinance.js, on my profile)
   S.supSum = d.supportSummary || null;   // support raising: your own totals (the full list loads on its page)
   S.lifeQ = d.lifeQ || null;
   S.vision = d.vision || null; S.projGlance = d.proj || null; if(S.pj && !S.bootStale) S.pj.d=null;   // projects (71-projects.js): asked for again when the page is next open

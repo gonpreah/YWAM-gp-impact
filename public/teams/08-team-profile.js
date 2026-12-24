@@ -901,6 +901,7 @@ function profileHtml(){
   /* My contract lives here now (Oct 2026, Uriah) — the contract, start dates and the papers to sign */
   h+='<button class="card profMyc" id="profMyContract"><span class="profMycIc">📄</span><span class="profMycTxt"><b>'+esc(t('My contract'))+'</b>'+
     '<span class="pmeta">'+esc(t('Your contract, when you started, and the papers every staff member signs'))+'</span></span><span class="profMycGo">›</span></button>';
+  h+=mfDebtCardHtml_();   // what I owe the base, from the finance office's report
   h+=gpInstallCardHtml_();   // until the app is installed
   h+=tourAgainHtml_();   // the hands-on tour, again (42-tour.js)
   h+=claudeCardHtml_();   // Connect Claude: a personal key so Claude can work in the app as you

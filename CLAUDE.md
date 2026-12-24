@@ -7951,6 +7951,12 @@ personal budget … easy click here to pay the base, where it'll go to … ABA."
   each name linked there to a `staffId`). `mfOwed_` reads only the rows linked to this person — and their husband or wife
   while they share the tracker — with the report's "as of" day and the five age buckets; no report → "hasn't put balances in
   yet", never $0. Nothing here changes a balance: the next report does.
+- **A balance finds its person by itself** (Dec 2026, Uriah: "how much people owe … automatically push it to their profile"): `debtRows_` gives
+  each row of the A/R report to the person the office linked, a spelling it keeps for them, else their own whole name (two words or more, exactly,
+  only one person on staff with it, on that campus). Anything less sure waits for the office's Link tab — nobody is shown someone else's
+  balance. `myDebtSync_` (after `fin2Save`, and hourly) keeps the totals in `myDebt`; the boot sends each person only their own (`staffDebt`) →
+  **Profile & settings → 🏦 Staff debt** (`mfDebtCardHtml_`, `#profDebt`), a tap opens Pay the base. With no row it says "no balance under your
+  name", never "nothing owed". This replaces "reads only the rows linked" above.
 - **Pay the base**: the office (`finCanEdit_`) sets the base's ABA account name and number, the payment link ABA gives (https
   only, opened in ABA Mobile), a KHQR picture (shrunk on the phone, ≤400 KB) and a note — `basePaySave`, blob
   `basePay:<campus>`.settings. Staff see **Pay with ABA** (`#mfAbaLink`), the account with Copy, the QR with Save, the note.

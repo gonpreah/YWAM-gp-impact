@@ -10957,3 +10957,13 @@ The page’s own words are beside their English in public/teams/87-deptlook.js (
 Not in km.js: the slide words for all 72 books are in `public/library-teach.js` (`km`), and the buttons and the teacher's notes in
 `public/teams/88-teach.js` (`TCH_TX`, `TCH_S`, `TCH_N`). Worth a native speaker's eye first, since people will teach from them: the EOS books,
 Why Not Women?, the marriage books, and Spiritual Warfare (its line from Genesis 3:15 against the Khmer Bible's own wording).
+
+## 304. Staff debt on your own profile
+
+The card on Profile & settings: "Staff debt: $75", with one short line under it.
+
+- `You have paid ahead`
+- `in credit`
+- `for the two of you`
+- `no balance under your name`
+
