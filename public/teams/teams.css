@@ -5837,7 +5837,10 @@ body.callOn { overflow: hidden; }
 @media (max-width:360px) { #tRes .resRow { flex-wrap:wrap; } #tRes .resRow .btn { margin-left:40px; } }
 /* the team's Home: a widget's name wraps onto a second line on a small phone rather than being cut off */
 @media (max-width:380px) { body.teamAppMode #teamWidgets .heroWLabel { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.15; font-size:10.5px; } }
-.votdBtn.votdKm { background:var(--vW); color:var(--vInk); border-color:var(--vW); }
+.votdTap { display:block; width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; text-decoration:none; cursor:pointer; }
+.votdMore { display:inline-block; margin-top:10px; font-size:14px; font-weight:700; color:var(--vSoft); text-decoration:underline; text-underline-offset:3px; }
+.votdWho > b { font-size:14px; } .votdFaces { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:flex-start; margin:8px 0; } .votdFace { display:flex; flex-direction:column; align-items:center; gap:3px; width:52px; } .votdFace small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.votdCh h2 { margin:0; color:var(--vW); font-size:24px; } .votdCh h2 small { font-size:13px; color:var(--vSoft); } .votdCh .votdBtn { align-self:flex-start; } .votdChText { font-size:18px; line-height:1.65; } .votdChText p { margin:0 0 14px; } .votdChText .bibV { color:var(--vMint); font-size:.65em; margin-right:3px; }
 /* the team app link on the Teams Database card: who has joined, by name */
 .tAppWho { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
 .tAppP { font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }

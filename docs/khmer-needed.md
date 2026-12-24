@@ -10974,3 +10974,16 @@ The card on Profile & settings: "Staff debt: $75", with one short line under it.
 The new shelf's name; the 28 new books' own Khmer is in `public/library-km.js` and `public/library-teach.js`. Read first: Killing Fields, Living
 Fields (the names, and the chapter on the years of loss), The Hiding Place, The Cost of Discipleship, and every title.
 - `Finish every task under this rock first. Then it is done by itself.`
+
+## 306. The verse of the day: what God spoke to me
+
+- `What God spoke to me`
+- `What did God speak to you from this verse?`
+- `Nobody has written yet today. Be the first.`
+- `The Bible Recap`
+- `Read today · {n}`
+- `Nobody has ticked today’s reading yet`
+- `Everyone sees that you read today, never what you read.`
+- `Khmer 2005`
+
+The pop-up behind My Home's verse. "What God spoke to me" is the title over what everyone writes. "The Bible Recap" is the podcast's own name and stays in English.

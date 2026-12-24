@@ -110,7 +110,7 @@ ok('a part of a day', JSON.stringify(a.me.plans.chron.done['1']) === '[0]' && a.
 a = await call('bibleSave', ['ana', '1234', 'tick', { plan: 'chron', day: 1, part: 1, parts: 2, on: true }]);
 ok('… both parts: the day is done', a.me.plans.chron.done['1'] === 1 && a.me.log[today] === 2);
 a = await call('bibleSave', ['ana', '1234', 'tick', { plan: 'chron', day: 1, part: 0, parts: 2, on: false }]);
-ok('… untick one: back to the other part only, and an untick is not counted as reading', JSON.stringify(a.me.plans.chron.done['1']) === '[1]' && a.me.log[today] === 2);
+ok('… untick one: back to the other part only, and today’s count goes down with it', JSON.stringify(a.me.plans.chron.done['1']) === '[1]' && a.me.log[today] === 1);
 a = await call('bibleSave', ['ana', '1234', 'tick', { plan: 'chron', day: 3, part: -1, parts: 3, on: true }]);
 ok('the whole day at once', a.me.plans.chron.done['3'] === 1);
 ok('a day past the plan, a part past the day and a plan not started are refused',
@@ -141,11 +141,11 @@ ok('… and nobody else\'s boot has it', !JSON.stringify(await call('getMyBoot',
 
 console.log('\n=== the words ===');
 let w = await call('bibleText', ['ana', '1234', 'GEN 1-3']);
-ok('with no key: the reference and the Bible app link, no words', w.ok && w.text === '' && w.ref === 'Genesis 1-3' && w.link === 'https://www.bible.com/bible/59/GEN.1.ESV' && asked.length === 0);
+ok('with no key: the reference and the Bible app link, no words', w.ok && w.text === '' && w.ref === 'Genesis 1-3' && w.link === 'https://www.bible.com/bible/111/GEN.1.NIV' && asked.length === 0);
 ok('a part that isn\'t one is refused', (await call('bibleText', ['ana', '1234', 'GEN 51'])).err === 'bad_part' && (await call('bibleText', ['ana', '1234', '<script>'])).err === 'bad_part' && (await call('bibleText', ['ana', '1234', 'MAT 6:9-2'])).err === 'bad_part');
 process.env.GP_ESV_KEY = 'ESV-KEY';
 w = await call('bibleText', ['ana', '1234', 'MAT 6:1-18']);
-ok('with the key: the ESV\'s words, verse numbers kept, the copyright line', /^\[1\] In the beginning of Matthew 6:1-18\./.test(w.text) && /Crossway/.test(w.copyright) && asked[0].nums === 'true' && w.link.endsWith('MAT.6.1-18.ESV'));
+ok('with the key: the ESV\'s words, verse numbers kept, the copyright line', /^\[1\] In the beginning of Matthew 6:1-18\./.test(w.text) && /Crossway/.test(w.copyright) && asked[0].nums === 'true' && w.link.endsWith('MAT.6.1-18.NIV'));
 await call('bibleText', ['bo', '1234', 'MAT 6:1-18']);
 ok('asked once: the second reader gets the kept words', asked.length === 1);
 ok('a one-chapter book reads by its name', (await call('bibleText', ['ana', '1234', 'JUD 1'])).ref === 'Jude');

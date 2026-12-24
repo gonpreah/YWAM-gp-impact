@@ -3804,6 +3804,17 @@ leaves others as just projects, also … an issues list … issues can become pr
 - `rocktasks` (the leadership Rocks tab's own views) is unchanged and can go once this is opened.
 - tests/test-projects.mjs, tests/test-projects-ui.mjs (`PJ_SHOTS=<folder>`). Words inline {en, km}, Khmer a draft. sw.js SHELL v84.
 
+- **Tasks and Projects are the same thing, a list and a board** (24 Dec 2026, Uriah: "if you click on projects, it's actually the same thing, but
+  just in a board … as soon as you add a list, it becomes one of the projects"; replaces the above where it differs). One row of tabs on both pages
+  (`pjTabsHtml_`, `pjTabKeys_`): All (Projects only), Inbox, my teams' open rocks 🪨 and projects 📁, my lists, ＋ New project (`#pjNewTab`; a plain or
+  shared list is ⋮ → New list). The open tab is `S.wk`: 'all' | '' (the list in `S.gptList`) | 'project|id' | 'rock|id', kept when switching pages. Tasks shows it
+  as a list (`pjTabListHtml_`), Projects as To do · Doing · Stuck · Done (`pjTabBoardHtml_` → `pjBoardHtml_`, cards `task|id`). A task keeps `stage`
+  (doing | stuck; to do = none; done is `done`), set by dragging, or in its sheet (`#gtStage`, `[data-pjtstage]`). A project's head has Details
+  (`[data-pjdetail]` → `#pjSheet`). On All a tap on a card opens its tab; Board | List there (`gp-pj-look2`, Board first). My Home's Projects box opens
+  this page (`pjToProjects_`), with "My rocks this quarter" to the old one (`[data-pjmyrocks]`).
+- **Talking makes projects** (`voiceTasks` with `opts.projects`, only while Projects is on: `VOICE_SCHEMA_PROJ`, `<projects>` J1…, new ones N1…): the review
+  groups tasks under each project (`.gvProj`, its name and team can be changed, untick it and its tasks go to their list); Add makes the project first.
+
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
 "Make department meetings in the department directors tabs for their ministries to run a mini eos" — and "make sure that the meetings
 interface uses all the same issues, rocks, scorecards … make sure they're linked". The leadership meeting's seven parts in 30, 45 (default) or
@@ -7899,6 +7910,17 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
 - **The strip's colours drift slowly** (Dec 2026, Andrew): its three colour layers are 200% wide and wander (`votdStripDrift`, 22 s), the grain
   shifts (`votdGrainDrift`); none under reduced motion. The pop-up's glows already drifted (`votdDrift`).
 - tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
+
+- **What God spoke to me, who read today, the NIV and the Khmer 2005** (24 Dec 2026, Uriah; this replaces what is above where it differs): the
+  pop-up is the verse (a tap reads its whole chapter there, `votdChOpen_` / `votdChHtml_`, `#votdCh`; on bible.com while `whole` is false), its
+  reactions, **The Bible Recap**'s boxes for today (`votdReadHtml_`; someone not on the plan sees the day's by the calendar, `votdRecap_`, and the first
+  tick starts `chron` from 1 January), **Read today** (`votdReadersHtml_`, `#votdWho` ← `votdReaders_`: active staff of both campuses with a tick today —
+  name and face, never what; the page says so; an untick takes one off the day's log) and the wall, titled "What God spoke to me". The Bible app, Read the
+  chapter, Copy and Reading plans buttons are gone. **Words** (`votdWords_`, `bibleText(…, lang)`): the NIV (YouVersion 111) and in Khmer the Khmer
+  Standard Version 2005 (85), from the YouVersion Platform with `GP_YOUVERSION_KEY` (`yvAsk_` / `yvWords_`; licences accepted there by whoever made the
+  key), else the ESV, else the BSB. **Both are copyrighted: their words live only in the server's memory for the answer's own max-age, never in a blob
+  (nor the backup), and always go with their copyright line.** The boot then carries no words (`yv`); the page asks once a day a language
+  (`votdFill_`), and its polls ask for the wall alone (`have`). bible.com links are the NIV's (`bibKmLink_` → KHSV). Khmer §306.
 
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
 "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …

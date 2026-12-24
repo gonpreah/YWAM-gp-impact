@@ -119,7 +119,7 @@ const A = await open('kanha');
   await page.click('[data-bibread="chron|1|0"].bibGo'); await page.waitForSelector('#bibReader');
   await page.waitForSelector('#bibText', { timeout: 8000 });
   ok('the reader shows the ESV words with verse numbers and paragraphs', /Words of Genesis 1-3, for the test\./.test(await txt(page, '#bibText')) && (await page.$$('#bibText sup.bibV')).length === 3 && (await page.$$('#bibText p')).length === 2);
-  ok('… the copyright line and the Bible app link', /Crossway/.test(await txt(page, '.bibFine')) && /bible\.com\/bible\/59\/GEN\.1\.ESV$/.test(await page.$eval('#bibOpenApp', (a) => a.href)));
+  ok('… the copyright line and the Bible app link', /Crossway/.test(await txt(page, '.bibFine')) && /bible\.com\/bible\/111\/GEN\.1\.NIV$/.test(await page.$eval('#bibOpenApp', (a) => a.href)));
   const habitBefore = await page.evaluate(() => !!todayHabitMap().bible);
   await page.click('#bibMark'); await page.waitForTimeout(900);
   ok('Mark as read ticks it, on the server too', /Read/.test(await txt(page, '#bibMark')) && (() => { const d = mem.bibleRead.people.st2.plans.chron.done['1']; return d === 1 || (Array.isArray(d) && d.indexOf(0) > -1); })());
@@ -157,10 +157,10 @@ const A = await open('kanha');
   ok('the Bible widget shows the streak', /🔥1/.test(await txt(page, '[data-dashw="bible"]')));
   await page.click('[data-dashw="bible"] button'); await page.waitForTimeout(400);
   ok('… and opens the Bible page', await page.evaluate(() => S.view) === 'bible');
-  /* the pop-up has a way to the plans */
-  await page.evaluate(() => { S.view = 'week'; render(); }); await page.click('#votdStrip'); await page.waitForSelector('#votdPlans');
-  await page.click('#votdPlans'); await page.waitForTimeout(400);
-  ok('the verse pop-up has "Reading plans"', await page.evaluate(() => S.view === 'bible' && !document.getElementById('votdRoot')));
+  /* the pop-up has a way to the reading */
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.click('#votdStrip'); await page.waitForSelector('[data-votdread]');
+  await page.click('[data-votdread]'); await page.waitForTimeout(400);
+  ok('a passage’s name in the verse pop-up opens it in the reader', await page.evaluate(() => S.view === 'bible' && !document.getElementById('votdRoot')));
 }
 /* ---------- nobody else sees it ---------- */
 {
