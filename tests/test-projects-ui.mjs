@@ -113,7 +113,8 @@ async function member() {
   await page.click('#hmBack'); await page.waitForTimeout(700);
   await page.click('[data-hmw="issues"]'); await page.waitForSelector('#pjIssues', { timeout: 6000 }); await page.waitForTimeout(600);
   ok('the Issues box opens the list', /No whistle/.test(await page.textContent('#pjIssues')));
-  await page.click('[data-pjissue="is_w"] [data-pjup]'); await settle(page);
+  ok('an issue has one button, Decide', (await page.$$('[data-pjissue="is_w"] .pjBtns .btn')).length === 1); await page.click('[data-pjdec="is_w"]'); await page.waitForTimeout(100); await page.screenshot({ path: SHOTS + '/decide.png' });
+  await page.click('[data-pjissue="is_w"] [data-pjup]'); await settle(page); await page.click('[data-pjdec="is_w"]');
   ok('pushed up to the department’s leader', mem.projects.issues[0].level === 'dept' && /With the department leader/.test(await page.textContent('[data-pjissue="is_w"]')) && !(await page.$('[data-pjissue="is_w"] [data-pjup]')));
   await page.click('#pjBack'); await page.waitForTimeout(700);
   ok('← Home comes back to the boxes', (await page.$$('#hmWidgets [data-hmw]')).length === 4);
@@ -125,25 +126,34 @@ async function member() {
   await page.click('#pjClose'); await page.waitForTimeout(200);
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('#pjSeg', { timeout: 6000 });
   ok('GP Tasks has one row: Calendar | Tasks | Projects | Issues', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Calendar,Tasks,Projects,Issues');
-  await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjBoard', { timeout: 6000 });
+  await page.click('[data-pjpart="projects"]'); await page.waitForSelector('#pjList', { timeout: 6000 });
+  ok('it opens on the list: this quarter’s rocks, then projects; next quarter’s folded', (await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup')))).join() === 'rock,project,next', await page.$$eval('#pjList [data-pjgroup]', (l) => l.map((x) => x.getAttribute('data-pjgroup'))));
+  ok('… what is stuck comes first', (await page.$eval('[data-pjgroup="rock"] [data-pjitem]', (x) => x.getAttribute('data-pjitem'))) === 'rock|r2'); await page.screenshot({ path: SHOTS + '/list0.png' });
+  await page.click('[data-pjstat="project|pj_goals"]'); await page.click('[data-pjmv="stuck"]'); await settle(page); ok('a tap on where it stands, a tap on another: moved, nothing opened', mem.projects.projects[0].status === 'stuck' && !(await page.$('#pjSheet')) && !(await page.$('[data-pjmv]')));
+  await page.click('[data-pjstat="project|pj_goals"]'); await page.click('[data-pjmv="todo"]'); await settle(page);
+  await page.click('[data-pjfold="project|pj_goals"]'); await page.waitForSelector('#pjTaskNew'); await page.fill('#pjTaskNew', 'Buy string'); await page.press('#pjTaskNew', 'Enter'); await settle(page); await page.waitForTimeout(200);
+  ok('its tasks fold out in the list; one added there, the box ready for the next', /Buy string/.test(await page.textContent('[data-pjitem="project|pj_goals"]')) && /0 of 1/.test(await page.textContent('[data-pjfold="project|pj_goals"]')) && (await page.evaluate(() => document.activeElement.id)) === 'pjTaskNew'); await page.screenshot({ path: SHOTS + '/tasks.png' });
+  await page.click('[data-pjitem="project|pj_goals"] [data-pjtick]'); await settle(page); ok('… and ticked there', /1 of 1/.test(await page.textContent('[data-pjfold="project|pj_goals"]')));
+  { const t = mem.gpTasks.tasks.findIndex((x) => x.title === 'Buy string'); mem.gpTasks.tasks.splice(t, 1); await page.evaluate(() => { S.gpt = null; pjT_().exp = ''; }); }
+  await page.click('[data-pjlook="board"]'); await page.waitForSelector('#pjBoard'); ok('the board on a phone: one full column, four words above it', (await page.$$eval('#pjBoard .pjCol', (l) => l.filter((x) => x.offsetWidth > 300).length)) === 1 && (await page.$$('.pjTabs button')).length === 4); await page.click('[data-pjtab="todo"]');
   ok('rocks and projects are on one board, by where they stand', (await col(page, 'rock|r2')) === 'stuck' && (await col(page, 'rock|r1')) === 'todo' && (await col(page, 'project|pj_goals')) === 'todo');
   ok('leadership’s own aren’t among my teams’', !(await page.$('[data-pjcard="rock|r4"]')));
   ok('it fits the phone (the board scrolls inside itself)', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
   await page.screenshot({ path: SHOTS + '/board.png' });
-  /* a finger: hold, then drag to the next column */
+  /* a finger: hold, then drop it on Doing, above */
   const cdp = await ctx.newCDPSession(page); await page.$eval('[data-pjcard="project|pj_goals"]', (e) => e.scrollIntoView({ block: 'center' }));
-  let a = await (await page.$('[data-pjcard="project|pj_goals"]')).boundingBox(), b = await (await page.$('[data-pjcol="doing"]')).boundingBox();
+  let a = await (await page.$('[data-pjcard="project|pj_goals"]')).boundingBox(), b = await (await page.$('[data-pjtab="doing"]')).boundingBox();
   const y = a.y + 25; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x + 60, y }] }); await page.waitForTimeout(450);
-  for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + 60 + (b.x + 60 - a.x - 60) * i / 6, y }] }); await page.waitForTimeout(20); }
+  for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + 60 + (b.x + 40 - a.x - 60) * i / 6, y: y + (b.y + 20 - y) * i / 6 }] }); await page.waitForTimeout(20); }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(page);
   ok('held and dragged with a finger, it moves and is saved', (await col(page, 'project|pj_goals')) === 'doing' && mem.projects.projects[0].status === 'doing', mem.projects.projects[0].status);
   ok('… and doesn’t open as well', !(await page.$('#pjSheet')));
   await page.click('[data-pjlook="list"]'); await page.waitForTimeout(200);
   ok('List: the same ones, grouped', (await page.$$('#pjList [data-pjcard]')).length >= 4 && !(await page.$('#pjBoard')));
   await page.screenshot({ path: SHOTS + '/list.png' });
-  await page.click('#pjPlus'); await page.fill('#pjNew', 'Order new balls'); await page.click('#pjAddBtn'); await settle(page);
-  ok('a new project is my ministry’s, and mine', mem.projects.projects.some((p) => p.title === 'Order new balls' && p.ministry === 'Sports' && p.owner === 'nel') && (await page.$eval('#pjNew', (e) => e.value)) === '');
-  await page.click('.pjRow:has-text("Order new balls")'); await page.waitForSelector('#pjTaskNew');
+  await page.click('#pjPlus'); await page.waitForTimeout(150); await page.screenshot({ path: SHOTS + '/add.png' }); await page.fill('#pjNew', 'Order new balls'); await page.click('#pjAddBtn'); await settle(page);
+  ok('a new project is my ministry’s, and mine', mem.projects.projects.some((p) => p.title === 'Order new balls' && p.ministry === 'Sports' && p.owner === 'nel') && !(await page.$('#pjAddSheet')));
+  await page.click('.pjName:has-text("Order new balls")'); await page.waitForSelector('#pjTaskNew');
   await page.fill('[data-pjf="note"]', 'Size four'); await page.fill('#pjTaskNew', 'Ask three shops'); await page.click('#pjTaskAdd'); await settle(page);
   ok('a task added inside it counts, and what was typed stays', /0 of 1 tasks/.test(await page.textContent('#pjSheet')) && (await page.$eval('[data-pjf="note"]', (e) => e.value)) === 'Size four');
   await page.click('.rtTask [data-pjtick]'); await settle(page);
@@ -158,9 +168,9 @@ async function member() {
   await page.fill('#pjNew', 'Nobody has the key'); await page.click('#pjAddBtn'); await settle(page);
   await page.fill('#pjNew', 'Too few coaches'); await page.click('#pjAddBtn'); await settle(page);
   await page.screenshot({ path: SHOTS + '/issues.png' });
-  await page.click('.pjIssue:has-text("Too few coaches") [data-pjmake^="project"]'); await settle(page);
+  await page.click('.pjIssue:has-text("Too few coaches") [data-pjdec]'); await page.click('.pjIssue:has-text("Too few coaches") [data-pjmake^="project"]'); await settle(page);
   ok('an issue becomes a project', mem.projects.projects.some((p) => p.title === 'Too few coaches') && /Settled \(1\)/.test(await page.textContent('#pjIssues')));
-  await page.click('.pjIssue:has-text("Nobody has the key") [data-pjsolve]'); await page.waitForTimeout(100);
+  await page.click('.pjIssue:has-text("Nobody has the key") [data-pjdec]'); await page.click('.pjIssue:has-text("Nobody has the key") [data-pjsolve]'); await page.waitForTimeout(100);
   await page.fill('#pjDecide', 'Kim keeps one'); await page.click('#pjDecideOk'); await settle(page);
   ok('or is solved with what was decided', mem.projects.issues.some((i) => i.status === 'solved' && i.decision === 'Kim keeps one'));
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('.gtTab'); await page.waitForTimeout(500);
@@ -177,13 +187,13 @@ async function leader() {
   ok('the director’s bell has the issue pushed up', await page.evaluate(() => pjNotifItems_().some((n) => /No whistle/.test(n.text))));
   await go(page, 'issues').catch(() => {}); await page.waitForSelector('[data-pjissue="is_w"]', { timeout: 6000 });
   await page.screenshot({ path: SHOTS + '/up.png' });
-  await page.click('[data-pjissue="is_w"] [data-pjup^="up"]'); await settle(page);
+  await page.click('[data-pjdec="is_w"]'); await page.click('[data-pjissue="is_w"] [data-pjup^="up"]'); await settle(page);
   ok('one more tap: on the leadership meeting’s agenda', mem['leadBoard:siemreap'].cards.some((c) => c.title === 'No whistle' && c.fromIssue === 'is_w') && /With the leadership team \(1\)/.test(await page.textContent('#pjUp')));
   await go(page);
   ok('Campus Leadership opens on the leadership team’s and their department’s', !!(await page.$('[data-pjcard="rock|r4"]')) && !!(await page.$('[data-pjcard="rock|r3"]')));
   await page.selectOption('#pjTeam', 'siemreap|Youth Education|Sports'); await page.waitForTimeout(300);
   ok('and can look at any ministry’s', !!(await page.$('[data-pjcard="rock|r1"]')));
-  await page.screenshot({ path: SHOTS + '/wide.png' });
+  await page.screenshot({ path: SHOTS + '/wide-list.png' }); await page.click('[data-pjlook="board"]'); await page.waitForTimeout(200); await page.screenshot({ path: SHOTS + '/wide.png' });
   const a = await (await page.$('[data-pjcard="rock|r1"]')).boundingBox(), b = await (await page.$('[data-pjcol="doing"]')).boundingBox();
   await page.mouse.move(a.x + 40, a.y + 20); await page.mouse.down(); await page.mouse.move(a.x + 80, a.y + 30, { steps: 4 }); await page.mouse.move(b.x + 60, b.y + 60, { steps: 8 }); await page.mouse.up(); await settle(page);
   ok('a rock dragged with the mouse', (await col(page, 'rock|r1')) === 'doing' && mem.rocks.rocks.find((r) => r.id === 'r1').stage === 'doing' && mem.rocks.rocks.find((r) => r.id === 'r1').note === 'Six teams signed up');
@@ -192,7 +202,7 @@ async function leader() {
   ok('carried on: in this quarter, no longer offered', !(await page.$('[data-pjleft="old"]')) && mem.rocks.rocks.some((r) => r.fromRock === 'old' && r.q === q));
   await page.click('[data-pjpart="issues"]'); await page.selectOption('#pjTeam', 'mine'); await page.waitForTimeout(300);
   ok('leadership’s issues are the meeting’s agenda', /road floods/.test(await page.textContent('#pjIssues')) && /leadership meeting/.test(await page.textContent('#pjIssues')));
-  await page.click('[data-pjissue="lc:lc_road"] [data-pjpick]'); await page.waitForTimeout(100); await page.click('[data-pjmake="rock|next|lc:lc_road"]'); await settle(page);
+  await page.click('[data-pjdec="lc:lc_road"]'); await page.click('[data-pjissue="lc:lc_road"] [data-pjpick]'); await page.waitForTimeout(100); await page.click('[data-pjmake="rock|next|lc:lc_road"]'); await settle(page);
   ok('one becomes a rock next quarter, and is finished on the board', mem.rocks.rocks.some((r) => r.title === 'The road floods' && r.q === nq.q && r.year === nq.year) && mem['leadBoard:siemreap'].cards[0].col === 'done');
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'okrs'; render(); }); await page.waitForTimeout(400);
   ok('the Rocks tab leads here', !!(await page.$('[data-pjteam]')));

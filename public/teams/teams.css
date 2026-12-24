@@ -8352,12 +8352,11 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 /* ===== Projects and issues — beta (teams/71-projects.js) ===== */
 .ctRow .pjSeg { flex:1; min-width:0; margin:0; } .pjSeg .ctTab { padding-left:4px; padding-right:4px; font-size:14px; min-width:0; }
 .pjN { display:inline-block; min-width:18px; padding:0 5px; border-radius:999px; background:var(--line); color:var(--ink); font-size:12px; }
-.pjSub { margin:0 0 10px; }
 .pjBar { display:flex; gap:8px; align-items:center; margin:0 0 10px; }
 .pjBar select { flex:1; }
 .pjBar select, .pjFor select, .pjLbl input { min-width:0; max-width:100%; font:inherit; font-size:16px; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); padding:0 10px; }
-.pjLook { flex:none; margin:0; } .pjKindSeg { margin:0; flex:none; } .pjKindSeg .ctTab { white-space:nowrap; }
-.pjKinds { margin:0; flex:1; min-width:0; } .pjPlus { width:44px; min-height:44px; margin:0; padding:0; flex:none; font-size:22px; }
+.pjLook { flex:none; margin:0; }
+.pjKinds { margin:0; flex:1; min-width:0; }
 .pjAdd { padding:12px; }
 .pjAddOpts { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-top:8px; }
 .pjFor { display:flex; align-items:center; gap:8px; flex:1 1 180px; min-width:0; font-size:14px; color:var(--muted); }
@@ -8380,8 +8379,6 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 .pjSmall { display:block; margin-top:6px; font-size:13px; color:var(--muted); }
 .pjLate { color:var(--bad); font-weight:700; }
 .pjGroup { margin:0 0 14px; } .pjGroup summary { cursor:pointer; list-style:none; }
-.pjRow { display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:var(--ink); background:none; border:0; border-top:1px solid var(--line); min-height:56px; padding:8px 4px; cursor:pointer; }
-.pjRowTx { flex:1; min-width:0; overflow-wrap:anywhere; } .pjRowTx b { display:block; font-size:15px; } .pjRowTx small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
 .pjStatus { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; }
 .pjSt { font:inherit; font-size:14px; min-height:42px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); padding:0 4px; cursor:pointer; }
 .pjSt.on { border:2px solid var(--accent); font-weight:700; background:var(--accentSoft); }
@@ -8395,6 +8392,32 @@ body.xmas nav.bottom::before { left:0; right:0; top:-6px; }
 .pjLeft summary { cursor:pointer; }
 .pjIssue .lmAddRow { margin-top:8px; }
 .pjClosed { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--line); padding:8px 4px; } .pjClosed b { display:block; font-size:14px; } .pjClosed small { color:var(--muted); font-size:13px; }
+/* the list: a section a kind; a row = its name, where it stands, its progress (which folds out its tasks) */
+.pjList, .pjBoard { padding-bottom:84px; }
+.pjSec { padding:14px 14px 4px; } .pjHead { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 6px; } .pjHead h3 { margin:0; } .pjHead small { color:var(--muted); font-size:13px; } .pjSec > .hint { padding-bottom:12px; }
+.pjMore { padding-bottom:14px; } .pjMore[open] { padding-bottom:4px; } .pjMore summary { cursor:pointer; }
+.pjItem { border-top:1px solid var(--line); padding:10px 0 6px; } .pjMore .pjItem:first-of-type { margin-top:12px; }
+.pjTop { display:flex; align-items:flex-start; gap:10px; }
+.pjName { flex:1; min-width:0; min-height:44px; padding:0; border:0; background:none; font:inherit; color:var(--ink); text-align:left; overflow-wrap:anywhere; cursor:pointer; } .pjName b { display:block; font-size:16px; line-height:1.3; } .pjName small { display:block; margin-top:2px; color:var(--muted); font-size:13px; }
+.pjChip { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; white-space:nowrap; cursor:pointer; } .pjChip:disabled { cursor:default; border-color:transparent; }
+.pjItem .pjStatus { margin:8px 0 4px; }
+.pjFold { display:flex; align-items:center; gap:10px; width:100%; min-height:36px; padding:0; border:0; background:none; font:inherit; font-size:13px; color:var(--muted); cursor:pointer; } .pjFold .rtBar { flex:1; margin:0; } .pjFold span:nth-last-child(2) { flex:none; } .pjFold > span:first-child:not(.rtBar) { margin-left:0; }
+.pjItem.pj-doing .rtBar i { background:var(--good); } .pjItem.pj-stuck .rtBar i { background:var(--bad); } .pjItem.pj-done .rtBar i { background:var(--accent); }
+.pjItem .pjTasks { padding:2px 0 10px; } .pjItem.pj-done .pjName b { color:var(--muted); }
+/* adding one: a sheet */
+.pjAddT { flex:1; font-size:17px; } .pjAddIn { font-size:17px; }
+.pjKindPick { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .pjKindPick button { min-height:64px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; } .pjKindPick button.on { border:2px solid var(--accent); background:var(--accentSoft); } .pjKindPick b, .pjKindPick small { display:block; } .pjKindPick small { color:var(--muted); font-size:13px; }
+.pjAddSheet .pjFor { flex:none; } .pjTurn { align-self:center; min-height:40px; }
+/* what can become of an issue */
+.pjChoices { margin:8px -30px 0 0; } .pjChoice { display:flex; align-items:center; gap:12px; width:100%; min-height:54px; padding:8px 2px; border:0; border-top:1px solid var(--line); background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; } .pjChoice > span:first-child { flex:none; width:26px; text-align:center; font-size:18px; } .pjIssue .pjChoice b { font-size:15px; } .pjChoice small { display:block; }
+/* the board: on a phone one column at a time, the words above it to change column or to drop a card on */
+.pjTabs { display:none; } .pjPhone { display:none; }
+@media (max-width:699px) {
+  .pjBarK, .pjWide { display:none; } .pjPhone { display:block; }
+  .pjTabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; position:sticky; top:0; z-index:5; padding:6px 0; background:var(--paper); }
+  .pjTabs button { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 5px; min-height:46px; padding:4px 2px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; cursor:pointer; } .pjTabs button.on { border:2px solid var(--accent); font-weight:700; background:var(--accentSoft); } .pjTabs button.pjOver { outline:2px dashed var(--accent); outline-offset:1px; }
+  .pjBoard { display:block; min-width:0; } .pjBoard .pjCol { display:none; max-width:none; } .pjBoard .pjCol.on { display:block; } .pjBoard .rtColHead { display:none; }
+}
 .pjLeftRow { border-top:1px solid var(--line); padding:8px 0; margin-top:8px; overflow-wrap:anywhere; } .pjLeftRow small { color:var(--muted); }
 
 /* ===== The department meeting — beta (teams/72-deptmeet.js) ===== */

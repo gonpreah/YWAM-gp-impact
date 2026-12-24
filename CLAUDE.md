@@ -3757,6 +3757,13 @@ leaves others as just projects, also … an issues list … issues can become pr
 - **Where**: GP Tasks has one row, Calendar | Tasks | Projects | Issues (`ctSegHtml_` → `pjSegHtml_`, `#pjSeg`, `[data-pjpart]`; with `calhome` on, no
   Calendar), `S.view='projects'` (`?view=projects`), `S.pj`. Also the Rocks tab ("See rocks and projects together", `[data-pjteam]`), My Home's Rocks page
   (`#pjHome`, my open projects from the boot's `proj` → `S.projGlance`) and the Beta page. Not in the tasks app, nor for students, guests, teams or the board.
+- **Easier to use** (Dec 2026, Uriah: "it looked just a little messy … improve the ease of use layout"; where the notes below differ, this is how it is):
+  opens on the **List** (`#pjList`): this quarter's rocks (weeks left), then projects, stuck and late first; next quarter's, last quarter's and Done folded
+  (`[data-pjgroup]`). A row (`[data-pjitem]`): its name opens the sheet (`[data-pjcard]`), where it stands is a chip that changes on the spot
+  (`[data-pjstat]` → `[data-pjmv]`), its progress folds out its tasks to tick and add (`[data-pjfold]`, one row at a time, `T.exp`, `pjAt_`). ＋ is the round
+  corner button (`#pjPlus` → the sheet `#pjAddSheet`). The **Board** on a phone is one full column at a time (`.pjTabs [data-pjtab]`; hold a card and drop it
+  on a word), four columns to drag between and the All · Rocks · Just projects filter from 700px. The sheet has tasks right under where it stands and a
+  rock with no tasks its slider (`data-pjpct`). An issue has one button, **Decide** (`[data-pjdec]` → `.pjChoices`).
 - **One set of cards**: rocks stay in the one `rocks` store (this quarter's and next), ordinary projects in blob `projects`; both are To do · Doing · Stuck · Done.
   A rock's column: done / off → stuck / any progress or `stage:'doing'` → doing (`pjRockCol_`; `rockSave_` keeps `stage`). **Board** (`#pjBoard`,
   `[data-pjcol]`, `[data-pjcard="rock|id"]`; drag with a mouse at once, with a finger after a 350 ms hold — `bindProjects_`) or **List** (`#pjList`,

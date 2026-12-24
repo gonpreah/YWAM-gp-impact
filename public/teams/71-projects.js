@@ -8,6 +8,10 @@
    - Issues: a line each; → Project, → Rock, or Solved with what was decided. Campus Leadership's are the meeting's own agenda.
    One listener on the document for the taps; typing is kept in S.pj and never redraws. The page's words are inline {en, km} (drafts). */
 var PJ_TX={
+  addTasks:{en:'Add tasks',km:'បន្ថែមកិច្ចការ'}, wkN:{en:'{n} weeks left',km:'នៅសល់ {n} សប្តាហ៍'}, wk1:{en:'Last week',km:'សប្តាហ៍ចុងក្រោយ'}, noRocks:{en:'No rocks yet. A rock is what must get done this quarter.',km:'មិនទាន់មានថ្មធំទេ។ ថ្មធំគឺអ្វីដែលត្រូវតែរួចក្នុងត្រីមាសនេះ។'}, noProjs:{en:'No projects yet. Tap ＋ to add one.',km:'មិនទាន់មានគម្រោងទេ។ ចុច ＋ ដើម្បីបន្ថែម។'},
+  pWhat:{en:'Work with a few steps',km:'ការងារដែលមានជំហានខ្លះ'}, rWhat:{en:'Must get done this quarter',km:'ត្រូវតែរួចក្នុងត្រីមាសនេះ'}, added:{en:'Added',km:'បានបន្ថែម'}, decide:{en:'Decide',km:'សម្រេច'},
+  cP:{en:'Make it a project',km:'ធ្វើជាគម្រោង'}, cR:{en:'Make it a rock',km:'ធ្វើជាថ្មធំ'}, cS:{en:'It is solved',km:'ដោះស្រាយរួចហើយ'}, cPw:{en:'It needs a few steps',km:'វាត្រូវការជំហានខ្លះ'}, cRw:{en:'It must get done this quarter',km:'វាត្រូវតែរួចក្នុងត្រីមាសនេះ'}, cSw:{en:'Write down what you decided',km:'សរសេរអ្វីដែលអ្នកបានសម្រេច'},
+  cUd:{en:'Send it to the department leader',km:'បញ្ជូនទៅអ្នកដឹកនាំផ្នែក'}, cUl:{en:'Send it to the leadership team',km:'បញ្ជូនទៅក្រុមដឹកនាំ'}, cUw:{en:'It is bigger than us',km:'វាធំជាងពួកយើង'},
   toTeam:{en:'Give it to my team',km:'ប្រគល់ឲ្យក្រុមខ្ញុំ'},
   calendar:{en:'Calendar',km:'ប្រតិទិន'}, tasks:{en:'Tasks',km:'កិច្ចការ'}, projects:{en:'Projects',km:'គម្រោង'}, issues:{en:'Issues',km:'បញ្ហា'},
   board:{en:'Board',km:'ក្តារ'}, list:{en:'List',km:'បញ្ជី'},
@@ -19,7 +23,7 @@ var PJ_TX={
   todo:{en:'To do',km:'ត្រូវធ្វើ'}, doing:{en:'Doing',km:'កំពុងធ្វើ'}, stuck:{en:'Stuck',km:'ជាប់គាំង'}, done:{en:'Done',km:'រួចរាល់'},
   add:{en:'Add',km:'បន្ថែម'}, addPh:{en:'What needs doing?',km:'តើត្រូវធ្វើអ្វី?'}, addIs:{en:'What is the issue?',km:'តើមានបញ្ហាអ្វី?'}, forTeam:{en:'For',km:'សម្រាប់'},
   aProject:{en:'📁 Project',km:'📁 គម្រោង'}, aRock:{en:'🪨 Rock',km:'🪨 ថ្មធំ'},
-  drag:{en:'Drag a card to move it. On a phone, hold it first. Tap one to open it.',km:'អូសកាតដើម្បីផ្លាស់ទី។ លើទូរស័ព្ទ សូមសង្កត់ជាមុន។ ចុចដើម្បីបើក។'},
+  drag:{en:'Drag a card to another column to move it.',km:'អូសកាតទៅជួរឈរផ្សេងដើម្បីផ្លាស់ទី។'}, dragP:{en:'Hold a card, then drop it on a word above.',km:'សង្កត់កាត រួចដាក់លើពាក្យខាងលើ។'},
   none:{en:'Nothing here yet.',km:'មិនទាន់មានអ្វីនៅទីនេះទេ។'}, nOfM:{en:'{d} of {n} tasks done',km:'បានធ្វើ {d} នៃ {n} កិច្ចការ'}, noTasks:{en:'No tasks yet',km:'មិនទាន់មានកិច្ចការ'},
   team:{en:'The team',km:'ក្រុម'}, due:{en:'Due',km:'ថ្ងៃកំណត់'}, owner:{en:'Who is on it?',km:'តើអ្នកណាទទួលបន្ទុក?'}, notes:{en:'Notes',km:'កំណត់ចំណាំ'}, name:{en:'Name',km:'ឈ្មោះ'},
   addTask:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, close:{en:'Close',km:'បិទ'}, save:{en:'Save',km:'រក្សាទុក'}, where:{en:'Where is it?',km:'វាស្ថិតនៅណា?'},
@@ -48,7 +52,7 @@ var PJ_TX={
 function pj_(k, p){ var x=PJ_TX[k], s=x ? (LANG==='km' ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(a){ s=s.split('{'+a+'}').join(p[a]); }); return s; }
 var PJ_COLS=['todo','doing','stuck','done'];
 function pjOn_(){ return typeof featureOn_==='function' && featureOn_('projects') && !!S.me && !S.guest && !S.student && !S.board && !S.teamApp && !gpTasksApp_() && !(typeof brOn_==='function' && brOn_()); }
-function pjT_(){ return S.pj || (S.pj={ d:null, part:'projects', look:lsGet('gp-pj-look')==='list' ? 'list' : 'board', team:'mine', kind:'all', add:{ kind:'project' }, f:null, sheet:null, solve:'', solveTx:'', pick:'', t:{} }); }
+function pjT_(){ return S.pj || (S.pj={ d:null, part:'projects', look:lsGet('gp-pj-look')==='board' ? 'board' : 'list', team:'mine', kind:'all', add:{ kind:'project' }, f:null, sheet:null, solve:'', solveTx:'', pick:'', t:{} }); }
 function pjLoad_(){ var T=pjT_(); if(T.loading) return; T.loading=true; T.err=false;
   run('getProjects',[S.auth.user,S.auth.pin],function(d){ T.loading=false; if(d && d.ok) pjTake_(d); else T.err=true; render(); }, function(){ T.loading=false; T.err=true; render(); }); }
 function pjNeed_(){ var T=pjT_(); if(!T.d && !T.loading && !T.err && !S.bootStale) setTimeout(function(){ if(!pjT_().d) pjLoad_(); }, 0); }
@@ -58,7 +62,7 @@ function pjTake_(d){ if(!d) return; var T=pjT_();
   if(T.d) S.projGlance=Object.assign({}, S.projGlance||{}, { up:[] }, pjIssGlance_(), { mine:T.d.projects.filter(function(p){ return p.owner===S.me.id && p.status!=='done' && !p.lead; }) }); }
 function pjIssGlance_(){ var l=(pjT_().d.issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).sort(function(a, b){ return String(b.at||'').localeCompare(String(a.at||'')); });
   return { issueN:l.length, issues:l.slice(0, 6).map(function(i){ return { id:i.id, title:i.title, level:i.lead ? 'lead' : (i.level||''), ministry:i.ministry||i.dept }; }) }; }
-function pjOpen_(part, team){ var T=pjT_(); T.part=part||'projects'; if(team) T.team=team; T.sheet=null; T.f=null; T.d=null; T.err=false; S.view='projects'; render(); window.scrollTo(0,0); }
+function pjOpen_(part, team){ var T=pjT_(); T.part=part||'projects'; if(team) T.team=team; T.sheet=null; T.addOpen=false; T.stFor=''; T.dec=''; T.f=null; T.d=null; T.err=false; S.view='projects'; render(); window.scrollTo(0,0); }
 
 /* ---------- teams ---------- */
 function pjKey_(x){ return x.campus+'|'+x.dept+'|'+(x.ministry||''); }
@@ -93,8 +97,9 @@ function pjRockItem_(r){ var C=rkQ_('now'); return { k:'rock', id:r.id, title:r.
 function pjProjItem_(p){ return { k:'project', id:p.id, title:p.title, note:p.note||'', owner:p.owner||'', campus:p.campus, dept:p.dept, ministry:p.ministry||'', col:p.status||'todo', pct:p.taskN ? Math.round(100*p.taskDone/p.taskN) : (p.status==='done' ? 100 : null), taskN:p.taskN||0, taskDone:p.taskDone||0, due:p.due||'', lead:!!p.lead, can:!p.lead, doneAt:p.doneAt||'' }; }
 function pjItems_(){
   var T=pjT_(), C=rkQ_('now'), N=rkQ_('next'), out=[], old=new Date(Date.now()-60*864e5).toISOString();
-  if(T.kind!=='project') rocksAll_().forEach(function(r){ if((r.year===C.year && r.q===C.q) || (r.year===N.year && r.q===N.q)) out.push(pjRockItem_(r)); });
-  if(T.kind!=='rock') ((T.d && T.d.projects)||[]).forEach(function(p){ if(p.status==='done' && p.doneAt && p.doneAt<old) return; out.push(pjProjItem_(p)); });
+  var kind=T.look==='board' ? T.kind : 'all';   // the list keeps them apart by itself
+  if(kind!=='project') rocksAll_().forEach(function(r){ if((r.year===C.year && r.q===C.q) || (r.year===N.year && r.q===N.q)) out.push(pjRockItem_(r)); });
+  if(kind!=='rock') ((T.d && T.d.projects)||[]).forEach(function(p){ if(p.status==='done' && p.doneAt && p.doneAt<old) return; out.push(pjProjItem_(p)); });
   return out.filter(pjShown_).sort(function(a, b){ return (a.k==='rock'?0:1)-(b.k==='rock'?0:1) || (a.next?1:0)-(b.next?1:0) || String(a.due||'9999').localeCompare(String(b.due||'9999')) || a.title.localeCompare(b.title); });
 }
 function pjFind_(k, id){ var r; if(k==='rock'){ r=rkFind_(id); return r ? pjRockItem_(r) : null; } r=((pjT_().d||{}).projects||[]).filter(function(p){ return p.id===id; })[0]; return r ? pjProjItem_(r) : null; }
@@ -125,19 +130,16 @@ function pjPageHtml_(){
   var h='<button class="linkbtn" id="pjBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+ctSegHtml_(T.part);
   if(!T.d){ pjNeed_(); return h+'<div class="card"><p class="sub" style="margin:0">'+esc(pj_(T.err ? 'noLoad' : 'loading'))+'</p>'+(T.err ? '<button class="btn small" id="pjRetry" style="margin-top:10px">'+esc(pj_('again'))+'</button>' : '')+'</div>'; }
   var teams=pjTeams_();
-  h+=(iss ? '<p class="sub pjSub">'+esc(pj_('isub'))+'</p>' : '')+
-    '<div class="pjBar"><select id="pjTeam" aria-label="'+esc(pj_('whose'))+'"><option value="mine"'+(T.team==='mine'?' selected':'')+'>'+esc(pj_('mine'))+'</option>'+(iss ? '' : '<option value="me"'+(T.team==='me'?' selected':'')+'>'+esc(pj_('me'))+'</option>')+
+  h+='<div class="pjBar"><select id="pjTeam" aria-label="'+esc(pj_('whose'))+'"><option value="mine"'+(T.team==='mine'?' selected':'')+'>'+esc(pj_('mine'))+'</option>'+(iss ? '' : '<option value="me"'+(T.team==='me'?' selected':'')+'>'+esc(pj_('me'))+'</option>')+
       teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(T.team===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select>'+
-    (iss ? '' : '<div class="ctSeg pjLook" role="group">'+['board','list'].map(function(v){ return '<button class="ctTab'+(T.look===v?' on':'')+'" data-pjlook="'+v+'" aria-pressed="'+(T.look===v)+'">'+esc(pj_(v))+'</button>'; }).join('')+'</div>')+'</div>';
+    (iss ? '' : '<div class="ctSeg pjLook" role="group">'+['list','board'].map(function(v){ return '<button class="ctTab'+(T.look===v?' on':'')+'" data-pjlook="'+v+'" aria-pressed="'+(T.look===v)+'">'+esc(pj_(v))+'</button>'; }).join('')+'</div>')+'</div>';
   if(iss) return h+pjAddHtml_(teams, true)+pjIssuesHtml_()+pjSheetHtml_();
-  h+='<div class="pjBar"><div class="leadFilters pjKinds" role="group">'+[['all','all'],['rock','rocks'],['project','just']].map(function(x){ return '<button class="leadSeg'+(T.kind===x[0]?' on':'')+'" data-pjkind="'+x[0]+'" aria-pressed="'+(T.kind===x[0])+'">'+esc(pj_(x[1]))+'</button>'; }).join('')+'</div>'+
-    '<button class="btn small pjPlus" id="pjPlus" aria-expanded="'+!!T.addOpen+'" aria-label="'+esc(pj_('addOne'))+'">'+(T.addOpen ? '×' : '＋')+'</button></div>';
-  if(T.addOpen) h+=pjAddHtml_(teams, false);
-  var left=T.kind==='project' ? [] : pjLeft_();
+  if(T.look==='board') h+='<div class="pjBar pjBarK"><div class="leadFilters pjKinds" role="group">'+[['all','all'],['rock','rocks'],['project','just']].map(function(x){ return '<button class="leadSeg'+(T.kind===x[0]?' on':'')+'" data-pjkind="'+x[0]+'" aria-pressed="'+(T.kind===x[0])+'">'+esc(pj_(x[1]))+'</button>'; }).join('')+'</div></div>';
+  var left=T.look==='board' && T.kind==='project' ? [] : pjLeft_();
   if(left.length) h+='<details class="card pjLeft" id="pjLeft"'+(T.leftOpen ? ' open' : '')+'><summary><b>🪨 '+esc(pj_('carryT'))+'</b> <span class="pjN">'+left.length+'</span></summary>'+left.map(function(x){ return '<div class="pjLeftRow" data-pjleft="'+esc(x.id)+'"><span>🪨 '+esc(x.title)+' <small>'+esc(pjTeamName_(x))+' · '+x.pct+'%</small></span><span class="pjBtns"><button class="btn small" data-pjcarry="rock|'+esc(x.id)+'">'+esc(pj_('carry'))+'</button><button class="btn small ghost" data-pjcarry="project|'+esc(x.id)+'">'+esc(pj_('carryP'))+'</button></span></div>'; }).join('')+'</details>';
   var items=pjItems_();
-  if(!items.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(pj_('none'))+'</p></div>';
-  else h+=T.look==='board' ? '<p class="hint pjHint">'+esc(pj_('drag'))+'</p>'+pjBoardHtml_(items) : pjListHtml_(items);
+  h+=T.look==='board' ? pjBoardHtml_(items) : pjListHtml_(items);
+  if(T.addOpen) h+='<div class="scrim" id="pjAddScrim"></div>'+pjAddHtml_(teams, false); else if(!T.sheet) h+='<button class="gtFab" id="pjPlus" aria-label="'+esc(pj_('addOne'))+'">＋</button>';
   return h+pjSheetHtml_();
 }
 function pjAddTeam_(teams){ var T=pjT_(); if(T.add.team && (T.add.team==='me' || teams.some(function(o){ return o.key===T.add.team; }))) return T.add.team;
@@ -145,24 +147,44 @@ function pjAddTeam_(teams){ var T=pjT_(); if(T.add.team && (T.add.team==='me' ||
   var me=S.me, k=me.gpHome ? GP_ROCK.campus+'|'+GP_ROCK.dept+'|' : me.campus+'|'+me.dept+'|'+(me.dept===BL_DEPT ? '' : (me.ministry||'')); return teams.some(function(o){ return o.key===k; }) ? k : (teams[0] ? teams[0].key : 'me'); }
 function pjAddHtml_(teams, iss){
   var T=pjT_(), A=T.add, cur=pjAddTeam_(teams);
-  return '<div class="card pjAdd">'+(iss ? '' : '<p class="hint" style="margin:0 0 8px">'+esc(pj_('sub'))+'</p>')+'<div class="lmAddRow"><input type="text" id="pjNew" maxlength="120" value="'+esc(A[iss?'issue':'title']||'')+'" placeholder="'+esc(pj_(iss ? 'addIs' : 'addPh'))+'" aria-label="'+esc(pj_(iss ? 'addIs' : 'addPh'))+'"><button class="btn small" id="pjAddBtn"'+(T.busy?' disabled':'')+'>'+esc(pj_('add'))+'</button></div>'+
-    '<div class="pjAddOpts">'+(iss ? '' : '<div class="ctSeg pjKindSeg" role="group">'+[['project','aProject'],['rock','aRock']].map(function(x){ return '<button class="ctTab'+(A.kind===x[0]?' on':'')+'" data-pjaddkind="'+x[0]+'" aria-pressed="'+(A.kind===x[0])+'">'+esc(pj_(x[1]))+'</button>'; }).join('')+'</div>')+
-    '<label class="pjFor">'+esc(pj_('forTeam'))+' <select id="pjAddTeam">'+teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(cur===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+(iss ? '' : '<option value="me"'+(cur==='me'?' selected':'')+'>'+esc(pj_('own'))+'</option>')+'</select></label></div></div>';
+  if(!iss) return '<div class="gtSheet pjAddSheet" id="pjAddSheet" role="dialog" aria-label="'+esc(pj_('addOne'))+'"><div class="gtDetTop"><b class="pjAddT">'+esc(pj_('addOne'))+'</b><button class="gtTool" id="pjAddNo" aria-label="'+esc(pj_('close'))+'">✕</button></div>'+
+    '<input type="text" class="pjAddIn" id="pjNew" maxlength="120" value="'+esc(A.title||'')+'" placeholder="'+esc(pj_('addPh'))+'" aria-label="'+esc(pj_('addPh'))+'"><div class="pjKindPick" role="group">'+[['project','aProject','pWhat'],['rock','aRock','rWhat']].map(function(x){ return '<button data-pjaddkind="'+x[0]+'" class="'+(A.kind===x[0]?'on':'')+'" aria-pressed="'+(A.kind===x[0])+'"><b>'+esc(pj_(x[1]))+'</b><small>'+esc(pj_(x[2]))+'</small></button>'; }).join('')+'</div>'+
+    '<label class="pjFor">'+esc(pj_('forTeam'))+' <select id="pjAddTeam">'+teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(cur===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'<option value="me"'+(cur==='me'?' selected':'')+'>'+esc(pj_('own'))+'</option></select></label><button class="btn" id="pjAddBtn"'+(T.busy?' disabled':'')+'>'+esc(pj_('add'))+'</button></div>';
+  return '<div class="card pjAdd">'+(((T.d.issues||[]).some(function(i){ return i.status==='open' && pjIssueShown_(i); })) ? '' : '<p class="hint" style="margin:0 0 8px">'+esc(pj_('isub'))+'</p>')+'<div class="lmAddRow"><input type="text" id="pjNew" maxlength="120" value="'+esc(A[iss?'issue':'title']||'')+'" placeholder="'+esc(pj_(iss ? 'addIs' : 'addPh'))+'" aria-label="'+esc(pj_(iss ? 'addIs' : 'addPh'))+'"><button class="btn small" id="pjAddBtn"'+(T.busy?' disabled':'')+'>'+esc(pj_('add'))+'</button></div>'+
+    '<div class="pjAddOpts">'+
+    '<label class="pjFor">'+esc(pj_('forTeam'))+' <select id="pjAddTeam">'+teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(cur===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select></label></div></div>';
 }
 function pjKindTag_(x){ return x.k==='rock' ? '<span class="pjTag rock">🪨 Q'+x.q+'</span>' : '<span class="pjTag">📁</span>'; }
 function pjMeta_(x){ return esc(pjWho_(x))+' · '+esc(pjTeamName_(x))+(x.due ? ' · <span'+(pjLate_(x)?' class="pjLate"':'')+'>'+esc(gptDateFmt_ ? gptDateFmt_(x.due) : x.due)+'</span>' : ''); }
 function pjProg_(x){ return (x.taskN ? '<span class="pjSmall">'+esc(pj_('nOfM',{d:x.taskDone, n:x.taskN}))+'</span>' : x.k==='rock' ? '<span class="pjSmall">'+x.pct+'%</span>' : '')+(x.pct!=null ? '<span class="rtBar"><i style="width:'+x.pct+'%"></i></span>' : ''); }
 function pjBoardHtml_(items){
-  return '<div class="rtBoardWrap" id="pjBoardWrap" data-noptr="1"><div class="rtBoard pjBoard" id="pjBoard">'+PJ_COLS.map(function(c){
+  var T=pjT_(), n=function(c){ return items.filter(function(x){ return x.col===c; }).length; }, on=T.tab || (n('doing') ? 'doing' : n('todo') ? 'todo' : n('stuck') ? 'stuck' : 'todo');   // a phone shows one column at a time
+  return '<p class="hint pjHint pjWide">'+esc(pj_('drag'))+'</p><div class="pjTabs" role="tablist">'+PJ_COLS.map(function(c){ return '<button role="tab" class="'+(on===c?'on':'')+'" aria-selected="'+(on===c)+'" data-pjtab="'+c+'"><i class="rtDot pj-'+c+'"></i>'+esc(pj_(c))+' <b>'+n(c)+'</b></button>'; }).join('')+'</div><p class="hint pjHint pjPhone">'+esc(pj_('dragP'))+'</p><div class="rtBoardWrap" id="pjBoardWrap" data-noptr="1"><div class="rtBoard pjBoard" id="pjBoard">'+PJ_COLS.map(function(c){
     var l=items.filter(function(x){ return x.col===c; });
-    return '<div class="rtCol pjCol" data-pjcol="'+c+'"><div class="rtColHead"><i class="rtDot pj-'+c+'"></i><b>'+esc(pj_(c))+'</b><span>'+l.length+'</span></div>'+
-      l.map(function(x){ return '<button class="rtCard pjCard pj-'+c+(x.k==='rock'?' rock':'')+'" data-pjcard="'+x.k+'|'+esc(x.id)+'"'+(x.can?' data-pjdrag="1"':'')+'><span class="pjCardTop">'+pjKindTag_(x)+'</span><b class="rtCardT">'+esc(x.title)+'</b><span class="rtCardSub">'+pjMeta_(x)+'</span>'+pjProg_(x)+'</button>'; }).join('')+'</div>'; }).join('')+'</div></div>';
+    return '<div class="rtCol pjCol'+(on===c?' on':'')+'" data-pjcol="'+c+'"><div class="rtColHead"><i class="rtDot pj-'+c+'"></i><b>'+esc(pj_(c))+'</b><span>'+l.length+'</span></div>'+
+      l.map(function(x){ return '<button class="rtCard pjCard pj-'+c+(x.k==='rock'?' rock':'')+'" data-pjcard="'+x.k+'|'+esc(x.id)+'"'+(x.can?' data-pjdrag="1"':'')+'><span class="pjCardTop">'+pjKindTag_(x)+'</span><b class="rtCardT">'+esc(x.title)+'</b><span class="rtCardSub">'+pjMeta_(x)+'</span>'+pjProg_(x)+'</button>'; }).join('')+(l.length ? '' : '<p class="hint pjNone">'+esc(pj_('none'))+'</p>')+'</div>'; }).join('')+'</div></div>';
+}
+/* The list, easy to read (Dec 2026, Uriah: "it looked just a little messy … ease of use layout"): the quarter's rocks, then projects, what is
+   stuck or late first; a tap on where it stands changes it, a tap on its progress folds out its tasks, a tap on its name opens it. */
+var PJ_ORD={ stuck:0, doing:2, todo:3, done:4 };
+function pjWay_(x){ return x.k+'|'+x.id; }
+function pjStats_(x, attr, ro){ return PJ_COLS.map(function(c){ return '<button class="pjSt pj-'+c+(x.col===c?' on':'')+'" '+attr+'="'+c+'" aria-pressed="'+(x.col===c)+'"'+(ro||'')+'>'+esc(pj_(c))+'</button>'; }).join(''); }
+function pjItemHtml_(x, multi){
+  var T=pjT_(), key=pjWay_(x), st=T.stFor===key, op=T.exp===key && !T.sheet, tx=x.taskN ? pj_('nOfM',{d:x.taskDone, n:x.taskN}) : x.can || x.owner===S.me.id ? pj_('addTasks') : pj_('noTasks');
+  return '<div class="pjItem pj-'+x.col+'" data-pjitem="'+esc(key)+'"><div class="pjTop"><button class="pjName" data-pjcard="'+esc(key)+'"><b>'+esc(x.title)+'</b><small>'+esc(pjWho_(x))+(multi ? ' · '+esc(pjTeamName_(x)) : '')+(x.due ? ' · <span'+(pjLate_(x) ? ' class="pjLate"' : '')+'>'+esc(gptDateFmt_(x.due))+'</span>' : '')+'</small></button>'+
+    '<button class="pjChip" data-pjstat="'+esc(key)+'" aria-expanded="'+st+'" aria-label="'+esc(pj_('where')+' '+pj_(x.col))+'"'+(x.can ? '' : ' disabled')+'><i class="rtDot pj-'+x.col+'"></i>'+esc(pj_(x.col))+(x.can ? ' <span aria-hidden="true">▾</span>' : '')+'</button></div>'+
+    (st ? '<div class="pjStatus" role="group" aria-label="'+esc(pj_('where'))+'">'+pjStats_(x, 'data-pjmv')+'</div>' : '')+
+    (x.lead ? '' : '<button class="pjFold" data-pjfold="'+esc(key)+'" aria-expanded="'+op+'">'+(x.taskN || x.pct ? '<span class="rtBar"><i style="width:'+x.pct+'%"></i></span>' : '')+'<span>'+(x.k==='rock' && !x.taskN && x.pct ? x.pct+'% · ' : '')+esc(tx)+'</span><span aria-hidden="true">'+(op ? '▴' : '▾')+'</span></button>')+
+    (op ? pjTasksHtml_(x, true) : '')+'</div>';
 }
 function pjListHtml_(items){
-  return '<div class="pjList" id="pjList">'+PJ_COLS.map(function(c){ var l=items.filter(function(x){ return x.col===c; }); if(!l.length) return '';
-    var rows=l.map(function(x){ return '<button class="pjRow" data-pjcard="'+x.k+'|'+esc(x.id)+'">'+pjKindTag_(x)+'<span class="pjRowTx"><b>'+esc(x.title)+'</b><small>'+pjMeta_(x)+(x.taskN ? ' · '+esc(pj_('nOfM',{d:x.taskDone, n:x.taskN})) : x.k==='rock' ? ' · '+x.pct+'%' : '')+'</small></span><span aria-hidden="true">›</span></button>'; }).join('');
-    var head='<i class="rtDot pj-'+c+'"></i><b>'+esc(pj_(c))+'</b><span>'+l.length+'</span>';
-    return c==='done' ? '<details class="pjGroup" data-pjgroup="done"><summary class="rtColHead">'+head+'</summary>'+rows+'</details>' : '<div class="pjGroup" data-pjgroup="'+c+'"><div class="rtColHead">'+head+'</div>'+rows+'</div>'; }).join('')+'</div>';
+  var T=pjT_(), C=rkQ_('now'), N=rkQ_('next'), keys={}; items.forEach(function(x){ keys[pjKey_(x)]=1; }); var multi=Object.keys(keys).length>1, wl=rkWeeksLeft_();
+  var L=items.slice().sort(function(a, b){ var o=function(x){ return pjLate_(x) ? 1 : PJ_ORD[x.col]; }; return o(a)-o(b); }), row=function(x){ return pjItemHtml_(x, multi); };
+  var A=L.filter(function(x){ return x.k==='rock' && !x.next && x.col!=='done'; }), B=L.filter(function(x){ return x.k==='project' && x.col!=='done'; }), X=L.filter(function(x){ return x.k==='rock' && x.next && x.col!=='done'; }), D=L.filter(function(x){ return x.col==='done'; });
+  var sec=function(g, head, side, l, none){ return '<section class="card pjSec" data-pjgroup="'+g+'"><div class="pjHead"><h3>'+head+'</h3><small>'+esc(side)+'</small></div>'+(l.length ? l.map(row).join('') : '<p class="hint" style="margin:0">'+esc(none)+'</p>')+'</section>'; };
+  var fold=function(g, head, l){ return l.length ? '<details class="card pjSec pjMore" data-pjgroup="'+g+'"'+(T.open && T.open[g] ? ' open' : '')+'><summary><b>'+head+'</b> <span class="pjN">'+l.length+'</span></summary>'+l.map(row).join('')+'</details>' : ''; };
+  return '<div class="pjList" id="pjList">'+sec('rock', '🪨 '+esc(pj_('rocks'))+' · Q'+C.q, wl===1 ? pj_('wk1') : pj_('wkN',{n:wl}), A, pj_('noRocks'))+sec('project', '📁 '+esc(pj_('projects')), B.length ? String(B.length) : '', B, pj_('noProjs'))+
+    fold('next', '🪨 '+esc(pj_('qNext',{q:N.q})), X)+fold('done', '✓ '+esc(pj_('done')), D)+'</div>';
 }
 
 /* ---------- a card, opened ---------- */
@@ -173,43 +195,46 @@ function pjSheetHtml_(){
   var h='<div class="scrim" id="pjScrim"></div><div class="gtSheet pjSheet" id="pjSheet" role="dialog" aria-label="'+esc(x.title)+'"><div class="gtDetTop"><button class="gtTool" id="pjClose" aria-label="'+esc(pj_('close'))+'">←</button><span class="gtDetList">'+pjKindTag_(x)+' '+esc(pjTeamName_(x))+'</span>'+(x.can && x.k==='project' ? '<button class="gtTool" id="pjDel" aria-label="'+esc(pj_('del'))+'">🗑</button>' : '')+'</div>';
   if(x.lead) h+='<p class="hint" style="margin:0">'+esc(pj_('meeting'))+'. '+esc(pj_('readOnly'))+'</p>';
   h+='<textarea class="gtDetTitle" data-pjf="title" rows="1" maxlength="120" aria-label="'+esc(pj_('name'))+'"'+ro+'>'+esc(F.title)+'</textarea>'+
-    '<div class="pjStatus" role="group" aria-label="'+esc(pj_('where'))+'">'+PJ_COLS.map(function(c){ return '<button class="pjSt pj-'+c+(x.col===c?' on':'')+'" data-pjst="'+c+'" aria-pressed="'+(x.col===c)+'"'+ro+'>'+esc(pj_(c))+'</button>'; }).join('')+'</div>'+
-    (x.taskN || x.k==='rock' ? '<div>'+pjProg_(x)+'</div>' : '');
+    '<div class="pjStatus" role="group" aria-label="'+esc(pj_('where'))+'">'+pjStats_(x, 'data-pjst', ro)+'</div>'+
+    (x.k==='rock' && !x.taskN ? rkPctHtml_(rkFind_(x.id), 'pj', x.can) : x.taskN ? '<div>'+pjProg_(x)+'</div>' : '')+(x.lead ? '' : pjTasksHtml_(x));
   if(x.dept!==ME_ROCK) h+='<div><div class="pjLbl">'+esc(pj_('owner'))+'</div>'+(x.can ? ppickHtml_({ key:'pj', people:ppickPeopleFor_({ campus:x.campus===GP_ROCK.campus ? S.me.campus : x.campus, scope:x.ministry?'ministry':'dept', dept:x.dept, ministry:x.ministry }), chosen:x.owner ? [x.owner] : [],
       onPick:function(id){ pjSet_({ owner:id }); }, onRemove:function(){ pjSet_({ owner:'' }); } }) : esc(pjWho_(x)))+'</div>';
   if(x.k==='project') h+='<label class="pjLbl">'+esc(pj_('due'))+'<input type="date" data-pjf="due" value="'+esc(F.due||'')+'"'+ro+'></label>';
   h+='<label class="pjLbl">'+esc(pj_('notes'))+'<textarea data-pjf="note" rows="3" maxlength="1200"'+ro+'>'+esc(F.note)+'</textarea></label>';
-  if(!x.lead) h+=pjTasksHtml_(x);
   if(x.can){
     if(T.pick===x.id) h+='<div class="pjPick"><b>'+esc(pj_('which'))+'</b><span class="pjBtns"><button class="btn small" data-pjto="rock|now">'+esc(pj_('qNow',{q:C.q}))+'</button><button class="btn small" data-pjto="rock|next">'+esc(pj_('qNext',{q:N.q}))+'</button><button class="btn small ghost" id="pjPickNo">'+esc(pj_('cancel'))+'</button></span></div>';
-    else h+='<div class="btnRow"><button class="btn ghost" id="'+(x.k==='rock' ? 'pjToProj' : 'pjToRock')+'">'+esc(pj_(x.k==='rock' ? 'toProj' : 'toRock'))+'</button><button class="btn" id="pjSave">'+esc(pj_('save'))+'</button></div>';
+    else h+='<button class="btn" id="pjSave">'+esc(pj_('save'))+'</button><button class="linkbtn inline pjTurn" id="'+(x.k==='rock' ? 'pjToProj' : 'pjToRock')+'">'+esc(pj_(x.k==='rock' ? 'toProj' : 'toRock'))+'</button>';
   }
   return h+'</div>';
 }
-function pjTasksHtml_(x){
+function pjTasksHtml_(x, bare){
   var T=pjT_(); if(!S.gpt && !S.gptLoading && !S.gptErr) setTimeout(function(){ if(!S.gpt && !S.gptLoading) gptLoad_(); }, 0);
   var key=x.k==='rock' ? 'rockId' : 'projId', l=((S.gpt && S.gpt.tasks)||[]).filter(function(y){ return y[key]===x.id && y.status!=='request' && y.status!=='declined'; })
     .sort(function(a, b){ return (a.done?1:0)-(b.done?1:0) || String(a.due||'9999').localeCompare(String(b.due||'9999')); });
-  var h='<div class="pjTasks"><div class="pjLbl">'+esc(pj_('tasks'))+'</div>'+(!S.gpt ? '<p class="hint" style="margin:4px 0">'+esc(pj_('loading'))+'</p>' : l.length ? l.map(function(y){ var due=y.due ? gptWhen_(y) : '', who=(y.assignees||[]).slice(0,2).map(function(id){ return firstName_(staffName_(id)); }).filter(Boolean).join(', ');
+  var h='<div class="pjTasks">'+(bare ? '' : '<div class="pjLbl">'+esc(pj_('tasks'))+'</div>')+(!S.gpt ? '<p class="hint" style="margin:4px 0">'+esc(pj_('loading'))+'</p>' : l.length ? l.map(function(y){ var due=y.due ? gptWhen_(y) : '', who=(y.assignees||[]).slice(0,2).map(function(id){ return firstName_(staffName_(id)); }).filter(Boolean).join(', ');
     return '<div class="rtTask'+(y.done?' done':'')+'"><button class="gtCheck small'+(y.done?' on':'')+'" data-pjtick="'+esc(y.id)+'" role="checkbox" aria-checked="'+!!y.done+'" aria-label="'+esc(y.title)+'">'+(y.done?'✓':'')+'</button><span class="rtTaskTx">'+esc(y.title)+'</span>'+(typeof learnBtnHtml_==='function' ? learnBtnHtml_(y) : '')+(who ? '<span class="rtChip">'+esc(who)+'</span>' : '')+(due ? '<span class="rtChip'+(!y.done && y.due<todayStr()?' late':'')+'">'+esc(due)+'</span>' : '')+'</div>'; }).join('') : '<p class="hint" style="margin:4px 0">'+esc(pj_('noTasks'))+'</p>');
   if(x.can || x.owner===S.me.id) h+='<div class="lmAddRow rtAdd"><input type="text" id="pjTaskNew" maxlength="200" value="'+esc(T.t[x.id]||'')+'" placeholder="'+esc(pj_('addTask'))+'" aria-label="'+esc(pj_('addTask'))+'"><button class="btn small" id="pjTaskAdd">'+esc(pj_('add'))+'</button></div>';
   return h+'</div>';
 }
 
 /* ---------- issues ---------- */
-function pjUpBtns_(i){   // one step up at a time: the team's to the department's leader, theirs to the leadership meeting
-  if(i.lead || i.campus===GP_ROCK.campus) return ''; if(i.dept===ME_ROCK) return S.me.dept===BL_DEPT || !(S.me.dept || S.me.gpHome) ? '' : '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('toTeam'))+'</button>'; var dept=i.level==='dept' || !i.ministry;
-  if(!dept) return '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('upDept'))+'</button>';
-  return pjLeads_() ? '<button class="btn small ghost pjUpBtn" data-pjup="up|'+esc(i.id)+'">'+esc(pj_('upLead'))+'</button>'+(i.level==='dept' ? '<button class="linkbtn inline" data-pjup="back|'+esc(i.id)+'">'+esc(pj_('giveBack'))+'</button>' : '') : ''; }
+function pjUpBtns_(i, c){   // one step up at a time: the team's to the department's leader, theirs to the leadership meeting
+  if(i.lead || i.campus===GP_ROCK.campus) return ''; var up='data-pjup="up|'+esc(i.id)+'"'; if(i.dept===ME_ROCK) return S.me.dept===BL_DEPT || !(S.me.dept || S.me.gpHome) ? '' : c(up, '👥', 'toTeam', '');
+  if(i.level!=='dept' && i.ministry) return c(up, '↑', 'cUd', 'cUw');
+  return pjLeads_() ? c(up, '↑', 'cUl', 'cUw')+(i.level==='dept' ? c('data-pjup="back|'+esc(i.id)+'"', '↩', 'giveBack', '') : '') : ''; }
 function pjNotifItems_(){   // the bell: an issue pushed up to me
   if(!pjOn_()) return []; return ((S.projGlance||{}).up||[]).map(function(i){ return { when:i.at, text:pj_('bell',{name:firstName_(staffName_(i.by)||'')||t(i.ministry), title:i.title}), actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-pjgoissues="1">'+esc(pj_('open'))+'</button>' }; }); }
+/* what can become of an issue, one under another (it was four or five buttons on every card) */
+function pjChoicesHtml_(i){
+  var c=function(attr, ic, k, w){ return '<button class="pjChoice" '+attr+'><span aria-hidden="true">'+ic+'</span><span><b>'+esc(pj_(k))+'</b>'+(w ? '<small>'+esc(pj_(w))+'</small>' : '')+'</span></button>'; }, own=!(i.level==='dept' && !i.lead && !pjLeads_());
+  return '<div class="pjChoices">'+(own ? c('data-pjmake="project||'+esc(i.id)+'"', '📁', 'cP', 'cPw')+c('data-pjpick="'+esc(i.id)+'"', '🪨', 'cR', 'cRw') : '')+c('data-pjsolve="'+esc(i.id)+'"', '✓', 'cS', 'cSw')+pjUpBtns_(i, c)+'</div>'; }
 function pjIssuesHtml_(){
   var T=pjT_(), all=(T.d.issues||[]).filter(function(i){ return pjIssueShown_(i); }), op=all.filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead'); }).sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); }), up=all.filter(function(i){ return i.status==='open' && !i.lead && i.level==='lead'; }), cl=all.filter(function(i){ return i.status!=='open'; }), C=rkQ_('now'), N=rkQ_('next');
   var h='<div id="pjIssues">'+(op.length ? op.map(function(i){ var by=firstName_(staffName_(i.by)||'');
     return '<div class="card pjIssue" data-pjissue="'+esc(i.id)+'"'+(i.dept===ME_ROCK ? ' data-pjlearn' : '')+'>'+(i.lead ? '' : '<button class="gptX pjIsX" data-pjisdel="'+esc(i.id)+'" aria-label="'+esc(pj_('del'))+'">×</button>')+'<b>'+esc(i.title)+'</b>'+(i.note ? '<p>'+esc(i.note)+'</p>' : '')+(i.level==='dept' && !i.lead ? '<span class="pjTag up">'+esc(pjLeads_() ? pj_('fromMin',{name:t(i.ministry||i.dept)}) : pj_('withDept'))+'</span> ' : '')+'<small>'+esc(i.lead ? pj_('meeting') : pjTeamName_(i))+(by ? ' · '+esc(by) : '')+'</small>'+
       (T.solve===i.id ? '<div class="lmAddRow"><input type="text" id="pjDecide" maxlength="400" value="'+esc(T.solveTx)+'" placeholder="'+esc(pj_('decided'))+'" aria-label="'+esc(pj_('decided'))+'"><button class="btn small" id="pjDecideOk">'+esc(pj_('save'))+'</button></div><button class="linkbtn inline" id="pjDecideNo">'+esc(pj_('cancel'))+'</button>'
       : T.pick===i.id ? '<div class="pjPick"><b>'+esc(pj_('which'))+'</b><span class="pjBtns"><button class="btn small" data-pjmake="rock|now|'+esc(i.id)+'">'+esc(pj_('qNow',{q:C.q}))+'</button><button class="btn small" data-pjmake="rock|next|'+esc(i.id)+'">'+esc(pj_('qNext',{q:N.q}))+'</button><button class="btn small ghost" id="pjPickNo">'+esc(pj_('cancel'))+'</button></span></div>'
-      : '<div class="pjBtns">'+(i.level==='dept' && !i.lead && !pjLeads_() ? '' : '<button class="btn small ghost" data-pjmake="project||'+esc(i.id)+'">'+esc(pj_('toP'))+'</button><button class="btn small ghost" data-pjpick="'+esc(i.id)+'">'+esc(pj_('toR'))+'</button>')+'<button class="btn small ghost" data-pjsolve="'+esc(i.id)+'">'+esc(pj_('solved'))+'</button>'+pjUpBtns_(i)+'</div>')+'</div>'; }).join('')
+      : '<div class="pjBtns"><button class="btn small'+(T.dec===i.id ? ' ghost' : '')+'" data-pjdec="'+esc(i.id)+'" aria-expanded="'+(T.dec===i.id)+'">'+esc(pj_(T.dec===i.id ? 'cancel' : 'decide'))+'</button></div>'+(T.dec===i.id ? pjChoicesHtml_(i) : ''))+'</div>'; }).join('')
     : '<div class="card"><p class="sub" style="margin:0">'+esc(pj_('noIssues'))+'</p></div>');
   if(up.length) h+='<div class="card pjUp" id="pjUp"><b>'+esc(pj_('withLead',{n:up.length}))+'</b><p class="hint" style="margin:2px 0 0">'+esc(pj_('waitLead'))+'</p>'+up.map(function(i){ return '<div class="pjClosed"><span><b>'+esc(i.title)+'</b><small>'+esc(pjTeamName_(i))+'</small></span></div>'; }).join('')+'</div>';
   if(cl.length) h+='<details class="pjGroup"><summary class="rtColHead"><b>'+esc(pj_('closedIs',{n:cl.length}))+'</b></summary>'+cl.map(function(i){ var b=i.became, it=b && pjFind_(b.kind, b.id);
@@ -228,17 +253,20 @@ function pjCall_(fn, x, after, y){
 function pjTyped_(){ var T=pjT_(), H=T.sheet, F=T.f, x=H && pjFind_(H.k, H.id), o={}; if(!x || !F || F.id!==x.id || !x.can) return null;
   if(String(F.title).trim() && F.title.trim()!==x.title) o.title=F.title.trim(); if(String(F.note||'').trim()!==x.note) o.note=F.note; if(x.k==='project' && (F.due||'')!==x.due) o.due=F.due||'';
   return Object.keys(o).length ? o : null; }
+function pjMoved_(x, col){ pjSave_(x, { status:col }, function(){ if(col==='done' && typeof gpConfetti==='function') gpConfetti(); }); }
+function pjAt_(){ var T=pjT_(); return T.sheet || (T.exp ? { k:ppickSplit_(T.exp)[0], id:ppickSplit_(T.exp)[1] } : null); }   // whose tasks are open: the sheet's, or the row's
 function pjSave_(x, ch, after){   // a rock through the rocks' own save, a project through its own
   if(x.k==='project') return pjCall_('saveProject', Object.assign({ id:x.id }, ch), after);
   var r=rkFind_(x.id); if(!r) return;
   var y={ id:r.id, title:ch.title||r.title, note:ch.note!==undefined ? ch.note : r.note, owner:ch.owner!==undefined ? ch.owner : (r.owner||''), year:r.year, q:r.q, status:r.status };
   if(ch.status){ y.status=ch.status==='done' ? 'done' : ch.status==='stuck' ? 'off' : 'on'; if(ch.status==='todo' || ch.status==='doing') y.stage=ch.status;
     var v=r.taskN ? Math.round(100*(r.taskDone||0)/r.taskN) : rockPctOf_(r); if(ch.status==='done') y.pct=100; else if(ch.status==='todo') y.pct=0; else if(v>=100) y.pct=90; }
+  if(ch.pct!==undefined){ y.pct=ch.pct; y.status=ch.pct>=100 ? 'done' : r.status==='done' ? 'on' : r.status; if(ch.pct>0) y.stage='doing'; }
   pjCall_('saveRock', y, after);
 }
 function pjSet_(ch){ var H=pjT_().sheet, x=H && pjFind_(H.k, H.id); if(x) pjSave_(x, Object.assign({}, pjTyped_()||{}, ch), function(){ if(ch.status==='done' && typeof gpConfetti==='function') gpConfetti(); }); }
 function pjClose_(){ var T=pjT_(), H=T.sheet, x=H && pjFind_(H.k, H.id), ch=pjTyped_(); T.sheet=null; T.pick=''; if(x && ch) pjSave_(x, ch); T.f=null; render(); }
-function pjMove_(key, col){ var p=ppickSplit_(key), x=pjFind_(p[0], p[1]); if(!x || !x.can || x.col===col) return; pjSave_(x, { status:col }, function(){ if(col==='done' && typeof gpConfetti==='function') gpConfetti(); }); }
+function pjMove_(key, col){ var p=ppickSplit_(key), x=pjFind_(p[0], p[1]); if(!x || !x.can || x.col===col) return; pjMoved_(x, col); }
 function pjMake_(kind, id, to, when, typed){
   var Q=rkQ_(when==='next' ? 'next' : 'now'), T=pjT_();
   var go=function(){ pjCall_('projConvert', { kind:kind, id:id, to:to, year:Q.year, q:Q.q }, function(d){ T.pick=''; T.f=null; if(kind!=='issue') S.gpt=null; if(T.sheet) T.sheet={ k:d.made.kind, id:d.made.id }; showMsg(to==='rock' ? pj_('nowRock',{q:Q.q}) : pj_('nowProj')); }); };
@@ -249,15 +277,15 @@ function pjAdd_(){
   var T=pjT_(), iss=T.part==='issues', A=T.add, f=iss ? 'issue' : 'title', v=String(A[f]||'').trim(); if(!v){ showMsg(pj_('need')); return; }
   var k=pjAddTeam_(pjTeams_()), p=k==='me' ? [S.me.campus, ME_ROCK, ''] : k.split('|'), x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:v };
   A.rid=A.rid||pjRid_(); x.rid=A.rid;
-  var after=function(){ A[f]=''; A.rid=''; if(k!=='me' && T.team!=='mine' && T.team!=='me') T.team=k; };
+  var after=function(){ A[f]=''; A.rid=''; if(!iss){ T.addOpen=false; T.tab=''; showMsg(pj_('added')); } if(k!=='me' && T.team!=='mine' && T.team!=='me') T.team=k; };
   if(iss) return pjCall_('saveIssue', x, after);
   if(A.kind==='rock'){ var Q=rkQ_('now'); x.owner=S.me.id; x.year=Q.year; x.q=Q.q; return pjCall_('saveRock', x, after); }
   pjCall_('saveProject', x, after);
 }
 function pjTask_(x, after){ var T=pjT_(); if(T.busy) return; T.busy=true;
   run('saveGpTask',[S.auth.user,S.auth.pin,x],function(d){ T.busy=false; if(d && d.ok){ gptTake_(d); if(after) after(); } else { showMsg(pj_('failed')); } render(); }, function(){ T.busy=false; showMsg(t('No connection — try again when you are online.')); render(); }); }
-function pjTaskAdd_(){ var T=pjT_(), H=T.sheet, v=String(T.t[H.id]||'').trim(); if(!v){ showMsg(t('Write the task first.')); return; }
-  var x={ title:v, rid:pjRid_() }; x[H.k==='rock' ? 'rockId' : 'projId']=H.id; pjTask_(x, function(){ T.t[H.id]=''; }); }
+function pjTaskAdd_(){ var T=pjT_(), H=pjAt_(); if(!H) return; var v=String(T.t[H.id]||'').trim(); if(!v){ showMsg(t('Write the task first.')); return; }
+  var x={ title:v, rid:pjRid_() }; x[H.k==='rock' ? 'rockId' : 'projId']=H.id; pjTask_(x, function(){ T.t[H.id]=''; setTimeout(function(){ var i=document.getElementById('pjTaskNew'); if(i) i.focus(); }, 0); }); }
 
 /* ---------- in GP Tasks: what a task is part of; on My Home and My Ministry: ways in ---------- */
 function pjPickLineHtml_(L, D, canEdit){
@@ -303,6 +331,7 @@ function pjFromRocksHtml_(sel){ return pjOn_() ? '<button class="linkbtn" data-p
 
 /* ---------- dragging a card: at once with a mouse, after a hold with a finger ---------- */
 function bindProjects_(){
+  rkBindSliders_('pj', function(id, v){ var x=pjFind_('rock', id); if(x) pjSave_(x, Object.assign({}, pjTyped_()||{}, { pct:v }), function(){ if(v>=100 && typeof gpConfetti==='function') gpConfetti(); }); });
   var wrap=document.getElementById('pjBoardWrap'); if(!wrap) return;
   if(pjT_().bx) wrap.scrollLeft=pjT_().bx; wrap.onscroll=function(){ pjT_().bx=wrap.scrollLeft; };
   wrap.querySelectorAll('[data-pjdrag]').forEach(function(card){
@@ -313,12 +342,12 @@ function bindProjects_(){
         tick=setInterval(function(){ var w=wrap.getBoundingClientRect(); if(px<w.left+44) wrap.scrollLeft-=12; else if(px>w.right-44) wrap.scrollLeft+=12; }, 16); };
       var move=function(ev){ px=ev.clientX; var dx=ev.clientX-sx, dy=ev.clientY-sy;
         if(!g){ if(touch){ if(Math.abs(dx)+Math.abs(dy)>10) end(); return; } if(Math.abs(dx)+Math.abs(dy)<6) return; start(); }
-        g.style.transform='translate('+dx+'px,'+dy+'px) rotate(1.5deg)'; var o=null; wrap.querySelectorAll('[data-pjcol]').forEach(function(c){ var r=c.getBoundingClientRect(); if(ev.clientX>=r.left && ev.clientX<=r.right) o=c; });
+        g.style.transform='translate('+dx+'px,'+dy+'px) rotate(1.5deg)'; var o=null; document.querySelectorAll('[data-pjcol], [data-pjtab]').forEach(function(c){ var r=c.getBoundingClientRect(), tab=c.hasAttribute('data-pjtab'); if(r.width && ev.clientX>=r.left && ev.clientX<=r.right && (!tab ? !o : ev.clientY>=r.top-14 && ev.clientY<=r.bottom+14)) o=c; });
         if(o!==over){ if(over) over.classList.remove('pjOver'); over=o; if(over) over.classList.add('pjOver'); } };
       var block=function(ev){ if(g) ev.preventDefault(); };
       var end=function(ev){ clearTimeout(hold); clearInterval(tick); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); card.removeEventListener('touchmove', block);
         if(!g) return; g.remove(); card.classList.remove('pjLifted'); if(over) over.classList.remove('pjOver'); pjT_().dragged=Date.now();
-        if(over && ev && ev.type==='pointerup') pjMove_(card.getAttribute('data-pjcard'), over.getAttribute('data-pjcol')); };
+        if(over && ev && ev.type==='pointerup') pjMove_(card.getAttribute('data-pjcard'), over.getAttribute('data-pjcol') || over.getAttribute('data-pjtab')); };
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); card.addEventListener('touchmove', block, { passive:false });
       if(touch) hold=setTimeout(start, 350);
     });
@@ -332,7 +361,7 @@ function bindProjects_(){
   var hit=function(e, a){ return e.target && e.target.closest ? e.target.closest('['+a+']') : null; }, id=function(e){ var b=e.target && e.target.closest && e.target.closest('[id^="pj"]'); return b ? b.id : ''; };
   document.addEventListener('click', function(e){
     var b, T, i=id(e), v;
-    if((b=hit(e, 'data-pjpart'))){ v=b.getAttribute('data-pjpart'); gpTap(); T=pjT_(); T.sheet=null; T.f=null; T.pick=''; T.solve=''; if(v===S.view) return; if(v==='calendar'){ S.view='calendar'; if(!S.cal) S.calMonth=null; } else if(v==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; S.view='tasks'; } else { T.part=v; if(v==='issues' && T.team==='me') T.team='mine'; S.view='projects'; } render(); window.scrollTo(0,0); return; }
+    if((b=hit(e, 'data-pjpart'))){ v=b.getAttribute('data-pjpart'); gpTap(); T=pjT_(); T.sheet=null; T.f=null; T.pick=''; T.solve=''; T.addOpen=false; T.stFor=''; T.dec=''; if(v===S.view) return; if(v==='calendar'){ S.view='calendar'; if(!S.cal) S.calMonth=null; } else if(v==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; S.view='tasks'; } else { T.part=v; if(v==='issues' && T.team==='me') T.team='mine'; S.view='projects'; } render(); window.scrollTo(0,0); return; }
     if((b=hit(e, 'data-pjgo'))){ v=b.getAttribute('data-pjgo'); gpTap(); S.hmOpen=null; pjOpen_('projects'); if(v) pjT_().sheet={ k:'project', id:v }; return; }
     if((b=hit(e, 'data-pjteam'))){ gpTap(); pjOpen_('projects', b.getAttribute('data-pjteam')); return; }
     if(hit(e, 'data-pjgoissues')){ gpTap(); S.bellOpen=false; if(typeof renderNotifPanel==='function') renderNotifPanel(); pjOpen_('issues'); return; }
@@ -343,7 +372,14 @@ function bindProjects_(){
     if((b=hit(e, 'data-pjlook'))){ T.look=b.getAttribute('data-pjlook'); lsSet('gp-pj-look', T.look); gpTap(); render(); return; }
     if((b=hit(e, 'data-pjkind'))){ T.kind=b.getAttribute('data-pjkind'); gpTap(); render(); return; }
     if((b=hit(e, 'data-pjaddkind'))){ T.add.kind=b.getAttribute('data-pjaddkind'); gpTap(); render(); return; }
-    if(i==='pjPlus'){ gpTap(); T.addOpen=!T.addOpen; render(); var ni=document.getElementById('pjNew'); if(ni && T.addOpen) ni.focus(); return; }
+    if(i==='pjAddScrim' || i==='pjAddNo'){ T.addOpen=false; render(); return; }
+    if((b=hit(e, 'data-pjtab'))){ if(Date.now()-(T.dragged||0)<350) return; T.tab=b.getAttribute('data-pjtab'); gpTap(); render(); return; }
+    if((b=hit(e, 'data-pjstat'))){ v=b.getAttribute('data-pjstat'); T.stFor=T.stFor===v ? '' : v; gpTap(); render(); return; }
+    if((b=hit(e, 'data-pjmv'))){ v=T.stFor; T.stFor=''; gpTap(); var mx=pjFind_(ppickSplit_(v)[0], ppickSplit_(v)[1]), mc=b.getAttribute('data-pjmv'); if(mx && mx.col!==mc) pjMoved_(mx, mc); render(); return; }
+    if((b=hit(e, 'data-pjfold'))){ v=b.getAttribute('data-pjfold'); T.exp=T.exp===v ? '' : v; gpTap(); render(); return; }
+    if((b=e.target.closest && e.target.closest('.pjMore > summary'))){ T.open=T.open||{}; T.open[b.parentNode.getAttribute('data-pjgroup')]=!b.parentNode.open; return; }
+    if((b=hit(e, 'data-pjdec'))){ v=b.getAttribute('data-pjdec'); T.dec=T.dec===v ? '' : v; gpTap(); render(); return; }
+    if(i==='pjPlus'){ gpTap(); T.addOpen=true; render(); var ni=document.getElementById('pjNew'); if(ni && T.addOpen) ni.focus(); return; }
     if(b=e.target.closest && e.target.closest('#pjLeft summary')){ T.leftOpen=!document.getElementById('pjLeft').open; return; }
     if(i==='pjAddBtn'){ gpTap(); pjAdd_(); return; }
     if((b=hit(e, 'data-pjcarry'))){ var c=ppickSplit_(b.getAttribute('data-pjcarry')); gpTap(); pjMake_('rock', c[1], c[0], 'now'); return; }
@@ -367,7 +403,7 @@ function bindProjects_(){
     if((b=hit(e, 'data-pjisdel'))){ if(!gpAsk_(pj_('delIs'))) return; pjCall_('deleteIssue', b.getAttribute('data-pjisdel')); return; }
   });
   document.addEventListener('input', function(e){ var x=e.target, T; if(!x || !x.id && !(x.getAttribute && x.getAttribute('data-pjf'))) return;
-    if(x.id==='pjNew'){ T=pjT_(); T.add[T.part==='issues' ? 'issue' : 'title']=x.value; } else if(x.id==='pjTaskNew'){ T=pjT_(); if(T.sheet) T.t[T.sheet.id]=x.value; } else if(x.id==='pjDecide') pjT_().solveTx=x.value;
+    if(x.id==='pjNew'){ T=pjT_(); T.add[T.part==='issues' ? 'issue' : 'title']=x.value; } else if(x.id==='pjTaskNew'){ T=pjT_(); var at=pjAt_(); if(at) T.t[at.id]=x.value; } else if(x.id==='pjDecide') pjT_().solveTx=x.value;
     else { var f=x.getAttribute('data-pjf'); if(f && pjT_().f) pjT_().f[f]=x.value; } });
   document.addEventListener('change', function(e){ var x=e.target; if(!x) return;
     if(x.id==='goalPick'){ if(x.value) pjGoalAdd_(x.value); return; }
