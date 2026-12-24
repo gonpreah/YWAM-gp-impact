@@ -18267,8 +18267,8 @@ const HEV_ANIMALS = [['Chicken', '🐔', 'Bawk bawk!', 'មាន់', 'កុ�
   ['Sea lion', '🦭', 'Arf arf!', 'តោសមុទ្រ', 'អាវ អាវ!'], ['Bear', '🐻', 'Grrr… (big hug!)', 'ខ្លាឃ្មុំ', 'គ្រឹ… (ឱបធំ!)'], ['Tiger', '🐯', 'Rrrraaa!', 'ខ្លា', 'គ្រាំ!']];
 /* our Christmas list — creative things a team does together, all of it here on campus (Dec 2026, Andrew: "just have them do it here on campus …
    make it so that they can do it here and to get creative"); nothing needs anyone to go out. [id, icon, en, tip, km, tipKm, points, bonus] */
-const HEV_XMAS_RULES = 'Stay on campus — everything can be done here. Get creative!\nPut back anything you borrow.\n' +
-  'នៅក្នុងមូលដ្ឋាន — អ្វីៗទាំងអស់អាចធ្វើនៅទីនេះបាន។ ច្នៃប្រឌិតឲ្យបាន!\nដាក់របស់ដែលអ្នកខ្ចីត្រឡប់ទៅកន្លែងដើមវិញ។';
+const HEV_XMAS_RULES = 'Stay on campus — everything can be done here. Get creative!\nនៅក្នុងមូលដ្ឋាន — អ្វីៗទាំងអស់អាចធ្វើនៅទីនេះបាន។ ច្នៃប្រឌិតឲ្យបាន!\n' +
+  'Put back anything you borrow.\nដាក់របស់ដែលអ្នកខ្ចីត្រឡប់ទៅកន្លែងដើមវិញ។';
 /* what each one looks like (Dec 2026, Andrew: "show examples or visuals on what it says because some may be confusing"): an emoji picture
    (lines split by "/") and a worked example, English and Khmer — shown under "👀 What does it look like?" on each card */
 const HEV_XMAS_EX = {

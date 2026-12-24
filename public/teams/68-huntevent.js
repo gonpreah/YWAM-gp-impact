@@ -128,7 +128,7 @@ function hevRoomHtml_(g){
   return h+'<div class="hevChips">'+g.players.map(function(p){ return '<span class="hevP">'+esc(p.name)+'<button class="linkbtn" data-hevkick="'+esc(p.pid)+'" data-hevname="'+esc(p.name)+'" aria-label="✕">✕</button></span>'; }).join('')+'</div></section>';
 }
 function hevRulesHtml_(g){ return '<details class="card" id="hevRead"><summary><b>'+esc(hv_('readT'))+'</b></summary><ol class="hevRules">'+['r1','r2','r3','r4','r5','r6'].map(function(k){ return '<li>'+esc(hv_(k,{m:g.mins,p:g.late}))+'</li>'; }).join('')+
-  (g.rules ? String(g.rules).split(/\n+/).filter(Boolean).map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('') : '')+'</ol></details>'; }
+  hevOwnRules_(g.rules)+'</ol></details>'; }
 function hevTeamsHtml_(g){
   var H=hevS_(), pick=H.pick, pickName='';
   g.players.forEach(function(p){ if(p.pid===pick) pickName=p.name; });
@@ -248,4 +248,18 @@ function bindHev_(){
   hevPics_();
   if(g.status!=='done' && !H.t) hevPoll_();
   if(g.status==='live' && !H.clockT){ H.clockT=setInterval(function(){ var c=document.getElementById('hevClock'); if(!c || !H.game || H.game.status!=='live'){ clearInterval(H.clockT); H.clockT=0; return; } c.querySelector('b').textContent=hevClock_(H.game); var bc=document.getElementById('hevBoardClock'); if(bc) bc.textContent='⏱ '+hevClock_(H.game); }, 1000); }
+}
+
+/* our own rules, an English line with its Khmer as one rule (as hunt.html's ownRulesHtml) */
+function hevOwnRules_(txt){
+  var L=String(txt||'').split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean), out='', i=0, km=(typeof LANG!=='undefined' && LANG==='km');
+  function isKm(l){ return /[\u1780-\u17FF]/.test(l); }
+  while(i<L.length){
+    var E=[], K=[];
+    while(i<L.length && !isKm(L[i])) E.push(L[i++]);
+    while(i<L.length && isKm(L[i])) K.push(L[i++]);
+    if(E.length && E.length===K.length) out+=E.map(function(e,j){ return '<li>'+(km ? esc(K[j]) : esc(e)+'<br><small>'+esc(K[j])+'</small>')+'</li>'; }).join('');
+    else out+=E.concat(K).map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('');
+  }
+  return out;
 }

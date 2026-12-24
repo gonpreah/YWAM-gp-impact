@@ -1537,7 +1537,7 @@ every minute you're late, they lose 5 points … another QR code … end race �
     thirty teams of five; the 151st is told the game is full.
 - **The Christmas list is all on campus** (24 Dec 2026, Andrew: "just have them do it here on campus … make it so that they can do it here and to
   get creative"): `HEV_XMAS` is 20 creative team challenges and 5 bonus ones a team does together here (a human tree, a nativity, a Jingle Bells band,
-  grass angels, a card for someone on campus…) — no city items, nothing that needs anyone to go out. A new Christmas game (and switching an empty-rules
+  grass angels, a card for someone on campus…) — no city items, nothing that needs anyone to go out. A rule the admin writes in English with its Khmer on the next line (or English lines first, then their Khmer in the same order) shows as one rule with the Khmer under it (`ownRulesHtml` in hunt.html, `hevOwnRules_` on the admin page). A new Christmas game (and switching an empty-rules
   game to the Christmas list) starts with `HEV_XMAS_RULES`: stay on campus, get creative, put back what you borrow (English and Khmer). Admin's
   "Include the city ones" tick shows only when the list has a city item.
 - **What each one looks like, and Khmer on every line** (24 Dec 2026, Andrew: "make sure that there's Khmer translation … show examples or visuals on
