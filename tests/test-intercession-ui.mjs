@@ -76,8 +76,9 @@ const wide = p => p.evaluate(() => document.documentElement.scrollWidth <= windo
   const { ctx, page } = await open('ina');
   await page.evaluate(() => { S.view = 'ministry'; render(); }); await page.waitForTimeout(1200);
   const tabs = await mmMap(page);
-  ok('Intercession: Today (its Wednesdays) · Our tools (21-day fast · Requests · Dashboard) · Scorecard (no Rocks or Tasks for a member)', tabs.top.join() === 'Today,Our tools,Scorecard' && tabs.toolNames.join() === '21-day fast,Requests,Dashboard' && tabs.plan.join() === '', JSON.stringify(tabs));
-  ok('it opens on Wednesdays, asking about the last one', !!(await page.$('.mmTabs .gtTab.on[data-mmtab="icwed"]')) && !!(await page.$('#icpAskHeld')));
+  ok('Intercession: its Dashboard · Our tools (Wednesdays · 21-day fast · Requests · This year) · Scorecard (no Rocks or Tasks for a member)', tabs.top.join() === 'Dashboard,Our tools,Scorecard' && tabs.toolNames.join() === 'Wednesdays,21-day fast,Requests,This year' && tabs.plan.join() === '', JSON.stringify(tabs));
+  await mmGo(page, 'icwed'); await page.waitForTimeout(300);   // the list of Wednesdays is a tool now; the Dashboard is test-pray-hub-ui's
+  ok('the Wednesdays, asking about the last one', !!(await page.$('#icpAskHeld')));
   ok('the next 8 Wednesdays are there', (await page.$$('.icpWed')).length >= 8);
   await page.click('#icpAskHeld [data-icpwed]'); await page.waitForTimeout(400);
   ok('Record it opens the form', !!(await page.$('#icpForm')));

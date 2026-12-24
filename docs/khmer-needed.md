@@ -10935,3 +10935,11 @@ Scorecard names with their guide lines, and a small table on Kitchen Finance →
 
 ## 299. Church Partnerships: Dashboard and Churches
 The page's own words are beside their English in public/teams/80-churchp.js (CPT_TX) — drafts. "Visit" is ទៅលេង throughout: check it is respectful enough for a visit to a pastor.
+
+## 300. Intercession: the Dashboard
+
+The page's own words are beside their English in public/teams/84-prayhub.js (PRH_TX) — drafts. Check first: "Amen, finish", and the line asking not to read private needs out loud.
+
+| English | Khmer draft |
+|---|---|
+| Every Wednesday, planned or past | ថ្ងៃពុធទាំងអស់ បានរៀបចំ ឬកន្លងទៅ |

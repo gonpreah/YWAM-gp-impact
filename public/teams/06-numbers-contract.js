@@ -884,6 +884,7 @@ MM_SHELL_KEYS.push('evhub');
 MM_SHELL_KEYS.push('skhome');   // a community school's Dashboard (teams/85-schoolhome.js)
 MM_SHELL_KEYS.push('hrdash','hrpeople');   // HR's Dashboard and People (teams/78-hrdash.js)
 MM_SHELL_KEYS.push('evhub','cnhome','cnfollow');   // Community Night (teams/79-cnight.js)
+MM_SHELL_KEYS.push('prhdash');   // Intercession's Dashboard (teams/84-prayhub.js)
 MM_SHELL_KEYS.push('cptdash','cptlist');   // Church Partnerships (teams/80-churchp.js)
 MM_SHELL_KEYS.push('techdash','techrooms','techtools','opshome','opsproj','opsmaint','opsdash');   // Kitchen, Hospitality, Technical (teams/65-ops.js)   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
@@ -903,7 +904,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
     out=[['teams',t('Teams')],['teamsdb',t('Database')],['orsched',t('Outreach schedules')],['localout',t('Local outreach')],['ordir',t('Ministries & contacts')],['orhunt',t('Scavenger hunt')],['orchurch',t('Churches')]];   // the teams' days with the ministries, and every ministry's people and place (teams/36-outreach.js)
   } else if(isIcpMinistry_(sel.dept, sel.min)){
-    out=icpTabs_(); out.push(['numbers',t('Scorecard')]);   // Intercession: its Wednesdays and the fast, then Numbers for the one typed figure (teams/25-intercession.js)
+    out=prhTabs_(); out.push(['numbers',t('Scorecard')]);   // Intercession: its Wednesdays and the fast, then Numbers for the one typed figure (teams/25-intercession.js)
   } else if(isSrqMinistry_(sel.dept, sel.min)){
     return srqTabs_();   // Sry Noi, LTN and Ponlork School: Dashboard · Enter a quarter · Schools & ages, nothing else — no Scorecard, Rocks or Tasks (Dec 2026, Andrew; teams/38-srmin.js)
   } else if(isWorshipMinistry_(sel.dept, sel.min)){
@@ -967,7 +968,7 @@ var MM_TOOL_INFO={
   scplace:['🧭','The English level test: the link to send, and who it placed'], yfin:['💰','Fees in, expenses, advances and the rent'],
   sctoday:['✅','Take today’s roll'], scstu:['🎒','Every student’s page'], sctest:['📝','Test scores and passing'], scpay:['💵','Who has paid'], scdash:['📊','Enrolment, attendance and results'],
   dtsdb:['🗂️','Speakers, students, events and outreach'], dtsfin:['💰','Fees, income, expenses and the budget'],
-  icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],
+  icwed:['📅','Every Wednesday, planned or past'], icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],
   wsrota:['🗓️','Who plays and sings each service'], wsteam:['🎸','The musicians and what they play'], wssongs:['🎵','Our song list'], wsdash:['📊','Services, practice and training'],
   localout:['📍','Parks, schools, English corners, game nights: who is going'],
   cninv:['🙋','Who invited whom, and who came — at the door'],
@@ -1121,12 +1122,12 @@ function myMinistryHtml(){
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='mediadash' || tabs[0][0]==='techdash' || tabs[0][0]==='hrdash' || tabs[0][0]==='cnhome' || tabs[0][0]==='skhome' || tabs[0][0]==='cptdash' || tabs[0][0]==='opsproj' || tabs[0][0]==='opsdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab, endX), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash' || tabs[0][0]==='mediadash' || tabs[0][0]==='techdash' || tabs[0][0]==='hrdash' || tabs[0][0]==='cnhome' || tabs[0][0]==='skhome' || tabs[0][0]==='cptdash' || tabs[0][0]==='prhdash' || tabs[0][0]==='opsproj' || tabs[0][0]==='opsdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab, endX), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
   S.mmSkip=autoMetricsFor(S.me.campus, sel.dept, sel.min);   // what counts itself (GPDTS) is not "logged" by hand
-  if(cur===tabs[0][0] && tdToolMin_(sel) && !isWorshipMinistry_(sel.dept, sel.min) && !(sel.dept===CAFE_D && sel.min===CAFE_M)) mmTop+=todayStripHtml_(sel);
+  if(cur===tabs[0][0] && cur!=='prhdash' && tdToolMin_(sel) && !isWorshipMinistry_(sel.dept, sel.min) && !(sel.dept===CAFE_D && sel.min===CAFE_M)) mmTop+=todayStripHtml_(sel);
   if(cur===tabs[0][0] && cur!=='evhub' && typeof orComingHtml_==='function') mmTop+=orComingHtml_(sel);   // teams coming to help this ministry (teams/36-outreach.js)   // a ministry with its own daily home: the streak, the ring, the win of the day on top of it (teams/31-today.js)
   S.orEv=typeof isEvMinistry_==='function' && isEvMinistry_(sel.dept, sel.min);   // Evangelism's page highlights evangelism on the teams' calendar (36-outreach.js orEvHi_)
   if(cur===tabs[0][0] && hdMin_(sel) && !hdCan_()) mmTop=hdNoAccessHtml_()+mmTop;   // in HR, without HR access: what to ask for (teams/78-hrdash.js)
@@ -1160,6 +1161,7 @@ function myMinistryHtml(){
   else if(cur==='techdash') pane=tcDashHtml_();
   else if(cur==='cnhome') pane=cnhHtml_(sel);   // Community Night (teams/79-cnight.js)
   else if(cur==='cnfollow') pane=cnhFollowHtml_();
+  else if(cur==='prhdash') pane=prhDashHtml_(sel);   // Intercession (teams/84-prayhub.js)
   else if(cur==='cptdash') pane=cptDashHtml_();   // Church Partnerships (teams/80-churchp.js)
   else if(cur==='cptlist') pane=cptListHtml_();
   else if(cur==='techtools') pane=tcToolsHtml_();
