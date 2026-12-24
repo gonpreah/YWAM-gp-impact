@@ -24,7 +24,7 @@ var PENDING_KM = {
   "What God spoke to me": "អ្វីដែលព្រះមានបន្ទូលមកខ្ញុំ",
   "What did God speak to you from this verse?": "តើព្រះមានបន្ទូលអ្វីមកអ្នកតាមរយៈខនេះ?",
   "Nobody has written yet today. Be the first.": "ថ្ងៃនេះមិនទាន់មាននរណាសរសេរទេ។ សូមសរសេរមុនគេ។",
-  "The Bible Recap": "The Bible Recap",
+  "The Bible Recap": "ការអាន The Bible Recap",
   "Read today · {n}": "បានអានថ្ងៃនេះ · {n}",
   "Nobody has ticked today’s reading yet": "មិនទាន់មាននរណាធីកការអានថ្ងៃនេះទេ",
   "Everyone sees that you read today, never what you read.": "គ្រប់គ្នាឃើញថាអ្នកបានអានថ្ងៃនេះ ប៉ុន្តែមិនឃើញអ្វីដែលអ្នកអានទេ។",
