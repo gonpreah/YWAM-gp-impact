@@ -136,11 +136,13 @@ function ooScoreHtml_(){
   if(!ooScoreOn_()) return '';
   var o=S.ooScore, d=new Date(o.month+'-15T00:00:00'), mon='';
   try { mon=d.toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { month:'long' }); } catch(e){ mon=o.month; }
-  var tile=function(id, lbl, x){ return '<div class="ooSc tone-'+ooScoreTone_(x.pct)+'" id="'+id+'" data-pct="'+x.pct+'"><b>'+x.pct+'%</b><span>'+esc(lbl)+'</span><small>'+esc(oos_('of',{a:x.held, b:x.of}))+'</small></div>'; };
-  var h='<button class="card hmCard ooScore" id="ooScore" data-gomentorship="1"><div class="hmHead"><b>'+esc(oos_('title',{month:mon}))+'</b><span class="hint">'+esc(oos_('rule',{n:o.per||2}))+'</span></div>'+
+  /* the same number is a row of my scorecard: its star is here too */
+  var star=function(k){ var row=typeof msOn_==='function' && msOn_() ? S.myScore.rows.filter(function(r){ return r.key===k; })[0] : null; if(!row) return ''; return '<button class="msStar ooStar'+(row.star?' on':'')+'" data-msstar="'+k+'" aria-pressed="'+(!!row.star)+'" aria-label="'+esc(ms_(msTeam_() ? (row.star?'starOn':'starOff') : (row.star?'pinOn':'pinOff')))+'">'+(row.star?'★':'☆')+'</button>'; };
+  var tile=function(id, lbl, x){ return '<div class="ooSc tone-'+ooScoreTone_(x.pct)+'" id="'+id+'" data-pct="'+x.pct+'"><b>'+x.pct+'%</b><span>'+esc(lbl)+'</span><small>'+esc(oos_('of',{a:x.held, b:x.of}))+'</small>'+star(id==='ooScMine' ? 'oop:mine' : 'oop:theirs')+'</div>'; };
+  var h='<div class="card hmCard ooScore" id="ooScore" role="button" tabindex="0" data-gomentorship="1" onkeydown="if(event.key===\'Enter\' && event.target===this) this.click();"><div class="hmHead"><b>'+esc(oos_('title',{month:mon}))+'</b><span class="hint">'+esc(oos_('rule',{n:o.per||2}))+'</span></div>'+
     '<div class="ooScRow'+(o.mentees ? '' : ' one')+'">'+tile('ooScMine', oos_('mine'), o.mine)+(o.mentees ? tile('ooScTheirs', oos_('theirs'), o.mentees) : '')+'</div>';
   if(o.mentees && o.mentees.people && o.mentees.people.length) h+='<div class="ooScPeople" id="ooScPeople">'+o.mentees.people.slice(0, 8).map(function(p){ return '<span class="tone-'+ooScoreTone_(p.pct)+'">'+esc(p.name)+' '+p.pct+'%</span>'; }).join('')+'</div>';
-  return h+'</button>'; }
+  return h+'</div>'; }
 
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){

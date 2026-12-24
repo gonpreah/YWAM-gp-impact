@@ -8990,3 +8990,7 @@ body.tchOn { overflow:hidden; }
 .wscMin { padding:8px 0; }
 .wscMin .wscRowTop b { font-size:14px; font-weight:600; }
 @media (min-width:700px) { .wscTiles { grid-template-columns:repeat(4,1fr); } .wscFigs { grid-template-columns:1fr 1fr; gap:22px; } }
+
+.ooSc { position:relative; }
+.ooSc b, .ooSc span { padding-right:34px; }
+.ooStar { position:absolute; top:4px; right:4px; }

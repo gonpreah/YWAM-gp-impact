@@ -751,7 +751,7 @@ function leadTuesWho_(p){ return p ? (p.id ? staffName_(p.id) : p.name) : ''; }
 function leadBaseHtml_(pulse){
   var V=S.lwView;   // another leadership role's board (blViewOf_), or null for your own
   var depts=getDepartments(S.me.campus), rows=[], scope=V ? V.depts : leadScopeDepts_(), many=scope.length>1;
-  var h='<div id="leadBase">'+(!V && typeof dsHtml_==='function' ? lwFoldDs_(dsHtml_()) : '')+(typeof wscHtml_==='function' ? wscHtml_({ where:'over', dept:many ? '' : scope[0] }) : '')+(!many && pulse ? pulse : '');   // the Campus Directors' scorecard first (Dec 2026)
+  var h='<div id="leadBase">'+(!V && typeof dsHtml_==='function' ? lwFoldDs_(typeof msOn_==='function' && msOn_() ? msCardHtml_() : dsHtml_()) : '')+(typeof wscHtml_==='function' ? wscHtml_({ where:'over', dept:many ? '' : scope[0] }) : '')+(!many && pulse ? pulse : '');   // the Campus Directors' scorecard first (Dec 2026)
   scope.forEach(function(d){ Object.keys(depts[d]||{}).forEach(function(m){ rows.push({ dept:d, min:m, leaders:ministryLeaders_(S.me.campus, d, m) }); }); });
   var none=rows.filter(function(r){ return !r.leaders.length; });
   /* Numbers in this week, added up from the departments' pulse once it's here. */
@@ -2144,4 +2144,4 @@ function homeTile_(id, icon, title, sub){
 
 /* with the tabs as tiles (beta part leadtiles) the Campus Directors' long scorecard folds to one row, open state kept for the visit */
 function lwFoldDs_(html){ if(!html || !(typeof featureOn_==='function' && featureOn_('leadtiles'))) return html;
-  return '<details class="card lwDsFold" id="lwDsFold"'+(S.lwDsOpen?' open':'')+' ontoggle="S.lwDsOpen=this.open"><summary class="goalCardTitle">📊 '+esc((typeof LANG!=='undefined' && LANG==='km') ? 'តារាងពិន្ទុនាយក' : 'Director’s scorecard')+'</summary>'+html+'</details>'; }
+  return '<details class="card lwDsFold" id="lwDsFold"'+(S.lwDsOpen?' open':'')+' ontoggle="S.lwDsOpen=this.open"><summary class="goalCardTitle">📊 '+esc(ms_('title'))+'</summary>'+html+'</details>'; }

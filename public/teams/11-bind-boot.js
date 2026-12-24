@@ -625,7 +625,7 @@ function bindAway(){
   bindPip_();
   if(typeof bindCall_==='function') bindCall_();   // call the coach (48-call.js)
   if(typeof bindCoach_==='function') bindCoach_();   // the coach (45-coach.js)
-  bindJobs_(); if(typeof bindLifeGame_==='function') bindLifeGame_(); if(typeof bindUofn_==='function') bindUofn_(); if(typeof bindHome_==='function') bindHome_(); if(typeof bindTaskWins_==='function') bindTaskWins_(); if(typeof bindVision_==='function') bindVision_(); if(typeof bindBeta_==='function') bindBeta_(); if(typeof bindHomeWidgets_==='function') bindHomeWidgets_(); if(typeof bindAdminFeat_==='function') bindAdminFeat_();   // the life game (54-lifegame.js)   // jobs and the year's plan (39-jobs.js)   // performance improvement plans: Mentorship's cards and a plan's page (33-pip.js)
+  bindJobs_(); if(typeof bindLifeGame_==='function') bindLifeGame_(); if(typeof bindUofn_==='function') bindUofn_(); if(typeof bindHome_==='function') bindHome_(); if(S.view!=='week' && document.querySelector('#leadBase #msCard') && typeof bindMyScore_==='function') bindMyScore_(); if(typeof bindTaskWins_==='function') bindTaskWins_(); if(typeof bindVision_==='function') bindVision_(); if(typeof bindBeta_==='function') bindBeta_(); if(typeof bindHomeWidgets_==='function') bindHomeWidgets_(); if(typeof bindAdminFeat_==='function') bindAdminFeat_();   // the life game (54-lifegame.js)   // jobs and the year's plan (39-jobs.js)   // performance improvement plans: Mentorship's cards and a plan's page (33-pip.js)
   bindTests_();
   bindLibPlus_();
   bindHosp();

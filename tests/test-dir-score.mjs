@@ -88,7 +88,7 @@ ok('… staff by where they are from, this week', row('staff:intl').vals[wk] ===
 ok('… this week’s 1-on-1s and who used the app', row('oo:nat').vals[wk] === 1 && row('oo:intl').vals[wk] === 0 && row('app').vals[wk] === 2);
 ok('… ministries with a leader', row('leaders').vals[wk] === 1);
 ok('… with goals set, debt at most 0', row('oo:nat').goal === 1 && row('debt:intl').dir === 'lte' && row('debt:intl').goal === 0);
-ok('… and the list of what can be counted', Array.isArray(LM2.appScore) && LM2.appScore.length === 10);
+ok('… and the list of what can be counted', Array.isArray(LM2.appScore) && LM2.appScore.length === 21);
 ok('the example rocks are leadership’s, this quarter, marked as examples', (LM2.rocks || []).length === 5 && LM2.rocks.every((r) => /\(example\)$/.test(r.title) && r.q === LM2.q));
 const T = await call('saveLeadScoreValue', 'pcd', '1234', row('app').id, wk, '7');
 ok('a number the app counts can’t be typed over', T.ok === false && T.err === 'linked', T);

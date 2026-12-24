@@ -9,7 +9,8 @@
    on the function page runs it.
 
    The same hour also banks each finished week of the week's board for its all-time board (runGameBank). */
-import { runReminders, runGameBank, runPoipetEos } from './api.js';
+import { runReminders, runGameBank, runLevelBank, runPoipetEos, runStarterSets } from './api.js';
+import { starterPlaces } from './starter-sets.js';
 import { kmGeminiNudge } from './km-gemini-lib.js';
 import { vocabJobNudge } from './audio.js';
 import { bookTrimNudge } from './book-trim.js';
@@ -41,6 +42,9 @@ export default async function () {
     console.error('km gemini nudge failed', e && e.message);
   }
   /* the week's board: bank each finished week's points for the all-time board (api.js "All time") */
+  /* a starter rock and two projects for every ministry — once */
+  try { const x = await runStarterSets(starterPlaces()); if (!x.ok || x.made) console.log('starter projects', JSON.stringify(x)); } catch (e) { console.error('starter projects failed', e && e.message); }
+  try { await runLevelBank(); } catch (e) { console.error('scorecard levels failed', e && e.message); }   // who has a mentor, rocks on track: kept once a week
   try {
     const g = await runGameBank();
     if (g && g.banked && g.banked.length) console.log('game weeks banked', JSON.stringify(g.banked));

@@ -61,25 +61,26 @@ const G = row(D, 'metric:Youth Education|Sports|Games Played');
 ok('… each number its ministries gave a goal, with the ministry’s goal and last week’s figure', G && G.fixed && G.goal === 5 && G.vals[LK] === 7, G);
 ok('… and no other department’s numbers', !D.rows.some((r) => /Skills Training/.test(r.key)), D.rows.map((r) => r.key));
 const I = (await call('getMyBoot', 'icd', '1234')).myScore;
-ok('the International Campus Director gets only the international staff’s numbers', I && I.role.kind === 'cd' && I.rows.map((r) => r.key).join() === 'app:staff:intl,app:oo:intl,app:debt:intl', I && I.rows.map((r) => r.key));
+ok('the International Campus Director gets only the international staff’s numbers', I && I.role.kind === 'cd' && I.rows.map((r) => r.key).join() === 'app:staff:intl,app:oo:intl,app:debt:intl,app:mentor:intl,app:contract:intl,app:rocks:intl,app:health:intl,app:checkin:intl,app:app:intl,app:goals:intl', I && I.rows.map((r) => r.key));
 ok('… staff from abroad, this week', row(I, 'app:staff:intl').vals[I.weeks[0]] === 2, row(I, 'app:staff:intl'));
 { const r0 = row(I, 'app:staff:intl'), past = I.weeks.slice(1).map((k) => r0.vals[k]).filter((v) => v != null).slice(0, 4), want = past.length ? Math.round(past.reduce((x, y) => x + y, 0) / past.length) : null;
   ok('a number nobody gave a goal has one worked out from its last four finished weeks, marked auto', want > 0 ? (r0.auto === true && r0.goal === want) : (r0.goal == null && !r0.auto), r0);
   ok('… "at least 0" is no goal: a number with nothing in those weeks has none', I.rows.every((r) => !(r.auto && r.dir !== 'lte' && r.goal <= 0)), I.rows.map((r) => [r.key, r.goal, r.auto]));
 }
 const Nn = (await call('getMyBoot', 'ncd', '1234')).myScore;
-ok('the National Campus Director gets the Cambodian staff’s numbers and the campus’s — the two directors share none', Nn && Nn.rows.map((r) => r.key).join() === 'app:staff:nat,app:oo:nat,app:debt:nat,app:checkin,app:app,app:goals,app:leaders' && !Nn.rows.some((r) => I.rows.some((x) => x.key === r.key)), Nn && Nn.rows.map((r) => r.key));
+ok('the National Campus Director gets the Cambodian staff’s numbers and the campus’s — the two directors share none', Nn && Nn.rows.map((r) => r.key).join() === 'app:staff:nat,app:oo:nat,app:debt:nat,app:checkin,app:app,app:goals,app:leaders,app:mentor:nat,app:contract:nat,app:rocks:nat,app:health:nat' && !Nn.rows.some((r) => I.rows.some((x) => x.key === r.key)), Nn && Nn.rows.map((r) => r.key));
 /* everyone has a scorecard for their role (Dec 2026, Uriah: "right scorecards for every person") */
 const Me = (await call('getMyBoot', 'mem', '1234')).myScore;
-ok('someone in a ministry gets that ministry’s numbers (its goal with it) and their own week', Me && Me.role.kind === 'min' && Me.canStar === false && row(Me, 'metric:Skills Training|Technical|Projects Completed').fixed === true && ['app', 'goals', 'tasks', 'habits'].every((k) => !!row(Me, 'me:' + k)), Me && Me.rows.map((r) => r.key));
+ok('someone in a ministry gets that ministry’s numbers (its goal with it) and their own week', Me && Me.role.kind === 'min' && Me.canStar === true && Me.team === false && row(Me, 'metric:Skills Training|Technical|Projects Completed').fixed === true && ['app', 'goals', 'tasks', 'habits'].every((k) => !!row(Me, 'me:' + k)), Me && Me.rows.map((r) => r.key));
 ok('… no people counts for a ministry they don’t lead, and no other ministry’s numbers', !Me.rows.some((r) => r.kind === 'min' || /Sports|dept:|app:/.test(r.key)), Me.rows.map((r) => r.key));
 const Le = (await call('getMyBoot', 'led', '1234')).myScore;
 ok('a ministry’s leader also gets its people, counted — never the check-in', Le && Le.role.kind === 'min' && row(Le, 'min:Youth Education|Sports:staff').vals[Le.weeks[0]] === 3 && row(Le, 'min:Youth Education|Sports:oo').vals[LK] === 1 && row(Le, 'min:Youth Education|Sports:app').vals[LK] === 2 && !Le.rows.some((r) => /checkin/.test(r.key)), Le && Le.rows.map((r) => r.key));
 ok('… and the ministry’s number with last week’s figure', row(Le, 'metric:Youth Education|Sports|Games Played').vals[LK] === 7);
 const Gp = (await call('getMyBoot', 'gph', '1234')).myScore;
-ok('someone whose job is YWAM GP reads the campus’s numbers, and stars none', Gp && Gp.role.kind === 'cd' && Gp.role.view === true && Gp.canStar === false && !!row(Gp, 'app:staff:nat'), Gp && Gp.role);
-const MeS = await call('myScoreSave', 'mem', '1234', { stars: ['me:app'] });
-ok('only leadership stars: a ministry member’s star is refused', MeS.ok === false && MeS.err === 'not_authorized', MeS);
+ok('someone whose job is YWAM GP reads the campus’s numbers; their stars stay on their own list', Gp && Gp.role.kind === 'cd' && Gp.role.view === true && Gp.team === false && !!row(Gp, 'app:staff:nat'), Gp && Gp.role);
+const MeS = await call('myScoreSave', 'mem', '1234', { goals: { 'me:app': { goal: 5 } }, stars: ['me:app'] });
+ok('everyone can star (Dec 2026, Uriah: “make it for all the people”): a member’s star leads their own list, and never reaches the leadership meeting', MeS.ok && MeS.myScore.stars.join() === 'me:app' && !(await call('getLeadMeeting', 'icd', '1234')).score.some((m) => m.key === 'me:app'), MeS);
+await call('myScoreSave', 'mem', '1234', { stars: [] });
 const MeG = await call('myScoreSave', 'mem', '1234', { goals: { 'me:tasks': { goal: 5, dir: 'gte' }, 'metric:Skills Training|Technical|Projects Completed': { goal: 99 } } });
 ok('… but a goal of their own for their own week is kept (the ministry’s goal stays the ministry’s)', MeG.ok && row(MeG.myScore, 'me:tasks').goal === 5 && row(MeG.myScore, 'metric:Skills Training|Technical|Projects Completed').goal === 2, MeG.myScore && MeG.myScore.rows.map((r) => [r.key, r.goal]));
 ok('a member’s own week never names anyone else', !/Ian|Kim|Ivy|Dara|Lena/.test(JSON.stringify(Me)));
@@ -105,7 +106,7 @@ const S2 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Educati
 ok('stars are kept only for my own numbers', S2.ok && S2.myScore.stars.join() === 'dept:Youth Education:oo,metric:Youth Education|Sports|Games Played' && row(S2.myScore, 'dept:Youth Education:oo').star === true, S2.myScore && S2.myScore.stars);
 const Gs = await call('myScoreSave', 'dd', '1234', { goals: { 'dept:Youth Education:oo': { goal: 1, dir: 'gte' }, 'metric:Youth Education|Sports|Games Played': { goal: 99 }, 'dept:Skills Training:oo': { goal: 3 } } });
 ok('a goal of my own for the app’s numbers; a ministry’s goal stays the ministry’s; the stars stay', Gs.ok && row(Gs.myScore, 'dept:Youth Education:oo').goal === 1 && row(Gs.myScore, 'metric:Youth Education|Sports|Games Played').goal === 5 && Gs.myScore.stars.length === 2 && !mem['myScore:siemreap'].people.dd.goals['dept:Skills Training:oo'], Gs.myScore && Gs.myScore.rows.slice(0, 2));
-ok('nobody outside Campus Leadership can save one (but an admin)', (await call('myScoreSave', 'mem', '1234', { stars: [] })).err === 'not_authorized' && (await call('myScoreSave', 'adm', '1234', { stars: [] })).ok === true);
+ok('an admin saves theirs too', (await call('myScoreSave', 'adm', '1234', { stars: [] })).ok === true);
 ok('a save answers with the team’s scorecard too, so the page follows at once', Array.isArray(Gs.leadScore && Gs.leadScore.score) && Gs.leadScore.score.some((m) => m.star && m.key === 'dept:Youth Education:oo'), Gs.leadScore && Gs.leadScore.score.map((m) => m.key));
 
 /* 3. the stars are rows of the leadership meeting's scorecard */
@@ -152,5 +153,16 @@ ok('a star taken off makes it mine alone again', Un.ok && !(await call('getMyBoo
 
 { const Dd = (await call('getMyBoot', 'dd', '1234')).myScore, r = Dd && Dd.rows.find((x) => x.key === 'dept:Youth Education:debt');
   ok('a department director’s scorecard has the department’s staff debt, from the finance tool', r && r.dir === 'lte' && r.vals[LK] === 40 && Object.values(r.vals).filter((v) => v === 40).length === 2, r); }
+/* 1-on-1s as a number like the rest, and the weekly copy of the numbers nothing dates (24 Dec 2026, Uriah) */
+{ const day = (n) => new Date(Date.now() + 7 * 36e5 - n * 864e5).toISOString().slice(0, 10), st = mem.staff, led = st.find((x) => x.username === 'led' || x.id === 'led'), two = st.filter((x) => ['mem', 'dd'].includes(x.id));
+  two.forEach((x) => { x.mentorId = 'led'; x.mentorStatus = 'approved'; x.created = '2020-01-01T00:00:00Z'; });
+  mem.oneOnOnes = (mem.oneOnOnes || []).concat([1, 8, 9].map((n, i) => ({ id: 'oo' + i, fromId: 'led', toId: 'mem', menteeId: 'mem', status: 'held', heldOn: day(n + 7) })));
+  let B = (await call('getMyBoot', 'led', '1234')).myScore, r = row(B, 'oop:mine');
+  ok('whoever mentors has their 1-on-1s as a % week by week: at most two a person count, of two each', !!led && r && r.vals[B.weeks[0]] === 50 && r.goal === 100 && r.vals[B.weeks[12]] === 0, r);
+  ok('… and nobody they mentor mentors anyone: only the one', !row(B, 'oop:theirs')); 
+  ok('… starred like any other number', (await call('myScoreSave', 'led', '1234', { stars: ['oop:mine'] })).myScore.stars.join() === 'oop:mine');
+  const LV = 'levelWk:siemreap'; ok('a page open keeps no weekly copy', !(LV in mem)); await api.runLevelBank(); const k = Object.keys(mem[LV] || {})[0], I2 = (await call('getMyBoot', 'icd', '1234')).myScore;
+  ok('the hourly run keeps this week’s mentors and rocks, once', Object.keys(mem[LV]).length === 1 && k === I2.weeks[0] && 'mentor:intl' in mem[LV][k], mem[LV]);
+  const at = I2.weeks[3]; mem[LV][at] = { 'mentor:intl': 7 }; ok('… and a week kept is what that week shows', row((await call('getMyBoot', 'icd', '1234')).myScore, 'app:mentor:intl').vals[at] === 7); }
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

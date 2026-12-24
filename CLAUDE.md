@@ -5538,6 +5538,23 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
 - **Recommend to someone** is for leaders and admins (`libCanRec_` → `lib.canRec`: Campus Leadership, whoever leads a ministry, YWAM GP's leaders); the
   book of the month stays Campus Leadership's and admins'.
 
+## A starter rock and two projects for every ministry (netlify/functions/starter-sets.js; api.js runStarterSets, 24 Dec 2026, Uriah)
+"A set of projects and even one rock and a couple projects to every single ministry … as examples, but also as potential real projects and tasks." The hourly
+run puts them in **once a ministry** (`once:starterSets`), on both campuses: a rock (four tasks through the quarter), a project that uses the app for that
+ministry (weeks 1–3) and a real one (weeks 5–9). For this quarter, or the next when fewer than eight weeks are left. Owner = the ministry's leader; the tasks
+are shared out so everyone serving there has some (GP Tasks → Inbox and the ministry's list); no pushes, no bell items. From then on they are ordinary rocks,
+projects and tasks (`example: true`, `by: 'tool:setup'`): changed or deleted by whoever may, and never put back. A ministry with its own rock that quarter gets the
+projects only. Titles are English, the Khmer (a draft) is in the note. Campus Leadership gets none. **A new ministry in taxonomy.js needs a set here** —
+tests/test-starter-sets.mjs fails without one. Projects themselves show only where the beta part `projects` is open; the tasks and rocks show for everyone.
+
+## My scorecard is ONE list (24 Dec 2026, Uriah: "all into one … the same format … make it for all the people … I can't star all the details")
+This changes "My scorecard, and the stars" below / above. No "All the detail" fold and no director's card (`dsHtml_` is drawn only when `myscore` is off): the directors'
+detail are rows (`MEET_APP`: mentor / contract / rocks / health by group; the International's own check-ins, app use and goals), a department director also has mentors,
+contracts and rocks. **Whoever mentors someone has their 1-on-1s as rows** (`kind 'oop'`, `myOopVals_`: `oop:mine`, `oop:theirs`, the last four weeks as a % of two each,
+goal 100 until changed); the bold 1-on-1 card on My Home stays and has the same star (`.ooStar`). **Everyone stars up to three** (`msCanStar_`): they lead their own list; only
+Campus Leadership's (`msTeam_` / `myLeader_`) also go on the leadership meeting's scorecard, where a leader's own 1-on-1s are a row each. Numbers nothing dates (who has
+a mentor, rocks on track) are kept once a week by the hourly run (`runLevelBank`, `levelWk:<campus>`); before that, only this week and last show.
+
 ## Projects & tasks scorecard — in beta, part `workscore` (teams/89-workscore.js; api.js getWorkScore, Dec 2026, Uriah)
 "A scorecard for … each department's ministries projects in progress … how many projects and tasks are running, and how many are completed … overall base …
 week by week progress." Read only and counted on every read — nothing typed, nothing new stored.

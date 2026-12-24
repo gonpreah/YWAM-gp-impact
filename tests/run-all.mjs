@@ -57,7 +57,7 @@ const SERVER = [
   'test-week-auth.mjs',  // weekly health: anonymity + mentor visibility
   'test-okr-auth.mjs',   // OKR writes stay inside your campus + department
   'test-okr-easy.mjs',   // (was the OKR editor) the OKR pages are gone from the page's code and its words; the stored objectives and their handlers stay
-  'test-rock-tasks.mjs', 'test-projects.mjs', 'test-deptmeet.mjs', 'test-workscore.mjs',      // Rocks and tasks, joined (beta): a task under a rock, the rock's progress from its tasks, the meeting's task for a rock
+  'test-rock-tasks.mjs', 'test-projects.mjs', 'test-deptmeet.mjs', 'test-workscore.mjs', 'test-starter-sets.mjs',      // Rocks and tasks, joined (beta): a task under a rock, the rock's progress from its tasks, the meeting's task for a rock
   'test-rocks.mjs',      // Rocks: who writes which (campus and department from the staff record), every staff member reads; objectives and the meeting's rocks move across once; the Scorecard's goals
   'test-ministry-today.mjs',   // My Ministry → Today on the server: the win of the day (who writes, one line of 200, ten a day, 60 days), the day's own value saved twice is saved once, the days a ministry was active, a page open writes nothing
   'test-year.mjs',       // weeks belong to a year; writing numbers needs a name

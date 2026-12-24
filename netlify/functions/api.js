@@ -8850,7 +8850,7 @@ async function runReminders(now) {
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
-export { runGameBank };
+export { runGameBank, runLevelBank, runStarterSets };
 export { runPoipetEos };
 export { stuNameSim_ };
 export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_, runUofnJob };
@@ -13573,8 +13573,62 @@ const MEET_APP = {
   'staff:intl': 'International staff', 'staff:nat': 'Cambodian staff',
   'oo:intl': '1-on-1s held — international staff', 'oo:nat': '1-on-1s held — Cambodian staff',
   'checkin': 'Weekly check-ins answered', 'app': 'Staff who used the app', 'goals': 'Staff who set weekly goals',
-  'debt:intl': 'Staff debt — international ($)', 'debt:nat': 'Staff debt — Cambodian ($)', 'leaders': 'Ministries with a leader'
+  'debt:intl': 'Staff debt — international ($)', 'debt:nat': 'Staff debt — Cambodian ($)', 'leaders': 'Ministries with a leader',
+  /* the directors' own detail, as numbers like the rest (Dec 2026, Uriah: "all into one … the same format … I can't star all the details") */
+  'mentor:intl': 'With a mentor — international staff', 'mentor:nat': 'With a mentor — Cambodian staff',
+  'contract:intl': 'Contract in force — international staff', 'contract:nat': 'Contract in force — Cambodian staff',
+  'rocks:intl': 'Rocks on track — international staff (%)', 'rocks:nat': 'Rocks on track — Cambodian staff (%)',
+  'health:intl': 'Health score — international staff', 'health:nat': 'Health score — Cambodian staff',
+  'checkin:intl': 'Weekly check-ins — international staff', 'app:intl': 'Used the app — international staff', 'goals:intl': 'Set weekly goals — international staff'
 };
+/* Numbers nothing dates (who has a mentor, how the rocks stand) are kept once a week by the hourly run: levelWk:<campus> =
+   {'YYYY-W': {number: value}}. Until a week was kept, last week reads as it stands now; earlier weeks stay empty. */
+function levelKey_(campus) { return 'levelWk:' + campus; }
+function levelNow_(all, rocks, dept) {   // for the campus's staff in hand: a department's, or both groups'
+  const n = meetNow_(), here = all.filter(function (p) { return p.active !== false && !p.archived; }), out = {};
+  const pct = function (l) { return l.length ? Math.round(100 * l.filter(function (x) { return x.status !== 'off'; }).length / l.length) : null; };
+  const q = rocks.filter(function (x) { return x && !x.learn && x.dept !== PERSONAL_ROCK_DEPT && Number(x.year) === n.year && Number(x.q) === n.q; });
+  const men = function (l) { return l.filter(function (p) { return p.mentorId && p.mentorStatus === 'approved'; }).length; };
+  ['intl', 'nat'].forEach(function (g) { const l = here.filter(function (p) { return dsGroup_(p) === g; }), ids = {}; l.forEach(function (p) { ids[p.id] = 1; });
+    out['mentor:' + g] = men(l); out['rocks:' + g] = pct(q.filter(function (x) { return x.owner && ids[x.owner]; })); });
+  const D = {}; here.forEach(function (p) { const d = deptOf_(p); if (d) (D[d] = D[d] || []).push(p); });
+  Object.keys(D).forEach(function (d) { out['mentor|' + d] = men(D[d]); }); q.forEach(function (x) { if (!(('rocks|' + x.dept) in out)) out['rocks|' + x.dept] = pct(q.filter(function (y) { return y.dept === x.dept; })); });
+  return out;
+}
+async function levelWeeks_(campus, all, weeks) {
+  const [bank, rocks] = await Promise.all([readJSON(levelKey_(campus), {}), getRocks_()]), now = levelNow_(all, rocks.filter(function (x) { return x && x.campus === campus; }));
+  return function (k, w, i) { const kept = bank[w.key] && typeof bank[w.key] === 'object' ? bank[w.key][k] : null; return i === 0 ? (now[k] == null ? null : now[k]) : kept != null ? kept : i === 1 && !bank[w.key] && now[k] != null ? now[k] : null; };
+}
+async function runLevelBank() {
+  const staff = await getStaff_(), rocks = await getRocks_(), n = meetNow_(), k = n.year + '-' + n.week;
+  for (const campus of CAMPUS_IDS_) {
+    const now = levelNow_(staff.filter(function (p) { return p && p.campus === campus && !isApplicant_(p); }), rocks.filter(function (x) { return x && x.campus === campus; }));
+    await mutateKey_(levelKey_(campus), {}, function (d) { if (JSON.stringify(d[k]) === JSON.stringify(now)) return { abort: true, ok: true }; d[k] = now;
+      Object.keys(d).sort(function (a, b) { const x = a.split('-'), y = b.split('-'); return x[0] - y[0] || x[1] - y[1]; }).slice(0, -60).forEach(function (o) { delete d[o]; }); return { ok: true }; });
+  }
+  return { ok: true };
+}
+/* how many of these people had a contract in force on a day */
+function contractsOn_(list, day) { return list.filter(function (p) { return contractsOf_(p).some(function (c) { return contractInForce_(c) && c.signed <= day.slice(0, 7) && dayOf_(hrContractEnd_(c)) > day; }); }).length; }
+function dayOf_(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/* 1-on-1s with the people someone mentors, as a % week by week (Dec 2026, Uriah: "I'd like to be able to star that and actually see it as a
+   regular scorecard"): held in the four weeks to each week's end, of two with each person (OO_PER_MONTH; more than two count as two);
+   `theirs` the same for the people they mentor with THEIR people. Who mentors whom as it stands today. */
+async function myOopVals_(ids, weeks) {
+  const out = {}; if (!ids.length) return out;
+  const [staff, ones] = await Promise.all([getStaff_(), getOneOnOnes_()]), end = myWeekEnds_(), by = {};
+  staff.forEach(function (x) { if (x && x.mentorId && x.mentorStatus === 'approved' && x.active !== false && !x.archived && !isApplicant_(x)) (by[x.mentorId] = by[x.mentorId] || []).push(x); });
+  const held = {}; ones.forEach(function (r) { if (!r || r.status !== 'held' || !r.heldOn) return; const mentee = ooMenteeOf_(r, staff), mentor = r.fromId === mentee ? r.toId : r.fromId; (held[mentor + '|' + mentee] = held[mentor + '|' + mentee] || []).push(String(r.heldOn).slice(0, 10)); });
+  const pct = function (pairs, e) { const from = addDays_(e, -27); let got = 0, of = 0;
+    pairs.forEach(function (p) { if (p[1].created && String(p[1].created).slice(0, 10) > from) return; of += OO_PER_MONTH; got += Math.min(OO_PER_MONTH, (held[p[0] + '|' + p[1].id] || []).filter(function (d) { return d >= from && d <= e; }).length); });
+    return of ? Math.round(100 * got / of) : null; };
+  ids.forEach(function (id) {
+    const mine = (by[id] || []).map(function (x) { return [id, x]; }), theirs = []; mine.forEach(function (p) { (by[p[1].id] || []).forEach(function (x) { theirs.push([p[1].id, x]); }); });
+    if (!mine.length) return; const o = out[id] = { mine: {} }; if (theirs.length) o.theirs = {};
+    weeks.forEach(function (w) { const e = end[w.key]; if (!e) return; o.mine[w.key] = pct(mine, e); if (theirs.length) o.theirs[w.key] = pct(theirs, e); });
+  });
+  return out;
+}
 async function meetAppVals_(campus, keys, weeks) {
   const out = {}; keys.forEach(function (k) { out[k] = {}; weeks.forEach(function (w) { out[k][w.key] = null; }); });
   if (!keys.length || campus === BOARD_ROOM) return out;
@@ -13604,6 +13658,21 @@ async function meetAppVals_(campus, keys, weeks) {
     set('goals', Object.keys(gw).length);
     const lk = {}; all.filter(onStaff).forEach(function (p) { (Array.isArray(p.leads) ? p.leads : []).forEach(function (k) { if (k && String(k).indexOf(LEADERSHIP_DEPT + '|') !== 0) lk[k] = 1; }); });
     set('leaders', Object.keys(lk).length);
+  });
+  const lvl = keys.some(function (k) { return /^(mentor|rocks):/.test(k); }) ? await levelWeeks_(campus, all, weeks) : null;
+  ['intl', 'nat'].forEach(function (g) {
+    const mine = all.filter(function (p) { return grp[p.id] === g; }), live = mine.filter(function (p) { return hereIds[p.id]; }), ids = {}; live.forEach(function (p) { ids[p.id] = 1; });
+    weeks.forEach(function (w, i) {
+      const e = end[w.key]; if (!e) return; const from = addDays_(e, -6), set = function (k, f) { if (out[k + ':' + g]) out[k + ':' + g][w.key] = f(); };
+      set('mentor', function () { return lvl('mentor:' + g, w, i); }); set('rocks', function () { return lvl('rocks:' + g, w, i); });
+      set('contract', function () { return contractsOn_(live, e); });
+      const rows = {}; if (out['health:' + g] || out['checkin:' + g]) survey.forEach(function (r) { const id = tokOf[r.device]; if (id && ids[id] && Number(r.week) === w.week && yearOf_(r) === w.year) rows[id] = r; });
+      const got = Object.keys(rows);
+      set('checkin', function () { return got.length; });
+      set('health', function () { return got.length >= PULSE_MIN_N ? Math.round(got.reduce(function (n, id) { return n + compositeOf_(rows[id]); }, 0) / got.length * 10) / 10 : null; });
+      set('app', function () { return live.filter(function (p) { return (days[p.id] || []).some(function (d) { d = String(d).slice(0, 10); return d >= from && d <= e; }); }).length; });
+      set('goals', function () { const gw = {}; goals.forEach(function (r) { if (r && ids[r.staffId] && Number(r.week) === w.week && yearOf_(r) === w.year && (r.items || []).some(function (x) { return x && x.text; })) gw[r.staffId] = 1; }); return Object.keys(gw).length; });
+    });
   });
   ['intl', 'nat'].forEach(function (g) { if (out['debt:' + g]) out['debt:' + g] = debtWeeks_(fin, staff, campus, weeks, end, function (x) { return x[g]; }); });
   return out;
@@ -13649,7 +13718,7 @@ async function meetScoreRows_(campus, d, weeks) {
    leadership's rocks. Nothing here is typed week by week, and nothing names a person. */
 const MY_STARS = 3;
 const MY_ROCK_STARS = 2;   // two rocks a leader: six leaders' starred rocks still fit the meeting's five minutes
-const MY_DEPT_KINDS = { staff: 'Staff', oo: '1-on-1s held', checkin: 'Weekly check-ins answered', app: 'Staff who used the app', goals: 'Staff who set weekly goals', debt: 'Staff debt ($)' };
+const MY_DEPT_KINDS = { staff: 'Staff', oo: '1-on-1s held', checkin: 'Weekly check-ins answered', app: 'Staff who used the app', goals: 'Staff who set weekly goals', debt: 'Staff debt ($)', mentor: 'Staff with a mentor', contract: 'Contracts in force', rocks: 'Rocks on track (%)' };
 function myScoreKey_(campus) { return 'myScore:' + campus; }
 /* Everyone has a scorecard for their role (Dec 2026, Uriah: "right scorecards for every person"):
      cd     a Campus Director (or an admin outside Campus Leadership, or — read only, `view` — someone whose job is YWAM GP)
@@ -13657,8 +13726,10 @@ function myScoreKey_(campus) { return 'myScore:' + campus; }
      min    everyone in a ministry: that ministry's numbers, their own week (days in the app, weekly goals, tasks done, habit
             days), and — for the ministries they LEAD — its people (staff, 1-on-1s held, used the app, set goals)
      me     no ministry yet: their own week
-   Only cd and dept (not `view`) star numbers into the leadership meeting (myLeader_). */
+   Everyone stars up to three: they lead their own list. Only cd's and dept's (not `view`) also go to the leadership meeting (myLeader_).
+   Whoever mentors someone has their 1-on-1s in it too (oop). */
 const MY_MIN_KINDS = { staff: 'Staff', oo: '1-on-1s held', app: 'Staff who used the app', goals: 'Staff who set weekly goals' };
+const MY_OOP_KINDS = { mine: '1-on-1s with the people mentored (%)', theirs: 'Their mentees’ 1-on-1s (%)' };   // everyone who mentors
 const MY_ME_KINDS = { app: 'Days I opened the app', goals: 'My weekly goals (%)', tasks: 'Tasks I finished', habits: 'Days I ticked a habit' };
 const MY_MIN_MAX = 4, MY_METRIC_MAX = 12;
 function myRole_(s) {
@@ -13678,8 +13749,9 @@ function myRole_(s) {
 }
 function myLeader_(role) { return !!(role && (role.kind === 'cd' || role.kind === 'dept') && !role.view); }
 /* `has` = {'Dept|Ministry': [metrics with a figure in the weeks shown]} */
-function myCatalog_(s, role, overrides, has) {
+function myCatalog_(s, role, overrides, has, oop) {
   const rows = []; has = has || {};
+  Object.keys(oop || {}).forEach(function (w) { rows.push({ key: 'oop:' + w, kind: 'oop', what: w, name: MY_OOP_KINDS[w], dir: 'gte', goal0: 100 }); });   // two a month with each person
   const metricRows = function (dept, ministry) {
     const seen = {}, out = [];
     (overrides || []).forEach(function (r) {
@@ -13701,6 +13773,7 @@ function myCatalog_(s, role, overrides, has) {
     /* the campus's own numbers are the National Campus Director's (the staff and the week's rhythm) — and an untitled Campus
        Director's; the International Campus Director keeps to the international staff's, so the two never hold the same number */
     if (role.groups.indexOf('nat') > -1) ['checkin', 'app', 'goals', 'leaders'].forEach(function (a) { rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: 'gte' }); });
+    role.groups.forEach(function (g) { ['mentor', 'contract', 'rocks', 'health'].concat(role.groups.length === 1 && g === 'intl' ? ['checkin', 'app', 'goals'] : []).forEach(function (k) { const a = k + ':' + g; rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: 'gte' }); }); });
     return rows;
   }
   if (role.kind === 'dept') {
@@ -13789,6 +13862,7 @@ async function myMeVals_(ids, weeks) {
 async function myDeptVals_(campus, depts, weeks) {
   const out = {}; depts.forEach(function (dp) { out[dp] = {}; Object.keys(MY_DEPT_KINDS).forEach(function (k) { out[dp][k] = {}; weeks.forEach(function (w) { out[dp][k][w.key] = null; }); }); });
   if (!depts.length) return out;
+  const lvl = await levelWeeks_(campus, (await getStaff_()).filter(function (p) { return p && p.campus === campus && !isApplicant_(p); }), weeks);
   const today = baseToday_(), end = {}, keyOf = function (day) { return weekYear_(day) + '-' + isoWeek_(day); };
   for (let i = 0; i < 7 * (MEET_WEEKS + 1); i++) { const day = addDays_(today, -i), k = keyOf(day); if (!end[k] || day > end[k]) end[k] = day; }
   const [staff, ones, seen, survey, goals, fin] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getSurvey_(), getGoals_(), readJSON(fin2Key_(campus), {})]);
@@ -13799,12 +13873,13 @@ async function myDeptVals_(campus, depts, weeks) {
     const mine = all.filter(function (p) { return deptOf_(p) === dp; }), here = mine.filter(function (p) { return p.active !== false && !p.archived; });
     const hereIds = {}; here.forEach(function (p) { hereIds[p.id] = 1; });
     const tokOf = {}; here.forEach(function (p) { if (p.surveyToken) tokOf[p.surveyToken] = p.id; });
-    weeks.forEach(function (w) {
+    weeks.forEach(function (w, wi) {
       const e = end[w.key]; if (!e) return;
       const from = addDays_(e, -6), inW = function (d) { d = String(d || '').slice(0, 10); return d >= from && d <= e; };
       const onStaff = function (p) { const c = String(p.created || '').slice(0, 10); if (c && c > e) return false;
         if (p.archived) { const a = String(p.archived.at || '').slice(0, 10); return !a || a > e; } return p.active !== false; };
       const o = out[dp];
+      o.mentor[w.key] = lvl('mentor|' + dp, w, wi); o.rocks[w.key] = lvl('rocks|' + dp, w, wi); o.contract[w.key] = contractsOn_(here, e);
       o.staff[w.key] = mine.filter(onStaff).length;
       o.oo[w.key] = ones.filter(function (r) { return r && r.status === 'held' && inW(r.heldOn) && hereIds[ooMenteeOf_(r, staff)]; }).length;
       const ans = {}; survey.forEach(function (r) { const id = tokOf[r.device]; if (id && Number(r.week) === w.week && yearOf_(r) === w.year) ans[id] = 1; });
@@ -13834,7 +13909,8 @@ async function myScoreBuild_(campus, list, weeks) {
     });
     Object.keys(hs).forEach(function (m) { has[m] = Object.keys(hs[m]).sort(); });
   }
-  const cats = list.map(function (s, i) { return { s: s, role: roles[i], mine: (ppl[s.id] && typeof ppl[s.id] === 'object') ? ppl[s.id] : {}, rows: myCatalog_(s, roles[i], ov, has) }; });
+  const oopV = await myOopVals_(list.map(function (s) { return s.id; }), weeks);
+  const cats = list.map(function (s, i) { return { s: s, role: roles[i], mine: (ppl[s.id] && typeof ppl[s.id] === 'object') ? ppl[s.id] : {}, rows: myCatalog_(s, roles[i], ov, has, oopV[s.id]) }; });
   const flat = []; cats.forEach(function (c) { c.rows.forEach(function (r) { flat.push(r); }); });
   const appV = await meetAppVals_(campus, uniq(flat.filter(function (r) { return r.kind === 'app'; }).map(function (r) { return r.app; })), weeks);
   const deptV = await myDeptVals_(campus, uniq(flat.filter(function (r) { return r.kind === 'dept'; }).map(function (r) { return r.dept; })), weeks);
@@ -13842,7 +13918,7 @@ async function myScoreBuild_(campus, list, weeks) {
   const meV = await myMeVals_(cats.filter(function (c) { return c.rows.some(function (r) { return r.kind === 'me'; }); }).map(function (c) { return c.s.id; }), weeks);
   return cats.map(function (c) {
     const have = {}; c.rows.forEach(function (r) { have[r.key] = 1; });
-    const stars = !myLeader_(c.role) ? [] : (Array.isArray(c.mine.stars) ? c.mine.stars : []).filter(function (k, i, a) { return have[k] && a.indexOf(k) === i; }).slice(0, MY_STARS);
+    const stars = (Array.isArray(c.mine.stars) ? c.mine.stars : []).filter(function (k, i, a) { return have[k] && a.indexOf(k) === i; }).slice(0, MY_STARS);
     const gl = (c.mine.goals && typeof c.mine.goals === 'object') ? c.mine.goals : {};
     return { id: c.s.id, stars: stars, rows: c.rows.map(function (r) {
       const own = gl[r.key], vals = {};
@@ -13851,11 +13927,12 @@ async function myScoreBuild_(campus, list, weeks) {
         if (r.kind === 'app') v = appV[r.app] ? appV[r.app][w.key] : null;
         else if (r.kind === 'dept') v = deptV[r.dept] ? deptV[r.dept][r.what][w.key] : null;
         else if (r.kind === 'min') { const mv = minV[r.dept + '|' + r.ministry]; v = mv && mv[r.what][w.key] != null ? mv[r.what][w.key] : null; }
+        else if (r.kind === 'oop') { const ov2 = oopV[c.s.id][r.what][w.key]; v = ov2 == null ? null : ov2; }
         else if (r.kind === 'me') { const ev = meV[c.s.id]; v = ev && ev[r.what][w.key] != null ? ev[r.what][w.key] : null; }
         else { const k = r.dept + '|' + r.ministry + '|' + r.metric + '|' + w.key; v = idx && k in idx ? idx[k] : null; }
         vals[w.key] = v;
       });
-      let goal = r.fixed ? r.goal : (own ? finiteNum_(own.goal, -1e9, 1e9) : null), auto = false;
+      let goal = r.fixed ? r.goal : (own ? finiteNum_(own.goal, -1e9, 1e9) : r.goal0 != null ? r.goal0 : null), auto = !r.fixed && !own && r.goal0 != null;
       /* no goal set: one from the numbers as they stand, to adjust from */
       if (goal == null && !r.fixed) { const g = myAutoGoal_(weeks, vals, r.dir); if (g != null) { goal = g; auto = true; } }
       return { key: r.key, kind: r.kind, app: r.app, dept: r.dept, what: r.what, ministry: r.ministry, metric: r.metric, name: r.name, fixed: !!r.fixed, auto: auto,
@@ -13877,7 +13954,7 @@ function myAutoGoal_(weeks, vals, dir) {
 async function myScoreGlance_(s) {
   const role = myRole_(s); if (!role) return null;
   const weeks = meetWeeks_(), one = (await myScoreBuild_(s.campus, [s], weeks))[0];
-  return { role: role, canStar: myLeader_(role), weeks: weeks.map(function (w) { return w.key; }), rows: one.rows, stars: one.stars, max: MY_STARS, maxRocks: MY_ROCK_STARS, meetDay: meetDay_((await getLeadDoc_(s.campus)).meetDay) };
+  return { role: role, canStar: true, team: myLeader_(role), weeks: weeks.map(function (w) { return w.key; }), rows: one.rows, stars: one.stars, max: MY_STARS, maxRocks: MY_ROCK_STARS, meetDay: meetDay_((await getLeadDoc_(s.campus)).meetDay) };
 }
 /* the numbers leaders starred, as rows of the meeting's scorecard: one row a number, whoever starred it first its owner;
    not one the scorecard already has as a row of its own */
@@ -13890,9 +13967,10 @@ async function myStarRows_(campus, weeks, score) {
   (await myScoreBuild_(campus, who, weeks)).forEach(function (c) {
     c.rows.forEach(function (r) {
       if (!r.star || has[r.key]) return;
-      if (at[r.key] != null) { out[at[r.key]].owners.push(c.id); return; }
-      at[r.key] = out.length;
-      out.push({ id: 'st:' + r.key, name: r.name, owner: c.id, owners: [c.id], goal: r.goal, dir: r.dir, src: 'star', star: true, key: r.key, kind: r.kind, dept: r.dept, what: r.what, ministry: r.ministry, metric: null, app: r.app, mname: r.metric, vals: r.vals });
+      const k = r.kind === 'oop' ? r.key + ':' + c.id : r.key;   // a leader's own 1-on-1s are a row each
+      if (at[k] != null) { out[at[k]].owners.push(c.id); return; }
+      at[k] = out.length;
+      out.push({ id: 'st:' + k, name: r.name, owner: c.id, owners: [c.id], goal: r.goal, dir: r.dir, src: 'star', star: true, key: r.key, kind: r.kind, dept: r.dept, what: r.what, ministry: r.ministry, metric: null, app: r.app, mname: r.metric, vals: r.vals });
     });
   });
   return out;
@@ -13906,7 +13984,6 @@ async function myScoreSave(username, pin, x) {
   const cat = (await myScoreBuild_(s.campus, [s], meetWeeks_()))[0].rows, by = {}; cat.forEach(function (r) { by[r.key] = r; });
   let stars = null, goals = null;
   if (Array.isArray(x.stars)) {
-    if (!myLeader_(role)) return { ok: false, err: 'not_authorized' };
     stars = x.stars.map(String).filter(function (k, i, a) { return by[k] && a.indexOf(k) === i; });
     if (stars.length > MY_STARS) return { ok: false, err: 'too_many_stars', max: MY_STARS };
   }
@@ -14128,6 +14205,52 @@ async function runPoipetEos(o) {
     if (!r2 || !r2.ok) return { ok: false, err: 'rocks' };
     await writeJSON('once:poipetEos1', { at: stamp, score: added, rocks: rocks });
     return { ok: true, score: added, rocks: rocks };
+  });
+}
+/* ---- A starter rock and two projects for every ministry (24 Dec 2026, Uriah) ---- words: starter-sets.js, handed in by reminders.js.
+   Put in once a ministry (once:starterSets = {done: {'campus|dept|ministry': day}}), for this quarter — or the next when fewer than eight weeks are left.
+   Ordinary rocks, projects and tasks from then on: anyone who may can change or delete them, and one deleted never comes back. A ministry that already has
+   a rock of its own that quarter keeps it and gets the two projects only. The rock and projects are its leader's; the tasks are shared out so everyone in the
+   ministry has some, with days through the quarter. Nobody's phone is told: they are simply there. */
+async function runStarterSets(places) {
+  return requestScope.run(new Map(), async function () {
+    const flag = await readJSON('once:starterSets', {}), done = (flag && flag.done) || {}, now = new Date().toISOString(), today = baseToday_(), n = meetNow_();
+    const left = Math.round((Date.parse(weekEndDay_(n.year, n.q * 13)) - Date.parse(today)) / (7 * 864e5)), Q = left >= 8 ? n : rockNext_(n);
+    const q0 = dayOfNo_(mondayOfWeek1No_(Q.year) + (Q.q - 1) * 91), start = q0 > today ? q0 : gameMonday_(today), end = weekEndDay_(Q.year, Q.q * 13);
+    const todo = (places || []).filter(function (p) { return !done[p.campus + '|' + p.dept + '|' + p.ministry]; }); if (!todo.length) return { ok: true, made: 0 };
+    const staff = (await getStaff_()).filter(function (p) { return p && p.active !== false && !p.archived && !isApplicant_(p); }), had = await getRocks_();
+    const day = function (w, d) { const x = addDays_(start, (w - 1) * 7 + d); return x > end ? end : x; };   // week w of the plan, d = 0 Monday
+    const rocks = [], projects = [], work = [];
+    todo.forEach(function (p) {
+      const key = p.dept + '|' + p.ministry, base = 'sx_' + p.campus + '_' + p.ministry.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const leaders = staff.filter(function (s) { return s.campus === p.campus && leadsOf_(s).indexOf(key) > -1; });
+      const people = leaders.concat(staff.filter(function (s) { return s.campus === p.campus && deptOf_(s) === p.dept && s.ministry === p.ministry && leaders.indexOf(s) === -1; })), owner = leaders.length ? leaders[0].id : '';
+      const note = function (x) { return x.km + '\n\nA starter from the app. Keep it, change it, or delete it.\nគំរូចាប់ផ្តើមពីកម្មវិធី។ រក្សាទុក កែប្រែ ឬលុបវាបាន។'; }, at = { campus: p.campus, dept: p.dept, ministry: p.ministry };
+      const add = function (x, link, weeks) { x.tasks.forEach(function (t, i) { work.push({ at: at, people: people, id: base + '_' + link.k + i, title: t.en, notes: t.km, due: day(weeks[i], 4), rockId: link.rockId, projId: link.projId }); }); };
+      if (!had.some(function (r) { return r.campus === p.campus && r.dept === p.dept && (r.ministry || '') === p.ministry && r.year === Q.year && r.q === Q.q; })) {
+        const id = 'rk_' + base; rocks.push(Object.assign({ id: id, owner: owner, year: Q.year, q: Q.q, title: p.rock.en.slice(0, ROCK_MAX.title), status: 'on', pct: 0, taskN: p.rock.tasks.length, taskDone: 0, note: note(p.rock), at: now, by: 'tool:setup', updated: now, updatedBy: 'tool:setup', example: true }, at));
+        add(p.rock, { k: 'r', rockId: id }, [2, 5, 8, 11]);
+      }
+      p.projects.forEach(function (x, i) { const id = 'pj_' + base + (i + 1), wk = i ? [5, 7, 9] : [1, 2, 3];
+        projects.push(Object.assign({ id: id, owner: owner, title: x.en.slice(0, PROJ_MAX.title), note: note(x), due: day(wk[2], 4), status: 'todo', at: now, by: 'tool:setup', updated: now, updatedBy: 'tool:setup', example: true }, at));
+        add(x, { k: 'p' + (i + 1) + '_', projId: id }, wk); });
+    });
+    const ok = function (r) { return r && r.ok; };
+    if (!ok(await mutateKey_('gpTasks', {}, function (d) {
+      if (!Array.isArray(d.lists)) d.lists = []; if (!Array.isArray(d.tasks)) d.tasks = [];
+      const have = {}, turn = {}; d.tasks.forEach(function (t) { have[t.id] = 1; });
+      work.slice().sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; }).forEach(function (w) {
+        if (have[w.id] || d.tasks.length >= GPT_MAX.tasks) return; const L = gptMinList_(d, w.at.campus, w.at.dept, w.at.ministry, 'tool:setup').list; if (!L) return;
+        const k = L.id, ppl = w.people, mine = work.filter(function (y) { return y.at === w.at; }).length, each = Math.max(1, Math.ceil(ppl.length / mine)), who = [];
+        for (let i = 0; i < each && i < ppl.length && who.length < GPT_MAX.assignees; i++) { const x = ppl[(turn[k] = (turn[k] == null ? 0 : turn[k] + 1)) % ppl.length].id; if (who.indexOf(x) === -1) who.push(x); }
+        const t = { id: w.id, listId: L.id, title: w.title, notes: w.notes, due: w.due, time: '', done: false, doneAt: '', doneBy: '', assignees: who, assignedAt: {}, status: 'open', from: null, created: now, by: 'tool:setup', order: d.tasks.length, subs: [], example: true };
+        if (w.rockId) t.rockId = w.rockId; else t.projId = w.projId; d.tasks.push(t);
+      });
+      return { ok: true }; }))) return { ok: false, err: 'tasks' };
+    if (!ok(await mutateKey_('projects', {}, function (d) { projFix_(d); projects.forEach(function (x) { if (!d.projects.some(function (y) { return y.id === x.id; })) d.projects.push(Object.assign({}, x)); }); return { ok: true }; }))) return { ok: false, err: 'projects' };
+    if (!ok(await rocksMutate_(function (d) { rocks.forEach(function (x) { if (!d.rocks.some(function (y) { return y.id === x.id; })) d.rocks.push(Object.assign({}, x)); }); return { ok: true }; }))) return { ok: false, err: 'rocks' };
+    await mutateKey_('once:starterSets', {}, function (d) { d.done = d.done || {}; todo.forEach(function (p) { d.done[p.campus + '|' + p.dept + '|' + p.ministry] = today; }); return { ok: true }; });
+    return { ok: true, made: todo.length, rocks: rocks.length, projects: projects.length, tasks: work.length, quarter: Q.year + '-Q' + Q.q };
   });
 }
 async function getDirScore(username, pin) {
@@ -26154,7 +26277,7 @@ function dmTodoSum_(list) { const l = list.filter(function (t) { return t.read; 
 async function dmScore_(a) {
   const weeks = meetWeeks_(), dir = a.staff.find(function (p) { return p.campus === a.campus && p.active !== false && !p.archived && deptOf_(p) === LEADERSHIP_DEPT && p.ministry === a.dept; });
   const one = (await myScoreBuild_(a.campus, [dir || { id: '_dept', campus: a.campus, dept: LEADERSHIP_DEPT, ministry: a.dept, active: true }], weeks))[0], last = weeks[1].key;
-  const rows = one.rows.filter(function (r) { return r.what !== 'checkin' && r.what !== 'debt' && (r.fixed || r.vals[last] != null); });
+  const rows = one.rows.filter(function (r) { return r.kind !== 'oop' && ['checkin', 'debt', 'contract'].indexOf(r.what) === -1 && (r.fixed || r.vals[last] != null); });
   const rank = function (r) { return r.kind === 'metric' ? (r.fixed ? 0 : 2) : 1; };   // the ministries' own goals first, then the people, then the rest
   return { weeks: weeks.map(function (w) { return { key: w.key, week: w.week }; }),
     rows: rows.map(function (r, i) { return [rank(r), i, r]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).slice(0, DM_MAX.score)

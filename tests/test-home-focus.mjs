@@ -224,7 +224,7 @@ try {
     await m.page.click('#msHomeFold > summary'); await m.page.waitForTimeout(200);
     const keys = await m.page.locator('#msHomeFold [data-msrow]').evaluateAll(a => a.map(e => e.getAttribute('data-msrow')));
     ok('… opened: their own week, counted by the app', ['me:app', 'me:goals', 'me:tasks', 'me:habits'].every(k => keys.includes(k)), keys.join());
-    ok('… with no stars to tap (stars are the leadership team’s)', await m.page.locator('#msHomeFold [data-msstar]').count() === 0 && await m.page.locator('#msRockStars').count() === 0);
+    ok('… every number with a star, for everyone; sharing rocks stays the leaders’', await m.page.locator('#msHomeFold [data-msstar]').count() === keys.length && await m.page.locator('#msRockStars').count() === 0);
     ok('… it fits the phone', await m.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await m.ctx.close();
     const l = await open('vuthy', { now: new Date('2026-12-16T09:00:00+07:00') });
