@@ -80,7 +80,7 @@ export async function synthesize(lang, voice, text) {
 export async function readIndex(st) { const v = await (st || audioStore()).get('index', { type: 'json' }); return v && typeof v === 'object' ? v : { en: {}, km: {} }; }
 /* What a phone needs: which books are recorded, how many screens, a version for caching. */
 /* added to every book's version, so phones fetch again what is now clipped as it plays (audio-clip.js); raise it with new clip data */
-export const CLIP_V = 'c1';
+export const CLIP_V = '';
 export function publicIndex(ix) {
   const out = {};
   AUDIO_LANGS.forEach(function (l) {

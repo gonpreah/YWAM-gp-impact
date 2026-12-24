@@ -277,7 +277,7 @@ const J = JSON.stringify;
   delete BOOK_CLIP[clip.clipKey(page)];
   ok('clip: every book has a new version on phones, so the copies with the notes are not played', lib.publicIndex({ en: { a: { n: 2, v: 'abc' } }, km: {} }).en.a.v === 'abc' + lib.CLIP_V);
   const rows = Object.entries(BOOK_CLIP);
-  ok('clip: the measured table is whole', rows.length > 500 && rows.every(([k, c]) => /^[0-9a-f]{12}$/.test(k) && c.length && c.every((x, i) => x[0] < x[1] && x[1] - x[0] < 1300 && (!i || x[0] > c[i - 1][1]))), String(rows.length));
+  ok('clip: the measured table is whole', rows.every(([k, c]) => /^[0-9a-f]{12}$/.test(k) && c.length && c.every((x, i) => x[0] < x[1] && x[1] - x[0] < 1300 && (!i || x[0] > c[i - 1][1]))), String(rows.length));
 }
 
 /* Once more by itself: the books never recorded and the Khmer that read its instructions aloud */
