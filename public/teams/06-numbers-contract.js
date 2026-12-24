@@ -885,6 +885,7 @@ MM_SHELL_KEYS.push('skhome');   // a community school's Dashboard (teams/85-scho
 MM_SHELL_KEYS.push('hrdash','hrpeople');   // HR's Dashboard and People (teams/78-hrdash.js)
 MM_SHELL_KEYS.push('evhub','cnhome','cnfollow');   // Community Night (teams/79-cnight.js)
 MM_SHELL_KEYS.push('prhdash');   // Intercession's Dashboard (teams/84-prayhub.js)
+MM_SHELL_KEYS.push('cumenu');   // the kitchen's menu (teams/83-cuhome.js)
 MM_SHELL_KEYS.push('cptdash','cptlist');   // Church Partnerships (teams/80-churchp.js)
 MM_SHELL_KEYS.push('techdash','techrooms','techtools','opshome','opsproj','opsmaint','opsdash');   // Kitchen, Hospitality, Technical (teams/65-ops.js)   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
@@ -953,7 +954,7 @@ function mmTabsFor_(sel, mine, schedH){
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
-var MM_TOP_X=['hrpeople','cptlist','teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint','somdhr','somdhelp','mediaplan','mediakit','opsproj','techrooms','techtools'];   // a top tab of its own, never a button on Our tools
+var MM_TOP_X=['cumenu','hrpeople','cptlist','teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint','somdhr','somdhelp','mediaplan','mediakit','opsproj','techrooms','techtools'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
 function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
   if(isSocMinistry_(sel.dept, sel.min)) return MM_TOP_X.filter(function(k){ return k!=='mbook'; });   // GP Media's quarters fill themselves in: on Our tools
@@ -1155,7 +1156,8 @@ function myMinistryHtml(){
   else if(cur==='localout') pane=loHtml_(true);   // local outreach (teams/44-localout.js)
   else if(cur==='cninv') pane=cniHtml_(true);   // Community Night invites (teams/46-cninvite.js)
   else if(cur==='mbook') pane=mbHtml_(sel);
-  else if(cur==='opshome') pane=opsHomeHtml_(sel);   // Kitchen's and Hospitality's Today (teams/65-ops.js)
+  else if(cur==='opshome') pane=isKitchenMin_(sel.dept, sel.min) ? cuhHtml_(sel) : opsHomeHtml_(sel);   // the kitchen's day (teams/83-cuhome.js)
+  else if(cur==='cumenu') pane=cuhMenuHtml_();
   else if(cur==='opsproj') pane=opsProjHtml_();
   else if(cur==='opsmaint') pane=tcSchedHtml_();   // every A/C, then the routine checks (teams/77-tech.js)
   else if(cur==='techdash') pane=tcDashHtml_();

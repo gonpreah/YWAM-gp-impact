@@ -87,10 +87,12 @@ const tabs = (page) => page.$$eval('.mmTabs .gtTab', b => b.map(x => x.getAttrib
 console.log('=== the kitchen ===');
 let { ctx, page } = await open('kim');
 await toMin(page, 'Skills Training', 'Culinary');
-ok('Kitchen: two tabs — Today and Kitchen Finance (no Scorecard, no Our tools)', (await tabs(page)).join() === 'opshome,kfin', (await tabs(page)).join());
+ok('Kitchen: Today, Menu, Kitchen Finance, the Scorecard — no Our tools (Dec 2026: teams/83-cuhome.js)', (await tabs(page)).join() === 'opshome,cumenu,kfin,mmplan', (await tabs(page)).join());
+await page.waitForSelector('#cuhToday'); const kToday = await txt(page, '#cuhToday');
+await page.click('#cuhYear > summary');   // the year is folded at the foot of the kitchen's day
 await page.waitForSelector('#opsPage[data-opskind="kitchen"]');
 ok('meals prepared, counted from the calendar, with the holidays said', /Meals prepared/.test(await txt(page, '[data-opstile="meals"]')) && /national holidays/.test(await txt(page, '[data-opstile="meals"]')), await txt(page, '[data-opstile="meals"]'));
-ok('today: breakfast, lunch and dinner', /breakfast, lunch, dinner/.test(await txt(page, '#opsToday')), await txt(page, '#opsToday'));
+ok('today: breakfast, lunch and dinner', /Breakfast.*Lunch.*Dinner/.test(kToday), kToday);
 ok('the cooking schedule is on the page', !!(await page.$('#goSchedEdit')));
 await page.click('[data-opsopen="dish"]'); await page.fill('#opsName_dish', 'Fish amok'); await page.click('[data-opsadd="dish"]');
 await page.waitForSelector('[data-opsdish]');

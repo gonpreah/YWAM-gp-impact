@@ -13,7 +13,7 @@ var OPS_TX={
   tabProjects:{en:'Projects',km:'គម្រោង'}, tabMaint:{en:'Maintenance',km:'ការថែទាំ'},
   meals:{en:'Meals prepared',km:'អាហារដែលបានរៀបចំ'}, mealsHow:{en:'Breakfast, lunch and dinner Monday to Friday, and dinner on Sunday — none on a national holiday. Counted from the calendar.',km:'អាហារពេលព្រឹក ថ្ងៃត្រង់ និងពេលល្ងាច ពីថ្ងៃច័ន្ទដល់សុក្រ និងអាហារពេលល្ងាចថ្ងៃអាទិត្យ — គ្មាននៅថ្ងៃបុណ្យជាតិ។ រាប់ពីប្រតិទិន។'},
   holLeft:{en:'{n} days left out for national holidays',km:'ដកចេញ {n} ថ្ងៃ សម្រាប់ថ្ងៃបុណ្យជាតិ'},
-  today:{en:'Today',km:'ថ្ងៃនេះ'}, todayMeals:{en:'Today: {m}',km:'ថ្ងៃនេះ៖ {m}'}, noMeals:{en:'No cooking today',km:'ថ្ងៃនេះមិនចម្អិនទេ'}, holToday:{en:'No cooking today — {h}',km:'ថ្ងៃនេះមិនចម្អិនទេ — {h}'},
+  today:{en:'Today',km:'ថ្ងៃនេះ'},
   b:{en:'breakfast',km:'អាហារពេលព្រឹក'}, l:{en:'lunch',km:'អាហារថ្ងៃត្រង់'}, d:{en:'dinner',km:'អាហារពេលល្ងាច'},
   dishes:{en:'New dishes',km:'មុខម្ហូបថ្មី'}, dishAdd:{en:'＋ A new dish we made',km:'＋ មុខម្ហូបថ្មីដែលយើងបានធ្វើ'}, dishName:{en:'What was it?',km:'តើជាអ្វី?'},
   dishNone:{en:'No new dishes yet this year — add one the day you try it.',km:'មិនទាន់មានមុខម្ហូបថ្មីនៅឆ្នាំនេះទេ — បន្ថែមនៅថ្ងៃដែលអ្នកសាកល្បង។'},
@@ -81,7 +81,7 @@ function opsOn_(sel){ if(!opsKind_(sel)) return false; try { if(navigator.webdri
 function opsTabs_(sel){
   var k=opsKind_(sel);
   if(k==='tech') return tcTabs_();   // Dashboard · Jobs · Schedule · Tools · the Scorecard (teams/77-tech.js)
-  if(k==='kitchen') return [['opshome',t('Today')],['kfin',t('Kitchen Finance')]];
+  if(k==='kitchen') return [['opshome',t('Today')],['cumenu',cuh_('menuTab')],['kfin',t('Kitchen Finance')],['numbers',t('Scorecard')]];   // teams/83-cuhome.js
   /* Hospitality (Dec 2026, Andrew: "add a dashboard … not the today thing … have all the things … dashboard, our tools, our plan,
      finance at the end"): Dashboard · Our tools (SR Booking, the morning chores) · Our plan (the Scorecard, as it is) · Finance */
   var out=[['opsdash',op_('tabDash')]];
@@ -132,23 +132,21 @@ function opsQuickAdd_(id, label, place, withPeople){
 function opsLogList_(list, kind, can){
   return '<div class="opsList">'+list.map(function(x){
     return '<div class="opsItem" data-ops'+kind+'="'+esc(x.id)+'"><div><b>'+esc(x.name)+'</b><small>'+esc(opsDate_(x.date))+(x.people ? ' · '+opsN_(x.people)+' '+esc(op_('evPeople').toLowerCase()) : '')+(x.byName ? ' · '+esc(String(x.byName).split(' ')[0]) : '')+'</small></div>'+
-      (can ? '<button class="linkbtn danger" data-opsdel="'+kind+'|'+esc(x.id)+'" aria-label="'+esc(op_('del'))+'">✕</button>' : '')+'</div>';
+      (can && !x.fromMenu ? '<button class="linkbtn danger" data-opsdel="'+kind+'|'+esc(x.id)+'" aria-label="'+esc(op_('del'))+'">✕</button>' : '')+'</div>';
   }).join('')+'</div>';
 }
 /* ---------- the kitchen's and hospitality's Today ---------- */
 function opsHomeHtml_(sel){
   var g=opsGate_(); if(g) return g;
   var st=opsSt_(), d=st.d, can=d.can.write, h='<div class="opsPage" id="opsPage" data-opskind="'+d.kind+'">'+opsYears_(d);
-  if(d.kind==='kitchen'){
-    var M=d.meals, thisYear=d.year===+String(d.today).slice(0,4);
-    if(thisYear) h+='<p class="opsToday" id="opsToday">🍳 '+esc(M.holidayToday ? op_('holToday',{h:M.holidayToday}) : M.today.length ? op_('todayMeals',{m:M.today.map(function(k){ return op_(k); }).join(', ')}) : op_('noMeals'))+'</p>';
+  if(d.kind==='kitchen'){   // the kitchen's year, folded at the foot of its Today (83-cuhome.js), which has the day and the cooking schedule
+    var M=d.meals;
     h+='<div class="opsTiles">'+opsTile_('meals','🍲',opsN_(M.n),op_('meals'), M.off ? op_('holLeft',{n:M.off}) : '')+opsTile_('dishes','✨',opsN_(d.dishes.length),op_('dishes'))+'</div>';
     h+='<p class="hint">'+esc(op_('mealsHow'))+'</p>';
     var mons=Object.keys(M.byMonth).sort();
     if(mons.length) h+='<details class="opsMonths"><summary>'+esc(op_('byMonth'))+'</summary><div class="opsMonthRow">'+mons.map(function(m){ return '<span><b>'+opsN_(M.byMonth[m])+'</b><small>'+esc(mbMonthName_(m).slice(0,3))+'</small></span>'; }).join('')+'</div></details>';
     h+='<section class="opsSec" id="opsDishes"><h3>✨ '+esc(op_('dishes'))+'</h3>'+(can ? opsQuickAdd_('dish', op_('dishAdd'), op_('dishName'), false) : '')+
       (d.dishes.length ? opsLogList_(d.dishes, 'dish', can) : '<p class="hint">'+esc(op_('dishNone'))+'</p>')+'</section>';
-    if(typeof schedMinistryHtml_==='function') h+=schedMinistryHtml_(sel.dept, sel.min);
   } else {
     var B=d.beds, BD=d.birthdays;
     h+='<div class="opsTiles">'+opsTile_('beds','🛏️',opsN_(B.total),op_('beds'))+opsTile_('birthdays','🎂',opsN_(BD.n),op_('birthdays'),op_('bdSplit',{s:BD.staff,t:BD.teams}))+opsTile_('events','🎉',opsN_(d.events.length),op_('events'))+'</div>';

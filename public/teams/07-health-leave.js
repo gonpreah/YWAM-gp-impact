@@ -224,6 +224,7 @@ function schedHtml(){
       if(s.notes) h+='<p class="hint" style="white-space:pre-line">'+esc(s.notes)+'</p>';
       h+='<button class="btn" id="schedShare">📤 '+esc(t('Share as image'))+'</button>';
     }
+    if(kind==='kitchen' && d.menu && typeof cuhStaffMenuHtml_==='function') h+=cuhStaffMenuHtml_(d.menu);   // what there is to eat, once the kitchen shows its menu
     if(d.canEdit) h+='<button class="btn ghost" id="schedEditBtn">✏️ '+esc(s ? t('Edit this schedule') : t('Make this week’s schedule'))+'</button>';
     return h;
   }
