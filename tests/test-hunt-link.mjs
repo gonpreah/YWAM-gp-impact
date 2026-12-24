@@ -45,6 +45,7 @@ ok('only an admin makes and runs a game', !(await call('huntEvent', ['ben', '123
 let r = await host('create', { title: 'Christmas hunt', theme: 'xmas', campus: 'siemreap' });
 let g = r.game;
 ok('a Christmas game: its own list, a join link and a finish link', r.ok && g.items.length >= 20 && g.items.some(x => x.bonus) && /^h[a-f0-9]+\.[a-f0-9]{24}$/.test(g.join) && /^[a-f0-9]{24}$/.test(g.fin), g.items.length);
+ok('… each one with Khmer, and what it looks like (a picture and an example, English and Khmer)', g.items.every(x => /[ក-៿]/.test(x.km) && /[ក-៿]/.test(x.tipKm) && x.pic && x.ex && /[ក-៿]/.test(x.exKm)));
 ok('… all of it on campus: no city items, and the rules say to stay on campus and get creative', !g.items.some(x => x.city) && /Stay on campus/.test(g.rules) && /creative/.test(g.rules) && /មូលដ្ឋាន/.test(g.rules));
 const TOK = g.join, ID = g.id;
 ok('listed for its campus', (await host('list', { campus: 'siemreap' })).list.some(x => x.id === ID) && !(await host('list', { campus: 'poipet' })).list.some(x => x.id === ID));
@@ -257,6 +258,9 @@ console.log('=== the hunt ===');
 const P0 = pl[0].page;
 await P0.waitForSelector('.bar', { timeout: 15000 });
 ok('the player: their team, the clock, the rules, the list', /4[45]:\d\d/.test(await txt(P0, '#clock')) && /rules/i.test(await txt(P0, '#rules')) && (await P0.$$('.item')).length >= 20);
+await P0.click('details[data-ex="x_wise"] summary');
+ok('👀 What does it look like? — a picture and an example, with the Khmer under', /👑/.test(await txt(P0, 'details[data-ex="x_wise"] .exPic')) && /paper crowns/.test(await txt(P0, 'details[data-ex="x_wise"]')) && /[ក-៿]/.test(await txt(P0, 'details[data-ex="x_wise"] .exKm')));
+ok('… each hint and rule has its Khmer too', /[ក-៿]/.test(await txt(P0, '.item[data-item="x_wise"] .kmTip')) && /[ក-៿]/.test(await txt(P0, '#rules li')));
 if (SHOTS) await P0.screenshot({ path: SHOTS + '/player-list.png', fullPage: true });
 await P0.setInputFiles('[data-photo="x_tree"]', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
 await P0.waitForSelector('.item.done[data-item="x_tree"]', { timeout: 8000 }).catch(() => {});

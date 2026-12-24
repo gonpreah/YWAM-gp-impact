@@ -69,6 +69,12 @@ body.xmas .btn { background:#b3261e; } body.xmas .btn.ghost { background:#EFEAE0
 .item .pts { flex-shrink:0; font-weight:800; background:#EFEAE0; border-radius:99px; padding:3px 10px; font-size:14px; }
 .item .pts.bonus { background:var(--marigold); }
 .item .got { font-size:14px; color:var(--good); font-weight:700; }
+.item .t small.kmTip { margin-top:0; }
+.ex { background:#FFF8EC; border-radius:12px; padding:8px 12px; }
+.ex summary { cursor:pointer; font-weight:700; font-size:14.5px; color:var(--cobalt); }
+body.xmas .ex summary { color:#14613a; }
+.exPic { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:30px; line-height:1.15; margin:10px 0 6px; white-space:pre; }
+.ex p { margin:6px 0 0; font-size:14.5px; } .ex p.exKm { color:var(--muted); font-size:14px; }
 .item img { width:100%; max-height:220px; object-fit:cover; border-radius:12px; display:block; }
 .cam { display:flex; align-items:center; justify-content:center; gap:8px; font-weight:700; border-radius:12px; padding:12px; background:var(--cobalt); color:#fff; cursor:pointer; }
 body.xmas .cam { background:#14613a; }
@@ -142,7 +148,7 @@ body.camOn { overflow:hidden; }
   var Q = new URLSearchParams(location.search), TOKEN = Q.get('g') || '', END = Q.get('end') || '', GID = TOKEN.split('.')[0], TV = Q.get('tv') === '1';
   var KM = false; try { KM = localStorage.getItem('gp-hev-lang') === 'km'; } catch (e) {}
   var ME = null; try { ME = JSON.parse(localStorage.getItem('gp-hev-' + GID) || 'null'); } catch (e) {}
-  var G = null, err = '', tab = 'list', shown = false, busy = false, pics = {}, asked = {}, rulesOpen = true, lastStatus = '', timer = 0;
+  var G = null, err = '', tab = 'list', shown = false, exOpen = {}, busy = false, pics = {}, asked = {}, rulesOpen = true, lastStatus = '', timer = 0;
   var ranks = {}, moved = {}, seenFeed = null, fresh = {}, toastQ = [];
   var app = document.getElementById('app');
   var T = {
@@ -188,10 +194,12 @@ body.camOn { overflow:hidden; }
     tvFind: ['Make your animal’s noise and find your team!', 'ធ្វើសំឡេងសត្វរបស់អ្នក ហើយរកក្រុមរបស់អ្នក!'], tvNoShow: ['🤫 Don’t show anyone your phone', '🤫 កុំបង្ហាញទូរសព្ទរបស់អ្នកដល់នរណាម្នាក់'],
     tvBoard: ['🏆 Leaderboard', '🏆 តារាងពិន្ទុ'], tvPics: ['📸 Live photos', '📸 រូបថតផ្ទាល់'], tvNoPics: ['The first photos will appear here.', 'រូបថតដំបូងនឹងបង្ហាញនៅទីនេះ។'], tvLive: ['● LIVE', '● ផ្ទាល់'],
     joining: ['Joining… lots of people are scanning in — hang on', 'កំពុងចូល… មនុស្សច្រើនកំពុងស្កេន — សូមរង់ចាំបន្តិច'],
-    camPhone: ['📷 Open the phone camera', '📷 បើកកាមេរ៉ាទូរសព្ទ'], camFlip: ['Switch camera', 'ប្ដូរកាមេរ៉ា']
+    camPhone: ['📷 Open the phone camera', '📷 បើកកាមេរ៉ាទូរសព្ទ'], camFlip: ['Switch camera', 'ប្ដូរកាមេរ៉ា'],
+    exT: ['👀 What does it look like?', '👀 តើវាមើលទៅដូចម្ដេច?']
   };
   function tr(k, p){ var x = T[k] || [k, k], s = KM ? x[1] : x[0]; if (p) Object.keys(p).forEach(function(n){ s = s.split('{'+n+'}').join(p[n]); }); return s; }
   function two(k, p){ return esc(tr(k, p)); }
+  function trKm(k, p){ var was = KM; KM = true; try { return tr(k, p); } finally { KM = was; } }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
   /* the board everyone shares — a GET Netlify's edge keeps for a few seconds, so a room of a hundred phones costs the server about
      one answer every 2 s; a phone asks for its own state only when something of its own changed (needMine) */
@@ -258,7 +266,7 @@ body.camOn { overflow:hidden; }
       '</div><p class="warn" style="margin-top:14px">' + two('dontShow') + '</p><p style="color:var(--muted);text-align:center">' + two('found') + '</p></div>' + rulesHtml();
   }
   function rulesHtml(){
-    var lines = ['r1', 'r2', G.end ? 'r3' : 'r3b', 'r4', 'r5', 'r6'].map(function(k){ return '<li>' + two(k, { t: hhmm(G.end), p: G.late, m: G.mins }) + '</li>'; }).join('') + (G.rules ? String(G.rules).split(/\n+/).filter(Boolean).map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') : '');
+    var lines = ['r1', 'r2', G.end ? 'r3' : 'r3b', 'r4', 'r5', 'r6'].map(function(k){ var p = { t: hhmm(G.end), p: G.late, m: G.mins }; return '<li>' + two(k, p) + (KM ? '' : '<span class="km">' + esc(trKm(k, p)) + '</span>') + '</li>'; }).join('') + (G.rules ? String(G.rules).split(/\n+/).filter(Boolean).map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') : '');
     return '<details class="card" id="rules"' + (rulesOpen ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer">' + (G.status === 'lobby' || G.status === 'teams' ? two('rulesFirst') : '📜 ' + two('rulesT')) + '</summary><ol class="rules">' + lines + '</ol></details>';
   }
   function barHtml(){
@@ -277,13 +285,22 @@ body.camOn { overflow:hidden; }
   function itemHtml(x){
     var d = G.mine && G.mine[x.id], mr = myRow(G), open = G.status === 'live' && now() <= G.end && !(mr && mr.back), key = G.me.team.id + '|' + x.id;
     var h = '<div class="item' + (d ? ' done' : '') + '" data-item="' + esc(x.id) + '"><div class="head"><span class="ic">' + esc(x.icon || '📍') + '</span><div class="t"><b>' + esc(KM && x.km ? x.km : x.en) + '</b>' +
-      (!KM && x.km ? '<small>' + esc(x.km) + '</small>' : '') + ((KM ? x.tipKm || x.tip : x.tip) ? '<small>💡 ' + esc(KM ? x.tipKm || x.tip : x.tip) + '</small>' : '') + '</div>' +
-      '<span class="pts' + (x.bonus ? ' bonus' : '') + '">' + (x.bonus ? '⭐ ' : '') + '+' + x.pts + '</span></div>';
+      (!KM && x.km ? '<small>' + esc(x.km) + '</small>' : '') + ((KM ? x.tipKm || x.tip : x.tip) ? '<small>💡 ' + esc(KM ? x.tipKm || x.tip : x.tip) + '</small>' : '') +
+      (!KM && x.tip && x.tipKm ? '<small class="kmTip">' + esc(x.tipKm) + '</small>' : '') + '</div>' +
+      '<span class="pts' + (x.bonus ? ' bonus' : '') + '">' + (x.bonus ? '⭐ ' : '') + '+' + x.pts + '</span></div>' + exHtml(x);
     if (d) { h += '<span class="got">' + two('got', { n: d.name }) + '</span>' + (d.photo ? (pics[key] ? '<img alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'" src="' + esc(pics[key]) + '">' : '') : '');
       if (open) h += '<button class="link" data-undo="' + esc(x.id) + '">' + two('undo') + '</button>'; }
     else if (open) h += '<button class="cam" data-cam="' + esc(x.id) + '">' + two('takePhoto') + '</button><input type="file" accept="image/*" capture="user" id="ph_' + esc(x.id) + '" data-photo="' + esc(x.id) + '" hidden>' +
       (G.photoNeed ? '' : '<button class="btn ghost" data-tick="' + esc(x.id) + '" style="margin-top:0">' + two('tick') + '</button>');
     return h + '</div>';
+  }
+  /* what it looks like: an emoji picture and a worked example, English with Khmer under (the Christmas list has one for each) */
+  function exHtml(x){
+    if (!x.pic && !x.ex && !x.exKm) return '';
+    var en = KM ? '' : x.ex, km = x.exKm || (KM ? x.ex : '');
+    return '<details class="ex" data-ex="' + esc(x.id) + '"' + (exOpen[x.id] ? ' open' : '') + '><summary>' + two('exT') + '</summary>' +
+      (x.pic ? '<div class="exPic" aria-hidden="true">' + String(x.pic).split('/').map(function(l){ return '<span>' + esc(l) + '</span>'; }).join('') + '</div>' : '') +
+      (en ? '<p>' + esc(en) + '</p>' : '') + (km ? '<p class="exKm">' + esc(km) + '</p>' : '') + '</details>';
   }
   function listHtml(){
     var items = G.items || [], main = items.filter(function(x){ return !x.bonus; }), bon = items.filter(function(x){ return x.bonus; });
@@ -434,6 +451,7 @@ body.camOn { overflow:hidden; }
     }
     document.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick = function(){ tab = b.getAttribute('data-tab'); render(); }; });
     var rl = document.getElementById('rules'); if (rl) rl.ontoggle = function(){ rulesOpen = rl.open; };
+    document.querySelectorAll('details[data-ex]').forEach(function(d){ d.ontoggle = function(){ exOpen[d.getAttribute('data-ex')] = d.open; }; });
     document.querySelectorAll('[data-photo]').forEach(function(inp){ inp.onchange = function(){ var f = inp.files && inp.files[0], it = inp.getAttribute('data-photo'); if (!f) return;
       camClose(); shrink(f, 1280, 0.72, 580000, function(big){ shrink(f, 360, 0.6, 58000, function(small){ sendPhoto(it, big, small); }); }); }; });
     document.querySelectorAll('[data-cam]').forEach(function(b){ b.onclick = function(){ camOpen(b.getAttribute('data-cam')); }; });

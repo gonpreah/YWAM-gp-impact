@@ -18267,6 +18267,35 @@ const HEV_ANIMALS = [['Chicken', '🐔', 'Bawk bawk!', 'មាន់', 'កុ�
    make it so that they can do it here and to get creative"); nothing needs anyone to go out. [id, icon, en, tip, km, tipKm, points, bonus] */
 const HEV_XMAS_RULES = 'Stay on campus — everything can be done here. Get creative!\nPut back anything you borrow.\n' +
   'នៅក្នុងមូលដ្ឋាន — អ្វីៗទាំងអស់អាចធ្វើនៅទីនេះបាន។ ច្នៃប្រឌិតឲ្យបាន!\nដាក់របស់ដែលអ្នកខ្ចីត្រឡប់ទៅកន្លែងដើមវិញ។';
+/* what each one looks like (Dec 2026, Andrew: "show examples or visuals on what it says because some may be confusing"): an emoji picture
+   (lines split by "/") and a worked example, English and Khmer — shown under "👀 What does it look like?" on each card */
+const HEV_XMAS_EX = {
+  x_tree: ['⭐/🙆/🙆🙆/🙆🙆🙆', 'Two or three kneel at the front, more stand behind with arms out like branches, and the tallest stands at the back with hands up as the star.', 'ពីរឬបីនាក់លុតជង្គង់នៅខាងមុខ អ្នកផ្សេងឈរពីក្រោយលាតដៃដូចមែកឈើ ហើយអ្នកខ្ពស់ជាងគេឈរខាងក្រោយលើកដៃធ្វើជាផ្កាយ។'],
+  x_star: ['🧍🧍🧍/⭐/🧍🧍🧍', 'Lay sticks or flip-flops on the ground in a big five-pointed star, then all stand round it and point at it.', 'ដាក់ឈើ ឬស្បែកជើងផ្ទាត់លើដីជារាងផ្កាយប្រាំជ្រុងធំ រួចគ្រប់គ្នាឈរជុំវិញ ហើយចង្អុលទៅវា។'],
+  x_stable: ['🐄🫏🐑🐔', 'On hands and knees in a row — one moos, one hee-haws, one baas — like the animals watching baby Jesus.', 'វារជាជួរ — ម្នាក់ធ្វើសំឡេងគោ ម្នាក់ធ្វើសំឡេងលា ម្នាក់ធ្វើសំឡេងចៀម — ដូចសត្វដែលកំពុងមើលព្រះយេស៊ូទារក។'],
+  x_manger: ['🧺👶/🧍🧍🧍', 'Turn a laundry basket into a manger, fill it with leaves, lay a rolled-up towel inside as the baby, and kneel round it.', 'យកកន្ត្រកខោអាវធ្វើជាស្នូក ដាក់ស្លឹកឈើពេញ ដាក់កន្សែងរមូរនៅខាងក្នុងធ្វើជាទារក ហើយលុតជង្គង់នៅជុំវិញ។'],
+  x_gifts: ['🟡🌸💎/👑👑👑', 'A yellow cup for gold, a flower or a bar of soap that smells nice, and your team’s water bottle — hold them up like the wise men.', 'ពែងពណ៌លឿងជំនួសមាស ផ្កា ឬសាប៊ូដែលមានក្លិនក្រអូប និងដបទឹករបស់ក្រុមអ្នក — លើកវាឡើងដូចពួកហោរា។'],
+  x_rgw: ['❤️💚🤍', 'One wears a red shirt, one holds a green leaf, one holds a white plate — all in one photo.', 'ម្នាក់ពាក់អាវក្រហម ម្នាក់កាន់ស្លឹកឈើបៃតង ម្នាក់កាន់ចានស — ទាំងអស់ក្នុងរូបថតតែមួយ។'],
+  x_light: ['🌑/🔦🔦🔦', 'Go into a dark room or under a table, turn on every phone torch together and point them up.', 'ចូលទៅក្នុងបន្ទប់ងងឹត ឬនៅក្រោមតុ បើកពិលទូរសព្ទទាំងអស់ព្រមគ្នា ហើយបញ្ចាំងឡើងលើ។'],
+  x_band: ['🥘🥄🔑🪣/🎶', 'One taps a pot with a spoon, one shakes keys, one drums on a bucket — all sing Jingle Bells while someone takes the photo.', 'ម្នាក់វាយឆ្នាំងនឹងស្លាបព្រា ម្នាក់អង្រួនកូនសោ ម្នាក់វាយធុងដូចស្គរ — គ្រប់គ្នាច្រៀង Jingle Bells ពេលម្នាក់ថតរូប។'],
+  x_cane: ['🧍🧍🧍/🧍   🧍/🧍', 'Lie end to end on the grass in the shape of a hook, like a walking stick; someone stands on a step to take it from above.', 'ដេកតភ្ជាប់គ្នាលើស្មៅជារាងកោង ដូចឈើច្រត់ ម្នាក់ឈរលើជណ្ដើរដើម្បីថតពីខាងលើ។'],
+  x_snow: ['⚫/⚪/⚪', 'Stack a big pillow, a smaller pillow and a coconut; add sticks for arms, stones for eyes and a hat on top.', 'ដាក់ខ្នើយធំ ខ្នើយតូច និងផ្លែដូងត្រួតលើគ្នា បន្ថែមឈើធ្វើជាដៃ ថ្មធ្វើជាភ្នែក និងមួកនៅលើកំពូល។'],
+  x_shep: ['😇/😮😮😮', 'One stands on a step with arms wide as the angel; the others kneel below, pointing up with their mouths open in surprise.', 'ម្នាក់ឈរលើជណ្ដើរលាតដៃធ្វើជាទេវតា អ្នកផ្សេងលុតជង្គង់ខាងក្រោម ចង្អុលឡើងលើ ហើយបើកមាត់ភ្ញាក់ផ្អើល។'],
+  x_nativity: ['⭐/👩👶👨/🐑🫏🧑‍🌾', 'Mary in a blue scarf, Joseph with a walking stick, a doll or a towel as the baby, and the others as shepherds and the donkey.', 'ម៉ារាពាក់កន្សែងពណ៌ខៀវ យ៉ូសែបកាន់ឈើច្រត់ តុក្កតា ឬកន្សែងធ្វើជាទារក ហើយអ្នកផ្សេងធ្វើជាគង្វាល និងលា។'],
+  x_wise: ['👑👑👑/🐫🐫🐫', 'Three wear paper crowns and carry gifts; the others are the camels, bent over and walking slowly in front towards a star someone holds up.', 'បីនាក់ពាក់មកុដក្រដាស ហើយកាន់អំណោយ អ្នកផ្សេងធ្វើជាអូដ្ឋ ឱនខ្លួនដើរយឺតៗនៅខាងមុខ ឆ្ពោះទៅផ្កាយដែលម្នាក់លើកឡើង។'],
+  x_sleigh: ['🦌🦌🦌🛷🎅', 'Santa sits on a chair or a mat; the reindeer hold a rope or a sarong tied to it and pretend to pull.', 'សាន់តាអង្គុយលើកៅអី ឬកន្ទេល រ៉េនឌៀរកាន់ខ្សែ ឬសារុងដែលចងជាប់ ហើយធ្វើជាទាញ។'],
+  x_write: ['🍃 MERRY 🍃/CHRISTMAS', 'Use leaves or flip-flops to spell MERRY CHRISTMAS (or រីករាយបុណ្យណូអែល) big on the ground, and stand behind it.', 'ប្រើស្លឹកឈើ ឬស្បែកជើងផ្ទាត់ ដើម្បីសរសេរ MERRY CHRISTMAS (ឬ រីករាយបុណ្យណូអែល) ឲ្យធំលើដី ហើយឈរពីក្រោយ។'],
+  x_wreath: ['🍃🌸🍃/🌸   🌸/🍃🌸🍃', 'Tie fallen leaves and flowers onto a ring of string or a bent stick, and all hold the wreath up together.', 'ចងស្លឹក និងផ្កាដែលជ្រុះ ភ្ជាប់នឹងខ្សែ ឬឈើកោងជារង្វង់ ហើយគ្រប់គ្នាកាន់កម្រងផ្កាលើកឡើងជាមួយគ្នា។'],
+  x_wrap: ['🎀/🎁🙂', 'Wrap one person in a sarong or towels (never over the face) and tie a scarf on top as the bow.', 'រុំម្នាក់ដោយសារុង ឬកន្សែង (កុំរុំមុខ) ហើយចងកន្សែងនៅលើធ្វើជាចំណង។'],
+  x_card: ['✏️💌🤝', 'Fold a sheet of paper, draw a star and write a blessing; give it to the cook or the guard, and take the photo as you give it.', 'បត់ក្រដាសមួយសន្លឹក គូរផ្កាយ ហើយសរសេរពរជ័យ ជូនវាដល់ចុងភៅ ឬអ្នកយាម ហើយថតរូបពេលកំពុងជូន។'],
+  x_angels: ['🙆🙆🙆🙆', 'Lie on your backs in a row on the grass, arms and legs spread wide; someone takes the photo from above.', 'ដេកផ្ងារជាជួរលើស្មៅ លាតដៃ និងជើងឲ្យធំ ម្នាក់ថតរូបពីខាងលើ។'],
+  x_pose: ['🎅🤪🎄', 'Freeze like a scene from a Christmas film — Santa stuck in the chimney, an elf getting a surprise, everyone opening one tiny present.', 'ឈរស្ងៀមដូចឈុតក្នុងរឿងបុណ្យណូអែល — សាន់តាជាប់ក្នុងបំពង់ផ្សែង អ្នកជំនួយភ្ញាក់ផ្អើល គ្រប់គ្នាបើកកាដូតូចមួយ។'],
+  x_carol: ['🎶/🧑‍🍳😊', 'Sing Joy to the World or Silent Night to a cook, a guard or a visitor — ask first, then a photo with them.', 'ច្រៀងបទ Joy to the World ឬ Silent Night ឲ្យចុងភៅ អ្នកយាម ឬភ្ញៀវ — សុំមុនសិន រួចថតរូបជាមួយពួកគេ។'],
+  x_pray: ['🙏/🧑🏽', 'Ask “Can we pray for you?”, pray a short blessing together, then say រីករាយបុណ្យណូអែល — Merry Christmas.', 'សួរថា «តើយើងអាចអធិស្ឋានឲ្យអ្នកបានទេ?» អធិស្ឋានពរជ័យខ្លីមួយជាមួយគ្នា រួចនិយាយថា រីករាយបុណ្យណូអែល។'],
+  x_jump: ['🤸🤸🤸', 'Count one, two, three and all jump at once; the photographer presses at the top of the jump. Try until everyone is off the ground.', 'រាប់ មួយ ពីរ បី ហើយលោតព្រមគ្នា អ្នកថតចុចពេលលោតខ្ពស់បំផុត។ សាកម្ដងទៀតរហូតដល់គ្រប់គ្នានៅលើអាកាស។'],
+  x_antler: ['🦌🦌🦌', 'Hold two sticks on your heads, or spread your fingers above your ears like antlers.', 'កាន់ឈើពីរនៅលើក្បាល ឬលាតម្រាមដៃនៅលើត្រចៀកដូចស្នែង។'],
+  x_tower: ['⭐/🥤/🥤🥤/🥤🥤🥤', 'Stack plastic cups or chairs into a tree shape as tall as you can, add a star on top — then put it all back.', 'ដាក់ពែងប្លាស្ទិក ឬកៅអីត្រួតលើគ្នាជារាងដើមឈើឲ្យខ្ពស់តាមដែលអាច បន្ថែមផ្កាយនៅលើកំពូល — រួចដាក់អ្វីៗទាំងអស់ត្រឡប់វិញ។']
+};
 const HEV_XMAS = [
   ['x_tree', '🎄', 'Make a human Christmas tree', 'Tallest in the middle, arms out like branches — and someone is the star on top.', 'ធ្វើដើមណូអែលពីមនុស្ស', 'អ្នកខ្ពស់ជាងគេនៅកណ្ដាល លាតដៃដូចមែកឈើ — ហើយម្នាក់ធ្វើជាផ្កាយនៅលើកំពូល។', 10],
   ['x_star', '⭐', 'Make a star big enough for your whole team to stand round', 'Sticks, leaves, flip-flops, chairs — anything on campus. Everyone in the photo.', 'ធ្វើផ្កាយមួយធំល្មមឲ្យក្រុមទាំងមូលឈរជុំវិញ', 'ឈើ ស្លឹក ស្បែកជើងផ្ទាត់ កៅអី — អ្វីក៏បាននៅក្នុងមូលដ្ឋាន។ គ្រប់គ្នានៅក្នុងរូបថត។', 10],
@@ -18293,7 +18322,7 @@ const HEV_XMAS = [
   ['x_jump', '🤸', 'Bonus: a team jump photo — everyone in the air at once', 'It may take a few tries!', 'បន្ថែម៖ រូបថតក្រុមលោត — គ្រប់គ្នានៅលើអាកាសក្នុងពេលតែមួយ', 'អាចត្រូវសាកច្រើនដង!', 20, 1],
   ['x_antler', '🦌', 'Bonus: reindeer antlers for the whole team', 'Sticks, leaves, paper, your hands…', 'បន្ថែម៖ ស្នែងរ៉េនឌៀរសម្រាប់ក្រុមទាំងមូល', 'ឈើ ស្លឹក ក្រដាស ដៃរបស់អ្នក…', 20, 1],
   ['x_tower', '🏗️', 'Bonus: the tallest Christmas tree you can build from things on campus — no people!', 'Cups, chairs, buckets… then put everything back.', 'បន្ថែម៖ ដើមណូអែលខ្ពស់បំផុតដែលអ្នកអាចសង់ពីរបស់ក្នុងមូលដ្ឋាន — គ្មានមនុស្ស!', 'ពែង កៅអី ធុង… រួចដាក់អ្វីៗទាំងអស់ត្រឡប់វិញ។', 20, 1]
-].map(function (r) { return { id: r[0], icon: r[1], en: r[2], tip: r[3], km: r[4], tipKm: r[5], pts: r[6], bonus: !!r[7], city: !!r[8] }; });
+].map(function (r) { const x = HEV_XMAS_EX[r[0]] || []; return { id: r[0], icon: r[1], en: r[2], tip: r[3], km: r[4], tipKm: r[5], pts: r[6], bonus: !!r[7], city: !!r[8], pic: x[0] || '', ex: x[1] || '', exKm: x[2] || '' }; });
 function hevKey_(id) { return 'huntEv:' + id; }
 function hevHash_(v) { return crypto.createHash('sha256').update('hev:' + String(v || '')).digest('hex'); }
 function hevSecret_() { return crypto.randomBytes(12).toString('hex'); }
@@ -18305,7 +18334,8 @@ function hevCleanItems_(list) {
     let id = /^[a-z0-9_]{2,24}$/.test(String(x.id || '')) ? x.id : ('i' + crypto.randomBytes(4).toString('hex'));
     while (ids[id]) id = 'i' + crypto.randomBytes(4).toString('hex'); ids[id] = 1;
     out.push({ id: id, icon: str_(x.icon, 8) || '', en: en, km: str_(x.km, 160), tip: str_(x.tip, 200), tipKm: str_(x.tipKm, 220),
-      pts: Math.max(0, Math.min(100, Math.round(Number(x.pts) || 0))) || 10, bonus: !!x.bonus, city: !!x.city });
+      pts: Math.max(0, Math.min(100, Math.round(Number(x.pts) || 0))) || 10, bonus: !!x.bonus, city: !!x.city,
+      pic: str_(x.pic, 60), ex: str_(x.ex, 260), exKm: str_(x.exKm, 320) });   // what it looks like (an emoji picture and an example)
   });
   return out;
 }
