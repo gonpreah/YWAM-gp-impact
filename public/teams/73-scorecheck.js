@@ -24,7 +24,7 @@ var SC_IDEA={
   'Evangelism':{ en:'Baptisms and people connected to a church could be two more boxes on “How did it go?” after an outreach.', km:'ពិធីជ្រមុជទឹក និងអ្នកដែលបានភ្ជាប់ទៅក្រុមជំនុំ អាចជាប្រអប់ពីរបន្ថែមនៅ “ទៅយ៉ាងណាដែរ?” ក្រោយការផ្សព្វផ្សាយ។' },
   'Cafe':{ en:'Weekly cups and income are put in on Friday; they could come from HangPopok’s weekly export.', km:'ចំនួនកែវ និងចំណូលប្រចាំសប្តាហ៍បញ្ចូលនៅថ្ងៃសុក្រ; វាអាចមកពីការនាំចេញប្រចាំសប្តាហ៍របស់ HangPopok។' },
   'Hospitality':{ en:'A guest’s rating could be one tap in the thank-you email after they leave; training hours could come from Friday staff development.', km:'ការវាយតម្លៃរបស់ភ្ញៀវអាចជាការចុចមួយក្នុងអ៊ីមែលអរគុណ; ម៉ោងបណ្តុះបណ្តាលអាចមកពីការអភិវឌ្ឍបុគ្គលិកថ្ងៃសុក្រ។' },
-  'Culinary':{ en:'Hygiene checks could use the same tick list as Technical’s maintenance; food scores could be one tap after a meal.', km:'ការត្រួតពិនិត្យអនាម័យអាចប្រើបញ្ជីធីកដូចការថែទាំរបស់ផ្នែកបច្ចេកទេស; ពិន្ទុម្ហូបអាចជាការចុចមួយក្រោយអាហារ។' },
+  'Culinary':{ en:'Food scores could be one tap after a meal.', km:'ពិន្ទុម្ហូបអាចជាការចុចមួយក្រោយអាហារ។' },
   'Technical':{ en:'Training hours and trainees need a line on each project: who was learning.', km:'ម៉ោងបណ្តុះបណ្តាល និងសិក្ខាកាម ត្រូវការបន្ទាត់មួយលើគម្រោងនីមួយៗ៖ អ្នកណាកំពុងរៀន។' },
   'Intercession':{ en:'The director’s weekly score is a judgement, so no tool gives it.', km:'ពិន្ទុប្រចាំសប្តាហ៍របស់នាយកជាការវិនិច្ឆ័យ ដូច្នេះគ្មានឧបករណ៍ណាផ្តល់វាទេ។' },
   'Worship':{ en:'Salvations could be a box beside how many came to each service.', km:'អ្នកទទួលជឿអាចជាប្រអប់មួយក្បែរចំនួនអ្នកមកកម្មវិធីនីមួយៗ។' }

@@ -6066,6 +6066,34 @@ for one person on one campus); every change is `cptSave(user, pin, op, x)` and a
 - Words inline {en, km} (`CPT_TX`), Khmer a draft. tests/test-church-partners.mjs, test-church-partners-ui.mjs (`CPT_SHOTS=<folder>`). Khmer §299.
   sw.js SHELL v91.
 
+## The kitchen's day: Culinary's Today and Menu (teams/83-cuhome.js; api.js "The kitchen's day", Dec 2026)
+Culinary's My Ministry opened on a year's count of meals; now it is a page the cooks open every day. Tabs: **Today · Menu · Kitchen Finance ·
+Scorecard** (Our plan for its leaders; `opshome`, `cumenu` in MM_TOP_X). Both campuses, each its own.
+- **Today** (`cuhHtml_`, `#cuhPage`): the head says what is next and one thing to do (`#cuhAct`: choose the next meal, plan this week's menu, next
+  week's from Thursday, the checks after 1 pm, what to buy); **Today's meals** (`#cuhToday`, `[data-cuhmeal]`): the dishes, how many to cook for
+  (Kitchen Finance's people), who cooks and who washes up (the PUBLISHED cooking schedule; a row is known by its words, `cuhDuty_`), who is on
+  campus (`kfHere_`, counts); **Get ready for tomorrow** (`#cuhTom`: what a dish needs the day before); **Running low · to buy** (`#cuhBuy`: one line,
+  commas for several; For this menu — what the next week's dishes need; Buy again); **Kitchen checks** (`#cuhChecks`, daily, the team changes the
+  list); the cooking schedule (`#goSchedEdit`, as before); and `#cuhYear`, folded: the old page whole (`opsHomeHtml_`: meals from the calendar, month
+  by month, new dishes).
+- **Menu** (`cuhMenuHtml_`, `#cuhMenu`): a week, Sunday to Saturday as the cooking schedule, on the base's own meals (`OPS_MEALS`; a holiday or
+  Saturday can be planned anyway). A tap on a meal (`[data-cuhslot]`) opens its dishes in place (`#cuhPick`): what this meal usually is first, one on the
+  menu within three days marked and further down (not rice and the like, nor breakfast), or write one — "It's new for us" counts it as a new dish.
+  Copy the last menu fills only empty meals. Share: Copy / Telegram, and a switch that shows the week to all staff under the cooking
+  schedule on Weekly schedules (`cuhStaffMenuHtml_`, getDuty's `menu`; not in the student or team apps, no notification). **Every dish we make**
+  (`#cuhBook`): last cooked, the day before, what to buy, not any more.
+- **Notes for the cooks** ("3 don't eat pork") are typed by the kitchen, numbers not names. Nobody's health or allergy answers are read from
+  applications, and the note is never in the message or on the staff menu.
+- **Server**: `kitchen:<campus>` = {book, menu {date: {b|l|d: [dish ids]}}, pub, notes, buy, usual, checks, log}, `mutateKey_`. `cuhGet(user, pin)`,
+  `cuhSave(user, pin, op, x)` (meal, copy, dish, dishOff, pub, note, buy, buyTick, buyDel, usualDel, check, checks). Writes: `canLogFor_` Culinary;
+  Campus Leadership of the campus reads (`opsAuth_`). The menu can change from two weeks back to five ahead. The new dishes on `ops:<campus>` start the
+  book on read (`cuhBook_`), copied in when first used.
+- **Counted by themselves**: New Meals Tried, the year and Our year read the typed new dishes and the menu's (`cuhNewDishes_`), once its day has
+  come, never twice for one name. The checks have no metric. Known: Kitchen Finance budgets dinner Monday–Saturday (`KF_DAYS`), the calendar cooks
+  dinner Sunday–Friday (`OPS_MEALS`) — the page follows the calendar, and takes Kitchen Finance's dinner number for Sunday.
+- The page: taps show at once and go one after another (`cuhDo_` / `cuhPump_`); asked again after 90 s or when the app comes back.
+- tests/test-cu-home.mjs (server), tests/test-cu-home-ui.mjs (`CUH_SHOTS=<folder>`). Words inline {en, km} (`CUH_TX`), Khmer a draft. sw.js SHELL v92.
+
 ## Hospitality's finances (teams/52-hospfin.js; api.js "Hospitality Finance", Dec 2026, Uriah)
 "A finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no budget."
 - **A top tab, 💰 Finance** (`hfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Skills Training › Hospitality, for `hfCanClient_()`

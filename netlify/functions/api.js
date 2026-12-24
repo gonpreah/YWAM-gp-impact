@@ -12983,11 +12983,12 @@ async function getDuty(username, pin, kind, week) {
   const a = await dutyAuth_(username, pin, kind, week); if (a.out) return a.out;
   const d = await getDutyDoc_(a.campus), box = d[kind];
   const rec = box.weeks[week] || null;
+  const menu = kind === 'kitchen' ? await cuhStaffMenu_(a.campus, week) : null;   // the kitchen's menu for the week, once it shows it (cuhSave 'pub')
   if (!a.canEdit) {
     const pub = rec && rec.published ? dutyOut_(rec, week, kind) : null;
     // a week published before the teams were kept with it: worked out now
     if (pub && !pub.tags) Object.assign(pub, dutyTagsFor_(pub, dutyTags_(await dutyPeople_(a.campus, week, []))));
-    return { ok: true, kind: kind, week: week, canEdit: false, sched: pub };
+    return { ok: true, kind: kind, week: week, canEdit: false, sched: pub, menu: menu };
   }
   let sched = rec, isNew = false, from = '', removed = [];
   const people = await dutyPeople_(a.campus, week, box.extras);
@@ -13004,7 +13005,7 @@ async function getDuty(username, pin, kind, week) {
   }
   const tg = dutyTags_(people);
   return { ok: true, kind: kind, week: week, canEdit: true, isNew: isNew, from: from, removed: removed, sched: dutyOut_(sched, week, kind),
-    people: people, away: people.away || {}, awayDays: people.awayDays || {}, here: people.here || {}, tags: tg.tags, teams: tg.teams };
+    people: people, away: people.away || {}, awayDays: people.awayDays || {}, here: people.here || {}, tags: tg.tags, teams: tg.teams, menu: menu };
 }
 /* action: 'save' keeps it as it is (a draft stays a draft, a published week
    stays published), 'publish' shows it to everyone, 'unpublish' takes it down. */
@@ -15729,7 +15730,8 @@ async function stSync_(campus, only) {
       const food = (Number(x.g) || 0) + ((x.cats && x.cats.food) || 0), w = wkOf(x.week);
       if (w && x.meals > 0 && food > 0 && addDays_(x.week, 6) < today) want.Culinary['Food Cost per Meal ($)'][w] = Math.round(food / x.meals * 100) / 100;
     });
-    opsDoc_(await readJSON('ops:' + campus, {})).dishes.forEach(function (x) { if (x) add('Culinary', 'New Meals Tried', x.date, 1); });
+    const dishes = opsDoc_(await readJSON('ops:' + campus, {})).dishes;
+    dishes.concat(await cuhNewDishes_(campus, dishes)).forEach(function (x) { if (x) add('Culinary', 'New Meals Tried', x.date, 1); });   // typed, or first cooked from the menu
   }
   if (on('Hospitality')) {
     const H = await getHosp_(campus), jan = dayOfNo_(mondayOfWeek1No_(yr));
@@ -29310,7 +29312,7 @@ async function opsOut_(a, year) {
   const out = { ok: true, kind: a.kind, year: y, today: today, from: OPS_FROM, can: { write: !!a.can, lead: !!a.lead } };
   if (a.kind === 'kitchen') {
     out.meals = opsMeals_(y);
-    out.dishes = doc.dishes.filter(function (x) { return inY(x.date); }).sort(function (p, q) { return p.date < q.date ? 1 : -1; });
+    out.dishes = doc.dishes.concat(await cuhNewDishes_(a.campus, doc.dishes)).filter(function (x) { return inY(x.date); }).sort(function (p, q) { return p.date < q.date ? 1 : -1; });
   } else if (a.kind === 'hosp') {
     out.beds = await opsBeds_(a.campus, y, doc);
     out.birthdays = await opsBirthdays_(a.campus, y);
@@ -29498,7 +29500,7 @@ async function opsRecap_(y) {
   for (const c of ['poipet', 'siemreap']) {
     const doc = opsDoc_(await readJSON('ops:' + c, {})), o = zero();
     if (staff.some(function (s) { return s && s.campus === c && s.active !== false && !s.archived && s.dept === 'Skills Training' && s.ministry === 'Culinary'; })) o.meals += opsMeals_(y).n;
-    o.dishes += doc.dishes.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
+    o.dishes += doc.dishes.concat(await cuhNewDishes_(c, doc.dishes)).filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
     o.events += doc.events.filter(function (x) { return String(x.date).slice(0, 4) === Y; }).length;
     o.beds += (await opsBeds_(c, y, doc)).total;
     o.birthdays += (await opsBirthdays_(c, y)).n;
@@ -29510,6 +29512,217 @@ async function opsRecap_(y) {
     out.by[c] = o;
   }
   return out;
+}
+
+/* ==================== The kitchen's day (Skills Training › Culinary, public/teams/83-cuhome.js, Dec 2026) ====================
+   What the cooks open every day: today's meals, the week's menu, what to buy, the kitchen checks.
+   kitchen:<campus>, written with mutateKey_ = {
+     book:  [{id, name, aka: [old names], prep (the day before), needs: [what to buy], isNew, tried, off}] — every dish the kitchen knows. The "new
+            dishes" written down on ops:<campus> before there was a book are in it on read (cuhBook_), copied in when first used,
+     menu:  {'YYYY-MM-DD': {b | l | d: [dish ids]}}, a year kept, so the page can say when a dish was last cooked,
+     pub:   {'<Sunday>': {at, by, byName}} — weeks everyone on staff may read (on Weekly schedules → Cooking schedule),
+     notes: {'<Sunday>': {text, at, by, byName}} — the kitchen's own ("3 no pork"). Never on the menu staff read, never in the message,
+     buy:   [{id, name, by, byName, at, done, doneBy, doneByName}], usual: [{name, n, last}] — what was bought before, to add again,
+     checks: null | [{id, name}] (null = CUH_CHECKS), log: {'YYYY-MM-DD': {checkId: {by, byName, at}}} }.
+   Read, never copied: which meals are cooked (OPS_MEALS and the holidays), who cooks (the published cooking schedule, duty:<campus>), how
+   many eat (Kitchen Finance's people) and who is on campus (kfHere_, counts only). Nobody's own health or allergy answers are read here.
+   A dish marked new counts as a new dish (cuhTried_) once the day it is first on the menu has come — beside the ones typed on ops, never twice.
+   Who: canLogFor_ Culinary writes; Campus Leadership of the campus reads (opsAuth_). */
+const CUH_MEALS = ['b', 'l', 'd'], CUH_AT = { b: '07:30', l: '12:30', d: '18:30' };
+const CUH_CHECKS = ['fridge', 'food', 'surfaces', 'floor', 'bins', 'gas'];
+const CUH_MAX = { book: 400, meal: 8, name: 60, prep: 120, needs: 12, need: 40, buy: 120, buyKeep: 14, usual: 150, checks: 20, note: 200, menuDays: 400, back: 14, ahead: 35, look: 56, logDays: 60 };
+function cuhKey_(campus) { return 'kitchen:' + campus; }
+function cuhText_(v, n) { return typeof v === 'string' ? opsText_(v, n).replace(/\s+/g, ' ') : ''; }
+function cuhLow_(v) { return String(v || '').trim().toLowerCase(); }
+function cuhWeek_(day) { return addDays_(day, -new Date(day + 'T00:00:00Z').getUTCDay()); }   // the Sunday, as the cooking schedule
+function cuhReal_(d) { return isDate_(d) && dayNo_(d) != null && addDays_(d, 0) === d; }
+function cuhObj_(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+function cuhDoc_(d) {
+  d = cuhObj_(d);
+  ['book', 'buy', 'usual'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['menu', 'pub', 'notes', 'log'].forEach(function (k) { d[k] = cuhObj_(d[k]); });
+  if (!Array.isArray(d.checks)) d.checks = null;
+  return d;
+}
+function cuhBook_(doc, dishes) {
+  const out = doc.book.slice(), ids = new Set(), names = new Set();
+  out.forEach(function (d) { ids.add(d.id); [d.name].concat(d.aka || []).forEach(function (n) { names.add(cuhLow_(n)); }); });
+  (dishes || []).forEach(function (x) { const k = cuhLow_(x && x.name); if (!k || !x.id || ids.has(x.id) || names.has(k)) return; ids.add(x.id); names.add(k); out.push({ id: x.id, name: x.name }); });
+  return out;
+}
+/* new dishes from the menu: once their day has come, and not already typed on the new dishes list */
+function cuhTried_(doc, dishes) {
+  const today = baseToday_(), typed = new Set((dishes || []).map(function (x) { return cuhLow_(x && x.name); }));
+  return cuhDoc_(doc).book.filter(function (d) { return d.isNew && isDate_(d.tried) && d.tried <= today && !typed.has(cuhLow_(d.name)); }).map(function (d) { return { id: d.id, name: d.name, date: d.tried, fromMenu: true }; });
+}
+async function cuhNewDishes_(campus, dishes) { return cuhTried_(await readJSON(cuhKey_(campus), {}), dishes); }
+function cuhChecks_(doc) { return doc.checks || CUH_CHECKS.map(function (id) { return { id: id, name: '' }; }); }
+/* who cooks and who washes up, meal by meal, from a published cooking schedule: its rows are the kitchen's own words, so a row is known by its
+   name (English or Khmer) */
+function cuhDuty_(rec, week) {
+  const out = {}; if (!rec || !Array.isArray(rec.rows)) return out;
+  const clock = function (v, m) { const x = /(\d{1,2}):(\d{2})/.exec(String(v || '')); if (!x) return ''; let h = Number(x[1]); if ((m === 'd' && h < 12) || (m === 'l' && h < 7)) h += 12; return h < 24 && Number(x[2]) < 60 ? String(h).padStart(2, '0') + ':' + x[2] : ''; };
+  rec.rows.forEach(function (r) {
+    if (!r || r.span) return;
+    const s = (r.label + ' ' + r.km).toLowerCase(), m = /lunch|noon|ត្រង់/.test(s) ? 'l' : /dinner|supper|evening|ល្ងាច/.test(s) ? 'd' : /breakfast|morning|ព្រឹក/.test(s) ? 'b' : '';
+    if (!m) return;
+    const wash = /dish|wash|sweep|mop|clean|លាង/.test(s);
+    DUTY_DAYS.forEach(function (d, i) {
+      const names = cuhObj_(rec.cells)[r.id + '|' + d] || [], day = addDays_(week, i);
+      if ((rec.days || []).indexOf(d) < 0 || (r.off || []).indexOf(d) > -1) return;
+      const o = (out[day] = out[day] || {})[m] = (out[day][m] || { cook: [], wash: [], at: '', start: '' });
+      names.forEach(function (n) { const l = wash ? o.wash : o.cook; if (l.indexOf(n) < 0) l.push(n); });
+      if (!wash) { o.at = o.at || clock(r.label, m); o.start = o.start || clock(r.time, m); }
+    });
+  });
+  return out;
+}
+/* what the page needs from other tools, for this week and next: only read here */
+async function cuhAround_(campus, week) {
+  const box = (await getDutyDoc_(campus)).kitchen.weeks, kf = cuhObj_((await readJSON('kitchenFin:' + campus, {})).weeks), out = { here: {}, heads: {}, duty: {}, sched: {}, at: CUH_AT };
+  const sat = Object.keys(kf).filter(function (k) { return dayNo_(k) != null && kf[k] && kf[k].heads; }).sort();
+  for (const wk of [week, addDays_(week, 7)]) {
+    const rec = box[wk] || null; out.sched[wk] = rec ? (rec.published ? 'published' : 'draft') : 'none';
+    if (rec && rec.published) Object.assign(out.duty, cuhDuty_(rec, wk));
+    (await kfHere_(campus, wk)).forEach(function (h, i) { out.here[addDays_(wk, i)] = h; });
+    for (let i = 0; i < 7; i++) {
+      const day = addDays_(wk, i), mon = kfMonday_(day), from = sat.filter(function (k) { return k <= mon; }).pop(); if (!from) continue;
+      const H = kfHeads_(kf[from].heads), n = dayNo_(day) - dayNo_(mon), o = {};
+      CUH_MEALS.forEach(function (m) { o[m] = H.byDay ? H.byDay[n][m] || (n === 6 ? H[m] : 0) : H[m]; });   // Kitchen Finance's day by day has no Sunday
+      out.heads[day] = o;
+    }
+  }
+  return out;
+}
+async function cuhOut_(a, around) {
+  await refreshHolidays_();
+  const doc = cuhDoc_(await readJSON(cuhKey_(a.campus), {})), dishes = opsDoc_(await readJSON('ops:' + a.campus, {})).dishes, today = baseToday_(), week = cuhWeek_(today);
+  const first = addDays_(week, -CUH_MAX.look), hol = holidaySet_(), off = {}, menu = {}, use = {}, pub = {}, notes = {};
+  for (let d = first; d <= addDays_(week, CUH_MAX.ahead + 6); d = addDays_(d, 1)) if (hol[d]) off[d] = hol[d];
+  Object.keys(doc.menu).sort().forEach(function (day) {
+    if (day >= first) menu[day] = doc.menu[day];
+    CUH_MEALS.forEach(function (m) { (doc.menu[day][m] || []).forEach(function (id) {
+      const u = use[id] = use[id] || { last: '', n: { b: 0, l: 0, d: 0 } }; u.n[m]++; if (day <= today) u.last = day; }); });
+  });
+  dishes.forEach(function (x) { if (x && use[x.id] && !use[x.id].last) use[x.id].last = x.date; });
+  Object.keys(doc.pub).forEach(function (w) { if (w >= first) pub[w] = { byName: doc.pub[w].byName || '' }; });
+  Object.keys(doc.notes).forEach(function (w) { if (w >= first) notes[w] = { text: doc.notes[w].text, byName: doc.notes[w].byName || '' }; });
+  const byId = {}; dishes.forEach(function (x) { if (x) byId[x.id] = x.date; });
+  const open = new Set(doc.buy.filter(function (b) { return !b.done; }).map(function (b) { return cuhLow_(b.name); })), list = cuhChecks_(doc);
+  const out = { ok: true, today: today, week: week, can: { write: !!a.can }, served: OPS_MEALS, off: off, menu: menu, pub: pub, notes: notes,
+    book: cuhBook_(doc, dishes).map(function (d) { const u = use[d.id] || {}; return { id: d.id, name: d.name, prep: d.prep || '', needs: d.needs || [], isNew: !!d.isNew, off: !!d.off, last: u.last || byId[d.id] || '', n: u.n || { b: 0, l: 0, d: 0 } }; }),
+    buy: doc.buy.filter(function (b) { return !b.done || pnpDay_(b.done) === today; }).map(function (b) { return { id: b.id, name: b.name, byName: b.byName || '', at: b.at, done: b.done || '', doneByName: b.doneByName || '' }; }),
+    bought: doc.buy.filter(function (b) { return b.done; }).map(function (b) { return cuhLow_(b.name); }).slice(-60),
+    usual: doc.usual.filter(function (u) { return u.n > 0 && !open.has(cuhLow_(u.name)); }).sort(function (p, q) { return q.n - p.n || (p.last < q.last ? 1 : -1); }).slice(0, 12).map(function (u) { return u.name; }),
+    checks: list, ticks: Object.assign({}, doc.log[today]),
+    days: [6, 5, 4, 3, 2, 1, 0].map(function (n) { const d = addDays_(today, -n), l = cuhObj_(doc.log[d]); return { d: d, n: list.filter(function (c) { return l[c.id]; }).length }; }) };
+  if (around) out.around = await cuhAround_(a.campus, week);
+  return out;
+}
+async function cuhGet(username, pin) {
+  const a = await opsAuth_(username, pin, KF_DEPT, KF_MIN, false); if (a.out) return a.out;
+  return cuhOut_(a, true);
+}
+/* a week's menu for everyone on staff, once the kitchen shows it: dish names only — never the note */
+async function cuhStaffMenu_(campus, week) {
+  const doc = cuhDoc_(await readJSON(cuhKey_(campus), {})); if (!doc.pub[week]) return null;
+  const name = {}, out = {}; let any = false; cuhBook_(doc, opsDoc_(await readJSON('ops:' + campus, {})).dishes).forEach(function (d) { name[d.id] = d.name; });
+  for (let i = 0; i < 7; i++) { const day = addDays_(week, i), r = doc.menu[day]; if (!r) continue;
+    CUH_MEALS.forEach(function (m) { const l = (r[m] || []).map(function (id) { return name[id]; }).filter(Boolean); if (l.length) { (out[day] = out[day] || {})[m] = l; any = true; } }); }
+  return any ? out : null;
+}
+async function cuhSave(username, pin, op, x) {
+  const a = await opsAuth_(username, pin, KF_DEPT, KF_MIN, 'team'); if (a.out) return a.out;
+  x = cuhObj_(x); op = String(op || '');
+  await refreshHolidays_();
+  const dishes = opsDoc_(await readJSON('ops:' + a.campus, {})).dishes, hol = holidaySet_(), today = baseToday_(), now = new Date().toISOString(), me = { by: a.s.id, byName: a.s.name || '', at: now };
+  const sunday = isSunday_(x.week) && x.week >= addDays_(cuhWeek_(today), -14) && x.week <= addDays_(cuhWeek_(today), CUH_MAX.ahead) ? x.week : '';
+  let added = 0, fresh = false;
+  const res = await mutateKey_(cuhKey_(a.campus), {}, function (doc) {
+    cuhDoc_(doc); added = 0;
+    const no = function (err) { return { abort: true, ok: false, err: err }; }, was = JSON.stringify(cuhTried_(doc, dishes));
+    const known = function (id) {   // a dish by its id; one from the new dishes list comes into the book when it is first used
+      id = String(id || ''); let d = doc.book.find(function (r) { return r.id === id; });
+      if (!d) { const o = cuhBook_(doc, dishes).find(function (r) { return r.id === id; }); if (o && doc.book.length < CUH_MAX.book) { d = { id: o.id, name: cuhText_(o.name, CUH_MAX.name) }; doc.book.push(d); } }
+      return d || null;
+    };
+    const named = function (n) { const k = cuhLow_(n); return cuhBook_(doc, dishes).find(function (r) { return cuhLow_(r.name) === k; }) || null; };
+    switch (op) {
+      case 'meal': {   // one meal, as it should be: the dishes known by id, and one written in new
+        if (!cuhReal_(x.date) || x.date < addDays_(today, -CUH_MAX.back) || x.date > addDays_(cuhWeek_(today), CUH_MAX.ahead + 6)) return no('bad_date');
+        if (CUH_MEALS.indexOf(x.meal) < 0) return no('bad_meal');
+        const ids = []; let bad = false;
+        (Array.isArray(x.ids) ? x.ids : []).slice(0, CUH_MAX.meal).forEach(function (id) { const d = known(id); if (!d) bad = true; else if (ids.indexOf(d.id) < 0) ids.push(d.id); });
+        if (bad) return no('not_found');
+        if (x.add) {
+          const name = cuhText_(cuhObj_(x.add).name, CUH_MAX.name); if (!name) return no('no_name');
+          const old = named(name); let d = old ? known(old.id) : null;
+          if (!d) { if (doc.book.length >= CUH_MAX.book) return no('too_many'); const cid = String(x.add.id || ''); d = Object.assign({ id: /^ds[a-z0-9]{6,24}$/.test(cid) && !known(cid) ? cid : tcId_('ds'), name: name, isNew: x.add.isNew === true }, me); doc.book.push(d); }
+          delete d.off;
+          if (ids.indexOf(d.id) < 0) { if (ids.length >= CUH_MAX.meal) return no('too_many'); ids.push(d.id); }
+        }
+        const r = doc.menu[x.date] = cuhObj_(doc.menu[x.date]); if (ids.length) r[x.meal] = ids; else delete r[x.meal];
+        if (!Object.keys(r).length) delete doc.menu[x.date];
+        break; }
+      case 'copy': {   // fill what is still empty from the last week that was planned; nothing chosen is changed
+        if (!sunday) return no('bad_week');
+        const from = Object.keys(doc.menu).filter(function (d) { return d < sunday; }).map(cuhWeek_).sort().pop(); if (!from) return no('nothing');
+        for (let i = 0; i < 7; i++) {
+          const day = addDays_(sunday, i), src = cuhObj_(doc.menu[addDays_(from, i)]); if (day < today || hol[day]) continue;
+          CUH_MEALS.forEach(function (m) {
+            const l = (src[m] || []).filter(function (id) { const d = known(id); return d && !d.off; }), r = cuhObj_(doc.menu[day]);
+            if (OPS_MEALS[m].indexOf(i) < 0 || !l.length || (r[m] || []).length) return;
+            r[m] = l; doc.menu[day] = r; added++;
+          });
+        }
+        if (!added) return no('nothing');
+        break; }
+      case 'dish': {
+        const name = cuhText_(x.name, CUH_MAX.name); if (!name) return no('no_name');
+        const d = known(x.id), same = named(name); if (!d) return no('not_found'); if (same && same.id !== d.id) return no('exists');
+        if (cuhLow_(name) !== cuhLow_(d.name)) d.aka = [cuhLow_(d.name)].concat(d.aka || []).slice(0, 5);
+        d.name = name; d.prep = cuhText_(x.prep, CUH_MAX.prep);
+        const seen = new Set(); d.needs = (Array.isArray(x.needs) ? x.needs : []).map(function (n) { return cuhText_(n, CUH_MAX.need); }).filter(function (n) { const k = cuhLow_(n); if (!k || seen.has(k)) return false; seen.add(k); return true; }).slice(0, CUH_MAX.needs);
+        break; }
+      case 'dishOff': { const d = known(x.id); if (!d) return no('not_found'); if (x.on === false) delete d.off; else d.off = true; break; }
+      case 'pub': if (!sunday) return no('bad_week'); if (x.on) doc.pub[sunday] = me; else delete doc.pub[sunday]; break;
+      case 'note': { if (!sunday) return no('bad_week'); const text = cuhText_(x.text, CUH_MAX.note); if (text) doc.notes[sunday] = Object.assign({ text: text }, me); else delete doc.notes[sunday]; break; }
+      case 'buy': {   // one line can hold several: "rice, eggs, oil"
+        const names = (Array.isArray(x.names) ? x.names : []).slice(0, 20).map(function (n) { return cuhText_(n, CUH_MAX.name); }).filter(Boolean); if (!names.length) return no('no_name');
+        for (const n of names) { if (doc.buy.some(function (b) { return !b.done && cuhLow_(b.name) === cuhLow_(n); })) continue;
+          if (doc.buy.filter(function (b) { return !b.done; }).length >= CUH_MAX.buy) return no('too_many'); doc.buy.push(Object.assign({ id: tcId_('by'), name: n }, me)); added++; }
+        break; }
+      case 'buyTick': case 'buyDel': {
+        const b = doc.buy.find(function (r) { return r.id === String(x.id || ''); }); if (!b) return no('not_found');
+        if (op === 'buyDel') { doc.buy.splice(doc.buy.indexOf(b), 1); break; }
+        if (!!b.done === !!x.on) break;
+        let u = doc.usual.find(function (r) { return cuhLow_(r.name) === cuhLow_(b.name); });
+        if (x.on) { b.done = now; b.doneBy = a.s.id; b.doneByName = a.s.name || ''; if (!u) { u = { name: b.name, n: 0 }; doc.usual.push(u); } u.n++; u.last = today; }
+        else { delete b.done; delete b.doneBy; delete b.doneByName; if (u) u.n = Math.max(0, u.n - 1); }
+        break; }
+      case 'usualDel': doc.usual = doc.usual.filter(function (u) { return cuhLow_(u.name) !== cuhLow_(x.name); }); break;
+      case 'check': { const c = cuhChecks_(doc).find(function (r) { return r.id === String(x.id || ''); }); if (!c) return no('not_found');
+        const l = doc.log[today] = cuhObj_(doc.log[today]); if (x.on) l[c.id] = me; else delete l[c.id]; if (!Object.keys(l).length) delete doc.log[today]; break; }
+      case 'checks': {
+        const cur = cuhChecks_(doc), out = [], ids = new Set();
+        (Array.isArray(x.list) ? x.list : []).slice(0, CUH_MAX.checks).forEach(function (r) { r = cuhObj_(r); const name = cuhText_(r.name, CUH_MAX.name), old = cur.find(function (c) { return c.id === r.id; }); if ((!name && !(old && CUH_CHECKS.indexOf(old.id) > -1)) || (old && ids.has(old.id))) return; const c = { id: old ? old.id : tcId_('ck'), name: name }; ids.add(c.id); out.push(c); });
+        if (!out.length) return no('no_name'); doc.checks = out; break; }
+      default: return no('bad_op');
+    }
+    /* what is old goes; and the day each new dish is first on the menu follows the menu while it can still change */
+    const old = addDays_(today, -CUH_MAX.menuDays), wkOld = addDays_(today, -90);
+    Object.keys(doc.menu).forEach(function (d) { if (!isDate_(d) || d < old) delete doc.menu[d]; });
+    [doc.pub, doc.notes].forEach(function (m) { Object.keys(m).forEach(function (w) { if (w < wkOld) delete m[w]; }); });
+    Object.keys(doc.log).forEach(function (d) { if (d < addDays_(today, -CUH_MAX.logDays)) delete doc.log[d]; });
+    doc.buy = doc.buy.filter(function (b) { return !b.done || pnpDay_(b.done) >= addDays_(today, -CUH_MAX.buyKeep); });
+    if (doc.usual.length > CUH_MAX.usual) doc.usual = doc.usual.sort(function (p, q) { return (p.last || '') < (q.last || '') ? 1 : -1; }).slice(0, CUH_MAX.usual);
+    doc.book.forEach(function (d) { if (!d.isNew || (d.tried && d.tried < addDays_(today, -CUH_MAX.back))) return; d.tried = Object.keys(doc.menu).sort().find(function (day) { return CUH_MEALS.some(function (m) { return (doc.menu[day][m] || []).indexOf(d.id) > -1; }); }) || ''; });
+    fresh = JSON.stringify(cuhTried_(doc, dishes)) !== was;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return { ok: false, err: (res && res.err) || 'busy' };
+  if (fresh) await stSyncSafe_(a.campus, [KF_MIN]);
+  return Object.assign(await cuhOut_(a, false), { added: added });
 }
 
 /* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
@@ -31909,6 +32122,8 @@ const HANDLERS = {
   opsSave: function (a) { return opsSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   cptGet: function (a) { return cptGet(a[0], a[1]); },
   cptSave: function (a) { return cptSave(a[0], a[1], a[2], a[3]); },
+  cuhGet: function (a) { return cuhGet(a[0], a[1]); },
+  cuhSave: function (a) { return cuhSave(a[0], a[1], a[2], a[3]); },
   opsPhoto: function (a) { return opsPhoto(a[0], a[1], a[2], a[3], a[4]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
