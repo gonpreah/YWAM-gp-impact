@@ -402,9 +402,7 @@ console.log('=== phase one: the core numbers ===');
 }
 {
   const { ctx, page } = await open('edu', { core: true });
-  ok('GP Education (nothing to count day by day) has the week’s numbers on Today on a Wednesday', /This week’s numbers/.test(await txt(page, '#tdWrap')) && /any day/.test(await txt(page, '#tdCalm')), await txt(page, '#tdToday'));
-  await page.click('#tdWrapOpen'); await page.waitForTimeout(300);
-  ok('… and it opens on its core numbers', (await page.$$('#tdWrap [data-tdweek]')).length === 3, (await page.$$('#tdWrap [data-tdweek]')).length);
+  ok('GP Education opens on its own Dashboard, not Today (test-school-ui.mjs has the rest)', !!(await page.$('.mmPane [class*=skh]')) && !(await page.$('#tdToday')), await txt(page, '.mmPane'));
   await ctx.close();
 }
 {

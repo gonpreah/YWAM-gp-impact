@@ -8860,3 +8860,6 @@ button.cuhSlot.gap { border-style:dashed; border-color:var(--border2); } button.
 @media (max-width:360px) { .thGone .thActs { padding-left:0; } }
 @media (min-width:700px) { #thHero .thActs { display:flex; } #thHero .thActs .btn, #thHero .btn.thFirst { width:auto; padding-left:22px; padding-right:22px; } .thPage #thHero .thFirst { display:inline-flex; min-width:320px; } .thCards { grid-template-columns:repeat(2, minmax(0,1fr)); } .thCards > :only-child { grid-column:1 / -1; } }
 .thPage + .tdToday { margin-top:16px; }
+
+/* the small ring in the streak row and on Today: the figure in ink (the arc keeps its colour) — amber on white was too pale */
+.tdBar .gRing span, .tdRing .gRing span { color:var(--ink); }
