@@ -1091,18 +1091,40 @@ function gpPullToRefresh(onRefresh, opts){
     if(c) c.style.transform = 'rotate('+Math.round(px * 3)+'deg)';
   }
   function reset(){
-    ptr.classList.remove('dragging');
+    ptr.classList.remove('dragging'); ptr.classList.remove('armed');
     ptr.style.transform = ''; ptr.style.opacity = '';
     var c = coin();
     if(c) c.style.transform = '';
     startY = null; startX = null; pull = 0; armed = false; decided = false;
   }
 
+  /* Only the page itself pulls to refresh. A finger inside the ☰ menu, the bell, a sheet or any
+     box that scrolls on its own is scrolling THAT, even when the page underneath is at its top —
+     the menu used to refresh the page when its list was pulled down (Dec 2026, Andrew). So: no
+     pull while anything is open over the page (a scrim, the drill sheet, a dialog), and none from
+     a touch inside a fixed layer or inside its own scrolling box. */
+  function shown(el){ return !!(el && el.getClientRects && el.getClientRects().length); }
+  function layerOpen(){
+    if(document.getElementById('ddOverlay')) return true;
+    var l = document.querySelectorAll('.scrim, [aria-modal="true"], .drawer');
+    for(var i = 0; i < l.length; i++) if(shown(l[i])) return true;
+    return false;
+  }
+  function ownScroller(el){
+    for(var n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentNode){
+      var cs = getComputedStyle(n);
+      if(cs.position === 'fixed') return true;
+      if(/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return true;
+    }
+    return false;
+  }
+  gpPullToRefresh._blockedAt = function(el){ return layerOpen() || !!(el && ownScroller(el)); };   // for tests
+
   document.addEventListener('touchstart', function(e){
     if(busy || e.touches.length !== 1 || window.scrollY > 0) return;
-    if(document.getElementById('ddOverlay')) return;     // the drill sheet is open
     // A board that moves under the finger (the structure whiteboard) is never a pull to refresh.
     if(e.target && e.target.closest && e.target.closest('[data-noptr]')) return;
+    if(layerOpen() || ownScroller(e.target)) return;
     // Don't hijack the gesture while someone is typing or picking something.
     var a = document.activeElement;
     if(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
@@ -1139,17 +1161,17 @@ function gpPullToRefresh(onRefresh, opts){
       if(dy <= 0 || Math.abs(dy) <= Math.abs(dx)){ startY = null; ptr.classList.remove('dragging'); return; }
       ptr.classList.add('dragging');
     }
-    if(window.scrollY > 0){ if(pull) reset(); return; }
+    if(window.scrollY > 0 || layerOpen()){ if(pull) reset(); else startY = null; return; }
     setPull(dy * RESIST);
-    if(!armed && pull >= THRESHOLD){ armed = true; gpTap(12); }
-    else if(armed && pull < THRESHOLD){ armed = false; }
+    if(!armed && pull >= THRESHOLD){ armed = true; ptr.classList.add('armed'); gpTap(12); }
+    else if(armed && pull < THRESHOLD){ armed = false; ptr.classList.remove('armed'); }
   }, { passive:true });
 
   document.addEventListener('touchend', function(){
     if(startY === null || busy) return;
-    if(pull < THRESHOLD){ reset(); return; }
+    if(pull < THRESHOLD || layerOpen()){ reset(); return; }
     busy = true; startY = null;
-    ptr.classList.remove('dragging');
+    ptr.classList.remove('dragging'); ptr.classList.remove('armed');
     ptr.classList.add('spinning');
     ptr.style.transform = 'translateY(14px)';
     ptr.style.opacity = '1';

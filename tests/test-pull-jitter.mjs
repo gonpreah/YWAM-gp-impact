@@ -148,6 +148,46 @@ async function drive(p, points) {
   await ctx.close();
 }
 
+/* ---- case 4 (Dec 2026, Andrew: "when I open the hamburger menu and I scroll down it, it refreshed
+   that page"): a pull that starts inside the ☰ menu — or anything else laid over the page — is the
+   menu's own scroll, never a refresh; the page underneath, closed again, still pulls. ---- */
+async function pullOn(p, sel, ys) {
+  return p.evaluate(({ sel, ys }) => {
+    const el = sel ? document.querySelector(sel) : document.body;
+    const r = el.getBoundingClientRect(), x = Math.round(r.left + Math.min(r.width / 2, 120));
+    function fire(type, y) {
+      const t = [new Touch({ identifier: 1, target: el, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y })];
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : t, targetTouches: type === 'touchend' ? [] : t, changedTouches: t }));
+    }
+    window.scrollTo(0, 0);
+    fire('touchstart', ys[0]); let seen = false, armed = false;
+    ys.slice(1).forEach((y) => { fire('touchmove', y); const c = document.getElementById('ptr').classList; seen = seen || c.contains('dragging'); armed = armed || c.contains('armed'); });
+    fire('touchend', ys[ys.length - 1]);
+    return { seen, armed, spinning: document.getElementById('ptr').classList.contains('spinning') };
+  }, { sel, ys });
+}
+{
+  const { ctx, p } = await open();
+  let boots = 0;
+  p.on('request', (r) => { if (/functions\/api/.test(r.url()) && ((r.postDataJSON() || {}).fn === 'getMyBoot')) boots++; });
+  await p.click('#menuBtn'); await p.waitForSelector('.drawer .drawerItem', { timeout: 5000 });
+  const inMenu = await pullOn(p, '.drawer .drawerItem', [120, 130, 170, 230, 300, 360]);
+  ok('pulling down inside the ☰ menu never shows or arms the refresh coin', !inMenu.seen && !inMenu.armed && !inMenu.spinning, JSON.stringify(inMenu));
+  const onScrim = await pullOn(p, '#menuScrim', [120, 130, 170, 230, 300, 360]);
+  ok('nor on the dimmed page beside it', !onScrim.seen && !onScrim.spinning, JSON.stringify(onScrim));
+  await p.waitForTimeout(500);
+  ok('so no refresh was asked for while the menu was open', boots === 0, 'getMyBoot calls: ' + boots);
+  ok('the menu keeps its overscroll to itself (the phone\'s own pull-to-refresh can\'t start from it)',
+    await p.evaluate(() => getComputedStyle(document.querySelector('.drawer')).overscrollBehaviorY === 'contain'));
+  await p.click('#menuScrim', { position: { x: 20, y: 300 } }).catch(() => {});
+  await p.waitForTimeout(300);
+  const blockedOnPage = await p.evaluate(() => [[180, 300], [180, 450], [60, 380], [300, 520]].map(([x, y]) => { const el = document.elementFromPoint(x, y); return el && el.closest('nav.bottom, header') ? false : gpPullToRefresh._blockedAt(el); }));
+  ok('with the menu shut, ordinary places on My Home are not blocked', blockedOnPage.every((b) => !b), JSON.stringify(blockedOnPage));
+  const onPage = await pullOn(p, 'main', [60, 70, 110, 170, 240, 300]);
+  ok('and a pull on the page itself still arms the coin, swelling once it is far enough', onPage.seen && onPage.armed, JSON.stringify(onPage));
+  await ctx.close();
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 await browser.close(); srv.close();
 process.exit(fail ? 1 : 0);

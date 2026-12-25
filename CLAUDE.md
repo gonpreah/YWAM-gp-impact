@@ -7755,6 +7755,11 @@ inferred from volunteer counts.
   makes the coin feel attached to your finger; on release the inline transform is
   **cleared** so the CSS spin animation can take over, which the dashboard's own copy
   had never done. `onRefresh` must return a promise or the coin never stops.
+  **Only the page itself pulls** (Dec 2026, Andrew: the ☰ menu refreshed the page when its list was pulled down): no pull
+  while a `.scrim`, `.drawer`, `[aria-modal]` or the drill sheet is open, and none from a touch inside a fixed layer or a box that
+  scrolls on its own (`gpPullToRefresh._blockedAt(el)` says why); `.drawer`, `.gtSheet`, `.schedSheet` have
+  `overscroll-behavior:contain` (fine on an inner box — never on html/body). Pulled far enough, the coin swells (`.ptr.armed`).
+  tests/test-pull-jitter.mjs §4.
 - **A figure opens a breakdown only if the breakdown would ADD UP to it.** That is the
   whole rule. Students, discipleship and partner churches are sums of rows, so they
   open and the sheet totals the tile exactly. "Schools" is a count of ministries

@@ -1317,6 +1317,12 @@ body.libReading nav.bottom { display:none; } body.libReading { overflow:hidden; 
   display:flex; align-items:center; justify-content:center;
   box-shadow:0 6px 18px rgba(31,68,255,.3), 0 0 0 3px rgba(31,68,255,.12); }
 .ptrCoin img { width:27px; height:auto; }
+/* pulled far enough: the coin swells a little and glows, so letting go is a choice, not a guess */
+.ptrCoin { transition:transform .16s ease, box-shadow .16s ease; }
+.ptr.armed .ptrCoin { transform:scale(1.12); box-shadow:0 8px 22px rgba(31,68,255,.42), 0 0 0 5px rgba(31,68,255,.2); }
+@media (prefers-reduced-motion: reduce){ .ptrCoin { transition:none } .ptr.armed .ptrCoin { transform:none } }
+/* a box that scrolls on its own keeps its scroll to itself, so the phone's own pull-to-refresh can't start from it */
+.drawer, .gtSheet, .schedSheet { overscroll-behavior:contain; }
 .ptr.spinning .ptrCoin img { animation:spin 1s linear infinite; transform:none !important; }
 @keyframes spin { to { transform:rotate(360deg) } }
 @media (prefers-reduced-motion: reduce){ .ptr.spinning .ptrCoin img { animation:none } }
