@@ -5973,6 +5973,10 @@ Team → Directory wears the hat (`.dircard .xmasHat`); a tap on a falling flake
 pointerdown listener that never stops the tap); now and then a gust blows the snow sideways (`xmasGust_`, `#xmasSnow.gust`, the CSS
 `translate` property, every 45–75 s, `S.xmasGustMs` for tests); on 24–25 December My Home says "Merry Christmas 🎄"
 (`xmasGreeting_`) and the first open that year brings a short shower of flakes (`xmasShower_`, `gp-xmas-day`).
+**Christmas Day** (Dec 2026, Uriah: "a big merry Christmas pop up for today … Jesus loves them and we're so grateful for them being a part of our
+family YWAM GP"): on 25 December (the phone's date) the whole screen (`xmasCard_`, `#xmasCard`, called from `render()`, words inline in `XC_TX`),
+once a person a year on each phone (`gp-xmas-card`), for staff, students, teams and the board — not guests or previews, and not
+switched off with the look. Not under a test browser unless `gp-xmascard-test` is set.
 tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
 
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)

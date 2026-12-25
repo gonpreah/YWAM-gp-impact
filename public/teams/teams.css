@@ -9006,3 +9006,27 @@ body.tchOn { overflow:hidden; }
 .ooSc { position:relative; }
 .ooSc b, .ooSc span { padding-right:34px; }
 .ooStar { position:absolute; top:4px; right:4px; }
+
+/* ---------------- Christmas Day: the whole screen, once (20-game.js xmasCard_) ---------------- */
+#xmasCard { position:fixed; inset:0; z-index:9990; overflow:auto; overscroll-behavior:contain; display:flex; color:white; text-align:center;
+  background:radial-gradient(120% 60% at 50% 18%, rgb(38,62,122), rgb(16,28,64) 55%, rgb(8,14,36)); transition:opacity .42s; animation:xcIn .5s ease-out; }
+#xmasCard.gone { opacity:0; pointer-events:none; }
+#xmasCard .xcIn { position:relative; margin:auto; width:100%; max-width:460px; box-sizing:border-box;
+  padding:calc(20px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom)); }
+#xmasCard svg { -webkit-mask-image:linear-gradient(90deg, transparent, black 16%, black 84%, transparent); mask-image:linear-gradient(90deg, transparent, black 16%, black 84%, transparent); display:block; width:100%; max-width:400px; margin:0 auto 14px; }
+#xmasCard h1 { margin:0; font-family:'Koulen','Archivo',sans-serif; font-weight:400; font-size:clamp(38px,12.5vw,60px); line-height:1.12; color:rgb(255,236,170); text-shadow:0 2px 18px rgba(255,200,60,.35); }
+#xmasCard h1 span { display:block; font-family:inherit; font-size:.55em; line-height:1.4; color:white; overflow-wrap:anywhere; }
+#xmasCard p { margin:14px 0 0; }
+#xmasCard .xcLove { font-size:26px; line-height:1.45; font-weight:800; }
+#xmasCard .xcFam { font-size:18px; line-height:1.6; }
+#xmasCard .xcRef { font-size:14px; line-height:1.6; color:rgb(200,212,240); }
+#xmasCard button { margin-top:22px; min-height:54px; padding:12px 28px; border:0; border-radius:999px; background:rgb(190,30,45); color:white; font:inherit; font-size:18px; font-weight:800; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+#xmasCard button:focus-visible { outline:3px solid rgb(255,236,170); outline-offset:3px; }
+#xmasCard .xcSnow { position:fixed; inset:0; overflow:hidden; pointer-events:none; }
+#xmasCard .xcSnow i { position:absolute; top:-10px; border-radius:50%; background:white; opacity:.75; animation:xcFall linear infinite; }
+#xmasCard .xcStar { transform-origin:160px 46px; animation:xcTwinkle 3s ease-in-out infinite; }
+#xmasCard .xcGlow { transform-origin:160px 44px; animation:xcTwinkle 3s ease-in-out infinite; }
+@keyframes xcFall { to { transform:translate3d(18px,105vh,0); } }
+@keyframes xcTwinkle { 0%,100% { transform:scale(1); } 50% { transform:scale(1.12); } }
+@keyframes xcIn { from { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { #xmasCard, #xmasCard .xcSnow i, #xmasCard .xcStar, #xmasCard .xcGlow { animation:none; } #xmasCard .xcSnow { display:none; } }

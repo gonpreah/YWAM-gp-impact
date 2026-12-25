@@ -149,6 +149,33 @@ try {
   s = await look(page);
   ok('a test browser without the flag sees the app as it always is', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
   await ctx.close();
+  // Christmas Day: the whole screen, once a person
+  const day = async (user, now, o = {}) => {
+    const c = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 780 }, timezoneId: 'Asia/Phnom_Penh', reducedMotion: 'no-preference' }), p = await c.newPage();
+    p.on('pageerror', e => errors.push(user + ' ' + e.message)); await p.route('**fonts.g**', r => r.abort());
+    await p.addInitScript(a => { if (a.user) localStorage.setItem('gp-staff', JSON.stringify({ user: a.user, pin: '1234' })); localStorage.setItem('gp-xmascard-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { user, km: !!o.km });
+    await pinClock(p, new Date(now)); await p.goto(BASE + '/teams.html' + (o.q || ''), { waitUntil: 'load' }); await p.waitForTimeout(o.wait || 1800); return { c, p };
+  };
+  const up = (p) => p.evaluate(() => { const e = document.getElementById('xmasCard'); if (!e) return null; const r = e.getBoundingClientRect(), b = document.getElementById('xmasCardGo').getBoundingClientRect();
+    return { text: e.innerText, full: r.width === innerWidth && r.height === innerHeight, side: e.scrollWidth > innerWidth, btn: b.bottom <= innerHeight, top: document.elementFromPoint(innerWidth / 2, 5).closest('#xmasCard') !== null }; });
+  const XD = '2026-12-25T05:00:00Z';
+  let d = await day('kanha', XD), u1 = await up(d.p);
+  ok('Christmas Day: the whole screen says Merry Christmas, Jesus loves you, and thank you for being family', !!u1 && u1.full && u1.top && u1.btn && /Merry Christmas/i.test(u1.text) && /Kanha/.test(u1.text) && /Jesus loves you/.test(u1.text) && /grateful.*family, YWAM GP/.test(u1.text), JSON.stringify(u1));
+  if (process.env.XM_SHOTS) await d.p.screenshot({ path: process.env.XM_SHOTS + '/card-en.png' });
+  await d.p.click('#xmasCardGo'); await d.p.waitForTimeout(700);
+  ok('… one tap and the app is there', !(await up(d.p)) && await d.p.$('nav.bottom button') !== null);
+  await d.p.reload({ waitUntil: 'load' }); await d.p.waitForTimeout(1600);
+  ok('… and it doesn’t come again that day', !(await up(d.p))); await d.c.close();
+  d = await day('kanha', XD, { km: true, w: 320, h: 568 }); u1 = await up(d.p);
+  ok('in Khmer on a small phone it fits the width and can be closed', !!u1 && /ព្រះយេស៊ូវស្រឡាញ់អ្នក/.test(u1.text) && !u1.side && !/Merry|Jesus/.test(u1.text), JSON.stringify(u1));
+  if (process.env.XM_SHOTS) await d.p.screenshot({ path: process.env.XM_SHOTS + '/card-km.png' });
+  await d.p.keyboard.press('Escape'); await d.p.waitForTimeout(600); ok('… Esc closes it too', !(await up(d.p))); await d.c.close();
+  d = await day('dara', XD); await d.p.click('#xmasCardGo'); await d.p.waitForTimeout(600);
+  const who = await d.p.evaluate(() => { const r = {}, t = (f) => { localStorage.removeItem('gp-xmas-card'); f(); const v = xmasCardOn_(); S.guest = S.board = S.student = S.teamApp = S.demo = null; return v; };
+    r.student = t(() => { S.student = true; }); r.team = t(() => { S.teamApp = { on: 1 }; }); r.board = t(() => { S.board = { id: 'b' }; S.guest = true; }); r.guest = t(() => { S.guest = true; }); r.preview = t(() => { S.demo = true; }); return r; });
+  ok('students, teams and the board get it too; a guest or the preview doesn’t', who.student && who.team && who.board && !who.guest && !who.preview, JSON.stringify(who)); await d.c.close();
+  d = await day('', XD); ok('nobody signed in: the sign-in screen, no card', !(await up(d.p))); await d.c.close();
+  d = await day('kanha', '2026-12-26T05:00:00Z'); ok('the day after: gone', !(await up(d.p))); await d.c.close();
   ok('no script errors', errors.length === 0, errors.join(' | '));
 } catch (e) { fail++; console.log('FAIL threw: ' + (e && e.stack || e)); }
 await browser.close(); srv.close();

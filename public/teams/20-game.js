@@ -759,6 +759,55 @@ function xmasApply_(){
   xmasGust_();
   if(xmasDay_()){ var yr=String(todayStr()).slice(0,4); if(lsGet('gp-xmas-day')!==yr){ lsSet('gp-xmas-day', yr); setTimeout(xmasShower_, 600); } }
 }
+/* Christmas Day (Dec 2026, Uriah: "a big merry Christmas pop up for today for anyone who logs in, with a reminder that Jesus loves them
+   and we're so grateful for them being a part of our family YWAM GP — a splash screen at the beginning"): the whole screen, the first
+   time each person opens the app on 25 December — staff, students, teams and the board; not a guest or a preview. It is under the
+   launch splash, so it is what that fades into. Kept as seen (gp-xmas-card = year|who) when they close it. It isn't part of the
+   Christmas look, so switching that off doesn't hide it. Not under a test browser unless gp-xmascard-test is set. */
+var XC_TX={
+  h:{en:'Merry Christmas', km:'រីករាយបុណ្យណូអែល'},
+  love:{en:'Jesus loves you.', km:'ព្រះយេស៊ូវស្រឡាញ់អ្នក។'},
+  fam:{en:'We are so grateful that you are part of our family, YWAM GP.', km:'យើងអរគុណយ៉ាងខ្លាំង ដែលអ្នកជាផ្នែកមួយនៃគ្រួសារ YWAM GP របស់យើង។'},
+  ref:{en:'A Saviour has been born for you · Luke 2:11', km:'ព្រះអង្គសង្គ្រោះបានប្រសូតសម្រាប់អ្នក · លូកា ២:១១'},
+  go:{en:'Merry Christmas! 🎄', km:'រីករាយបុណ្យណូអែល! 🎄'}
+};
+function xcT_(k){ var o=XC_TX[k]; return LANG==='km' ? o.km : o.en; }
+function xmasCardKey_(){ return String(todayStr()).slice(0,4)+'|'+String((S.me && S.me.id) || ''); }
+function xmasCardOn_(){
+  if(navigator.webdriver && !lsGet('gp-xmascard-test')) return false;
+  if(String(todayStr()).slice(5)!=='12-25') return false;
+  return !!S.me && !(S.guest && !S.board) && !S.demo && !S.stuPreview && !S.tappPreview && lsGet('gp-xmas-card')!==xmasCardKey_();
+}
+var XC_ART='<svg viewBox="0 0 320 170" aria-hidden="true"><defs><radialGradient id="xcGlow"><stop offset="0" stop-color="lightyellow" stop-opacity=".95"/><stop offset=".35" stop-color="gold" stop-opacity=".35"/><stop offset="1" stop-color="gold" stop-opacity="0"/></radialGradient></defs>'+
+  '<circle class="xcGlow" cx="160" cy="44" r="44" fill="url(#xcGlow)"/><path d="M160 48 L150 128 L170 128 Z" fill="lightyellow" opacity=".16"/>'+
+  '<path class="xcStar" d="M160 8 L165 38 L190 44 L165 50 L160 92 L155 50 L130 44 L155 38 Z" fill="lightyellow"/>'+
+  '<path d="M0 150 Q60 118 120 144 T240 142 T320 136 V170 H0 Z" fill="rgb(13,24,52)"/>'+
+  '<path d="M104 128 L160 96 L216 128 L210 133 L160 105 L110 133 Z" fill="rgb(74,48,30)"/><path d="M116 130 V158 H122 V127 Z M198 127 V158 H204 V130 Z" fill="rgb(74,48,30)"/>'+
+  '<ellipse cx="160" cy="146" rx="30" ry="16" fill="gold" opacity=".28"/>'+
+  '<circle cx="138" cy="131" r="5" fill="rgb(232,196,160)"/><path d="M129 158 Q129 136 138 136 Q148 137 148 158 Z" fill="rgb(66,110,190)"/>'+
+  '<circle cx="183" cy="127" r="5" fill="rgb(222,182,144)"/><path d="M174 158 Q174 132 183 132 Q193 133 193 158 Z" fill="rgb(150,84,48)"/>'+
+  '<path d="M148 150 H172 L168 159 H152 Z" fill="rgb(120,78,42)"/><path d="M150 150 Q160 142 170 150 Z" fill="khaki"/><circle cx="155" cy="146.500" r="3" fill="rgb(240,208,176)"/><path d="M157 149.500 Q163 143 168 149.500 Z" fill="white"/>'+
+  '<path d="M0 160 Q80 146 160 158 T320 154 V170 H0 Z" fill="rgb(20,36,74)"/></svg>';
+function xmasCard_(){
+  if(document.getElementById('xmasCard') || !xmasCardOn_()) return;
+  var key=xmasCardKey_(), first=String((S.me && S.me.name)||'').trim().split(/\s+/)[0], h='', i, w=document.createElement('div'), prev=document.activeElement;
+  for(i=0;i<34;i++) h+='<i style="left:'+((i*29+7)%100)+'%;width:'+(3+(i*5)%5)+'px;height:'+(3+(i*5)%5)+'px;animation-duration:'+(7+(i*3)%8)+'s;animation-delay:-'+((i*17)%13)+'s"></i>';
+  w.id='xmasCard'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-labelledby','xmasCardH');
+  w.innerHTML='<div class="xcSnow" aria-hidden="true">'+h+'</div><div class="xcIn">'+XC_ART+'<h1 id="xmasCardH">'+esc(xcT_('h'))+(first ? '<span>'+esc(first)+'</span>' : '')+'</h1>'+
+    '<p class="xcLove">❤️ '+esc(xcT_('love'))+'</p><p class="xcFam">'+esc(xcT_('fam'))+'</p><p class="xcRef">'+esc(xcT_('ref'))+'</p>'+
+    '<button type="button" id="xmasCardGo">'+esc(xcT_('go'))+'</button></div>';
+  document.body.appendChild(w);
+  var go=document.getElementById('xmasCardGo');
+  var close=function(){
+    lsSet('gp-xmas-card', key); document.removeEventListener('keydown', keys, true);
+    if(typeof gpTap==='function') gpTap(); if(typeof gpConfetti==='function') gpConfetti(go);
+    w.classList.add('gone'); setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, 450);
+    try { if(prev && prev.focus) prev.focus({ preventScroll:true }); } catch(e){}
+  };
+  var keys=function(e){ if(e.key==='Escape'){ e.preventDefault(); close(); } else if(e.key==='Tab'){ e.preventDefault(); go.focus(); } };
+  go.onclick=close; document.addEventListener('keydown', keys, true);
+  try { go.focus({ preventScroll:true }); } catch(e){}
+}
 /* Now and then the wind blows all the snow sideways for a few seconds. */
 var XMAS_GUST_MS=[45000, 75000], XMAS_GUST_LEN=3500;
 function xmasGust_(){

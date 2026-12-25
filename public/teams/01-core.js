@@ -1216,6 +1216,7 @@ function render(){
     bind();
     return;
   }
+  if(typeof xmasCard_==='function') try { xmasCard_(); } catch(e){}   // Christmas Day: the whole screen, once (20-game.js)
   brSync_();   // in or out of the Advisory Board's room: its meeting and Kanban swap places with the campus's (teams/30-boardroom.js)
   if(gpTasksApp_()){ gpTaRender_(hb, nav); return; }
   if(S.teamApp){ teamAppRender_(hb, nav); return; }   // a short-term team's own view (43-teamapp.js)
