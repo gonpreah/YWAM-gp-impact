@@ -66,7 +66,7 @@ function lmTeam_(){ return leadOwnerOptions_().map(function(p){ return { id:p.id
 /* What an agenda item is about (Dec 2026, Andrew: "we do discuss issues and problems we have, but we also talk about events,
    base finances, upcoming schools, staff, base structure, projects … we used to call them agenda items"). A card that isn't a
    project is an agenda item; `topic` says what about. Mirrors LEAD_TOPICS in api.js. */
-var LM_TOPICS=[{ id:'issue', icon:'⚠️', name:'Problem' }, { id:'event', icon:'📅', name:'Event' }, { id:'money', icon:'💵', name:'Finances' },
+var LM_TOPICS=[{ id:'issue', icon:'⚠️', name:'Issue' }, { id:'event', icon:'📅', name:'Event' }, { id:'money', icon:'💵', name:'Finances' },
   { id:'school', icon:'🎓', name:'Schools' }, { id:'staff', icon:'👥', name:'Staff' }, { id:'structure', icon:'🏗️', name:'Structure' },
   { id:'project', icon:'🔨', name:'Project' }, { id:'other', icon:'💬', name:'Other' }];
 function lmTopicOf_(id){ return LM_TOPICS.filter(function(x){ return x.id===id; })[0] || null; }
