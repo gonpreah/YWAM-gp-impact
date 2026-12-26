@@ -320,8 +320,11 @@ function dashLayout_(){
   var L=(S.me && S.me.dashLayout) || {};
   var apps=dashUniq_((Array.isArray(L.apps) ? L.apps : (Array.isArray(S.me.quickApps) ? S.me.quickApps : QA_DEFAULT)).map(function(id){ return id==='support' ? 'finance' : id; }));
   if(apps.indexOf('finance')<0) apps.unshift('finance');   // My finances came with the card in Dec 2026: first, for a layout saved before
-  DASH_LOCKED_APPS.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });
-  if(typeof HOME_FOCUS!=='undefined' && HOME_FOCUS) apps=apps.filter(function(id){ return id!=='caltasks'; });   // the bottom bar has it now
+  /* under My Home in three horizons GP Calendar/Tasks isn't on the dock by default — but someone who adds it from ＋ keeps it (Dec 2026,
+     Andrew: "I try to add GP tasks … and it doesn't show up"): a layout saved since then is v 3, and only an older one has it taken off */
+  var focusHome=typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && hmOn_();
+  DASH_LOCKED_APPS.forEach(function(id){ if(apps.indexOf(id)<0 && !(focusHome && id==='caltasks')) apps.push(id); });
+  if(focusHome && L.v!==3) apps=apps.filter(function(id){ return id!=='caltasks'; });
   var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });
   WL.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
@@ -335,12 +338,12 @@ function dashLayout_(){
   /* the habits row came to a card already arranged (Dec 2026): it goes in under the widgets, not at the very bottom */
   if(order.length && order.indexOf('row:habits')<0){ var wi=order.indexOf('widgets'); order.splice(wi>-1 ? wi+1 : order.length, 0, 'row:habits'); }
   all.forEach(function(b){ if(order.indexOf(b)<0) order.push(b); });
-  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:2 };
+  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:3 };
 }
 function dashSet_(L){
   var rows=L.rows.slice(), order=L.order.filter(function(b){ return b.indexOf('row:')!==0 || rows.indexOf(b.slice(4))>-1; });
   rows.forEach(function(r){ if(order.indexOf('row:'+r)<0) order.push('row:'+r); });
-  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:2 }; S.me.quickApps=L.apps.slice(); dashSoon_();
+  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:3 }; S.me.quickApps=L.apps.slice(); dashSoon_();
 }
 function qaChosen_(){
   var cat=qaCatalog_(), by={}; cat.forEach(function(p){ by[p.id]=p; });
@@ -413,7 +416,7 @@ function qaBarHtml_(){
   if(!qaOn_()) return '';
   var on=qaChosen_(), edit=!!S.qaEdit;
   return '<div class="qaBar'+(edit?' edit':'')+'" id="qaBar" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+on.map(function(p){
-    var locked=DASH_LOCKED_APPS.indexOf(p.id)>-1;
+    var locked=DASH_LOCKED_APPS.indexOf(p.id)>-1 && !(p.id==='caltasks' && typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && hmOn_());
     return '<div class="qaItem" data-qa="'+esc(p.id)+'"><button class="qaBtn" data-qago="'+esc(p.id)+'" aria-label="'+esc(p.label)+'">'+qaIconHtml_(p)+
       '<span class="qaLabel">'+esc(qaName_(p))+'</span></button>'+(edit && !locked ? dashX_('a', p.id, p.label) : '')+'</div>';
   }).join('')+'</div>';

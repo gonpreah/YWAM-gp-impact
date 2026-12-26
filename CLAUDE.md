@@ -3793,7 +3793,7 @@ leaves others as just projects, also … an issues list … issues can become pr
   item, `pjNotifItems_`; none named → the Campus Directors) → 'lead' (Campus Leadership only: a card on the meeting's agenda, `cardId` / `fromIssue`). It never
   shows to the department's other ministries. While the meeting has it nobody else settles it (`with_lead`); once its card is finished, the team reads what was
   decided (`projFromCard_`, worked out on read). At 'dept' only Campus Leadership turns it into something — the department's; the writer is told (`issueSettled`).
-- **My Home's four boxes** while this and `home` are on: Projects (`data-hmw="rocks"`, `pjHomeBox_`: rocks, my projects and to-dos; its page adds
+- **My Home's four boxes** while this and `home` are on: GP Tasks (named so since Dec 2026, Andrew; `data-hmw="rocks"`, `pjHomeBox_`: rocks, my projects and to-dos; its page adds
   `#hmToday`) · Weekly goals · Issues (`pjIssueBox_`, opens the list) · Scorecard. The boot's `proj` = {mine, issues, issueN, up}.
 - **Weekly goals from the list**: `#goalPick` on the goals card → a goal with `ref` 'rock|id' / 'project|id' / 'task|id' (`[data-goalref]` opens it). A task's goal and the
   task finish together (`goalTicksTasks_`, `goalFollowsTask_`); a rock's or project's goal has its own slider — the week's part of it.
@@ -5819,6 +5819,8 @@ but you can't delete them."
   (well-formed ids once each, 10 / 8 / 6 at most; null = the default; the apps also as `quickApps`, which the older
   `saveQuickApps` still writes) a moment after each change (`dashSoon_`) and at once on Done; the boot's own staff card
   carries both, never the roster.
+- **GP Calendar/Tasks can be added to the dock** under My Home in three horizons (it isn't there by default): a layout saved since Dec 2026 is `v: 3`
+  (`saveDashLayout` keeps 2 or 3), and only an older one has `caltasks` taken off; under that home it has ✕. It used to vanish the moment it was added.
 - **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
   added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
   next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),

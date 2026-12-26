@@ -26872,7 +26872,7 @@ async function saveDashLayout(username, pin, layout) {
       widgets: cleanIds_(layout.widgets, /^[a-z]{2,20}$/, 8) || [],
       rows: cleanIds_(layout.rows, /^[a-z]{2,20}$/, 6) || [],
       order: cleanIds_(layout.order, /^(apps|widgets|row:[a-z]{2,20})$/, 10) || [],   // the blocks, any way round (Nov 2026)
-      v: layout.v === 2 ? 2 : undefined
+      v: layout.v === 2 || layout.v === 3 ? layout.v : undefined   // 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
     };
     if (!clean.v) delete clean.v;
   }
