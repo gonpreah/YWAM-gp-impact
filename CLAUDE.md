@@ -5561,6 +5561,10 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
   book of the month stays Campus Leadership's and admins'.
 
 ## A starter rock and two projects for every ministry (netlify/functions/starter-sets.js; api.js runStarterSets, 24 Dec 2026, Uriah)
+**Taken away again (26 Dec 2026, Andrew: "let's remove it all. I think it'll be more confusing than helpful")**: the hourly run calls
+`runStarterGone` once (`once:starterGone`) instead of `runStarterSets`: every starter task not ticked (`sx_…`, by `tool:setup`) and every starter
+rock / project nobody changed (`rk_sx_…` / `pj_sx_…`, still `updatedBy: 'tool:setup'`) are deleted; a ticked task stays, unlinked from what went;
+one a person changed stays as theirs. No starter sets are put in any more (starter-sets.js and its test are kept). What follows is history.
 "A set of projects and even one rock and a couple projects to every single ministry … as examples, but also as potential real projects and tasks." The hourly
 run puts them in **once a ministry** (`once:starterSets`), on both campuses: a rock (four tasks through the quarter), a project that uses the app for that
 ministry (weeks 1–3) and a real one (weeks 5–9). For this quarter, or the next when fewer than eight weeks are left. Owner = the ministry's leader; the tasks

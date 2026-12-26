@@ -8915,7 +8915,7 @@ async function runReminders(now) {
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
-export { runGameBank, runLevelBank, runStarterSets };
+export { runGameBank, runLevelBank, runStarterSets, runStarterGone };
 export { runPoipetEos };
 export { stuNameSim_ };
 export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_, runUofnJob };
@@ -14316,6 +14316,31 @@ async function runStarterSets(places) {
     if (!ok(await rocksMutate_(function (d) { rocks.forEach(function (x) { if (!d.rocks.some(function (y) { return y.id === x.id; })) d.rocks.push(Object.assign({}, x)); }); return { ok: true }; }))) return { ok: false, err: 'rocks' };
     await mutateKey_('once:starterSets', {}, function (d) { d.done = d.done || {}; todo.forEach(function (p) { d.done[p.campus + '|' + p.dept + '|' + p.ministry] = today; }); return { ok: true }; });
     return { ok: true, made: todo.length, rocks: rocks.length, projects: projects.length, tasks: work.length, quarter: Q.year + '-Q' + Q.q };
+  });
+}
+/* ---- The starter sets taken away again (26 Dec 2026, Andrew: "let's remove it all. I think it'll be more confusing than helpful") ----
+   Once (once:starterGone): every starter task not ticked (ids sx_…, by tool:setup), and every starter rock and project nobody has changed
+   (ids rk_sx_… / pj_sx_…, still updatedBy tool:setup). A ticked task stays, unlinked from a rock or project that went; something a person
+   changed stays as theirs. runStarterSets is no longer called. */
+async function runStarterGone() {
+  return requestScope.run(new Map(), async function () {
+    const flag = await readJSON('once:starterGone', null); if (flag && flag.at) return { ok: true, already: true };
+    const isTask = function (t) { return t && typeof t.id === 'string' && t.id.indexOf('sx_') === 0 && t.by === 'tool:setup'; };
+    const starter = function (x, pre) { return x && typeof x.id === 'string' && x.id.indexOf(pre) === 0 && x.by === 'tool:setup' && x.updatedBy === 'tool:setup'; };
+    const out = { tasks: 0, projects: 0, rocks: 0 }, goneP = {}, goneR = {};
+    const okp = await mutateKey_('projects', {}, function (d) { projFix_(d);
+      d.projects = d.projects.filter(function (x) { if (starter(x, 'pj_sx_')) { goneP[x.id] = 1; out.projects++; return false; } return true; }); return { ok: true }; });
+    if (!okp || !okp.ok) return { ok: false, err: 'projects' };
+    const okr = await rocksMutate_(function (d) {
+      d.rocks = d.rocks.filter(function (x) { if (starter(x, 'rk_sx_')) { goneR[x.id] = 1; out.rocks++; return false; } return true; }); return { ok: true }; });
+    if (!okr || !okr.ok) return { ok: false, err: 'rocks' };
+    const okt = await mutateKey_('gpTasks', {}, function (d) { if (!Array.isArray(d.tasks)) d.tasks = [];
+      d.tasks = d.tasks.filter(function (t) { if (isTask(t) && !t.done) { out.tasks++; return false; } return true; });
+      d.tasks.forEach(function (t) { if (t.rockId && goneR[t.rockId]) delete t.rockId; if (t.projId && goneP[t.projId]) delete t.projId; });
+      return { ok: true }; });
+    if (!okt || !okt.ok) return { ok: false, err: 'tasks' };
+    await writeJSON('once:starterGone', Object.assign({ at: new Date().toISOString() }, out));
+    return Object.assign({ ok: true }, out);
   });
 }
 async function getDirScore(username, pin) {
