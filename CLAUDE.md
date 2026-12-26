@@ -3643,7 +3643,7 @@ rocks." (This replaces what the two sections below say where they differ.)
   27-meeting.js: issue (Problem) · event · money · school · staff · structure · project · other; '' = not said; kept when not
   sent): small chips on the quick add (`[data-lmkind]`, `T.addKind`) and the card form (`[data-lftopic]`), a tag on the card and
   in the meeting's list (`lmTopicTag_`, `[data-lmtopictag]`), and chips on the board's Agenda view (`[data-leadtopic]`,
-  `S.leadTopic`). What the scorecard, rocks and to-dos drop in is tagged Problem. In the meeting's Agenda part a project that needs
+  `S.leadTopic`). What the scorecard, rocks and to-dos drop in is tagged Issue (the topic `issue` read "Problem" until Dec 2026). In the meeting's Agenda part a project that needs
   the team comes in with one tap (`#lmBring`, `[data-lmbring]` → an agenda item tagged Project). "Agenda items, projects, to-dos:
   what goes where?" is one folded card under the hub and the board (`lmWhatHtml_`, `#lmWhat`). Identify / Discuss / Solve now
   reads "What do we really need to decide?" and "Decided — write it on the card"; the IDS server handlers are unchanged.
@@ -3781,7 +3781,7 @@ leaves others as just projects, also … an issues list … issues can become pr
   `gp-pj-look`); whose work (`#pjTeam`: my teams and mine · just mine · a team), All · Rocks · Just projects, ＋ (`#pjPlus`). A card opens a sheet
   (`#pjSheet`): name, where it is, who, due, notes, its tasks, Make it a rock (this or next quarter) / just a project. Text typed there is saved by Save, ← or any
   other tap in it (`pjTyped_`). Last quarter's unfinished rocks: `#pjLeft`, carry on or just a project (`fromRock`; the old one stays as history).
-- **Issues** (per team): → Project, → Rock, ✓ Solved with what was decided. **Campus Leadership's are the meeting's own agenda cards** (ids `lc:<card>`): added here
+- **Issues** (per team): → Project, → Rock, ✓ Solved with what was decided. **Campus Leadership's are the meeting's own agenda cards tagged Issue** (ids `lc:<card>`; Dec 2026, Andrew: never its events, finances, schools or untagged items — `projLeadCards_` reads `topic === 'issue'`): added here
   they are on the agenda, settled here the card goes to the finished column with a line saying how. The board's project cards show here to read only.
 - **Server**: `getProjects`, `saveProject`, `deleteProject`, `saveIssue`, `deleteIssue`, `projConvert({kind, id, to, year, q})` — all through `projAuth_` (err `beta`)
   and `mutateKey_`. Who sees and changes (`projTeam_`): the team, as its GP Tasks list (`gptIn_`), Campus Leadership of the campus, admins; `_me` only its owner.

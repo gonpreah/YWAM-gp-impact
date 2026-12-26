@@ -26006,7 +26006,7 @@ function projLeadCards_(d, campus) {
       if (done[c.col] && String(c.doneAt || '') < new Date(Date.now() - 90 * 864e5).toISOString()) return;
       const tk = c.tasks || [];
       projects.push(Object.assign(base, { owner: c.owner || '', due: c.due || '', status: done[c.col] ? 'done' : c.col === first ? 'todo' : 'doing', taskN: tk.length, taskDone: tk.filter(function (t) { return t.done; }).length }));
-    } else if (!done[c.col]) issues.push(Object.assign(base, { status: 'open' }));
+    } else if (!done[c.col] && c.topic === 'issue') issues.push(Object.assign(base, { status: 'open' }));   // only the agenda's issues — never its events, finances, schools… (Dec 2026, Andrew)
   });
   return { issues: issues, projects: projects };
 }

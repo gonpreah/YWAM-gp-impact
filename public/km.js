@@ -20,7 +20,7 @@
 
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
-var PENDING_KM = {
+var PENDING_KM = {"Issue":"បញ្ហា",
   "What God spoke to me": "អ្វីដែលព្រះមានបន្ទូលមកខ្ញុំ",
   "What did God speak to you from this verse?": "តើព្រះមានបន្ទូលអ្វីមកអ្នកតាមរយៈខនេះ?",
   "Nobody has written yet today. Be the first.": "ថ្ងៃនេះមិនទាន់មាននរណាសរសេរទេ។ សូមសរសេរមុនគេ។",

@@ -125,9 +125,12 @@ r = await call('deleteIssue', [...P('cam'), iid]);
 ok('or deleted', r.ok && !is(r, 'Who opens on Friday'));
 
 console.log('=== leadership’s issues are the meeting’s ===');
-await call('saveLeadCard', [...P('dee'), { title: 'Road is flooding', type: 'agenda', notes: 'Again' }]);
+await call('saveLeadCard', [...P('dee'), { title: 'Road is flooding', type: 'agenda', topic: 'issue', notes: 'Again' }]);
+await call('saveLeadCard', [...P('dee'), { title: 'Christmas party', type: 'agenda', topic: 'event' }]);
+await call('saveLeadCard', [...P('dee'), { title: 'Untagged item', type: 'agenda' }]);
 r = await call('getProjects', P('oli'));
-ok('the meeting’s agenda shows as leadership’s issues', is(r, 'Road is flooding') && is(r, 'Road is flooding').lead === true, r.issues);
+ok('the meeting’s issues show as leadership’s issues', is(r, 'Road is flooding') && is(r, 'Road is flooding').lead === true, r.issues);
+ok('but not its events or untagged agenda items (Dec 2026, Andrew)', !is(r, 'Christmas party') && !is(r, 'Untagged item'), r.issues.map((i) => i.title));
 ok('a ministry never sees them', !is(await call('getProjects', P('cam')), 'Road is flooding'));
 const lid = is(r, 'Road is flooding').id;
 ok('and can’t touch one', (await call('saveIssue', [...P('cam'), { id: lid, status: 'solved' }])).err === 'not_authorized' && (await call('projConvert', [...P('cam'), { kind: 'issue', id: lid, to: 'rock' }])).err === 'not_found');

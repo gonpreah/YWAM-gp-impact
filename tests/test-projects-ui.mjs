@@ -80,7 +80,7 @@ mem.gpTasks = { lists: [{ id: 'tl_nel', campus: 'siemreap', scope: 'personal', d
 mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
   { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'nel', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
 mem.rocks.rocks.push(rock('old', 'Youth Education', 'Sports', 'kim', 'Paint the court', 'on', '', { q: q - 1, pct: 40 }));
-mem['leadBoard:siemreap'] = { cards: [{ id: 'lc_road', title: 'The road floods', type: 'agenda', col: 'agenda', notes: '', created: now.toISOString(), createdBy: 'dee' }] };
+mem['leadBoard:siemreap'] = { cards: [{ id: 'lc_road', title: 'The road floods', type: 'agenda', topic: 'issue', col: 'agenda', notes: '', created: now.toISOString(), createdBy: 'dee' }] };
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
 async function open(user, o) {
