@@ -1316,7 +1316,7 @@ body.libReading nav.bottom { display:none; } body.libReading { overflow:hidden; 
 .ptrCoin { width:40px; height:40px; border-radius:50%; margin-top:10px; background:var(--headerBg);
   display:flex; align-items:center; justify-content:center;
   box-shadow:0 6px 18px rgba(31,68,255,.3), 0 0 0 3px rgba(31,68,255,.12); }
-.ptrCoin img { width:27px; height:auto; }
+.ptrCoin img { width:27px; height:27px; object-fit:cover; object-position:50% 0; }
 /* pulled far enough: the coin swells a little and glows, so letting go is a choice, not a guess */
 .ptrCoin { transition:transform .16s ease, box-shadow .16s ease; }
 .ptr.armed .ptrCoin { transform:scale(1.12); box-shadow:0 8px 22px rgba(31,68,255,.42), 0 0 0 5px rgba(31,68,255,.2); }
@@ -1333,7 +1333,8 @@ body.libReading nav.bottom { display:none; } body.libReading { overflow:hidden; 
 .loadCoin { width:92px; height:92px; border-radius:50%; margin:0 auto; background:var(--headerBg);
   display:flex; align-items:center; justify-content:center;
   box-shadow:0 12px 30px rgba(31,68,255,.28), 0 0 0 4px rgba(31,68,255,.1); }
-.loadLogo { width:66px; height:auto; animation:spin 1.4s linear infinite; }
+/* square, cut from the top: the mark's picture has empty space under its circle (see the splash) */
+.loadLogo { width:66px; height:66px; object-fit:cover; object-position:50% 0; animation:spin 1.4s linear infinite; }
 .loadText { font-family:'Koulen',sans-serif; font-size:22px; letter-spacing:1px; color:var(--ink); margin-top:18px; }
 .ldots::after { content:''; animation:ldots 1.4s steps(1,end) infinite; }
 @keyframes ldots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%,100%{content:'...'} }

@@ -373,7 +373,10 @@ body { background:var(--bg); color:var(--ink); font-family:'Kantumruy Pro',syste
   animation:spSpin 1s linear infinite; }
 /* The mark is white, drawn for the black header, so it reads on this background
    with no coin behind it. Hidden until it has a src, so it is never a blank gap. */
-.spCoin img { width:74px; height:auto; opacity:0; transition:opacity .3s ease;
+/* The mark's picture is 134x144: its circle fills the top 134x134 and the rest is
+   empty, so at height:auto it turned round a point below its middle and wobbled.
+   A square box cut from the top puts the circle's centre on the turning point. */
+.spCoin img { width:74px; height:74px; object-fit:cover; object-position:50% 0; opacity:0; transition:opacity .3s ease;
   animation:spSpin 1.4s linear infinite; }
 .spCoin img[src] { opacity:1; }
 .spWord { font-family:'Koulen',system-ui,sans-serif; font-size:20px; letter-spacing:2.5px;
