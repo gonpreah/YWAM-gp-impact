@@ -1652,6 +1652,29 @@ function bind(){
     if(!gpAsk_(t('Delete this task?'))) return;
     taskSend_('deleteTask', [S.taskEdit], function(){ S.taskEdit=null; S.taskEditDraft=null; });
   };
+  /* a goal's own tasks (the Annual Goals page) */
+  function goalTaskDraft_(gid){
+    S.goalTaskDraft=S.goalTaskDraft||{};
+    var ti=document.querySelector('[data-goaltasknew="'+gid+'"]'), du=document.querySelector('[data-goaltaskdue="'+gid+'"]');
+    return (S.goalTaskDraft[gid]={ title: ti ? ti.value : '', due: du ? du.value : '' });
+  }
+  document.querySelectorAll('[data-goaltasknew]').forEach(function(el){
+    var gid=el.getAttribute('data-goaltasknew');
+    el.oninput=function(){ goalTaskDraft_(gid); };
+    el.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=document.querySelector('[data-goaltaskadd="'+gid+'"]'); if(b) b.click(); } };
+  });
+  document.querySelectorAll('[data-goaltaskdue]').forEach(function(el){ el.onchange=function(){ goalTaskDraft_(el.getAttribute('data-goaltaskdue')); }; });
+  document.querySelectorAll('[data-goaltaskadd]').forEach(function(b){
+    b.onclick=function(){
+      var gid=b.getAttribute('data-goaltaskadd'), d=goalTaskDraft_(gid), title=(d.title||'').trim();
+      if(!title){ var el=document.querySelector('[data-goaltasknew="'+gid+'"]'); if(el) el.focus(); return; }
+      taskSend_('saveTask', [{ title:title, due:d.due||'', goalId:gid, done:false }], function(okk){ if(okk) S.goalTaskDraft[gid]={title:'', due:''}; });
+      setTimeout(function(){ var el=document.querySelector('[data-goaltasknew="'+gid+'"]'); if(el) el.focus(); }, 50);
+    };
+  });
+  document.querySelectorAll('[data-goaldoneopen]').forEach(function(b){
+    b.onclick=function(){ gpTap(); var gid=b.getAttribute('data-goaldoneopen'); S.goalDoneOpen=S.goalDoneOpen||{}; S.goalDoneOpen[gid]=!S.goalDoneOpen[gid]; render(); };
+  });
   var tdt=document.getElementById('tasksDoneToggle');
   if(tdt) tdt.onclick=function(){ gpTap(); S.tasksDoneOpen=!S.tasksDoneOpen; render(); };
   var tcd=document.getElementById('tasksClearDone');

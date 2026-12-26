@@ -1,4 +1,5 @@
-/* The Goals & Tasks page (Oct 2026): Annual goals on My Home open into a page
+/* The Annual Goals page (Oct 2026; Dec 2026 its Tasks tab went — each goal keeps its own tasks).
+   Annual goals open into a page
    of their own. 🎯 Goals: year and category, "What is a SMART goal?" with the
    five answers explained, each goal written out as a SMART goal, its quarterly
    and monthly steps ticked off in place, progress following the steps and
@@ -105,9 +106,9 @@ mem.tasks = [
   ok('My Home has no annual goals card and no editor', !(await page.$('#goGoalsFromMe')) && !(await page.$('[data-smartcat]')) && !(await page.$('#smartToggle')));
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   await page.click('.drawer [data-menu-item="goals"]'); await page.waitForTimeout(400);
-  ok('☰ → Goals & Tasks opens the page', await page.evaluate(() => S.view === 'goals') && (await text(page, '#main h2')) === 'Goals & Tasks');
-  const tabs = await page.$$eval('[data-gtab]', bs => bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()));
-  ok('two tabs, Tasks with its open count', tabs[0] === '🎯 Goals' && /^✅ Tasks 3$/.test(tabs[1]), tabs.join(' | '));
+  ok('☰ → Annual Goals opens the page', await page.evaluate(() => S.view === 'goals') && (await text(page, '#main h2')) === 'Annual Goals');
+  /* Dec 2026 (Andrew): just the year's goals — no Tasks tab; each goal keeps its own tasks */
+  ok('no tabs, and no list of every task', !(await page.$('[data-gtab]')) && !(await page.$('[data-goaltasks]')) && !(await page.$('[data-taskfilter]')));
   ok('nav stays on My Home underneath', !!(await page.$('nav.bottom button[data-tab="week"]')));
 
   /* 🎯 Goals */
@@ -127,7 +128,11 @@ mem.tasks = [
   ok('… the SMART answers it has, by letter, and not the blank one', /S All 27 books M One book every two weeks R To know Jesus better T By 30 November/.test(g1) && !/\bA\b [A-Z]/.test(g1.replace('All 27', 'x')), g1);
   const steps = await page.$$eval('[data-goalcard="sg1"] .stepRow', rs => rs.map(r => (r.classList.contains('done') ? '✓' : '○') + r.querySelector('.stepPeriod').innerText + ' ' + r.querySelector('.stepTitle').innerText));
   ok('its steps: quarters first then months, ticked where done', steps.join(' | ') === '✓Q1 The four Gospels | ○Q2 Acts to Romans | ○May Acts', steps.join(' | '));
-  ok('… and a line to its tasks', /3 tasks · 1 done/.test(await text(page, '[data-goalcard="sg1"] [data-goaltasks]')));
+  const gts = await page.$$eval('[data-goaltasklist="sg1"] .tkRow .tkTitle', rs => rs.map(r => r.innerText));
+  ok('… and its own tasks right under it, the open ones, without repeating the goal’s name', gts.join('|') === 'Read Acts 1–7|Read Acts 8–14' &&
+    !/🎯/.test(await text(page, '[data-goaltasklist="sg1"]')), gts.join('|'));
+  ok('… its done task folded under "1 done"', /1 done/.test(await text(page, '[data-goaldoneopen="sg1"]')) && !(await page.$('[data-goaltasklist="sg1"] [data-taskrow="tk3"]')));
+  ok('a task on no goal, or someone else’s, is not on the page', !/Call the landlord|Theirs/.test(await text(page, '#main')));
   ok('a goal with nothing written yet says so and keeps its typed percent', /Not written as a SMART goal yet/.test(await text(page, '.catChip[data-smartcat="Health"]')) === false &&
     (await page.click('[data-smartcat="Health"]'), await page.waitForTimeout(300), /Run a 10k 30%/.test(await text(page, '[data-goalcard="sg2"]')) && /Not written as a SMART goal yet/.test(await text(page, '[data-goalcard="sg2"]'))));
   ok('someone else’s goal is nowhere on my page', !/Not mine/.test(await text(page, '#main')));
@@ -168,52 +173,29 @@ mem.tasks = [
   await page.click('#smartSaveBtn'); await page.waitForTimeout(700);
   ok('… saves under this year and category with its answer', mem.smartGoals.some(g => g.title === 'Memorise Romans 8' && g.year === YR && g.category === 'Faith' && g.smart.t === 'By Easter'));
 
-  /* ✅ Tasks, from a goal */
-  await page.click('[data-goalcard="sg1"] [data-goaltasks]'); await page.waitForTimeout(400);
-  ok('the goal’s tasks line opens the Tasks tab filtered to that goal', await page.evaluate(() => S.goalsTab === 'tasks' && S.taskFilter === 'sg1') &&
-    /Read the whole New Testament/.test(await text(page, '.tkGoalHead')) && !(await page.$('#taskNewGoal')));
-  let rows = await page.$$eval('.tkRow .tkTitle', rs => rs.map(r => r.innerText));
-  ok('… only that goal’s open tasks', rows.join('|') === 'Read Acts 1–7|Read Acts 8–14', rows.join('|'));
-  await page.click('[data-taskfilter="all"]'); await page.waitForTimeout(300);
-  const secs = await page.$$eval('.tkList .tkSecHead, .tkList .tkRow .tkTitle', es => es.map(e => e.classList.contains('tkSecHead') ? '[' + e.textContent.replace(/\s+/g, ' ').trim() + ']' : e.innerText));
-  ok('All: Overdue / Today / Upcoming, in order, with counts', secs.join(' ') === '[Overdue 1] Call the landlord [Today 1] Read Acts 1–7 [Upcoming 1] Read Acts 8–14', secs.join(' '));
-  ok('an overdue date is red and reads as a day', (await page.$$eval('.tkDue.late', es => es.length)) === 1 && /Today/.test(await text(page, '[data-taskrow="tk1"] .tkMeta')));
-  ok('a task shows which goal it belongs to', /🎯 Read the whole New Testament/.test(await text(page, '[data-taskrow="tk1"] .tkMeta')));
-  ok('someone else’s task is not here', !/Theirs/.test(await text(page, '#main')));
-  ok('the filter chips: All, each goal, Other tasks', (await page.$$eval('[data-taskfilter]', bs => bs.map(b => b.getAttribute('data-taskfilter')))).join('|').replace(/sg[0-9a-z]+\|/g, 'G|') === 'all|G|G|G|other');
-  ok('Completed is folded with its count', /Completed \(1\)/.test(await text(page, '#tasksDoneToggle')) && !(await page.$('[data-taskrow="tk3"]')));
-  await page.click('#tasksDoneToggle'); await page.waitForTimeout(300);
-  ok('… opens to the done ones, struck through, with Clear completed', !!(await page.$('.tkRow.done[data-taskrow="tk3"]')) && !!(await page.$('#tasksClearDone')));
-
-  /* add with Enter */
-  await page.fill('#taskNewDue', NOW); await page.selectOption('#taskNewGoal', 'sg2');
-  await page.fill('#taskNewTitle', 'Pray for the team'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
-  const added = mem.tasks.filter(x => x.title === 'Pray for the team')[0];
-  ok('Enter in the box adds the task with its date and goal, and empties the box',
-    added && added.due === NOW && added.goalId === 'sg2' && added.staffId === 'me' && (await page.inputValue('#taskNewTitle')) === '', JSON.stringify(added));
-  const todaySec = await page.$$eval('.tkList .tkSecHead', es => es.map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(x => /^Today/.test(x))[0]);
-  ok('… it lands under Today, and the goal counts it', todaySec === 'Today 2' && /Pray for the team/.test(await text(page, '.tkList')) &&
-    await page.evaluate(() => S.smartGoals.filter(g => g.id === 'sg2')[0].tasksTotal === 1), todaySec);
-  /* tick off */
-  await page.click('[data-taskdone="tk1"]'); await page.waitForTimeout(700);
-  ok('ticking a task moves it to Completed and the goal follows (4 of 6 → 67%)', mem.tasks.filter(x => x.id === 'tk1')[0].done === true &&
-    await page.evaluate(() => S.smartGoals.filter(g => g.id === 'sg1')[0].pct === 67) && /Completed \(2\)/.test(await text(page, '#tasksDoneToggle')));
-  await page.click('.tkRow.done [data-taskdone="tk1"]'); await page.waitForTimeout(700);
-  ok('… and unticking brings it back', mem.tasks.filter(x => x.id === 'tk1')[0].done === false && !!(await page.$('.tkRow:not(.done)[data-taskrow="tk1"]')));
-  /* edit */
-  await page.click('[data-taskedit="tk4"]'); await page.waitForTimeout(300);
-  ok('tapping a task opens it to edit: title, details, date, goal', (await page.inputValue('#tk_title')) === 'Call the landlord' && !!(await page.$('#tk_notes')) && !!(await page.$('#tk_due')) && !!(await page.$('#tk_goal')));
-  await page.fill('#tk_notes', 'about the leak'); await page.fill('#tk_due', addDays(NOW, 1)); await page.selectOption('#tk_goal', 'sg2');
-  await page.click('#tkSaveBtn'); await page.waitForTimeout(700);
-  const t4 = mem.tasks.filter(x => x.id === 'tk4')[0];
-  ok('… Save keeps the changes', t4.notes === 'about the leak' && t4.due === addDays(NOW, 1) && t4.goalId === 'sg2' && /Tomorrow · 🎯 Run a 10k · about the leak/.test(await text(page, '[data-taskrow="tk4"] .tkMeta')), await text(page, '[data-taskrow="tk4"]'));
-  await page.click('[data-taskedit="tk4"]'); await page.waitForTimeout(300);
+  /* a goal's own tasks */
+  await page.fill('[data-goaltasknew="sg1"]', 'Read Acts 15–21'); await page.fill('[data-goaltaskdue="sg1"]', NOW);
+  await page.fill('[data-goaltasknew="sg1"]', 'Read Acts 15–21');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+  const added = mem.tasks.filter(x => x.title === 'Read Acts 15–21')[0];
+  ok('Enter in the goal’s box adds a task to that goal, with its date, and empties the box',
+    added && added.goalId === 'sg1' && added.staffId === 'me' && added.due === NOW && (await page.inputValue('[data-goaltasknew="sg1"]')) === '' &&
+    /Read Acts 15–21/.test(await text(page, '[data-goaltasklist="sg1"]')), JSON.stringify(added));
+  ok('… and the goal counts it (3 of 7 → 43%)', /43% · 2 of 3 steps · 1 of 4 tasks/.test(await text(page, '[data-goalcard="sg1"] .smartPct')), await text(page, '[data-goalcard="sg1"] .smartPct'));
+  await page.click('[data-goalcard="sg1"] [data-taskdone="tk1"]'); await page.waitForTimeout(700);
+  ok('ticking a task moves the goal (4 of 7 → 57%) and folds it under done', mem.tasks.filter(x => x.id === 'tk1')[0].done === true &&
+    /57%/.test(await text(page, '[data-goalcard="sg1"] .smartPct')) && /2 done/.test(await text(page, '[data-goaldoneopen="sg1"]')));
+  await page.click('[data-goaldoneopen="sg1"]'); await page.waitForTimeout(300);
+  ok('"2 done" opens to them', !!(await page.$('[data-goaltasklist="sg1"] .tkRow.done[data-taskrow="tk1"]')));
+  await page.click('[data-goaltasklist="sg1"] .tkRow.done [data-taskdone="tk1"]'); await page.waitForTimeout(700);
+  ok('… and unticking brings it back', mem.tasks.filter(x => x.id === 'tk1')[0].done === false);
+  await page.click('[data-goaltasklist="sg1"] [data-taskedit="tk2"]'); await page.waitForTimeout(300);
+  ok('tapping a task opens it to edit in place', (await page.inputValue('#tk_title')) === 'Read Acts 8–14' && !!(await page.$('#tk_due')));
+  await page.fill('#tk_title', 'Read Acts 8–14 slowly'); await page.click('#tkSaveBtn'); await page.waitForTimeout(700);
+  ok('… Save keeps it', mem.tasks.filter(x => x.id === 'tk2')[0].title === 'Read Acts 8–14 slowly');
+  await page.click('[data-goaltasklist="sg1"] [data-taskedit="tk2"]'); await page.waitForTimeout(300);
   await page.click('#tkDeleteBtn'); await page.waitForTimeout(700);
-  ok('Delete removes it', !mem.tasks.some(x => x.id === 'tk4'));
-  /* clear completed */
-  if (!(await page.$('#tasksClearDone'))) { await page.click('#tasksDoneToggle'); await page.waitForTimeout(300); }
-  await page.click('#tasksClearDone'); await page.waitForTimeout(700);
-  ok('Clear completed removes only my finished tasks', !mem.tasks.some(x => x.staffId === 'me' && x.done) && mem.tasks.some(x => x.id === 'tk5') && !(await page.$('#tasksDoneToggle')));
+  ok('… and Delete removes it', !mem.tasks.some(x => x.id === 'tk2'));
 
   /* back */
   await page.click('#goalsBack'); await page.waitForTimeout(300);
@@ -229,8 +211,7 @@ mem.tasks = [
   await page.click('.drawer [data-menu-item="goals"]'); await page.waitForTimeout(400);
   const h2 = await text(page, '#main h2');
   ok('the page reads in Khmer', /[ក-៿]/.test(h2) && /[ក-៿]/.test(await text(page, '#smartHelpToggle')), h2);
-  await page.click('[data-gtab="tasks"]'); await page.waitForTimeout(300);
-  ok('… the tasks tab too', /[ក-៿]/.test(await text(page, '.tkList')) && !/Upcoming|Today/.test(await text(page, '.tkList')));
+  ok('… a goal’s tasks too', /[ក-៿]/.test(await text(page, '[data-goaltasklist="sg1"] .stepAdd input').catch(() => '')) || /[ក-៿]/.test(await page.getAttribute('[data-goaltasknew="sg1"]', 'placeholder')));
   await ctx.close();
 }
 
