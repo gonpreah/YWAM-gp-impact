@@ -32,7 +32,7 @@ function gpFindPages_(){
     var v=function(id, label, ic, view, fn){ push(id, label, '<span class="findEmoji">'+ic+'</span>', fn || function(){ S.view=view; S.person=null; S.mentee=null; render(); window.scrollTo(0,0); }); };
     v('mycontract', t('My contract'), '📄', '', function(){ openMyContract_(); });
     v('mentor', t('Mentorship'), '🤝', 'mentor');
-    v('goals', t('Goals & Tasks'), '🎯', 'goals');
+    v('goals', t('Annual Goals'), '🎯', 'goals');
     v('intercession', t('Wednesday intercession'), '🙏', '', function(){ icpOpen_('wed'); });
     v('whoshere', t('Who’s here'), '🏠', '', function(){ S.whosFrom='week'; S.view='whoshere'; render(); window.scrollTo(0,0); whosHereLoad_(true); });
   }

@@ -4396,6 +4396,13 @@ prefers-reduced-motion). `habitMeta(hb)` takes the row (or an id) so custom labe
 tests/test-habit-schedule.mjs covers the server rules and the page.
 
 ## Goals & Tasks (Oct 2026)
+- **Now "Annual Goals", with no Tasks tab** (Dec 2026, Andrew: "the goals and tasks throw it off with the projects, tasks and the
+  rocks … just annual goals and get rid of the tasks part" — "in the annual goals part, you can set tasks to get to completing
+  your annual goals"): ☰ → **Annual Goals** (`goals`, the search too) is the year's SMART goals only (`goalsPageHtml`); each goal
+  card keeps its steps and, under them, **its own tasks** (`goalTasksHtml_`, `[data-goaltasklist]`, add box `[data-goaltasknew]` +
+  `[data-goaltaskdue]` / `[data-goaltaskadd]`, Enter adds, done ones folded `[data-goaldoneopen]`, tap one to edit in place) —
+  the same `tasks` store and `saveTask`, so progress still follows steps and tasks. A task on no goal isn't shown anywhere
+  now (it is still saved). The old Tasks tab's code (`tasksTabHtml_`) is left unused. Everyday tasks are GP Tasks.
 Annual goals open into their own page, `S.view==='goals'` (`goalsPageHtml`, back to My
 Home), two tabs (`S.goalsTab`): **🎯 Goals** — year and category as before, "What is a
 SMART goal?" folded (`SMART_HELP`: the five letters explained), each goal written out as a

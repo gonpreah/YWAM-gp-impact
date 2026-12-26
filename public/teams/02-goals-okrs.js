@@ -71,15 +71,31 @@ function goalById_(id){ return S.smartGoals.filter(function(x){ return x.id===id
 
 /* The My Home card: the year at a glance, and a tap opens the page. */
 
+/* Just the year's goals now (Dec 2026, Andrew: "the goals and tasks throw it off with the projects, tasks and the
+   rocks … just annual goals and get rid of the tasks part" — "and in the annual goals part, you can set tasks to get
+   to completing your annual goals"). No Tasks tab: each goal carries its own tasks, under its steps
+   (goalTasksHtml_). The old tab's code is left unused. */
 function goalsPageHtml(){
-  var tab=S.goalsTab||'goals';
-  var open=(S.tasks||[]).filter(function(x){ return !x.done; }).length;
   var h='<button class="linkbtn" id="goalsBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>';
-  h+='<h2>'+esc(t('Goals & Tasks'))+'</h2>';
-  h+='<div class="hospTabs gTabs">'+
-    '<button class="hospTab'+(tab==='goals'?' on':'')+'" data-gtab="goals"><span>🎯</span>'+esc(t('Goals'))+'</button>'+
-    '<button class="hospTab'+(tab==='tasks'?' on':'')+'" data-gtab="tasks"><span>✅</span>'+esc(t('Tasks'))+(open?' <span class="hospBadge">'+open+'</span>':'')+'</button></div>';
-  return h+(tab==='tasks' ? tasksTabHtml_() : goalsTabHtml_());
+  h+='<h2>'+esc(t('Annual Goals'))+'</h2>';
+  return h+goalsTabHtml_();
+}
+/* A goal's own tasks: the open ones, a box to add one (Enter adds), the done ones folded. */
+function goalTasksHtml_(g){
+  var all=(S.tasks||[]).filter(function(x){ return x.goalId===g.id; });
+  var open=all.filter(function(x){ return !x.done; }), done=all.filter(function(x){ return x.done; });
+  var row=function(x){ return S.taskEdit===x.id && S.taskEditDraft ? taskFormHtml_(S.taskEditDraft) : taskRowHtml_(x, true); };
+  var dr=(S.goalTaskDraft||{})[g.id]||{title:'', due:''};
+  var h='<div class="stepsHead">'+esc(t('Tasks for this goal'))+'</div><div class="tkList goalTasks" data-goaltasklist="'+esc(g.id)+'">'+open.map(row).join('');
+  h+='<div class="stepAdd"><input type="text" maxlength="200" data-goaltasknew="'+esc(g.id)+'" value="'+esc(dr.title)+'" placeholder="'+esc(t('Add a task for this goal'))+'" autocomplete="off">'+
+    '<button class="btn small" data-goaltaskadd="'+esc(g.id)+'">'+esc(t('Add'))+'</button></div>'+
+    '<div class="stepAdd"><input type="date" data-goaltaskdue="'+esc(g.id)+'" value="'+esc(dr.due)+'" aria-label="'+esc(t('Due date'))+'"></div>';
+  if(done.length){
+    var on=(S.goalDoneOpen||{})[g.id];
+    h+='<button class="linkbtn inline" data-goaldoneopen="'+esc(g.id)+'">'+(on?'▾ ':'▸ ')+esc(gpT('{n} done',{n:done.length}))+'</button>';
+    if(on) h+=done.map(row).join('');
+  }
+  return h+'</div>';
 }
 
 function smartHelpHtml_(){
@@ -169,10 +185,8 @@ function smartGoalCardHtml_(g){
   } else if(steps.length<24){
     h+='<button class="linkbtn inline stepNew" data-stepnew="'+esc(g.id)+'">+ '+esc(t('Add a quarterly or monthly step'))+'</button>';
   }
-  /* its tasks, on the other tab */
-  var n=g.tasksTotal||0;
-  h+='<div class="goalTasksRow"><button class="linkbtn inline" data-goaltasks="'+esc(g.id)+'">✅ '+
-    esc(n ? (n===1 ? gpT('1 task · {done} done',{done:g.tasksDone||0}) : gpT('{n} tasks · {done} done',{n:n, done:g.tasksDone||0})) : t('Add tasks for this goal'))+' ›</button></div>';
+  /* its own tasks, right here */
+  h+=goalTasksHtml_(g);
   return h+'</div>';
 }
 
@@ -211,12 +225,12 @@ function taskGoalOptions_(sel){
   goals.forEach(function(g){ h+='<option value="'+esc(g.id)+'"'+(sel===g.id?' selected':'')+'>'+esc(g.title)+'</option>'; });
   return h;
 }
-function taskRowHtml_(x){
+function taskRowHtml_(x, inGoal){
   var g=x.goalId ? goalById_(x.goalId) : null;
   var today=tkToday_();
   var meta=[];
   if(x.due) meta.push('<span class="tkDue'+(!x.done && x.due<today?' late':'')+'">'+esc(tkDateLabel_(x.due))+'</span>');
-  if(g) meta.push('<span class="tkGoal">🎯 '+esc(g.title)+'</span>');
+  if(g && !inGoal) meta.push('<span class="tkGoal">🎯 '+esc(g.title)+'</span>');
   if(x.notes) meta.push('<span class="tkNote">'+esc(x.notes)+'</span>');
   return '<div class="tkRow'+(x.done?' done':'')+'" data-taskrow="'+esc(x.id)+'">'+
     '<button class="tkCheck'+(x.done?' on':'')+'" data-taskdone="'+esc(x.id)+'" aria-label="'+esc(t(x.done?'Not done yet':'Done'))+'">'+(x.done?'✓':'')+'</button>'+
