@@ -300,7 +300,7 @@ var DASH_LOCKED_APPS=QA_DEFAULT;
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
 var DASH_W_EXTRA=['bible','daysoff','mentor','streak','books','yeargoals'];
 var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (habits since Dec 2026, Andrew: "easier to track your habits if it's sitting in the dashboard")
-var DASH_ROW_EXTRA=['reading'];          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
+var DASH_ROW_EXTRA=['reading','gptasks'];   // gptasks: the GP Tasks app as a widget (Dec 2026, Andrew)          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
 var QA_SHORT={ finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews', aboutme:'About me' };
@@ -421,10 +421,70 @@ function qaBarHtml_(){
 
 /* ---- the rows ---- */
 function dashRowHtml_(id, edit){
-  var inner = id==='habits' ? habitsDashRowHtml_() : id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : '';
+  var inner = id==='habits' ? habitsDashRowHtml_() : id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : id==='gptasks' ? gtwHtml_() : '';
   return inner ? '<div class="dashRow" data-dashrow="'+id+'">'+inner+(edit && DASH_ROW_EXTRA.indexOf(id)>-1 ? dashX_('r', id, t(DASH_ROW_NAME[id]||id)) : '')+'</div>' : '';
 }
-var DASH_ROW_NAME={ habits:'Habits', sched:'Chores and cooking', reading:'Reading', base:'The base at a glance' };
+var DASH_ROW_NAME={ habits:'Habits', sched:'Chores and cooking', reading:'Reading', base:'The base at a glance', gptasks:'GP Tasks app' };
+var DASH_ROW_ICON={ reading:'📚', gptasks:'<img class="gtwPickIc" src="tasks-180.png" alt="">' };
+/* The GP Tasks app as a widget (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): added from
+   the dashboard's ＋ (a row, `gptasks`). The app's own icon and name, how many are open, my next four tasks (ticked right here — a tap on
+   the circle marks one done, a tap on its name opens GP Tasks), one box to add a task to my Inbox, "Open GP Tasks", and 📲 to get GP
+   Tasks on the Home Screen as an app of its own (the same sheet GP Tasks has). The tasks are hwMyTasks_'s: given to me, or in my Inbox
+   with nobody on it, dated soonest first. Bound once on the document (gtwBind_), so a redraw needs nothing. */
+var GTW_SHOW=4;
+function gtwList_(){ return typeof hwMyTasks_==='function' ? hwMyTasks_() : (((S.gpTaskInfo||{}).todo)||[]).filter(function(x){ return !x.done && !(S.hmDone && S.hmDone[x.id]); }); }
+function gtwWhen_(x){ if(!x.due) return ''; var today=todayStr();
+  var w = x.due<today ? t('Late')+' · '+gptDayLabel_(x.due) : x.due===today ? t('Today') : gptDayLabel_(x.due);
+  return w+(x.time ? ' · '+x.time : ''); }
+function gtwHtml_(){
+  if(!S.gpTaskInfo && !S.gpt) return '';
+  var list=gtwList_(), today=todayStr(), shown=list.slice(0, GTW_SHOW), more=list.length-shown.length, canAdd=typeof hmInboxId_==='function' && !!hmInboxId_();
+  var h='<div class="gtw" id="gtWidget"><div class="gtwHead"><button class="gtwApp" data-gtwgo="1" aria-label="'+esc(t('Open GP Tasks'))+'"><img src="tasks-180.png" alt="" class="gtwIc"><b>GP Tasks</b></button>'+
+    '<span class="gtwN" id="gtwN">'+esc(gpT('{n} open',{n:list.length}))+'</span>'+
+    (gpTasksApp_() ? '' : '<button class="gtwGet" data-gtwget="1" aria-label="'+esc(t('Get GP Tasks as its own app'))+'">📲</button>')+'</div>';
+  h+= shown.length ? '<div class="gtwList">'+shown.map(function(x){ var late=x.due && x.due<today, w=gtwWhen_(x);
+      return '<div class="gtwRow'+(late?' late':'')+'" data-gtwrow="'+esc(x.id)+'"><button class="gtwTick" data-gtwtick="'+esc(x.id)+'" aria-label="'+esc(gpT('Mark done: {title}',{title:x.title}))+'"></button>'+
+        '<button class="gtwT" data-gtwgo="1"><span>'+esc(x.title)+'</span>'+(w ? '<small>'+esc(w)+'</small>' : '')+'</button></div>'; }).join('')+'</div>'
+    : '<p class="gtwNone" id="gtwNone">'+esc(t('Nothing waiting — enjoy your day.'))+'</p>';
+  if(canAdd) h+='<div class="gtwAdd"><input id="gtwIn" maxlength="200" placeholder="'+esc(t('Add a task'))+'" value="'+esc(S.gtwAdd||'')+'"><button id="gtwAddBtn" aria-label="'+esc(t('Add'))+'">＋</button></div>';
+  return h+'<button class="gtwOpen" data-gtwgo="1">'+esc(more>0 ? gpT('{n} more',{n:more})+' · ' : '')+esc(t('Open GP Tasks'))+' ›</button></div>';
+}
+function gtwSaveErr_(){ showMsg(t('Could not save — check your connection and try again.')); }
+function gtwAdd_(){
+  var inp=document.getElementById('gtwIn'), title=String((inp && inp.value)||'').trim(), inb=hmInboxId_(); if(!title || !inb || S.gtwBusy) return;
+  S.gtwBusy=true; var rid='w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), I=S.gpTaskInfo||(S.gpTaskInfo={});
+  run('saveGpTask',[S.auth.user,S.auth.pin,{ listId:inb, title:title, rid:rid }],function(d){ S.gtwBusy=false;
+      if(d && d.ok){ if(d.lists && d.tasks && S.gpt) gptTake_(d);
+        var tk=(d.tasks||[]).filter(function(x){ return x.title===title && x.listId===inb && !x.done; }).pop() || { id:rid, title:title, due:'' };
+        I.todo=(I.todo||[]).concat([{ id:tk.id, title:tk.title, due:tk.due||'', time:tk.time||'' }]); I.open=(I.open||0)+1; I.inbox=(I.inbox||0)+1; S.gtwAdd=''; gpTap(); render();
+        setTimeout(function(){ var n=document.getElementById('gtwIn'); if(n) n.focus(); }, 30); }
+      else gtwSaveErr_(); },
+    function(){ S.gtwBusy=false; gtwSaveErr_(); }); }
+function gtwTick_(id){
+  S.hmDone=S.hmDone||{}; S.hmDone[id]=1; gpTap(); if(typeof gpConfetti==='function') gpConfetti();
+  var row=document.querySelector('[data-gtwrow="'+id+'"]'); if(row) row.classList.add('done');
+  run('saveGpTask',[S.auth.user,S.auth.pin,{ id:id, done:true }],function(d){
+      if(d && d.ok){ if(d.lists && d.tasks && S.gpt) gptTake_(d); var I=S.gpTaskInfo; if(I){ if(I.todo) I.todo=I.todo.filter(function(x){ return x.id!==id; }); if(I.open) I.open--; if(I.inbox) I.inbox--; } }
+      else { delete S.hmDone[id]; gtwSaveErr_(); } setTimeout(render, 380); },
+    function(){ delete S.hmDone[id]; gtwSaveErr_(); render(); }); }
+function gtwGet_(){
+  var root=document.getElementById('gtwAppRoot'); if(!root){ root=document.createElement('div'); root.id='gtwAppRoot'; document.body.appendChild(root); }
+  root.innerHTML=gtGetAppHtml_().replace('class="scrim"','class="scrim" style="z-index:74"').replace('class="gtSheet"','class="gtSheet" style="z-index:75"');
+  var shut=function(){ root.innerHTML=''; };
+  document.getElementById('gtGetAppScrim').onclick=shut;
+  var c=document.getElementById('gtGetAppCopy'); if(c) c.onclick=function(){ var u=gtAppUrl_(); gpCopyText_(u); };
+}
+var _gtwBound=false;
+function gtwBind_(){ if(_gtwBound) return; _gtwBound=true;
+  document.addEventListener('click', function(e){ var w=e.target.closest && e.target.closest('#gtWidget'); if(!w || S.qaEdit) return;
+    var tk=e.target.closest('[data-gtwtick]'); if(tk){ e.preventDefault(); gtwTick_(tk.getAttribute('data-gtwtick')); return; }
+    if(e.target.closest('[data-gtwget]')){ gpTap(); gtwGet_(); return; }
+    if(e.target.closest('#gtwAddBtn')){ gtwAdd_(); return; }
+    if(e.target.closest('[data-gtwgo]')){ gpTap(); gptOpenPage_('week'); } });
+  document.addEventListener('input', function(e){ if(e.target && e.target.id==='gtwIn') S.gtwAdd=e.target.value; });
+  document.addEventListener('keydown', function(e){ if(e.target && e.target.id==='gtwIn' && e.key==='Enter'){ e.preventDefault(); gtwAdd_(); } });
+}
+gtwBind_();
 /* The habit tracker in the dashboard card (Dec 2026, Andrew; made smaller, Dec 2026: "kind of make it like a circle … more sleek and
    kind of smaller … one little tiny drop down arrow … if you forgot … edit the tasks that you track … very small, low key"): today's
    habits as small circles to tap ([data-habit], the same handler as ever — confetti when ticked, filled in while done), "n of m done",
@@ -503,7 +563,7 @@ function qaAddSheetHtml_(){
     '<div class="qaPickHead">'+esc(t('Widgets'))+'</div>'+
     (ws.length && !wFull ? '<div class="qaPick">'+ws.map(function(x){ return '<button class="qaPickRow" data-qapick="w:'+x.id+'"><span class="qaIc qaPickW">'+x.w.inner+'</span><span>'+esc(x.w.title)+'</span><span class="qaPickAdd">＋</span></button>'; }).join('')+'</div>'
       : '<p class="sub">'+esc(wFull ? t('The dashboard is full — take one off first.') : t('Every widget is on your dashboard already.'))+'</p>')+
-    (rs.length ? '<div class="qaPickHead">'+esc(t('Rows'))+'</div><div class="qaPick">'+rs.map(function(id){ return '<button class="qaPickRow" data-qapick="r:'+id+'"><span class="qaIc">📚</span><span>'+esc(t(DASH_ROW_NAME[id]))+'</span><span class="qaPickAdd">＋</span></button>'; }).join('')+'</div>' : '')+
+    (rs.length ? '<div class="qaPickHead">'+esc(t('Rows'))+'</div><div class="qaPick">'+rs.map(function(id){ return '<button class="qaPickRow" data-qapick="r:'+id+'"><span class="qaIc">'+(DASH_ROW_ICON[id]||'📚')+'</span><span>'+esc(t(DASH_ROW_NAME[id]))+'</span><span class="qaPickAdd">＋</span></button>'; }).join('')+'</div>' : '')+
     '<div class="qaPickHead">'+esc(t('Apps'))+'</div>'+
     (apps.length && !aFull ? '<div class="qaPick">'+apps.map(function(p){ return '<button class="qaPickRow" data-qapick="a:'+esc(p.id)+'">'+qaIconHtml_(p)+'<span>'+esc(p.label)+'</span><span class="qaPickAdd">＋</span></button>'; }).join('')+'</div>'
       : '<p class="sub">'+esc(aFull ? t('The dashboard is full — take one off first.') : t('Everything is on your bar already.'))+'</p>')+'</div>';

@@ -5814,6 +5814,10 @@ but you can't delete them."
   (well-formed ids once each, 10 / 8 / 6 at most; null = the default; the apps also as `quickApps`, which the older
   `saveQuickApps` still writes) a moment after each change (`dashSoon_`) and at once on Done; the boot's own staff card
   carries both, never the roster.
+- **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
+  added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
+  next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),
+  📲 (`[data-gtwget]`, GP Tasks' own "an app of its own" sheet) and Open GP Tasks. Bound once on the document (`gtwBind_`).
 - tests/test-quick-apps-ui.mjs (Playwright needs `{force:true}` to click something that is wiggling). Khmer:
   docs/khmer-needed.md §117, §121.
 

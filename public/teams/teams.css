@@ -9037,3 +9037,31 @@ body.tchOn { overflow:hidden; }
 @keyframes xcTwinkle { 0%,100% { transform:scale(1); } 50% { transform:scale(1.12); } }
 @keyframes xcIn { from { opacity:0; } }
 @media (prefers-reduced-motion: reduce) { #xmasCard, #xmasCard .xcSnow i, #xmasCard .xcStar, #xmasCard .xcGlow { animation:none; } #xmasCard .xcSnow { display:none; } }
+
+/* The GP Tasks app as a dashboard widget (gtwHtml_, 19-ux.js) — inside My Home's card, on its tokens */
+.gtw { background:var(--onTint); border:1px solid var(--onTintLine); border-radius:16px; padding:10px 12px 8px; color:var(--onDark); }
+.gtwHead { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.gtwApp { display:flex; align-items:center; gap:8px; background:none; border:0; padding:0; color:var(--onDark); font:inherit; cursor:pointer; min-width:0; }
+.gtwIc { width:26px; height:26px; border-radius:7px; flex:0 0 auto; }
+.gtwApp b { font-size:15px; }
+.gtwN { margin-left:auto; font-size:12px; color:var(--onDarkMuted, var(--onDark)); white-space:nowrap; }
+.gtwGet { background:var(--onTint2); border:0; border-radius:999px; width:30px; height:30px; font-size:15px; cursor:pointer; flex:0 0 auto; }
+.gtwList { display:flex; flex-direction:column; }
+.gtwRow { display:flex; align-items:center; gap:10px; padding:5px 0; border-top:1px solid var(--onTintLine); transition:opacity .3s; }
+.gtwRow:first-child { border-top:0; }
+.gtwRow.done { opacity:.4; }
+.gtwRow.done .gtwT span { text-decoration:line-through; }
+.gtwTick { width:22px; height:22px; border-radius:50%; border:2px solid var(--onDarkFaint, var(--onDark)); background:none; flex:0 0 auto; cursor:pointer; padding:0; position:relative; }
+.gtwRow.done .gtwTick { background:var(--good); border-color:var(--good); }
+.gtwRow.done .gtwTick::after { content:'✓'; color:#fff; font-size:13px; position:absolute; inset:0; display:grid; place-items:center; }
+.gtwT { flex:1; min-width:0; text-align:left; background:none; border:0; padding:2px 0; color:var(--onDark); font:inherit; cursor:pointer; display:flex; flex-direction:column; }
+.gtwT span { font-size:14px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gtwT small { font-size:11.5px; color:var(--onDarkMuted, var(--onDark)); }
+.gtwRow.late .gtwT small { color:var(--warm, #e0533d); font-weight:600; }
+.gtwNone { margin:4px 0 6px; font-size:13px; color:var(--onDarkMuted, var(--onDark)); }
+.gtwAdd { display:flex; gap:6px; margin-top:6px; }
+.gtwAdd input { flex:1; min-width:0; background:var(--onTint2); border:1px solid var(--onTintLine); color:var(--onDark); border-radius:10px; padding:7px 10px; font:inherit; font-size:14px; }
+.gtwAdd input::placeholder { color:var(--onDarkFaint, var(--onDark)); }
+.gtwAdd button { background:var(--accent); color:var(--accentInk); border:0; border-radius:10px; width:36px; font-size:18px; cursor:pointer; }
+.gtwOpen { display:block; width:100%; text-align:right; background:none; border:0; color:var(--onDarkMuted, var(--onDark)); font:inherit; font-size:12.5px; padding:6px 0 0; cursor:pointer; }
+.gtwPickIc { width:22px; height:22px; border-radius:6px; vertical-align:middle; }
