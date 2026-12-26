@@ -142,7 +142,7 @@ console.log('=== Outreach Teams staff open on the teams page ===');
   const ctry = await page.$eval('#teamCountries', e => [].map.call(e.children, c => [].map.call(c.childNodes, n => n.textContent.trim()).join(' ')).join(' | '));
   ok('where they came from: each country with its teams and people, and teams with none set', /1 countries/.test(ctry) && /United States 2 teams · 20 people/.test(ctry) && /1 teams with no country yet/.test(ctry), ctry);
   ok('so does each metric', await tileOf(page, 'People Served') === '180' && await tileOf(page, 'Salvations') === '2', await tileOf(page, 'People Served'));
-  if (await page.$('#mmDashAll')) { await page.click('#mmDashAll'); await page.waitForTimeout(200); }
+  ok('every figure shows as a block that wraps — no Show all link, no sideways strip', !(await page.$('#mmDashAll')) && await page.$eval('#teamTiles', (e) => getComputedStyle(e).display === 'grid' && e.scrollWidth <= e.clientWidth + 1 && e.querySelectorAll('.mmTile').length > 6));
   ok('the men / women split shows', await tileOf(page, 'Men / Women Reached') === '40 / 60', await tileOf(page, 'Men / Women Reached'));
   ok('the cancelled team is not among them, the one still coming is listed separately', !s.cards.slice(0, 3).includes('Delta DTS') && s.heading.some(h => /Here now or coming/.test(h)) && s.cards.includes('Echo Team'), JSON.stringify(s.cards));
   ok('every card offers Edit to its own staff', s.edits === s.cards.length && s.add, s.edits + '/' + s.cards.length);

@@ -1015,6 +1015,7 @@ show up here too), men/women reached, notes.
   own payload, **replacing** a hand-logged row for the same campus / metric / year /
   week so nothing double-counts. A cancelled team produces no rows. The Base dashboard
   and the GP roll-up know nothing about trips.
+- **Its figures are blocks that wrap** (`#teamTiles`, `.mmGrid.teamTiles`: two a row, three from 520px; every figure shown, no "Show all" link, no sideways strip — Dec 2026, Andrew).
 - `getMyBoot` carries `teamTrips` only for Outreach Teams staff; everyone else loads them
   on demand (`#teamsPage[data-campus]` in `bind()`).
 - **Every server test copies `team-seed.js` next to `api.js`** (api.js imports it) — a

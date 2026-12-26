@@ -9065,3 +9065,9 @@ body.tchOn { overflow:hidden; }
 .gtwAdd button { background:var(--accent); color:var(--accentInk); border:0; border-radius:10px; width:36px; font-size:18px; cursor:pointer; }
 .gtwOpen { display:block; width:100%; text-align:right; background:none; border:0; color:var(--onDarkMuted, var(--onDark)); font:inherit; font-size:12.5px; padding:6px 0 0; cursor:pointer; }
 .gtwPickIc { width:22px; height:22px; border-radius:6px; vertical-align:middle; }
+/* The Teams Database's figures: blocks that wrap, two a row on a phone, three from 520px (Dec 2026, Andrew: "just show them as blocks below") */
+.mmPane .mmGrid.teamTiles, .mmGrid.teamTiles { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; overflow:visible; border-bottom:0; padding:0; margin:0 0 14px; }
+@media (min-width:520px){ .mmPane .mmGrid.teamTiles, .mmGrid.teamTiles { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+.mmPane .mmGrid.teamTiles .mmTile, .mmGrid.teamTiles .mmTile { flex:none; min-width:0; max-width:none; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
+.mmPane .mmGrid.teamTiles .mmTile:first-child { padding-left:12px; border-left:1px solid var(--border); }
+.mmGrid.teamTiles .mmTileName { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
