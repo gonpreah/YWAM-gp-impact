@@ -118,7 +118,7 @@ try {
     await shot(page, '1-tasks');
     await page.click('[data-gptdone="tk_net"]'); await page.waitForTimeout(1500);
     const toast = await page.evaluate(() => [...document.querySelectorAll('#toast,.toast,.msg')].map((e) => e.textContent).join(' ') || document.body.innerText);
-    ok('ticking it says how far the bars moved', /bars moved/.test(toast) && /Fix the goal nets → 1\/2/.test(toast), toast.slice(0, 300));
+    ok('ticking it says how far the bars moved', /Done —/.test(toast) && /📁 1\/2/.test(toast) && /🪨 33%/.test(toast), toast.slice(0, 300));
     ok('… and the rock moved on the server', mem.rocks.rocks.find((r) => r.id === 'r1').pct === 33, mem.rocks.rocks.find((r) => r.id === 'r1'));
     // Projects
     await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForSelector('#g4PList', { timeout: 6000 });
@@ -150,6 +150,18 @@ try {
     await page.click('#g4RList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
     ok('a rock’s page lists its projects and its own tasks', /Fix the goal nets/.test(await txt(page, '#g4Page')) && /Ask the school for a field/.test(await txt(page, '#g4Page')));
     await shot(page, '5-rock');
+    // a project made from the rock's own page opens, ready for its first task (Dec 2026, Andrew: adding a task sent him back to the rock)
+    await page.click('#g4NewInRock'); await page.waitForSelector('#g4Box');
+    ok('a rock’s page has ＋ New project in this rock, the rock already chosen', (await page.$eval('#g4BoxRock', (e) => e.value)) === 'r1');
+    await page.fill('#g4BoxIn', 'Mark the pitch'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
+    const mp = mem.projects.projects.find((p) => p.title === 'Mark the pitch');
+    ok('… made in that rock, and its page opens', mp && mp.rockId === 'r1' && (await page.evaluate(() => S.g4.open && S.g4.open.k + '|' + S.g4.open.id)) === 'project|' + mp.id && /Mark the pitch/.test(await txt(page, '.g4H')));
+    await page.fill('#g4TaskIn', 'Buy the chalk'); await page.click('#g4TaskAdd'); await page.waitForTimeout(1200);
+    const ct = (mem.gpTasks.tasks || []).find((t) => t.title === 'Buy the chalk');
+    ok('… the first task goes into it and the page stays on the project', ct && ct.projId === mp.id && (await page.evaluate(() => S.g4.open && S.g4.open.id)) === mp.id && /0 of 1 tasks done/.test(await txt(page, '#g4Cnt')));
+    await page.click('#g4BackIn'); await page.waitForTimeout(300);
+    await page.click('#g4Seg [data-g4part="rocks"]'); await page.waitForSelector('#g4RList');
+    await page.click('#g4RList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
     // ＋ a project, in a rock
     await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForSelector('#g4Plus');
     await page.click('#g4Plus'); await page.waitForSelector('#g4Box');

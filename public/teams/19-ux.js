@@ -296,11 +296,11 @@ function gpBannerOpen_(){
 var QA_DEFAULT=['finance','evqr','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr: everyone's invite QR (Dec 2026, Andrew: "roll this out for everybody on our base") */
     QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
-var DASH_LOCKED_APPS=QA_DEFAULT;
+var DASH_LOCKED_APPS=QA_DEFAULT.filter(function(id){ return id!=='caltasks'; });   // the calendar can come off (Dec 2026, Andrew: "i cant take out the calender thing")
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
 var DASH_W_EXTRA=['bible','daysoff','mentor','streak','books','yeargoals'];
 var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (habits since Dec 2026, Andrew: "easier to track your habits if it's sitting in the dashboard")
-var DASH_ROW_EXTRA=['reading','gptasks'];   // gptasks: the GP Tasks app as a widget (Dec 2026, Andrew)          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
+var DASH_ROW_EXTRA=['reading','gptasks','wgoals'];   // gptasks: the GP Tasks app as a widget (Dec 2026, Andrew)          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
 var QA_SHORT={ finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews', aboutme:'About me' };
@@ -416,7 +416,7 @@ function qaBarHtml_(){
   if(!qaOn_()) return '';
   var on=qaChosen_(), edit=!!S.qaEdit;
   return '<div class="qaBar'+(edit?' edit':'')+'" id="qaBar" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+on.map(function(p){
-    var locked=DASH_LOCKED_APPS.indexOf(p.id)>-1 && !(p.id==='caltasks' && typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && hmOn_());
+    var locked=DASH_LOCKED_APPS.indexOf(p.id)>-1;
     return '<div class="qaItem" data-qa="'+esc(p.id)+'"><button class="qaBtn" data-qago="'+esc(p.id)+'" aria-label="'+esc(p.label)+'">'+qaIconHtml_(p)+
       '<span class="qaLabel">'+esc(qaName_(p))+'</span></button>'+(edit && !locked ? dashX_('a', p.id, p.label) : '')+'</div>';
   }).join('')+'</div>';
@@ -424,17 +424,30 @@ function qaBarHtml_(){
 
 /* ---- the rows ---- */
 function dashRowHtml_(id, edit){
-  var inner = id==='habits' ? habitsDashRowHtml_() : id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : id==='gptasks' ? gtwHtml_() : '';
+  var inner = id==='habits' ? habitsDashRowHtml_() : id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : id==='gptasks' ? gtwHtml_() : id==='wgoals' ? wgwHtml_() : '';
   return inner ? '<div class="dashRow" data-dashrow="'+id+'">'+inner+(edit && DASH_ROW_EXTRA.indexOf(id)>-1 ? dashX_('r', id, t(DASH_ROW_NAME[id]||id)) : '')+'</div>' : '';
 }
-var DASH_ROW_NAME={ habits:'Habits', sched:'Chores and cooking', reading:'Reading', base:'The base at a glance', gptasks:'GP Tasks app' };
-var DASH_ROW_ICON={ reading:'📚', gptasks:'<img class="gtwPickIc" src="tasks-180.png" alt="">' };
+var DASH_ROW_NAME={ habits:'Habits', sched:'Chores and cooking', reading:'Reading', base:'The base at a glance', gptasks:'GP Tasks app', wgoals:'Weekly goals' };
+var DASH_ROW_ICON={ wgoals:'🎯', reading:'📚', gptasks:'<img class="gtwPickIc" src="tasks-180.png" alt="">' };
 /* The GP Tasks app as a widget (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): added from
    the dashboard's ＋ (a row, `gptasks`). The app's own icon and name, how many are open, my next four tasks (ticked right here — a tap on
    the circle marks one done, a tap on its name opens GP Tasks), one box to add a task to my Inbox, "Open GP Tasks", and 📲 to get GP
    Tasks on the Home Screen as an app of its own (the same sheet GP Tasks has). The tasks are hwMyTasks_'s: given to me, or in my Inbox
    with nobody on it, dated soonest first. Bound once on the document (gtwBind_), so a redraw needs nothing. */
 var GTW_SHOW=4;
+/* Weekly goals as a widget (Dec 2026, Andrew: "as well as the weekly goals"): this week's three, each with its bar and %, the week's
+   average as a ring; a tap goes to the Weekly Goals card below, where they are changed. Nothing new is stored. */
+function wgwHtml_(){
+  var rec=typeof goalsForWeek==='function' ? goalsForWeek(thisWeek()) : null, items=((rec && rec.items)||[]).filter(function(i){ return i && i.text; });
+  var avg=items.length ? Math.round(items.reduce(function(a, g){ return a+goalItemPct(g); }, 0)/items.length) : 0;
+  return '<button class="wgw" id="wgWidget" data-wgwgo="1"><span class="wgwHead"><b>🎯 '+esc(t('Weekly goals'))+'</b><span class="wgwPct">'+(items.length ? avg+'%' : '')+'</span></span>'+
+    (items.length ? '<span class="wgwList">'+items.map(function(g){ var p=goalItemPct(g);
+        return '<span class="wgwRow'+(p>=100?' done':'')+'"><span class="wgwT">'+(p>=100?'✓ ':'')+esc(g.text)+'</span><span class="wgwBar"><i style="width:'+p+'%"></i></span><span class="wgwN">'+p+'%</span></span>'; }).join('')+'</span>'
+      : '<span class="wgwNone">'+esc(t('No goals for this week yet — tap to set three.'))+'</span>')+'</button>';
+}
+if(!window._wgwBound){ window._wgwBound=true;
+  document.addEventListener('click', function(e){ var b=e.target && e.target.closest && e.target.closest('[data-wgwgo]'); if(!b || S.qaEdit) return; gpTap();
+    var g=document.getElementById('sec-goals') || document.querySelector('.goalsCard'); if(g) g.scrollIntoView({ behavior:'smooth', block:'start' }); else { S.view='week'; render(); } }); }
 function gtwList_(){ return typeof hwMyTasks_==='function' ? hwMyTasks_() : (((S.gpTaskInfo||{}).todo)||[]).filter(function(x){ return !x.done && !(S.hmDone && S.hmDone[x.id]); }); }
 function gtwWhen_(x){ if(!x.due) return ''; var today=todayStr();
   var w = x.due<today ? t('Late')+' · '+gptDayLabel_(x.due) : x.due===today ? t('Today') : gptDayLabel_(x.due);
@@ -620,32 +633,10 @@ function bindQuickApps_(){
     b.onclick=function(){ if(S.qaEdit) return; var id=b.getAttribute('data-qago'); var p=qaCatalog_().filter(function(x){ return x.id===id; })[0]; if(!p) return; gpTap(); p.go(); };
   });
   Array.prototype.forEach.call(hero.querySelectorAll('[data-dashgo]'), function(b){ b.onclick=function(){ if(!S.qaEdit) dashGo_(b.getAttribute('data-dashgo')); }; });
-  /* hold anything on the card to arrange it */
-  if(!S.qaEdit){
-    var timer=0, x0=0, y0=0, cx=0, cy=0;
-    hero.onpointerdown=function(e){
-      var tgt=e.target.closest('.qaItem, .dashItem, .dashRow'); if(!tgt) return;
-      x0=cx=e.clientX; y0=cy=e.clientY; clearTimeout(timer);
-      /* which thing was held, so the drag can carry on with it once the card is drawn for editing */
-      var key=tgt.matches('.qaItem') ? '#qaBar .qaItem[data-qa="'+tgt.getAttribute('data-qa')+'"]'
-        : tgt.matches('.dashItem') ? '#dashWidgets .dashItem[data-dashw="'+tgt.getAttribute('data-dashw')+'"]'
-        : '#dashBlocks .dashBlock[data-dashblock="row:'+tgt.getAttribute('data-dashrow')+'"]';
-      timer=setTimeout(function(){
-        timer=0; _dash.held=true; _dash.heldAt=Date.now(); dashEnter_();
-        var el=document.querySelector(key), box=el && el.parentNode;
-        if(!el || !box) return;
-        if(box.id==='qaBar') dashDragStart_(box, el, '.qaItem[data-qa]', 'data-qa', function(ids){ var L=dashLayout_(); L.apps=ids; dashSet_(L); }, cx, cy);
-        else if(box.id==='dashWidgets') dashDragStart_(box, el, '.dashItem[data-dashw]', 'data-dashw', function(ids){ var L=dashLayout_(); L.widgets=ids.concat(L.widgets.filter(function(x){ return ids.indexOf(x)<0; })); dashSet_(L); }, cx, cy);
-        else dashDragStart_(box, el, '.dashBlock[data-dashblock]', 'data-dashblock', function(ids){ var L=dashLayout_(); L.order=ids.concat(L.order.filter(function(x){ return ids.indexOf(x)<0; })); dashSet_(L); }, cx, cy);
-      }, DASH_HOLD_MS);
-    };
-    hero.onpointermove=function(e){ cx=e.clientX; cy=e.clientY; if(timer && (Math.abs(e.clientX-x0)>8 || Math.abs(e.clientY-y0)>8)){ clearTimeout(timer); timer=0; } };
-    hero.onpointerup=hero.onpointercancel=hero.onpointerleave=function(){ clearTimeout(timer); timer=0; };
-    hero.oncontextmenu=function(e){ if(e.target.closest('.qaItem, .dashItem, .dashRow')) e.preventDefault(); };
-  } else {
-    hero.onpointerdown=hero.onpointermove=hero.onpointerup=hero.onpointercancel=hero.onpointerleave=null;
-    hero.oncontextmenu=function(e){ e.preventDefault(); };
-  }
+  /* only the small ✎ opens editing — a long press no longer does (Dec 2026, Andrew: "lets not do the hold down to customize because it
+     sometimes make it do it by accident") */
+  hero.onpointerdown=hero.onpointermove=hero.onpointerup=hero.onpointercancel=hero.onpointerleave=null;
+  hero.oncontextmenu=S.qaEdit ? function(e){ e.preventDefault(); } : null;
   var eb=document.getElementById('qaEditBtn'); if(eb) eb.onclick=function(e){ e.stopPropagation(); dashEnter_(); };
   var done=document.getElementById('qaDone'); if(done) done.onclick=function(){ gpTap(); dashExit_(); };
   var add=document.getElementById('qaAdd'); if(add) add.onclick=function(){ gpTap(); qaAddOpen_(); };
@@ -690,7 +681,10 @@ function dashDrag_(box, sel, attr, done, startOk){
       if(e.button>0 || e.target.closest('.qaX')) return;
       if(startOk && !startOk(e)) return;
       e.preventDefault(); e.stopPropagation();
-      dashDragStart_(box, it, sel, attr, done, e.clientX, e.clientY);
+      /* picked up once the finger has moved 6px (Dec 2026, Andrew: "a bit fidgety") — a tap leaves it where it is */
+      var x0=e.clientX, y0=e.clientY, mv=function(m){ if(Math.abs(m.clientX-x0)<6 && Math.abs(m.clientY-y0)<6) return; off(); dashDragStart_(box, it, sel, attr, done, m.clientX, m.clientY); },
+        off=function(){ window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', off); window.removeEventListener('pointercancel', off); };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off);
     });
   });
 }

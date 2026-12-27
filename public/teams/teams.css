@@ -3554,7 +3554,7 @@ button.homeBaseHead { width:100%; padding:0; border:0; background:none; color:in
 .dashGrip { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--onDarkFaint); background:var(--onTint2); border-radius:999px; padding:3px 10px; margin:6px 0 4px; cursor:grab; touch-action:none; }
 .dashBlock { position:relative; }
 .dashRow .qaX { top:4px; right:4px; z-index:2; }
-@keyframes dashWiggle { from { transform:rotate(-2.2deg); } to { transform:rotate(2.2deg); } }
+@keyframes dashWiggle { from { transform:rotate(-1.2deg); } to { transform:rotate(1.2deg); } }
 @keyframes dashWiggleRow { from { transform:rotate(-.35deg); } to { transform:rotate(.35deg); } }
 .dashItem .qaX { top:-6px; right:-4px; z-index:2; }
 .qaPickHead { margin:14px 2px 4px; font-size:12px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
@@ -9200,3 +9200,27 @@ details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
 .hospFreeHow p { margin:6px 0 0; font-size:13px; line-height:1.6; }
 .hospFreeHow .hospKeyBox { display:inline-flex; width:28px; height:22px; min-width:0; padding:0; align-items:center; justify-content:center; vertical-align:middle; font-size:12px; margin-right:4px; pointer-events:none; }
 .hospBoardHow { margin:0 0 8px; }
+.g4NewIn { margin:2px 0 4px; }
+/* GP Tasks' icons in its logo's style (Dec 2026) */
+.g4Svg { display:block; flex:0 0 auto; }
+.g4Tab .g4Ic .g4Svg { margin:0 auto; }
+.g4HRow .g4HIc .g4Svg { margin:0 auto; }
+.hwName .g4Svg { display:inline-block; vertical-align:-4px; }
+.g4CardTop b { display:flex; align-items:center; gap:8px; min-width:0; }
+.g4CardTop b > span { min-width:0; overflow-wrap:anywhere; }
+.g4RockPick { display:flex; flex-direction:column; gap:4px; align-items:stretch; }
+.g4PickL { font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+/* Weekly goals as a widget (Dec 2026) */
+.wgw { display:block; width:100%; text-align:left; background:var(--onTint, rgba(255,255,255,.08)); border:0; border-radius:14px; padding:10px 12px; font:inherit; color:inherit; cursor:pointer; }
+.wgwHead { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; }
+.wgwPct { font-weight:800; color:var(--amber); }
+.wgwList { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.wgwRow { display:grid; grid-template-columns:minmax(0,1fr) 64px 34px; align-items:center; gap:8px; font-size:13px; }
+.wgwT { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wgwRow.done .wgwT { opacity:.7; }
+.wgwBar { height:6px; border-radius:99px; background:var(--onTint2, rgba(255,255,255,.14)); overflow:hidden; }
+.wgwBar i { display:block; height:100%; border-radius:99px; background:var(--amber); }
+.wgwRow.done .wgwBar i { background:var(--good); }
+.wgwN { text-align:right; font-weight:700; font-size:12px; opacity:.85; }
+.wgwNone { display:block; margin-top:6px; font-size:13px; opacity:.8; }
+.dashEditing .dashItem, .dashEditing .qaItem { animation-duration:.32s !important; }

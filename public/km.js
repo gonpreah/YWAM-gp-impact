@@ -21,6 +21,7 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "No goals for this week yet — tap to set three.": "មិនទាន់មានគោលដៅសម្រាប់សប្តាហ៍នេះទេ — ចុចដើម្បីកំណត់បី។",
   // SR Hospitality: ＋ Mattresses, Pick for me, how to read the beds (Dec 2026) — drafts
   "Pick for me": "ជ្រើសឲ្យខ្ញុំ",
   "Not enough beds free for those nights — short by {n}. Tap ＋ Mattresses on a room to put mattresses on its floor; they are picked for this booking straight away.": "គ្រែទំនេរមិនគ្រប់សម្រាប់យប់ទាំងនោះទេ — ខ្វះ {n}។ ចុច ＋ កន្ទេល លើបន្ទប់មួយ ដើម្បីដាក់កន្ទេលលើឥដ្ឋ ហើយវានឹងត្រូវជ្រើសសម្រាប់ការកក់នេះភ្លាមៗ។",

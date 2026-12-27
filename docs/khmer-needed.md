@@ -11054,3 +11054,9 @@ the points under your name on My Home.
 - `{n} more need a place — add mattresses to a room below (＋ Mattresses).`
 
 "Mattresses" is the button on each room that adds floor spaces when the beds run out; the long lines explain the Free beds grid and the bed board.
+
+## 310. My Home: Weekly goals as a widget
+
+- `No goals for this week yet — tap to set three.`
+
+The Weekly goals widget on My Home's card, when the week has none.
