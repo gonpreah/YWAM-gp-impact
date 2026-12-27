@@ -13827,7 +13827,7 @@ async function boardLastWeek_(campus, staff, weeks) {
   const D = {}, M = {}, small = {}; depts.forEach(function (d) { small[d] = staff.filter(function (p) { return deptOf_(p) === d; }).length < PULSE_MIN_N; });
   (await myScoreBuild_(campus, dirs, weeks)).forEach(function (c, i) {
     const d = depts[i], rows = c.rows.filter(function (r) { return r.kind === 'dept' && r.dept === d && !(r.what === 'checkin' && small[d]) && r.vals[w.key] != null; });
-    D[d] = Object.assign(count(rows), { rows: rows.map(function (r) { return { key: r.key, kind: 'dept', dept: d, what: r.what, goal: r.goal, dir: r.dir, auto: !!r.auto, v: r.vals[w.key] }; }) });
+    D[d] = Object.assign(count(rows), { rows: rows.map(function (r) { return { key: r.key, kind: 'dept', dept: d, what: r.what, goal: r.goal, dir: r.dir, auto: !!r.auto, v: r.vals[w.key], vals: r.vals }; }) });
     c.rows.filter(function (r) { return r.kind === 'metric' && r.fixed; }).forEach(function (r) { const k = r.dept + '|' + r.ministry; (M[k] = M[k] || []).push(r); });
   });
   Object.keys(M).forEach(function (k) { M[k] = count(M[k]); });

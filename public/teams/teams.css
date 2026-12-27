@@ -9163,3 +9163,11 @@ body.gpMotion :is(.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hp
 .bdNum .lmMark { flex:none; width:22px; text-align:center; font-weight:700; }
 .bdNum.on .lmMark { color:var(--good); }
 .bdNum.off .lmMark { color:var(--bad); }
+/* the quarter as a line, beside a number */
+.bdSpark { flex:none; display:inline-flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
+.bdSpark.wide { display:flex; align-items:flex-start; margin-top:8px; }
+.bdSpark svg { display:block; max-width:100%; }
+.bdSpark small { color:var(--faint); font-size:11px; }
+.bdSparkL { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.bdSparkG { stroke:var(--faint); stroke-width:1; stroke-dasharray:3 3; }
+.bdSparkD { fill:var(--accent); stroke:var(--surface); stroke-width:1.5; }

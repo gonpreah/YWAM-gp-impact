@@ -11019,3 +11019,25 @@ On the board's Overview, Campuses and Board room. "Base staff" = campus staff an
 - Cash and bank ($)
 - Staff debt ($)
 - as of {date}
+
+## 308. The board: before the meeting, trend lines; two things missing from a profile (Dec 2026)
+
+"rising / falling / steady" sit under a small line chart, very little room.
+
+- rising
+- falling
+- steady
+- {n} weeks: from {a} to {b}
+- The board’s own numbers
+- Before the meeting
+- Before the board meeting
+- {d} of {n} numbers reached their goal last week. Only the ones that didn’t are here.
+- {d} of {n} numbers reached their goal last week.
+- No number with a goal had a figure last week.
+- Rocks off track
+- Everything reached its goal.
+- Copy to send to the board
+- Two quick things about you
+- One quick thing about you
+- So the base knows who is here. You can change it any time in your profile.
+- Pick one first.

@@ -188,6 +188,7 @@ function leadMeetHtml_(){
     '<button class="btn" id="lmStart" style="margin-top:0">▶ '+esc(t('Start the meeting'))+'</button>'+
     '<button class="linkbtn inline" id="lmSetOpen">⚙️ '+esc(brOn_() ? t('Minutes for each part') : t('Meeting day and minutes'))+'</button></div>';
   if(lmFun_()) h=h.replace('<div class="card lmHead">', lfDoneHtml_()+'<div class="card lmHead">'+lfStreakHtml_());
+  if(brOn_()) h+=bdPrepHtml_();   // only what missed its goal (30-boardroom.js)
   if(T.set) h+=lmSettingsHtml_();
   h+=lmGuideHtml_();
   h+='<div class="card lmQuick"><label class="f" style="margin-top:0">🗒️ '+esc(t('Something to talk about? Add it to the agenda'))+'</label>'+lmKindChipsHtml_(T.addKind||'', 'data-lmkind')+
@@ -255,6 +256,7 @@ function lmScoreRowHtml_(m, meeting){
     h+='<div class="lmWeeks one">'+cell(w1, 1)+'<div class="lmSay '+(on1===true?'on':on1===false?'off':'')+'">'+esc(on1===true ? t('On track') : on1===false ? t('Off track') : t('No number yet'))+'</div>'+
       (on1===true ? '' : '<button class="hospChip" data-lmscoredrop="'+esc(m.id)+'">🗒️ '+esc(t('Add it to the agenda'))+'</button>')+'</div>';
   } else h+='<div class="lmWeeks">'+wks.map(cell).join('')+'</div>';
+  if(brOn_()) h+=bdSpark_(m, true);
   return h+'</div>';
 }
 /* in the board's room: what each campus's own leaders starred, last week's figure against its goal — the same rows as their meeting */

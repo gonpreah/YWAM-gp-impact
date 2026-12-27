@@ -21,6 +21,24 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "rising": "កំពុងកើន",
+  "falling": "កំពុងថយ",
+  "steady": "នៅដដែល",
+  "{n} weeks: from {a} to {b}": "{n} សប្តាហ៍៖ ពី {a} ដល់ {b}",
+  "The board’s own numbers": "ចំនួនរបស់ក្រុមប្រឹក្សាផ្ទាល់",
+  "Before the meeting": "មុនពេលប្រជុំ",
+  "Before the board meeting": "មុនការប្រជុំក្រុមប្រឹក្សា",
+  "{d} of {n} numbers reached their goal last week. Only the ones that didn’t are here.": "ចំនួន {d} ក្នុងចំណោម {n} បានសម្រេចគោលដៅកាលពីសប្តាហ៍មុន។ នៅទីនេះមានតែចំនួនដែលមិនទាន់សម្រេច។",
+  "{d} of {n} numbers reached their goal last week.": "ចំនួន {d} ក្នុងចំណោម {n} បានសម្រេចគោលដៅកាលពីសប្តាហ៍មុន។",
+  "No number with a goal had a figure last week.": "កាលពីសប្តាហ៍មុន គ្មានចំនួនណាដែលមានគោលដៅ ហើយមានតួលេខទេ។",
+  "Rocks off track": "ថ្មធំដែលមិនដើរតាមផែនការ",
+  "Everything reached its goal.": "អ្វីៗទាំងអស់បានសម្រេចគោលដៅ។",
+  "Copy to send to the board": "ចម្លងដើម្បីផ្ញើទៅក្រុមប្រឹក្សា",
+  "Two quick things about you": "រឿងខ្លីៗពីរអំពីអ្នក",
+  "One quick thing about you": "រឿងខ្លីមួយអំពីអ្នក",
+  "So the base knows who is here. You can change it any time in your profile.": "ដើម្បីឱ្យមូលដ្ឋានដឹងថាអ្នកណានៅទីនេះ។ អ្នកអាចប្តូរវាបានគ្រប់ពេលនៅក្នុងប្រវត្តិរូបរបស់អ្នក។",
+  "Pick one first.": "សូមជ្រើសរើសមួយជាមុនសិន។",
+
   /* the board's numbers, linked to the leaders' scorecards (khmer-needed §307) */
   "{b} base staff · {m} ministry staff": "បុគ្គលិកមូលដ្ឋាន {b} · បុគ្គលិកផ្នែក {m}",
   "Leadership’s Scorecard": "តារាងពិន្ទុរបស់ថ្នាក់ដឹកនាំ",

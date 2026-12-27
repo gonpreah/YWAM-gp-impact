@@ -4188,7 +4188,12 @@ the this-week Scorecards line and the manual rows in the section below.)
   New Year is safe): a department = its director's own scorecard, a ministry = its numbers with a goal; no figure → not counted. A department under three people never shows
   its check-ins; nobody's own 1-on-1s are in it. Staff says base staff (campus and YAP) and ministry staff. Staff debt is the finance tool's report (`debt` {total, asOf}). Starter `learn` rocks are left out.
 - `getBoardLeadership`'s scorecard is the starred rows with names (the app's own rows until someone stars).
-- tests/test-board-room.mjs, test-board-room-ui.mjs. Khmer §307.
+- **Before the meeting** (`bdPrepHtml_`, `#bdPrep`, on the board meeting's page): only what missed its goal last week — the board's own numbers, each campus's starred ones,
+  the board's rocks off track — with Copy (`#bdPrepCopy`). **Trend lines** (`bdSpark_`, `[data-bdspark]`; finished weeks only, goal dashed; `bdTrend_` = the last four weeks against
+  the four before) on every board number, a department's rows and the leadership page's.
+- **Two quick things about you** (`pgapHtml_`, end of 22-setup.js, `#pgap`, My Home live and beta): someone with no kind of staff or country on their profile is asked for just that
+  (`updateProfile`); Later hides it a week on that phone (`gp-pgap-later`). Not beside the first-30-days card; under a test browser only with `gp-pgap-test`.
+- tests/test-board-room.mjs, test-board-room-ui.mjs. Khmer §307, §308.
 
 ## The Advisory Board: invite link, oversight and its own room (teams/30-boardroom.js, Nov 2026, Uriah)
 "An easy link to send our board people to sign up with their roles and be able to view all of the base app activity,
