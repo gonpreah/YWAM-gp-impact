@@ -108,7 +108,7 @@ try {
   { const { ctx, page } = await open('kim');
     await page.evaluate(() => { gptOpenPage_(); }); await page.waitForSelector('#g4Seg', { timeout: 8000 }); await page.waitForTimeout(700);
     const tabs = await page.$$eval('#g4Seg [data-g4part]', (b) => b.map((x) => x.getAttribute('data-g4part')));
-    ok('GP Tasks has four tabs: Tasks · Projects · Rocks · Issues', tabs.join() === 'tasks,projects,rocks,issues', tabs);
+    ok('GP Tasks has three tabs: Tasks · Rocks & Projects · Issues', tabs.join() === 'tasks,rp,issues', tabs);
     ok('… the Tasks tab is the lists as before, not the one row of projects and rocks', !!(await page.$('.gtTabs [data-gptlist]')) && !(await page.$('[data-pjtab]')));
     await page.click('[data-gptlist="tl_sp"]'); await page.waitForTimeout(500);
     const ln = await txt(page, '[data-gptitem="tk_net"] .g4Links');
@@ -121,15 +121,26 @@ try {
     ok('ticking it says how far the bars moved', /Done —/.test(toast) && /📁 1\/2/.test(toast) && /🪨 33%/.test(toast), toast.slice(0, 300));
     ok('… and the rock moved on the server', mem.rocks.rocks.find((r) => r.id === 'r1').pct === 33, mem.rocks.rocks.find((r) => r.id === 'r1'));
     // Projects
-    await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForSelector('#g4PList', { timeout: 6000 });
-    const cards = await page.$$eval('#g4PList [data-g4open]', (b) => b.map((x) => x.textContent));
-    ok('Projects: each project with its bar and its rock', cards.some((c) => /Fix the goal nets/.test(c) && /1\/2/.test(c) && /Part of 🪨 Start a girls’ football league/.test(c)) && cards.some((c) => /Wash the kit/.test(c) && /No rock/.test(c)), cards);
+    await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#g4RpList', { timeout: 6000 });
+    ok('Rocks & Projects: whose (my teams, just mine, each team), Both | Rocks | Projects, List | Board | Timeline', !!(await page.$('#g4Team option[value="mine"]')) && (await page.$$('[data-g4show]')).length === 3 && (await page.$$('[data-g4look]')).length === 3);
+    const grp = await txt(page, '[data-g4rpgroup="r1"]');
+    ok('… the list: each rock with its projects under it, and projects on their own after', /Start a girls’ football league/.test(grp) && /Fix the goal nets/.test(grp) && /Wash the kit/.test(await txt(page, '#g4RpList')) && !/Wash the kit/.test(grp), grp);
     await shot(page, '2-projects');
+    await page.click('[data-g4show="projects"]'); await page.waitForTimeout(300);
+    const cards = await page.$$eval('#g4RpList [data-g4open]', (b) => b.map((x) => x.textContent));
+    ok('Projects only: each project with its bar and its rock', cards.some((c) => /Fix the goal nets/.test(c) && /1\/2/.test(c) && /Part of 🪨 Start a girls’ football league/.test(c)) && cards.some((c) => /Wash the kit/.test(c) && /No rock/.test(c)) && !cards.some((c) => /Train four new coaches/.test(c)), cards);
+    await page.click('[data-g4show="all"]'); await page.waitForTimeout(200);
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
-    const cols = await page.$$eval('#g4Board [data-g4col]', (c) => c.map((x) => x.getAttribute('data-g4col') + ':' + x.querySelectorAll('.g4K').length));
-    ok('… as a board: To do · Doing · Done, a project moving along by itself', cols.join() === 'todo:1,doing:1,done:0', cols);
+    const cols = await page.$$eval('#g4Board [data-g4col]', (c) => c.map((x) => x.getAttribute('data-g4col') + ':' + [...x.querySelectorAll('[data-g4card]')].map((k) => k.getAttribute('data-g4card')).join(' ')));
+    ok('… as a board: rocks and projects in To do · Doing · Done, moving along by themselves', /doing:[^;]*project\|pj_goals/.test(cols.join(';')) && /todo:[^;]*project\|pj_kit/.test(cols.join(';')) && /rock\|r1/.test(cols.join(';')), cols);
+    await page.click('[data-g4exp="project|pj_goals"]'); await page.waitForTimeout(300);
+    ok('… a tap on a card shows its tasks right there, to tick', /Hang the nets/.test(await txt(page, '[data-g4card="project|pj_goals"] .g4KTasks')) && !!(await page.$('[data-g4card="project|pj_goals"] [data-g4tick="tk_hang"]')));
     await shot(page, '3-board');
-    await page.click('#g4Board [data-g4open="project|pj_goals"]'); await page.waitForSelector('#g4BackIn');
+    await page.click('[data-g4look="time"]'); await page.waitForSelector('#g4Tl');
+    ok('a timeline: this quarter’s weeks, a bar for each rock and project, and today', !!(await page.$('[data-g4tl="rock|r1"] .g4TlBar')) && !!(await page.$('[data-g4tl="project|pj_goals"] .g4TlBar')) && !!(await page.$('.g4TlNow')) && (await page.$$('.g4TlHead span')).length === 13);
+    await shot(page, '3b-timeline');
+    await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
+    await page.click('[data-g4card="project|pj_goals"] .g4KOpen'); await page.waitForSelector('#g4BackIn');
     ok('a project’s page: its rock, its bar, its tasks', /Fix the goal nets/.test(await txt(page, '.g4H')) && /Part of 🪨 Start a girls’ football league/.test(await txt(page, '.g4Tags')) && /1 of 2 tasks done · 50%/.test(await txt(page, '#g4Cnt')));
     await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200);
     await page.fill('#g4TaskIn', 'Paint the posts'); await page.press('#g4TaskIn', 'Enter'); await page.waitForTimeout(1200);
@@ -144,10 +155,11 @@ try {
     ok('… and put back', mem.projects.projects.find((p) => p.id === 'pj_goals').rockId === 'r1');
     await shot(page, '4-project');
     // Rocks
-    await page.click('#g4Seg [data-g4part="rocks"]'); await page.waitForSelector('#g4RList');
-    const rocks = await page.$$eval('#g4RList [data-g4open]', (b) => b.map((x) => x.textContent));
-    ok('Rocks: this quarter’s, with their bars', rocks.some((c) => /Start a girls’ football league/.test(c) && /%/.test(c)), rocks);
-    await page.click('#g4RList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
+    await page.click('#g4BackIn'); await page.waitForTimeout(300);
+    await page.click('[data-g4look="list"]'); await page.click('[data-g4show="rocks"]'); await page.waitForSelector('#g4RpList');
+    const rocks = await page.$$eval('#g4RpList [data-g4open]', (b) => b.map((x) => x.textContent));
+    ok('Rocks only: this quarter’s, with their bars', rocks.some((c) => /Start a girls’ football league/.test(c) && /%/.test(c)) && !rocks.some((c) => /Wash the kit/.test(c)), rocks);
+    await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
     ok('a rock’s page lists its projects and its own tasks', /Fix the goal nets/.test(await txt(page, '#g4Page')) && /Ask the school for a field/.test(await txt(page, '#g4Page')));
     await shot(page, '5-rock');
     // a project made from the rock's own page opens, ready for its first task (Dec 2026, Andrew: adding a task sent him back to the rock)
@@ -160,11 +172,11 @@ try {
     const ct = (mem.gpTasks.tasks || []).find((t) => t.title === 'Buy the chalk');
     ok('… the first task goes into it and the page stays on the project', ct && ct.projId === mp.id && (await page.evaluate(() => S.g4.open && S.g4.open.id)) === mp.id && /0 of 1 tasks done/.test(await txt(page, '#g4Cnt')));
     await page.click('#g4BackIn'); await page.waitForTimeout(300);
-    await page.click('#g4Seg [data-g4part="rocks"]'); await page.waitForSelector('#g4RList');
-    await page.click('#g4RList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
+    await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
     // ＋ a project, in a rock
-    await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForSelector('#g4Plus');
+    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.click('[data-g4show="all"]'); await page.waitForSelector('#g4Plus');
     await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
+    ok('＋ asks what it is: a project or a rock', (await page.$$('#g4Box [data-g4boxkind]')).length === 2);
     const box = await page.$eval('#g4Box', (e) => { const r = e.getBoundingClientRect(); return { mid: Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 80 }; });
     ok('＋ opens a box in the middle of the screen', box.mid, box);
     await page.fill('#g4BoxIn', 'Paint the lines'); await page.selectOption('#g4BoxRock', 'r1'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
@@ -200,7 +212,7 @@ try {
   // ---- Khmer at 320px ----
   { const { ctx, page } = await open('kim', { km: true, w: 320 });
     await page.evaluate(() => { gptOpenPage_(); }); await page.waitForSelector('#g4Seg', { timeout: 8000 }); await page.waitForTimeout(500);
-    await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForTimeout(800);
+    await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForTimeout(800);
     const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: innerWidth }));
     ok('in Khmer on a 320px phone the page doesn’t widen', w.doc <= w.win, w);
     ok('… and the tabs are Khmer', /គម្រោង/.test(await txt(page, '#g4Seg')));

@@ -3887,6 +3887,18 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   a task says how far its bars moved (`g4Ticked_` / `g4Took_` from `gptTake_`). getTasksBoot carries `beta`.
 - **Server**: `gptabs` opens `projects` with it (`betaOk_`, `betaOut_`). A project may be part of a rock of its own campus (`saveProject {rockId}`,
   `no_rock`); `rockTasksSync_` counts the tasks of a rock's projects too (and after saveProject / deleteProject / a task of such a project).
+- **Rocks & Projects are one tab** (Dec 2026, Andrew after talking with Uriah: "rocks are projects, they're just bigger projects … the big
+  priority projects for that quarter"; this replaces the Projects and Rocks tabs above): Tasks · **Rocks & Projects** (`rp`, `g4RpHtml_`) ·
+  Issues. On top: **Whose** (`#g4Team`: my teams, just mine, each team `pjTeams_()` offers — filtered by `pjShown_`), **Both | Rocks |
+  Projects** (`[data-g4show]`, `T.show`, `gp-g4-show`), **List | Board | Timeline** (`[data-g4look]`, `gp-g4-look`). List (`#g4RpList`):
+  each rock (this quarter's, then next's tagged Qn) with its projects under it (`[data-g4rpgroup]`), then projects on their own. Board
+  (`g4RpBoardHtml_`): rocks and projects in To do · Doing · Done (`g4RockCol_`, `g4Col_`); a tap on a card (`[data-g4exp]`, `T.exp`) shows
+  its open tasks right there to tick, with Open › to its page; one column a screen on a phone (scroll-snap), three side by side on a
+  computer. Timeline (`g4RpTimeHtml_`, `#g4Tl`): the quarter's 13 weeks, a rock across the quarter, a project from the day it was made to
+  its due day, a dot a dated task, today a red line; opens scrolled to today. ＋ asks Project | Rock (`[data-g4boxkind]`); a rock goes to
+  the team chosen in Whose. A rock's page has ＋ New project in this rock (`#g4NewInRock`), and a new project opens on its page, ready for
+  its first task. Old links to `projects` / `rocks` land on the tab. The Tasks tab is GP Tasks' own page, unchanged; the Calendar stays a
+  button beside the tabs (tasks with a day show on it). Icons are drawn in the GP Tasks logo's style (`g4Ico_`).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
@@ -5912,6 +5924,10 @@ but you can't delete them."
   carries both, never the roster.
 - **GP Calendar/Tasks can be added to the dock** under My Home in three horizons (it isn't there by default): a layout saved since Dec 2026 is `v: 3`
   (`saveDashLayout` keeps 2 or 3), and only an older one has `caltasks` taken off; under that home it has ✕. It used to vanish the moment it was added.
+- **Only the ✎ opens editing** (Dec 2026, Andrew: "lets not do the hold down to customize because it sometimes make it do it by accident"):
+  a long press no longer does; while editing, a thing is picked up once the finger has moved 6px (a tap leaves it), and the wiggle is
+  smaller. GP Calendar/Tasks is never locked (`DASH_LOCKED_APPS` leaves it out). **Weekly goals as a widget** (`wgoals` in `DASH_ROW_EXTRA`,
+  `wgwHtml_`, `#wgWidget`): this week's goals with their bars and the average; a tap goes to the Weekly Goals card.
 - **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
   added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
   next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),
