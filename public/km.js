@@ -21,6 +21,18 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "{n} pts": "{n} ពិន្ទុ",   // the points under my name on My Home (Dec 2026) — draft
+
+  // SR Hospitality round 2: the day in one line, where is ___ sleeping (Dec 2026) — drafts
+  "here tonight": "នៅទីនេះយប់នេះ",
+  "beds free": "គ្រែទំនេរ",
+  "room to get ready": "បន្ទប់ត្រូវរៀបចំ",
+  "rooms to get ready": "បន្ទប់ត្រូវរៀបចំ",
+  "Where is ___ sleeping?": "តើ ___ គេងនៅឯណា?",
+  "Nobody by that name in a stay now or coming.": "គ្មាននរណាម្នាក់ដែលមានឈ្មោះនោះកំពុងស្នាក់នៅ ឬនឹងមកដល់ទេ។",
+  "lives here": "រស់នៅទីនេះ",
+  "no bed yet": "មិនទាន់មានគ្រែ",
+
   // SR Hospitality: Stays · Book it · Arrived / Left (Dec 2026) — drafts, unreviewed
   "Last entered by {name}, {date}": "បញ្ចូលចុងក្រោយដោយ {name}, {date}",
   "{name}: {n} beds to pick": "{name}: គ្រែ {n} ត្រូវជ្រើសរើស",

@@ -9179,3 +9179,15 @@ details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
 .hospTurnRow small { color:var(--muted); }
 .hospTurnRow .btn { flex:none; margin:0; }
 .hospBookIt { background:var(--surface2); border-left:3px solid var(--accent); border-radius:8px; padding:8px 10px; margin:0 0 10px; font-size:14px; font-weight:600; }
+.hospSum { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+.hospSumBit { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; }
+span.hospSumBit { cursor:default; }
+.hospSumBit.warn { border-color:var(--amberDeep); color:var(--amberDeep); }
+.hospFind { margin:0 0 10px; }
+.hospFind input { width:100%; }
+.hospFindRow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:8px 10px; margin-top:6px; font:inherit; color:var(--ink); cursor:pointer; }
+.hospFindRow small { flex-basis:100%; color:var(--muted); }
+.hospFindNone { margin:6px 0 0; }
+/* the points under my name on My Home (Dec 2026, option C) */
+.gameMini { display:block; background:none; border:0; padding:2px 0 0; margin:0; font:inherit; font-size:12.5px; font-weight:700; color:var(--amberDeep); text-align:left; cursor:pointer; }
+.gameMini .gameBonus { color:var(--good); }

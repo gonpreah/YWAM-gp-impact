@@ -2194,6 +2194,17 @@ not beta. This replaces the tabs and the Overview described below where they dif
   lasting stay too), beds free tonight; `undo` — back to `cameWas` / `wentWas` if the beds are still free; `ready` — `hosp:<campus>.ready`
   [roomId] = today (`getHosp_` keeps it). Dates are Cambodia's (`baseToday_`). Who's here, the kitchen's count and the charts read the dates,
   so they follow. `hospSave` carries the marks over (`HOSP_CHECK_KEYS`); `hospTripMoved_` leaves a stay marked Arrived or Left alone.
+- **One home** (round 2): Hospitality's My Ministry Dashboard is where the day is run — Needs you, 🧹 Rooms to get ready, the next 7
+  days with their buttons, staff away (`hospAttnHtml_`, now with `hospFindHtml_` and `hospTurnHtml_`). Stays is the working list: its top
+  is one line of counts (`#hospSum`, `.hospSumBit[data-hosptile]`: here tonight, beds free, arriving this week, waiting, cancelled, rooms
+  to get ready — a tap jumps, `#hospTurnOpen` unfolds the rooms there), then the search.
+- **"Where is ___ sleeping?"** (`#hospFind` → `#hospFindOut`, `hospFindOut_`, drawn as typed with no redraw — one delegated listener):
+  anyone in a stay now or in the next 60 days, or living here — a booking's name, its people and the names on its beds — with their bed;
+  a tap (`[data-hospopen]`) opens the stay, from either page.
+- **On their phone** (`hospTell_` → `pushNow_`, `PUSH_TEXT` hospStay / hospTeam / hospDates, link `teams.html?view=hosp`): a guest's or
+  speaker's request from the link; a team on the campus with dates for the first time (`hospNewTeam_`, from `hospTripMoved_`, once a
+  team — `hospTold:<campus>`, a year kept); a team's new dates (once a run of changes). To the Hospitality ministry's people and leaders
+  and the Skills Training director of that campus, not every admin; Reminders → "Right away" turns them off.
 - tests/test-hospitality.mjs, test-hospitality-page.mjs (`HP_SHOTS=<folder>`). Khmer §307.
 
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
@@ -5981,8 +5992,8 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   while unread on one day in `LIB_NUDGE_EVERY` (3), the person's own day (`libNudgeDay_`, from their id, so a campus isn't
   all nudged at once), dated today; and each book a teammate recommended (`💌 … recommends a book to you`, title through
   `libNudgeTitle_`), dated when it came, until read or cleared. The phone's weekly reminder (`push.reading`) is unchanged.
-- **The page**: My Home has one line above the summary card (`gameHomeHtml_`, `#gameHome`: 🔥 streak · ⭐ points · #place,
-  the week's dots; tap → the board). **Team → 🏆 This week** (`S.teamMode='game'`, `gameTeamHtml_`): the campus together
+- **The page**: My Home has one short line under my name (Dec 2026, Andrew picked "option C"; `gameHomeHtml_`, `#gameHome.gameMini`: 🔥 streak ·
+  ⭐ n pts · #place, the streak bonus; tap → the board) — it was a bar of its own under the verse. **Team → 🏆 This week** (`S.teamMode='game'`, `gameTeamHtml_`): the campus together
   first ("n of N active this week"), my three figures with "Where my points came from" folded, People / Ministries, the
   top ten with points (my own row always shown; people with none are a count, not a list). Not for guests,
   students, the board or a preview (`gameOn_`).

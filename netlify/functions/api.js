@@ -8524,6 +8524,9 @@ const PUSH_HOURS_MIN = 5, PUSH_HOURS_MAX = 22;
    Tuesday during our staff meeting"). 0 Sunday … 6 Saturday; CHECKIN_DOW in teams/02-goals-okrs.js too. */
 const CHECKIN_DOW = 2;
 const PUSH_TEXT = {
+  hospStay: { en: 'New room request: {name}, {range}.', km: 'សំណើបន្ទប់ថ្មី៖ {name}, {range}។' },
+  hospTeam: { en: 'New team for SR Hospitality: {name}, {range}.', km: 'ក្រុមថ្មីសម្រាប់ SR Hospitality៖ {name}, {range}។' },
+  hospDates: { en: '{name} has new dates: {range}. Check their beds.', km: '{name} មានកាលបរិច្ឆេទថ្មី៖ {range}។ សូមពិនិត្យគ្រែរបស់ពួកគេ។' },
   deptToday: { en: 'Your department meeting is today. Take a minute to get ready.', km: 'ប្រជុំផ្នែករបស់អ្នកគឺថ្ងៃនេះ។ សូមចំណាយពេលបន្តិចរៀបចំខ្លួន។' },
   mediaGive: { en: '{name} gave you a post to make: {title}', km: '{name} បានប្រគល់ការបង្ហោះឲ្យអ្នកធ្វើ៖ {title}' },
   mediaStory: { en: 'A story for GP Media from {name}: {title}', km: 'រឿងសម្រាប់ GP Media ពី {name}៖ {title}' },
@@ -11955,6 +11958,7 @@ async function stayRequest(campus, p) {
   await writeJSON(stayKey_(campus), { reqs: reqs });
   let emailed = false;
   if (email && mailOn_()) { try { emailed = !!(await stayMailNote_(campus, reqs[reqs.length - 1].id, 'got')).ok; } catch (e) { console.error('stay email', e); } }
+  await hospTell_(campus, 'hospStay', name, from, to);
   return { ok: true, emailed: emailed };
 }
 /* Hospitality declines one (it goes off the list) — or brings it back */
@@ -12215,7 +12219,41 @@ async function hospWhoName_(id) {
   const r = (await getStaff_()).find(function (x) { return x && x.id === id; });
   return r ? (r.name || '') : '';
 }
+/* ---- SR Hospitality's people hear of it on their phone (Dec 2026, Andrew) ----
+   A guest's or speaker's request from the link, a new team on the campus, a team's new dates: the Hospitality ministry's
+   people and leaders and the Skills Training director of that campus (not every admin). "Right away" in Reminders turns
+   them off, as every alert. Never fails what it follows. */
+function hospRangeText_(from, to, lang) {
+  const f = function (iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m) return '';
+    return lang === 'km' ? m[3] + '/' + m[2] : (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1]; };
+  return f(from) + (to ? ' – ' + f(to) : '');
+}
+async function hospTell_(campus, key, name, from, to) {
+  try {
+    const ids = (await getStaff_()).filter(function (r) {
+      return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus &&
+        (memberOf_(r, HOSP_DEPT, HOSP_MIN) || isLeaderOf_(r, HOSP_DEPT, HOSP_MIN) || (deptOf_(r) === 'Campus Leadership' && r.ministry === HOSP_DEPT));
+    }).map(function (r) { return r.id; });
+    for (const id of ids) await pushNow_(id, key, function (lang) { return { name: name || '', range: hospRangeText_(from, to, lang) }; }, 'teams.html?view=hosp');
+  } catch (e) { console.error('hosp tell', e); }
+}
+/* a team on the campus for the first time with dates (once a team: hospTold:<campus>) */
+async function hospNewTeam_(trip) {
+  try {
+    if (!trip || !trip.campus || !trip.from || !trip.to || trip.status === 'cancelled' || trip.deleted) return;
+    if (trip.to < baseToday_()) return;
+    if (trip.campus !== 'siemreap' && !(await readJSON(hospKey_(trip.campus), null))) return;
+    const key = 'hospTold:' + trip.campus, told = await readJSON(key, { trips: {} });
+    const t = told && told.trips && typeof told.trips === 'object' ? told.trips : {};
+    if (t[trip.id]) return;
+    t[trip.id] = baseToday_();
+    const old = addDays_(baseToday_(), -400); Object.keys(t).forEach(function (id) { if (t[id] < old) delete t[id]; });
+    await writeJSON(key, { trips: t });
+    await hospTell_(trip.campus, 'hospTeam', trip.name, trip.from, trip.to);
+  } catch (e) { console.error('hosp new team', e); }
+}
 async function hospTripMoved_(trip, prev, by, via) {
+  if (trip && (!prev || !prev.from || !prev.to)) await hospNewTeam_(trip);
   if (!trip || !prev || !trip.campus || prev.deleted) return;
   if (prev.from === trip.from && prev.to === trip.to) return;
   if (!prev.from || !prev.to || !trip.from || !trip.to) return;   // dates set for the first time are not a change
@@ -12239,6 +12277,7 @@ async function hospTripMoved_(trip, prev, by, via) {
   const last = d.changes.find(function (c) { return c.kind === 'dates' && c.tripId === trip.id && !c.done && (Date.now() - Date.parse(c.at)) < HOSP_COALESCE_MS; });
   const was = last ? last.was : { from: prev.from, to: prev.to }, nowD = { from: trip.from, to: trip.to };
   if (last) d.changes.splice(d.changes.indexOf(last), 1);
+  if ((was.from !== nowD.from || was.to !== nowD.to) && !last && (k || trip.to >= today)) await hospTell_(trip.campus, 'hospDates', trip.name || (k && k.name) || '', trip.from, trip.to);   // once a run of changes
   if (was.from !== nowD.from || was.to !== nowD.to) {
     hospNote_(d, { kind: 'dates', name: trip.name || (k && k.name) || '', tripId: trip.id, bookingId: k ? k.id : '', booked: !!k,
       was: was, now: nowD, bookingNow: k ? { from: k.from, to: k.to } : null,

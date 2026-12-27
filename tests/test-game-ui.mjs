@@ -102,7 +102,7 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
   ok('My Home has my streak, points and place', /🔥 2/.test(line) && new RegExp('⭐ ' + (new Date(today + 'T00:00:00Z').getUTCDay() === 1 ? 11 : 16) + '\\b').test(line) && /#2 of 6/.test(line), line.replace(/\n/g, ' | '));
   const above = await page.evaluate(() => { const g = document.getElementById('gameHome'), h = document.querySelector('.myHero'); return g && h ? g.getBoundingClientRect().top < h.getBoundingClientRect().top : null; });
   ok('it sits above the summary card', above === true, String(above));
-  ok('seven dots for the week', await page.$$eval('#gameHome .gameDots i', e => e.length) === 7);
+  ok('one short line under my name (Dec 2026, option C), not a bar of its own', await page.evaluate(() => { const g = document.getElementById('gameHome'); return !!g && !!g.closest('.miniDashHead') && g.getBoundingClientRect().height < 40; }));
   if (process.env.GP_SHOT) await page.screenshot({ path: process.env.GP_SHOT + '/home.png' });
   ok('no reading row on the card by default (Nov 2026: books come as notes; ＋ can add the row)', !(await page.$('#libHome')));
   await page.evaluate(() => { S.me.dashLayout = { apps: [], widgets: [], rows: ['sched', 'base', 'reading'], v: 2 }; render(); }); await page.waitForTimeout(200);

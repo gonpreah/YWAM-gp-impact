@@ -11019,3 +11019,16 @@ The pop-up behind My Home's verse. "What God spoke to me" is the title over what
 - `Nothing to take back.`
 
 The hospitality team's booking page. Arrived / Left are buttons a stay is marked with as people come and go; "Book it" picks the beds for a request in one tap. Short labels on buttons — keep them short.
+
+## 308. SR Hospitality: the day in one line, and where is ___ sleeping
+
+- `here tonight`
+- `beds free`
+- `room to get ready`
+- `rooms to get ready`
+- `Where is ___ sleeping?`
+- `Nobody by that name in a stay now or coming.`
+- `lives here`
+- `no bed yet`
+
+The line of small counts on top of Stays, and the search box on Hospitality's Dashboard and Stays. "___" stands for a person's name.

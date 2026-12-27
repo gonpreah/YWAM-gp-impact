@@ -970,14 +970,13 @@ function miniDashboardHtml(){
         '<div><div class="pmeta">'+esc(typeof xmasGreeting_==='function' ? xmasGreeting_(greeting()) : t(greeting()))+'</div>'+
         '<div class="pname">'+esc(S.me.name)+'</div>'+
         '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
-          (S.me.ministry && !soOn_() ?' · '+esc(t(S.me.ministry)):''))+'</div>'+skTagHtml_(S.me, true)+
+          (S.me.ministry && !soOn_() ?' · '+esc(t(S.me.ministry)):''))+'</div>'+skTagHtml_(S.me, true)+gameHomeHtml_()+   // my streak, points and place this week, one line — tap for the board (20-game.js)
         '</div></div>'+
       (typeof hmOn_==='function' && hmOn_() && !(typeof hpOn_==='function' && hpOn_()) ? hmHealthChipHtml_(score) : '')+
       '<button class="dashSettingBtn'+(open?' on':'')+'" id="dashCustomizeBtn" aria-pressed="'+(open?'true':'false')+'" aria-label="'+esc(t('Customize dashboard'))+'">'+
         '<span class="ic">⚙️</span></button>'+
     '</div>';
   h+=(typeof votdStripHtml_==='function' ? votdStripHtml_() : '');   // the verse of the day under your photo, above the streak line (Dec 2026, Andrew; 37-bible.js)
-  h+=gameHomeHtml_();   // my streak, points and place this week — tap for the board (20-game.js)
 
   /* ⚙️ opens the colour / photo options right here, under the greeting —
      below the card (where they were) they opened off the bottom of a phone's
