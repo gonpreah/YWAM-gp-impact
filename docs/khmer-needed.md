@@ -10988,6 +10988,38 @@ Fields (the names, and the chapter on the years of loss), The Hiding Place, The 
 
 The pop-up behind My Home's verse. "What God spoke to me" is the title over what everyone writes. "The Bible Recap" is the podcast's own name and stays in English.
 
-## 307. Growing my skill, quarter by quarter
+## 307. SR Hospitality: Stays, Book it, Arrived and Left
+
+- `Choose beds myself`
+- `Picked {a} of {b} beds and put {n} names in them. Check them, then Save.`
+- `Picked {a} of {b} beds. Check them, then Save.`
+- `No beds free for all of those nights — the booking can still hold the number of beds, to pick later.`
+- `Due {date} — here yet?`
+- `Arriving today`
+- `Leaving today`
+- `Arrived {date}`
+- `Stay ended {date}`
+- `Here early`
+- `Not here yet`
+- `Undo arrived`
+- `Moved out`
+- `Undo left`
+- `Rooms to get ready`
+- `After {names} · {date}`
+- `Next: {name} {date}`
+- `Ready`
+- `Coming later`
+- `Living here`
+- `Left in the last 2 weeks`
+- `Older stays`
+- `Has {name} moved out? Their bed is free from tonight.`
+- `Marked as arrived — their application is ticked Arrived too`
+- `That’s already marked.`
+- `Their first night hasn’t come yet.`
+- `Nothing to take back.`
+
+The hospitality team's booking page. Arrived / Left are buttons a stay is marked with as people come and go; "Book it" picks the beds for a request in one tap. Short labels on buttons — keep them short.
+
+## 308. Growing my skill, quarter by quarter
 
 The words are beside their English in public/teams/74-somd.js (`SKQ_TX`) — drafts. On Profile, under the skill a person picked.

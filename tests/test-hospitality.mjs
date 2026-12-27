@@ -532,5 +532,59 @@ console.log('=== a school is a group in SR Hospitality (Nov 2026) ===');
   ok('… with names, dates and the kind, never the reason or the cover', h.away[0].name === 'Cafe Kim' && h.away[0].to === dd(3) && h.away[1].type === 'outside' && !/Private reason|Someone/.test(JSON.stringify(h.away)));
 }
 
+console.log('=== Arrived, Not here yet, Left, rooms got ready (Dec 2026) ===');
+{
+  const cd = (n) => new Date(Date.now() + 7 * 3600e3 + n * 86400000).toISOString().slice(0, 10);   // the base's own day (Cambodia)
+  let x = await call('hospSave', [...H, 'building', { name: 'Check House' }]);
+  const bid = x.buildings.find(b => b.name === 'Check House').id;
+  x = await call('hospSave', [...H, 'room', { name: 'C1', buildingId: bid, style: 'mixed', beds: [{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: 'D' }, { label: 'E' }] }]);
+  const room = x.rooms.find(r => r.name === 'C1'), b = room.beds.map(y => y.id);
+  const save = async (rec) => (await call('hospSave', [...H, 'booking', rec])).saved;
+  const find = (r, id) => r.bookings.find(k => k.id === id);
+  const leaver = await save({ category: 'guest', name: 'Leaving Early', from: cd(-2), to: cd(3), bedIds: [b[0]] });
+  x = await call('hospCheck', [...H, 'out', leaver.id]);
+  ok('Left: the stay ends this morning, so its bed is free tonight', x.ok && find(x, leaver.id).to === cd(0) && find(x, leaver.id).went === cd(0), JSON.stringify(find(x, leaver.id)));
+  const taker = await save({ category: 'guest', name: 'Takes The Bed', from: cd(0), to: cd(2), bedIds: [b[0]] });
+  ok('… and someone else can have that bed from tonight', !!taker);
+  x = await call('hospCheck', [...H, 'undo', leaver.id]);
+  ok('Undo left won’t give the bed back while someone else has it', x.ok === false && x.err === 'bed_taken' && x.with === 'Takes The Bed', JSON.stringify(x));
+  await call('hospDelete', [...H, 'booking', taker.id]);
+  x = await call('hospCheck', [...H, 'undo', leaver.id]);
+  ok('… once it is free, Undo puts the leaving date back', x.ok && find(x, leaver.id).to === cd(3) && !find(x, leaver.id).went);
+  ok('Left on a stay that hasn’t started is refused', (await call('hospCheck', [...H, 'out', (await save({ category: 'guest', name: 'Future', from: cd(5), to: cd(7), bedIds: [b[3]] })).id])).err === 'not_yet');
+  const early = await save({ category: 'guest', name: 'Here Early', from: cd(2), to: cd(5), bedIds: [b[1]] });
+  x = await call('hospCheck', [...H, 'in', early.id]);
+  ok('Arrived early: the first night moves to today', x.ok && find(x, early.id).from === cd(0) && find(x, early.id).came === cd(0));
+  ok('… Arrived twice is refused', (await call('hospCheck', [...H, 'in', early.id])).err === 'already');
+  x = await call('hospCheck', [...H, 'undo', early.id]);
+  ok('… Undo arrived puts the first night back', x.ok && find(x, early.id).from === cd(2) && !find(x, early.id).came);
+  await save({ category: 'guest', name: 'Has C Tonight', from: cd(0), to: cd(1), bedIds: [b[2]] });
+  const blocked = await save({ category: 'guest', name: 'Wants C Early', from: cd(1), to: cd(4), bedIds: [b[2]] });
+  x = await call('hospCheck', [...H, 'in', blocked.id]);
+  ok('Arrived early is refused when someone else has their bed tonight', x.ok === false && x.err === 'bed_taken' && x.with === 'Has C Tonight');
+  const late = await save({ category: 'guest', name: 'Running Late', from: cd(0), to: cd(3), bedIds: [b[3]] });
+  x = await call('hospCheck', [...H, 'late', late.id]);
+  ok('Not here yet: the first night moves a day on', x.ok && find(x, late.id).from === cd(1) && !find(x, late.id).came);
+  ok('… only once the day has come', (await call('hospCheck', [...H, 'late', late.id])).err === 'not_yet');
+  const lateIn = await save({ category: 'guest', name: 'Came Late', from: cd(-1), to: cd(3) });
+  x = await call('hospCheck', [...H, 'in', lateIn.id]);
+  ok('Arrived a day late: the nights they didn’t come are given back', x.ok && find(x, lateIn.id).from === cd(0) && find(x, lateIn.id).came === cd(0));
+  const lives = await save({ category: 'staff', name: 'Moving Out', from: cd(-60), permanent: true, bedIds: [b[4]] });
+  x = await call('hospCheck', [...H, 'out', lives.id]);
+  ok('Moved out: a stay with no leaving date ends today', x.ok && find(x, lives.id).permanent === false && find(x, lives.id).to === cd(0));
+  x = await call('hospCheck', [...H, 'ready', room.id]);
+  ok('a room marked ready after a stay', x.ok && x.ready && x.ready[room.id] === cd(0));
+  ok('a room that doesn’t exist can’t be marked', (await call('hospCheck', [...H, 'ready', 'nope'])).err === 'not_found');
+  ok('another ministry can’t mark anything', (await call('hospCheck', ['kim', '1234', 'out', leaver.id])).err === 'not_authorized');
+  ok('a booking edited in the form keeps its Arrived', await (async () => { await call('hospCheck', [...H, 'in', early.id]); const r2 = await call('hospSave', [...H, 'booking', { ...find(await call('getHospitality', H), early.id), came: undefined, notes: 'Edited' }]); return r2.ok && find(r2, early.id).came === cd(0); })());
+  // a team marked Arrived: its application is ticked Arrived too
+  mem.teamTrips.push({ id: 'ta_cd9', candidateId: 'cd9', campus: 'siemreap', name: 'Arriving Team', from: cd(0), to: cd(8), size: 2, males: 1, females: 1, status: 'active', metrics: {} });
+  mem.candidates.push({ id: 'cd9', type: 'team', name: 'Arriving Team', campus: 'siemreap', stage: 'practical', portal: { form: { answers: { teamName: 'Arriving Team' } }, docs: [] }, log: [] });
+  const tb = await save({ category: 'team', name: 'Arriving Team', from: cd(0), to: cd(8), males: 1, females: 1, tripId: 'ta_cd9' });
+  x = await call('hospCheck', [...H, 'in', tb.id]);
+  const c9 = mem.candidates.find(c => c.id === 'cd9');
+  ok('a team marked Arrived: its application is at Arrived, logged as from SR Hospitality', x.ok && c9.stage === 'arrived' && c9.log.some(l => /marked by SR Hospitality/.test(l.text)), c9.stage);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
