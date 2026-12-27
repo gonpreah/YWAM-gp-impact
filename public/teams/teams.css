@@ -9148,3 +9148,8 @@ body.tchOn { overflow:hidden; }
 .g4Link { background:none; border:0; padding:2px 0; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; text-align:left; overflow-wrap:anywhere; }
 .g4Link.rock { color:var(--amberDeep, var(--ink)); } .g4Link.proj { color:var(--accent); }
 .g4Mini .btn { text-align:center; text-decoration:none; }
+
+/* Smooth motion (beta part `motion`, teams/91-motion.js): the layer moves the sheets itself, so their own entrances stand
+   aside, and a closing sheet kept as a ghost is never in the way. */
+body.gpMotion :is(.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hpSheet,.tQrSheet,.g4Box,.sbSheet,.huntShow,.scbPop,.scbPopIn,.gameIntro) { animation:none; }
+.mvGhost, .mvGhost * { pointer-events:none !important; }

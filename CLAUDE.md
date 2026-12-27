@@ -5607,6 +5607,25 @@ goal 100 until changed); the bold 1-on-1 card on My Home stays and has the same 
 Campus Leadership's (`msTeam_` / `myLeader_`) also go on the leadership meeting's scorecard, where a leader's own 1-on-1s are a row each. Numbers nothing dates (who has
 a mentor, rocks on track) are kept once a week by the hourly run (`runLevelBank`, `levelWk:<campus>`); before that, only this week and last show.
 
+## Smooth motion — in beta, part `motion` (teams/91-motion.js, Dec 2026, Andrew)
+"Make it fluid with motion, like iPhones do … when you make a new task, it zooms out of the plus button … shows where it's coming from …
+buttery and very smooth." One layer that watches the page (a MutationObserver on body), so no screen was changed:
+- **A sheet or pop-up** (`role="dialog"`, or one of `MV_SHEETS`: .gtSheet, .schedSheet, .askSheet, .lnSheet, .opsSheet, .orSheet, .hpSheet,
+  .tQrSheet, .g4Box, .sbSheet, .huntShow, .scbPop, .gameIntro; never `MV_SKIP`: the drawer, hwApp, tour, the Library reader…) grows out of
+  the thing tapped in the last 0.9 s (`_mv.tap`, a capturing pointerdown) and shrinks back into it when it closes: the removed sheet is put
+  back at the end of body as a ghost (`.mvGhost`, inert, no pointer events) for `MV_CLOSE_MS` and then removed. Only an animated transform
+  **added** to the sheet's own (`composite:'add'`, so a sheet centred with translate(-50%) is unaffected) and opacity; with no tap, it rises
+  28px. A browser without `composite:'add'` only fades. **The same sheet drawn again** (same id, else the same classes, added and removed in one
+  batch — a redraw while it is open) moves nowhere. Dimmed backgrounds (`MV_SCRIM`) fade. The sheets' own CSS entrances stand aside under
+  `body.gpMotion`.
+- **Pages**: `render` (a global) is wrapped; when `S.view` (or My Ministry's tab) changes, #main eases in (`MV_PAGE_MS`), not while the
+  widget zoom (`hwApp`) runs.
+- **Pressing**: a button (`MV_PRESS`) sinks by its size (7px of its width at most 4.5%) and springs back on release; a finger moving 10px lets go.
+  Animated with the CSS `scale` property through the Web Animations API, so no stylesheet transition is overwritten.
+- Off under prefers-reduced-motion and outside the beta; under a test browser unless `gp-motion-test` is set (a ghost would otherwise sit under
+  other tests' selectors for a moment). Ghosts keep their ids; being last in body, the real element is found first.
+- tests/test-motion-ui.mjs (`MV_SHOTS=<folder>`). sw.js SHELL v99.
+
 ## Projects & tasks scorecard — in beta, part `workscore` (teams/89-workscore.js; api.js getWorkScore, Dec 2026, Uriah)
 "A scorecard for … each department's ministries projects in progress … how many projects and tasks are running, and how many are completed … overall base …
 week by week progress." Read only and counted on every read — nothing typed, nothing new stored.

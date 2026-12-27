@@ -281,7 +281,7 @@ const BROWSER = [
   'test-ministry-kpis.mjs', // the ministry's whole log form on My week: which card, and carry-forward
   'test-mentor-health.mjs', // a mentor sees a mentee by name
   'test-mentor-weeks.mjs',  // a mentor can look back at any week: picker, check-in, habits, goals, logs
-  'test-rock-tasks-ui.mjs', 'test-projects-ui.mjs', 'test-gp-tabs-ui.mjs', 'test-deptmeet-ui.mjs',      // Rocks and tasks, joined (beta) on the page: a rock opens to its tasks, a tick moves it, List | Board | Timeline, the task sheet's rock picker
+  'test-rock-tasks-ui.mjs', 'test-projects-ui.mjs', 'test-gp-tabs-ui.mjs', 'test-motion-ui.mjs', 'test-deptmeet-ui.mjs',      // Rocks and tasks, joined (beta) on the page: a rock opens to its tasks, a tick moves it, List | Board | Timeline, the task sheet's rock picker
   'test-rocks-ui.mjs',      // Rocks and the Scorecard on the page: a ministry's Rocks tab (add in a line, on / off / done, a note, next quarter), the Scorecard with goals and ✓ / ✗, Campus Leadership and its meeting, a teammate's page, Khmer, 320px, dark
   'test-ministry-today-ui.mjs',   // My Ministry opens on Today: tap +1 (three taps, one save), undo, a long press to type, faith numbers plain, the ring, the streak, the win of the day, the Friday wrap, offline then back, read-only, a tool ministry's strip, Khmer, 320px
   'test-notif-bell-actions.mjs', // an action button drawn in the bell drawer actually works, not just the inline card
