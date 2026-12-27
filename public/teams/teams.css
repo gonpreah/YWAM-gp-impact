@@ -3554,7 +3554,7 @@ button.homeBaseHead { width:100%; padding:0; border:0; background:none; color:in
 .dashGrip { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--onDarkFaint); background:var(--onTint2); border-radius:999px; padding:3px 10px; margin:6px 0 4px; cursor:grab; touch-action:none; }
 .dashBlock { position:relative; }
 .dashRow .qaX { top:4px; right:4px; z-index:2; }
-@keyframes dashWiggle { from { transform:rotate(-2.2deg); } to { transform:rotate(2.2deg); } }
+@keyframes dashWiggle { from { transform:rotate(-1.2deg); } to { transform:rotate(1.2deg); } }
 @keyframes dashWiggleRow { from { transform:rotate(-.35deg); } to { transform:rotate(.35deg); } }
 .dashItem .qaX { top:-6px; right:-4px; z-index:2; }
 .qaPickHead { margin:14px 2px 4px; font-size:12px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
@@ -9179,3 +9179,96 @@ details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
 .hospTurnRow small { color:var(--muted); }
 .hospTurnRow .btn { flex:none; margin:0; }
 .hospBookIt { background:var(--surface2); border-left:3px solid var(--accent); border-radius:8px; padding:8px 10px; margin:0 0 10px; font-size:14px; font-weight:600; }
+.hospFind { margin:0 0 10px; }
+.hospFind input { width:100%; }
+.hospFindRow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:8px 10px; margin-top:6px; font:inherit; color:var(--ink); cursor:pointer; }
+.hospFindRow small { flex-basis:100%; color:var(--muted); }
+.hospFindNone { margin:6px 0 0; }
+/* the points under my name on My Home (Dec 2026, option C) */
+.gameMini { display:block; background:none; border:0; padding:2px 0 0; margin:0; font:inherit; font-size:12.5px; font-weight:700; color:var(--amberDeep); text-align:left; cursor:pointer; }
+.gameMini .gameBonus { color:var(--good); }
+/* ＋ Mattresses, Pick for me, how to read the beds (Dec 2026) */
+.hospPickHead, .hospBoardHead { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.hospMatBtn { border:1px dashed var(--border2); background:var(--surface); color:var(--ink); border-radius:999px; padding:4px 10px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.hospMatBtn[aria-expanded="true"] { border-style:solid; border-color:var(--accent); }
+.hospMatRow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:6px 0 8px; padding:8px 10px; border-radius:12px; background:var(--surface2); font-size:13px; }
+.hospMatRow b { min-width:22px; text-align:center; font-size:16px; }
+.hospShortMat { margin:0 0 8px; padding:8px 10px; border-radius:12px; border:1px solid var(--amberDeep); background:color-mix(in srgb, var(--amber) 14%, var(--surface)); color:var(--ink); font-size:13px; }
+.hospPickRow { display:flex; align-items:center; gap:8px; cursor:default; }
+.hospPickRow .hospPickMain { flex:1; min-width:0; text-align:left; background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; }
+.hospPickRow .hospPickMe { margin:0; white-space:nowrap; }
+.hospFreeHow p { margin:6px 0 0; font-size:13px; line-height:1.6; }
+.hospFreeHow .hospKeyBox { display:inline-flex; width:28px; height:22px; min-width:0; padding:0; align-items:center; justify-content:center; vertical-align:middle; font-size:12px; margin-right:4px; pointer-events:none; }
+.hospBoardHow { margin:0 0 8px; }
+.g4NewIn { margin:2px 0 4px; }
+/* GP Tasks' icons in its logo's style (Dec 2026) */
+.g4Svg { display:block; flex:0 0 auto; }
+.g4Tab .g4Ic .g4Svg { margin:0 auto; }
+.g4HRow .g4HIc .g4Svg { margin:0 auto; }
+.hwName .g4Svg { display:inline-block; vertical-align:-4px; }
+.g4CardTop b { display:flex; align-items:center; gap:8px; min-width:0; }
+.g4CardTop b > span { min-width:0; overflow-wrap:anywhere; }
+.g4RockPick { display:flex; flex-direction:column; gap:4px; align-items:stretch; }
+.g4PickL { font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+/* Weekly goals as a widget (Dec 2026) */
+.wgw { display:block; width:100%; text-align:left; background:var(--onTint, rgba(255,255,255,.08)); border:0; border-radius:14px; padding:10px 12px; font:inherit; color:inherit; cursor:pointer; }
+.wgwHead { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; }
+.wgwPct { font-weight:800; color:var(--amber); }
+.wgwList { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.wgwRow { display:grid; grid-template-columns:minmax(0,1fr) 64px 34px; align-items:center; gap:8px; font-size:13px; }
+.wgwT { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wgwRow.done .wgwT { opacity:.7; }
+.wgwBar { height:6px; border-radius:99px; background:var(--onTint2, rgba(255,255,255,.14)); overflow:hidden; }
+.wgwBar i { display:block; height:100%; border-radius:99px; background:var(--amber); }
+.wgwRow.done .wgwBar i { background:var(--good); }
+.wgwN { text-align:right; font-weight:700; font-size:12px; opacity:.85; }
+.wgwNone { display:block; margin-top:6px; font-size:13px; opacity:.8; }
+.dashEditing .dashItem, .dashEditing .qaItem { animation-duration:.32s !important; }
+/* Rocks & Projects, one tab (Dec 2026) */
+.g4RpIc { display:inline-flex; position:relative; width:30px; height:26px; }
+.g4RpIc .g4Svg:first-child { position:absolute; left:0; top:0; }
+.g4RpIc .g4Svg:last-child { position:absolute; right:0; bottom:0; box-shadow:0 0 0 2px var(--paper); border-radius:6px; }
+.g4RpBar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; margin:4px 0 10px; }
+.g4TeamPick { display:flex; flex-direction:column; gap:4px; flex:1 1 180px; min-width:0; }
+.g4TeamPick select { width:100%; }
+.g4Show { display:inline-flex; background:var(--surface2); border-radius:999px; padding:3px; gap:2px; }
+.g4ShowB { border:0; background:none; border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; }
+.g4ShowB.on { background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(23,21,15,.12); }
+.g4Box .g4Show { align-self:flex-start; }
+.g4RpGroup { position:relative; display:flex; flex-direction:column; gap:6px; }
+.g4RpKids { display:flex; flex-direction:column; gap:6px; margin-left:18px; padding-left:10px; border-left:2px solid color-mix(in srgb, var(--amberDeep) 35%, transparent); }
+.g4RpKids .g4Card { padding:9px 12px; }
+.g4NextTag { position:absolute; top:10px; right:56px; font-size:11px; font-weight:800; color:var(--muted); }
+.g4RpK.rock { border-left:4px solid var(--amberDeep); }
+.g4RpK.proj { border-left:4px solid var(--ink); }
+.g4KHead { display:flex; align-items:center; gap:6px; width:100%; text-align:left; background:none; border:0; padding:0; font:inherit; font-weight:700; color:var(--ink); cursor:pointer; }
+.g4KHead > span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }
+.g4KN { font-size:11px; font-weight:800; color:var(--muted); white-space:nowrap; }
+.g4KTasks { margin-top:6px; border-top:1px solid var(--border); padding-top:4px; }
+.g4KTasks .g4TRow { padding:6px 0; }
+.g4KOpen { margin:6px 0 0; width:100%; }
+.g4RpK.open { box-shadow:0 2px 10px rgba(23,21,15,.14); }
+@media (min-width:900px){ .g4RpBoard .g4Board { grid-template-columns:repeat(3, minmax(220px, 1fr)); } }
+@media (max-width:640px){ .g4RpBoard .g4Board { grid-template-columns:repeat(3, minmax(240px, 82vw)); } .g4RpBoard { scroll-snap-type:x mandatory; } .g4RpBoard .g4Col { scroll-snap-align:start; } }
+.g4Tl { --tlName:150px; margin-top:6px; }
+.g4TlScroll { overflow-x:auto; }
+.g4TlIn { min-width:680px; }
+.g4TlHead { display:grid; grid-template-columns:repeat(13, 1fr); margin-left:var(--tlName); font-size:10.5px; color:var(--muted); border-bottom:1px solid var(--border); padding-bottom:4px; }
+.g4TlHead span { display:flex; flex-direction:column; align-items:flex-start; min-height:26px; }
+.g4TlHead b { font-weight:700; color:var(--ink); }
+.g4TlBody { position:relative; }
+.g4TlRow { display:grid; grid-template-columns:var(--tlName) 1fr; align-items:center; min-height:40px; border-bottom:1px solid var(--border); }
+.g4TlName { display:flex; align-items:center; gap:6px; background:none; border:0; padding:0 8px 0 0; font:inherit; font-size:13px; font-weight:700; text-align:left; color:var(--ink); cursor:pointer; min-width:0; }
+.g4TlName span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.g4TlTrack { position:relative; height:100%; min-height:40px; background:repeating-linear-gradient(90deg, transparent 0 calc(100%/13 - 1px), var(--border) calc(100%/13 - 1px) calc(100%/13)); }
+.g4TlBar { position:absolute; top:13px; height:14px; border-radius:99px; overflow:hidden; background:color-mix(in srgb, var(--ink) 18%, transparent); }
+.g4TlBar.rock { background:color-mix(in srgb, var(--amberDeep) 28%, transparent); }
+.g4TlBar i { display:block; height:100%; background:var(--ink); border-radius:99px; }
+.g4TlBar.rock i { background:var(--amberDeep); }
+.g4TlDot { position:absolute; top:31px; width:7px; height:7px; margin-left:-3px; border-radius:50%; background:var(--accent); }
+.g4TlDot.done { background:var(--good); } .g4TlDot.late { background:var(--bad); }
+.g4TlNow { position:absolute; top:0; bottom:0; width:2px; background:var(--bad); pointer-events:none; }
+@media (max-width:480px){ .g4Tl { --tlName:118px; } }
+
+.g4Tab[data-g4part="rp"] .g4L { white-space:normal; line-height:1.05; font-size:.92em; text-align:center; }
+.g4TlName { position:sticky; left:0; z-index:1; background:var(--paper); }

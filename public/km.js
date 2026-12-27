@@ -21,6 +21,35 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "No goals for this week yet — tap to set three.": "មិនទាន់មានគោលដៅសម្រាប់សប្តាហ៍នេះទេ — ចុចដើម្បីកំណត់បី។",
+  // SR Hospitality: ＋ Mattresses, Pick for me, how to read the beds (Dec 2026) — drafts
+  "Pick for me": "ជ្រើសឲ្យខ្ញុំ",
+  "Not enough beds free for those nights — short by {n}. Tap ＋ Mattresses on a room to put mattresses on its floor; they are picked for this booking straight away.": "គ្រែទំនេរមិនគ្រប់សម្រាប់យប់ទាំងនោះទេ — ខ្វះ {n}។ ចុច ＋ កន្ទេល លើបន្ទប់មួយ ដើម្បីដាក់កន្ទេលលើឥដ្ឋ ហើយវានឹងត្រូវជ្រើសសម្រាប់ការកក់នេះភ្លាមៗ។",
+  "Each box is one bed on this night. Filled in = someone sleeps there (their name is under it). White = free. A dashed edge = a mattress or extra space. To move someone: tap them, then tap the bed they go to. Full? ＋ Mattresses on a room adds floor spaces.": "ប្រអប់នីមួយៗ ជាគ្រែមួយនៅយប់នេះ។ មានពណ៌ = មាននរណាម្នាក់គេងទីនោះ (ឈ្មោះនៅខាងក្រោម)។ ពណ៌ស = ទំនេរ។ គែមដាច់ៗ = កន្ទេល ឬកន្លែងបន្ថែម។ ដើម្បីប្តូរនរណាម្នាក់៖ ចុចលើគេ រួចចុចគ្រែដែលគេត្រូវទៅ។ ពេញហើយ? ＋ កន្ទេល លើបន្ទប់មួយ បន្ថែមកន្លែងលើឥដ្ឋ។",
+  "How to read this": "របៀបអានតារាងនេះ",
+  "Each row is a room, each column a night. The number in a box is how many beds in that room are still free that night.": "ជួរដេកនីមួយៗជាបន្ទប់មួយ ជួរឈរនីមួយៗជាយប់មួយ។ លេខក្នុងប្រអប់ គឺចំនួនគ្រែក្នុងបន្ទប់នោះដែលនៅទំនេរនៅយប់នោះ។",
+  "Green — the whole room is free": "បៃតង — បន្ទប់ទាំងមូលទំនេរ",
+  "Yellow — some beds are taken; the number is what is still free": "លឿង — គ្រែខ្លះមានគេហើយ លេខគឺចំនួនដែលនៅទំនេរ",
+  "Grey — full": "ប្រផេះ — ពេញ",
+  "Tap any box to open that night: every room, and who sleeps in which bed.": "ចុចប្រអប់ណាមួយ ដើម្បីបើកយប់នោះ៖ គ្រប់បន្ទប់ និងអ្នកណាគេងគ្រែណា។",
+  "Mattresses": "កន្ទេល",
+  "Mattresses on the floor:": "កន្ទេលលើឥដ្ឋ៖",
+  "Add {n}": "បន្ថែម {n}",
+  "Take away the empty ones ({n})": "ដកកន្ទេលទំនេរចេញ ({n})",
+  "{n} mattresses added and picked for this booking": "បានបន្ថែមកន្ទេល {n} ហើយជ្រើសសម្រាប់ការកក់នេះ",
+  "{n} mattresses added to {room}": "បានបន្ថែមកន្ទេល {n} ទៅ {room}",
+  "Empty mattresses taken away": "បានដកកន្ទេលទំនេរចេញ",
+  "{n} more need a place — add mattresses to a room below (＋ Mattresses).": "នៅសល់ {n} នាក់ត្រូវការកន្លែង — បន្ថែមកន្ទេលក្នុងបន្ទប់ខាងក្រោម (＋ កន្ទេល)។",
+  "1 thing needs you — on Hospitality’s Dashboard": "មាន ១ កិច្ចការរង់ចាំអ្នក — នៅលើផ្ទាំងគ្រប់គ្រងរបស់បដិសណ្ឋារកិច្ច",
+  "{n} things need you — on Hospitality’s Dashboard": "មាន {n} កិច្ចការរង់ចាំអ្នក — នៅលើផ្ទាំងគ្រប់គ្រងរបស់បដិសណ្ឋារកិច្ច",
+  "{n} pts": "{n} ពិន្ទុ",   // the points under my name on My Home (Dec 2026) — draft
+
+  // SR Hospitality round 2: where is ___ sleeping, the way to the Dashboard (Dec 2026) — drafts    
+  "Where is ___ sleeping?": "តើ ___ គេងនៅឯណា?",
+  "Nobody by that name in a stay now or coming.": "គ្មាននរណាម្នាក់ដែលមានឈ្មោះនោះកំពុងស្នាក់នៅ ឬនឹងមកដល់ទេ។",
+  "lives here": "រស់នៅទីនេះ",
+  "no bed yet": "មិនទាន់មានគ្រែ",
+
   // SR Hospitality: Stays · Book it · Arrived / Left (Dec 2026) — drafts, unreviewed
   "Last entered by {name}, {date}": "បញ្ចូលចុងក្រោយដោយ {name}, {date}",
   "{name}: {n} beds to pick": "{name}: គ្រែ {n} ត្រូវជ្រើសរើស",

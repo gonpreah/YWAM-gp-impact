@@ -1969,9 +1969,12 @@ function hospAttnHtml_(H, o){
   if(gone) rows.push('<button class="hospAttnRow bad" data-hosptab="req">✕ '+esc(gpT(gone===1?'{n} team cancelled — beds still booked':'{n} teams cancelled — beds still booked',{n:gone}))+' ›</button>');
   if(wait) rows.push('<button class="hospAttnRow" data-hosptab="req">👥 '+esc(gpT(wait===1?'{n} request waiting for beds':'{n} requests waiting for beds',{n:wait}))+' ›</button>');
   (H.requests||[]).filter(hospSchoolShort_).forEach(function(q){ rows.push('<button class="hospAttnRow bad" data-hosptab="req">🎓 '+esc(gpT('{name}: {n} more students than beds booked',{name:q.name, n:hospSchoolShort_(q)}))+' ›</button>'); });
-  pick.slice(0,5).forEach(function(k){ rows.push('<button class="hospAttnRow" data-hospedit="'+esc(k.id)+'">🛏 '+esc(gpT('{name}: {n} beds to pick',{name:k.name, n:(Number(k.count)||0)-(k.bedIds||[]).length}))+' · '+esc(hospDate_(k.from))+' ›</button>'); });
+  pick.slice(0,5).forEach(function(k){ rows.push('<div class="hospAttnRow hospPickRow"><button class="hospPickMain" data-hospedit="'+esc(k.id)+'">🛏 '+esc(gpT('{name}: {n} beds to pick',{name:k.name, n:(Number(k.count)||0)-(k.bedIds||[]).length}))+' · '+esc(hospDate_(k.from))+' ›</button>'+
+    '<button class="btn small hospPickMe" data-hosppick="'+esc(k.id)+'">✨ '+esc(t('Pick for me'))+'</button></div>'); });
   if(pick.length>5) rows.push('<button class="hospAttnRow" data-hosptab="book">'+esc(gpT('{n} more bookings with beds to pick',{n:pick.length-5}))+' ›</button>');
+  h+=hospFindHtml_();
   h+='<div class="card slim hospAttn" id="hospAttn"><b>'+esc(t('Needs you'))+'</b>'+(rows.length ? rows.join('') : '<p class="sub" style="margin:4px 0 0">✓ '+esc(t('Nothing waiting — every request has beds.'))+'</p>')+'</div>';
+  h+=hospTurnHtml_(H);
   var come=H.bookings.filter(function(k){ return k.from>=today && k.from<wk; }).sort(function(a,b){ return a.from<b.from?-1:1; });
   var go=H.bookings.filter(function(k){ return !k.permanent && k.to>=today && k.to<wk; }).sort(function(a,b){ return a.to<b.to?-1:1; });
   if(come.length || go.length){
@@ -2154,7 +2157,8 @@ function hospFormHtml_(H){
   if(f.bookit) h+='<div class="hospBookIt" id="hospBookItNote">✨ '+esc(f.bookit.picked
       ? (f.bookit.named ? gpT('Picked {a} of {b} beds and put {n} names in them. Check them, then Save.',{a:f.bookit.picked, b:f.bookit.need, n:f.bookit.named})
                          : gpT('Picked {a} of {b} beds. Check them, then Save.',{a:f.bookit.picked, b:f.bookit.need}))
-      : t('No beds free for all of those nights — the booking can still hold the number of beds, to pick later.'))+'</div>';
+      : t('No beds free for all of those nights — the booking can still hold the number of beds, to pick later.'))+
+    (f.bookit.picked<f.bookit.need ? ' '+esc(gpT('{n} more need a place — add mattresses to a room below (＋ Mattresses).',{n:f.bookit.need-f.bookit.picked})) : '')+'</div>';
   if(f.tripId) h+='<p class="hint" style="margin:0 0 8px">👥 '+esc(t('A team from the Teams Database — its dates and head count came with it.'))+'</p>';
   var inp=function(key, label, type, extra){ var v=f[key]; if(v==null) v='';
     return '<div><label class="f">'+esc(label)+'</label><input type="'+type+'"'+(type==='number'?' inputmode="numeric" min="0"':'')+' data-hf="'+key+'" value="'+esc(String(v))+'"'+(extra||'')+'></div>'; };
@@ -2205,13 +2209,16 @@ function hospFormHtml_(H){
       h+='<datalist id="hospPeopleList">'+pplAll.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>';
     }
     h+=hospBedKeyHtml_();
+    /* not enough beds free for those nights: the floor is the answer — a mattress is a bed of its own, added to a room */
+    var freeAll=0; H.rooms.forEach(function(r){ if(r.style==='staff' && f.category!=='staff') return; r.beds.forEach(function(x){ if(!x.out && !taken[x.id] && sel.indexOf(x.id)===-1) freeAll++; }); });
+    if(need-sel.length>freeAll) h+='<p class="hospShortMat" id="hospShortMat">🛏 '+esc(gpT('Not enough beds free for those nights — short by {n}. Tap ＋ Mattresses on a room to put mattresses on its floor; they are picked for this booking straight away.',{n:need-sel.length-freeAll}))+'</p>';
     H.buildings.forEach(function(b){
       var rooms=H.rooms.filter(function(r){ return r.buildingId===b.id; });
       if(!rooms.length) return;
       h+='<div class="hospPickBld">'+esc(b.name)+'</div>';
       rooms.forEach(function(r){
         var free=r.beds.filter(function(x){ return !x.out && !taken[x.id]; }).length;
-        h+='<div class="hospPickRoom"><div class="rowSub"><b>'+esc(r.name)+'</b> '+hospStyleTag_(r.style)+' · '+esc(gpT('{n} free',{n:free}))+'</div><div class="hospBeds">';
+        h+='<div class="hospPickRoom" data-hosppickroom="'+esc(r.id)+'"><div class="rowSub hospPickHead"><span><b>'+esc(r.name)+'</b> '+hospStyleTag_(r.style)+' · '+esc(gpT('{n} free',{n:free}))+'</span>'+hospMatBtnHtml_(r)+'</div>'+hospMatRowHtml_(H, r)+'<div class="hospBeds">';
         r.beds.forEach(function(x){
           var on=sel.indexOf(x.id)>-1, who=taken[x.id];
           var full = !on && !x.out && !who && (totalFull || (caps && (r.style==='male'||r.style==='female') && picks[r.style]>=caps[r.style]));
@@ -2219,6 +2226,7 @@ function hospFormHtml_(H){
           if(on && ((r.style==='male' && Number(f.females)>0 && !Number(f.males)) || (r.style==='female' && Number(f.males)>0 && !Number(f.females)))) warn.push(r.name);
           var fullWhy = full ? (totalFull ? t('All the beds this booking needs are picked') : r.style==='male' ? t('All the men’s beds this booking needs are picked') : t('All the women’s beds this booking needs are picked')) : '';
           var mine=on && f.bedNames && f.bedNames[x.id];
+          if(x.spot) cls+=' spot';
           h+='<button class="hospBed '+cls+(on && S.hospBedPick===x.id?' picking':'')+'" data-hbed="'+esc(x.id)+'"'+((x.out||who||full)&&!on?' disabled':'')+' title="'+esc(who||(x.out?t('Out of use'):fullWhy))+'">'+
             esc(x.label)+(who&&!on?'<small>'+esc(who)+'</small>':x.out?'<small>'+esc(t('Out of use'))+'</small>':mine?'<small>'+esc(mine)+'</small>':(on&&namesMode?'<small>'+esc(t('who?'))+'</small>':''))+'</button>';
         });
@@ -2339,6 +2347,74 @@ function hospBedSex_(k, bedId, room){
   return room && room.style==='male' ? 'm' : room && room.style==='female' ? 'f' : room && room.style==='couple' ? 'fam' : '';
 }
 var HOSP_BED_SYM={m:'♂', f:'♀', fam:'👪'};
+/* ＋ Mattresses (Dec 2026, Andrew: "when we don't have enough beds … put mattresses in the other rooms … we put like 12 girls in
+   one room"): a room's extra spaces (`spot` beds, the room form's "How many people can sleep here?") added right where beds are
+   picked and on the bed board — several at once — and, with a booking open, picked for it straight away. An empty one (nobody
+   booked on it, any night) can be taken away again. */
+function hospMatFree_(H, r){   // the room's extra spaces nobody is booked on, at any time, and not picked in the open form
+  var f=S.hospForm, held={};
+  (H.bookings||[]).forEach(function(k){ if(f && f.id && k.id===f.id) return; (k.bedIds||[]).forEach(function(id){ held[id]=1; }); });
+  (f && f.bedIds || []).forEach(function(id){ held[id]=1; });
+  return r.beds.filter(function(x){ return x.spot && x.id && !held[x.id]; });
+}
+function hospMatBtnHtml_(r){
+  return '<button class="hospMatBtn" data-hospmat="'+esc(r.id)+'" aria-expanded="'+(S.hospMat && S.hospMat.room===r.id ? 'true' : 'false')+'">＋ '+esc(t('Mattresses'))+'</button>';
+}
+function hospMatRowHtml_(H, r){
+  var m=S.hospMat; if(!m || m.room!==r.id) return '';
+  var spare=hospMatFree_(H, r).length;
+  return '<div class="hospMatRow" id="hospMatRow"><span>'+esc(t('Mattresses on the floor:'))+'</span>'+
+    '<button class="weekArrow" data-hospmatn="-1" aria-label="'+esc(t('Fewer'))+'">−</button><b id="hospMatN">'+m.n+'</b>'+
+    '<button class="weekArrow" data-hospmatn="1" aria-label="'+esc(t('More'))+'">＋</button>'+
+    '<button class="btn small" id="hospMatAdd" style="margin:0">'+esc(gpT('Add {n}',{n:m.n}))+'</button>'+
+    '<button class="linkbtn inline" id="hospMatCancel">'+esc(t('Cancel'))+'</button>'+
+    (spare ? '<button class="linkbtn inline" id="hospMatTake">'+esc(gpT('Take away the empty ones ({n})',{n:spare}))+'</button>' : '')+'</div>';
+}
+function hospMatSave_(roomId, delta){
+  var H=S.hosp, r=H && H.rooms.filter(function(x){ return x.id===roomId; })[0]; if(!r || S.busy) return;
+  var beds=r.beds.map(function(b){ return { id:b.id||'', label:b.label, out:!!b.out, spot:!!b.spot }; }), before={};
+  r.beds.forEach(function(b){ before[b.id]=1; });
+  if(delta>0){ var used={}; beds.forEach(function(b){ used[b.label]=1; });
+    for(var k=1, n=0; n<delta && beds.length<60; k++){ if(!used['+'+k]){ beds.push({ id:'', label:'+'+k, out:false, spot:true }); used['+'+k]=1; n++; } } }
+  else { var drop={}; hospMatFree_(H, r).forEach(function(x){ drop[x.id]=1; }); beds=beds.filter(function(b){ return !drop[b.id]; }); }
+  var doc={ id:r.id, buildingId:r.buildingId, name:r.name, style:r.style, notes:r.notes||'', beds:beds };
+  S.busy=true;
+  run('hospSave', [S.auth.user, S.auth.pin, 'room', doc], function(d){
+    S.busy=false;
+    if(!(d && d.ok)){ showMsg(hospErr_(d)); render(); return; }
+    S.hosp=d; S.hospMat=null;
+    var r2=d.rooms.filter(function(x){ return x.id===roomId; })[0], f=S.hospForm, got=0;
+    if(delta>0 && r2 && f){   // picked for the open booking straight away, up to what it needs
+      var need=hospFormCount_(f); f.bedIds=f.bedIds||[];
+      r2.beds.forEach(function(b){ if(!before[b.id] && b.spot && f.bedIds.length<need){ f.bedIds.push(b.id); got++; } });
+    }
+    showMsg(delta>0 ? (got ? gpT('{n} mattresses added and picked for this booking',{n:got}) : gpT('{n} mattresses added to {room}',{n:delta, room:r.name})) : t('Empty mattresses taken away'));
+    render();
+  }, function(){ S.busy=false; showMsg(t('Connection problem — try again.')); render(); });
+}
+/* ✨ Pick for me: the booking opened with its missing beds picked (and its names in them), to check and save — as Book it does */
+function hospPickForMe_(id){
+  var H=S.hosp, k=H && (H.bookings||[]).filter(function(x){ return x.id===id; })[0]; if(!k) return;
+  var f=JSON.parse(JSON.stringify(k)), had=(f.bedIds||[]).length;
+  f.bedIds=hospAutoPick_(H, f);
+  if(f.bedIds.length && hospNamesMode_(H, f) && hospPeopleFor_(H, f).length) hospFillNames_(f);
+  f.bookit={ need:hospFormCount_(f), picked:f.bedIds.length, named:Object.keys(f.bedNames||{}).length, had:had };
+  S.view='hosp'; S.hospForm=f; S.hospBedPick=null; render();
+  setTimeout(function(){ var el=document.getElementById('hospFormCard'); if(el) el.scrollIntoView({block:'start'}); }, 0);
+}
+if(!window._hospMatBound){ window._hospMatBound=true;
+  document.addEventListener('click', function(e){
+    var el=e.target && e.target.closest && e.target.closest('[data-hospmat],[data-hospmatn],#hospMatAdd,#hospMatCancel,#hospMatTake,[data-hosppick]'); if(!el) return;
+    e.preventDefault(); e.stopPropagation(); gpTap();
+    if(el.hasAttribute('data-hosppick')){ hospPickForMe_(el.getAttribute('data-hosppick')); return; }
+    if(el.hasAttribute('data-hospmat')){ var rid=el.getAttribute('data-hospmat'); S.hospMat=(S.hospMat && S.hospMat.room===rid) ? null : { room:rid, n:1 }; render(); return; }
+    var m=S.hospMat; if(!m) return;
+    if(el.hasAttribute('data-hospmatn')){ m.n=Math.max(1, Math.min(30, m.n+Number(el.getAttribute('data-hospmatn')))); var nEl=document.getElementById('hospMatN'); if(nEl) nEl.textContent=m.n; var ad=document.getElementById('hospMatAdd'); if(ad) ad.textContent=gpT('Add {n}',{n:m.n}); return; }
+    if(el.id==='hospMatCancel'){ S.hospMat=null; render(); return; }
+    if(el.id==='hospMatAdd'){ hospMatSave_(m.room, m.n); return; }
+    if(el.id==='hospMatTake'){ hospMatSave_(m.room, -1); return; }
+  }, true);
+}
 function hospBedKeyHtml_(){ return '<div class="hospBedKey" id="hospBedKey"><span class="bm">♂ '+esc(t('Men'))+'</span><span class="bf">♀ '+esc(t('Women'))+'</span><span class="bfam">👪 '+esc(t('Couple / family'))+'</span></div>'; }
 function hospStyleTag_(st){ var c=st==='male'?'st-m':st==='female'?'st-f':st==='couple'?'st-fam':''; return '<span class="hospStyleTag '+c+'">'+esc(hospStyle_(st))+'</span>'; }
 function hospBedWho_(k, bedId){
@@ -2664,7 +2740,7 @@ function hospBoardHtml_(H){
     rooms.forEach(function(r){
       var rf=r.beds.filter(function(x){ return !x.out && !N.byBed[x.id]; }).length, rn=r.beds.filter(function(x){ return !x.out; }).length;
       h+='<div class="card slim hospBoardRoom" data-hospboardroom="'+esc(r.id)+'"><div class="rowSub hospBoardHead"><span><b>'+esc(r.name)+'</b> '+hospStyleTag_(r.style)+'</span>'+
-        '<span class="hospRoomFree '+(rf? (rf>=rn?'f-all':'f-some') : 'f-none')+'">'+esc(rf ? gpT('{a} of {b} free',{a:rf, b:rn}) : t('Full'))+'</span></div><div class="hospBeds">';
+        '<span class="hospRoomFree '+(rf? (rf>=rn?'f-all':'f-some') : 'f-none')+'">'+esc(rf ? gpT('{a} of {b} free',{a:rf, b:rn}) : t('Full'))+'</span>'+hospMatBtnHtml_(r)+'</div>'+hospMatRowHtml_(H, r)+'<div class="hospBeds">';
       r.beds.forEach(function(x){
         var k=N.byBed[x.id], c=k && hospCat_(k.category), on=mv && k && mv.id===k.id && mv.bed===x.id;
         if(k) used++; else if(!x.out) free++;
@@ -2679,7 +2755,8 @@ function hospBoardHtml_(H){
     });
     h+='</div>';
   });
-  return nav+'<div class="hospNightHead"><b>'+esc(gpT('Night of {day}',{day:t(HOSP_WD[(new Date(iso+'T00:00:00Z').getUTCDay()+6)%7])+' '+hospDate_(iso)}))+'</b><span id="hospBoardSum">'+esc(gpT('{a} in a bed · {b} beds free',{a:used,b:free}))+'</span></div>'+hospBedKeyHtml_()+h;
+  return nav+'<div class="hospNightHead"><b>'+esc(gpT('Night of {day}',{day:t(HOSP_WD[(new Date(iso+'T00:00:00Z').getUTCDay()+6)%7])+' '+hospDate_(iso)}))+'</b><span id="hospBoardSum">'+esc(gpT('{a} in a bed · {b} beds free',{a:used,b:free}))+'</span></div>'+
+    '<p class="hint hospBoardHow" id="hospBoardHow">'+esc(t('Each box is one bed on this night. Filled in = someone sleeps there (their name is under it). White = free. A dashed edge = a mattress or extra space. To move someone: tap them, then tap the bed they go to. Full? ＋ Mattresses on a room adds floor spaces.'))+'</p>'+hospBedKeyHtml_()+h;
 }
 function hospCalTabHtml_(H){
   var mode=['free','board','cal'].indexOf(S.hospCalMode)>-1 ? S.hospCalMode : 'free';
@@ -2726,9 +2803,13 @@ function hospFreeHtml_(H){
     });
   });
   t1+='</tbody></table>';
-  h+='<p class="hint" style="margin:0 0 8px">'+esc(t('How many beds are free each night. Tap a night to see who is in which bed.'))+'</p>';
+  h+='<div class="card slim hospFreeHow" id="hospFreeHow"><b>'+esc(t('How to read this'))+'</b>'+
+    '<p>'+esc(t('Each row is a room, each column a night. The number in a box is how many beds in that room are still free that night.'))+'</p>'+
+    '<p><span class="hospFreeCell f-all hospKeyBox">4</span> '+esc(t('Green — the whole room is free'))+'<br>'+
+    '<span class="hospFreeCell f-some hospKeyBox">2</span> '+esc(t('Yellow — some beds are taken; the number is what is still free'))+'<br>'+
+    '<span class="hospFreeCell f-none hospKeyBox">0</span> '+esc(t('Grey — full'))+'</p>'+
+    '<p>'+esc(t('Tap any box to open that night: every room, and who sleeps in which bed.'))+'</p></div>';
   h+='<div class="card hospCalCard"><div class="hospCalScroll">'+t1+'</div></div>';
-  h+='<div class="calLegend"><span class="calDot hospFreeAllDot"></span>'+esc(t('All free'))+'<span class="calDot hospFreeSomeDot"></span>'+esc(t('Some free'))+'<span class="calDot hospFreeNoneDot"></span>'+esc(t('Full'))+'</div>';
   return h;
 }
 function bindHospCal_(send){
@@ -2897,13 +2978,10 @@ function hospStaysHtml_(H){
     tile('free', t('Beds free tonight'), Math.max(0,cap-tonight), gpT('of {n} beds',{n:cap}))+
     tile('arriving', t('Arriving in 7 days'), arriving, '', 'hospArriving')+
     tile('requests', t('Waiting for beds'), open.length, gone.length ? gpT('{n} cancelled — free the beds',{n:gone.length}) : '', open.length ? 'hospWaiting' : (gone.length ? 'hospGone' : ''))+'</div>';
-  // what needs doing that isn't a list below
-  var soon=hospAdd_(today, 14), rows=[];
-  (H.requests||[]).filter(hospSchoolShort_).forEach(function(q){ rows.push('<button class="hospAttnRow bad" data-hospschoolup="'+esc(q.schoolId)+'">🎓 '+esc(gpT('{name}: {n} more students than beds booked',{name:q.name, n:hospSchoolShort_(q)}))+' ›</button>'); });
-  H.bookings.filter(function(k){ return k.from<soon && hospEnd_(k)>today && (k.bedIds||[]).length<(Number(k.count)||0); }).sort(function(a,b){ return a.from<b.from?-1:1; }).slice(0,5)
-    .forEach(function(k){ rows.push('<button class="hospAttnRow" data-hospedit="'+esc(k.id)+'">🛏 '+esc(gpT('{name}: {n} beds to pick',{name:k.name, n:(Number(k.count)||0)-(k.bedIds||[]).length}))+' · '+esc(hospDate_(k.from))+' ›</button>'); });
-  if(rows.length) h+='<div class="card slim hospAttn" id="hospAttn"><b>'+esc(t('Needs you'))+'</b>'+rows.join('')+'</div>';
-  h+=hospTurnHtml_(H);
+  // Needs you, Rooms to get ready and the search live on Hospitality's Dashboard (My Ministry) — one place each, never twice
+  var needN=(H.requests||[]).filter(hospSchoolShort_).length+hospTurnRooms_(H).length+
+    H.bookings.filter(function(k){ return k.from<hospAdd_(today,14) && hospEnd_(k)>today && (k.bedIds||[]).length<(Number(k.count)||0); }).length;
+  if(needN) h+='<button class="hospAttnRow hospToDash" id="hospToDash">📋 '+esc(needN===1 ? t('1 thing needs you — on Hospitality’s Dashboard') : gpT('{n} things need you — on Hospitality’s Dashboard',{n:needN}))+' ›</button>';
   h+='<button class="btn" id="hospNewBtn" style="margin-top:0">＋ '+esc(t('New booking'))+'</button>';
   h+='<div class="chips hospChips">'+[['all','All','']].concat(HOSP_CATS).map(function(c){
     return '<button class="hospChip'+(cat===c[0]?' on':'')+'" data-hospcat="'+c[0]+'">'+(c[2]?c[2]+' ':'')+esc(t(c[1]))+'</button>'; }).join('')+'</div>';
@@ -2937,6 +3015,42 @@ function hospStaysHtml_(H){
     '<input type="text" id="hospStayUrl" readonly value="'+esc(hospStayLink_(H))+'" onclick="this.select()"><div class="hospActions" style="margin-top:8px"><button class="btn small" id="hospStayCopy">'+esc(t('Copy link'))+'</button>'+
     (navigator.share ? '<button class="btn ghost small" id="hospStayShare">📤 '+esc(t('Share'))+'</button>' : '')+'</div></div>';
   return h+hospBdayHtml_(H);
+}
+/* "Where is ___ sleeping?" (Dec 2026): anyone in a stay that is on now or in the next 60 days, or lives here — the booking's
+   name, its people and the names on its beds — with their bed. Drawn as you type, without a redraw; a tap opens the stay. */
+function hospFindHtml_(){
+  return '<div class="hospFind"><input type="search" id="hospFind" autocomplete="off" placeholder="🔎 '+esc(t('Where is ___ sleeping?'))+'" value="'+esc(S.hospFindQ||'')+'" aria-label="'+esc(t('Where is ___ sleeping?'))+'">'+
+    '<div id="hospFindOut">'+hospFindOut_(S.hospFindQ||'')+'</div></div>';
+}
+function hospFindOut_(q){
+  var H=S.hosp; q=String(q||'').trim().toLowerCase();
+  if(!H || q.length<2) return '';
+  var today=todayStr(), until=hospAdd_(today,60), idx=hospBedIndex_(H), out=[];
+  H.bookings.forEach(function(k){
+    if(!(hospEnd_(k)>today && k.from<until)) return;
+    var names={}, add=function(n, bed){ n=String(n||'').trim(); if(!n) return; var key=n.toLowerCase(); if(key.indexOf(q)===-1) return; (names[key]=names[key]||{ name:n, beds:[] }); if(bed) names[key].beds.push(bed); };
+    Object.keys(k.bedNames||{}).forEach(function(b){ add(k.bedNames[b], b); });
+    (k.people||[]).forEach(function(p){ add(p.name); });
+    add(k.name);
+    Object.keys(names).forEach(function(key){
+      var x=names[key], beds=(x.beds.length ? x.beds : (key===String(k.name).toLowerCase() ? (k.bedIds||[]) : [])).map(function(b){ var y=idx[b]; return y ? y.room.name+' '+y.bed.label : ''; }).filter(Boolean);
+      out.push({ k:k, name:x.name, beds:beds });
+    });
+  });
+  if(!out.length) return '<p class="hint hospFindNone">'+esc(t('Nobody by that name in a stay now or coming.'))+'</p>';
+  return out.slice(0,12).map(function(o){ var k=o.k, c=hospCat_(k.category), when=k.from>today ? gpT('from {date}',{date:hospDate_(k.from)}) : k.permanent ? t('lives here') : gpT('until {date}',{date:hospDate_(k.to)});
+    return '<button class="hospFindRow" data-hospopen="'+esc(k.id)+'"><b>'+esc(o.name)+'</b> <span>'+(o.beds.length ? '🛏 '+esc(o.beds.join(', ')) : '<span class="hospToPick">'+esc(t('no bed yet'))+'</span>')+'</span>'+
+      '<small>'+c[2]+' '+esc(k.name===o.name ? t(c[1]) : k.name)+' · '+esc(when)+'</small></button>'; }).join('')+(out.length>12 ? '<p class="hint">'+esc(gpT('+{n} more',{n:out.length-12}))+'</p>' : '');
+}
+if(!window._hospFindBound){ window._hospFindBound=true;
+  document.addEventListener('input', function(e){ if(!e.target || e.target.id!=='hospFind') return; S.hospFindQ=e.target.value; var o=document.getElementById('hospFindOut'); if(o) o.innerHTML=hospFindOut_(S.hospFindQ); });
+  document.addEventListener('click', function(e){
+    var d=e.target && e.target.closest && e.target.closest('#hospToDash');
+    if(d){ e.preventDefault(); gpTap(); S.view='ministry'; S.mmBrowseDept='Skills Training'; S.mmBrowseMinistry='Hospitality'; S.mmTab='opsdash'; S.mmTabTouched=true; render(); window.scrollTo(0,0); return; }
+    var b=e.target && e.target.closest && e.target.closest('[data-hospopen]'); if(!b) return;
+    var k=S.hosp && (S.hosp.bookings||[]).filter(function(x){ return x.id===b.getAttribute('data-hospopen'); })[0]; if(!k) return;
+    e.preventDefault(); gpTap(); S.view='hosp'; S.hospForm=JSON.parse(JSON.stringify(k)); S.hospBedPick=null; render(); window.scrollTo(0,0);
+  });
 }
 function hospSetupHtml_(H){
   var sub=S.hospSetup==='staff' ? 'staff' : 'rooms';

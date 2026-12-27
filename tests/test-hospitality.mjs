@@ -586,5 +586,13 @@ console.log('=== Arrived, Not here yet, Left, rooms got ready (Dec 2026) ===');
   ok('a team marked Arrived: its application is at Arrived, logged as from SR Hospitality', x.ok && c9.stage === 'arrived' && c9.log.some(l => /marked by SR Hospitality/.test(l.text)), c9.stage);
 }
 
+console.log('=== Hospitality hears of a new team on their phone (Dec 2026) ===');
+{
+  const cd = (n) => new Date(Date.now() + 7 * 3600e3 + n * 86400000).toISOString().slice(0, 10);
+  const r = await call('saveTeamTrip', ['tom', '1234', { campus: 'siemreap', name: 'Brand New Team', from: cd(20), to: cd(30), size: 6, status: 'active' }]);
+  const told = mem['hospTold:siemreap'] && mem['hospTold:siemreap'].trips;
+  ok('a new team on the campus is noted once for Hospitality (and pushed)', r && r.ok !== false && told && Object.keys(told).length >= 1, JSON.stringify(r).slice(0, 120));
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

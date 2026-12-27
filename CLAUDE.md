@@ -2194,6 +2194,26 @@ not beta. This replaces the tabs and the Overview described below where they dif
   lasting stay too), beds free tonight; `undo` — back to `cameWas` / `wentWas` if the beds are still free; `ready` — `hosp:<campus>.ready`
   [roomId] = today (`getHosp_` keeps it). Dates are Cambodia's (`baseToday_`). Who's here, the kitchen's count and the charts read the dates,
   so they follow. `hospSave` carries the marks over (`HOSP_CHECK_KEYS`); `hospTripMoved_` leaves a stay marked Arrived or Left alone.
+- **One home** (round 2): Hospitality's My Ministry Dashboard is where the day is run — Needs you, 🧹 Rooms to get ready, the next 7
+  days with their buttons, staff away (`hospAttnHtml_`, now with `hospFindHtml_` and `hospTurnHtml_`). Stays keeps its own top as it
+  was (Andrew: "i still like the dashboard thats currently there") — its four tiles — and, so nothing is said twice ("find a way to
+  incorporate it together where it isnt doubled"), Needs you, Rooms to get ready and the search are only on the Dashboard; Stays has one
+  line to it when something waits (`#hospToDash`, "n things need you — on Hospitality's Dashboard").
+- **＋ Mattresses** (Andrew: "when we don't have enough beds … put mattresses in the other rooms … 12 girls in one room"): every room in
+  the bed picker (`[data-hosppickroom]`) and on the bed board has `[data-hospmat]` → a counter (`#hospMatRow`, `[data-hospmatn]`,
+  `#hospMatAdd`, `S.hospMat`) that adds that many extra spaces (`spot` beds, '+n') to the room through `hospSave 'room'`
+  (`hospMatSave_`), and with a booking open picks them for it straight away; `#hospMatTake` takes away the empty ones (no booking on
+  them, any night — `hospMatFree_`). Short of beds, the picker says so (`#hospShortMat`). Up to `HOSP_MAX.beds` (60) a room.
+- **✨ Pick for me** on Needs you's "n beds to pick" rows (`.hospPickRow`, `[data-hosppick]` → `hospPickForMe_`): the booking opened with
+  its beds picked and names put in, as Book it does, saying how many still need a place. Free beds has "How to read this"
+  (`#hospFreeHow`: green / yellow / grey with the same boxes); the bed board a line on what the boxes mean (`#hospBoardHow`).
+- **"Where is ___ sleeping?"** (`#hospFind` → `#hospFindOut`, `hospFindOut_`, drawn as typed with no redraw — one delegated listener):
+  anyone in a stay now or in the next 60 days, or living here — a booking's name, its people and the names on its beds — with their bed;
+  a tap (`[data-hospopen]`) opens the stay, from either page.
+- **On their phone** (`hospTell_` → `pushNow_`, `PUSH_TEXT` hospStay / hospTeam / hospDates, link `teams.html?view=hosp`): a guest's or
+  speaker's request from the link; a team on the campus with dates for the first time (`hospNewTeam_`, from `hospTripMoved_`, once a
+  team — `hospTold:<campus>`, a year kept); a team's new dates (once a run of changes). To the Hospitality ministry's people and leaders
+  and the Skills Training director of that campus, not every admin; Reminders → "Right away" turns them off.
 - tests/test-hospitality.mjs, test-hospitality-page.mjs (`HP_SHOTS=<folder>`). Khmer §307.
 
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
@@ -3867,6 +3887,18 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   a task says how far its bars moved (`g4Ticked_` / `g4Took_` from `gptTake_`). getTasksBoot carries `beta`.
 - **Server**: `gptabs` opens `projects` with it (`betaOk_`, `betaOut_`). A project may be part of a rock of its own campus (`saveProject {rockId}`,
   `no_rock`); `rockTasksSync_` counts the tasks of a rock's projects too (and after saveProject / deleteProject / a task of such a project).
+- **Rocks & Projects are one tab** (Dec 2026, Andrew after talking with Uriah: "rocks are projects, they're just bigger projects … the big
+  priority projects for that quarter"; this replaces the Projects and Rocks tabs above): Tasks · **Rocks & Projects** (`rp`, `g4RpHtml_`) ·
+  Issues. On top: **Whose** (`#g4Team`: my teams, just mine, each team `pjTeams_()` offers — filtered by `pjShown_`), **Both | Rocks |
+  Projects** (`[data-g4show]`, `T.show`, `gp-g4-show`), **List | Board | Timeline** (`[data-g4look]`, `gp-g4-look`). List (`#g4RpList`):
+  each rock (this quarter's, then next's tagged Qn) with its projects under it (`[data-g4rpgroup]`), then projects on their own. Board
+  (`g4RpBoardHtml_`): rocks and projects in To do · Doing · Done (`g4RockCol_`, `g4Col_`); a tap on a card (`[data-g4exp]`, `T.exp`) shows
+  its open tasks right there to tick, with Open › to its page; one column a screen on a phone (scroll-snap), three side by side on a
+  computer. Timeline (`g4RpTimeHtml_`, `#g4Tl`): the quarter's 13 weeks, a rock across the quarter, a project from the day it was made to
+  its due day, a dot a dated task, today a red line; opens scrolled to today. ＋ asks Project | Rock (`[data-g4boxkind]`); a rock goes to
+  the team chosen in Whose. A rock's page has ＋ New project in this rock (`#g4NewInRock`), and a new project opens on its page, ready for
+  its first task. Old links to `projects` / `rocks` land on the tab. The Tasks tab is GP Tasks' own page, unchanged; the Calendar stays a
+  button beside the tabs (tasks with a day show on it). Icons are drawn in the GP Tasks logo's style (`g4Ico_`).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
@@ -5892,6 +5924,10 @@ but you can't delete them."
   carries both, never the roster.
 - **GP Calendar/Tasks can be added to the dock** under My Home in three horizons (it isn't there by default): a layout saved since Dec 2026 is `v: 3`
   (`saveDashLayout` keeps 2 or 3), and only an older one has `caltasks` taken off; under that home it has ✕. It used to vanish the moment it was added.
+- **Only the ✎ opens editing** (Dec 2026, Andrew: "lets not do the hold down to customize because it sometimes make it do it by accident"):
+  a long press no longer does; while editing, a thing is picked up once the finger has moved 6px (a tap leaves it), and the wiggle is
+  smaller. GP Calendar/Tasks is never locked (`DASH_LOCKED_APPS` leaves it out). **Weekly goals as a widget** (`wgoals` in `DASH_ROW_EXTRA`,
+  `wgwHtml_`, `#wgWidget`): this week's goals with their bars and the average; a tap goes to the Weekly Goals card.
 - **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
   added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
   next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),
@@ -5981,8 +6017,8 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   while unread on one day in `LIB_NUDGE_EVERY` (3), the person's own day (`libNudgeDay_`, from their id, so a campus isn't
   all nudged at once), dated today; and each book a teammate recommended (`💌 … recommends a book to you`, title through
   `libNudgeTitle_`), dated when it came, until read or cleared. The phone's weekly reminder (`push.reading`) is unchanged.
-- **The page**: My Home has one line above the summary card (`gameHomeHtml_`, `#gameHome`: 🔥 streak · ⭐ points · #place,
-  the week's dots; tap → the board). **Team → 🏆 This week** (`S.teamMode='game'`, `gameTeamHtml_`): the campus together
+- **The page**: My Home has one short line under my name (Dec 2026, Andrew picked "option C"; `gameHomeHtml_`, `#gameHome.gameMini`: 🔥 streak ·
+  ⭐ n pts · #place, the streak bonus; tap → the board) — it was a bar of its own under the verse. **Team → 🏆 This week** (`S.teamMode='game'`, `gameTeamHtml_`): the campus together
   first ("n of N active this week"), my three figures with "Where my points came from" folded, People / Ministries, the
   top ten with points (my own row always shown; people with none are a count, not a list). Not for guests,
   students, the board or a preview (`gameOn_`).
