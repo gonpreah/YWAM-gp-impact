@@ -66,6 +66,22 @@ const boot = await call('getMyBoot', 'mo');
 ok('… and is on the roster for staff', boot.roster.find((r) => r.id === 'nia').skill === 'culinary');
 const pub = await (await api.default({ method: 'POST', json: async () => ({ fn: 'teamRoster', args: [] }), headers: new Map() }, {})).text();
 ok('… never on the public one', !pub.includes('culinary') && pub.includes('Nia New'));
+/* growing it, quarter by quarter (23 December 2026 = Q4; the next is Q1 2027) */
+{
+  const sq = (who, x) => call('saveMySkillQuarter', who, x);
+  ok('no skill picked: nothing to grow yet', (await sq('mo', { year: 2026, q: 4, grow: 'x' })).err === 'no_skill');
+  ok('only last quarter, this one and the next; a rating is 1 to 10', (await sq('nia', { year: 2027, q: 2, grow: 'x' })).err === 'bad_quarter' && (await sq('nia', { year: 2026, q: 2, grow: 'x' })).err === 'bad_quarter' && (await sq('nia', { year: 2027, q: 1, rate: 11 })).err === 'bad_rate' && (await sq('nia', { year: 2027, q: 1, rate: 0 })).err === 'bad_rate');
+  ok('nothing written: nothing to mark done', (await sq('nia', { year: 2026, q: 4, done: 'yes' })).err === 'no_plan');
+  let v = await sq('nia', { year: 2027, q: 1, grow: '  Two kitchen shifts a week  ', rate: 4 });
+  ok('what she will do and her own number are kept with the skill', v.ok && JSON.stringify(v.skillQ) === JSON.stringify({ '2027-Q1': { skill: 'culinary', grow: 'Two kitchen shifts a week', rate: 4 } }), v);
+  ok('a quarter still ahead cannot be marked', (await sq('nia', { year: 2027, q: 1, done: 'yes' })).err === 'bad_done');
+  await sq('nia', { year: 2026, q: 4, grow: 'Learn five dishes', rate: 3 }); v = await sq('nia', { year: 2026, q: 4, done: 'yes' });
+  ok('this quarter\'s is marked done, and marking changes nothing else', v.skillQ['2026-Q4'].done === 'yes' && v.skillQ['2026-Q4'].grow === 'Learn five dishes' && v.skillQ['2027-Q1'].rate === 4);
+  v = await sq('nia', { year: 2026, q: 4, done: '' }); ok('… and can be unmarked', v.skillQ['2026-Q4'].done === undefined);
+  const mine = await call('getMyBoot', 'nia'), men = await call('getMyBoot', 'mo'), oth = JSON.stringify(await call('getMyBoot', 'pat')), hr = JSON.stringify(await call('getMyBoot', 'hal'));
+  ok('she has it, and so does her mentor', JSON.stringify(mine).includes('Learn five dishes') && (await call('getMyMentees', 'mo')).mentees[0].skillQ['2027-Q1'].rate === 4 && JSON.stringify(men).includes('Learn five dishes'));
+  ok('… a colleague, HR and the public never do', !oth.includes('Learn five dishes') && !hr.includes('Learn five dishes') && !(await (await api.default({ method: 'POST', json: async () => ({ fn: 'getData', args: [''] }), headers: new Map() }, {})).text()).includes('Learn five dishes'));
+}
 ok('the boot has her own plan and nobody else\'s', (await call('getMyBoot', 'nia')).somd.mine.total === 17 && !boot.somd.mine && boot.somd.over === undefined);
 
 /* what ticks itself */

@@ -41,6 +41,13 @@ var SO_TX={
   helpFine:{en:'🔒 HR, this campus’s leadership and admins only. Health check-ins are private and are never part of this. A low number can have a good reason, like being away or having a broken phone — ask first.',km:'🔒 សម្រាប់តែ HR ថ្នាក់ដឹកនាំសាខានេះ និងអ្នកគ្រប់គ្រង។ ការពិនិត្យសុខភាពជារឿងឯកជន ហើយមិនដែលរាប់បញ្ចូលទេ។ លេខទាបអាចមានហេតុផលល្អ ដូចជាមិននៅ ឬទូរស័ព្ទខូច — សូមសួរជាមុន។'}, noHr:{en:'Ask an admin to tick “HR access” on your account to see SOMD and who needs help.',km:'សូមសុំអ្នកគ្រប់គ្រងគូស “HR access” លើគណនីរបស់អ្នក ដើម្បីមើល SOMD និងអ្នកដែលត្រូវការជំនួយ។'},
   bell:{en:'{n} people have reached day 90 in SOMD. Decide what happens next.',km:'មនុស្ស {n} នាក់បានដល់ថ្ងៃទី ៩០ ក្នុង SOMD។ សម្រេចអ្វីបន្ទាប់។'}, bellMine:{en:'{n} steps of your first 90 days are behind. Next: {t}',km:'{n} ជំហាននៃ ៩០ ថ្ងៃដំបូងរបស់អ្នកយឺត។ បន្ទាប់៖ {t}'}, mentee:{en:'Their first 90 days',km:'៩០ ថ្ងៃដំបូងរបស់គេ'}
 };
+/* growing that skill, quarter by quarter (Dec 2026, Uriah). Khmer drafts. */
+var SKQ_TX={
+  t:{en:'Growing it',km:'អភិវឌ្ឍវា'}, grow:{en:'In {q}, I’ll grow it by…',km:'ក្នុង {q} ខ្ញុំនឹងអភិវឌ្ឍវាដោយ…'}, ph:{en:'One thing you will really do. For example: edit one video every week.',km:'រឿងមួយដែលអ្នកនឹងធ្វើពិតប្រាកដ។ ឧទាហរណ៍៖ កាត់តវីដេអូមួយរៀងរាល់សប្តាហ៍។'},
+  rate:{en:'How strong am I at it now?',km:'ឥឡូវនេះខ្ញុំខ្លាំងប៉ុណ្ណាក្នុងជំនាញនេះ?'}, lo:{en:'1 = just starting',km:'១ = ទើបចាប់ផ្តើម'}, hi:{en:'10 = I could teach it',km:'១០ = ខ្ញុំអាចបង្រៀនបាន'},
+  did:{en:'Did I do it?',km:'តើខ្ញុំបានធ្វើវាទេ?'}, yes:{en:'Done',km:'បានធ្វើ'}, no:{en:'Not done',km:'មិនបានធ្វើ'}, see:{en:'You and your mentor see this.',km:'អ្នក និងអ្នកណែនាំរបស់អ្នកឃើញវា។'},
+  hist:{en:'Quarter by quarter',km:'ពីមួយត្រីមាសទៅមួយត្រីមាស'}, ofT:{en:'The skill they’re growing',km:'ជំនាញដែលគេកំពុងអភិវឌ្ឍ'}, none:{en:'Nothing written for {q} yet. A good thing to talk about in your next 1-on-1.',km:'មិនទាន់មានអ្វីសរសេរសម្រាប់ {q} ទេ។ ជារឿងល្អសម្រាប់និយាយក្នុងការជួប ១ ទល់ ១ លើកក្រោយ។'}, open:{en:'Not marked yet',km:'មិនទាន់គូស'}, need:{en:'Write what you will do, or pick a number.',km:'សូមសរសេរអ្វីដែលអ្នកនឹងធ្វើ ឬជ្រើសលេខមួយ។'}
+};
 var SO_PARTS=[['p1',['app','skill','mentor','contract','papers','lang','tests']],['p2',['skillplan','goals','life','fund','money']],['p3',['read','eos']],['p4',['manage','project','meet']]];
 var SO_FORMS={ skillplan:[['now','f_now'],['goal','f_goal'],['year','f_year'],['how','f_how'],['who','f_who']], fund:[['how','g_how'],['who','g_who'],['when','g_when']] };
 function so_(k, v){ var x=SO_TX[k]||{en:k}, s=LANG==='km' && x.km ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
@@ -76,7 +83,47 @@ function skPickHtml_(id){
 }
 function skCardHtml_(){   // Profile & settings
   if(!soOn_()) return '';
-  return '<div class="card" id="skCard"><b>🎯 '+esc(so_('skill'))+'</b>'+betaTag_('somd')+'<p class="hint" style="margin:4px 0 8px">'+esc(so_('skillHint'))+'</p>'+skPickHtml_('skSel')+'</div>';
+  return '<div class="card" id="skCard"><b>🎯 '+esc(so_('skill'))+'</b>'+betaTag_('somd')+'<p class="hint" style="margin:4px 0 8px">'+esc(so_('skillHint'))+'</p>'+skPickHtml_('skSel')+skqHtml_()+'</div>';
+}
+/* ---------- growing it, quarter by quarter: what I will do, my own 1-10, and done or not (saveMySkillQuarter) ----------
+   S.me.skillQ = {'2027-Q1': {skill, grow, rate, done}}; typing is kept in S.so.d until it is saved. */
+function skq_(k, v){ var x=SKQ_TX[k], s=LANG==='km' && x.km ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
+function skqKey_(Q){ return Q.year+'-Q'+Q.q; }
+function skqPrev_(){ var Q=rkQ_('now'); return Q.q===1 ? { year:Q.year-1, q:4 } : { year:Q.year, q:Q.q-1 }; }
+function skqName_(k){ var a=String(k).split('-Q'); return 'Q'+a[1]+' '+a[0]; }
+function skqMarkHtml_(k, r){
+  return '<div class="skqDid"><span>'+esc(skq_('did'))+'</span>'+[['yes','✓ '],['no','']].map(function(o){ var on=r.done===o[0]; return '<button class="skqBtn '+o[0]+(on ? ' on' : '')+'" aria-pressed="'+on+'" data-so="skqDone|'+k+'|'+(on ? '' : o[0])+'">'+o[1]+esc(skq_(o[0]))+'</button>'; }).join('')+'</div>';
+}
+function skqHistHtml_(all, skip){   // the quarters already written, the newest first
+  var ks=Object.keys(all||{}).filter(function(k){ return k!==skip && (all[k].grow || all[k].rate); }).sort().reverse(); if(!ks.length) return '';
+  return '<div class="skqHist"><b>'+esc(skq_('hist'))+'</b>'+ks.map(function(k){ var r=all[k];
+    return '<div class="skqRow" data-skqrow="'+esc(k)+'"><div class="skqTop"><b>'+esc(skqName_(k))+'</b><span>'+esc(skName_(r.skill))+'</span>'+(r.rate ? '<b class="skqN">'+r.rate+'/10</b>' : '')+'</div>'+
+      (r.rate ? '<div class="skqBar"><i style="width:'+r.rate*10+'%"></i></div>' : '')+
+      (r.grow ? '<p>'+(r.done==='yes' ? '✓ ' : '')+esc(r.grow)+(r.done==='no' ? ' <small>· '+esc(skq_('no'))+'</small>' : '')+'</p>' : '')+'</div>'; }).join('')+'</div>';
+}
+function skqHtml_(){
+  if(!S.me.skill) return '';
+  var T=soT_(), all=S.me.skillQ||{}, now=skqKey_(rkQ_('now')), nxt=skqKey_(rkQ_('next')), prev=skqKey_(skqPrev_()), k=T.skq===nxt ? nxt : now, r=all[k]||{}, p=all[prev];
+  var grow=T.d['skq.grow.'+k]!==undefined ? T.d['skq.grow.'+k] : r.grow||'', rate=T.d['skq.rate.'+k]!==undefined ? T.d['skq.rate.'+k] : r.rate||0;
+  var h='<div class="skq" id="skQuarter"><b>🌱 '+esc(skq_('t'))+'</b>';
+  if(p && p.grow && !p.done) h+='<div class="skqLast" id="skqLast"><small>'+esc(skqName_(prev))+'</small><p>'+esc(p.grow)+'</p>'+skqMarkHtml_(prev, p)+'</div>';   // last quarter's, still to mark
+  h+='<div class="campusSeg">'+[now,nxt].map(function(x){ return '<button class="campusBtn'+(x===k ? ' on' : '')+'" aria-pressed="'+(x===k)+'" data-so="skq|'+x+'">'+esc(skqName_(x))+'</button>'; }).join('')+'</div>'+
+    '<label class="f" for="skqGrow">'+esc(skq_('grow',{q:skqName_(k)}))+'</label><textarea id="skqGrow" rows="2" maxlength="300" data-sod="skq.grow.'+k+'" placeholder="'+esc(skq_('ph'))+'">'+esc(grow)+'</textarea>'+
+    '<div class="f skqLbl" id="skqRateL">'+esc(skq_('rate'))+'</div><div class="skqRate" role="group" aria-labelledby="skqRateL">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<button class="'+(n===rate ? 'on' : n<rate ? 'in' : '')+'" aria-pressed="'+(n===rate)+'" data-so="skqRate|'+k+'|'+n+'">'+n+'</button>'; }).join('')+'</div>'+
+    '<div class="skqEnds"><small>'+esc(skq_('lo'))+'</small><small>'+esc(skq_('hi'))+'</small></div>'+
+    '<button class="btn small" data-so="skqSave|'+k+'">'+esc(so_('save'))+'</button>'+
+    (k===now && r.grow ? skqMarkHtml_(k, r) : '')+'<p class="hint">🔒 '+esc(skq_('see'))+'</p>';
+  return h+skqHistHtml_(all, k)+'</div>';
+}
+function skqSend_(k, x, then){
+  var T=soT_(), a=k.split('-Q'), body={ year:Number(a[0]), q:Number(a[1]) }; if(T.skqBusy) return; T.skqBusy=true; Object.keys(x).forEach(function(f){ body[f]=x[f]; });
+  run('saveMySkillQuarter',[S.auth.user,S.auth.pin,body],function(d){ T.skqBusy=false; if(!d || !d.ok){ showMsg(so_('failed')); return; } S.me.skillQ=d.skillQ; if(then) then(); showMsg(so_('saved')); render(); }, function(){ T.skqBusy=false; showMsg(so_('failed')); });
+}
+/* a mentor's look at it, on their mentee's page */
+function skqMenteeHtml_(m){
+  if(!soOn_() || !m) return ''; var all=m.skillQ||{}, now=skqKey_(rkQ_('now')), nxt=skqKey_(rkQ_('next')), sk=m.skill||(personOf(m.id)||{}).skill; if(!sk) return '';
+  var blank=!(all[now]&&all[now].grow) && !(all[nxt]&&all[nxt].grow);
+  return '<div class="card" id="skqMentee"><b>🌱 '+esc(skq_('ofT'))+'</b>'+betaTag_('somd')+'<p class="sub" style="margin:4px 0 0">'+esc(skName_(sk))+'</p>'+(blank ? '<p class="hint">'+esc(skq_('none',{q:skqName_(now)}))+'</p>' : '')+skqHistHtml_(all, '')+'</div>';
 }
 function skSave_(v){
   run('saveMySkill',[S.auth.user,S.auth.pin,v],function(d){
@@ -319,6 +366,11 @@ document.addEventListener('click', function(e){
   else if(op==='book'){ S.view='library'; S.libBook=a[1]; S.libStep=null; libLoad_(); render(); window.scrollTo(0,0); }
   else if(op==='go') soGo_(a[1]);
   else if(op==='skillOther'){ var v=String(T.d.skOther!==undefined ? T.d.skOther : (S.me.skill||'').slice(2)).trim(); if(v) skSave_('c:'+v); }
+  else if(op==='skq'){ T.skq=a[1]; render(); }
+  else if(op==='skqRate'){ T.d['skq.rate.'+a[1]]=Number(a[2]); render(); }
+  else if(op==='skqDone') skqSend_(a[1], { done:a[2] });
+  else if(op==='skqSave'){ var gk='skq.grow.'+a[1], rk='skq.rate.'+a[1], sx={}; if(T.d[gk]!==undefined) sx.grow=T.d[gk].trim(); if(T.d[rk]) sx.rate=T.d[rk];
+    if(sx.grow===undefined && !sx.rate){ showMsg(skq_('need')); return; } skqSend_(a[1], sx, function(){ delete T.d[gk]; delete T.d[rk]; }); }
   else if(op==='sort'){ T.sort=a[1]; render(); }
   else if(op==='note'){ var n=String(T.d['note:'+a[1]]||'').trim(); if(!n) return;
     run('staffHelpNote',[S.auth.user,S.auth.pin,T.camp,a[1],n],function(d){ if(!d || !d.ok){ showMsg(so_('failed')); return; } delete T.d['note:'+a[1]]; T.help=d; showMsg(so_('saved')); render(); }, function(){ showMsg(so_('failed')); }); }

@@ -135,7 +135,27 @@ mem.beta = { open: { somd: { at: today, by: 'Ada' } } };
   ok('Profile has the skill', await p.$eval('#skSel', (e) => e.value) === 'culinary');
   await p.selectOption('#skSel', 'c:'); await p.fill('[data-sod="skOther"]', 'Coffee roasting'); await p.click('[data-so="skillOther"]'); await p.waitForFunction(() => S.me.skill === 'c:Coffee roasting');
   ok('… or one named by hand', mem.staff.find((r) => r.id === 'nia').skill === 'c:Coffee roasting');
+  /* growing it, quarter by quarter */
+  ok('under the skill: this quarter and the next', /Q4 2026/.test(await txt(p, '#skQuarter .campusSeg')) && /Q1 2027/.test(await txt(p, '#skQuarter .campusSeg')) && !(await p.$('#skQuarter .skqDid')));
+  await p.fill('#skqGrow', 'Roast one batch a week'); await p.click('[data-so="skqRate|2026-Q4|3"]');
+  ok('a tap on a number keeps what is typed', await p.$eval('#skqGrow', (e) => e.value) === 'Roast one batch a week');
+  await p.click('[data-so="skqSave|2026-Q4"]'); await p.waitForSelector('#skQuarter .skqDid');
+  await p.click('[data-so="skqDone|2026-Q4|yes"]'); await p.waitForSelector('#skQuarter .skqBtn.yes.on');
+  let q4 = mem.staff.find((r) => r.id === 'nia').skillQ['2026-Q4']; ok('saved, and marked done', q4.grow === 'Roast one batch a week' && q4.rate === 3 && q4.done === 'yes', q4);
+  await p.click('[data-so="skq|2027-Q1"]'); await p.fill('#skqGrow', 'Train someone else'); await p.click('[data-so="skqRate|2027-Q1|5"]'); await p.click('[data-so="skqSave|2027-Q1"]');
+  await p.waitForFunction(() => S.me.skillQ['2027-Q1'] && S.me.skillQ['2027-Q1'].rate === 5);
+  ok('the next quarter has no done button, and Q4 is listed below with its bar', !(await p.$('#skQuarter > .skqDid')) && /Q4 2026.*3\/10.*Roast/.test(await txt(p, '.skqHist')) && await p.$eval('.skqBar i', (e) => e.offsetWidth > 20)); ok('fits a small phone', await fits(p)); await shot(p, 'skq');
+  await p.$eval('#skCard', (e) => e.scrollIntoView()); if (process.env.SO_SHOTS) await (await p.$('#skCard')).screenshot({ path: process.env.SO_SHOTS + '/skq-card.png' });
+  /* last quarter's, never marked, asks */
+  await p.evaluate(() => { S.me.skillQ = Object.assign({ '2026-Q3': { skill: 'culinary', grow: 'Cook for ten', rate: 2 } }, S.me.skillQ); render(); });
+  ok('last quarter’s still to mark comes first', /Q3 2026.*Cook for ten.*Done/.test(await txt(p, '#skqLast')));
   await p.context().close();
+  const k = await open('nia', 'km', 'dark'); watch(k); await k.evaluate(() => { S.view = 'profile'; render(); }); await k.waitForSelector('#skQuarter');
+  ok('in Khmer and dark, it fits', /អភិវឌ្ឍវា/.test(await txt(k, '#skQuarter')) && await fits(k)); if (process.env.SO_SHOTS) await (await k.$('#skCard')).screenshot({ path: process.env.SO_SHOTS + '/skq-card-km.png' });
+  await k.context().close();
+  const mm = await open('mo'); watch(mm); await mm.evaluate(() => { S.view = 'mentor'; S.mentee = S.mentees.find((x) => x.id === 'nia'); S.menteeLogs = []; render(); }); await mm.waitForSelector('#skqMentee');
+  ok('her mentor sees it on her page, to talk about', /Coffee roasting/.test(await txt(mm, '#skqMentee')) && /Train someone else/.test(await txt(mm, '#skqMentee')) && !(await mm.$('#skqMentee button')) && await fits(mm)); if (process.env.SO_SHOTS) await (await mm.$('#skqMentee')).screenshot({ path: process.env.SO_SHOTS + '/skq-mentor.png' });
+  await mm.context().close();
 }
 { // the first rock: made by itself, walked through, ticked by hand
   const p = await open('nia'); watch(p); await p.evaluate(() => { window.confirm = () => true; });

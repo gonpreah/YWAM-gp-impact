@@ -10987,3 +10987,7 @@ Fields (the names, and the chapter on the years of loss), The Hiding Place, The 
 - `Khmer 2005`
 
 The pop-up behind My Home's verse. "What God spoke to me" is the title over what everyone writes. "The Bible Recap" is the podcast's own name and stays in English.
+
+## 307. Growing my skill, quarter by quarter
+
+The words are beside their English in public/teams/74-somd.js (`SKQ_TX`) — drafts. On Profile, under the skill a person picked.

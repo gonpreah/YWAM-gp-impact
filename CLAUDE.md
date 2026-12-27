@@ -3417,6 +3417,12 @@ time-management project is a **real project** their mentor signs off; at day 90 
   reopen, hand, books) HR only. HR never gets a partner's name or a budget line, only done / not.
 - **The skill** (`staff.skill`, `SKILL_IDS` = the page's `SK_LIST`, or `c:<own words>`; `saveMySkill`): Profile → 🎯; `skTagHtml_(p)` puts role and skill in bold by the name
   on the directory, a person's page, My Home, a mentee's page. On the signed-in roster only (`publicStaff_` drops it).
+- **Growing it, quarter by quarter** (Dec 2026, Uriah: "there is a tool for them to pick their one thing. But there's nothing about growing it this
+  quarter"): under the skill on Profile (`skqHtml_`, `#skQuarter`), once one is picked — this quarter or the next (`[data-so="skq|2027-Q1"]`), what I will
+  do (`#skqGrow`), how strong I am 1–10 (`skqRate`), Save (`skqSave`), and Done / Not done (`skqDone`; last quarter's, never marked, comes first,
+  `#skqLast`), then each quarter with its bar. `saveMySkillQuarter(user, pin, {year, q, grow?, rate?, done?})` → `staff.skillQ` = {'2027-Q1': {skill, grow,
+  rate, done, at}} (last quarter, this one or the next; 12 kept). **Only the person and their approved mentor** get it (`selfStaff_`, `getMyMentees` →
+  `skqMenteeHtml_`, `#skqMentee`, read only) — not HR, not a roster. It is not a rock and counts in no score.
 - **Where**: My Ministry → HR → **SOMD** and **Needs help** (`somdhr` / `somdhelp`, top tabs), the same on ☰ → HR; My Home's card (`somdHomeHtml_`, in place of the first 30 days);
   `?view=somd`; the boot's `somd` = {mine, over}; bell items are `bellOnly`.
 - **Needs help most** (`staffHelp`, HR only): days in the app in 30 (`appUse_`, shared with Admin → App use; 20 = using it) and money owed (the finance tool's

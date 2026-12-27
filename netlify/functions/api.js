@@ -1373,6 +1373,7 @@ function selfStaff_(s, extra) {
   /* fromApp: added to the GP app from their portal application (portalGpAdd) — the steps say what came from it */
   return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
     onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {},
+    s.skillQ ? { skillQ: skillQOf_(s) } : {},   // growing my skill, quarter by quarter: mine and my mentor's
     { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } }, extra || {});
 }
 /* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
@@ -2874,7 +2875,7 @@ async function getMyMentees(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const rows = await getStaff_();
-  const mine = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'approved'; }).map(staffCard_);
+  const mine = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'approved'; }).map(function (x) { return Object.assign(staffCard_(x), x.skillQ ? { skillQ: skillQOf_(x) } : {}); });
   /* How my mentees are doing with THEIR 1-on-1s (Nov 2026, Uriah: "looking at the people I'm mentoring, how they're doing
      with their one-on-ones — how many have they done and logged this month?"). For a mentee who mentors other people:
      each of those people's first name and how many 1-on-1s the mentee has held with them this month (Cambodia's
@@ -22367,6 +22368,49 @@ async function saveMySkill(username, pin, skill) {
   const w = await mutateStaff_(function (rows) { const r = rows.find(function (x) { return x.id === a.s.id; }); if (!r) return { abort: true, ok: false }; if (v) r.skill = v; else delete r.skill; return { ok: true }; });
   return w && w.ok ? { ok: true, skill: v } : (w || { ok: false, err: 'busy' });
 }
+/* Growing that skill, quarter by quarter (Dec 2026, Uriah: "there is a tool for them to pick their one thing. But there's nothing
+   about growing it this quarter"). staff.skillQ = {'2027-Q1': {skill, grow (what I will do), rate (1-10, my own), done ('yes' | 'no'), at}}:
+   last quarter, this one and the next may be written; a quarter still ahead can't be marked. Read by the person themself and their
+   approved mentor (selfStaff_, getMyMentees) — never on a roster. */
+const SKILLQ_KEEP = 12;
+function skillQKey_(y, q) { return y + '-Q' + q; }
+function skillQuarters_() {
+  const n = meetNow_(), at = function (d) { const i = n.year * 4 + (n.q - 1) + d; return { year: Math.floor(i / 4), q: i % 4 + 1 }; };
+  return { prev: at(-1), now: at(0), next: at(1) };
+}
+function skillQOf_(s) {
+  const src = isObj_(s && s.skillQ) ? s.skillQ : {}, out = {};
+  Object.keys(src).filter(function (k) { return /^20\d\d-Q[1-4]$/.test(k) && isObj_(src[k]); }).sort().slice(-SKILLQ_KEEP).forEach(function (k) {
+    const x = src[k], n = Number(x.rate), row = { skill: cleanSkill_(x.skill), grow: String(x.grow || '').slice(0, 300) };
+    if (Number.isInteger(n) && n >= 1 && n <= 10) row.rate = n;
+    if (x.done === 'yes' || x.done === 'no') row.done = x.done;
+    out[k] = row;
+  });
+  return out;
+}
+async function saveMySkillQuarter(username, pin, x) {
+  const a = await somdAuth_(username, pin); if (a.out) return a.out;
+  x = isObj_(x) ? x : {};
+  const Q = skillQuarters_(), k = skillQKey_(Number(x.year), Number(x.q)), when = Object.keys(Q).find(function (w) { return skillQKey_(Q[w].year, Q[w].q) === k; });
+  if (!when) return { ok: false, err: 'bad_quarter' };
+  const has = function (f) { return Object.prototype.hasOwnProperty.call(x, f); }, rate = Number(x.rate);
+  if (has('rate') && !(Number.isInteger(rate) && rate >= 1 && rate <= 10)) return { ok: false, err: 'bad_rate' };
+  if (has('done') && (['yes', 'no', ''].indexOf(x.done) === -1 || (x.done && when === 'next'))) return { ok: false, err: 'bad_done' };
+  let out = null;
+  const w = await mutateStaff_(function (rows) {
+    const r = rows.find(function (y) { return y.id === a.s.id; }); if (!r) return { abort: true, ok: false };
+    const all = isObj_(r.skillQ) ? Object.assign({}, r.skillQ) : {}, row = Object.assign({}, isObj_(all[k]) ? all[k] : {});
+    if (!row.skill && !cleanSkill_(r.skill)) return { abort: true, ok: false, err: 'no_skill' };
+    if (has('grow') || has('rate') || !row.skill) row.skill = when === 'prev' && row.skill ? row.skill : cleanSkill_(r.skill) || row.skill;   // a quarter that is over keeps the skill it was about
+    if (has('grow')) row.grow = String(str_(x.grow, 300) || '').trim();
+    if (has('rate')) row.rate = rate;
+    if (has('done')) { if (x.done && !row.grow) return { abort: true, ok: false, err: 'no_plan' }; if (x.done) row.done = x.done; else delete row.done; }
+    row.at = new Date().toISOString(); all[k] = row;
+    Object.keys(all).sort().slice(0, -SKILLQ_KEEP).forEach(function (old) { delete all[old]; });
+    r.skillQ = all; out = skillQOf_(r); return { ok: true };
+  });
+  return w && w.ok ? { ok: true, skillQ: out } : (w || { ok: false, err: 'busy' });
+}
 /* HR's page: everyone in it on a campus */
 async function somdBoard(username, pin, campus) {
   const a = await somdHrAuth_(username, pin, campus); return a.out || somdBoardOut_(a);
@@ -33073,6 +33117,7 @@ const HANDLERS = {
   somdLearn: function (a) { return somdLearn(a[0], a[1], a[2]); },
   somdSign: function (a) { return somdSign(a[0], a[1], a[2], a[3]); },
   saveMySkill: function (a) { return saveMySkill(a[0], a[1], a[2]); },
+  saveMySkillQuarter: function (a) { return saveMySkillQuarter(a[0], a[1], a[2]); },
   somdBoard: function (a) { return somdBoard(a[0], a[1], a[2]); },
   somdHr: function (a) { return somdHr(a[0], a[1], a[2], a[3], a[4]); },
   staffHelp: function (a) { return staffHelp(a[0], a[1], a[2]); },
