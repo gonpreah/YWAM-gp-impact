@@ -489,6 +489,7 @@ function mentorHtml(){
     h+=supMentorCardHtml_(S.menteeSupport, m);
     h+=libMenteeHtml_(m);
     h+=ooMenteeSectionHtml_(m);
+    h+=skqMenteeHtml_(m);   // the skill they're growing, quarter by quarter (74-somd.js)
     h+=somdMenteeHtml_(m);   // their first 90 days (74-somd.js)
     h+=pipMenteeCardHtml_(m);   // a performance improvement plan (33-pip.js)
 

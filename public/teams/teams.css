@@ -9179,3 +9179,25 @@ details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
 .hospTurnRow small { color:var(--muted); }
 .hospTurnRow .btn { flex:none; margin:0; }
 .hospBookIt { background:var(--surface2); border-left:3px solid var(--accent); border-radius:8px; padding:8px 10px; margin:0 0 10px; font-size:14px; font-weight:600; }
+
+/* growing my skill, quarter by quarter (74-somd.js skqHtml_) */
+.skq { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+.skq .campusSeg { max-width:none; margin:10px 0 4px; }
+.skqLast { margin:10px 0; padding:10px 12px; border:1px solid var(--line); border-radius:12px; }
+.skqLast p, .skqRow p { margin:4px 0 0; overflow-wrap:anywhere; }
+.skqLbl { margin-top:12px; }
+.skqRate { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:6px; }
+@media (min-width:520px){ .skqRate { grid-template-columns:repeat(10,1fr); } }
+.skqRate button, .skqBtn { min-height:44px; border:1px solid var(--line); border-radius:10px; background:transparent; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+.skqRate button.in { border-color:var(--accent); }
+.skqRate button.on, .skqBtn.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.skqEnds { display:flex; justify-content:space-between; gap:10px; margin:4px 0 12px; opacity:.75; }
+.skqDid { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+.skqDid span { flex:1 1 100%; font-weight:600; }
+.skqBtn { padding:0 18px; }
+.skqHist { margin-top:14px; }
+.skqRow { margin-top:12px; }
+.skqBar { height:8px; border-radius:99px; background:var(--line); overflow:hidden; }
+.skqBar i { display:block; height:100%; border-radius:99px; background:var(--accent); }
+.skqTop { display:flex; gap:8px; align-items:baseline; margin-bottom:5px; }
+.skqTop span { flex:1; min-width:0; overflow-wrap:anywhere; }

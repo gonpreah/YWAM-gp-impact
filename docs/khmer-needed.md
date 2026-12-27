@@ -11019,3 +11019,7 @@ The pop-up behind My Home's verse. "What God spoke to me" is the title over what
 - `Nothing to take back.`
 
 The hospitality team's booking page. Arrived / Left are buttons a stay is marked with as people come and go; "Book it" picks the beds for a request in one tap. Short labels on buttons — keep them short.
+
+## 308. Growing my skill, quarter by quarter
+
+The words are beside their English in public/teams/74-somd.js (`SKQ_TX`) — drafts. On Profile, under the skill a person picked.
