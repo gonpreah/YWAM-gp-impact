@@ -531,8 +531,9 @@ function teamsDashboardHtml_(campus, trips){
   if(rm!==null || rf!==null) tiles.push({ name:t('Men / Women Reached'), text:fmt(rm,'')+' / '+fmt(rf,''), has:true });
   // figures with numbers in first, so the six on show aren't dashes
   tiles=tiles.slice(0,2).concat(tiles.slice(2).filter(function(x){ return x.has; }), tiles.slice(2).filter(function(x){ return !x.has; }));
-  var list=S.mmDashAll?tiles:tiles.slice(0,6);
-  var h='<h3>📈 '+esc(gpT('{period} at a glance',{period:teamPeriodLabel_()}))+'</h3><div class="mmGrid">';
+  /* every figure as a block, wrapping onto the next row — no sideways strip, no "Show all" (Dec 2026, Andrew) */
+  var list=tiles;
+  var h='<h3>📈 '+esc(gpT('{period} at a glance',{period:teamPeriodLabel_()}))+'</h3><div class="mmGrid teamTiles" id="teamTiles">';
   list.forEach(function(tl){
     h+='<div class="mmTile'+(tl.has?'':' empty')+'"'+(tl.id?' id="'+tl.id+'"':'')+'><div class="mmTileName">'+esc(tl.name)+'</div>'+
       '<div class="mmTileNum">'+(tl.has?tl.text:'—')+'</div>'+
@@ -540,8 +541,6 @@ function teamsDashboardHtml_(campus, trips){
       '<div class="mmTileSub">'+esc(gpT('{n} teams',{n:shown.length}))+'</div></div>';
   });
   h+='</div>';
-  if(tiles.length>6) h+='<button class="linkbtn" id="mmDashAll" style="margin:-6px 0 8px">'+
-    esc(S.mmDashAll ? t('Show fewer') : gpT('Show all {n} metrics',{n:tiles.length}))+'</button>';
   if(ctry.list.length) h+='<div class="card slim teamCountries" id="teamCountries"><div class="teamCountriesHead">🌍 '+esc(gpT('{n} countries',{n:ctry.list.length}))+'</div>'+
     ctry.list.map(function(x){ return '<div class="teamCountry"><span>'+esc(x.name)+'</span><span class="hint">'+esc(gpT('{n} teams',{n:x.teams}))+(x.people?' · '+esc(gpT('{n} people',{n:x.people})):'')+'</span></div>'; }).join('')+
     (ctry.none ? '<div class="hint" style="margin-top:4px">'+esc(gpT('{n} teams with no country yet',{n:ctry.none}))+'</div>' : '')+'</div>';

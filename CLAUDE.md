@@ -1015,6 +1015,7 @@ show up here too), men/women reached, notes.
   own payload, **replacing** a hand-logged row for the same campus / metric / year /
   week so nothing double-counts. A cancelled team produces no rows. The Base dashboard
   and the GP roll-up know nothing about trips.
+- **Its figures are blocks that wrap** (`#teamTiles`, `.mmGrid.teamTiles`: two a row, three from 520px; every figure shown, no "Show all" link, no sideways strip — Dec 2026, Andrew).
 - `getMyBoot` carries `teamTrips` only for Outreach Teams staff; everyone else loads them
   on demand (`#teamsPage[data-campus]` in `bind()`).
 - **Every server test copies `team-seed.js` next to `api.js`** (api.js imports it) — a
@@ -3792,7 +3793,7 @@ leaves others as just projects, also … an issues list … issues can become pr
   item, `pjNotifItems_`; none named → the Campus Directors) → 'lead' (Campus Leadership only: a card on the meeting's agenda, `cardId` / `fromIssue`). It never
   shows to the department's other ministries. While the meeting has it nobody else settles it (`with_lead`); once its card is finished, the team reads what was
   decided (`projFromCard_`, worked out on read). At 'dept' only Campus Leadership turns it into something — the department's; the writer is told (`issueSettled`).
-- **My Home's four boxes** while this and `home` are on: Projects (`data-hmw="rocks"`, `pjHomeBox_`: rocks, my projects and to-dos; its page adds
+- **My Home's four boxes** while this and `home` are on: GP Tasks (named so since Dec 2026, Andrew; `data-hmw="rocks"`, `pjHomeBox_`: rocks, my projects and to-dos; its page adds
   `#hmToday`) · Weekly goals · Issues (`pjIssueBox_`, opens the list) · Scorecard. The boot's `proj` = {mine, issues, issueN, up}.
 - **Weekly goals from the list**: `#goalPick` on the goals card → a goal with `ref` 'rock|id' / 'project|id' / 'task|id' (`[data-goalref]` opens it). A task's goal and the
   task finish together (`goalTicksTasks_`, `goalFollowsTask_`); a rock's or project's goal has its own slider — the week's part of it.
@@ -3817,6 +3818,30 @@ leaves others as just projects, also … an issues list … issues can become pr
   `S.view='tasks'` (GP Tasks' own page), All and every board `S.view='projects'`. The Inbox stays the first tab after All: loose tasks land there.
 - **Talking makes projects** (`voiceTasks` with `opts.projects`, only while Projects is on: `VOICE_SCHEMA_PROJ`, `<projects>` J1…, new ones N1…): the review
   groups tasks under each project (`.gvProj`, its name and team can be changed, untick it and its tasks go to their list); Add makes the project first.
+
+## GP Tasks with four tabs — in beta, part `gptabs` (teams/90-gptabs.js; api.js gptLinks_, Dec 2026, Andrew)
+"The tasks its own thing, but still linked to the projects … underneath it shows in small text what rock or project is linked … when you mark a
+task, it moves the progress bar … the separate GP Tasks app … just tasks and the calendar … but still integrated and connected." From the
+preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issues").
+- **Main app** (`g4On_()`: the part on, `pjOn_()`, not the tasks app): `ctSegHtml_` draws `g4SegHtml_` — ✅ Tasks · 📁 Projects · 🪨 Rocks · ⚠️ Issues
+  (`#g4Seg`, `[data-g4part]`), 📅 (unless `calhome`), ❓ What's what (`[data-g4help]` → `#g4Help`, drawn outside the page) and 🌗.
+  - **Tasks** = GP Tasks' own page with its lists as before; the Projects beta's one row of list / project / rock tabs stands aside
+    (`gptPjRow_()` in 12-tasks.js).
+  - **Projects** (`S.view='gp4'`, part projects): my teams' projects (`pjShown_ 'mine'`), List | Board (`[data-g4look]`, `gp-g4-look`; To do ·
+    Doing · Done worked out from its tasks, `g4Col_`), a project's page (`[data-g4open="project|id"]`): its rock (`#g4RockSel`), bar
+    (`#g4Cnt`), tasks as List | Board (`[data-g4inlook]`, ▶ Start / ✓ Done `[data-g4mv]`), `#g4TaskIn` adds one (`saveGpTask {projId}`: the
+    server puts it in the team's list).
+  - **Rocks** (part rocks): this quarter's (and next), a rock's page: its projects and its own tasks (`rockId`).
+  - **Issues**: the Projects beta's Issues page under the same row. Projects' own page opened elsewhere goes here (`g4Redirect_`: My Home's
+    GP Tasks box → Tasks, others → Projects).
+  - ＋ (`#g4Plus`) opens a box in the middle of the screen (`#g4Box`): a project (with a rock, `#g4BoxRock`) or a rock (my ministry's).
+- **Both apps** (`g4LinkOn_()`): under a task, `g4LinkHtml_` — 🪨 rock and 📁 project in small text (`.g4Links`, `[data-g4go]`), from getGpTasks'
+  **`links`** (`gptLinks_`: {proj: {id: {title, n, done, pct, rockId}}, rock: {id: {title, pct, n, done, q}}}, only what the person may see).
+  The separate app opens a small sheet (`#g4Mini`, its bar, "See everything in the YWAM GP app" → `teams.html?view=gp4&open=k|id`). Ticking
+  a task says how far its bars moved (`g4Ticked_` / `g4Took_` from `gptTake_`). getTasksBoot carries `beta`.
+- **Server**: `gptabs` opens `projects` with it (`betaOk_`, `betaOut_`). A project may be part of a rock of its own campus (`saveProject {rockId}`,
+  `no_rock`); `rockTasksSync_` counts the tasks of a rock's projects too (and after saveProject / deleteProject / a task of such a project).
+- tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
 "Make department meetings in the department directors tabs for their ministries to run a mini eos" — and "make sure that the meetings
@@ -4256,6 +4281,8 @@ tests/test-whos-here-ui.mjs.
 - **The SR Ministries aren't counted** (Dec 2026, Andrew: "don't count the people in SR ministries"): staff whose main ministry
   is Sry Noi, LTN or Ponlork School (`WHOS_SKIP` in api.js) are left out of the staff list and every count (Base's On campus, My
   Home's figure, the board's Overview); `srMin` says how many, shown as one line under the staff (`#whoSrMin`). Khmer §168.
+- **Ministry staff aren't counted either** (Dec 2026, Andrew: "why is malu in on campus? Even though she is ministry staff?"): kind of staff
+  `ministry` (they serve off the base) is left out the same way; `minStaff` says how many (`#whoMinStaff`).
 
 - **Capacity** (`beds`, `capacity` in getWhosHere): SR Hospitality's beds booked tonight (every booking,
   `max(count, bedIds)`) over its beds not marked out — "· 72% full" next to On campus now on Base (not My Home
@@ -5560,6 +5587,10 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
   book of the month stays Campus Leadership's and admins'.
 
 ## A starter rock and two projects for every ministry (netlify/functions/starter-sets.js; api.js runStarterSets, 24 Dec 2026, Uriah)
+**Taken away again (26 Dec 2026, Andrew: "let's remove it all. I think it'll be more confusing than helpful")**: the hourly run calls
+`runStarterGone` once (`once:starterGone`) instead of `runStarterSets`: every starter task not ticked (`sx_…`, by `tool:setup`) and every starter
+rock / project nobody changed (`rk_sx_…` / `pj_sx_…`, still `updatedBy: 'tool:setup'`) are deleted; a ticked task stays, unlinked from what went;
+one a person changed stays as theirs. No starter sets are put in any more (starter-sets.js and its test are kept). What follows is history.
 "A set of projects and even one rock and a couple projects to every single ministry … as examples, but also as potential real projects and tasks." The hourly
 run puts them in **once a ministry** (`once:starterSets`), on both campuses: a rock (four tasks through the quarter), a project that uses the app for that
 ministry (weeks 1–3) and a real one (weeks 5–9). For this quarter, or the next when fewer than eight weeks are left. Owner = the ministry's leader; the tasks
@@ -5575,6 +5606,25 @@ contracts and rocks. **Whoever mentors someone has their 1-on-1s as rows** (`kin
 goal 100 until changed); the bold 1-on-1 card on My Home stays and has the same star (`.ooStar`). **Everyone stars up to three** (`msCanStar_`): they lead their own list; only
 Campus Leadership's (`msTeam_` / `myLeader_`) also go on the leadership meeting's scorecard, where a leader's own 1-on-1s are a row each. Numbers nothing dates (who has
 a mentor, rocks on track) are kept once a week by the hourly run (`runLevelBank`, `levelWk:<campus>`); before that, only this week and last show.
+
+## Smooth motion — in beta, part `motion` (teams/91-motion.js, Dec 2026, Andrew)
+"Make it fluid with motion, like iPhones do … when you make a new task, it zooms out of the plus button … shows where it's coming from …
+buttery and very smooth." One layer that watches the page (a MutationObserver on body), so no screen was changed:
+- **A sheet or pop-up** (`role="dialog"`, or one of `MV_SHEETS`: .gtSheet, .schedSheet, .askSheet, .lnSheet, .opsSheet, .orSheet, .hpSheet,
+  .tQrSheet, .g4Box, .sbSheet, .huntShow, .scbPop, .gameIntro; never `MV_SKIP`: the drawer, hwApp, tour, the Library reader…) grows out of
+  the thing tapped in the last 0.9 s (`_mv.tap`, a capturing pointerdown) and shrinks back into it when it closes: the removed sheet is put
+  back at the end of body as a ghost (`.mvGhost`, inert, no pointer events) for `MV_CLOSE_MS` and then removed. Only an animated transform
+  **added** to the sheet's own (`composite:'add'`, so a sheet centred with translate(-50%) is unaffected) and opacity; with no tap, it rises
+  28px. A browser without `composite:'add'` only fades. **The same sheet drawn again** (same id, else the same classes, added and removed in one
+  batch — a redraw while it is open) moves nowhere. Dimmed backgrounds (`MV_SCRIM`) fade. The sheets' own CSS entrances stand aside under
+  `body.gpMotion`.
+- **Pages**: `render` (a global) is wrapped; when `S.view` (or My Ministry's tab) changes, #main eases in (`MV_PAGE_MS`), not while the
+  widget zoom (`hwApp`) runs.
+- **Pressing**: a button (`MV_PRESS`) sinks by its size (7px of its width at most 4.5%) and springs back on release; a finger moving 10px lets go.
+  Animated with the CSS `scale` property through the Web Animations API, so no stylesheet transition is overwritten.
+- Off under prefers-reduced-motion and outside the beta; under a test browser unless `gp-motion-test` is set (a ghost would otherwise sit under
+  other tests' selectors for a moment). Ghosts keep their ids; being last in body, the real element is found first.
+- tests/test-motion-ui.mjs (`MV_SHOTS=<folder>`). sw.js SHELL v99.
 
 ## Projects & tasks scorecard — in beta, part `workscore` (teams/89-workscore.js; api.js getWorkScore, Dec 2026, Uriah)
 "A scorecard for … each department's ministries projects in progress … how many projects and tasks are running, and how many are completed … overall base …
@@ -5814,6 +5864,12 @@ but you can't delete them."
   (well-formed ids once each, 10 / 8 / 6 at most; null = the default; the apps also as `quickApps`, which the older
   `saveQuickApps` still writes) a moment after each change (`dashSoon_`) and at once on Done; the boot's own staff card
   carries both, never the roster.
+- **GP Calendar/Tasks can be added to the dock** under My Home in three horizons (it isn't there by default): a layout saved since Dec 2026 is `v: 3`
+  (`saveDashLayout` keeps 2 or 3), and only an older one has `caltasks` taken off; under that home it has ✕. It used to vanish the moment it was added.
+- **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
+  added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
+  next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),
+  📲 (`[data-gtwget]`, GP Tasks' own "an app of its own" sheet) and Open GP Tasks. Bound once on the document (`gtwBind_`).
 - tests/test-quick-apps-ui.mjs (Playwright needs `{force:true}` to click something that is wiggling). Khmer:
   docs/khmer-needed.md §117, §121.
 

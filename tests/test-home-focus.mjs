@@ -231,6 +231,23 @@ try {
     await l.page.click('#msHomeFold > summary'); await l.page.waitForTimeout(200);
     ok('a Campus Director’s has stars', await l.page.locator('#msHomeFold [data-msstar]').count() > 0);
     await l.ctx.close(); }
+  // GP Calendar/Tasks: not on the dock by default here, but it stays once someone adds it (Dec 2026, Andrew)
+  { await call('saveDashLayout', ['dara', '1234', null]);
+    const l = await open('dara');
+    const ids = () => l.page.$$eval('#qaBar .qaItem[data-qa]', els => els.map(e => e.getAttribute('data-qa')));
+    ok('GP Calendar/Tasks isn’t on the dock to start with', !(await ids()).includes('caltasks'));
+    await l.page.click('#qaEditBtn'); await l.page.waitForTimeout(300);
+    await l.page.click('#qaAdd'); await l.page.waitForSelector('#qaAddSheet');
+    await l.page.click('#qaAddSheet [data-qapick="a:caltasks"]'); await l.page.waitForTimeout(600);
+    await l.page.click('#qaDone'); await l.page.waitForTimeout(900);
+    const st = mem.staff.find(x => x.id === 'st3').dashLayout || {};
+    ok('… added from ＋, it shows and is saved', (await ids()).includes('caltasks') && (st.apps || []).includes('caltasks') && st.v === 3, JSON.stringify(st));
+    await l.ctx.close();
+    const l2 = await open('dara');
+    ok('… and is still there next time', (await l2.page.$$eval('#qaBar .qaItem[data-qa]', els => els.map(e => e.getAttribute('data-qa')))).includes('caltasks'));
+    await l2.page.click('#qaEditBtn'); await l2.page.waitForTimeout(300);
+    ok('… with a ✕ to take it off again', !!(await l2.page.$('.qaItem[data-qa="caltasks"] .qaX')));
+    await l2.ctx.close(); }
   ok('no page errors', !errors.length, errors.join(' | '));
 } catch (e) { fail++; console.log('CRASH', e && e.stack || e); }
 await browser.close(); srv.close();

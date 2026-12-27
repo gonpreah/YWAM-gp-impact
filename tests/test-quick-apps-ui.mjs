@@ -259,6 +259,35 @@ const drag = async (page, fromSel, toSel) => {
   await ctx.close();
 }
 
+// ---- the GP Tasks app as a widget (Dec 2026, Andrew) ----
+{
+  await call('saveDashLayout', ['di', '1234', null]);
+  const g0 = await call('getGpTasks', ['di', '1234']);
+  const inbox = (g0.lists || []).find(l => l.scope === 'personal' && l.ownerId === 'st5');
+  await call('saveGpTask', ['di', '1234', { listId: inbox.id, title: 'Buy milk for the cafe', rid: 'r1' }]);
+  const { ctx, page } = await open('di');
+  ok('the GP Tasks app widget is not on the card until added', !(await page.$('#gtWidget')));
+  await page.click('#qaEditBtn'); await page.waitForTimeout(250);
+  await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet');
+  ok('… ＋ offers it with the app’s own icon', !!(await page.$('#qaAddSheet [data-qapick="r:gptasks"] img.gtwPickIc')));
+  await page.click('#qaAddSheet [data-qapick="r:gptasks"]'); await page.waitForTimeout(900);
+  await page.click('#qaDone'); await page.waitForTimeout(900);
+  ok('… added and saved', !!(await page.$('#gtWidget')) && lay('st5').rows.includes('gptasks'));
+  const txt = await page.$eval('#gtWidget', e => e.textContent);
+  ok('… the app’s name, how many are open and my task', /GP Tasks/.test(txt) && /1 open/.test(txt) && /Buy milk/.test(txt), txt);
+  await page.fill('#gtwIn', 'Call the plumber'); await page.press('#gtwIn', 'Enter'); await page.waitForTimeout(1200);
+  ok('… a task added from it lands in my Inbox', (mem.gpTasks.tasks || []).some(x => x.title === 'Call the plumber' && x.listId === inbox.id) && /Call the plumber/.test(await page.$eval('#gtWidget', e => e.textContent)));
+  const id = (mem.gpTasks.tasks || []).find(x => x.title === 'Buy milk for the cafe').id;
+  await page.click('[data-gtwtick="' + id + '"]'); await page.waitForTimeout(1200);
+  ok('… ticking the circle marks it done', (mem.gpTasks.tasks || []).find(x => x.id === id).done === true && !/Buy milk/.test(await page.$eval('#gtWidget', e => e.textContent)));
+  await page.click('#gtWidget [data-gtwget]'); await page.waitForTimeout(300);
+  ok('… 📲 opens the sheet to get GP Tasks as its own app', /tasks\.html/.test(await page.$eval('#gtGetAppUrl', e => e.textContent)));
+  await page.click('#gtGetAppScrim', { position: { x: 10, y: 10 } }); await page.waitForTimeout(200);
+  await page.click('#gtWidget .gtwOpen'); await page.waitForTimeout(800);
+  ok('… and Open GP Tasks opens GP Tasks', await page.evaluate(() => S.view) === 'tasks');
+  await ctx.close();
+}
+
 ok('no script errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fail} failed`);

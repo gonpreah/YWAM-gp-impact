@@ -9037,3 +9037,119 @@ body.tchOn { overflow:hidden; }
 @keyframes xcTwinkle { 0%,100% { transform:scale(1); } 50% { transform:scale(1.12); } }
 @keyframes xcIn { from { opacity:0; } }
 @media (prefers-reduced-motion: reduce) { #xmasCard, #xmasCard .xcSnow i, #xmasCard .xcStar, #xmasCard .xcGlow { animation:none; } #xmasCard .xcSnow { display:none; } }
+
+/* The GP Tasks app as a dashboard widget (gtwHtml_, 19-ux.js) — inside My Home's card, on its tokens */
+.gtw { background:var(--onTint); border:1px solid var(--onTintLine); border-radius:16px; padding:10px 12px 8px; color:var(--onDark); }
+.gtwHead { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.gtwApp { display:flex; align-items:center; gap:8px; background:none; border:0; padding:0; color:var(--onDark); font:inherit; cursor:pointer; min-width:0; }
+.gtwIc { width:26px; height:26px; border-radius:7px; flex:0 0 auto; }
+.gtwApp b { font-size:15px; }
+.gtwN { margin-left:auto; font-size:12px; color:var(--onDarkMuted, var(--onDark)); white-space:nowrap; }
+.gtwGet { background:var(--onTint2); border:0; border-radius:999px; width:30px; height:30px; font-size:15px; cursor:pointer; flex:0 0 auto; }
+.gtwList { display:flex; flex-direction:column; }
+.gtwRow { display:flex; align-items:center; gap:10px; padding:5px 0; border-top:1px solid var(--onTintLine); transition:opacity .3s; }
+.gtwRow:first-child { border-top:0; }
+.gtwRow.done { opacity:.4; }
+.gtwRow.done .gtwT span { text-decoration:line-through; }
+.gtwTick { width:22px; height:22px; border-radius:50%; border:2px solid var(--onDarkFaint, var(--onDark)); background:none; flex:0 0 auto; cursor:pointer; padding:0; position:relative; }
+.gtwRow.done .gtwTick { background:var(--good); border-color:var(--good); }
+.gtwRow.done .gtwTick::after { content:'✓'; color:var(--surface); font-size:13px; position:absolute; inset:0; display:grid; place-items:center; }
+.gtwT { flex:1; min-width:0; text-align:left; background:none; border:0; padding:2px 0; color:var(--onDark); font:inherit; cursor:pointer; display:flex; flex-direction:column; }
+.gtwT span { font-size:14px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gtwT small { font-size:11.5px; color:var(--onDarkMuted, var(--onDark)); }
+.gtwRow.late .gtwT small { color:var(--warm); font-weight:600; }
+.gtwNone { margin:4px 0 6px; font-size:13px; color:var(--onDarkMuted, var(--onDark)); }
+.gtwAdd { display:flex; gap:6px; margin-top:6px; }
+.gtwAdd input { flex:1; min-width:0; background:var(--onTint2); border:1px solid var(--onTintLine); color:var(--onDark); border-radius:10px; padding:7px 10px; font:inherit; font-size:14px; }
+.gtwAdd input::placeholder { color:var(--onDarkFaint, var(--onDark)); }
+.gtwAdd button { background:var(--accent); color:var(--accentInk); border:0; border-radius:10px; width:36px; font-size:18px; cursor:pointer; }
+.gtwOpen { display:block; width:100%; text-align:right; background:none; border:0; color:var(--onDarkMuted, var(--onDark)); font:inherit; font-size:12.5px; padding:6px 0 0; cursor:pointer; }
+.gtwPickIc { width:22px; height:22px; border-radius:6px; vertical-align:middle; }
+/* The Teams Database's figures: blocks that wrap, two a row on a phone, three from 520px (Dec 2026, Andrew: "just show them as blocks below") */
+.mmPane .mmGrid.teamTiles, .mmGrid.teamTiles { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; overflow:visible; border-bottom:0; padding:0; margin:0 0 14px; }
+@media (min-width:520px){ .mmPane .mmGrid.teamTiles, .mmGrid.teamTiles { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+.mmPane .mmGrid.teamTiles .mmTile, .mmGrid.teamTiles .mmTile { flex:none; min-width:0; max-width:none; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
+.mmPane .mmGrid.teamTiles .mmTile:first-child { padding-left:12px; border-left:1px solid var(--border); }
+.mmGrid.teamTiles .mmTileName { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+/* ==================== GP Tasks with four tabs (teams/90-gptabs.js, Dec 2026) ==================== */
+.g4Row { display:flex; align-items:center; gap:8px; margin:6px 0 12px; }
+.g4Seg { flex:1; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:2px; border-bottom:1px solid var(--line); min-width:0; }
+.g4Tab { background:none; border:0; border-bottom:3px solid transparent; color:var(--muted); font:inherit; font-weight:600; font-size:13px; padding:6px 2px 7px; display:flex; flex-direction:column; align-items:center; gap:1px; min-height:48px; cursor:pointer; min-width:0; }
+.g4Tab .g4Ic { font-size:18px; line-height:1.1; }
+.g4Tab .g4L { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.g4Tab.on { color:var(--accent); border-bottom-color:var(--accent); }
+.g4Tab .g4Ic { position:relative; }
+.g4N { position:absolute; top:-4px; left:calc(100% - 4px); display:inline-block; min-width:16px; padding:0 4px; border-radius:8px; background:var(--bad); color:var(--surface); font-size:10.5px; line-height:16px; font-weight:700; }
+.g4Tools { display:flex; gap:4px; align-items:center; flex:0 0 auto; }
+.g4Tool { background:var(--surface); border:1px solid var(--border); border-radius:999px; width:34px; height:34px; font-size:15px; cursor:pointer; padding:0; }
+.g4Tool.on { border-color:var(--accent); }
+.g4H { font-family:inherit; font-size:22px; margin:2px 0 2px; }
+.g4Lead { margin:0 0 10px; }
+.g4Look { margin:4px 0 10px; }
+.g4List { display:flex; flex-direction:column; gap:10px; }
+.g4Card { display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; color:var(--ink); font:inherit; cursor:pointer; }
+.g4Card.g4P { border-color:color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.g4Card.g4R { border-color:color-mix(in srgb, var(--amber) 55%, var(--border)); }
+.g4CardTop { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.g4CardTop b { font-size:15.5px; overflow-wrap:anywhere; }
+.g4Cnt, .g4Pct { font-size:12.5px; font-weight:700; color:var(--muted); white-space:nowrap; }
+.g4Pct { color:var(--amberDeep, var(--ink)); }
+.g4CardSub { display:block; font-size:12.5px; color:var(--muted); }
+.g4CardSub.rock { color:var(--amberDeep, var(--ink)); font-weight:600; }
+.g4Bar { display:block; height:7px; background:var(--line); border-radius:4px; margin:8px 0 6px; overflow:hidden; }
+.g4Bar i { display:block; height:100%; border-radius:4px; background:var(--accent); transition:width .5s cubic-bezier(.2,.8,.2,1); }
+.g4Bar.rock i { background:var(--amber); }
+.g4Bar.big { height:9px; }
+.g4Sec { font-weight:800; font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 0 8px; }
+.g4Empty { margin:8px 0; }
+.g4DoneT { margin-top:8px; padding-left:0; }
+.g4Note { margin:8px 0 0; font-size:12.5px; }
+.g4BackIn { padding-left:0; text-align:left; text-decoration:none; }
+.g4Tags { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 2px; }
+.g4Tag { font-size:12.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface); border:1px solid var(--border); color:var(--ink); }
+.g4Tag.proj { background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--accent); border-color:transparent; }
+.g4Tag.rock { background:color-mix(in srgb, var(--amber) 22%, var(--surface)); color:var(--amberDeep, var(--ink)); border-color:transparent; }
+.g4Tag.rockL { cursor:pointer; background:color-mix(in srgb, var(--amber) 12%, var(--surface)); color:var(--amberDeep, var(--ink)); border-color:color-mix(in srgb, var(--amber) 45%, var(--border)); font:inherit; font-size:12.5px; font-weight:700; }
+.g4Cnt2 { font-size:13.5px; font-weight:700; color:var(--muted); }
+.g4RockPick { display:flex; align-items:center; gap:6px; margin:10px 0 4px; font-size:14px; }
+.g4RockPick select { flex:1; min-width:0; }
+.g4Tasks { margin-top:6px; }
+.g4TRow { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); margin:0; }
+.g4RowT { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.g4RowT span { font-size:15.5px; overflow-wrap:anywhere; }
+.g4RowT small { font-size:12.5px; color:var(--muted); }
+.g4TRow.done .g4RowT span { text-decoration:line-through; color:var(--muted); }
+.g4Add { display:flex; gap:8px; margin:12px 0 0; }
+.g4Add input { flex:1; min-width:0; }
+.g4BoardWrap { overflow-x:auto; margin:4px -4px 0; padding:0 4px 6px; }
+.g4Board { display:grid; grid-template-columns:repeat(3, minmax(112px, 1fr)); gap:8px; min-width:350px; }
+.g4Col { background:color-mix(in srgb, var(--line) 70%, transparent); border-radius:12px; padding:8px 6px; min-height:160px; }
+.g4ColH { display:flex; justify-content:space-between; font-weight:800; font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); padding:2px 4px 6px; }
+.g4K { background:var(--surface); border-radius:10px; padding:8px; margin-bottom:6px; box-shadow:0 1px 2px rgba(23,21,15,.08); display:flex; flex-direction:column; gap:3px; }
+.g4KT { background:none; border:0; padding:0; text-align:left; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; overflow-wrap:anywhere; }
+.g4KM { font-size:11.5px; color:var(--muted); }
+.g4K .g4Bar { margin:4px 0 2px; height:5px; }
+.g4Mv { align-self:flex-start; background:var(--paper, var(--surface)); border:1px solid var(--border); border-radius:8px; font:inherit; font-size:12px; font-weight:700; color:var(--accent); padding:3px 8px; margin-top:4px; cursor:pointer; }
+/* the box in the middle of the screen, growing from where it was opened */
+.g4Scrim { z-index:80; }
+.g4Box { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw, 420px); max-height:86vh; overflow:auto; background:var(--surface); color:var(--ink); border-radius:22px; padding:20px 18px 16px; z-index:81; display:flex; flex-direction:column; gap:12px; box-shadow:0 18px 50px rgba(23,21,15,.3); animation:g4Pop .26s cubic-bezier(.2,.9,.25,1.1); box-sizing:border-box; }
+@keyframes g4Pop { from { opacity:0; transform:translate(-50%,-46%) scale(.92); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce){ .g4Box { animation:none; } .g4Bar i { transition:none; } }
+.g4BoxH { font-size:19px; }
+.g4Box input { font-size:16px; }
+.g4BoxBtns { display:flex; gap:8px; } .g4BoxBtns .btn { flex:1; }
+.g4HRow { display:flex; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+.g4HRow .g4HIc { font-size:21px; width:28px; text-align:center; flex:0 0 auto; }
+.g4HRow span { display:flex; flex-direction:column; gap:2px; }
+.g4HRow small { font-size:13px; color:var(--ink); }
+.g4HRow.proj b { color:var(--accent); } .g4HRow.rock b { color:var(--amberDeep, var(--ink)); } .g4HRow.issue b { color:var(--warm); }
+/* the small line under a task: its rock and project */
+.g4Links { display:flex; flex-wrap:wrap; gap:2px 12px; padding:0 0 8px 44px; margin-top:-4px; }
+.g4Link { background:none; border:0; padding:2px 0; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; text-align:left; overflow-wrap:anywhere; }
+.g4Link.rock { color:var(--amberDeep, var(--ink)); } .g4Link.proj { color:var(--accent); }
+.g4Mini .btn { text-align:center; text-decoration:none; }
+
+/* Smooth motion (beta part `motion`, teams/91-motion.js): the layer moves the sheets itself, so their own entrances stand
+   aside, and a closing sheet kept as a ghost is never in the way. */
+body.gpMotion :is(.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hpSheet,.tQrSheet,.g4Box,.sbSheet,.huntShow,.scbPop,.scbPopIn,.gameIntro) { animation:none; }
+.mvGhost, .mvGhost * { pointer-events:none !important; }

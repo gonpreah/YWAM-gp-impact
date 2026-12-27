@@ -1,0 +1,201 @@
+/* GP Tasks with four tabs (beta part 'gptabs', teams/90-gptabs.js) — on the page and in the separate GP Tasks app, against the real api.js.
+   G4_SHOTS=<folder> saves pictures. Made-up names. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { testNow, weekOf, quarterOf, weekYearOf, pinAll } from './clock.mjs';
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+/* one moment for the test and the page: a Wednesday in Cambodia. On the real clock the test counted the week in the machine's own time and
+   the page in Cambodia's, so from Sunday 17:00 UTC (Monday in Cambodia) every "this week" figure sat a week apart (Dec 2026). */
+await pinAll(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-18T10:00:00+07:00');
+
+const TMP = tmpDir('gptabs-ui');
+const SHOTS = process.env.G4_SHOTS || tmpDir('gptabs-ui-out');
+fs.mkdirSync(SHOTS, { recursive: true });
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.staff = [
+  mk({ id: 'kim', name: 'Kim Coach', username: 'kim', leads: ['Youth Education|Sports'] }),
+  mk({ id: 'dara', name: 'Dara Sok', username: 'dara', leads: ['Youth Education|Sports'] }),   // Rocks are for those who lead (Nov 2026)
+  mk({ id: 'nel', name: 'Nel Member', username: 'nel' }),
+  mk({ id: 'dee', name: 'Dee Director', username: 'dee', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'oli', name: 'Oli Overseer', username: 'oli', dept: 'Campus Leadership', ministry: 'Youth Education' }),
+  mk({ id: 'ada', name: 'Ada Min', username: 'ada', dept: 'Skills Training', ministry: 'Technical', isAdmin: true }),
+  mk({ id: 'pat', name: 'Pat Poipet', username: 'pat', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director' })
+];
+const now = testNow(), wk = weekOf(now), year = weekYearOf(now), q = quarterOf(wk) + 1;
+const nq = q === 4 ? { year: year + 1, q: 1 } : { year, q: q + 1 };
+const rock = (id, dept, ministry, owner, title, status, note, extra) => Object.assign({ id, campus: 'siemreap', dept, ministry, owner, year, q, title, status, note, by: 'kim', at: now.toISOString(), updated: now.toISOString() }, extra || {});
+mem.rocks = { seeded: 'test', rocks: [
+  rock('r1', 'Youth Education', 'Sports', 'dara', 'Start a girls’ football league', 'on', 'Six teams signed up'),
+  rock('r2', 'Youth Education', 'Sports', '', 'Train four new coaches', 'off', 'Only one so far'),
+  rock('r3', 'Youth Education', '', '', 'Every ministry visits one school', 'on', '• Sports — 60%\n• Worship — 20%\n• YDC — 100%\n• Media — 0%'),
+  rock('r4', 'Campus Leadership', '', 'dee', 'Open the new dorm', 'on', 'Roof first'),
+  rock('r5', 'Campus Leadership', '', '', 'One staff retreat', 'done', ''),
+  rock('r6', 'Campus Leadership', '', '', 'Poipet: a new well', 'on', '', { campus: 'poipet' }),
+  rock('r7', 'Youth Education', 'Sports', 'kim', 'Next quarter: a summer camp', 'on', '', { year: nq.year, q: nq.q })
+] };
+/* what was there before rocks: stored objectives, shown folded and read only */
+mem.okrs = [{ campus: 'siemreap', quarter: q === 1 ? 2 : q - 1, dept: 'Youth Education', id: 'o_old', objective: 'An objective from before rocks', kr: 'A key result', metricKey: '', target: 0, manualPct: 70, group: '', kind: '', current: 0, updated: '2026-08-10T03:00:00.000Z' }];
+const weeks = []; for (let w = Math.max(1, wk - 3); w <= wk; w++) weeks.push(w);
+const ent = (metric, vals) => weeks.map((w, i) => ({ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', metric, week: w, year, value: vals[vals.length - weeks.length + i], updated: now.toISOString(), by: 'dara' }));
+mem.entries = [].concat(ent('Games Played', [2, 6, 3, 5]), ent('Youth Participating', [30, 44, 38, 20]), ent('Salvations', [0, 1, 0, 2]));
+mem.metricOverrides = [{ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', hidden: [], custom: [], cadence: {}, goals: { 'Games Played': { goal: 4, dir: 'gte' }, 'Youth Participating': { goal: 40, dir: 'gte' } } }];
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await r.text(); res.writeHead(r.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise((r) => srv.listen(0, r));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+let pass = 0, fail = 0;
+function ok(name, cond, extra) { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); } }
+mem.beta = { open: { gptabs: { at: '', by: 'ada' } } };   // opened to everyone, as the Beta page does
+mem.gpTasks = { lists: [
+  { id: 'tl_sp', campus: 'siemreap', scope: 'ministry', dept: 'Youth Education', ministry: 'Sports', title: 'Sports', order: 0, created: now.toISOString(), by: 'kim' },
+  { id: 'tl_kim', campus: 'siemreap', scope: 'personal', dept: '', ministry: '', ownerId: 'kim', title: 'Inbox', inboxKept: true, order: 0, created: now.toISOString(), by: 'kim' }],
+  tasks: [
+    { id: 'tk_net', listId: 'tl_sp', title: 'Buy the new nets', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), projId: 'pj_goals' },
+    { id: 'tk_hang', listId: 'tl_sp', title: 'Hang the nets', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), projId: 'pj_goals' },
+    { id: 'tk_ask', listId: 'tl_sp', title: 'Ask the school for a field', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), rockId: 'r1' },
+    { id: 'tk_own', listId: 'tl_kim', title: 'Call my mum', done: false, assignees: [], status: 'open', by: 'kim', created: now.toISOString() }] };
+mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
+  { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString(), rockId: 'r1' },
+  { id: 'pj_kit', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Wash the kit', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+async function open(user, o) {
+  o = o || {};
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: o.w || 390, height: 844 }, timezoneId: 'Asia/Phnom_Penh' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(user + ': ' + e.message));
+  page.on('dialog', (d) => d.accept());
+  await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!o.km });
+  await page.goto(BASE + (o.app ? '/tasks.html' : '/teams.html'), { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await page.waitForTimeout(500);
+  return { ctx, page };
+}
+const shot = (page, n) => page.screenshot({ path: SHOTS + '/' + n + '.png' }).catch(() => {});
+const txt = (page, sel) => page.$eval(sel, (e) => e.textContent).catch(() => '');
+try {
+  // ---- the main app: GP Tasks with four tabs ----
+  { const { ctx, page } = await open('kim');
+    await page.evaluate(() => { gptOpenPage_(); }); await page.waitForSelector('#g4Seg', { timeout: 8000 }); await page.waitForTimeout(700);
+    const tabs = await page.$$eval('#g4Seg [data-g4part]', (b) => b.map((x) => x.getAttribute('data-g4part')));
+    ok('GP Tasks has four tabs: Tasks · Projects · Rocks · Issues', tabs.join() === 'tasks,projects,rocks,issues', tabs);
+    ok('… the Tasks tab is the lists as before, not the one row of projects and rocks', !!(await page.$('.gtTabs [data-gptlist]')) && !(await page.$('[data-pjtab]')));
+    await page.click('[data-gptlist="tl_sp"]'); await page.waitForTimeout(500);
+    const ln = await txt(page, '[data-gptitem="tk_net"] .g4Links');
+    ok('a task says in small text the rock and project it belongs to', /Start a girls’ football league/.test(ln) && /Fix the goal nets/.test(ln), ln);
+    ok('… a task of the rock itself names only the rock', /Start a girls’ football league/.test(await txt(page, '[data-gptitem="tk_ask"] .g4Links')) && !(await page.$('[data-gptitem="tk_ask"] .g4Link.proj')));
+    ok('… a task of no project or rock has no line', !(await page.$('[data-gptitem="tk_own"] .g4Links')));
+    await shot(page, '1-tasks');
+    await page.click('[data-gptdone="tk_net"]'); await page.waitForTimeout(1500);
+    const toast = await page.evaluate(() => [...document.querySelectorAll('#toast,.toast,.msg')].map((e) => e.textContent).join(' ') || document.body.innerText);
+    ok('ticking it says how far the bars moved', /bars moved/.test(toast) && /Fix the goal nets → 1\/2/.test(toast), toast.slice(0, 300));
+    ok('… and the rock moved on the server', mem.rocks.rocks.find((r) => r.id === 'r1').pct === 33, mem.rocks.rocks.find((r) => r.id === 'r1'));
+    // Projects
+    await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForSelector('#g4PList', { timeout: 6000 });
+    const cards = await page.$$eval('#g4PList [data-g4open]', (b) => b.map((x) => x.textContent));
+    ok('Projects: each project with its bar and its rock', cards.some((c) => /Fix the goal nets/.test(c) && /1\/2/.test(c) && /Part of 🪨 Start a girls’ football league/.test(c)) && cards.some((c) => /Wash the kit/.test(c) && /No rock/.test(c)), cards);
+    await shot(page, '2-projects');
+    await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
+    const cols = await page.$$eval('#g4Board [data-g4col]', (c) => c.map((x) => x.getAttribute('data-g4col') + ':' + x.querySelectorAll('.g4K').length));
+    ok('… as a board: To do · Doing · Done, a project moving along by itself', cols.join() === 'todo:1,doing:1,done:0', cols);
+    await shot(page, '3-board');
+    await page.click('#g4Board [data-g4open="project|pj_goals"]'); await page.waitForSelector('#g4BackIn');
+    ok('a project’s page: its rock, its bar, its tasks', /Fix the goal nets/.test(await txt(page, '.g4H')) && /Part of 🪨 Start a girls’ football league/.test(await txt(page, '.g4Tags')) && /1 of 2 tasks done · 50%/.test(await txt(page, '#g4Cnt')));
+    await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200);
+    await page.fill('#g4TaskIn', 'Paint the posts'); await page.press('#g4TaskIn', 'Enter'); await page.waitForTimeout(1200);
+    const nt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Paint the posts');
+    ok('… a task added there is part of the project, in the ministry’s list', nt && nt.projId === 'pj_goals' && nt.listId === 'tl_sp', nt);
+    ok('… and the bar follows', /1 of 3 tasks done/.test(await txt(page, '#g4Cnt')));
+    await page.click('[data-g4tick="tk_hang"]'); await page.waitForTimeout(1200);
+    ok('ticking one on the project’s page moves its bar', /2 of 3 tasks done · 67%/.test(await txt(page, '#g4Cnt')) && mem.gpTasks.tasks.find((t) => t.id === 'tk_hang').done);
+    await page.selectOption('#g4RockSel', ''); await page.waitForTimeout(1200);
+    ok('… and it can be taken out of its rock', !mem.projects.projects.find((p) => p.id === 'pj_goals').rockId);
+    await page.selectOption('#g4RockSel', 'r1'); await page.waitForTimeout(1200);
+    ok('… and put back', mem.projects.projects.find((p) => p.id === 'pj_goals').rockId === 'r1');
+    await shot(page, '4-project');
+    // Rocks
+    await page.click('#g4Seg [data-g4part="rocks"]'); await page.waitForSelector('#g4RList');
+    const rocks = await page.$$eval('#g4RList [data-g4open]', (b) => b.map((x) => x.textContent));
+    ok('Rocks: this quarter’s, with their bars', rocks.some((c) => /Start a girls’ football league/.test(c) && /%/.test(c)), rocks);
+    await page.click('#g4RList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
+    ok('a rock’s page lists its projects and its own tasks', /Fix the goal nets/.test(await txt(page, '#g4Page')) && /Ask the school for a field/.test(await txt(page, '#g4Page')));
+    await shot(page, '5-rock');
+    // ＋ a project, in a rock
+    await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForSelector('#g4Plus');
+    await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
+    const box = await page.$eval('#g4Box', (e) => { const r = e.getBoundingClientRect(); return { mid: Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 80 }; });
+    ok('＋ opens a box in the middle of the screen', box.mid, box);
+    await page.fill('#g4BoxIn', 'Paint the lines'); await page.selectOption('#g4BoxRock', 'r1'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
+    const np = mem.projects.projects.find((p) => p.title === 'Paint the lines');
+    ok('… a new project, part of the rock chosen', np && np.rockId === 'r1' && np.ministry === 'Sports', np);
+    // Issues
+    await page.click('#g4Seg [data-g4part="issues"]'); await page.waitForTimeout(900);
+    ok('Issues: the issues page, under the same four tabs', /No whistle/.test(await page.evaluate(() => document.body.innerText)) && !!(await page.$('#g4Seg [data-g4part="issues"].on')));
+    // What's what
+    await page.click('[data-g4help]'); await page.waitForSelector('#g4Help');
+    ok('❓ What’s what: a task, a project, a rock, the scorecard and an issue', (await page.$$('#g4Help .g4HRow')).length === 5 && /Scorecard/.test(await txt(page, '#g4Help')));
+    await shot(page, '6-help');
+    await page.click('#g4HelpOk'); await page.waitForTimeout(200);
+    ok('… and it closes', !(await page.$('#g4Help')));
+    await ctx.close(); }
+  // ---- the separate GP Tasks app: tasks and the calendar, linked ----
+  { const { ctx, page } = await open('kim', { app: true });
+    await page.waitForTimeout(800);
+    ok('the separate app keeps its look: no four tabs', !(await page.$('#g4Seg')));
+    if (await page.$('[data-gptlist="tl_sp"]')) { await page.click('[data-gptlist="tl_sp"]'); await page.waitForTimeout(500); }
+    const al = await page.$$eval('.g4Links', (l) => l.map((x) => x.textContent).join(' | '));
+    ok('… but a task still says its rock and project', /Fix the goal nets/.test(al) && /Start a girls’ football league/.test(al), al);
+    const lk = await page.$('.g4Link.proj'); if (lk) await lk.click(); await page.waitForSelector('#g4Mini', { timeout: 4000 }).catch(() => {});
+    ok('… a tap shows the project and its bar, with a way to the main app', /Fix the goal nets/.test(await txt(page, '#g4Mini')) && /teams\.html\?view=gp4/.test(await page.$eval('#g4MiniMain', (a) => a.getAttribute('href')).catch(() => '')));
+    await shot(page, '7-app');
+    await ctx.close(); }
+  // ---- not opened: GP Tasks as it is ----
+  { mem.beta = { open: {} };
+    const { ctx, page } = await open('nel');
+    await page.evaluate(() => { gptOpenPage_(); }); await page.waitForTimeout(1200);
+    ok('with the part closed, GP Tasks is as it was', !(await page.$('#g4Seg')) && !(await page.$('.g4Links')));
+    await ctx.close(); mem.beta = { open: { gptabs: { at: '', by: 'ada' } } }; }
+  // ---- Khmer at 320px ----
+  { const { ctx, page } = await open('kim', { km: true, w: 320 });
+    await page.evaluate(() => { gptOpenPage_(); }); await page.waitForSelector('#g4Seg', { timeout: 8000 }); await page.waitForTimeout(500);
+    await page.click('#g4Seg [data-g4part="projects"]'); await page.waitForTimeout(800);
+    const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: innerWidth }));
+    ok('in Khmer on a 320px phone the page doesn’t widen', w.doc <= w.win, w);
+    ok('… and the tabs are Khmer', /គម្រោង/.test(await txt(page, '#g4Seg')));
+    await shot(page, '8-km');
+    await ctx.close(); }
+  ok('no page errors', !errors.length, errors.slice(0, 3));
+} catch (e) { fail++; console.log('CRASH', e && e.stack || e); }
+await browser.close(); srv.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

@@ -40,4 +40,20 @@ const B = await call('getMyBoot', ['nel', '1234']); ok('… and they aren’t to
 await call('saveGpTask', ['nel', '1234', { id: cafe.find((t) => t.rockId).id, done: true }]); ok('a tick moves the rock', mem.rocks.rocks.find((x) => x.id === R.id).pct === 25);
 mem.rocks.rocks = mem.rocks.rocks.filter((x) => x.id !== R.id); mem.gpTasks.tasks = mem.gpTasks.tasks.filter((t) => t.id !== cafe[1].id); const n0 = mem.gpTasks.tasks.length;
 const again = await api.runStarterSets(P); ok('put in once: what was deleted stays deleted', again.made === 0 && mem.gpTasks.tasks.length === n0 && !mem.rocks.rocks.some((x) => x.id === R.id));
+// ---- taken away again (26 Dec 2026, Andrew) ----
+const tk0 = mem.gpTasks.tasks.find((t) => t.id.startsWith('sx_siemreap_cafe') && t.projId && !t.done && (t.assignees || []).includes('nel'));
+await call('saveGpTask', ['nel', '1234', { id: tk0.id, done: true }]);
+const ticked = mem.gpTasks.tasks.find((t) => t.id === tk0.id && t.done);
+const edited = mem.projects.projects.find((x) => x.id.startsWith('pj_sx_') && x.ministry === 'Sports');
+edited.title = 'Our own league'; edited.updatedBy = 's0';   // as a save by a person leaves it
+const starterOpen = mem.gpTasks.tasks.filter((t) => t.id.startsWith('sx_') && !t.done).length;
+const g1 = await api.runStarterGone();
+ok('every starter task not ticked is gone', g1.ok && g1.tasks === starterOpen && !mem.gpTasks.tasks.some((t) => t.id.startsWith('sx_') && !t.done), g1);
+ok('… a ticked one stays, no longer linked to a project that went', !!ticked && !!mem.gpTasks.tasks.find((t) => t.id === ticked.id) && !mem.gpTasks.tasks.find((t) => t.id === ticked.id).projId);
+ok('… every starter rock goes', !mem.rocks.rocks.some((x) => x.id.startsWith('rk_sx_')) && mem.rocks.rocks.some((x) => x.id === 'own'));
+const pjLeft = mem.projects.projects.filter((x) => x.id.startsWith('pj_sx_'));
+ok('… every starter project goes, but one a person changed stays as theirs', pjLeft.length === 1 && pjLeft[0].id === edited.id && pjLeft[0].title === 'Our own league', pjLeft.map((x) => x.id));
+ok('… and what people made themselves is untouched', mem.gpTasks.tasks.some((t) => t.id === 'mine'));
+const g2 = await api.runStarterGone(); ok('it runs once', g2.ok && g2.already);
+ok('the hourly run no longer puts starter sets in', !/runStarterSets\(/.test(fs.readFileSync(REPO + '/netlify/functions/reminders.js', 'utf8')) && /runStarterGone\(/.test(fs.readFileSync(REPO + '/netlify/functions/reminders.js', 'utf8')));
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -20,7 +20,7 @@
 
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
-var PENDING_KM = {"Tasks for this goal":"កិច្ចការសម្រាប់គោលដៅនេះ","Add a task for this goal":"បន្ថែមកិច្ចការសម្រាប់គោលដៅនេះ","{n} done":"រួចរាល់ {n}","Issue":"បញ្ហា",
+var PENDING_KM = {"Not counted: ministry staff, who serve off the base · {n} staff":"មិនរាប់៖ បុគ្គលិកកិច្ចការបម្រើ ដែលបម្រើនៅក្រៅមូលដ្ឋាន · បុគ្គលិក {n} នាក់","Couldn’t load — pull down to try again.":"មិនអាចផ្ទុកបាន — ទាញចុះក្រោមដើម្បីព្យាយាមម្តងទៀត។","GP Tasks app":"កម្មវិធី GP Tasks","Nothing waiting — enjoy your day.":"គ្មានអ្វីរង់ចាំទេ — សូមរីករាយនឹងថ្ងៃនេះ។","Mark done: {title}":"សម្គាល់ថារួច៖ {title}","Get GP Tasks as its own app":"យក GP Tasks ជាកម្មវិធីដាច់ដោយឡែក","Tasks for this goal":"កិច្ចការសម្រាប់គោលដៅនេះ","Add a task for this goal":"បន្ថែមកិច្ចការសម្រាប់គោលដៅនេះ","{n} done":"រួចរាល់ {n}","Issue":"បញ្ហា",
   "What God spoke to me": "អ្វីដែលព្រះមានបន្ទូលមកខ្ញុំ",
   "What did God speak to you from this verse?": "តើព្រះមានបន្ទូលអ្វីមកអ្នកតាមរយៈខនេះ?",
   "Nobody has written yet today. Be the first.": "ថ្ងៃនេះមិនទាន់មាននរណាសរសេរទេ។ សូមសរសេរមុនគេ។",
