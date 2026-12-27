@@ -237,16 +237,17 @@ function lmSettingsHtml_(){
 /* the rows on screen: with the stars on (beta part myscore) a number typed by hand is left out — the scorecard is what the
    leaders starred and what the app counts (Dec 2026, Uriah: "I don't want people to manually enter in numbers"). The typed
    rows stay saved. The Advisory Board's own scorecard is as it was. */
-function lmScoreShown_(){ var sc=lmM_().score||[]; if(brOn_() || !(typeof featureOn_==='function' && featureOn_('myscore'))) return sc;
+function lmScoreShown_(){ var sc=lmM_().score||[]; if(brOn_() && gpNoTyping_()) return sc.filter(function(m){ return m.src!=='manual'; });   // the board's too: nobody types numbers any more
+  if(brOn_() || !(typeof featureOn_==='function' && featureOn_('myscore'))) return sc;
   return sc.filter(function(m){ return m.star; }); }   // only what the leaders starred, all of them together (Dec 2026, Uriah)
 function lmScoreRowHtml_(m, meeting){
-  var M=lmM_(), wks=M.weeks, h='<div class="card slim lmScoreRow'+(m.star?' star':'')+'" data-lmscore="'+esc(m.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(m.star ? msRowName_(m) : m.name)+'</b>'+
-    '<div class="rowSub">'+(m.owner ? '👤 '+esc(lmFirst_(m.owner))+' · ' : '')+esc(lmGoalText_(m))+(m.src==='metric' && m.metric ? ' · 🔗 '+esc((m.metric.campus ? campusName(m.metric.campus)+' › ' : '')+t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+(m.src==='app' ? ' · 📱 '+esc(t('Counted by the app')) : '')+(m.star ? ' · ⭐ '+esc(ms_('starBy',{who:(m.owners||[m.owner]).map(lmFirst_).filter(Boolean).join(', ')})) : '')+'</div></div>'+
+  var M=lmM_(), wks=M.weeks, h='<div class="card slim lmScoreRow'+(m.star?' star':'')+'" data-lmscore="'+esc(m.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(m.star ? msRowName_(m) : m.src==='app' ? t(m.name) : m.name)+'</b>'+
+    '<div class="rowSub">'+(m.owner ? '👤 '+esc(lmFirst_(m.owner))+' · ' : '')+esc(lmGoalText_(m))+(m.src==='metric' && m.metric ? ' · 🔗 '+esc((m.metric.campus ? campusName(m.metric.campus)+' › ' : '')+t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+(m.src==='app' ? ' · 📱 '+esc((m.campus ? (m.campus==='both' ? t('Both campuses together') : t(campusName(m.campus)))+' · ' : '')+t('Counted by the app')) : '')+(m.star ? ' · ⭐ '+esc(ms_('starBy',{who:(m.owners||[m.owner]).map(lmFirst_).filter(Boolean).join(', ')})) : '')+'</div></div>'+
     (meeting || m.star ? '' : '<button class="linkbtn inline" data-lmscoreedit="'+esc(m.id)+'">'+esc(t('Edit'))+'</button>')+'</div>';
   var cell=function(w, i){
     var v=m.vals ? m.vals[w.key] : null, on=lmOn_(m, v), lab=i===0 ? t('This week') : i===1 ? t('Last week') : gpT('W{n}',{n:w.week});
     return '<div class="lmWk'+(on===true?' on':on===false?' off':'')+'"><span class="lmWkLab">'+esc(lab)+'</span>'+
-      (m.src==='metric' || m.src==='app' || m.star || gpNoTyping_() ? '<span class="lmWkVal">'+esc(lmNum_(v))+'</span>' : '<input type="text" inputmode="decimal" class="lmWkIn" data-lmval="'+esc(m.id)+'|'+esc(w.key)+'" value="'+esc(v==null?'':v)+'" aria-label="'+esc(m.name+' — '+lab)+'">')+
+      (m.src==='metric' || m.src==='app' || m.star || gpNoTyping_() ? '<span class="lmWkVal">'+esc(m.src==='app' ? msNum_({ kind:m.campus ? 'board' : 'app', app:m.app }, v) : lmNum_(v))+'</span>' : '<input type="text" inputmode="decimal" class="lmWkIn" data-lmval="'+esc(m.id)+'|'+esc(w.key)+'" value="'+esc(v==null?'':v)+'" aria-label="'+esc(m.name+' — '+lab)+'">')+
       '<span class="lmMark" aria-label="'+esc(on===true ? t('On track') : on===false ? t('Off track') : '')+'">'+(on===true?'✓':on===false?'✗':'·')+'</span></div>';
   };
   if(meeting){
@@ -255,6 +256,13 @@ function lmScoreRowHtml_(m, meeting){
       (on1===true ? '' : '<button class="hospChip" data-lmscoredrop="'+esc(m.id)+'">🗒️ '+esc(t('Add it to the agenda'))+'</button>')+'</div>';
   } else h+='<div class="lmWeeks">'+wks.map(cell).join('')+'</div>';
   return h+'</div>';
+}
+/* in the board's room: what each campus's own leaders starred, last week's figure against its goal — the same rows as their meeting */
+function lmBoardStarsHtml_(){
+  var M=lmM_(), st=M.stars||{}, w=M.weeks[1]||M.weeks[0];
+  return CAMPUSES.map(function(c){ var l=st[c.id]||[];
+    return '<div class="card" style="margin-top:12px" data-lmbdstars="'+esc(c.id)+'"><div class="goalCardTitle">⭐ '+esc(gpT('{campus}: what its leaders are watching',{campus:t(c.name)}))+'</div><p class="hint" style="margin:2px 0 6px">'+esc(t('The numbers on their own meeting’s Scorecard, last week against the goal. To read.'))+'</p>'+
+      (l.length ? l.map(function(r){ return bdNumRow_(r, r.vals ? r.vals[w.key] : null, (r.names||[]).map(firstName_).join(', ')); }).join('') : '<p class="sub" style="margin:0">'+esc(t('Its leaders haven’t starred a number yet.'))+'</p>')+'</div>'; }).join('');
 }
 function lmScoreHtml_(meeting){
   var M=lmM_(), T=lmT_(), h='<div id="lmScore">';
@@ -269,13 +277,14 @@ function lmScoreHtml_(meeting){
   }
   /* my own numbers, to star right here (Dec 2026, Uriah: "I don't know how to star them to get to … the leadership EOS meeting") */
   if(starsOnly && !meeting && S.myScore && (S.myScore.rows||[]).length && typeof msCardHtml_==='function') h+='<div id="lmMyStars">'+msCardHtml_()+'</div>';
+  if(brOn_()) h+=lmBoardStarsHtml_();
   if(hid>0 && !meeting) h+='<p class="hint" id="lmTypedGone">'+esc(ms_('typedGone',{n:hid}))+'</p>';
   if(!brOn_() && typeof wscHtml_==='function') h+=wscHtml_({ where:'meet' });   // projects and tasks, by department, week by week (teams/89-workscore.js)
   if(!brOn_() && !(meeting && lmFun_())) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
   return h+'</div>';
 }
 function lmScoreFormHtml_(){
-  var f=lmT_().scoreForm, cam=brOn_() ? (f.campus || CAMPUSES[0].id) : S.me.campus, deps=getDepartments(cam), mins=f.dept && deps[f.dept] ? Object.keys(deps[f.dept]) : [];
+  var f=lmT_().scoreForm, cam=brOn_() ? (f.campus && f.campus!=='both' ? f.campus : CAMPUSES[0].id) : S.me.campus, deps=getDepartments(cam), mins=f.dept && deps[f.dept] ? Object.keys(deps[f.dept]) : [];
   var mets=(f.dept && f.ministry) ? metricsFor(cam, f.dept, f.ministry) : [];
   var opt=function(v, cur, label){ return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(label)+'</option>'; };
   var h='<div class="card" id="lmScoreForm"><label class="f" style="margin-top:0">'+esc(t('What do we count?'))+'</label><input type="text" data-lmsf="name" maxlength="80" value="'+esc(f.name||'')+'" placeholder="'+esc(t('e.g. 1-on-1s held this week'))+'">'+
@@ -283,10 +292,11 @@ function lmScoreFormHtml_(){
       onPick:function(id){ lmT_().scoreForm.owner=id; render(); }, onRemove:function(){ lmT_().scoreForm.owner=''; render(); } })+
     '<label class="f">'+esc(t('Goal'))+'</label><div class="lmAddRow"><select data-lmsf="dir" data-lmre="1" aria-label="'+esc(t('At least or at most'))+'">'+opt('gte', f.dir, t('At least (≥)'))+opt('lte', f.dir, t('At most (≤)'))+'</select>'+
     '<input type="text" inputmode="decimal" data-lmsf="goal" value="'+esc(f.goal==null?'':f.goal)+'" placeholder="'+esc(t('a number'))+'" aria-label="'+esc(t('Goal'))+'"></div>'+
-    '<label class="f">'+esc(t('Where does the number come from?'))+'</label><div class="leadFilters">'+(gpNoTyping_() ? '' : '<button class="leadSeg'+(f.src!=='metric'?' on':'')+'" data-lmsrc="manual">✏️ '+esc(t('We type it each week'))+'</button>')+
+    '<label class="f">'+esc(t('Where does the number come from?'))+'</label><div class="leadFilters">'+(gpNoTyping_() ? '' : '<button class="leadSeg'+(f.src!=='metric' && f.src!=='app'?' on':'')+'" data-lmsrc="manual">✏️ '+esc(t('We type it each week'))+'</button>')+
     '<button class="leadSeg'+(f.src==='metric'?' on':'')+'" data-lmsrc="metric">🔗 '+esc(t('A ministry’s number'))+'</button>'+
-    (brOn_() ? '' : '<button class="leadSeg'+(f.src==='app'?' on':'')+'" data-lmsrc="app">📱 '+esc(t('Counted by the app'))+'</button>')+'</div>';
+    '<button class="leadSeg'+(f.src==='app'?' on':'')+'" data-lmsrc="app">📱 '+esc(t('Counted by the app'))+'</button></div>';
   if(f.src==='app'){
+    if(brOn_()) h+='<select data-lmsf="campus" aria-label="'+esc(t('Campus'))+'">'+[{ id:'both', name:'Both campuses together' }].concat(CAMPUSES).map(function(c){ return opt(c.id, f.campus||'both', t(c.name)); }).join('')+'</select>';
     h+='<select data-lmsf="app" aria-label="'+esc(t('Which number'))+'"><option value="">'+esc(t('— which number —'))+'</option>'+(lmM_().appScore||[]).map(function(a){ return opt(a.key, f.app, t(a.name)); }).join('')+'</select>'+
       '<p class="hint" style="margin:4px 0 0">'+esc(t('It counts itself from what people already do in the app — nothing to type.'))+'</p>';
   }
@@ -605,9 +615,9 @@ function bindMeeting_(){
   var wh=document.getElementById('lmWhat'); if(wh) wh.ontoggle=function(){ T.what=wh.open; };
   enter('lmIssueText', 'lmIssueAdd');
   /* scorecard */
-  id('lmScoreAdd', function(){ T.scoreForm={ id:'', name:'', owner:'', goal:'', dir:'gte', src:gpNoTyping_() ? 'metric' : 'manual', dept:'', ministry:'', metric:'' }; render(); });
+  id('lmScoreAdd', function(){ T.scoreForm={ id:'', name:'', owner:'', goal:'', dir:'gte', src:brOn_() ? 'app' : gpNoTyping_() ? 'metric' : 'manual', dept:'', ministry:'', metric:'' }; render(); });
   on('[data-lmscoreedit]', function(b){ var m=M.score.filter(function(x){ return x.id===b.getAttribute('data-lmscoreedit'); })[0]; if(!m) return;
-    T.scoreForm={ id:m.id, name:m.name, owner:m.owner||'', goal:m.goal==null?'':m.goal, dir:m.dir, src:m.src, app:m.app||'', campus:m.metric?m.metric.campus||'':'', dept:m.metric?m.metric.dept:'', ministry:m.metric?m.metric.ministry:'', metric:m.metric?m.metric.metric:'' }; render(); });
+    T.scoreForm={ id:m.id, name:m.name, owner:m.owner||'', goal:m.goal==null?'':m.goal, dir:m.dir, src:m.src, app:m.app||'', campus:m.metric?m.metric.campus||'':m.campus||'', dept:m.metric?m.metric.dept:'', ministry:m.metric?m.metric.ministry:'', metric:m.metric?m.metric.metric:'' }; render(); });
   root.querySelectorAll('[data-lmsf]').forEach(function(el){ var k=el.getAttribute('data-lmsf'), f=T.scoreForm; if(!f) return;
     var set=function(){ f[k]=el.value; if(k==='app' && !String(f.name||'').trim()){ var a=(M.appScore||[]).filter(function(x){ return x.key===el.value; })[0]; if(a){ f.name=a.name; render(); return; } } if(k==='campus'){ f.dept=''; f.ministry=''; f.metric=''; } if(k==='dept'){ f.ministry=''; f.metric=''; } if(k==='ministry') f.metric=''; if(el.getAttribute('data-lmre')) render(); };
     if(el.tagName==='SELECT') el.onchange=set; else el.oninput=set; });
@@ -617,7 +627,7 @@ function bindMeeting_(){
     if(!String(f.name||'').trim()){ showMsg(t('Give it a name first.')); return; }
     if(f.src==='metric' && !(f.dept && f.ministry && f.metric)){ showMsg(t('Pick the department, the ministry and the number.')); return; }
     if(f.src==='app' && !f.app){ showMsg(t('Pick which number the app counts.')); return; }
-    lmCall_('saveLeadScore',[{ id:f.id, name:f.name, owner:f.owner, goal:String(f.goal).replace(/,/g,''), dir:f.dir, src:f.src, app:f.app||'', metric:{ campus:brOn_() ? (f.campus || CAMPUSES[0].id) : '', dept:f.dept, ministry:f.ministry, metric:f.metric } }], function(){ T.scoreForm=null; showMsg(t('Saved')); }); });
+    lmCall_('saveLeadScore',[{ id:f.id, name:f.name, owner:f.owner, goal:String(f.goal).replace(/,/g,''), dir:f.dir, src:f.src, app:f.app||'', campus:f.campus||'both', metric:{ campus:brOn_() ? (f.campus && f.campus!=='both' ? f.campus : CAMPUSES[0].id) : '', dept:f.dept, ministry:f.ministry, metric:f.metric } }], function(){ T.scoreForm=null; showMsg(t('Saved')); }); });
   id('lmScoreDel', function(){ if(!gpAsk_(t('Take this number off the scorecard? Its weeks of numbers go with it.'))) return; lmCall_('deleteLeadScore',[T.scoreForm.id], function(){ T.scoreForm=null; }); });
   root.querySelectorAll('[data-lmval]').forEach(function(el){ el.onchange=function(){ var p=el.getAttribute('data-lmval').split('|'); lmCall_('saveLeadScoreValue',[p[0], p[1], el.value.trim()]); }; });
   on('[data-lmscoredrop]', function(b){ var m=M.score.filter(function(x){ return x.id===b.getAttribute('data-lmscoredrop'); })[0]; if(!m) return; var w=M.weeks[1]||M.weeks[0], v=m.vals[w.key];

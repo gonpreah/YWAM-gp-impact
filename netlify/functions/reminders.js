@@ -9,7 +9,7 @@
    on the function page runs it.
 
    The same hour also banks each finished week of the week's board for its all-time board (runGameBank). */
-import { runReminders, runGameBank, runLevelBank, runPoipetEos, runStarterGone } from './api.js';
+import { runReminders, runGameBank, runLevelBank, runPoipetEos, runBoardScore, runStarterGone } from './api.js';
 import { kmGeminiNudge } from './km-gemini-lib.js';
 import { vocabJobNudge } from './audio.js';
 import { bookTrimNudge } from './book-trim.js';
@@ -33,6 +33,13 @@ export default async function () {
     if (p && !p.skipped) console.log('poipet eos set up', JSON.stringify(p));
   } catch (e) {
     console.error('poipet eos failed', e && e.message);
+  }
+  /* the Advisory Board's scorecard: a first set of numbers the app counts, once (api.js runBoardScore) */
+  try {
+    const b = await runBoardScore();
+    if (b && !b.skipped) console.log('board scorecard', JSON.stringify(b));
+  } catch (e) {
+    console.error('board scorecard failed', e && e.message);
   }
   /* the app's unreviewed Khmer, written again by Gemini: start it once, or carry on a run gone quiet (km-gemini-lib.js) */
   try {

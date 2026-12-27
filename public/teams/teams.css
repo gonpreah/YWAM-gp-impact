@@ -9153,3 +9153,13 @@ body.tchOn { overflow:hidden; }
    aside, and a closing sheet kept as a ghost is never in the way. */
 body.gpMotion :is(.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hpSheet,.tQrSheet,.g4Box,.sbSheet,.huntShow,.scbPop,.scbPopIn,.gameIntro) { animation:none; }
 .mvGhost, .mvGhost * { pointer-events:none !important; }
+
+/* a scorecard number in one line on the Advisory Board's pages: the name, last week's figure, ✓ or ✗ */
+.bdNum { display:flex; align-items:center; gap:10px; padding:8px 2px; border-top:1px solid var(--line); min-width:0; }
+.bdNumL { flex:1; min-width:0; overflow-wrap:anywhere; }
+.bdNumL b { display:block; font-weight:600; font-size:14px; }
+.bdNumL small { color:var(--faint); font-size:12px; }
+.bdNumV { flex:none; font-size:16px; }
+.bdNum .lmMark { flex:none; width:22px; text-align:center; font-weight:700; }
+.bdNum.on .lmMark { color:var(--good); }
+.bdNum.off .lmMark { color:var(--bad); }

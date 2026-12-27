@@ -68,6 +68,9 @@ const wk = (await call0('getBoardOverview', ['ada', '1234'])).week, YEAR = (awai
 mem.survey = [1, 2, 3, 4].map(i => ({ device: 'SECRETHEALTHTOKEN-' + ['ada', 'sam', 'ned', 'cal'][i - 1], campus: i === 4 ? 'poipet' : 'siemreap', week: wk, year: YEAR, lonely: 3, clarity: 8, porn: 0, oneOnOne: 1, exercise: 1, quietTime: 1, debt: 0 }));
 mem.entries = [
   { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Customers Served', week: wk, year: YEAR, value: 140, by: 'st_ned', updated: NOW },
+  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Customers Served', week: wk - 1, year: YEAR, value: 90, by: 'tool:cafe', updated: NOW },
+  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Salvations', week: wk - 1, year: YEAR, value: 3, by: 'tool:cafe', updated: NOW },
+  { campus: 'poipet', dept: 'Youth Education', ministry: 'YDC', metric: 'Salvations', week: wk - 1, year: YEAR, value: 2, by: 'tool:school', updated: NOW },
   { campus: 'poipet', dept: 'Youth Education', ministry: 'YDC', metric: 'Youth Enrolled', week: wk, year: YEAR, value: 61, by: 'st_new', updated: NOW },
   { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Community Service', metric: 'Staff Debt ($)', week: wk, year: YEAR, value: 320, by: 'st_admin', updated: NOW },
 ];
@@ -177,10 +180,14 @@ for (const [who, creds] of [['a board member’s own sign-in', BEA], ['a staff m
   ok(who + ': the Overview — both campuses in one call', O.ok && O.campuses.siemreap && O.campuses.poipet && O.week === wk);
   ok('… staff counted, never listed with anything but a name', O.campuses.siemreap.staff === 3 && O.campuses.poipet.staff === 2 && O.names.st_ned === 'Ned Ordinary' && typeof O.names.st_ned === 'string');
   ok('… who is away is a count', O.campuses.siemreap.away === 1 && JSON.stringify(O.campuses).indexOf('Ned') === -1);
-  ok('… numbers in: the ministries with typed numbers this week', O.campuses.siemreap.logged[wk].indexOf('Community Service|Cafe') > -1 && O.campuses.poipet.logged[wk].indexOf('Youth Education|YDC') > -1);
+  const SR = O.campuses.siemreap.score, cs = SR.depts['Community Service'];
+  ok('… last week’s scorecards, as their leaders see them: the ministry’s goal missed, no count of a number with no figure', O.last === YEAR + '-' + (wk - 1) && SR.mins['Community Service|Cafe'].n === 1 && SR.mins['Community Service|Cafe'].on === 0 && !SR.mins['Youth Education|YDC'], JSON.stringify(SR.mins));
+  ok('… the director’s own numbers, and never a small department’s check-ins', cs.rows.some(r => r.what === 'staff') && !cs.rows.some(r => r.what === 'checkin' || r.kind === 'oop'), cs.rows.map(r => r.what).join());
+  ok('… who used the app and answered: counts of the staff', Array.isArray(SR.checkin) && SR.checkin[1] === O.campuses.siemreap.staff && !('logged' in O.campuses.siemreap));
+  ok('… staff debt from the finance tool’s report', O.campuses.siemreap.debt.total === 320 && O.campuses.siemreap.debt.asOf === TODAY && O.campuses.poipet.debt === null, JSON.stringify(O.campuses.siemreap.debt));
   ok('… the balance the office entered, and whether it was reconciled', O.campuses.siemreap.fin.total === 1750.5 && O.campuses.siemreap.fin.reconciled === TODAY && O.campuses.poipet.fin.total === 42 && O.campuses.poipet.fin.reconciled === '');
   ok('… leadership’s last meeting: its rating and its tasks', O.campuses.siemreap.meet.last.avg === 8.5 && O.campuses.siemreap.meet.last.todoPct === 90 && O.campuses.siemreap.meet.issues === 1 && O.campuses.poipet.meet.last === null);
-  ok('… 1-on-1s as a count, staff debt as each department’s total', O.campuses.siemreap.oneOnOnes === 1 && O.campuses.siemreap.debt['Community Service'].value === 320);
+  ok('… 1-on-1s as a count', O.campuses.siemreap.oneOnOnes === 1);
   ok('… every campus rock, and none of the board’s own', O.rocks.length === 2 && O.rocks.every(r => r.campus !== 'board'));
   ok('… the board’s members by their board-room id', O.members.some(m => m.id === 'bd_bea' && m.name === 'Bea Board') && O.members.some(m => m.id === 'st_sam' && m.name === 'Sam Seated' && m.staff) && !O.members.some(m => m.name === 'Gil Gone'));
   for (const c of ['siemreap', 'poipet']) {
@@ -241,6 +248,28 @@ ok('… nor the board’s report (getYwamGp)', (await asBoard('getYwamGp', BEA))
 const s1 = await R(BEA, 'saveLeadScore', [{ name: 'Youth enrolled at YDC', owner: 'bd_bea', goal: 50, dir: 'gte', src: 'metric', metric: { campus: 'poipet', dept: 'Youth Education', ministry: 'YDC', metric: 'Youth Enrolled' } }]);
 const sc = s1.score && s1.score[0];
 ok('the board’s scorecard takes a number from either campus', s1.ok && sc.metric.campus === 'poipet' && sc.vals[YEAR + '-' + wk] === 61);
+/* numbers the app counts, for one campus or both */
+const put = (app, campus, goal) => R(BEA, 'saveLeadScore', [{ name: app + ' ' + (campus || ''), src: 'app', app: app, campus: campus, goal: goal, dir: 'gte' }]);
+const LK = YEAR + '-' + (wk - 1), NK = YEAR + '-' + wk, row = (r, app, campus) => r.score.find(x => x.app === app && x.campus === campus);
+const PEOPLE = await asBoard('getBoardOverview', BEA), nSR = PEOPLE.campuses.siemreap.staff, nPP = PEOPLE.campuses.poipet.staff;
+let aa = null;
+for (const [a, c] of [['salv', 'both'], ['salv', 'siemreap'], ['staff', ''], ['debt', 'siemreap'], ['cash', 'siemreap'], ['cash', 'both'], ['oo', 'both'], ['health', 'siemreap'], ['checkin', 'poipet']]) aa = await put(a, c);
+ok('the board’s scorecard takes numbers the app counts: salvations for both campuses, and for one', row(aa, 'salv', 'both').vals[LK] === 5 && row(aa, 'salv', 'siemreap').vals[LK] === 3);
+ok('… staff on both campuses is everyone the Overview counts', row(aa, 'staff', 'both').vals[NK] === nSR + nPP, String(row(aa, 'staff', 'both').vals[NK]));
+ok('… staff debt and the balance from the finance tool', row(aa, 'debt', 'siemreap').vals[NK] === 320 && row(aa, 'cash', 'siemreap').vals[NK] === 1751 && row(aa, 'cash', 'both').vals[NK] === 1793);
+ok('… the health score only from three answers, check-ins as a share of the staff', row(aa, 'health', 'siemreap').vals[NK] > 0 && row(aa, 'health', 'siemreap').vals[LK] === null && row(aa, 'checkin', 'poipet').vals[NK] === Math.round(100 / nPP), row(aa, 'checkin', 'poipet').vals[NK] + '% of ' + nPP);
+ok('… nothing it doesn’t know, and a campus team can’t use the board’s', (await put('nope', 'both')).err === 'bad_metric' && (await put('constructor', 'both')).err === 'bad_metric' && (await call('saveLeadScore', ADA.concat([{ name: 'x', src: 'app', app: 'salv' }]))).err === 'bad_metric');
+mem['myScore:siemreap'] = { people: { st_admin: { goals: { 'app:leaders': { goal: 1, dir: 'gte' } }, stars: ['app:leaders'] } } };
+const ss = await R(BEA, 'getLeadMeeting');
+ok('… and shows what each campus’s leaders starred, with their names', ss.stars.siemreap.length === 1 && ss.stars.siemreap[0].names[0] === 'Ada Admin' && ss.stars.siemreap[0].goal === 1 && ss.stars.siemreap[0].vals[NK] >= 1 && ss.stars.poipet.length === 0, JSON.stringify(ss.stars.siemreap.map(r => [r.key, r.names])));
+ok('the leadership page’s scorecard is those same rows', (await asBoard('getBoardLeadership', BEA.concat(['siemreap']))).score.map(r => r.key).join() === ss.stars.siemreap.map(r => r.key).join());
+/* the first set, put in once */
+const keep = mem['leadMeet:board'];
+mem['leadMeet:board'] = { score: [{ id: 'mine', name: 'Ours', src: 'manual', dir: 'gte', goal: 1, vals: {} }] };
+const first = await api.runBoardScore();
+ok('an empty scorecard is filled once, beside what is there', first.added === 12 && mem['leadMeet:board'].score.length === 13 && mem['leadMeet:board'].score[0].id === 'mine' && (await api.runBoardScore()).skipped === 'done');
+mem['leadMeet:board'] = keep;
+for (const x of aa.score.filter(x => x.src === 'app')) await R(BEA, 'deleteLeadScore', [x.id]);
 ok('… and needs to be told which campus', (await R(BEA, 'saveLeadScore', [{ name: 'x', src: 'metric', metric: { dept: 'Youth Education', ministry: 'YDC', metric: 'Youth Enrolled' } }])).err === 'bad_metric');
 const s2 = await R(BEA, 'saveLeadScore', [{ name: 'Board members at the meeting', goal: 5, dir: 'gte' }]);
 const typed = s2.score.find(x => x.name === 'Board members at the meeting');

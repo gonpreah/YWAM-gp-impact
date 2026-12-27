@@ -351,8 +351,8 @@ function msWhere_(r){ return (r.kind==='metric' || r.kind==='min') ? t(r.ministr
 function msCanStar_(){ return !!(S.myScore && S.myScore.canStar!==false && S.myScore.role); }   // everyone: up to three lead their own list
 function msTeam_(){ var M=S.myScore; return !!(M && M.role && M.role.kind!=='min' && M.role.kind!=='me' && !M.role.view); }   // a leader's stars also go on the leadership team's scorecard
 function msRowName_(r){ var w=msWhere_(r); return (w ? w+' — ' : '')+msLabel_(r); }   // one line, for the meeting's scorecard
-function msMoney_(r){ return (r.kind==='app' && /^debt/.test(String(r.app||''))) || (r.kind==='dept' && r.what==='debt'); }
-function msPctNum_(r){ return r.kind==='oop' || (r.kind==='me' && r.what==='goals') || (r.kind==='dept' && r.what==='rocks') || (r.kind==='app' && /^rocks/.test(String(r.app||''))); }
+function msMoney_(r){ return (r.kind==='board' && /^(debt|cash)$/.test(String(r.app))) || (r.kind==='app' && /^debt/.test(String(r.app||''))) || (r.kind==='dept' && r.what==='debt'); }
+function msPctNum_(r){ return r.kind==='oop' || (r.kind==='me' && r.what==='goals') || (r.kind==='dept' && r.what==='rocks') || (r.kind==='app' && /^rocks/.test(String(r.app||''))) || (r.kind==='board' && !!BR_PCT[r.app]); }
 function msNum_(r, v){ if(v==null) return '—'; var n=Number(v), s=Math.abs(n)>=1000 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n*100)/100); return (msMoney_(r) ? '$' : '')+s+(msPctNum_(r) ? '%' : ''); }
 function msHit_(r, v){ if(v==null || r.goal==null) return null; return r.dir==='lte' ? v<=r.goal : v>=r.goal; }
 function msLastKey_(){ var w=(S.myScore && S.myScore.weeks) || []; return w[1] || w[0]; }

@@ -4175,6 +4175,21 @@ numbers are counted but never part of it (no tile, no ring, no celebration, no b
 - tests/test-ministry-today.mjs (server), tests/test-ministry-today-ui.mjs (the real api.js; the page's clock pinned to
   this week's Wednesday and Friday). Khmer: docs/khmer-needed.md §151. sw.js SHELL v37.
 
+## The board's numbers are the leaders' own scorecards (27 Dec 2026, Uriah: "the numbers and the dashboard … misaligned with where current base staff is at, especially the scoreboard numbers in the meeting. They're not linked to the new scoreboards")
+Nobody types numbers any more, so everything on the board's pages that counted typed rows read empty. (This replaces "Numbers in on time", `bdNumbers_`,
+the this-week Scorecards line and the manual rows in the section below.)
+- **The board room's Scorecard counts itself**: `BOARD_APP` (api.js: staff, base, oo, checkin, app, goals, leaders, mentor, contract, health, rocks, debt, cash, salv),
+  a row's `campus` = poipet | siemreap | both; `boardParts_` works each campus out as [part, whole] a week and `boardPut_` puts them together (`BOARD_PCT` / the
+  page's `BR_PCT`: a % of that week's staff; health needs `PULSE_MIN_N` answers on a campus; debt and cash for both only when both campuses have one). The add form opens
+  on it; rows typed by hand are hidden while `gpNoTyping_()` (`lmScoreShown_`). Under it, per campus, **what its leaders starred** (`stars` on the room's answer,
+  `boardStars_` = `myStarRows_` + `names`; `lmBoardStarsHtml_`, `[data-lmbdstars]`), last week against the goal.
+- **Filled once** (`runBoardScore`, hourly run, `once:boardScore1`): twelve usual numbers when the board has none the app counts; a goal only on check-ins (80%) and contracts (100%).
+- **Overview / Campuses** (`getBoardOverview`): each campus's `score` = {stars, depts, mins, app, checkin} for the last finished week (`last`, `boardLastWeek_`, week keys so
+  New Year is safe): a department = its director's own scorecard, a ministry = its numbers with a goal; no figure → not counted. A department under three people never shows
+  its check-ins; nobody's own 1-on-1s are in it. Staff says base staff (campus and YAP) and ministry staff. Staff debt is the finance tool's report (`debt` {total, asOf}). Starter `learn` rocks are left out.
+- `getBoardLeadership`'s scorecard is the starred rows with names (the app's own rows until someone stars).
+- tests/test-board-room.mjs, test-board-room-ui.mjs. Khmer §307.
+
 ## The Advisory Board: invite link, oversight and its own room (teams/30-boardroom.js, Nov 2026, Uriah)
 "An easy link to send our board people to sign up with their roles and be able to view all of the base app activity,
 finances, and everything — full access, not admin control, but full oversight of the whole base … Even a special My Ministry

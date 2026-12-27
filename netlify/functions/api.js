@@ -4322,20 +4322,20 @@ function fin2DebtNow_(st, staff, campus) {
   const D = (st && st.debt) || {}, people = Array.isArray(D.people) ? D.people : [], byId = {};
   staff.forEach(function (x) { if (x && x.campus === campus && !isApplicant_(x)) byId[x.id] = x; });
   const active = Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (x) { return x.active !== false && !x.archived; });
-  const o = { intl: 0, nat: 0, depts: {}, any: people.length > 0, asOf: /^\d{4}-\d{2}-\d{2}/.test(String(D.asOf || '')) ? String(D.asOf).slice(0, 10) : '' };
+  const o = { intl: 0, nat: 0, total: 0, depts: {}, any: people.length > 0, asOf: /^\d{4}-\d{2}-\d{2}/.test(String(D.asOf || '')) ? String(D.asOf).slice(0, 10) : '' };
   people.forEach(function (p) {
     if (!p || typeof p !== 'object') return;
-    const who = fin2DebtWho_(p, byId, active), tot = fin2DebtTot_(p);
+    const who = fin2DebtWho_(p, byId, active), tot = fin2DebtTot_(p); o.total += tot;   // everyone on the report, matched to a profile or not
     const dept = normDept_((who && who.dept) || p.d || '', '');
     if (dept) o.depts[dept] = (o.depts[dept] || 0) + tot;
     if (who && who.active !== false && !who.archived) { const g = dsGroup_(who); if (g === 'intl' || g === 'nat') o[g] += tot; }
   });
-  o.intl = Math.round(o.intl); o.nat = Math.round(o.nat); Object.keys(o.depts).forEach(function (k) { o.depts[k] = Math.round(o.depts[k]); });
+  o.total = Math.round(o.total); o.intl = Math.round(o.intl); o.nat = Math.round(o.nat); Object.keys(o.depts).forEach(function (k) { o.depts[k] = Math.round(o.depts[k]); });
   return o;
 }
 async function fin2DebtWk_(prev, st, campus) {
   const m = fin2DebtWkClean_(prev), now = fin2DebtNow_(st, await getStaff_(), campus), k = thisWeekYear_() + '-' + isoWeek_(baseToday_());
-  if (now.any) m[k] = { intl: now.intl, nat: now.nat, depts: now.depts, asOf: now.asOf }; else delete m[k];
+  if (now.any) m[k] = { intl: now.intl, nat: now.nat, total: now.total, depts: now.depts, asOf: now.asOf }; else delete m[k];
   return fin2DebtWkClean_(m);
 }
 /* the thirteen weeks of staff debt for a scorecard: this week from the report as it stands; an earlier week from what was
@@ -8916,7 +8916,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank, runLevelBank, runStarterSets, runStarterGone };
-export { runPoipetEos };
+export { runPoipetEos, runBoardScore };
 export { stuNameSim_ };
 export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_, runUofnJob };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
@@ -13631,7 +13631,7 @@ async function meetOut_(campus, d, extra) {
     mine.forEach(function (t) { if (has[t.id]) big3[t.leadId] = true; });
   }
   return Object.assign({ ok: true, big3: big3, big3Next: big3Week_().next, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
-    score: score, appScore: Object.keys(MEET_APP).map(function (k) { return { key: k, name: MEET_APP[k] }; }), rocks: allRocks.filter(function (r) { return isLeadRock_(r, campus); }), starRocks: campus === BOARD_ROOM ? [] : allRocks.filter(function (r) { return r.star && r.campus === campus && !isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
+    score: score, appScore: Object.keys(campus === BOARD_ROOM ? BOARD_APP : MEET_APP).map(function (k) { return { key: k, name: (campus === BOARD_ROOM ? BOARD_APP : MEET_APP)[k] }; }), stars: campus === BOARD_ROOM ? await boardStars_(weeks) : undefined, rocks: allRocks.filter(function (r) { return isLeadRock_(r, campus); }), starRocks: campus === BOARD_ROOM ? [] : allRocks.filter(function (r) { return r.star && r.campus === campus && !isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
 }
 /* ---- numbers the app counts by itself (Dec 2026, Uriah: the Campus Directors' scorecard in the leadership meeting —
    "only numbers that are automatically added up"). A scorecard row with src 'app' names one of these; its thirteen
@@ -13660,13 +13660,15 @@ function levelNow_(all, rocks, dept) {   // for the campus's staff in hand: a de
   const men = function (l) { return l.filter(function (p) { return p.mentorId && p.mentorStatus === 'approved'; }).length; };
   ['intl', 'nat'].forEach(function (g) { const l = here.filter(function (p) { return dsGroup_(p) === g; }), ids = {}; l.forEach(function (p) { ids[p.id] = 1; });
     out['mentor:' + g] = men(l); out['rocks:' + g] = pct(q.filter(function (x) { return x.owner && ids[x.owner]; })); });
+  /* the whole campus, for the Advisory Board's scorecard: everyone with a mentor, every rock (countries said or not) */
+  out.mentorAll = men(here); out.rocksN = q.length; out.rocksOn = q.filter(function (x) { return x.status !== 'off'; }).length;
   const D = {}; here.forEach(function (p) { const d = deptOf_(p); if (d) (D[d] = D[d] || []).push(p); });
   Object.keys(D).forEach(function (d) { out['mentor|' + d] = men(D[d]); }); q.forEach(function (x) { if (!(('rocks|' + x.dept) in out)) out['rocks|' + x.dept] = pct(q.filter(function (y) { return y.dept === x.dept; })); });
   return out;
 }
 async function levelWeeks_(campus, all, weeks) {
   const [bank, rocks] = await Promise.all([readJSON(levelKey_(campus), {}), getRocks_()]), now = levelNow_(all, rocks.filter(function (x) { return x && x.campus === campus; }));
-  return function (k, w, i) { const kept = bank[w.key] && typeof bank[w.key] === 'object' ? bank[w.key][k] : null; return i === 0 ? (now[k] == null ? null : now[k]) : kept != null ? kept : i === 1 && !bank[w.key] && now[k] != null ? now[k] : null; };
+  return function (k, w, i) { const kept = bank[w.key] && typeof bank[w.key] === 'object' ? bank[w.key][k] : null; return i === 0 ? (now[k] == null ? null : now[k]) : kept != null ? kept : i === 1 && !(bank[w.key] && k in bank[w.key]) && now[k] != null ? now[k] : null; };
 }
 async function runLevelBank() {
   const staff = await getStaff_(), rocks = await getRocks_(), n = meetNow_(), k = n.year + '-' + n.week;
@@ -13746,8 +13748,114 @@ async function meetAppVals_(campus, keys, weeks) {
   ['intl', 'nat'].forEach(function (g) { if (out['debt:' + g]) out['debt:' + g] = debtWeeks_(fin, staff, campus, weeks, end, function (x) { return x[g]; }); });
   return out;
 }
+/* ---- the Advisory Board's own scorecard counts itself too (27 Dec 2026, Uriah: "the numbers and the dashboard … a little misaligned
+   with where current base staff is at, especially the scoreboard numbers in the meeting. They're not linked to the new scoreboards") ----
+   Until now the board could only type a number or read one a ministry typed, and nobody types numbers any more. A row of its scorecard
+   may now be one of these, for one campus or both together: everyone on staff there, their country said or not. A share (%) is of the
+   people on staff at that week's end, so the two campuses, of different sizes, can be set side by side. Counts and shares only —
+   nobody is named, and the health score needs PULSE_MIN_N answers on a campus before that campus is in it at all. */
+const BOARD_APP = {
+  staff: 'Staff', base: 'Base staff (campus and YAP)', oo: '1-on-1s held', checkin: 'Weekly check-ins answered (%)', app: 'Staff who used the app (%)', goals: 'Staff who set weekly goals (%)',
+  leaders: 'Ministries with a leader', mentor: 'Staff with a mentor (%)', contract: 'Contracts in force (%)', health: 'Staff Health Score', rocks: 'Rocks on track (%)',
+  debt: 'Staff debt ($)', cash: 'Cash and bank ($)', salv: 'Salvations'
+};
+const BOARD_PCT = { checkin: 1, app: 1, goals: 1, mentor: 1, contract: 1, rocks: 1 };
+/* one campus, week by week: {number: {week: [part, whole]}} — kept as parts so two campuses can be put together honestly */
+async function boardParts_(campus, weeks) {
+  const [staff, ones, seen, survey, goals, fin, entries] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getSurvey_(), getGoals_(), readJSON(fin2Key_(campus), {}), getEntries_()]);
+  const all = staff.filter(function (p) { return p && p.campus === campus && !isApplicant_(p); }), end = myWeekEnds_(), out = {}, lvl = await levelWeeks_(campus, all, weeks);
+  Object.keys(BOARD_APP).forEach(function (k) { out[k] = {}; });
+  const days = (seen.days && typeof seen.days === 'object') ? seen.days : {}, seenFrom = String(seen.daysFrom || '').slice(0, 10);
+  const debt = debtWeeks_(fin, staff, campus, weeks, end, function (x) { return x.total == null ? null : x.total; });
+  const bal = (fin && fin.state && Array.isArray(fin.state.bal) ? fin.state.bal : []).filter(function (b) { return b && b.asOf; }).sort(function (a, b) { return a.asOf < b.asOf ? 1 : -1; });
+  const sv = {}; let anySv = false;
+  (await withTeamRows_(entries)).forEach(function (r) { if (r.campus !== campus || r.metric !== 'Salvations' || normDept_(r.dept, r.ministry, r.campus) === LEADERSHIP_DEPT) return; const v = Number(r.value); if (isNaN(v)) return; anySv = true; const k = yearOf_(r) + '-' + Number(r.week); sv[k] = (sv[k] || 0) + v; });
+  weeks.forEach(function (w, i) {
+    const e = end[w.key]; if (!e) return;
+    const from = addDays_(e, -6), inW = function (d) { d = String(d || '').slice(0, 10); return d >= from && d <= e; };
+    const here = all.filter(function (p) { const c = String(p.created || '').slice(0, 10); if (c && c > e) return false;
+      if (p.archived) { const a = String(p.archived.at || '').slice(0, 10); return !a || a > e; } return p.active !== false; });
+    const n = here.length, ids = {}, tok = {}; here.forEach(function (p) { ids[p.id] = 1; if (p.surveyToken) tok[p.surveyToken] = p.id; });
+    const set = function (k, a, b) { out[k][w.key] = a == null ? null : [a, b == null ? 1 : b]; };
+    set('staff', n); set('base', here.filter(function (p) { return p.staffType === 'campus' || p.staffType === 'yap'; }).length);
+    set('oo', ones.filter(function (r) { return r && r.status === 'held' && inW(r.heldOn) && ids[ooMenteeOf_(r, staff)]; }).length);
+    const ans = {}; survey.forEach(function (r) { const id = tok[r.device]; if (id && Number(r.week) === w.week && yearOf_(r) === w.year) ans[id] = r; });
+    const got = Object.keys(ans);
+    set('checkin', got.length, n);
+    set('health', got.length >= PULSE_MIN_N ? got.reduce(function (t, id) { return t + compositeOf_(ans[id]); }, 0) : null, got.length);
+    set('app', seenFrom && e < seenFrom ? null : here.filter(function (p) { return (days[p.id] || []).some(inW); }).length, n);   // nothing was kept before the history began
+    const gw = {}; goals.forEach(function (r) { if (r && ids[r.staffId] && Number(r.week) === w.week && yearOf_(r) === w.year && (r.items || []).some(function (x) { return x && x.text; })) gw[r.staffId] = 1; });
+    set('goals', Object.keys(gw).length, n);
+    const lk = {}; here.forEach(function (p) { (Array.isArray(p.leads) ? p.leads : []).forEach(function (k) { if (k && String(k).indexOf(LEADERSHIP_DEPT + '|') !== 0) lk[k] = 1; }); });
+    set('leaders', Object.keys(lk).length);
+    set('mentor', lvl('mentorAll', w, i), n); set('contract', contractsOn_(here, e), n);
+    set('rocks', lvl('rocksOn', w, i), lvl('rocksN', w, i) || 0);
+    set('debt', debt[w.key]);
+    const b = bal.find(function (x) { return String(x.asOf).slice(0, 10) <= e; }); set('cash', b ? (Number(b.aba) || 0) + (Number(b.us) || 0) + (Number(b.cash) || 0) : null);
+    set('salv', anySv ? (sv[w.key] || 0) : null);
+  });
+  return out;
+}
+function boardPut_(k, list) {   // the campuses' parts for one week → one figure
+  const l = list.filter(function (x) { return x && x[1] > 0; }); if (!l.length) return null;
+  const a = l.reduce(function (t, x) { return t + x[0]; }, 0), b = l.reduce(function (t, x) { return t + x[1]; }, 0);
+  if (BOARD_PCT[k]) return Math.round(100 * a / b);
+  return k === 'health' ? Math.round(10 * a / b) / 10 : Math.round(a);
+}
+async function boardAppVals_(rows, weeks) {   // [{id, app, campus}] → {id: {week: figure}}
+  const out = {}; if (!rows.length) return out;
+  const parts = {}; for (const c of CAMPUS_IDS_) if (rows.some(function (m) { return (m.campus || 'both') === 'both' || m.campus === c; })) parts[c] = await boardParts_(c, weeks);
+  rows.forEach(function (m) { const cs = CAMPUS_IDS_.indexOf(m.campus) > -1 ? [m.campus] : CAMPUS_IDS_; out[m.id] = {};
+    /* a level only one campus has (a balance nobody entered on the other) is not "both": better empty than half */
+    weeks.forEach(function (w) { const l = cs.map(function (c) { return parts[c][m.app][w.key]; }); out[m.id][w.key] = (m.app === 'debt' || m.app === 'cash') && l.some(function (x) { return !x; }) ? null : boardPut_(m.app, l); }); });
+  return out;
+}
+/* the numbers each campus's leaders starred — the very rows of their own meeting's scorecard — with the leaders' names, since a board
+   member's own sign-in has no staff list to look them up in */
+async function boardStars_(weeks) {
+  const nm = {}, out = {}; (await getStaff_()).forEach(function (p) { if (p) nm[p.id] = p.name || ''; });
+  for (const c of CAMPUS_IDS_) out[c] = (await myStarRows_(c, weeks, [])).map(function (r) { return Object.assign({}, r, { names: r.owners.map(function (i) { return nm[i] || ''; }).filter(Boolean) }); });
+  return out;
+}
+/* last week's scorecards of one campus, as its leaders see them: each department director's (their own goals; nobody in the seat → the same
+   numbers with the goals the app works out) and each ministry's numbers that have a goal. A number with no figure last week isn't counted:
+   nobody missed it. One person's own 1-on-1s are left out, and a small department's check-ins, which would say who answered. */
+async function boardLastWeek_(campus, staff, weeks) {
+  const w = weeks[1] || weeks[0], depts = PULSE_DEPTS, dirs = depts.map(function (d) { return staff.find(function (p) { return deptOf_(p) === LEADERSHIP_DEPT && p.ministry === d; }) || { id: '', campus: campus, dept: LEADERSHIP_DEPT, ministry: d, active: true }; });
+  const hit = function (r) { const v = r.vals[w.key]; return r.goal == null || v == null ? null : r.dir === 'lte' ? v <= r.goal : v >= r.goal; };
+  const count = function (l) { const o = { n: 0, on: 0 }; l.forEach(function (r) { const x = hit(r); if (x == null) return; o.n++; if (x) o.on++; }); return o; };
+  const D = {}, M = {}, small = {}; depts.forEach(function (d) { small[d] = staff.filter(function (p) { return deptOf_(p) === d; }).length < PULSE_MIN_N; });
+  (await myScoreBuild_(campus, dirs, weeks)).forEach(function (c, i) {
+    const d = depts[i], rows = c.rows.filter(function (r) { return r.kind === 'dept' && r.dept === d && !(r.what === 'checkin' && small[d]) && r.vals[w.key] != null; });
+    D[d] = Object.assign(count(rows), { rows: rows.map(function (r) { return { key: r.key, kind: 'dept', dept: d, what: r.what, goal: r.goal, dir: r.dir, auto: !!r.auto, v: r.vals[w.key] }; }) });
+    c.rows.filter(function (r) { return r.kind === 'metric' && r.fixed; }).forEach(function (r) { const k = r.dept + '|' + r.ministry; (M[k] = M[k] || []).push(r); });
+  });
+  Object.keys(M).forEach(function (k) { M[k] = count(M[k]); });
+  const P = await boardParts_(campus, weeks), part = function (k) { return P[k][w.key] || null; };
+  return { depts: D, mins: M, app: part('app'), checkin: part('checkin') };
+}
+/* The board's scorecard, filled once so its first meeting has real numbers in it (hourly run, blob `once:boardScore1`): only when the
+   board has none the app counts yet, nothing already there is changed, and the board can change or take off any of them. */
+const BOARD_SCORE_SET = [['base', 'both'], ['salv', 'both'], ['oo', 'both'], ['contract', 'both', 100], ['checkin', 'siemreap', 80], ['checkin', 'poipet', 80], ['leaders', 'siemreap'], ['leaders', 'poipet'],
+  ['debt', 'siemreap'], ['debt', 'poipet'], ['cash', 'siemreap'], ['cash', 'poipet']];
+async function runBoardScore() {
+  return requestScope.run(new Map(), async function () {
+    if ((await readJSON('once:boardScore1', {})).at) return { ok: true, skipped: 'done' };
+    const stamp = new Date().toISOString(); let added = 0;
+    const r = await mutateKey_(meetKey_(BOARD_ROOM), {}, function (d) {
+      meetFix_(d); added = 0; if (d.score.some(function (m) { return m.src === 'app'; })) return { abort: true, ok: true };
+      BOARD_SCORE_SET.forEach(function (x) { if (d.score.length >= MEET_MAX.score) return; added++;
+        d.score.push({ id: meetId_('sc_'), name: BOARD_APP[x[0]], owner: '', goal: x[2] == null ? null : x[2], dir: x[0] === 'debt' ? 'lte' : 'gte', src: 'app', app: x[0], campus: x[1], metric: null, vals: {}, by: 'tool:setup', updated: stamp }); });
+      return { ok: true };
+    });
+    if (!r || !r.ok) return { ok: false };
+    await writeJSON('once:boardScore1', { at: stamp, added: added });
+    return { ok: true, added: added };
+  });
+}
 /* each scorecard number's thirteen weeks: typed, read from the ministry's own numbers, or counted by the app */
 async function meetScoreRows_(campus, d, weeks) {
+  const boardV = campus === BOARD_ROOM ? await boardAppVals_(d.score.filter(function (m) { return m.src === 'app' && BOARD_APP[m.app]; }), weeks) : null;
   const appKeys = d.score.filter(function (m) { return m.src === 'app' && MEET_APP[m.app]; }).map(function (m) { return m.app; });
   const appV = await meetAppVals_(campus, appKeys.filter(function (k, i) { return appKeys.indexOf(k) === i; }), weeks);
   let idx = null;
@@ -13766,12 +13874,13 @@ async function meetScoreRows_(campus, d, weeks) {
     const vals = {};
     weeks.forEach(function (w) {
       let v = null;
-      if (m.src === 'app') v = appV[m.app] ? appV[m.app][w.key] : null;
+      if (m.src === 'app' && boardV) v = boardV[m.id] ? boardV[m.id][w.key] : null;
+      else if (m.src === 'app') v = appV[m.app] ? appV[m.app][w.key] : null;
       else if (m.src === 'metric' && m.metric) { const k = (campus === BOARD_ROOM ? (m.metric.campus || '') + '|' : '') + m.metric.dept + '|' + m.metric.ministry + '|' + m.metric.metric + '|' + w.key; v = k in idx ? idx[k] : null; }
       else if (m.vals && m.vals[w.key] != null) v = Number(m.vals[w.key]);
       vals[w.key] = v;
     });
-    return { id: m.id, name: m.name, owner: m.owner || '', goal: m.goal == null ? null : m.goal, dir: m.dir === 'lte' ? 'lte' : 'gte', src: m.src === 'metric' || m.src === 'app' ? m.src : 'manual', metric: m.metric || null, app: m.src === 'app' ? m.app : undefined, vals: vals };
+    return { id: m.id, name: m.name, owner: m.owner || '', goal: m.goal == null ? null : m.goal, dir: m.dir === 'lte' ? 'lte' : 'gte', src: m.src === 'metric' || m.src === 'app' ? m.src : 'manual', metric: m.metric || null, app: m.src === 'app' ? m.app : undefined, campus: m.src === 'app' && boardV ? m.campus || 'both' : undefined, vals: vals };
   }).concat(stars);
 }
 /* ---- My scorecard, and the stars (Dec 2026, Uriah: "on the My homepage, it's the scorecard and the rocks for that person's
@@ -14417,7 +14526,7 @@ async function saveLeadScore(username, pin, x) {
   const owner = typeof x.owner === 'string' && ids[x.owner] != null ? x.owner : '';
   const goal = (x.goal === '' || x.goal == null) ? null : finiteNum_(x.goal, -1e9, 1e9);
   let metric = null, app = '';
-  if (x.src === 'app') { app = MEET_APP[x.app] && !a.board ? x.app : ''; if (!app) return { ok: false, err: 'bad_metric' }; }
+  if (x.src === 'app') { app = Object.prototype.hasOwnProperty.call(a.board ? BOARD_APP : MEET_APP, String(x.app)) ? x.app : ''; if (!app) return { ok: false, err: 'bad_metric' }; }
   else if (x.src === 'metric') {
     const m = x.metric && typeof x.metric === 'object' ? x.metric : {};
     const ministry = dutyText_(m.ministry, 80), mt = dutyText_(m.metric, 80), dept = normDept_(dutyText_(m.dept, 80), ministry);
@@ -14432,7 +14541,7 @@ async function saveLeadScore(username, pin, x) {
     const prev = i > -1 ? d.score[i] : null;
     const rec = { id: prev ? prev.id : meetId_('sc_'), name: name, owner: owner, goal: goal, dir: x.dir === 'lte' ? 'lte' : 'gte',
       src: app ? 'app' : metric ? 'metric' : 'manual', metric: metric, vals: (prev && prev.vals) || {}, by: a.s.id, updated: new Date().toISOString() };
-    if (app) rec.app = app;
+    if (app) { rec.app = app; if (a.board) rec.campus = CAMPUS_IDS_.indexOf(x.campus) > -1 ? x.campus : 'both'; }   // the board says whose: one campus, or both together
     if (i > -1) d.score[i] = rec; else d.score.push(rec);
     return { saved: rec.id };
   });
@@ -27725,12 +27834,11 @@ async function getBoardOverview(username, pin) {
   const A = await overseeAuth_(username, pin); if (A.out) return A.out;
   const v = A.v, today = baseToday_(), wk = isoWeek_(today), yr = weekYear_(today), month = today.slice(0, 7);
   const [staffAll, board, entries, trips, ones, rocksAll] = await Promise.all([getStaff_(), getBoard_(), getEntries_(), getTrips_(), getOneOnOnes_(), getRocks_()]);
-  const rocks = rocksAll.filter(function (r) { return !isMeRock_(r); });   // never anyone's own rocks
+  const rocks = rocksAll.filter(function (r) { return !isMeRock_(r) && !r.learn; });   // never anyone's own rocks
   const mon = new Date(today + 'T00:00:00Z'); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7));
   const sun = new Date(mon); sun.setUTCDate(sun.getUTCDate() + 6);
   const wa = mon.toISOString().slice(0, 10), wb = sun.toISOString().slice(0, 10);
-  const names = {}, campuses = {};
-  const weeks = [wk]; if (wk > 1) weeks.push(wk - 1);
+  const names = {}, campuses = {}, weeks = meetWeeks_(), stars = await boardStars_(weeks);
   for (const c of CAMPUS_IDS_) {
     const staff = staffAll.filter(function (r) { return r && r.active && !r.archived && !isApplicant_(r) && r.campus === c; });
     const ids = {}; staff.forEach(function (r) { ids[r.id] = 1; names[r.id] = r.name || ''; });
@@ -27741,15 +27849,6 @@ async function getBoardOverview(username, pin) {
     });
     const awayIds = {};
     trips.forEach(function (t) { if (t && ids[t.staffId] && (t.status === 'approved' || t.status === 'noted') && isDate_(t.from) && isDate_(t.to) && overlaps_(t.from, t.to, wa, wb)) awayIds[t.staffId] = 1; });
-    /* whose numbers are in, this week and last: typed rows only — what a tool counts by itself was never due */
-    const logged = {}; weeks.forEach(function (w) { logged[w] = {}; });
-    const debt = {};
-    entries.forEach(function (r) {
-      if (!r || r.campus !== c) return;
-      if (yearOf_(r) === yr && logged[Number(r.week)] && !/^tool:/.test(String(r.by || ''))) logged[Number(r.week)][normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry] = 1;
-    });
-    PULSE_DEPTS.forEach(function (d) { const x = staffDebtFor_(entries, staffAll, c, d); if (x) debt[d] = { value: x.value, at: x.at }; });
-    const lg = {}; weeks.forEach(function (w) { lg[w] = Object.keys(logged[w]); });
     const oneOnOnes = ones.filter(function (o) {
       if (!o || !(ids[o.fromId] || ids[o.toId])) return false;
       if (o.status === 'held') return String(o.heldOn || '').slice(0, 7) === month;
@@ -27760,26 +27859,35 @@ async function getBoardOverview(username, pin) {
     /* the balance the Finances office last entered, and whether it was reconciled */
     let fin = null;
     const fd = await readJSON(fin2Key_(c), {}), bal = fd && fd.state && Array.isArray(fd.state.bal) ? fd.state.bal.filter(function (b) { return b && b.asOf; }).sort(function (x, y) { return x.asOf < y.asOf ? 1 : -1; })[0] : null;
+    /* staff debt: the finance tool's A/R report, the figure leadership's scorecards read; an old typed total only where no report is in */
+    let debt = null; const dn = fin2DebtNow_(fd && fd.state, staffAll, c);
+    if (dn.any) debt = { total: dn.total, asOf: dn.asOf };
+    else PULSE_DEPTS.forEach(function (d) { const x = staffDebtFor_(entries, staffAll, c, d); if (x) debt = { total: ((debt && debt.total) || 0) + (Number(x.value) || 0), asOf: '' }; });
     if (bal) fin = { total: (Number(bal.aba) || 0) + (Number(bal.us) || 0) + (Number(bal.cash) || 0), asOf: String(bal.asOf), reconciled: bal.rec ? String(bal.rec) : '' };
     /* leadership's meeting: the last one's rating and to-dos, and what is open on its Kanban */
     const md = await getMeetDoc_(c), ld = await getLeadDoc_(c), last = md.past.length ? md.past[md.past.length - 1] : null;
     const doneCols = {}; ld.cols.forEach(function (x) { if (x.done) doneCols[x.id] = 1; });
     const firstCol = ld.cols.length ? ld.cols[0].id : '';
-    campuses[c] = { staff: staff.length, away: Object.keys(awayIds).length, people: people, logged: lg, oneOnOnes: oneOnOnes, debt: debt, here: here, fin: fin,
+    campuses[c] = { staff: staff.length, away: Object.keys(awayIds).length, people: people, score: Object.assign(await boardLastWeek_(c, staff, weeks), { stars: stars[c] }), oneOnOnes: oneOnOnes, debt: debt, here: here, fin: fin,
       meet: { last: last ? { date: last.date, avg: last.avg == null ? null : last.avg, todoPct: last.todo && last.todo.pct != null ? last.todo.pct : null, solved: (last.solved || []).length } : null,
-        held: md.past.length, running: !!md.run, numbers: md.score.length,
+        held: md.past.length, running: !!md.run, numbers: stars[c].length,
         open: ld.cards.filter(function (x) { return !doneCols[x.col]; }).length, issues: ld.cards.filter(function (x) { return x.col === firstCol && !doneCols[x.col]; }).length } };
   }
   const members = board.filter(function (b) { return b && b.active !== false; }).map(function (b) { const o = boardOut_(b, staffAll); return { id: boardPid_(b), name: o.name, role: o.role, photo: o.photo, staff: !!b.staffId }; });
   return { ok: true, today: today, week: wk, year: yr, q: meetQ_(wk), weeks: weeks,
-    me: v.seat ? { id: boardPid_(v.seat), role: v.seat.role || 'Advisor', member: true } : { id: v.who.id, role: '', member: false },
+    last: (weeks[1] || weeks[0]).key, me: v.seat ? { id: boardPid_(v.seat), role: v.seat.role || 'Advisor', member: true } : { id: v.who.id, role: '', member: false },
     members: members, names: names, rocks: rocks, campuses: campuses };
 }
 /* A campus's leadership team as it runs itself, to read: its Scorecard, rocks, headlines, past meetings and Kanban.
    The same answer its own team gets from getLeadMeeting — and no way to change any of it from here. */
 async function getBoardLeadership(username, pin, campus) {
-  const A = await overseeAuth_(username, pin, campus); if (A.out) return A.out;
-  return meetOut_(campus, await getMeetDoc_(campus), { board: leadOut_(campus, await getLeadDoc_(campus)), readOnly: true });
+  const A = await overseeAuth_(username, pin, campus || ''); if (A.out) return A.out;
+  const o = await meetOut_(campus, await getMeetDoc_(campus), { board: leadOut_(campus, await getLeadDoc_(campus)), readOnly: true });
+  /* the scorecard its own team sees: the numbers they starred, with their names; the app's own rows until someone stars one — never the
+     old rows typed by hand, which nobody fills in any more */
+  const stars = (await boardStars_(o.weeks))[campus];
+  o.score = stars.length ? stars : o.score.filter(function (m) { return m.src === 'app' || m.src === 'metric'; });
+  return o;
 }
 
 /* ===== Talk it through → tasks (Nov 2026, Uriah: "voice stream of consciousness into our tasks app and

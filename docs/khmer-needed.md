@@ -10987,3 +10987,35 @@ Fields (the names, and the chapter on the years of loss), The Hiding Place, The 
 - `Khmer 2005`
 
 The pop-up behind My Home's verse. "What God spoke to me" is the title over what everyone writes. "The Bible Recap" is the podcast's own name and stays in English.
+
+## 307. The Advisory Board: numbers linked to the leaders' scorecards (Dec 2026)
+
+On the board's Overview, Campuses and Board room. "Base staff" = campus staff and YAP together; "on target last week" = the goal was reached.
+
+- {b} base staff · {m} ministry staff
+- Leadership’s Scorecard
+- {d} of {n} on target last week
+- no figures last week
+- no numbers starred yet
+- Used the app last week
+- Used the app
+- of the staff last week
+- Check-ins answered last week
+- {d} of {n} staff
+- on target last week
+- The director’s Scorecard
+- usual week
+- {campus}: what its leaders are watching
+- The numbers on their own meeting’s Scorecard, last week against the goal. To read.
+- Its leaders haven’t starred a number yet.
+- Both campuses together
+- Base staff (campus and YAP)
+- Weekly check-ins answered (%)
+- Staff who used the app (%)
+- Staff who set weekly goals (%)
+- Staff with a mentor (%)
+- Contracts in force (%)
+- Rocks on track (%)
+- Cash and bank ($)
+- Staff debt ($)
+- as of {date}
