@@ -2195,9 +2195,18 @@ not beta. This replaces the tabs and the Overview described below where they dif
   [roomId] = today (`getHosp_` keeps it). Dates are Cambodia's (`baseToday_`). Who's here, the kitchen's count and the charts read the dates,
   so they follow. `hospSave` carries the marks over (`HOSP_CHECK_KEYS`); `hospTripMoved_` leaves a stay marked Arrived or Left alone.
 - **One home** (round 2): Hospitality's My Ministry Dashboard is where the day is run — Needs you, 🧹 Rooms to get ready, the next 7
-  days with their buttons, staff away (`hospAttnHtml_`, now with `hospFindHtml_` and `hospTurnHtml_`). Stays is the working list: its top
-  is one line of counts (`#hospSum`, `.hospSumBit[data-hosptile]`: here tonight, beds free, arriving this week, waiting, cancelled, rooms
-  to get ready — a tap jumps, `#hospTurnOpen` unfolds the rooms there), then the search.
+  days with their buttons, staff away (`hospAttnHtml_`, now with `hospFindHtml_` and `hospTurnHtml_`). Stays keeps its own top as it
+  was (Andrew: "i still like the dashboard thats currently there") — its four tiles — and, so nothing is said twice ("find a way to
+  incorporate it together where it isnt doubled"), Needs you, Rooms to get ready and the search are only on the Dashboard; Stays has one
+  line to it when something waits (`#hospToDash`, "n things need you — on Hospitality's Dashboard").
+- **＋ Mattresses** (Andrew: "when we don't have enough beds … put mattresses in the other rooms … 12 girls in one room"): every room in
+  the bed picker (`[data-hosppickroom]`) and on the bed board has `[data-hospmat]` → a counter (`#hospMatRow`, `[data-hospmatn]`,
+  `#hospMatAdd`, `S.hospMat`) that adds that many extra spaces (`spot` beds, '+n') to the room through `hospSave 'room'`
+  (`hospMatSave_`), and with a booking open picks them for it straight away; `#hospMatTake` takes away the empty ones (no booking on
+  them, any night — `hospMatFree_`). Short of beds, the picker says so (`#hospShortMat`). Up to `HOSP_MAX.beds` (60) a room.
+- **✨ Pick for me** on Needs you's "n beds to pick" rows (`.hospPickRow`, `[data-hosppick]` → `hospPickForMe_`): the booking opened with
+  its beds picked and names put in, as Book it does, saying how many still need a place. Free beds has "How to read this"
+  (`#hospFreeHow`: green / yellow / grey with the same boxes); the bed board a line on what the boxes mean (`#hospBoardHow`).
 - **"Where is ___ sleeping?"** (`#hospFind` → `#hospFindOut`, `hospFindOut_`, drawn as typed with no redraw — one delegated listener):
   anyone in a stay now or in the next 60 days, or living here — a booking's name, its people and the names on its beds — with their bed;
   a tap (`[data-hospopen]`) opens the stay, from either page.

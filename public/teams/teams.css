@@ -9179,10 +9179,6 @@ details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
 .hospTurnRow small { color:var(--muted); }
 .hospTurnRow .btn { flex:none; margin:0; }
 .hospBookIt { background:var(--surface2); border-left:3px solid var(--accent); border-radius:8px; padding:8px 10px; margin:0 0 10px; font-size:14px; font-weight:600; }
-.hospSum { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
-.hospSumBit { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; }
-span.hospSumBit { cursor:default; }
-.hospSumBit.warn { border-color:var(--amberDeep); color:var(--amberDeep); }
 .hospFind { margin:0 0 10px; }
 .hospFind input { width:100%; }
 .hospFindRow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:8px 10px; margin-top:6px; font:inherit; color:var(--ink); cursor:pointer; }
@@ -9191,3 +9187,16 @@ span.hospSumBit { cursor:default; }
 /* the points under my name on My Home (Dec 2026, option C) */
 .gameMini { display:block; background:none; border:0; padding:2px 0 0; margin:0; font:inherit; font-size:12.5px; font-weight:700; color:var(--amberDeep); text-align:left; cursor:pointer; }
 .gameMini .gameBonus { color:var(--good); }
+/* ＋ Mattresses, Pick for me, how to read the beds (Dec 2026) */
+.hospPickHead, .hospBoardHead { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.hospMatBtn { border:1px dashed var(--border2); background:var(--surface); color:var(--ink); border-radius:999px; padding:4px 10px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.hospMatBtn[aria-expanded="true"] { border-style:solid; border-color:var(--accent); }
+.hospMatRow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:6px 0 8px; padding:8px 10px; border-radius:12px; background:var(--surface2); font-size:13px; }
+.hospMatRow b { min-width:22px; text-align:center; font-size:16px; }
+.hospShortMat { margin:0 0 8px; padding:8px 10px; border-radius:12px; border:1px solid var(--amberDeep); background:color-mix(in srgb, var(--amber) 14%, var(--surface)); color:var(--ink); font-size:13px; }
+.hospPickRow { display:flex; align-items:center; gap:8px; cursor:default; }
+.hospPickRow .hospPickMain { flex:1; min-width:0; text-align:left; background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; }
+.hospPickRow .hospPickMe { margin:0; white-space:nowrap; }
+.hospFreeHow p { margin:6px 0 0; font-size:13px; line-height:1.6; }
+.hospFreeHow .hospKeyBox { display:inline-flex; width:28px; height:22px; min-width:0; padding:0; align-items:center; justify-content:center; vertical-align:middle; font-size:12px; margin-right:4px; pointer-events:none; }
+.hospBoardHow { margin:0 0 8px; }

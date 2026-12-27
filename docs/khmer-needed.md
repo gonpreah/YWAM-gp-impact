@@ -11020,15 +11020,37 @@ The pop-up behind My Home's verse. "What God spoke to me" is the title over what
 
 The hospitality team's booking page. Arrived / Left are buttons a stay is marked with as people come and go; "Book it" picks the beds for a request in one tap. Short labels on buttons — keep them short.
 
-## 308. SR Hospitality: the day in one line, and where is ___ sleeping
+## 308. SR Hospitality: where is ___ sleeping, and the way to the Dashboard
 
-- `here tonight`
-- `beds free`
-- `room to get ready`
-- `rooms to get ready`
 - `Where is ___ sleeping?`
 - `Nobody by that name in a stay now or coming.`
 - `lives here`
 - `no bed yet`
+- `1 thing needs you — on Hospitality’s Dashboard`
+- `{n} things need you — on Hospitality’s Dashboard`
+- `{n} pts`
 
-The line of small counts on top of Stays, and the search box on Hospitality's Dashboard and Stays. "___" stands for a person's name.
+The search box on Hospitality's Dashboard ("___" stands for a person's name); the line on Stays that goes to the Dashboard;
+the points under your name on My Home.
+
+## 309. SR Hospitality: mattresses on the floor, Pick for me, how to read the beds
+
+- `Pick for me`
+- `Not enough beds free for those nights — short by {n}. Tap ＋ Mattresses on a room to put mattresses on its floor; they are picked for this booking straight away.`
+- `Each box is one bed on this night. Filled in = someone sleeps there (their name is under it). White = free. A dashed edge = a mattress or extra space. To move someone: tap them, then tap the bed they go to. Full? ＋ Mattresses on a room adds floor spaces.`
+- `How to read this`
+- `Each row is a room, each column a night. The number in a box is how many beds in that room are still free that night.`
+- `Green — the whole room is free`
+- `Yellow — some beds are taken; the number is what is still free`
+- `Grey — full`
+- `Tap any box to open that night: every room, and who sleeps in which bed.`
+- `Mattresses`
+- `Mattresses on the floor:`
+- `Add {n}`
+- `Take away the empty ones ({n})`
+- `{n} mattresses added and picked for this booking`
+- `{n} mattresses added to {room}`
+- `Empty mattresses taken away`
+- `{n} more need a place — add mattresses to a room below (＋ Mattresses).`
+
+"Mattresses" is the button on each room that adds floor spaces when the beds run out; the long lines explain the Free beds grid and the bed board.
