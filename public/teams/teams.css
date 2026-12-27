@@ -9164,7 +9164,7 @@ body.gpMotion :is(.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hp
 @media (min-width:520px){ .skqRate { grid-template-columns:repeat(10,1fr); } }
 .skqRate button, .skqBtn { min-height:44px; border:1px solid var(--line); border-radius:10px; background:transparent; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
 .skqRate button.in { border-color:var(--accent); }
-.skqRate button.on, .skqBtn.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk, #fff); }
+.skqRate button.on, .skqBtn.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
 .skqEnds { display:flex; justify-content:space-between; gap:10px; margin:4px 0 12px; opacity:.75; }
 .skqDid { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
 .skqDid span { flex:1 1 100%; font-weight:600; }
