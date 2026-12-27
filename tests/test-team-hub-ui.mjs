@@ -76,7 +76,7 @@ await p.click('.mmTabs [data-mmtab="mmtools"]'); await p.waitForTimeout(200); ok
 
 /* someone who can’t open the portal */
 const s = await open('sok'); ok('no portal access: no link to it anywhere', !(await s.$('#thDash a[href*="portal.html"]'))); await s.click(card('t_riv') + ' .thMore'); await s.click(line('t_riv', 'flights')); ok('… a tap says who can', /Lea Host or an admin can open it/.test(await txt(s, '.thWhy')), await txt(s, '.thWhy')); await s.context().close();
-mem['hosp:siemreap'].bookings[1].count = 2; const h2 = await open('hos'); await h2.click(card('t_riv') + ' .thMore'); await h2.click(line('t_riv', 'rooms')); await h2.waitForTimeout(500); ok('one of Hospitality’s people goes straight to the requests', (await h2.evaluate(() => S.view + S.hospTab)) === 'hospreq'); await h2.context().close();
+mem['hosp:siemreap'].bookings[1].count = 2; const h2 = await open('hos'); await h2.click(card('t_riv') + ' .thMore'); await h2.click(line('t_riv', 'rooms')); await h2.waitForTimeout(500); ok('one of Hospitality’s people goes straight to the requests', (await h2.evaluate(() => S.view + S.hospTab)) === 'hospstays' && !!(await h2.$('#hospWaiting'))); await h2.context().close();
 const e = await open('eva'); await e.evaluate(() => { S.mmBrowseMinistry = 'Evangelism'; render(); }); await e.waitForTimeout(500); ok('Evangelism’s page is its own, unchanged', !!(await e.$('#evHub')) && !(await e.$('#thDash'))); await e.context().close();
 
 /* Khmer, small, dark; wide */

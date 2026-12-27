@@ -11860,7 +11860,8 @@ async function getHosp_(campus) {
     buildings: Array.isArray(d.buildings) ? d.buildings : [],
     rooms: Array.isArray(d.rooms) ? d.rooms : [],
     bookings: Array.isArray(d.bookings) ? d.bookings : [],
-    changes: Array.isArray(d.changes) ? d.changes : []   // what moved on its own: a team's new dates, someone who left (hospNote_)
+    changes: Array.isArray(d.changes) ? d.changes : [],   // what moved on its own: a team's new dates, someone who left (hospNote_)
+    ready: d.ready && typeof d.ready === 'object' && !Array.isArray(d.ready) ? d.ready : {}   // rooms got ready after a stay: {roomId: 'YYYY-MM-DD'} (hospCheck)
   };
 }
 function hospId_(p) { return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -12223,7 +12224,7 @@ async function hospTripMoved_(trip, prev, by, via) {
   const k = d.bookings.find(function (b) { return b && b.tripId === trip.id; });
   if (!k && (trip.status === 'cancelled' || trip.to < today)) return;
   const dropped = [];
-  if (k && !k.permanent) {
+  if (k && !k.permanent && !k.came && !k.went) {   // a team marked Arrived (or Left) keeps the dates it really came on
     let nf = addDays_(k.from, hospDays_(prev.from, trip.from)), nt = addDays_(k.to, hospDays_(prev.to, trip.to));
     if (nt <= nf) { nf = trip.from; nt = trip.to; }
     k.from = nf; k.to = nt;
@@ -12450,7 +12451,7 @@ async function getHospitality(username, pin) {
   const d = await getHosp_(campus);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }   // catches up teams booked before the step existed; writes only on a change
   return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d),
-    away: await hospAway_(campus), bdays: await hospBdays_(campus), mail: mailOn_() };
+    away: await hospAway_(campus), bdays: await hospBdays_(campus), mail: mailOn_(), ready: d.ready, today: baseToday_() };
 }
 /* One save for all three kinds — a building, a room (with its beds), a
    booking — so the page has one call to make and one answer to read. */
@@ -12479,6 +12480,7 @@ async function hospSave(username, pin, kind, rec) {
     if (clean.schoolId && d.bookings.some(function (o) { return o.id !== clean.id && o.schoolId === clean.schoolId; })) return { ok: false, err: 'already_booked' };
   }
   clean.updated = new Date().toISOString(); clean.updatedBy = a.s.id;
+  if (kind === 'booking' && idx > -1) HOSP_CHECK_KEYS.forEach(function (key) { if (list[idx][key] != null && clean[key] == null) clean[key] = list[idx][key]; });   // the form doesn't carry Arrived / Left
   if (idx > -1) list[idx] = clean; else list.push(clean);
   if (kind === 'room') {
     // a bed taken out of the room comes out of every booking that held it
@@ -12683,6 +12685,91 @@ async function hospImport(username, pin, rows) {
   const res = await getHospitality(username, pin);
   res.imported = out;
   return res;
+}
+/* ---- Arrived, Not here yet, Left, and rooms got ready (Dec 2026, Andrew) ----
+   The book went by its dates alone, so a team a day late still counted as here. Now a stay can be marked:
+     in     Arrived today. Early: its first night moves to today, if its beds are free those nights. Late: its
+            first night moves to today (the nights it didn't come are given back). A team's application is
+            ticked Arrived too (its stage), which opens its weekly numbers in the team app.
+     late   Not here yet: the first night moves a day on (only before Arrived, once the day has come).
+     out    Left today: it ends this morning (a stay that lasts — staff, students — ends today), so its beds
+            are free tonight. Its rooms go on "Rooms to get ready".
+     undo   Takes back the last of those (the dates come back, if the beds are still free).
+     ready  (id is a room) The room is ready again after a stay.
+   Who's here, the kitchen's count and every chart read the dates, so they follow with nothing more. */
+const HOSP_CHECK_KEYS = ['came', 'cameBy', 'cameWas', 'went', 'wentBy', 'wentWas'];
+async function hospCheck(username, pin, op, id) {
+  const a = await hospAuth_(username, pin); if (a.out) return a.out;
+  op = str_(op, 10); id = str_(id, 60);
+  const campus = a.s.campus, d = await getHosp_(campus), today = baseToday_();
+  if (op === 'ready') {
+    if (!d.rooms.some(function (r) { return r.id === id; })) return { ok: false, err: 'not_found' };
+    d.ready[id] = today;
+    await saveHosp_(campus, d);
+    return getHospitality(username, pin);
+  }
+  const k = d.bookings.find(function (x) { return x && x.id === id; });
+  if (!k) return { ok: false, err: 'not_found' };
+  const end = k.permanent ? '9999-12-31' : k.to;
+  const clash = function (from, to) {   // someone else on one of this stay's beds on a night of [from, to)
+    return d.bookings.find(function (o) { return o.id !== k.id && hospOverlap_(o, { from: from, to: to, permanent: !to }) && (o.bedIds || []).some(function (b) { return (k.bedIds || []).indexOf(b) > -1; }); });
+  };
+  let team = false;
+  if (op === 'in') {
+    if (k.came) return { ok: false, err: 'already' };
+    if (today >= end) return { ok: false, err: 'over' };
+    if (today < k.from) {
+      if (today < addDays_(k.from, -7)) return { ok: false, err: 'too_early' };
+      const c = clash(today, k.from);
+      if (c) return { ok: false, err: 'bed_taken', with: c.name };
+    }
+    k.cameWas = { from: k.from };
+    k.from = today; k.came = today; k.cameBy = a.s.id;
+    team = !!k.tripId;
+  } else if (op === 'late') {
+    if (k.came) return { ok: false, err: 'already' };
+    if (today < k.from) return { ok: false, err: 'not_yet' };
+    const nf = addDays_(today, 1);
+    if (nf >= end) return { ok: false, err: 'over' };
+    if (!k.cameWas) k.cameWas = { from: k.from };
+    k.from = nf;
+  } else if (op === 'out') {
+    if (k.went) return { ok: false, err: 'already' };
+    if (today <= k.from) return { ok: false, err: 'not_yet' };
+    k.wentWas = { to: k.to || '', permanent: !!k.permanent };
+    if (k.permanent || today < k.to) { k.to = today; k.permanent = false; }
+    k.went = today; k.wentBy = a.s.id;
+  } else if (op === 'undo') {
+    if (k.went) {
+      const was = k.wentWas || {};
+      const c = was.permanent ? clash(k.to, '') : was.to && was.to > k.to ? clash(k.to, was.to) : null;
+      if (c) return { ok: false, err: 'bed_taken', with: c.name };
+      if (was.permanent) { k.permanent = true; k.to = ''; } else if (was.to) k.to = was.to;
+      delete k.went; delete k.wentBy; delete k.wentWas;
+    } else if (k.came || k.cameWas) {
+      const was = k.cameWas || {};
+      if (was.from && was.from < k.from) { const c = clash(was.from, k.from); if (c) return { ok: false, err: 'bed_taken', with: c.name }; }
+      if (was.from) k.from = was.from;
+      delete k.came; delete k.cameBy; delete k.cameWas;
+    } else return { ok: false, err: 'nothing' };
+  } else return { ok: false, err: 'bad_op' };
+  k.updated = new Date().toISOString(); k.updatedBy = a.s.id;
+  await saveHosp_(campus, d);
+  if (team) { try { await hospTeamArrived_(k.tripId, a.s.id); } catch (e) { console.error('hosp arrived', e); } }
+  return getHospitality(username, pin);
+}
+/* A team marked Arrived on SR Hospitality: its application is at Arrived (as staff ticking it in the portal),
+   so it can enter its numbers and sees its schedules. Never steps a team back. */
+async function hospTeamArrived_(tripId, by) {
+  const trip = (await getTeamTrips_()).find(function (t) { return t && t.id === tripId; });
+  if (!trip || !trip.candidateId) return;
+  const rows = await getCandidates_(), c = rows.find(function (r) { return r && r.id === trip.candidateId; });
+  if (!c || c.type !== 'team' || c.stage === 'arrived' || c.archived) return;
+  const now = new Date().toISOString();
+  c.stage = 'arrived';
+  c.log = (Array.isArray(c.log) ? c.log : []).concat([{ at: now, by: by, kind: 'note', text: '✓ Arrived — marked by SR Hospitality' }, { at: now, by: by, kind: 'stage', text: 'arrived' }]).slice(-CAND_LOG_MAX);
+  c.updated = now; c.updatedBy = by;
+  await writeJSON('candidates', rows);
 }
 async function hospDelete(username, pin, kind, id) {
   const a = await hospAuth_(username, pin); if (a.out) return a.out;
@@ -33578,6 +33665,7 @@ const HANDLERS = {
   whosHereTeamPhotos: function (a) { return whosHereTeamPhotos(a[0], a[1], a[2]); },
   hospSave: function (a) { return hospSave(a[0], a[1], a[2], a[3]); },
   hospDelete: function (a) { return hospDelete(a[0], a[1], a[2], a[3]); },
+  hospCheck: function (a) { return hospCheck(a[0], a[1], a[2], a[3]); },
   hospStayStatus: function (a) { return hospStayStatus(a[0], a[1], a[2], a[3]); },
   hospStayMail: function (a) { return hospStayMail(a[0], a[1], a[2], a[3]); },
   hospMoveBed: function (a) { return hospMoveBed(a[0], a[1], a[2], a[3], a[4]); },

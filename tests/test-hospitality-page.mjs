@@ -58,7 +58,7 @@ const FIXTURE = () => ({
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 async function open(who, opts) {
   opts = opts || {};
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 900 } });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 900 }, deviceScaleFactor: opts.dpr || 1 });
   await pinClock(ctx, NOW);
   const page = await ctx.newPage();
   const errors = [], sent = [];
@@ -71,7 +71,7 @@ async function open(who, opts) {
       .concat((opts.gone || []).filter(q => H.bookings.some(k => k.id === q.bookingId)))
       .concat((opts.stays || []).filter(q => !q.declined).map(q => ({ ...q, bookingId: (H.bookings.find(k => k.stayId === q.stayId) || {}).id || '' }))),
     changes: (opts.changes || []).filter(c => !c.done),
-    mail: !!opts.mail,
+    mail: !!opts.mail, ready: H.ready || {},
     away: [{ staffId: 'st_k', name: 'Kim Example', from: hospDay(-2), to: hospDay(3), type: 'personal' }, { staffId: 'st_far', name: 'Sok Away', from: hospDay(12), to: hospDay(16), type: 'outside' }] });
   if (opts.schools) { const base = hospOut; hospOut = () => { const o = base(); o.requests = o.requests.concat(opts.schools.map(q => ({ ...q, bookingId: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).id || '', booked: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).count || 0 }))); return o; }; }
   await ctx.route('**/.netlify/functions/api', r => {
@@ -93,6 +93,17 @@ async function open(who, opts) {
       if (opts.mail && rec.stayId && i === -1) (opts.stays || []).forEach(q => { if (q.stayId === rec.stayId && q.email) { q.mail = { ...(q.mail || {}), booked: NOW.toISOString() }; mailed = 'sent'; } });
       out = { ...hospOut(), saved: rec }; if (mailed) out.mailed = mailed;
     }
+    else if (b.fn === 'hospCheck') {   // Arrived / Not here yet / Left / Undo / Ready, as api.js does them
+      const [op, id] = b.args.slice(2), today = day(0);
+      if (op === 'ready') H.ready = { ...(H.ready || {}), [id]: today };
+      else { const k = H.bookings.find(x => x.id === id);
+        if (op === 'in') { k.cameWas = { from: k.from }; k.from = today; k.came = today; }
+        else if (op === 'late') { k.cameWas = k.cameWas || { from: k.from }; k.from = day(1); }
+        else if (op === 'out') { k.wentWas = { to: k.to, permanent: k.permanent }; if (k.permanent || today < k.to) { k.to = today; k.permanent = false; } k.went = today; }
+        else if (op === 'undo') { if (k.went) { k.to = k.wentWas.to; k.permanent = k.wentWas.permanent; delete k.went; } else { k.from = k.cameWas.from; delete k.came; delete k.cameWas; } } }
+      out = hospOut();
+    }
+    else if (b.fn === 'opsGet') out = { ok: true, kind: 'hosp', year: NOW.getFullYear(), today: day(0), from: '2024-01-01', can: { write: true, lead: false }, beds: { total: 0, booked: { n: 0 }, teams: { n: 0, count: 0 }, schools: { n: 0, list: [] }, extra: 0 }, birthdays: { n: 0, staff: 0, teams: 0, soon: [] }, events: [] };
     else if (b.fn === 'hospChangeDone') { (opts.changes || []).forEach(c => { if (b.args[2] === 'all' || c.id === b.args[2]) c.done = true; }); out = hospOut(); }
     else if (b.fn === 'hospStayMail') out = { ...hospOut(), mailed: 'booked' };
     else if (b.fn === 'hospStayStatus') { (opts.stays || []).forEach(q => { if (q.stayId === b.args[2]) q.declined = b.args[3] === 'declined'; }); out = hospOut(); }
@@ -119,6 +130,7 @@ async function open(who, opts) {
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
   await page.addInitScript(u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), who.username);
+  if (opts.ops) await page.addInitScript(() => localStorage.setItem('gp-ops-test', '1'));   // Hospitality's own Dashboard on My Ministry
   await page.goto('http://localhost:4497/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('.hero', { timeout: 15000 });
   await page.waitForTimeout(400);
@@ -127,6 +139,12 @@ async function open(who, opts) {
 const menuItems = async (page) => { await page.click('#menuBtn'); await page.waitForTimeout(200);
   const ids = await page.$$eval('[data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item'))); await page.click('#menuCloseBtn'); await page.waitForTimeout(150); return ids; };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+/* Stays · Beds · Set up since Dec 2026: the old tab names, opened where they live now */
+const goTab = async (page, x) => {
+  const map = { dash: 'stays', req: 'stays', book: 'stays', cal: 'beds', rooms: 'setup', staff: 'setup' };
+  await page.click('[data-hosptab="' + (map[x] || x) + '"]');
+  if (x === 'rooms' || x === 'staff') { await page.waitForTimeout(100); await page.click('[data-hospsetup="' + x + '"]'); }
+};
 const tile = (page, id) => page.$eval('[data-hosptile="' + id + '"] .mmTileNum', e => e.textContent.trim());
 
 console.log('=== who gets in ===');
@@ -155,10 +173,11 @@ await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('
 ok('My Ministry has the button, on Our tools', !!(await page.$('#mmTools #goHosp')));
 await page.click('#goHosp'); await page.waitForTimeout(500);
 ok('it loads the book once', sent.filter(b => b.fn === 'getHospitality').length === 1);
-ok('the overview has a New booking button for quick access', !!(await page.$('[data-hosptab="dash"].on')) && !!(await page.$('#hospNewBtn')));
+ok('the overview has a New booking button for quick access', !!(await page.$('[data-hosptab="stays"].on')) && !!(await page.$('#hospNewBtn')));
 ok('tonight: one here, of seven beds in use (one is out)', await tile(page, 'tonight') === '1' && await tile(page, 'free') === '6', [await tile(page, 'tonight'), await tile(page, 'free')].join());
 ok('two team requests waiting', await tile(page, 'requests') === '2');
-ok('the Requests tab carries the count', /2/.test(await page.$eval('[data-hosptab="req"]', b => b.textContent)));
+ok('the Stays tab carries the count', /2/.test(await page.$eval('[data-hosptab="stays"]', b => b.textContent)));
+await goTab(page, 'cal'); await page.waitForTimeout(200);   // how full we are: under Beds now
 let rows = await page.$$eval('[data-hospbucket]', rs => rs.length);
 ok('months: twelve bars for the year', rows === 12, rows);
 await page.click('[data-hospperiod="week"]'); await page.waitForTimeout(200);
@@ -170,7 +189,7 @@ ok('quarters: four', (await page.$$('[data-hospbucket]')).length === 4);
 ok('the busiest and quietest season are named', /Busiest: Q4/.test(await page.$eval('#hospSeason', e => e.textContent)), await page.$eval('#hospSeason', e => e.textContent));
 ok('no sideways scroll on the dashboard', !(await overflow(page)));
 
-await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+await goTab(page, 'req'); await page.waitForTimeout(200);
 const fits = await page.$$eval('[data-hospreq]', cs => cs.map(c => ({ id: c.dataset.hospreq, fit: (c.querySelector('[data-fit]') || {}).dataset?.fit, pending: !!c.querySelector('[data-pending]') })));
 ok('the small team fits and is pending; the big one is short', fits[0].id === 'tt1' && fits[0].fit === 'yes' && fits[0].pending && fits[1].fit === 'no' && !fits[1].pending, JSON.stringify(fits));
 ok('the short one says by how much', /Short by 23 beds/.test(await page.$eval('[data-hospreq="tt2"]', c => c.textContent)), await page.$eval('[data-hospreq="tt2"] [data-fit]', c => c.textContent));
@@ -222,16 +241,16 @@ await page.click('#hospSaveBtn'); await page.waitForTimeout(400);
 const save = sent.filter(b => b.fn === 'hospSave').pop();
 ok('it saves a team booking linked to the request', save && save.args[2] === 'booking' && save.args[3].tripId === 'tt1' && save.args[3].bedIds.length === 4 && save.args[3].count === 4, JSON.stringify(save && save.args[3]));
 ok('… with who sleeps in each bed', Object.keys(save.args[3].bedNames).length === 4 && save.args[3].bedNames[menBed] === 'Max Member' && Object.values(save.args[3].bedNames).sort().join() === 'Fay Member,Gia Member,Lee Leader,Max Member', JSON.stringify(save.args[3].bedNames));
-await page.click('[data-hosptab="cal"]'); await page.waitForTimeout(200);
+await goTab(page, 'cal'); await page.waitForTimeout(200);
 await page.click('[data-hospcalmode="board"]'); await page.waitForTimeout(200);
 await page.fill('#hospBoardDay', day(2)); await page.dispatchEvent('#hospBoardDay', 'change'); await page.waitForTimeout(250);
 ok('on the bed board each of them shows as “Name (Team)”', /Max Member \(Example Church\)/.test(await page.$eval('[data-hboard="' + menBed + '"]', e => e.textContent)), await page.$eval('[data-hboard="' + menBed + '"]', e => e.textContent));
-await page.click('[data-hospcalmode="cal"]').catch(() => {}); await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
-ok('the request now says booked', !!(await page.$('[data-hospreq="tt1"] [data-booked]')));
-ok('one request left waiting', /1/.test(await page.$eval('[data-hosptab="req"]', b => b.textContent)));
+await page.click('[data-hospcalmode="cal"]').catch(() => {}); await goTab(page, 'req'); await page.waitForTimeout(200);
+ok('the request now leaves Waiting and shows under Arriving, booked', !(await page.$('#hospWaiting [data-hospreq="tt1"]')) && !!(await page.$('#hospArriving [data-hospfrom="tt1"]')));
+ok('one request left waiting', /1/.test(await page.$eval('[data-hosptab="stays"]', b => b.textContent)));
 
 console.log('=== a new booking by hand ===');
-await page.click('[data-hosptab="book"]'); await page.waitForTimeout(200);
+await goTab(page, 'book'); await page.waitForTimeout(200);
 ok('the bookings list shows here-and-coming', (await page.$$('[data-hospedit]')).length === 2);
 await page.click('#hospNewBtn'); await page.waitForTimeout(200);
 await page.click('[data-hfcat="volunteer"]'); await page.waitForTimeout(100);
@@ -262,7 +281,7 @@ await page.click('[data-hospcat="speaker"]'); await page.waitForTimeout(150);
 ok('the category filter narrows the list', (await page.$$eval('[data-hospedit]', bs => bs.map(b => b.textContent))).every(t => /Pastor Example/.test(t)));
 
 console.log('=== rooms ===');
-await page.click('[data-hosptab="rooms"]'); await page.waitForTimeout(200);
+await goTab(page, 'rooms'); await page.waitForTimeout(200);
 ok('the building and its rooms are listed', /Main House/.test(await page.$eval('[data-hospbld="b1"]', e => e.textContent)) && (await page.$$('[data-hosproom]')).length === 2);
 await page.click('#hospAddBld'); await page.fill('#hospBldName', 'Guest House'); await page.click('#hospBldSave'); await page.waitForTimeout(300);
 ok('a building is added', H.buildings.some(b => b.name === 'Guest House'));
@@ -286,7 +305,7 @@ const UNPLACED = { id: 'k2', category: 'volunteer', name: 'Volunteer Example', f
   const { ctx, page, errors, sent } = await open(HANA, { extra: [UNPLACED] });
   await page.click('#menuBtn'); await page.waitForTimeout(150);
   await page.click('[data-menu-item="hosp"]'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="cal"]'); await page.waitForTimeout(200);
+  await goTab(page, 'cal'); await page.waitForTimeout(200);
   await page.click('[data-hospcalmode="cal"]'); await page.waitForTimeout(200);   // the Beds tab opens on Free beds (Nov 2026)
   const cal = await page.evaluate(() => ({
     days: [].map.call(document.querySelectorAll('[data-hospday]'), d => d.dataset.hospday),
@@ -366,7 +385,7 @@ console.log('=== uploading the rooms sheet ===');
   const { ctx, page, errors, sent } = await open(HANA);
   await page.click('#menuBtn'); await page.waitForTimeout(150);
   await page.click('[data-menu-item="hosp"]'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="rooms"]'); await page.waitForTimeout(200);
+  await goTab(page, 'rooms'); await page.waitForTimeout(200);
   ok('Rooms has the sheet upload, with no template to fill in', /Upload your rooms sheet/.test(await page.$eval('#hospImportCard', e => e.textContent)) && !(await page.$('#hospCsvTemplate')));
   await page.setInputFiles('#hospCsvFile', { name: 'rooms.csv', mimeType: 'text/csv', buffer: Buffer.from(SHEET) });
   await page.waitForTimeout(300);
@@ -389,17 +408,17 @@ console.log('=== desktop ===');
   const { ctx, page, errors, sent } = await open(HANA, { viewport: { width: 1280, height: 900 } });
   await page.click('#menuBtn'); await page.waitForTimeout(150);
   await page.click('[data-menu-item="hosp"]'); await page.waitForTimeout(500);
-  ok('desktop: dashboard renders without sideways scroll', !!(await page.$('#hospChart')) && !(await overflow(page)));
+  ok('desktop: Stays renders without sideways scroll', !!(await page.$('#hospStaysList')) && !(await overflow(page)));
   ok('desktop: SR Hospitality takes the width, not the phone column', await page.$eval('main', m => m.classList.contains('wide') && m.getBoundingClientRect().width > 1000), await page.$eval('main', m => m.getBoundingClientRect().width));
   ok('desktop: the tiles sit four across', await page.$eval('.mmGrid', g => getComputedStyle(g).gridTemplateColumns.split(' ').length === 4));
-  await page.click('[data-hosptab="book"]'); await page.waitForTimeout(150);
-  ok('desktop: bookings sit in columns', await page.$eval('#hospList', g => getComputedStyle(g).display === 'grid' && getComputedStyle(g).gridTemplateColumns.split(' ').length >= 2));
-  await page.click('[data-hosptab="dash"]'); await page.waitForTimeout(150);
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(150);
+  await goTab(page, 'book'); await page.waitForTimeout(150);
+  ok('desktop: bookings sit in columns', await page.$eval('#hospStaysList .hospGrid', g => getComputedStyle(g).display === 'grid' && getComputedStyle(g).gridTemplateColumns.split(' ').length >= 2));
+  await goTab(page, 'dash'); await page.waitForTimeout(150);
+  await goTab(page, 'req'); await page.waitForTimeout(150);
   await page.click('[data-hospbookreq="tt1"]'); await page.waitForTimeout(200);
   ok('desktop: the bed picker fits', !(await overflow(page)) && (await page.$$('[data-hbed]')).length === 8);
   await page.click('#hospCancelBtn'); await page.waitForTimeout(150);
-  await page.click('[data-hosptab="cal"]'); await page.waitForTimeout(150);
+  await goTab(page, 'cal'); await page.waitForTimeout(150);
   ok('desktop: the calendar fits the page', !(await overflow(page)) && await page.$eval('.hospCalScroll', e => e.scrollWidth <= e.clientWidth + 1));
   await page.click('[data-hospcalmode="board"]'); await page.waitForTimeout(150);
   await page.dragAndDrop('[data-hboard="m0"]', '[data-hboard="m3"]'); await page.waitForTimeout(300);
@@ -415,7 +434,7 @@ console.log('=== a school: its students, in their beds ===');
   const { ctx, page, errors, sent } = await open(HANA);
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="book"]'); await page.click('#hospNewBtn'); await page.waitForTimeout(200);
+  await goTab(page, 'book'); await page.click('#hospNewBtn'); await page.waitForTimeout(200);
   ok('a guest booking has no people list', !(await page.$('#hospPeople')));
   await page.click('[data-hfcat="student"]'); await page.waitForTimeout(150);
   ok('ticking Student opens a people list for a school', !!(await page.$('#hospPeople')) && /Students in this booking/.test(await page.$eval('#hospFormCard', e => e.textContent)));
@@ -438,9 +457,9 @@ console.log('=== a school: its students, in their beds ===');
   await page.click('#hospSaveBtn'); await page.waitForTimeout(300);
   const sv = sent.filter(b => b.fn === 'hospSave').pop().args[3];
   ok('the school is saved with its students and who is in which bed', sv.category === 'student' && sv.name === 'DTS Example' && sv.people.map(p => p.name + ':' + p.sex).join() === 'Sam Student:m,Tia Student:f,Uma Student:f' && Object.values(sv.bedNames).sort().join() === 'Sam Student,Tia Student,Uma Student', JSON.stringify(sv));
-  ok('the booking says how many are named', /3 named/.test(await page.$eval('#hospList', e => e.textContent)));
+  ok('the booking says how many are named', /3 named/.test(await page.$eval('#hospStaysList', e => e.textContent)));
   // a team: the names from its portal in one tap
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  await goTab(page, 'req'); await page.waitForTimeout(200);
   await page.click('[data-hospbookreq="tt1"]'); await page.waitForTimeout(250);
   ok('a team gets the same list, with its portal names a tap away', /The 4 names from their portal/.test(await page.$eval('#hospFromPortal', e => e.textContent)));
   await page.click('#hospFromPortal'); await page.waitForTimeout(150);
@@ -454,7 +473,7 @@ console.log('=== staff beds ===');
   const { ctx, page, errors, sent, H } = await open(HANA, { extra: [{ id: 'kst', category: 'staff', name: 'Kim Example', from: day(-100), to: '', permanent: true, males: 0, females: 0, count: 1, family: false, bedIds: ['m3'], notes: '', tripId: '' }] });
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="staff"]'); await page.waitForTimeout(300);
+  await goTab(page, 'staff'); await page.waitForTimeout(300);
   ok('a Staff beds tab: every bed with a name box; staff already living here are filled in', (await page.$$('[data-hstaff]')).length >= 5 && await page.$eval('[data-hstaff="m3"]', i => i.value) === 'Kim Example');
   ok('a bed someone else has shows who, and can’t be typed in', /Pastor Example/.test(await page.$eval('[data-staffheld="m0"]', e => e.textContent)) && !(await page.$('[data-hstaff="m0"]')));
   ok('the names to pick from are the campus staff', (await page.$$eval('#hospStaffList option', o => o.map(x => x.value))).includes('Hana Example'));
@@ -466,10 +485,10 @@ console.log('=== staff beds ===');
   const sv = sent.filter(b => b.fn === 'hospStaffBeds').pop();
   ok('Save sends who is in every bed it shows (and the one emptied)', sv && sv.args[2].f0 === 'Hana Example' && sv.args[2].m3 === '' && !('m0' in sv.args[2]), JSON.stringify(sv && sv.args[2]));
   ok('… and the beds show it', await page.$eval('[data-hstaff="f0"]', i => i.value) === 'Hana Example' && await page.$eval('[data-hstaff="m3"]', i => i.value) === '' && await page.$eval('#hospStaffSave', b => b.disabled));
-  await page.click('[data-hosptab="cal"]'); await page.waitForTimeout(200);
+  await goTab(page, 'cal'); await page.waitForTimeout(200);
   await page.click('[data-hospcalmode="board"]'); await page.waitForTimeout(250);
   ok('the staff bed is taken on the bed board', /Hana Example/.test(await page.$eval('[data-hboard="f0"]', e => e.textContent)));
-  await page.click('[data-hosptab="book"]'); await page.click('#hospNewBtn'); await page.waitForTimeout(200);
+  await goTab(page, 'book'); await page.click('#hospNewBtn'); await page.waitForTimeout(200);
   await page.fill('[data-hf="name"]', 'Guest'); await page.fill('[data-hf="from"]', day(40)); await page.dispatchEvent('[data-hf="from"]', 'change'); await page.waitForTimeout(100);
   await page.fill('[data-hf="to"]', day(42)); await page.dispatchEvent('[data-hf="to"]', 'change'); await page.waitForTimeout(200);
   ok('… and in the bed picker, even months ahead', await page.$eval('[data-hbed="f0"]', b => b.disabled && b.classList.contains('taken')));
@@ -484,8 +503,8 @@ console.log('=== staff beds ===');
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
   ok('the overview says a cancelled team still holds beds', /1 cancelled — free the beds/.test(await page.$eval('[data-hosptile="requests"]', e => e.textContent)));
-  ok('… and the Requests tab counts it', /3/.test(await page.$eval('[data-hosptab="req"]', b => b.textContent)));
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  ok('… and the Requests tab counts it', /3/.test(await page.$eval('[data-hosptab="stays"]', b => b.textContent)));
+  await goTab(page, 'req'); await page.waitForTimeout(200);
   ok('Requests shows it first, marked deleted, with the beds still booked and a button to free them', /Cancelled — beds still booked/.test(await page.evaluate(() => document.body.textContent)) && /Deleted/.test(await page.$eval('[data-hospreq="ta_gone"]', e => e.textContent)) && /3 beds still booked/.test(await page.$eval('[data-hospreq="ta_gone"]', e => e.textContent)) && !!(await page.$('[data-hospfree="kgone"]')) && !(await page.$('[data-hospreq="ta_gone"] [data-hospbookreq]')));
   page.once('dialog', d => d.accept());
   await page.click('[data-hospfree="kgone"]'); await page.waitForTimeout(400);
@@ -503,18 +522,18 @@ console.log('=== staff beds ===');
   const { ctx, page, errors, sent } = await open(HANA, { stays });
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  await goTab(page, 'req'); await page.waitForTimeout(200);
   ok('Requests has the link for guests and speakers, ready to copy', /portal\.html\?stay=siemreap$/.test(await page.$eval('#hospStayUrl', i => i.value)) && !!(await page.$('#hospStayCopy')));
   const card = await page.$eval('[data-hospreq="sr:sr_1"]', e => e.textContent);
   ok('a speaker’s request shows like a team’s: who, speaker, the dates, how many, how to reach them, the notes', /Pastor Visit/.test(card) && /Speaker/.test(card) && /Example Church/.test(card) && /\+855 12 000 000/.test(card) && /Vegetarian/.test(card) && !!(await page.$('[data-hospbookreq="sr:sr_1"]')) && !!(await page.$('[data-hospstaydecline="sr_1"]')));
-  ok('… and counts in the Requests badge', /4/.test(await page.$eval('[data-hosptab="req"]', b => b.textContent)));
+  ok('… and counts in the Requests badge', /4/.test(await page.$eval('[data-hosptab="stays"]', b => b.textContent)));
   await page.click('[data-hospbookreq="sr:sr_1"]'); await page.waitForTimeout(250);
   const f = await page.evaluate(() => S.hospForm);
   ok('Book beds fills the booking in from it: speaker, name, dates, men and women, contact in the notes', f && f.category === 'speaker' && f.name === 'Pastor Visit' && f.from && f.stayId === 'sr_1' && String(f.males) === '1' && /Example Church/.test(f.notes) && /pastor@example\.org/.test(f.notes), JSON.stringify(f));
   await page.click('#hospSaveBtn'); await page.waitForTimeout(300);
   const sv = sent.filter(b => b.fn === 'hospSave').pop();
   ok('… saved with its stayId, so the request shows as booked', sv && sv.args[3].stayId === 'sr_1');
-  await page.click('[data-hosptab="req"]').catch(() => {}); await page.waitForTimeout(200);
+  await goTab(page, 'req').catch(() => {}); await page.waitForTimeout(200);
   page.once('dialog', d => d.accept());
   await page.click('[data-hospstaydecline="sr_2"]'); await page.waitForTimeout(300);
   const dc = sent.filter(b => b.fn === 'hospStayStatus').pop();
@@ -531,22 +550,22 @@ console.log('=== staff beds ===');
   const { ctx, page, errors, sent } = await open(HANA, { stays, mail: true });
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  await goTab(page, 'req'); await page.waitForTimeout(200);
   ok('the card says their request confirmation was emailed', /Request confirmation emailed/.test(await page.$eval('[data-hospreq="sr:sr_m1"] [data-staymail="got"]', e => e.textContent)));
   ok('… and nothing about a booking email before it is booked', !(await page.$('[data-hospreq="sr:sr_m1"] [data-staymail="booked"]')));
   await page.click('[data-hospbookreq="sr:sr_m1"]'); await page.waitForTimeout(250);
   await page.click('#hospSaveBtn'); await page.waitForTimeout(400);
   ok('saving the booking says they have been emailed', /Grace Visitor has been emailed that their room is booked/.test(await page.evaluate(() => document.body.textContent)));
-  await page.click('[data-hosptab="req"]').catch(() => {}); await page.waitForTimeout(200);
-  const bk = await page.$eval('[data-hospreq="sr:sr_m1"] [data-staymail="booked"]', e => e.textContent);
+  await goTab(page, 'req').catch(() => {}); await page.waitForTimeout(200);
+  const bk = await page.$eval('[data-hospfrom="sr:sr_m1"] [data-staymail="booked"]', e => e.textContent);
   ok('the card then says “Your room is booked” was emailed, with Send again', /Your room is booked” emailed/.test(bk) && /Send again/.test(bk));
   await page.click('[data-hospstaymail="sr_m1"]'); await page.waitForTimeout(300);
   const sm = sent.filter(b => b.fn === 'hospStayMail').pop();
   ok('Send again sends it again', sm && sm.args[2] === 'sr_m1' && sm.args[3] === 'booked');
   await page.click('[data-hospbookreq="sr:sr_m2"]'); await page.waitForTimeout(250);
   await page.click('#hospSaveBtn'); await page.waitForTimeout(400);
-  await page.click('[data-hosptab="req"]').catch(() => {}); await page.waitForTimeout(200);
-  ok('one who gave no email: call or message them', /No email given/.test(await page.$eval('[data-hospreq="sr:sr_m2"] [data-staymail="none"]', e => e.textContent)));
+  await goTab(page, 'req').catch(() => {}); await page.waitForTimeout(200);
+  ok('one who gave no email: call or message them', /No email given/.test(await page.$eval('[data-hospfrom="sr:sr_m2"] [data-staymail="none"]', e => e.textContent)));
   ok('no errors (guest emails)', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
@@ -554,7 +573,7 @@ console.log('=== staff beds ===');
   const { ctx, page } = await open(HANA, { stays: [{ stayId: 'sr_x', kind: 'stay', category: 'guest', tripId: '', name: 'Off Visitor', country: '', from: day(3), to: day(6), size: 1, males: 1, females: 0, couples: null, pending: false, portalStage: '', candidateId: '', people: [{ name: 'Off Visitor', sex: '' }], phone: '', email: 'o@example.org', org: '', notes: '' }] });
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  await goTab(page, 'req'); await page.waitForTimeout(200);
   ok('with emails not set up, the card says nothing about them', !(await page.$('[data-staymail]')));
   await ctx.close();
 }
@@ -574,14 +593,14 @@ console.log('=== staff beds ===');
   await page.click('#notifRoot [data-gohosp]').catch(() => {}); await page.waitForTimeout(500);
   ok('… Open goes to SR Hospitality, where the Overview leads with the same changes', !!(await page.$('#hospPage #hospChanges')) && !!(await page.$('#hospChanges [data-hospedit="k1"]')));
   const attn = await page.$eval('#hospAttn', e => e.textContent);
-  ok('the Overview says what needs doing: requests waiting, a booking with beds to pick', /request.*waiting for beds/.test(attn) && /No Bed Guest: 2 beds to pick/.test(attn), attn);
-  { const aw = await page.$eval('#hospAway', e => e.textContent);
-    ok('… and the staff away: off base now (with the day they are back) and coming up', /Off base now · 1/.test(aw) && /Kim Example/.test(aw) && /On break/.test(aw) && /Back /.test(aw) && /Coming up · 1/.test(aw) && /Sok Away/.test(aw) && /Serving off campus/.test(aw), aw); }
-  ok('… and who comes and goes in the next 7 days', /The next 7 days/.test(await page.$eval('#hospWeek', e => e.textContent)) && /No Bed Guest/.test(await page.$eval('#hospWeek', e => e.textContent)));
+  ok('Stays says what needs doing: a booking with beds to pick, and the requests waiting as a list', /No Bed Guest: 2 beds to pick/.test(attn) && /Waiting for beds/.test(await page.$eval('#hospWaiting', e => e.textContent)), attn);
+  ok('… and who is arriving in the next 7 days', /No Bed Guest/.test(await page.$eval('#hospArriving', e => e.textContent)));
   await page.click('#hospChanges [data-hospnewsok="hc2"]'); await page.waitForTimeout(300);
   ok('Got it takes one off — in SR Hospitality and on My Ministry', sent.some(b => b.fn === 'hospChangeDone' && b.args[2] === 'hc2') && !(await page.$('[data-hospchange="hc2"]')) && (await page.evaluate(() => S.hospNews.length)) === 1);
   // Beds: free beds by day
-  await page.click('[data-hosptab="cal"]'); await page.waitForTimeout(250);
+  await goTab(page, 'cal'); await page.waitForTimeout(250);
+  { const aw = await page.$eval('#hospAway', e => e.textContent);
+    ok('Beds has the staff away: off base now (with the day they are back) and coming up', /Off base now · 1/.test(aw) && /Kim Example/.test(aw) && /On break/.test(aw) && /Back /.test(aw) && /Coming up · 1/.test(aw) && /Sok Away/.test(aw) && /Serving off campus/.test(aw), aw); }
   ok('the Beds tab opens on Free beds: a row per room, 14 nights', !!(await page.$('#hospFree')) && (await page.$$('#hospFree thead th')).length === 15 && (await page.$$('[data-hospfreeroom]')).length === 2);
   const tonight = await page.$eval('.hospFreeAll [data-hospfreeday="' + day(0) + '"]', e => e.textContent);
   ok('… the whole base on top: 7 usable beds, the speaker in one — 6 free tonight', tonight === '6', tonight);
@@ -593,7 +612,7 @@ console.log('=== staff beds ===');
   await page.check('#hospBoardOnlyFree'); await page.waitForTimeout(200);
   ok('… and can show only the rooms with a free bed', (await page.$$('[data-hospboardroom]')).length >= 1);
   // Rooms: fits more than its beds
-  await page.click('[data-hosptab="rooms"]'); await page.waitForTimeout(200);
+  await goTab(page, 'rooms'); await page.waitForTimeout(200);
   await page.click('[data-hosproom="r2"]'); await page.waitForTimeout(200);
   await page.fill('#hrFit', '9'); await page.dispatchEvent('#hrFit', 'change'); await page.waitForTimeout(200);
   ok('a room can fit more than its beds: 9 adds five extra spaces (+1 … +5)', (await page.$$('.hospBedEdit.spot')).length === 5 && /4 beds \+ 5 extra spaces/.test(await page.$eval('#hrFitHint', e => e.textContent)));
@@ -616,7 +635,7 @@ console.log('=== staff beds ===');
   const { ctx, page, errors, sent, H } = await open(HANA, { schools });
   await page.click('#menuBtn'); await page.waitForTimeout(150);
   await page.click('[data-menu-item="hosp"]'); await page.waitForTimeout(500);
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  await goTab(page, 'req'); await page.waitForTimeout(200);
   const card = await page.$eval('[data-hospreq="sc:sc1"]', e => e.textContent);
   ok('the January DTS is a request: School, its students accepted (men / women), how many still applying, when they arrive', /January DTS 2027/.test(card) && /School/.test(card) && /3 students accepted/.test(card) && /1 men/.test(card) && /2 women/.test(card) && /4 still applying/.test(card) && /2 on the first day/.test(card), card);
   await page.click('[data-hospbookreq="sc:sc1"]'); await page.waitForTimeout(250);
@@ -626,15 +645,76 @@ console.log('=== staff beds ===');
   await page.click('#hospSaveBtn'); await page.waitForTimeout(300);
   const sv = sent.filter(b => b.fn === 'hospSave').pop();
   ok('… saved with its schoolId', sv && sv.args[3].schoolId === 'sc1');
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
-  ok('booked for fewer than its students: the card says so, with a way to add the beds', /1 more students than beds booked \(2 booked\)/.test(await page.$eval('[data-hospreq="sc:sc1"]', e => e.textContent)) && !!(await page.$('[data-hospschoolup="sc1"]')));
-  await page.click('[data-hosptab="dash"]'); await page.waitForTimeout(200);
-  ok('… and the Overview’s Needs you has it', /January DTS 2027: 1 more students than beds booked/.test(await page.$eval('#hospAttn', e => e.textContent)));
-  await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
+  await goTab(page, 'req'); await page.waitForTimeout(200);
+  ok('booked for fewer than its students: the card says so, with a way to add the beds', /1 more students than beds booked \(2 booked\)/.test(await page.$eval('[data-hospfrom="sc:sc1"]', e => e.textContent)) && !!(await page.$('[data-hospschoolup="sc1"]')));
+  await goTab(page, 'dash'); await page.waitForTimeout(200);
+  ok('… and Stays’ Needs you has it', /January DTS 2027: 1 more students than beds booked/.test(await page.$eval('#hospAttn', e => e.textContent)));
+  await goTab(page, 'req'); await page.waitForTimeout(200);
   await page.click('[data-hospschoolup="sc1"]'); await page.waitForTimeout(250);
   const f2 = await page.evaluate(() => S.hospForm);
   ok('Add beds opens the booking with everyone in it now', f2 && f2.schoolId === 'sc1' && Number(f2.count) === 3 && f2.people.map(p => p.name).join() === 'Dana Student,Eli Student,Fay Student');
   ok('no errors (schools)', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ---------- Dec 2026 (Andrew): Stays · Beds · Set up, ✨ Book it, Arrived / Left, rooms to get ready ---------- */
+{
+  const extra = [
+    { id: 'kDue', category: 'guest', name: 'Due Today', from: day(0), to: day(3), males: 0, females: 1, count: 1, family: false, bedIds: [], notes: '', tripId: '', permanent: false },
+    { id: 'kLate', category: 'guest', name: 'Late One', from: day(-1), to: day(4), males: 0, females: 1, count: 1, family: false, bedIds: [], notes: '', tripId: '', permanent: false },
+    { id: 'kGo', category: 'volunteer', name: 'Leaving Today', from: day(-3), to: day(0), males: 1, females: 0, count: 1, family: false, bedIds: ['m2'], notes: '', tripId: '', permanent: false },
+    { id: 'kWas', category: 'guest', name: 'Just Left', from: day(-4), to: day(-1), males: 1, females: 0, count: 1, family: false, bedIds: ['m3'], notes: '', tripId: '', permanent: false },
+    { id: 'kFar', category: 'guest', name: 'Far Off', from: day(40), to: day(42), males: 1, females: 0, count: 1, family: false, bedIds: [], notes: '', tripId: '', permanent: false },
+    { id: 'kLive', category: 'staff', name: 'Lives Here', from: day(-90), to: '', males: 1, females: 0, count: 1, family: false, bedIds: [], notes: '', tripId: '', permanent: true },
+  ];
+  const SHOTS = process.env.HP_SHOTS;   // HP_SHOTS=<folder> saves pictures of each step
+  const shot = async (page, name, el) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await page.addStyleTag({ content: 'nav.bottom{display:none!important}' }); if (el) { const h = await page.$(el); if (h) await h.screenshot({ path: path.join(SHOTS, name + '.png') }); } else await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); };
+  const { ctx, page, errors, sent } = await open(HANA, { extra, ops: true, dpr: SHOTS ? 2 : 1 });
+  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForSelector('#opsAttn', { timeout: 4000 }).catch(() => {});
+  const dashChk = await page.$$eval('#opsAttn [data-hospcheck]', bs => bs.map(b => b.getAttribute('data-hospcheck'))).catch(() => []);
+  await shot(page, '1-dashboard-next7', '#opsAttn');
+  ok('Hospitality’s Dashboard: the next 7 days have ✓ Arrived and ✓ Left on the stays due', dashChk.includes('in|kDue') && dashChk.includes('out|kGo'), dashChk.join());
+  await page.click('#goHosp'); await page.waitForTimeout(500);
+  ok('three tabs: Stays · Beds · Set up, opening on Stays', (await page.$$eval('.hospTabs .hospTab', bs => bs.map(b => b.getAttribute('data-hosptab')).join())) === 'stays,beds,setup' && !!(await page.$('[data-hosptab="stays"].on')));
+  await shot(page, '2-stays');
+  const ids = await page.$$eval('#hospStaysList .hospStaysSec', ss => ss.map(x => x.id));
+  ok('Stays is everyone in the order a stay goes: waiting, arriving, here now, coming later, living here, left', ids.join() === 'hospWaiting,hospArriving,hospHere,hospLater,hospLiving,hospLeft', ids.join());
+  const arr = await page.$eval('#hospArriving', e => e.textContent);
+  ok('Arriving: today’s, and one a day late asking “here yet?”', /Due Today/.test(arr) && /Arriving today/.test(arr) && /Late One/.test(arr) && /here yet\?/.test(arr), arr);
+  ok('… with ✓ Arrived and Not here yet on the one that’s late', !!(await page.$('[data-hospstay="kLate"] [data-hospcheck="in|kLate"]')) && !!(await page.$('[data-hospstay="kLate"] [data-hospcheck="late|kLate"]')));
+  ok('Here now: who leaves today first, with ✓ Left', (await page.$$eval('#hospHere [data-hospstay]', cs => cs.map(c => c.dataset.hospstay)))[0] === 'kGo' && /Leaving today/.test(await page.$eval('[data-hospstay="kGo"]', e => e.textContent)) && !!(await page.$('[data-hospcheck="out|kGo"]')));
+  await page.click('[data-hospcheck="in|kDue"]'); await page.waitForTimeout(300);
+  await shot(page, '3-after-arrived', '#hospHere');
+  ok('✓ Arrived marks it and moves it to Here now', sent.some(b => b.fn === 'hospCheck' && b.args[2] === 'in' && b.args[3] === 'kDue') && !!(await page.$('#hospHere [data-hospstay="kDue"]')) && /Arrived/.test(await page.$eval('[data-hospstay="kDue"]', e => e.textContent)));
+  ok('… and can be taken back', !!(await page.$('[data-hospcheck="undo|kDue"]')));
+  await page.click('[data-hospcheck="late|kLate"]'); await page.waitForTimeout(300);
+  ok('Not here yet moves their first night to tomorrow', /Tomorrow/.test(await page.$eval('[data-hospstay="kLate"]', e => e.textContent)));
+  await page.click('[data-hospcheck="out|kGo"]'); await page.waitForTimeout(300);
+  ok('✓ Left moves it to Left in the last 2 weeks', !!(await page.$('#hospLeft [data-hospstay="kGo"]')) && !(await page.$('#hospHere [data-hospstay="kGo"]')));
+  const turn = await page.$eval('#hospTurn', e => e.textContent);
+  ok('Rooms to get ready: the room someone just left, with whose stay it was', /Rooms to get ready/.test(turn) && /101/.test(turn) && /Just Left|Leaving Today/.test(turn), turn);
+  await page.click('[data-hospcheck="ready|r1"]'); await page.waitForTimeout(300);
+  ok('✓ Ready takes it off the list', !(await page.$('[data-hospturn="r1"]')));
+  ok('Living here is folded, with the count', /Living here · 1/.test(await page.$eval('#hospLiving summary', e => e.textContent)) && !(await page.$eval('#hospLiving', d => d.open)));
+  await page.click('[data-hospbookit="tt1"]'); await page.waitForTimeout(300);
+  await shot(page, '4-book-it');
+  const note = await page.$eval('#hospBookItNote', e => e.textContent).catch(() => '');
+  ok('✨ Book it opens the booking with its beds picked and the names in them, to check', /Picked 4 of 4 beds and put 4 names in them/.test(note), note);
+  const f = await page.evaluate(() => S.hospForm);
+  ok('… men in the men’s room, women in the women’s', f.bedIds.filter(x => /^m/.test(x)).length === 2 && f.bedIds.filter(x => /^f/.test(x)).length === 2, f.bedIds.join());
+  await page.click('#hospSaveBtn'); await page.waitForTimeout(300);
+  const sv = sent.filter(b => b.fn === 'hospSave').pop();
+  ok('… and Save books it, beds and names', sv && sv.args[3].tripId === 'tt1' && sv.args[3].bedIds.length === 4 && Object.keys(sv.args[3].bedNames).length === 4);
+  ok('… which leaves Waiting', !(await page.$('#hospWaiting [data-hospreq="tt1"]')));
+  await goTab(page, 'cal'); await page.waitForTimeout(250); await shot(page, '5-beds');
+  await goTab(page, 'setup'); await page.waitForTimeout(200); await shot(page, '6-setup');
+  ok('Set up has Rooms and Staff beds', !!(await page.$('[data-hospsetup="rooms"].on')) && !!(await page.$('[data-hospsetup="staff"]')) && !!(await page.$('[data-hosproom="r1"]')));
+  await page.click('[data-hospsetup="staff"]'); await page.waitForTimeout(200);
+  ok('… Staff beds is the staff bed list', !!(await page.$('#hospStaffSave')));
+  await page.evaluate(() => { S.hospTab = 'req'; render(); }); await page.waitForTimeout(200);
+  ok('an old link to Requests still lands on Stays', !!(await page.$('[data-hosptab="stays"].on')));
+  ok('no sideways scroll on Stays', !(await overflow(page)));
+  ok('no errors (Stays)', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
 

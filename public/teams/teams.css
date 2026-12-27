@@ -9153,3 +9153,29 @@ body.tchOn { overflow:hidden; }
    aside, and a closing sheet kept as a ghost is never in the way. */
 body.gpMotion :is(.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hpSheet,.tQrSheet,.g4Box,.sbSheet,.huntShow,.scbPop,.scbPopIn,.gameIntro) { animation:none; }
 .mvGhost, .mvGhost * { pointer-events:none !important; }
+/* ---- SR Hospitality: Stays · Beds · Set up, Book it, Arrived / Left (Dec 2026) ---- */
+.hospTabs.hospTabs3 { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.hospTabs3 .hospTab { font-size:13px; padding:8px 2px; }
+.hospGlance { margin-bottom:12px; }
+button.mmTile { font:inherit; color:inherit; text-align:left; cursor:pointer; width:100%; }
+.hospStaysSec { margin:4px 0 6px; }
+details.hospStaysSec > summary { list-style:none; cursor:pointer; }
+details.hospStaysSec > summary::-webkit-details-marker { display:none; }
+details.hospStaysSec > summary h3 { display:inline-block; }
+details.hospStaysSec > summary h3::after { content:' ▸'; color:var(--muted); }
+details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
+.hospStayCard { padding:10px 12px; }
+.hospStayMain { display:block; width:100%; text-align:left; background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; }
+.hospStayCard .hospActions { margin-top:8px; align-items:center; }
+.teamStat.hospLate { color:var(--warm); font-weight:700; }
+.teamStat.hospSoon { color:var(--accent); font-weight:700; }
+.hospWkRow { display:flex; align-items:center; gap:8px; padding:0; }
+.hospWkRow .hospWkMain { flex:1; min-width:0; text-align:left; background:none; border:0; padding:10px 2px; font:inherit; color:var(--ink); cursor:pointer; }
+.hospWkChk { flex:none; border:1px solid var(--accent); color:var(--accent); background:var(--surface); border-radius:999px; padding:5px 10px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+.hospWkDone { flex:none; font-size:12px; font-weight:800; color:var(--good); padding-right:4px; }
+.hospTurn > b { display:block; margin-bottom:2px; }
+.hospTurnRow { display:flex; align-items:center; gap:10px; justify-content:space-between; border-top:1px solid var(--border); padding:8px 0; }
+.hospTurnRow > div { min-width:0; }
+.hospTurnRow small { color:var(--muted); }
+.hospTurnRow .btn { flex:none; margin:0; }
+.hospBookIt { background:var(--surface2); border-left:3px solid var(--accent); border-radius:8px; padding:8px 10px; margin:0 0 10px; font-size:14px; font-weight:600; }
