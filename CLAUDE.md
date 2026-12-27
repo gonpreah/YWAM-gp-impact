@@ -2170,6 +2170,32 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   text, a free one tinted with a coloured border, each with ♂ / ♀ / 👪; rooms carry a coloured
   style tag (`hospStyleTag_`).
 
+## SR Hospitality: Stays · Beds · Set up, Book it, Arrived and Left (Dec 2026, Andrew)
+"Is there something you would recommend that would make using it easier and have it flow better with all of the integrations?" — live,
+not beta. This replaces the tabs and the Overview described below where they differ.
+- **Three tabs** (`hospTabNow_`, `[data-hosptab="stays|beds|setup"]`): **Stays** (`hospStaysHtml_`) · **Beds** (the free beds grid, bed board
+  and calendar, then How full we are `hospFullHtml_` and staff away) · **Set up** (`hospSetupHtml_`: Rooms | Staff beds, `[data-hospsetup]`,
+  `S.hospSetup`). The old names still work (`HOSP_TAB_OF`: dash / req / book → stays, cal → beds, rooms / staff → setup; req jumps to
+  `#hospWaiting`), so the bell, My Ministry and Outreach Teams' hub land as before.
+- **Stays** is everyone in the order a stay goes (`hospStayGroups_`, `#hospStaysList`, a section each `.hospStaysSec`): the day's tiles
+  (`.hospGlance`, a tap jumps), Needs you (a school short of beds, beds to pick), 🧹 **Rooms to get ready** (`hospTurnRooms_`, `#hospTurn`:
+  rooms someone left in the last two days, not marked ready since, who comes next; `[data-hospcheck="ready|roomId"]`), ＋ New booking, the
+  kind chips, then ✕ Cancelled (`#hospGone`) · ⏳ **Waiting for beds** (`#hospWaiting`, the request cards — the old Requests) · 🛬 Arriving
+  (`#hospArriving`: not marked yet, due in 7 days or up to 2 days late) · 🏠 Here now (`#hospHere`, leaving today first) · 📅 Coming later ·
+  🏡 Living here (folded; no leaving date) · ✓ Left in the last 2 weeks (folded) · Older stays (folded), then the guests' link and birthdays.
+  A stay is a card (`hospStayCardHtml_`, `[data-hospstay]`, `data-hospfrom` = the request it came from) with the guest emails, a school's
+  shortfall, Open application and its buttons.
+- **✨ Book it** on a request (`[data-hospbookit]`): the booking form from the request (`hospReqForm_`) with `hospAutoPick_` and
+  `hospFillNames_` already run and a line saying so (`#hospBookItNote`); Save as ever. "Choose beds myself" is the old way.
+- **Arrived / Not here yet / Left / Undo / Ready** (`hospCheck(user, pin, op, id)` in api.js, `hospCheckGo_` with one capturing listener on
+  the document, so My Ministry's Dashboard's next-7-days rows carry them too, `.hospWkChk`): `in` — `came`, the first night moved to today
+  (early only if its beds are free, at most a week early; late gives the missed nights back), a team's application stage → arrived
+  (`hospTeamArrived_`, logged "marked by SR Hospitality"); `late` — the first night a day on; `out` — `went`, the stay ends this morning (a
+  lasting stay too), beds free tonight; `undo` — back to `cameWas` / `wentWas` if the beds are still free; `ready` — `hosp:<campus>.ready`
+  [roomId] = today (`getHosp_` keeps it). Dates are Cambodia's (`baseToday_`). Who's here, the kitchen's count and the charts read the dates,
+  so they follow. `hospSave` carries the marks over (`HOSP_CHECK_KEYS`); `hospTripMoved_` leaves a stay marked Arrived or Left alone.
+- tests/test-hospitality.mjs, test-hospitality-page.mjs (`HP_SHOTS=<folder>`). Khmer §307.
+
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
 - **The Overview leads with what needs you** (`hospAttnHtml_`): the change cards (below), then `#hospAttn` "Needs you" —
   teams cancelled with beds still booked, requests waiting for beds, bookings in the next 14 days with beds to pick
