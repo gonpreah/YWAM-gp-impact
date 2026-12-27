@@ -9002,15 +9002,16 @@ async function getTasksBoot(username, pin, calFrom) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const part = async function (fn) { try { return await fn(); } catch (e) { return null; } };
-  const [staffRows, gpTasks, cal, info, kmFixes] = await Promise.all([
+  const [staffRows, gpTasks, cal, info, kmFixes, beta] = await Promise.all([
     part(function () { return getStaff_(); }),
     part(function () { return getGpTasks(username, pin); }),
     part(function () { return isDate_(calFrom) ? getCalendar(username, pin, calFrom, 42) : null; }),
     part(function () { return gpTaskInfo_(s); }),
-    part(async function () { return kmFixesOf_(await getKmReview_()); })
+    part(async function () { return kmFixesOf_(await getKmReview_()); }),
+    part(function () { return betaOut_(s); })   // GP Tasks' four tabs in beta: the separate app's links to projects and rocks follow it
   ]);
   return {
-    ok: true, app: 'tasks',
+    ok: true, app: 'tasks', beta: beta,
     googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(), call: callOn_(),
     staff: bootStaffCard_(s),
     profile: { email: s.email || '', sex: cleanSex_(s.sex) },
@@ -9031,7 +9032,7 @@ const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'teach', 'mediastory', 'workscore'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'teach', 'mediastory', 'workscore', 'gptabs'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -9041,13 +9042,13 @@ async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
   const d = await readJSON('beta', {});
   if (d.off && d.off[f]) return false;   // deleted from the Beta page: off for everyone, testers too
-  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && (d.open[f] || (f === 'projects' && d.open.somd && !(d.off && d.off.somd))));   // the first 90 days run on the Projects and Issues boards
+  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && (d.open[f] || (f === 'projects' && ((d.open.somd && !(d.off && d.off.somd)) || (d.open.gptabs && !(d.off && d.off.gptabs))))));   // the first 90 days, and GP Tasks' four tabs, run on the Projects and Issues boards   // the first 90 days run on the Projects and Issues boards
 }
 async function betaOut_(s) {
   const d = await readJSON('beta', {}), open = {};
   const off = {};
   BETA_FEATURES.forEach(function (f) { if (d.off && d.off[f]) off[f] = true; else if ((d.open && d.open[f]) || betaLeader_(s, f)) open[f] = true; });
-  if (open.somd && !off.projects) open.projects = true;
+  if ((open.somd || open.gptabs) && !off.projects) open.projects = true;
   return { tester: betaTester_(s), open: open, off: off, admin: !!(s && s.isAdmin) };
 }
 async function betaRelease(username, pin, feature, open) {
@@ -12372,8 +12373,11 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   });
   const all = (await getStaff_()).filter(function (r) { return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus; });
   const skip = function (r) { return WHOS_SKIP.indexOf(r.dept + '|' + r.ministry) > -1; };
-  const staff = all.filter(function (r) { return !skip(r); }).map(function (r) { return { id: r.id, away: away[r.id] || null }; });
-  const srMin = all.length - staff.length;
+  /* ministry staff (kind of staff "ministry": they serve in a ministry off the base) aren't on campus either (Dec 2026, Andrew: "why is
+     malu in on campus? Even though she is ministry staff?") — left out of every count like the SR Ministries, said in one line */
+  const offBase = function (r) { return !skip(r) && cleanStaffType_(r.staffType) === 'ministry'; };
+  const staff = all.filter(function (r) { return !skip(r) && !offBase(r); }).map(function (r) { return { id: r.id, away: away[r.id] || null }; });
+  const srMin = all.filter(skip).length, minStaff = all.filter(offBase).length;
   const groups = { team: [], student: [], volunteer: [], guest: [], speaker: [] };
   let beds = null;   // SR Hospitality tonight: { total, filled } — every booking, whoever it is for
   if (campus === 'siemreap' || (await readJSON(hospKey_(campus), null))) {
@@ -12400,7 +12404,7 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   }
   const others = WHOS_KINDS.reduce(function (sum, kind) { return sum + groups[kind].reduce(function (a, g) { return a + g.count; }, 0); }, 0);
   const staffHere = staff.filter(function (x) { return !x.away; }).length;
-  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere, srMin: srMin,
+  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere, srMin: srMin, minStaff: minStaff,
     beds: beds, capacity: beds ? Math.round(beds.filled / beds.total * 100) : null };
 }
 async function whosHereTeamPhotos(username, pin, candidateId) {
@@ -25692,8 +25696,27 @@ async function getGpTasks(username, pin) {
   /* a task assigned to you (or one you asked another ministry for) from a list you don't see brings its list's name along */
   tasks.forEach(function (t) { if (!seen[t.listId]) { const L = d.lists.find(function (x) { return x.id === t.listId; }); if (L) { lists.push(Object.assign(gptListOut_(L, s), { onlyAssigned: true })); seen[L.id] = 1; } } });
   const twd = await getTw_(), wins = {}; tasks.forEach(function (t) { if (t.done && twd.t[t.id]) wins[t.id] = twOut_(twd.t[t.id]); });
-  return { ok: true, wins: wins, lists: lists.map(function (L) { return L.onlyAssigned ? L : gptListOut_(L, s); }), tasks: tasks.map(gptTaskOut_),
+  const links = await gptLinks_(s, d, tasks);
+  return { ok: true, wins: wins, links: links, lists: lists.map(function (L) { return L.onlyAssigned ? L : gptListOut_(L, s); }), tasks: tasks.map(gptTaskOut_),
     canAll: gptAll_(s), filter: gptFilterOf_(s), listOrder: Array.isArray(s.taskListOrder) ? s.taskListOrder.slice(0, GPT_MAX.lists) : [], me: s.id, campus: s.campus, dayPlan: dayPlanOf_(s) };
+}
+/* GP Tasks' four tabs (Dec 2026, Andrew): the project or rock each task belongs to — its name and how far along — so a task can say
+   "🪨 Open the cafe on Saturdays · 📁 Train baristas" under its title in either app, the separate GP Tasks app included, with no other
+   call. Only projects the person may see (projTeam_) and rocks they may see (rocksSeen_); a project's bar is its tasks, a rock's its own
+   pct (its tasks and its projects' tasks, rockTasksSync_). */
+async function gptLinks_(s, d, tasks) {
+  const out = { proj: {}, rock: {} };
+  try {
+    const pids = {}, rids = {}; (tasks || []).forEach(function (t) { if (t.projId) pids[t.projId] = 1; if (t.rockId) rids[t.rockId] = 1; });
+    if (!Object.keys(pids).length && !Object.keys(rids).length) return out;
+    const P = (await getProj_()).projects, n = projCounts_(d.tasks);
+    P.forEach(function (p) { if (!pids[p.id] || !projTeam_(s, p)) return; const c = n[p.id] || { n: 0, done: 0 };
+      out.proj[p.id] = { title: p.title, n: c.n, done: c.done, pct: c.n ? Math.round(100 * c.done / c.n) : (p.status === 'done' ? 100 : 0), rockId: p.rockId || '', status: p.status || 'todo' };
+      if (p.rockId) rids[p.rockId] = 1; });
+    rocksSeen_(s, await getRocks_()).forEach(function (r) { if (!rids[r.id]) return;
+      out.rock[r.id] = { title: r.title, pct: Number(r.pct) || (r.status === 'done' ? 100 : 0), n: r.taskN || 0, done: r.taskDone || 0, q: r.q, year: r.year, status: r.status || 'on' }; });
+  } catch (e) { /* a name under a task must never cost the list */ }
+  return out;
 }
 /* what the bell and My Home need, without loading every list */
 async function gpTaskInfo_(s) {
@@ -25888,7 +25911,8 @@ async function rockTasksSync_(d, ids) {
     if (boardScope.getStore()) return false;
     const want = {}; (ids || []).forEach(function (id) { if (id) want[id] = { n: 0, done: 0 }; });
     if (!Object.keys(want).length) return false;
-    d.tasks.forEach(function (t) { const w = t.rockId && want[t.rockId]; if (!w || t.status === 'request' || t.status === 'declined') return; w.n++; if (t.done) w.done++; });
+    const inRock = {}; (await getProj_()).projects.forEach(function (p) { if (p.rockId && want[p.rockId]) inRock[p.id] = p.rockId; });   // a project that is part of the rock: its tasks count for the rock (Dec 2026)
+    d.tasks.forEach(function (t) { const w = want[t.rockId || inRock[t.projId] || '']; if (!w || t.status === 'request' || t.status === 'declined') return; w.n++; if (t.done) w.done++; });
     const n = meetNow_(), next = rockNext_(n);
     let hit = false;
     await rocksMutate_(function (R) {
@@ -26112,6 +26136,9 @@ async function saveProject(username, pin, x) {
   const owner = x.owner === undefined ? (prev0 ? prev0.owner || '' : s.id) : await projOwner_(s, pl, x.owner, prev0 && prev0.owner);
   const title = x.title === undefined && prev0 ? prev0.title : dutyText_(x.title, PROJ_MAX.title); if (!title) return { ok: false, err: 'bad_title' };
   const now = new Date().toISOString(), rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
+  const rockFor = x.rockId ? await rockForTask_(s, x.rockId) : null;
+  if (x.rockId && (!rockFor || rockFor.campus !== pl.campus)) return { ok: false, err: 'no_rock' };   // a rock of its own campus, this quarter or next
+  const rockWas = prev0 ? prev0.rockId || '' : '';
   const w = await mutateKey_('projects', {}, function (d) {
     projFix_(d);
     if (!id && rid) { const again = d.projects.find(function (p) { return p.rid === rid && p.by === s.id; }); if (again) return { abort: true, ok: true, saved: again.id }; }
@@ -26122,23 +26149,27 @@ async function saveProject(username, pin, x) {
     if (!prev && rid) rec.rid = rid;
     if (x.note !== undefined || !prev) rec.note = String(x.note == null ? '' : x.note).trim().slice(0, PROJ_MAX.note);
     if (x.due !== undefined || !prev) rec.due = isDate_(x.due) ? x.due : '';
+    if (x.rockId !== undefined) { if (rockFor) rec.rockId = rockFor.id; else delete rec.rockId; }   // part of a rock (GP Tasks' four tabs, Dec 2026)
     rec.status = PROJ_STATUS.indexOf(x.status) > -1 ? x.status : (prev ? prev.status : 'todo');
     if (rec.status === 'done') { if (!prev || prev.status !== 'done') rec.doneAt = now; } else delete rec.doneAt;
     if (i > -1) d.projects[i] = rec; else d.projects.push(rec);
-    return { ok: true, saved: rec.id };
+    return { ok: true, saved: rec.id, rockId: rec.rockId || '' };
   });
-  return w && w.ok ? projOut_(s, { saved: w.saved }) : (w || { ok: false, err: 'busy' });
+  if (w && w.ok && x.rockId !== undefined) { const ids = [rockWas, w.rockId].filter(function (v, i, a) { return v && a.indexOf(v) === i; }); if (ids.length) await rockTasksSync_(await getGpt_(), ids); }
+  return w && w.ok ? projOut_(s, Object.assign({ saved: w.saved }, x.rockId !== undefined ? { rocks: rocksSeen_(s, await getRocks_()) } : {})) : (w || { ok: false, err: 'busy' });
 }
 async function deleteProject(username, pin, id) {
   const a = await projAuth_(username, pin); if (a.out) return a.out;
   id = String(id || '');
+  let inRock = '';
   const w = await mutateKey_('projects', {}, function (d) {
     projFix_(d); const i = d.projects.findIndex(function (p) { return p.id === id; });
     if (i === -1 || !projTeam_(a.s, d.projects[i])) return { abort: true, ok: false, err: 'not_found' };
-    d.projects.splice(i, 1); return { ok: true };
+    inRock = d.projects[i].rockId || ''; d.projects.splice(i, 1); return { ok: true };
   });
   if (!w || !w.ok) return w || { ok: false, err: 'busy' };
   await projMoveTasks_({ projId: id }, {});   // its tasks stay in their lists, on their own
+  if (inRock) await rockTasksSync_(await getGpt_(), [inRock]);
   return projOut_(a.s);
 }
 /* the tasks under one project or rock, put under another (or under none) */
@@ -26733,7 +26764,8 @@ async function saveGpTask(username, pin, task) {
   t.updated = now;
   await writeJSON('gpTasks', d);
   if (x.done && t.done && L.dept === 'Skills Training' && L.ministry === 'Technical') await tcTaskTicked_(L.campus, t.id, s);
-  const rockIds = [rockWas, t.rockId || ''].filter(function (id, i, a) { return id && a.indexOf(id) === i; });
+  const projRock = (t.projId || projWas) ? (await getProj_()).projects.filter(function (p) { return p.rockId && (p.id === t.projId || p.id === projWas); }).map(function (p) { return p.rockId; }) : [];
+  const rockIds = [rockWas, t.rockId || ''].concat(projRock).filter(function (id, i, a) { return id && a.indexOf(id) === i; });
   const rockHit = rockIds.length ? await rockTasksSync_(d, rockIds) : false;
   for (const id of fresh) await pushNow_(id, 'taskAssigned', { name: s.name, title: t.title }, 'teams.html?view=tasks');
   if (askDone) { try { await pushNow_(t.by, 'taskAskDone', { name: s.name, title: t.title }, 'teams.html?view=tasks'); } catch (e) { /* a notice must never cost the save */ } }

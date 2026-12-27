@@ -821,6 +821,7 @@ function gpViewFromUrl_(){
     else if(v==='base' || v==='dashboard') S.view='base';
     else if(v==='tasks'){ S.view='tasks'; S.gptFrom='week'; }   // a phone notification about a task opens GP Tasks
     else if(v==='projects' || v==='issues'){ S.view='projects'; pjT_().part=v; }   // projects and issues (71-projects.js)
+    else if(v==='gp4'){ S.view='gp4'; var g4o=String(qv.get('open')||'').split('|'); if(g4o[1]){ g4T_().part=g4o[0]==='rock' ? 'rocks' : 'projects'; g4T_().open={ k:g4o[0]==='rock' ? 'rock' : 'project', id:g4o.slice(1).join('|') }; } }   // a project or rock from the separate GP Tasks app (90-gptabs.js)
     else if(v==='deptmeet') S.view='deptmeet';
     else if(v==='somd'){ S.view='somd'; soT_().who=''; }   // my first 90 days (74-somd.js)
     else if(v==='mentor'){ S.view='mentor'; S.mentee=null; }
@@ -1315,8 +1316,10 @@ function render(){
   else if(S.view==='wins') m.innerHTML=twPageHtml_();   // accomplishments (57-taskwins.js)   // my UofN degree (55-uofn.js)
   else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
-  else if(S.view==='projects' && pjOn_()) m.innerHTML=pjPageHtml_();   // projects and issues (71-projects.js)
+  else if(S.view==='gp4' && typeof g4On_==='function' && g4On_()) m.innerHTML=g4PageHtml_();   // GP Tasks' Projects and Rocks tabs (90-gptabs.js)
+  else if(S.view==='projects' && pjOn_()) m.innerHTML=(typeof g4Redirect_==='function' && g4Redirect_()) || pjPageHtml_();   // projects and issues (71-projects.js)
   else if(S.view==='projects'){ S.view='week'; m.innerHTML=homeHtml(); }
+  else if(S.view==='gp4'){ S.view=S.me && !gpTasksApp_() ? 'tasks' : 'week'; m.innerHTML=S.view==='tasks' ? gptPageHtml_() : homeHtml(); }   // the four tabs not on (any more): GP Tasks as it is
   else if(S.view==='somd' && soOn_()) m.innerHTML=somdHtml_();   // the first 90 days (74-somd.js)
   else if(S.view==='somd'){ S.view='week'; m.innerHTML=homeHtml(); }
   else if(S.view==='deptmeet' && dmOn_()) m.innerHTML=dmHtml_(dmT_().dept||'');   // a department's meeting (72-deptmeet.js)
@@ -1913,7 +1916,8 @@ function whosHereHtml_(){
       return '<div class="whoTile'+(x.away?' away':'')+'">'+avatarHtml(x.p,'md')+'<div class="whoName">'+esc(x.p.name)+'</div>'+
         (x.away ? '<div class="whoAway">'+esc(t('Off campus right now'))+'<br>'+esc(whosAwayLabel_(x.away))+'</div>' : '<div class="whoMeta">'+esc(t(x.p.ministry||x.p.dept||''))+'</div>')+'</div>';
     }).join('')+'</div>'+
-    (W.srMin ? '<p class="sub" id="whoSrMin" style="margin:6px 0 0">'+esc(gpT('Not counted: the SR Ministries (Sry Noi, LTN, Ponlork Hope) · {n} staff',{n:W.srMin}))+'</p>' : '');
+    (W.srMin ? '<p class="sub" id="whoSrMin" style="margin:6px 0 0">'+esc(gpT('Not counted: the SR Ministries (Sry Noi, LTN, Ponlork Hope) · {n} staff',{n:W.srMin}))+'</p>' : '')+
+    (W.minStaff ? '<p class="sub" id="whoMinStaff" style="margin:6px 0 0">'+esc(gpT('Not counted: ministry staff, who serve off the base · {n} staff',{n:W.minStaff}))+'</p>' : '');
   /* teams */
   (G.team||[]).forEach(function(g, i){
     if(!i) h+='<h3>👥 '+esc(t('Teams'))+' <small>· '+nOf('team')+'</small></h3>';

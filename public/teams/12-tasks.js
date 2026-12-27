@@ -54,8 +54,11 @@ function bindGptTheme_(){
   }; });
 }
 function calHomeOn_(){ return typeof featureOn_==='function' && typeof BETA_C!=='undefined' && !!BETA_C.calhome && featureOn_('calhome'); }
+/* the Projects beta's one row of list / project / rock tabs — not while GP Tasks has its four tabs (90-gptabs.js), whose Tasks tab is the lists as before */
+function gptPjRow_(){ return typeof pjOn_==='function' && pjOn_() && !(typeof g4On_==='function' && g4On_()); }
 function ctSegHtml_(on){
   if(gpTasksApp_()) return '';   // the tasks app has Tasks and Calendar in its bottom bar
+  if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on);   // beta 'gptabs': Tasks · Projects · Rocks · Issues (90-gptabs.js)
   if(typeof pjOn_==='function' && pjOn_() && !(on==='calendar' && calHomeOn_())) return '<div class="ctRow">'+pjSegHtml_(on)+gptThemeBtnHtml_()+'</div>';   // in beta: Calendar | Tasks | Projects | Issues, one row (71-projects.js)
   if(!calHomeOn_()) return '<div class="ctRow"><div class="ctSeg" role="tablist"><button class="ctTab'+(on==='calendar'?' on':'')+'" data-cttab="calendar" role="tab">'+gptIc_('calendar')+' '+esc(t('Calendar'))+'</button>'+
     '<button class="ctTab'+(on==='tasks'?' on':'')+'" data-cttab="tasks" role="tab">'+gptIc_('tasks')+' '+esc(t('Tasks'))+gptBadge_(S.gpTaskInfo ? S.gpTaskInfo.inbox : 0)+'</button></div>'+gptThemeBtnHtml_()+'</div>';
@@ -85,6 +88,7 @@ function gptTake_(d){
   if(Array.isArray(d.rocks) && typeof rocksTake_==='function'){ rocksTake_(d.rocks); delete d.rocks; }   // a task under a rock moved it (69-rocktasks.js)
   var mine=(d.tasks||[]).filter(function(t){ return !t.done && t.status!=='declined' && t.assignees.indexOf(S.me.id)>-1; });
   if(S.gpTaskInfo){ S.gpTaskInfo.open=mine.length; S.gpTaskInfo.inbox=gptInboxCount_(); }
+  if(typeof g4Took_==='function') g4Took_(d);   // a ticked task's project and rock: how far their bars moved (90-gptabs.js)
 }
 /* the red number: what is in your Inbox — its own open tasks, and what you were given and haven't filed elsewhere */
 function gptInboxCount_(){
@@ -194,7 +198,7 @@ function gptPageHtml_(scope, embedded){
   if(ids.indexOf(S.gptList)===-1) S.gptList=ids[0] || null;
   /* the tabs — hold one and drag it to change their order */
   /* while Projects is on, Tasks and Projects have the one row of tabs — lists, projects and rocks (71-projects.js) */
-  var pjs=!scope && !embedded && typeof pjOn_==='function' && pjOn_(), pjx=null;
+  var pjs=!scope && !embedded && gptPjRow_(), pjx=null;
   if(pjs){ pjNeed_(); if(S.wk==='all') S.wk=''; pjx=pjWk_(); }
   h+=pjs ? pjTabsHtml_(false) : '<div class="gtBar"><div class="gtTabs" role="tablist">'+
     lists.map(function(L){ return '<button class="gtTab'+(S.gptList===L.id?' on':'')+'" data-gptlist="'+esc(L.id)+'" role="tab">'+gptKindIc_(L)+esc(gptChipName_(L))+gptColorDot_(L)+(gptIsMain_(L) ? gptBadge_(gptInboxCount_()) : '')+'</button>'; }).join('')+
@@ -234,7 +238,7 @@ function gptPageHtml_(scope, embedded){
 }
 /* ⋮ — everything that isn't adding or ticking off */
 function gtMenuHtml_(scope){
-  var G=S.gpt, pjs=!scope && typeof pjOn_==='function' && pjOn_(), L=S.gptList && !(pjs && pjWk_()) ? gptListById_(S.gptList) : null, it=function(id, label){ return '<button class="gtMenuIt" id="'+id+'" role="menuitem">'+label+'</button>'; };
+  var G=S.gpt, pjs=!scope && gptPjRow_(), L=S.gptList && !(pjs && pjWk_()) ? gptListById_(S.gptList) : null, it=function(id, label){ return '<button class="gtMenuIt" id="'+id+'" role="menuitem">'+label+'</button>'; };
   var main=gptMain_(), isMain=!!(L && main && L.id===main.id);
   /* a half-circle wheel along the right edge (Andrew, Oct 2026: "like the dock on a MacBook") — spin it
      with a finger or the mouse wheel, the one in the middle grows; gtWheelLayout_ places the items */
@@ -314,7 +318,7 @@ function gtListHtml_(L){
   var done=all.filter(function(x){ return x.done; });
   /* ‹ › on the head step through the lists (Andrew, Oct 2026: "the slide isn't working the best — small arrows?") */
   var ids=gptLists_(S.gptScope).map(function(x){ return x.id; }), at=ids.indexOf(L.id);
-  var nav = !S.gptScope && typeof pjOn_==='function' && pjOn_() ? pjNavHtml_(false) : ids.length>1 ? '<span class="gtListNav"><button class="weekArrow" id="gtPrevList"'+(at>0?'':' disabled')+' aria-label="'+esc(t('Previous list'))+'">‹</button><button class="weekArrow" id="gtNextList"'+(at<ids.length-1?'':' disabled')+' aria-label="'+esc(t('Next list'))+'">›</button></span>' : '';
+  var nav = !S.gptScope && gptPjRow_() ? pjNavHtml_(false) : ids.length>1 ? '<span class="gtListNav"><button class="weekArrow" id="gtPrevList"'+(at>0?'':' disabled')+' aria-label="'+esc(t('Previous list'))+'">‹</button><button class="weekArrow" id="gtNextList"'+(at<ids.length-1?'':' disabled')+' aria-label="'+esc(t('Next list'))+'">›</button></span>' : '';
   var h='<div class="gtList'+(S.gtSlide ? ' gtSlide'+S.gtSlide : '')+'"><div class="gtListHead"><div class="gtListHeadTxt"><b>'+gptKindIc_(L)+esc(gptChipName_(L))+gptColorDot_(L)+'</b><span>'+esc(gptListLabel_(L))+'</span></div>'+nav+'</div>';
   if(gptIsMain_(L) && !S.gptScope){
     var wkN=gptWeekTasks_().length;
@@ -377,7 +381,8 @@ function gtItemHtml_(x, L, opt){
   if(opt.clash) chips.push('<span class="gtChip late gtClash">⚠️ '+esc(t('Same time as another'))+'</span>');
   var pjo=typeof pjOn_==='function' && pjOn_();
   if(x.stage && !x.done && pjo) chips.push('<span class="gtChip pjStg pj-'+esc(x.stage)+'"><i class="rtDot pj-'+esc(x.stage)+'"></i>'+esc(pj_(x.stage))+'</span>');
-  if(!opt.noPart && (pjo || typeof rtChipHtml_==='function')){ var rtc=pjo ? pjChipHtml_(x) : rtChipHtml_(x); if(rtc) chips.push(rtc); }
+  var g4l=!opt.noPart && typeof g4LinkOn_==='function' && g4LinkOn_();   // GP Tasks' four tabs: the rock and project go on a line of their own under the task (90-gptabs.js)
+  if(!opt.noPart && !g4l && (pjo || typeof rtChipHtml_==='function')){ var rtc=pjo ? pjChipHtml_(x) : rtChipHtml_(x); if(rtc) chips.push(rtc); }
   var subs=x.subs||[], subsDone=subs.filter(function(s){ return s.done; }).length;
   if(x.done && typeof twTagHtml_==='function' && (typeof featureOn_!=='function' || featureOn_('wins'))){ var twt=twTagHtml_(x); if(twt) chips.push(twt); }   // what it got done (57-taskwins.js)
   if(subs.length && x.done) chips.push('<span class="gtChip">'+GPT_SVG.sub+subsDone+'/'+subs.length+'</span>');
@@ -388,7 +393,7 @@ function gtItemHtml_(x, L, opt){
     '<button class="gtMain" data-gptopen="'+esc(x.id)+'"><span class="gtT">'+esc(x.title)+'</span>'+
       (x.notes ? '<span class="gtNotes">'+esc(String(x.notes).split('\n')[0].slice(0,80))+'</span>' : '')+
       (chips.length ? '<span class="gtChips">'+chips.join('')+'</span>' : '')+'</button>'+
-    (canDrag ? '<span class="gtGrip" data-gptgrip="'+esc(x.id)+'" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>' : '')+'</div>'+
+    (canDrag ? '<span class="gtGrip" data-gptgrip="'+esc(x.id)+'" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>' : '')+'</div>'+(g4l ? g4LinkHtml_(x) : '')+
     (subs.length && !x.done ? '<div class="gtSubs">'+subs.map(function(s){ return '<div class="gtSub'+(s.done?' done':'')+'"><button class="gtCheck small'+(s.done?' on':'')+'" data-gptsubtick="'+esc(x.id)+'|'+esc(s.id)+'" aria-label="'+esc(s.done ? t('Mark not done') : t('Mark done'))+'">'+(s.done?'✓':'')+'</button><span>'+esc(s.text)+'</span></div>'; }).join('')+'</div>' : '')+
     (answer ? '<div class="gtReq">'+esc(gpT('{name} is asking for help.',{name:firstName_(gptPerson_(x.by).name)}))+
       ' <button class="btn small" data-gptaccept="'+esc(x.id)+'">'+esc(t('We’ll do it'))+'</button><button class="btn small ghost" data-gptdecline="'+esc(x.id)+'">'+esc(t('Can’t'))+'</button></div>' : '')+'</div>';
@@ -602,7 +607,7 @@ function bindGpTasks_(){
        doesn't work"), and a touch the browser cancels still counts */
     var go=function(dx){
       if(Math.abs(dx)<50 || document.body.classList.contains('gtDragOn') || Date.now()-S.gtDragEnd<400) return;
-      if(!S.gptScope && typeof pjOn_==='function' && pjOn_()){ if(S.view==='tasks' || S.view==='projects') pjStep_(dx<0 ? 1 : -1, S.view==='projects'); return; }
+      if(!S.gptScope && gptPjRow_()){ if(S.view==='tasks' || S.view==='projects') pjStep_(dx<0 ? 1 : -1, S.view==='projects'); return; }
       var ids=gptLists_(S.gptScope).map(function(L){ return L.id; }), at=ids.indexOf(S.gptList); if(at<0 || ids.length<2) return; var i=at+(dx<0 ? 1 : -1); if(i<0 || i>=ids.length) return; gpTap(); gptGoList_(ids[i], dx<0 ? 'L' : 'R'); };
     swipeBox.addEventListener('touchstart', function(e){ var p=e.touches[0]; lock=''; sOn=!!p && e.touches.length===1 && !!document.querySelector('.gtBar') && !document.querySelector('.gtSheet, #gtWheel') && !(e.target.closest && e.target.closest('.gtTabs, .rtBoardWrap, .pjList, [data-gptgrip], .gtSheet, .gtWheel, input, textarea, select')); if(p){ sx=lx=p.clientX; sy=p.clientY; } }, { passive:true });
     swipeBox.addEventListener('touchmove', function(e){ var p=e.touches[0]; if(!sOn || !p) return; lx=p.clientX; var dx=p.clientX-sx, dy=p.clientY-sy;
@@ -672,7 +677,7 @@ function bindGpTasks_(){
   /* ticking off — in a row or in the open task; a subtask in a row saves at once */
   document.querySelectorAll('[data-gptdone]').forEach(function(b){ b.onclick=function(){
     var id=b.getAttribute('data-gptdone'), x=(S.gpt.tasks||[]).filter(function(y){ return y.id===id; })[0]; if(!x) return; gpTap();
-    x.done=!x.done; if(S.gptOpen===id){ S.gptOpen=null; S.gptDraft=null; } render();   // at once; the server's answer follows
+    x.done=!x.done; if(x.done && typeof g4Ticked_==='function') g4Ticked_(id); if(S.gptOpen===id){ S.gptOpen=null; S.gptDraft=null; } render();   // at once; the server's answer follows
     gptSaveTask_({ id:id, done:x.done }, x.done ? t('Completed') : '');
   }; });
   document.querySelectorAll('[data-gptsubtick]').forEach(function(b){ b.onclick=function(){
@@ -785,7 +790,7 @@ function gtSaveNew_(){
    ministry's own GP Tasks page — the same page as your own, with just that ministry's list (Uriah,
    Oct 2026: "like the personal GP Tasks, just showing the tasks for that ministry — for all of the
    ministries"). */
-function gptGoList_(id, slide){ var pjl=!S.gptScope && typeof pjOn_==='function' && pjOn_() && (S.view==='tasks' || S.view==='projects') ? pjLook_() : ''; S.wk=''; if(pjl) pjPlace_(pjl); if(S.pj) S.pj.tab=''; S.gptList=id; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
+function gptGoList_(id, slide){ var pjl=!S.gptScope && gptPjRow_() && (S.view==='tasks' || S.view==='projects') ? pjLook_() : ''; S.wk=''; if(pjl) pjPlace_(pjl); if(S.pj) S.pj.tab=''; S.gptList=id; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
 function gptOpenMinistry_(dept, min){ S.gptPageScope={ dept:dept, min:min||'' }; S.gptFrom='ministry'; S.view='tasks'; S.gptList=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* My Home: the line on the card, and the small button by Weekly Goals */
 function gptOpenPage_(from){ S.gptHw=false; S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.wk=''; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }

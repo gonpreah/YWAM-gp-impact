@@ -3819,6 +3819,30 @@ leaves others as just projects, also … an issues list … issues can become pr
 - **Talking makes projects** (`voiceTasks` with `opts.projects`, only while Projects is on: `VOICE_SCHEMA_PROJ`, `<projects>` J1…, new ones N1…): the review
   groups tasks under each project (`.gvProj`, its name and team can be changed, untick it and its tasks go to their list); Add makes the project first.
 
+## GP Tasks with four tabs — in beta, part `gptabs` (teams/90-gptabs.js; api.js gptLinks_, Dec 2026, Andrew)
+"The tasks its own thing, but still linked to the projects … underneath it shows in small text what rock or project is linked … when you mark a
+task, it moves the progress bar … the separate GP Tasks app … just tasks and the calendar … but still integrated and connected." From the
+preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issues").
+- **Main app** (`g4On_()`: the part on, `pjOn_()`, not the tasks app): `ctSegHtml_` draws `g4SegHtml_` — ✅ Tasks · 📁 Projects · 🪨 Rocks · ⚠️ Issues
+  (`#g4Seg`, `[data-g4part]`), 📅 (unless `calhome`), ❓ What's what (`[data-g4help]` → `#g4Help`, drawn outside the page) and 🌗.
+  - **Tasks** = GP Tasks' own page with its lists as before; the Projects beta's one row of list / project / rock tabs stands aside
+    (`gptPjRow_()` in 12-tasks.js).
+  - **Projects** (`S.view='gp4'`, part projects): my teams' projects (`pjShown_ 'mine'`), List | Board (`[data-g4look]`, `gp-g4-look`; To do ·
+    Doing · Done worked out from its tasks, `g4Col_`), a project's page (`[data-g4open="project|id"]`): its rock (`#g4RockSel`), bar
+    (`#g4Cnt`), tasks as List | Board (`[data-g4inlook]`, ▶ Start / ✓ Done `[data-g4mv]`), `#g4TaskIn` adds one (`saveGpTask {projId}`: the
+    server puts it in the team's list).
+  - **Rocks** (part rocks): this quarter's (and next), a rock's page: its projects and its own tasks (`rockId`).
+  - **Issues**: the Projects beta's Issues page under the same row. Projects' own page opened elsewhere goes here (`g4Redirect_`: My Home's
+    GP Tasks box → Tasks, others → Projects).
+  - ＋ (`#g4Plus`) opens a box in the middle of the screen (`#g4Box`): a project (with a rock, `#g4BoxRock`) or a rock (my ministry's).
+- **Both apps** (`g4LinkOn_()`): under a task, `g4LinkHtml_` — 🪨 rock and 📁 project in small text (`.g4Links`, `[data-g4go]`), from getGpTasks'
+  **`links`** (`gptLinks_`: {proj: {id: {title, n, done, pct, rockId}}, rock: {id: {title, pct, n, done, q}}}, only what the person may see).
+  The separate app opens a small sheet (`#g4Mini`, its bar, "See everything in the YWAM GP app" → `teams.html?view=gp4&open=k|id`). Ticking
+  a task says how far its bars moved (`g4Ticked_` / `g4Took_` from `gptTake_`). getTasksBoot carries `beta`.
+- **Server**: `gptabs` opens `projects` with it (`betaOk_`, `betaOut_`). A project may be part of a rock of its own campus (`saveProject {rockId}`,
+  `no_rock`); `rockTasksSync_` counts the tasks of a rock's projects too (and after saveProject / deleteProject / a task of such a project).
+- tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
+
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
 "Make department meetings in the department directors tabs for their ministries to run a mini eos" — and "make sure that the meetings
 interface uses all the same issues, rocks, scorecards … make sure they're linked". The leadership meeting's seven parts in 30, 45 (default) or
@@ -4257,6 +4281,8 @@ tests/test-whos-here-ui.mjs.
 - **The SR Ministries aren't counted** (Dec 2026, Andrew: "don't count the people in SR ministries"): staff whose main ministry
   is Sry Noi, LTN or Ponlork School (`WHOS_SKIP` in api.js) are left out of the staff list and every count (Base's On campus, My
   Home's figure, the board's Overview); `srMin` says how many, shown as one line under the staff (`#whoSrMin`). Khmer §168.
+- **Ministry staff aren't counted either** (Dec 2026, Andrew: "why is malu in on campus? Even though she is ministry staff?"): kind of staff
+  `ministry` (they serve off the base) is left out the same way; `minStaff` says how many (`#whoMinStaff`).
 
 - **Capacity** (`beds`, `capacity` in getWhosHere): SR Hospitality's beds booked tonight (every booking,
   `max(count, bedIds)`) over its beds not marked out — "· 72% full" next to On campus now on Base (not My Home
