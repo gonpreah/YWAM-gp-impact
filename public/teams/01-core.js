@@ -366,7 +366,7 @@ function run(fn, args, onOk, onErr, again){
   fetch('/.netlify/functions/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fn: fn, args: args }),
+    body: JSON.stringify((typeof gpViewCampus_==='function' && gpViewCampus_()) ? { fn: fn, args: args, view: gpViewCampus_() } : { fn: fn, args: args }),
     signal: ctl ? ctl.signal : undefined
   }).then(function(res){
     if(!res.ok){
@@ -904,7 +904,7 @@ function boot(){
          hiccuped is the wrong answer. run() already reports a dropped connection;
          this covers a server that answered but not with a page. */
       if(d && d.err === 'auth'){
-        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep');
+        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep'); lsDel('gp-view-campus');
         S.bootStale = false; _gpHeld = [];   // nothing held goes out under a PIN the server refused
         S.me = null; S.auth = { user:'', pin:'' };
         showMsg(t('Your PIN didn’t work — please log in again.'));
@@ -1128,7 +1128,7 @@ function logout(){
   if(S.student){ gpStudentLeave_(false); return; }
   S.worshipOnly=false; var wf=document.getElementById('wsHub'); if(wf) wf.remove();
   if(S.demo){ lsDel(GUEST_KEY); S.demo=false; }   // leaving the preview
-  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep'); S.offlineSince=null;
+  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep'); lsDel('gp-view-campus'); S.offlineSince=null;
   lsDel('gp-lib-read'); lsDel('gp-lib-pending'); lsDel('gp-lib-synced'); lsDel('gp-lib-progress');
   lsDel('gp-staff-card');
   S.me=null; S.linkSignIn=false; S.auth={user:'',pin:''}; S.logs=[]; S.mentees=[];

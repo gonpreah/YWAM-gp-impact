@@ -11352,3 +11352,22 @@ A book's page has three big buttons — Read, Listen, Slideshow — with a small
 - Print the teacher’s notes
 - Key idea {n}
 - More options
+
+## 317. Admin's campus view; Campus Leadership's Mentors (Dec 2026)
+Admin → Look at a campus is only a view now (the profile never moves); Campus Leadership's My Ministry has a Mentors tab.
+
+- Look at a campus → មើលមណ្ឌលមួយ
+- See the app as the other campus sees it: My Ministry, Base, Team and the rest. Only a view — your profile stays where it is, and you still count in your own campus. → មើលកម្មវិធីដូចមណ្ឌលម្ខាងទៀតមើល៖ ការបម្រើរបស់ខ្ញុំ មូលដ្ឋាន ក្រុម និងផ្នែកផ្សេងទៀត។ គ្រាន់តែជាការមើលប៉ុណ្ណោះ — ប្រវត្តិរូបរបស់អ្នកនៅដដែល ហើយអ្នកនៅតែរាប់ក្នុងមណ្ឌលរបស់អ្នក។
+- Your campus: {campus} → មណ្ឌលរបស់អ្នក៖ {campus}
+- to change it, edit your own account under Accounts → ដើម្បីប្ដូរ សូមកែគណនីរបស់អ្នកនៅក្នុង គណនី
+- Looking at {campus} → កំពុងមើល {campus}
+- Back to {campus} → ត្រឡប់ទៅ {campus}
+- Could not load the mentors. → មិនអាចផ្ទុកអ្នកណែនាំបានទេ។
+- Who mentors whom on this campus. Tap someone to set or change their mentor. → អ្នកណាណែនាំអ្នកណានៅមណ្ឌលនេះ។ ចុចលើនរណាម្នាក់ ដើម្បីដាក់ ឬប្ដូរអ្នកណែនាំរបស់គេ។
+- Mentors and the people they mentor → អ្នកណែនាំ និងអ្នកដែលពួកគេណែនាំ
+- Choose their mentor → ជ្រើសអ្នកណែនាំរបស់គេ
+- Mentor for {name} → អ្នកណែនាំសម្រាប់ {name}
+- Someone can’t mentor themselves. → មនុស្សម្នាក់មិនអាចណែនាំខ្លួនឯងបានទេ។
+- Mentor taken off → បានដកអ្នកណែនាំចេញ
+- Choose their mentor first → សូមជ្រើសអ្នកណែនាំរបស់គេជាមុនសិន
+- Take off their mentor? → ដកអ្នកណែនាំរបស់គេចេញ?

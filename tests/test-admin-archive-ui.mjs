@@ -33,7 +33,7 @@ const staff = [ME,
   { ...base, id: 'st_x2', name: 'Eng Left', username: 'eng', dept: 'Skills Training', ministry: 'Culinary', staffType: 'yap', active: false, archived: { at: '2026-12-01', reason: 'Moved home', by: 'st_admin' } },
   { ...base, id: 'st_p', name: 'Fay Waiting', username: 'fay', dept: 'Community Service', ministry: 'Cafe', staffType: 'ministry', active: false, google: false },
 ];
-let unarchived = ''; const switched = [];
+let unarchived = ''; const switched = [], views = [];
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 760 } });
 const page = await ctx.newPage();
@@ -42,7 +42,9 @@ page.on('pageerror', e => errors.push(String(e)));
 page.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|fonts|ERR_CONNECTION/.test(m.text())) errors.push('console: ' + m.text()); });
 await ctx.route('**/.netlify/functions/api', r => {
   const b = JSON.parse(r.request().postData() || '{}'); let out = { ok: true };
-  if (b.fn === 'getMyBoot') out = { ok: true, staff: ME, profile: {}, roster: staff.filter(x => x.active), logs: [], habits: null, mentees: [], mentorRequests: [], goals: [], checkins: [], ministry: null, personal: { ok: true, entries: {} },
+  if (b.view) views.push(b.fn + '@' + b.view);
+  const me = b.view && b.view !== ME.campus ? { ...ME, campus: b.view, homeCampus: ME.campus } : ME;   // the server's viewAs_
+  if (b.fn === 'getMyBoot') out = { ok: true, staff: me, profile: {}, roster: staff.filter(x => x.active), logs: [], habits: null, mentees: [], mentorRequests: [], goals: [], checkins: [], ministry: null, personal: { ok: true, entries: {} },
     trips: { ok: true, trips: [], totals: {}, reasons: { work: [], personal: [] }, hasMentor: false }, tripRequests: [], base: { leader: false, entries: {}, okrs: [], survey: [], metricOverrides: [] } };
   else if (b.fn === 'getData') out = { entries: {}, okrs: [], survey: [] };
   else if (b.fn === 'adminListStaff') out = { ok: true, staff };
@@ -94,17 +96,25 @@ ok('“Not on Google yet” leaves the archive out', !(await page.$('#adminArchi
 await page.setViewportSize({ width: 320, height: 700 });
 await page.click('[data-adminggl="0"]'); await page.waitForTimeout(300);
 ok('fits 320px', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
-/* Admin → Your campus: switch the app between Siem Reap and Poipet (Dec 2026, Andrew) */
+/* Admin → Look at a campus: only a view (Dec 2026, Andrew: "don't physically move that person into that campus") */
 await page.setViewportSize({ width: 390, height: 760 });
 await page.evaluate(() => { S.adminSub = null; S.view = 'admin'; render(); }); await page.waitForTimeout(300);
-ok('Admin opens with Your campus: Siem Reap on, Poipet beside it', !!(await page.$('#adminCampusMe')) &&
-  !!(await page.$('#adminCampusMe [data-admincampusme="siemreap"].on')) && !!(await page.$('#adminCampusMe [data-admincampusme="poipet"]')));
+ok('Admin opens with Look at a campus: Siem Reap on, Poipet beside it, and says which campus is theirs', !!(await page.$('#adminCampusMe')) &&
+  !!(await page.$('#adminCampusMe [data-admincampusme="siemreap"].on')) && !!(await page.$('#adminCampusMe [data-admincampusme="poipet"]')) &&
+  /Siem Reap/.test(await page.textContent('#adminHomeCampus')) && !(await page.$('#viewBar')));
 await page.click('#adminCampusMe [data-admincampusme="poipet"]');
 await page.waitForLoadState('load'); await page.waitForTimeout(1500);
-ok('… a tap saves their own campus and the app opens again on Admin', switched.join() === 'st_admin>poipet' && await page.evaluate(() => S.view === 'admin' && S.me.campus === 'poipet') &&
-  !!(await page.$('#adminCampusMe [data-admincampusme="poipet"].on')), switched.join());
-await page.click('#adminCampusMe [data-admincampusme="poipet"]'); await page.waitForTimeout(300);
-ok('… tapping the campus already on does nothing', switched.length === 1);
+ok('… a tap opens the app again on Admin, looking at Poipet', await page.evaluate(() => S.view === 'admin' && S.me.campus === 'poipet' && S.me.homeCampus === 'siemreap') &&
+  !!(await page.$('#adminCampusMe [data-admincampusme="poipet"].on')));
+ok('… nothing is saved to their profile', switched.length === 0 && ME.campus === 'siemreap', switched.join());
+ok('… every call carries the campus being looked at', views.includes('getMyBoot@poipet'), views.slice(0, 4).join());
+ok('… a bar on the page says so, with the way back', /Looking at YWAM Poipet/.test(await page.textContent('#viewBar')) && /Back to YWAM Siem Reap/.test(await page.textContent('#viewBarBack')));
+await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(300);
+ok('… on My Home too', !!(await page.$('#viewBar')));
+const n0 = views.length;
+await page.click('#viewBarBack'); await page.waitForLoadState('load'); await page.waitForTimeout(1500);
+ok('Back goes home: no bar, nothing sent with a view, still nothing saved', !(await page.$('#viewBar')) && await page.evaluate(() => S.me.campus === 'siemreap' && !S.me.homeCampus) &&
+  views.length === n0 && switched.length === 0 && !(await page.evaluate(() => localStorage.getItem('gp-view-campus'))));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 await browser.close();

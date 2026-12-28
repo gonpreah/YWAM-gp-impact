@@ -759,7 +759,23 @@ function verifiedTail_(s, allowApplicant) {
   // handler is closed to them unless it asks for them by name — see the
   // YWAM GP Portal block. Failing here closes them all at once.
   if (isApplicant_(s) && !allowApplicant) return null;
-  return s;
+  return viewAs_(s);
+}
+
+/* An admin looking at the other campus (Dec 2026, Andrew: "when we pop into the other view of the campus, don't physically move
+   that person into that campus … just like an eye into it"). The page sends `view` with each call while an admin has switched
+   (Admin → 📍 Your campus); for that call alone they are on that campus — My Ministry, Base, Team, every tool that asks
+   "which campus" — and their staff record is never touched, so they still count in their own campus's staff, roster and
+   health. A copy of the record, never the one from the list: nothing a handler writes can carry the campus back. Personal
+   saves (their own check-in, leave, profile, points…) keep their own campus (VIEW_HOME_FNS). */
+const VIEW_HOME_FNS = new Set(['saveMyWeek', 'deleteMyWeek', 'saveTrip', 'requestTrip', 'updateProfile', 'adminUpdateStaff', 'markSeen',
+  'catchHoliday', 'catchSanta', 'savePrayer', 'votdComment', 'libNoteSave', 'jobPlanSave', 'saveMySupport', 'changePin',
+  'staffLinkGoogle', 'saveDaily', 'saveGoals', 'saveMyHabits', 'secretSantaDraw', 'lifeGameSave', 'uofnSave']);
+function viewAs_(s) {
+  const c = clientScope.getStore(), v = c && c.view, sc = requestScope.getStore();
+  if (!v || !s || !s.isAdmin || v === s.campus || CAMPUS_IDS_.indexOf(v) < 0) return s;
+  if (sc && VIEW_HOME_FNS.has(sc.get('__fn'))) return s;
+  return Object.assign({}, s, { campus: v, homeCampus: s.campus });
 }
 
 /* A new account waiting for an admin's yes (Nov 2026, Andrew: "when a new person creates an account … it will log them
@@ -1373,7 +1389,8 @@ function selfStaff_(s, extra) {
   /* fromApp: added to the GP app from their portal application (portalGpAdd) — the steps say what came from it */
   return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
     onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {},
-    { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } }, extra || {});
+    { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } },
+    s.homeCampus ? { homeCampus: s.homeCampus } : {}, extra || {});
 }
 /* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
    logs in, will you then ask her the login questions … or are you drawing already information from the application?"):
@@ -2112,6 +2129,46 @@ async function adminSetMentor(username, pin, staffId, mentorId, approved) {
     rows[idx].mentorStatus = newMentorId ? (approved ? 'approved' : 'pending') : '';
     rows[idx].updated = new Date().toISOString();
     return { ok: true, staff: adminStaffOut_(rows[idx]) };
+  });
+}
+
+/* Campus Leadership → Mentors (Dec 2026, Andrew: "people in campus leadership can see the mentors part … who has mentors and
+   who doesn't … and also be able to add or edit"): Admin's Mentors page for the leadership team of a campus, on their My
+   Ministry. leadMentors reads the campus's active staff with who mentors them (and the mentors themselves, wherever they are);
+   leadSetMentor sets or clears someone's mentor the way an admin does — only for a person on their own campus (an admin, any).
+   Nothing else of a person is sent: name, face, place, mentor. */
+function leadMentorRow_(r) {
+  return { id: r.id, name: r.name || '', photo: photoOf_(r), dept: r.dept || '', ministry: r.ministry || '', campus: r.campus || '',
+    staffType: r.staffType || '', mentorId: r.mentorId || '', mentorStatus: r.mentorStatus || '' };
+}
+function leadMentorOk_(s, campus) { return !!(s && canLead_(s) && (s.isAdmin || s.campus === campus)); }
+async function leadMentors(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const c = s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
+  if (!leadMentorOk_(s, c)) return { ok: false, err: 'not_authorized' };
+  const rows = (await getStaff_()).filter(function (r) { return r.active !== false && !r.archived && !isApplicant_(r); });
+  const here = rows.filter(function (r) { return r.campus === c; });
+  const mentors = {}; here.forEach(function (r) { if (r.mentorId) mentors[r.mentorId] = true; });
+  const people = rows.filter(function (r) { return r.campus === c || mentors[r.id]; }).map(leadMentorRow_);
+  const all = rows.map(function (r) { return { id: r.id, name: r.name || '', dept: r.dept || '', ministry: r.ministry || '', campus: r.campus || '' }; });
+  return { ok: true, campus: c, people: people, everyone: all };
+}
+async function leadSetMentor(username, pin, staffId, mentorId, approved) {
+  const s = await verifyStaff_(username, pin);
+  if (!s || !canLead_(s)) return { ok: false, err: 'not_authorized' };
+  return mutateStaff_(function (rows) {
+    const r = rows.find(function (x) { return x.id === staffId; });
+    if (!r || isApplicant_(r) || r.archived) return { abort: true, ok: false, err: 'not_found' };
+    if (!leadMentorOk_(s, r.campus)) return { abort: true, ok: false, err: 'not_authorized' };
+    const m = String(mentorId || '');
+    if (m === staffId) return { abort: true, ok: false, err: 'self_mentor' };
+    const mr = m ? rows.find(function (x) { return x.id === m; }) : null;
+    if (m && (!mr || mr.active === false || mr.archived || isApplicant_(mr))) return { abort: true, ok: false, err: 'mentor_not_found' };
+    r.mentorId = m;
+    r.mentorStatus = m ? (approved ? 'approved' : 'pending') : '';
+    r.updated = new Date().toISOString();
+    return { ok: true, person: leadMentorRow_(r) };
   });
 }
 
@@ -33724,6 +33781,8 @@ const HANDLERS = {
   adminSetActive: function (a) { return adminSetActive(a[0], a[1], a[2], a[3]); },
   adminDecideCltRequest: function (a) { return adminDecideCltRequest(a[0], a[1], a[2], !!a[3]); },
   adminSetMentor: function (a) { return adminSetMentor(a[0], a[1], a[2], a[3], a[4]); },
+  leadMentors: function (a) { return leadMentors(a[0], a[1], a[2]); },
+  leadSetMentor: function (a) { return leadSetMentor(a[0], a[1], a[2], a[3], a[4]); },
   adminResetPin: function (a) { return adminResetPin(a[0], a[1], a[2], a[3]); },
   adminSignInLink: function (a) { return adminSignInLink(a[0], a[1], a[2]); },
   staffUseSignInLink: function (a) { return staffUseSignInLink(a[0]); },
@@ -34271,7 +34330,8 @@ export default async (req) => {
       if (!owner) return new Response(JSON.stringify({ ok: false, err: 'auth' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       args = [owner.username, bearer[1]].concat(args.slice(2));
     }
-    const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map([['__fn', String(body.fn)]]), function () {
+    const view = typeof body.view === 'string' && /^[a-z]{2,20}$/.test(body.view) ? body.view : '';
+    const result = await clientScope.run({ ip: ip, view: view }, function () { return requestScope.run(new Map([['__fn', String(body.fn)]]), function () {
       return fn(args);
     }); });
     if (result && result.ok === false && result.err === 'busy') await errServer_('busy', String(body.fn), 'A save was turned away: too many at once');

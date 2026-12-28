@@ -3960,6 +3960,10 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   the team chosen in Whose. A rock's page has ＋ New project in this rock (`#g4NewInRock`), and a new project opens on its page, ready for
   its first task. Old links to `projects` / `rocks` land on the tab. The Tasks tab is GP Tasks' own page, unchanged; the Calendar stays a
   button beside the tabs (tasks with a day show on it). Icons are drawn in the GP Tasks logo's style (`g4Ico_`).
+- **Last quarter's unfinished rocks stay in sight for the first weeks of a new one** (Dec 2026, Andrew: "I don't see the leadership
+  projects and rocks"): the app's quarters are 13-week blocks of the week year, so on 28 December it is already Q1 and every Q4 rock had
+  dropped out. `rkPrevOpen_(r)` (28-rocks.js): last quarter's, not done, within the first `RK_PREV_WEEKS` (4) weeks — Rocks & Projects
+  (`g4RpRocks_`, tagged "Q4"), the Rocks list (`g4Rocks_('now')`) and the Projects beta (`pjItems_`). tests/test-rocks-prev-ui.mjs.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — in beta, part `onelist` (teams/92-onelist.js, Dec 2026, Uriah)
@@ -4860,11 +4864,31 @@ shows when and why (`#adminArchCard`) with **Bring them back** (`#adminUnarchive
 `test-admin-select.mjs` drives the home → Accounts → person → back flow;
 `test-admin-edit.mjs` the edit form and campus tabs; `test-admin.mjs` the server side.
 
-## Admin → 📍 Your campus (Dec 2026, Andrew: "as admin, make a toggle where you can switch from siem reap to poipet. Put it in the admin setting")
-- The top of Admin's home (`adminCampusMeHtml_` / `bindAdminCampusMe_` in 05-admin-hr.js, `#adminCampusMe`, `[data-admincampusme]`):
-  Siem Reap | Poipet. A tap saves the admin's OWN profile campus (`adminUpdateStaff(user, pin, me.id, {campus})`), drops the boot copy and
-  the phone's kept answers, and reloads onto Admin (`gp-resume`), so everything worked out for "my campus" follows — My Ministry, Base,
-  Team, Who's here. While switched they count in that campus's staff. tests/test-admin-archive-ui.mjs. Khmer §272.
+## Admin → 👁 Look at a campus: only a view (Dec 2026, Andrew: "don't physically move that person into that campus … just like an eye into it")
+- The top of Admin's home (`adminCampusMeHtml_` / `bindAdminCampusMe_` in 05-admin-hr.js, `#adminCampusMe`, `[data-admincampusme]`,
+  `#adminHomeCampus`): Siem Reap | Poipet. A tap keeps the campus looked at on the phone (`gp-view-campus` = {u, c}, `gpViewSwitch_`,
+  dropped at log-out), drops the boot copy and kept answers, and reloads onto Admin. **Nothing is saved to the profile** (it used to
+  save the admin's own campus, which moved them into the other campus's staff).
+- `run()` sends `view` beside `{fn, args}` while it is set (`gpViewCampus_`). The server keeps it in `clientScope`, and `viewAs_` (the end
+  of `verifiedTail_`) hands an ADMIN a copy of their record with `campus` = the campus looked at and `homeCampus` = their own — for that
+  call only; anyone else's `view` is ignored, as is a campus that isn't one. So My Ministry, Base, Team and every tool that asks "which
+  campus" follow, while the roster, headcount and health still count them at home. Personal saves keep their own campus
+  (`VIEW_HOME_FNS`: their check-in, leave, profile, points, prayers…). The boot's own card carries `homeCampus` (`selfStaff_`).
+- While looking, a bar on every page (`gpViewBar_`, `#viewBar`, `#viewBarBack`): "👁 Looking at YWAM Poipet · Back to YWAM Siem Reap".
+  An admin's own campus is changed by editing their account under Accounts. tests/test-admin-view-campus.mjs, test-admin-archive-ui.mjs.
+  Khmer §317.
+
+## Campus Leadership → Mentors (Dec 2026, Andrew: "people in campus leadership can see the mentors part … who has mentors and who doesn't … and also be able to add or edit")
+- A **Mentors** tab on every Campus Leadership role (`mentors` in `LW_ROLES` tabs, before Finances; `lmenHtml_` / `bindLeadMentors_` in
+  05-admin-hr.js, `#lmenPage`): Admin's Mentors page for their own campus (an admin picks either, `[data-lmencampus]`) — tiles With a
+  mentor · Mentors · Waiting to accept · No mentor yet (the last two filter the list, `[data-lmenfilter]`), those with no mentor first
+  (`#lmenNone`), then each mentor with their people (`[data-lmenmentor]`, waiting ones marked). A tap on a person (`[data-lmenp]`) opens
+  their mentor in place (`#lmenEdit`: the people picker key `lmen`, this campus first; "Approved (skip the accept step)" `#lmenApproved`;
+  `#lmenSave`, `#lmenClear` through gpAsk_).
+- Server: `leadMentors(user, pin, campus)` — Campus Leadership of the campus, admins either (`leadMentorOk_`): the campus's active staff
+  and the mentor of anyone there wherever they are (name, face, place, mentor only), and `everyone` for the picker;
+  `leadSetMentor(user, pin, staffId, mentorId, approved)` — for a person on their own campus (admins any), a mentor who is active staff,
+  never themselves (`self_mentor`, `mentor_not_found`, `not_authorized`). tests/test-admin-view-campus.mjs, test-lead-mentors-ui.mjs.
 
 ## Admin looks after the app; HR the people on the base (Nov 2026, Andrew)
 "Admin is for maintaining the app itself … HR is more so on the people on our base … students, staff, volunteers, teams …
