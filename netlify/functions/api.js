@@ -2065,9 +2065,15 @@ async function teamLookAlikes_(rows) {
 
 /* A staff member's request to move into Campus Leadership (updateProfile), and an
    admin's yes or no. Yes moves them, with the title they picked. */
+/* Ministries whose pages hold money, or students' and children's details: choosing one of them for yourself waits for an admin, like
+   Campus Leadership (Dec 2026, Uriah: "yes to both"). Kept as the same request, with its dept. Not in the steps after sign-up. */
+function heldMove_(dept, ministry) {
+  const k = dept + '|' + ministry;
+  return k === 'Skills Training|Finances' || !!SCHOOL_TOOL[k] || (dept === 'Leadership Development' && ['GPDTS', 'DTS', 'DBS', 'BCS', 'SMS', 'SOMD'].indexOf(ministry) > -1);
+}
 function cltRequestOut_(s) {
   const q = s && s.cltRequest;
-  return q ? { ministry: q.ministry || '', cdKind: q.cdKind || '', at: q.at || '' } : null;
+  return q ? Object.assign({ ministry: q.ministry || '', cdKind: q.cdKind || '', at: q.at || '' }, q.dept ? { dept: q.dept } : {}) : null;
 }
 async function adminDecideCltRequest(username, pin, staffId, approve) {
   const admin = await adminGate_(username, pin);
@@ -2078,9 +2084,9 @@ async function adminDecideCltRequest(username, pin, staffId, approve) {
     const rec = rows[idx], q = rec.cltRequest;
     if (!q) return { abort: true, ok: false, err: 'no_request' };
     if (approve) {
-      rec.dept = LEADERSHIP_DEPT;
-      rec.ministry = normMinistry_(LEADERSHIP_DEPT, q.ministry || '');
-      rec.cdKind = rec.ministry === 'Campus Director' && CD_KINDS.indexOf(q.cdKind) > -1 ? q.cdKind : '';
+      rec.dept = normDept_(q.dept || LEADERSHIP_DEPT, q.ministry, rec.campus);
+      rec.ministry = normMinistry_(rec.dept, q.ministry || '');
+      rec.cdKind = rec.dept === LEADERSHIP_DEPT && rec.ministry === 'Campus Director' && CD_KINDS.indexOf(q.cdKind) > -1 ? q.cdKind : '';
       if (rec.ministries) rec.ministries = cleanMinistries_(rec.ministries, rec);
     }
     delete rec.cltRequest;
@@ -2504,7 +2510,7 @@ async function updateProfile_(s, payload) {
     const rec = rows[idx];
     /* The main department and ministry are the person's own to change again (Dec 2026, Uriah: "take off the lock on their profile
        that makes it to where the staff can't change their job position"; Nov 2026 had left them to an admin and the quarter's
-       structure). A move INTO Campus Leadership still waits for an admin (below). Campus and other ministries stay an admin's or
+       structure). A move INTO Campus Leadership, Finances or a school (heldMove_) still waits for an admin (below). Campus and other ministries stay an admin's or
        the structure's, except in the steps after sign-up (setupTodo) or while the account waits (awaiting). */
     const placeWas = (rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || '');
     if (!(setupDue_(rec) || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.ministries; }
@@ -2520,9 +2526,14 @@ async function updateProfile_(s, payload) {
     if (gpHome_(rec)) { payload = Object.assign({}, payload); delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; delete payload.cancelCltRequest; }
     const wasLeadership = deptOf_(rec) === LEADERSHIP_DEPT;
     const wantDept = payload.dept !== undefined ? normDept_(payload.dept, payload.ministry, payload.campus || rec.campus) : rec.dept;
+    const wantMin = normMinistry_(wantDept, payload.ministry !== undefined ? str_(payload.ministry, 80) || '' : rec.ministry || '');
     if (!wasLeadership && wantDept === LEADERSHIP_DEPT) {
       rec.cltRequest = { ministry: normMinistry_(LEADERSHIP_DEPT, str_(payload.ministry, 80) || ''),
         cdKind: CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '', at: new Date().toISOString() };
+      cltPending = true;
+    } else if (!(setupDue_(rec) || rec.awaiting) && heldMove_(wantDept, wantMin) && (rec.dept || '') + '|' + (rec.ministry || '') !== wantDept + '|' + wantMin &&
+        ministriesOf_(rec).concat(leadsOf_(rec)).indexOf(wantDept + '|' + wantMin) === -1) {
+      rec.cltRequest = { dept: wantDept, ministry: wantMin, cdKind: '', at: new Date().toISOString() };
       cltPending = true;
     } else {
       if (payload.dept !== undefined) rec.dept = normDept_(payload.dept);
@@ -2532,7 +2543,7 @@ async function updateProfile_(s, payload) {
       if (payload.cdKind !== undefined) rec.cdKind = CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '';
     }
     /* moved themself: an admin's hold on the old place no longer says where they are */
-    if (placeWas !== (rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || '')) { const ov = adminSetOf_(rec); if (ov.main) { ov.main = null; adminSetPut_(rec, ov); } }
+    if (placeWas !== (rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || '')) { delete rec.cltRequest; const ov = adminSetOf_(rec); if (ov.main) { ov.main = null; adminSetPut_(rec, ov); } }
     if (payload.cancelCltRequest) delete rec.cltRequest;
     if (payload.setupDone && setupDue_(rec)) { delete rec.setupTodo; rec.setupDone = new Date().toISOString(); }   // the steps after sign-up are done (22-setup.js)
     if (payload.birthday !== undefined) rec.birthday = cleanBirthday_(payload.birthday);

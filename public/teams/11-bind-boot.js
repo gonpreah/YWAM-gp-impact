@@ -35,13 +35,14 @@ function fillMinistrySelect(selId, campusSelId, deptSelId, current, curKind){
 /* A move into Campus Leadership waits for an admin (updateProfile keeps it as cltRequest). */
 var CD_TITLE_={ international:'International Campus Director', national:'National Campus Director' };
 function cltRequestTitle_(q){
+  if(q && q.dept) return t(q.ministry);   // Finances or a school
   if(!q || !q.ministry) return t('Campus Leadership');
   if(q.ministry==='Campus Director') return t(CD_TITLE_[q.cdKind] || 'Campus Director');
   return orgTitleText_('Director of '+q.ministry);
 }
 function cltRequestBannerHtml_(){
   var q=S.profile && S.profile.cltRequest; if(!q) return '';
-  return '<div class="banner" id="cltWaiting">⏳ '+esc(gpT('Your move to Campus Leadership, as {title}, is waiting for an admin to approve it.',{title:cltRequestTitle_(q)}))+
+  return '<div class="banner" id="cltWaiting">⏳ '+esc(q.dept ? gpT('Your move to {title} is waiting for an admin to approve it.',{title:cltRequestTitle_(q)}) : gpT('Your move to Campus Leadership, as {title}, is waiting for an admin to approve it.',{title:cltRequestTitle_(q)}))+
     ' <button class="linkbtn inline" id="cltCancel" style="width:auto;padding:0">'+esc(t('Cancel the request'))+'</button></div>';
 }
 function minSelValue_(id, deptId){
@@ -2013,7 +2014,7 @@ function bind(){
         // merged, not replaced: updateProfile sends the public card, which has no
         // isAdmin / hr / portal flags — replacing S.me dropped the Admin menu until a reload
         S.me=Object.assign({}, S.me, d.staff); S.profile=d.profile; saveStaffCard();
-        showMsg(d.cltPending ? t('Saved. Your move to Campus Leadership is waiting for an admin to approve it.') : 'Profile saved');
+        showMsg(d.cltPending ? (((d.profile||{}).cltRequest||{}).dept ? gpT('Saved. Your move to {title} is waiting for an admin to approve it.',{title:cltRequestTitle_(d.profile.cltRequest)}) : t('Saved. Your move to Campus Leadership is waiting for an admin to approve it.')) : 'Profile saved');
         orgLoad_();   // a new title (Campus Leadership) shows on the charts
         // Ministry may have changed, so re-pull the KPI set for the new one.
         run('getMyMinistry',[S.auth.user,S.auth.pin],function(mn){ if(mn.ok) S.ministry=mn; render(); });

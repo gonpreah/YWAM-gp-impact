@@ -22,7 +22,11 @@
     is always safe and never breaks a page.  */
 var PENDING_KM = {
   "An admin sets your campus.": "អ្នកគ្រប់គ្រងកំណត់ទីតាំងរបស់អ្នក។",
-  "Moving into Campus Leadership waits for an admin’s yes. An admin sets your campus and any other ministries.": "ការផ្លាស់ចូលក្រុមដឹកនាំទីតាំង រង់ចាំអ្នកគ្រប់គ្រងយល់ព្រម។ អ្នកគ្រប់គ្រងកំណត់ទីតាំង និងការបម្រើផ្សេងទៀតរបស់អ្នក។",
+  "Moving into Campus Leadership, Finances or a school waits for an admin’s yes. An admin sets your campus and any other ministries.": "ការផ្លាស់ចូលក្រុមដឹកនាំទីតាំង ហិរញ្ញវត្ថុ ឬសាលា រង់ចាំអ្នកគ្រប់គ្រងយល់ព្រម។ អ្នកគ្រប់គ្រងកំណត់ទីតាំង និងការបម្រើផ្សេងទៀតរបស់អ្នក។",
+  "Your move to {title} is waiting for an admin to approve it.": "ការផ្លាស់របស់អ្នកទៅ {title} កំពុងរង់ចាំអ្នកគ្រប់គ្រងយល់ព្រម។",
+  "Saved. Your move to {title} is waiting for an admin to approve it.": "បានរក្សាទុក។ ការផ្លាស់របស់អ្នកទៅ {title} កំពុងរង់ចាំអ្នកគ្រប់គ្រងយល់ព្រម។",
+  "Asking to change ministry": "សុំផ្លាស់ប្តូរការបម្រើ",
+  "Moved to {title}": "បានផ្លាស់ទៅ {title}",
   "The meeting has ended. Here is its record.": "កិច្ចប្រជុំបានបញ្ចប់ហើយ។ នេះជាកំណត់ត្រារបស់វា។",
   "A meeting was already held today. Start another one?": "ថ្ងៃនេះបានប្រជុំរួចហើយ។ ចាប់ផ្តើមមួយទៀតឬ?",
   'Here now · {n}': 'នៅទីនេះឥឡូវ · {n}',

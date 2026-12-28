@@ -800,7 +800,7 @@ function profPlaceHtml_(){
         deptsFor(S.me.campus).map(function(d){ return '<option value="'+esc(d)+'"'+(S.me.dept===d?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select>'+
       '<label class="f">'+esc(t('Main ministry'))+'</label><select id="p_ministry"></select><div class="hint">'+esc(t('The one My Ministry opens on.'))+'</div>'+
       (others.length ? row(t('Other ministries'), others.join(' · '), 'profPlaceOthers') : ''))+
-    '<p class="hint" id="profPlaceHint" style="margin:8px 0 0">'+esc(gpHomeIs_(S.me) ? t('An admin sets your campus.') : t('Moving into Campus Leadership waits for an admin’s yes. An admin sets your campus and any other ministries.'))+'</p></div>';
+    '<p class="hint" id="profPlaceHint" style="margin:8px 0 0">'+esc(gpHomeIs_(S.me) ? t('An admin sets your campus.') : t('Moving into Campus Leadership, Finances or a school waits for an admin’s yes. An admin sets your campus and any other ministries.'))+'</p></div>';
 }
 function myPositionsHtml_(){
   var me=S.me, O=S.org||{}, rows=[];

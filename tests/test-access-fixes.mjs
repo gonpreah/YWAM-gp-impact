@@ -49,15 +49,24 @@ let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('ok   ' + n); } else { fail++; console.log('FAIL ' + n + (x !== undefined ? '  → ' + x : '')); } };
 
 console.log('=== your own main ministry is yours to change; the rest is not ===');
-let r = await call('updateProfile', ['rith', '1234', { campus: 'siemreap', dept: 'Skills Training', ministry: 'Finances', ministries: ['Youth Education|YDC'], name: 'Rith S.' }]);
+let r = await call('updateProfile', ['rith', '1234', { campus: 'siemreap', dept: 'Skills Training', ministry: 'Technical', ministries: ['Youth Education|YDC'], name: 'Rith S.' }]);
 ok('a set-up profile saves the rest (the name) …', r.ok && prof('a').name === 'Rith S.');
-ok('… and the main department and ministry (Dec 2026, Uriah), but not campus or other ministries', prof('a').campus === 'poipet' && prof('a').ministry === 'Finances' && !(prof('a').ministries || []).length, JSON.stringify([prof('a').campus, prof('a').dept, prof('a').ministry, prof('a').ministries]));
+ok('… and the main department and ministry (Dec 2026, Uriah), but not campus or other ministries', prof('a').campus === 'poipet' && prof('a').ministry === 'Technical' && !(prof('a').ministries || []).length, JSON.stringify([prof('a').campus, prof('a').dept, prof('a').ministry, prof('a').ministries]));
+await call('updateProfile', ['rith', '1234', { dept: 'Community Service', ministry: 'Cafe' }]);
+for (const [d, m] of [['Skills Training', 'Finances'], ['Youth Education', 'YDC'], ['Community Service', 'GP Education'], ['Leadership Development', 'DTS'], ['Leadership Development', 'DBS']]) {
+  r = await call('updateProfile', ['rith', '1234', { dept: d, ministry: m }]);
+  ok(m + ' waits for an admin', r.ok && r.cltPending === true && prof('a').ministry === 'Cafe' && prof('a').cltRequest.dept === d && r.profile.cltRequest.ministry === m, JSON.stringify(prof('a').cltRequest));
+}
+r = await call('updateProfile', ['rith', '1234', { ministry: 'GP Education' }]); ok('… nor by naming the ministry alone', prof('a').ministry === 'Cafe' && r.cltPending === true);
+await call('updateProfile', ['rith', '1234', { dept: 'Skills Training', ministry: 'Finances' }]);
+r = await call('fin2Get', ['rith', '1234', 'poipet']); ok('… and the finance tool stays shut meanwhile', r.ok === false || !r.canEdit);
+r = await call('adminDecideCltRequest', ['uriah', '1234', 'a', true]); ok('an admin’s yes moves them there', r.ok && prof('a').dept === 'Skills Training' && prof('a').ministry === 'Finances' && !prof('a').cltRequest);
 await call('updateProfile', ['rith', '1234', { dept: 'Community Service', ministry: 'Cafe' }]);
 ok('… and back again', prof('a').ministry === 'Cafe' && prof('a').dept === 'Community Service');
 r = await call('updateProfile', ['newp', '1234', { campus: 'poipet', dept: 'Youth Education', ministry: 'YDC', setupDone: true }]);
 ok('a new person picks theirs once, in the steps after sign-up', r.ok && prof('n').ministry === 'YDC' && !prof('n').setupTodo);
 r = await call('updateProfile', ['newp', '1234', { dept: 'Youth Education', ministry: 'Worship' }]);
-ok('… and can change it later', prof('n').ministry === 'Worship'); await call('updateProfile', ['newp', '1234', { dept: 'Youth Education', ministry: 'YDC' }]);
+ok('… and can change it later', prof('n').ministry === 'Worship'); await call('updateProfile', ['newp', '1234', { dept: 'Youth Education', ministry: 'YDC' }]); await call('adminDecideCltRequest', ['uriah', '1234', 'n', true]);
 r = await call('updateProfile', ['newp', '1234', { dept: 'Campus Leadership', ministry: 'Campus Director' }]);
 ok('… but Campus Leadership waits for an admin', r.cltPending === true && prof('n').dept === 'Youth Education' && !!prof('n').cltRequest); await call('updateProfile', ['newp', '1234', { cancelCltRequest: true }]);
 

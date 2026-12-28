@@ -744,7 +744,7 @@ function adminApprovalsHtml_(){
   var h='';
   /* staff asking to move into Campus Leadership from Profile & settings */
   if(moves.length){
-    h+='<h3>🧭 '+esc(t('Moving into Campus Leadership'))+'</h3><div class="card">';
+    h+='<h3>🧭 '+esc(moves.some(function(x){ return x.cltRequest.dept; }) ? t('Asking to change ministry') : t('Moving into Campus Leadership'))+'</h3><div class="card">';
     moves.forEach(function(x){
       h+='<div class="row cltMove"><div><div class="rowName">'+esc(x.name)+'</div>'+
         '<div class="rowSub">'+esc(campusShort(x.campus))+' · '+esc(t(x.dept))+(x.ministry?' · '+esc(t(x.ministry)):'')+' → <b>'+esc(cltRequestTitle_(x.cltRequest))+'</b></div></div>'+
@@ -2081,7 +2081,7 @@ function bindAdmin(){
       var yes=b.hasAttribute('data-cltyes'), id=b.getAttribute(yes ? 'data-cltyes' : 'data-cltno');
       b.disabled=true;
       run('adminDecideCltRequest',[S.auth.user,S.auth.pin,id,yes],function(d){
-        if(d && d.ok){ showMsg(yes ? t('Moved into Campus Leadership') : t('Request declined')); adminRefresh_(); orgLoad_(); }
+        if(d && d.ok){ var q=((S.adminStaff||[]).filter(function(p){ return p.id===id; })[0]||{}).cltRequest; showMsg(yes ? (q && q.dept ? gpT('Moved to {title}',{title:cltRequestTitle_(q)}) : t('Moved into Campus Leadership')) : t('Request declined')); adminRefresh_(); orgLoad_(); }
         else { b.disabled=false; showMsg(t('Could not save')); }
       });
     };
