@@ -1,5 +1,5 @@
 /* The Library read aloud — for recorded books only since Dec 2026 (Gemini's voice, Admin → 🎧 Book audio): a
-   book with no recording has no 🎧; a recorded one has it, a 🎧 on its tile and a "Ready to listen" row, and plays
+   book with no recording has Listen greyed ("Coming soon"); a recorded one has it, a 🎧 on its tile, and plays
    its file. The phone's own voice is off (LIB_PHONE_VOICE), switched on here so that player stays tested. 🎧 on a book page and in the reader. A stand-in for the
    phone's voice (speechSynthesis) records what is read: the screen's own words in
    order, the paragraph being read lit up, the page turned by itself at the end of a
@@ -99,7 +99,7 @@ const step = p => p.evaluate(() => S.libStep);
 {
   const { ctx, page } = await open('sreilea', { off: true });
   await page.click('[data-libbook="start-with-why"]'); await page.waitForTimeout(500);
-  ok('a book with no recording has no 🎧 on its page', !(await page.$('#libListenStart')));
+  ok('a book with no recording has no 🎧 on its page', await page.$eval('#libListenStart', e => e.disabled));
   await page.click('#libStart'); await page.waitForTimeout(400);
   ok('… nor in the reader (the phone’s own voice is off)', !(await page.$('#libListen')) && !!(await page.evaluate(() => S.libAudioIdx)));
   await ctx.close();
@@ -108,10 +108,10 @@ const step = p => p.evaluate(() => S.libStep);
   mem.index = { en: { 'start-with-why': { n: N + 2, v: 'abc123', voiceName: 'Charon' } }, km: {} };
   const { ctx, page } = await open('sreilea', { off: true });
   await page.waitForTimeout(600);
-  ok('a recorded book: a “Ready to listen” row on the Library', /Ready to listen/.test(await page.$eval('#main', e => e.textContent)));
+  ok('a recorded book has a 🎧 on its tile', !!(await page.$('.libTile .libTileAudio')));
   ok('… and 🎧 on its tile, not on the others', !!(await page.$('[data-libbook="start-with-why"] .libTileAudio')) && (await page.$$('.libTileAudio')).length === (await page.$$('[data-libbook="start-with-why"]')).length);
   await page.click('[data-libbook="start-with-why"]'); await page.waitForTimeout(500);
-  ok('… its page has 🎧 Listen', !!(await page.$('#libListenStart')));
+  ok('… its page has 🎧 Listen', !await page.$eval('#libListenStart', e => e.disabled));
   audioAsked.length = 0;
   await page.click('#libListenStart'); await page.waitForTimeout(900);
   ok('… which plays its own recording, page by page (the next one fetched ahead)', audioAsked.some(u => /book=start-with-why&step=0/.test(u)) && audioAsked.some(u => /step=1/.test(u)) && await page.evaluate(() => window.__spoken.length) === 0, audioAsked.join(' '));
@@ -135,14 +135,14 @@ const step = p => p.evaluate(() => S.libStep);
   await ctx.close();
   const k = await open('sreilea', { off: true, lib: 'km' });
   await k.page.click('[data-libbook="start-with-why"]'); await k.page.waitForTimeout(1500);
-  ok('read in Khmer, a book recorded only in English has no 🎧', !(await k.page.$('#libListenStart')));
+  ok('read in Khmer, a book recorded only in English has no 🎧', await k.page.$eval('#libListenStart', e => e.disabled));
   await k.ctx.close();
   delete mem.index;
 }
 {
   const { ctx, page } = await open('sreilea');
   await page.click('[data-libbook="start-with-why"]'); await page.waitForTimeout(500);
-  ok('switched on: a book page has 🎧 Listen next to Start reading', !!(await page.$('#libListenStart')));
+  ok('switched on: a book page has 🎧 Listen next to Start reading', !await page.$eval('#libListenStart', e => e.disabled));
   await page.click('#libListenStart'); await page.waitForTimeout(250);
   ok('Listen opens the reader at the intro and starts reading it', await step(page) === 0 && /Intro/i.test(await spoken(page)) && (await spoken(page)).includes(B.vibe.slice(0, 20)));
   ok('… the paragraph being read is lit up', !!(await page.$('.libReaderBody .libSpeaking')));

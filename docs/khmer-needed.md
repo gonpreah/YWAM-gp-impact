@@ -11339,3 +11339,16 @@ How the base's own chores and meals read when the app is in Khmer, on the schedu
 - Description, who goes, other teams → ការពិពណ៌នា អ្នកណាទៅ ក្រុមផ្សេងទៀត
 - Who goes, a note, other teams → អ្នកណាទៅ កំណត់សម្គាល់ ក្រុមផ្សេងទៀត
 - Change this event → កែប្រែកម្មវិធីនេះ
+## 315. The Library, simpler (Dec 2026)
+
+A book's page has three big buttons — Read, Listen, Slideshow — with a small line under each, so keep these short. "My reading" is a tab beside "Books".
+
+- My reading
+- Habits & work
+- Slideshow
+- To watch or teach
+- Read aloud to you
+- Slides as PowerPoint
+- Print the teacher’s notes
+- Key idea {n}
+- More options

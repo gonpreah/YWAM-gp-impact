@@ -92,8 +92,8 @@ const openLib = async page => { await page.click('#menuBtn'); await page.waitFor
   ok('Library is in the ☰ menu (Profile took its place in the bottom bar)', !(await page.$('nav.bottom [data-tab="library"]')) && !!(await page.$('nav.bottom [data-tab="profile"]')));
   await page.click('#menuBtn'); await page.waitForTimeout(250); await page.$eval('[data-menu-item="library"]', (b) => b.click()); await page.waitForTimeout(900);
   const rows = await page.$$eval('.libSecHead', hs => hs.map(h => h.innerText.replace(/\s+/g, ' ')));
-  const SHOWN = ['gp', 'eos', 'family'].map(id => C.L.shelves.find(x => x.id === id)).concat(C.L.shelves.filter(x => x.id !== 'gp' && x.id !== 'eos' && x.id !== 'family'));
-  ok('the home is rows: Start here, the GP guides, then one per shelf, each with See all', rows.length === 1 + SHOWN.length && /Start here/.test(rows[0]) && /Made at YWAM GP/.test(rows[1]) && rows.slice(1).every((r, i) => r.includes(SHOWN[i].name) && /See all/.test(r)), rows.join(' | '));
+  ok('the home is short: Start here, then six rows, each with See all', rows.length === 7 && /Start here/.test(rows[0]) && /Made at YWAM GP/.test(rows[1]) && rows.slice(1).every(r => /See all/.test(r)), rows.join(' | '));
+  ok('… with six places to jump to, two tabs, and no topic chips or reading totals in the way', (await page.$$('#libGroups [data-libshelf]')).length === 6 && (await page.$$('#libTabs [data-libtab]')).length === 2 && !(await page.$('#libTags')) && !(await page.$('.libProgress')) && !(await page.$('#libMine')));
   const ids = new Set(await page.$$eval('.libTile', ts => ts.map(t => t.getAttribute('data-libbook'))));
   ok('every book is on its shelf’s row', ids.size === BOOKS.length && BOOKS.every(b => ids.has(b.id)), ids.size + ' of ' + BOOKS.length);
   const shelfRows = await page.$$eval('.libRow', rs => rs.slice(1).map(r => [...r.querySelectorAll('.libTile')].map(t => ({
@@ -103,7 +103,7 @@ const openLib = async page => { await page.click('#menuBtn'); await page.waitFor
   ok('every book has a drawn cover with its title on it', flat.length === BOOKS.length && flat.every(c => c.title.toLowerCase() === BOOKS.find(b => b.id === c.id).title.toLowerCase() && c.svg.length > 50));
   ok('… all the same shape', flat.every(c => Math.abs(c.ratio - 1.5) < 0.02));
   ok('… and no two side by side on a shelf share a pattern', shelfRows.every(r => r.every((c, i) => i === 0 || c.svg !== r[i - 1].svg)));
-  ok('under each: minutes and how many key ideas', flat.every(c => /(9|1[04]) min · 💡 \d/.test(c.meta)), flat[0].meta);
+  ok('under each: the minutes, nothing more', flat.every(c => /(9|1[04]) min/.test(c.meta)), flat[0].meta);
   ok('each book has its own cover design — a motif, in the app’s colours', flat.every(c => /<(path|circle|rect|text|ellipse|line)/.test(c.svg)) && new Set(flat.map(c => c.svg)).size === flat.length);
   ok('covers move only while on screen: the ones in view are live', await page.evaluate(() => { const v = [...document.querySelectorAll('.libCover.cv')].filter(e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0; }); return v.length > 0 && v.every(e => e.classList.contains('live')); }));
   ok('no cover is fetched from anywhere — they show at once, offline too', imageFetches.length === 0 && !(await page.$('.libCover img')), imageFetches.slice(0, 3).join(' '));
@@ -115,14 +115,18 @@ const openLib = async page => { await page.click('#menuBtn'); await page.waitFor
   await page.click('.libSeeAll[data-libshelf="start"]'); await page.waitForTimeout(250);
   const startIds = await page.$$eval('.libGrid .libTile', els => els.map(e => e.getAttribute('data-libbook')));
   ok('See all on Start here: the ten picks, in order, with a line on why', startIds.join() === START.join() && !!(await page.$('.libStartNote')), startIds.length + ' books');
-  await page.click('[data-libshelf="habits"]'); await page.waitForTimeout(250);
-  ok('a shelf shows only its books', (await page.$$('.libGrid .libTile')).length === BOOKS.filter(b => b.shelf === 'habits').length);
+  ok('a shelf is a page of its own, no search or tabs', !(await page.$('#libFind')) && !(await page.$('#libTabs')) && /Start here/.test(await page.$eval('#libShelfTitle', e => e.innerText)));
+  await page.click('#libBack'); await page.waitForTimeout(250);
+  await page.click('#libGroups [data-libshelf="g-work"]'); await page.waitForTimeout(250);
+  ok('a shelf shows only its books, two shelves that belong together under their names', (await page.$$('.libGrid .libTile')).length === BOOKS.filter(b => b.shelf === 'habits' || b.shelf === 'create').length && (await page.$$('.libHead2')).length === 2);
   await page.screenshot({ path: OUT + '/shelf.png' });
   await page.click('[data-libbook="atomic-habits"]'); await page.waitForTimeout(400);
   const txt = await page.$eval('#main', e => e.innerText);
-  ok('a book page: cover, title, author, minutes, key ideas, the vibe line', !!(await page.$('.libHead .libCover')) && /Atomic Habits/.test(txt) && /James Clear/.test(txt) && /10-minute read/.test(txt) && new RegExp(AHN + ' key ideas').test(txt) && txt.includes(AH.vibe.slice(0, 24)));
-  ok('… Start reading, what it’s about, what’s inside and for us at YWAM GP',
-    /Start reading/.test(await page.$eval('#libStart', e => e.innerText)) && /What’s it about\?/.test(txt) && (await page.$$('.libInsideItem')).length === AHN && /For us at YWAM GP/i.test(txt));
+  ok('a book page: cover, title, author, minutes, key ideas, the vibe line', !!(await page.$('.libHead .libCover')) && /Atomic Habits/.test(txt) && /James Clear/.test(txt) && /10 min/.test(txt) && new RegExp(AHN + ' key ideas').test(txt) && txt.includes(AH.vibe.slice(0, 24)));
+  ok('three ways in, side by side: Read, Listen, Slideshow', await page.$$eval('#libWays .libWay b', bs => bs.map(b => b.innerText.trim()).join()) === 'Read,Listen,Slideshow' && await page.$$eval('#libWays .libWay', bs => new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size === 1));
+  ok('… all three on the first screen of a phone', await page.$eval('#libWays', e => e.getBoundingClientRect().bottom < innerHeight - 70), await page.$eval('#libWays', e => Math.round(e.getBoundingClientRect().bottom) + ' of ' + innerHeight));
+  ok('… and the rest is folded under More options', !(await page.$eval('#libMore', e => e.open)) && !(await page.isVisible('#libMarkRead')));
+  ok('… what it’s about, what’s inside and for us at YWAM GP', /What’s it about\?/.test(txt) && (await page.$$('.libInsideItem')).length === AHN && /For us at YWAM GP/i.test(txt));
   await page.screenshot({ path: OUT + '/book.png' });
   await page.click('#libStart'); await page.waitForTimeout(300);
   let r = await page.$eval('#libReader', e => e.innerText);
@@ -143,9 +147,9 @@ const openLib = async page => { await page.click('#menuBtn'); await page.waitFor
   await page.waitForTimeout(200);
   ok('a swipe to the left goes on to key idea 2', new RegExp('Key idea 2 of ' + AHN, 'i').test(await page.$eval('#libReader', e => e.innerText)));
   await page.click('#libClose'); await page.waitForTimeout(250);
-  ok('closing keeps your place: Continue — key idea 2', /Continue — key idea 2/.test(await page.$eval('#libStart', e => e.innerText)));
+  ok('closing keeps your place: Continue — key idea 2', /Continue[\s\S]*Key idea 2/.test(await page.$eval('#libStart', e => e.innerText)));
   await page.click('#libBack'); await page.waitForTimeout(250);
-  await page.click('[data-libshelf="all"]'); await page.waitForTimeout(250);
+  if (await page.$('#libShelfTitle')) { await page.click('#libBack'); await page.waitForTimeout(250); }
   ok('… and the home has a Continue reading row with it, and a progress bar on its tile', /Continue reading/.test(await page.$eval('.libSecHead', e => e.innerText)) && !!(await page.$('.libRow [data-libbook="atomic-habits"] .libTileBar')));
   await page.click('.libRow [data-libbook="atomic-habits"]'); await page.waitForTimeout(300);
   await page.click('#libStart'); await page.waitForTimeout(250);
@@ -163,9 +167,8 @@ const openLib = async page => { await page.click('#menuBtn'); await page.waitFor
   ok('… and leaving the reader brings the tab bar back', await page.evaluate(() => getComputedStyle(document.querySelector('nav.bottom')).display !== 'none'));
   ok('Done marks it read, on this phone only, and clears the place', /Read again/.test(await page.$eval('#libStart', e => e.innerText)) &&
     await page.evaluate(() => !!JSON.parse(localStorage.getItem('gp-lib-read'))['atomic-habits'] && !JSON.parse(localStorage.getItem('gp-lib-progress') || '{}')['atomic-habits']));
-  const next = await page.$eval('.btnRow [data-libbook]', e => e.getAttribute('data-libbook'));
-  await page.click('.btnRow [data-libbook="' + next + '"]'); await page.waitForTimeout(300);
-  ok('Next book goes on to the next one', await page.evaluate(n => S.libBook === n, next) && next !== 'atomic-habits', next);
+  const next = 'grit'; await page.click('#libBack'); await page.waitForTimeout(250);
+  await page.click('.libRow [data-libbook="' + next + '"]'); await page.waitForTimeout(300); await page.click('#libMore > summary');
   await page.click('#libMarkRead'); await page.waitForTimeout(200);
   await page.click('#libBack'); await page.waitForTimeout(250);
   await page.click('.libRow [data-libbook="working-well-with-cambodians"]'); await page.waitForTimeout(300);
@@ -174,7 +177,8 @@ const openLib = async page => { await page.click('#menuBtn'); await page.waitFor
   await page.click('.libRow [data-libbook="' + next + '"]'); await page.waitForTimeout(300);
   ok('Mark as read works without reading through', await page.evaluate(n => !!JSON.parse(localStorage.getItem('gp-lib-read'))[n], next));
   await page.click('#libBack'); await page.waitForTimeout(300);
-  ok('back home the read books have a tick, and the count says so', !!(await page.$('[data-libbook="atomic-habits"] .libReadTag')) && /\b2\s*\/\s*\d+\s*read/.test(await page.$eval('.libProgress', e => e.innerText)) && !/Continue reading/.test(await page.$eval('#main', e => e.innerText)));
+  const tick = !!(await page.$('[data-libbook="atomic-habits"] .libReadTag')), going = /Continue reading/.test(await page.$eval('#main', e => e.innerText)); await page.click('[data-libtab="mine"]'); await page.waitForTimeout(250);
+  ok('back home the read books have a tick, and My reading has the count', tick && !going && /\b2\s*\/\s*\d+\s*read/.test(await page.$eval('.libProgress', e => e.innerText)));
   ok('nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok('reading in English never loads the Khmer', await page.evaluate(() => typeof GP_LIBRARY_KM === 'undefined'));
   await ctx.close();

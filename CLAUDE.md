@@ -3966,14 +3966,16 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
 "I'm worried about people just worrying about tasks and not connecting the tasks to the projects … the inbox for whatever random tasks … every
 time you made a new list, that list would become a project" — and a list may be just for me. On top of `gptabs` (which it opens, with `projects`);
 rejecting it on the Beta page brings Andrew's tabs back as they were. **Nothing new is stored**: a list is a project, a starred one a rock.
-- **Tasks** (`olTasksHtml_`, from the top of `gptPageHtml_`; `#olTasks`, `[data-olwhob]` Mine · My team · This week, `gp-ol-who`): 📥 Inbox (`#olInbox`,
-  only tasks in no project — the red number too, `gptInboxCount_`), ★ this quarter's rocks, 📁 projects, next quarter's rocks — a card each
-  (`[data-olcard="k|id"]`) with its open tasks (`gtItemHtml_`), "＋ Add a task here" (`[data-oladd]`, `#olIn`; added on Mine it is mine, `olForMe_`)
-  and, on Mine, "n more with others". 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in one. My team also lists what in a ministry's
-  list is in no project (`[data-olloose]`). Older plain lists open as before (`S.ol.list`, `[data-olback]`), under My older lists.
+- **Tasks** (`olTasksHtml_`, from the top of `gptPageHtml_`; `#olTasks`) is GP Tasks as it always was — a first version drew a card a project, and Uriah
+  didn't like it ("I don't like the new tasks list" … "like it in the old version"). One row of lists (`#olTabs`, `[data-oltab]`, `olTabs_`): 📥 Inbox
+  (`#olInbox`, only tasks in no project — the red number too, `gptInboxCount_`; Inbox | This week), ★ this quarter's rocks, projects, another team's
+  with something in it for me, then the teams' own lists (what is in no project yet) and any older ones (`list|<id>`), and **＋ New list**
+  (`#olNewList`) always in sight at the end. Under it the open one, plain (`olListPaneHtml_`): everyone's tasks under their days, ＋ Add a task
+  (`#olIn`; it is mine, `olForMe_`), Completed folded, Details › (the project's own page, or an old list's with its ⋮). A swipe goes to the next
+  (`olStep_`). 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in a project. The round ＋ adds to the open list and says so in one line
+  (`#olInLine`); a tap on that offers the others (`#olPick`).
 - **＋ New list** (`[data-olnew]` → `#olNew`): a name and whose — my teams or 🔒 Just me (dept `_me`: only its owner is ever sent it, its tasks stay in
-  their own Inbox list, and no team's numbers count it). A new task asks "What is it for?" (`olForHtml_` in gtNewHtml_, `#olPick`): rocks,
-  projects, Inbox, New list.
+  their own Inbox list, and no team's numbers count it).
 - **Projects** (`olProjPageHtml_`, from g4PageHtml_): one flat list, rocks first with On / Off track; Board and Timeline are 90-gptabs.js's. Opened
   (`olOneHtml_`): ⭐ Rock this quarter (`[data-olstar]` → `projConvert`; the due day is kept on the rock for when the star comes off), On track ·
   Off track · Done, its tasks, Change (name, day, who leads, delete), "Helps with ★" for a project tied to a rock before.
@@ -9309,3 +9311,21 @@ themes, and a second look at the cost work), each finding checked against the re
   student taps on the school link; dates are checked by shape (`2026-12-99` is stored by `cafeEventPlan`).
 - **After the deploy, check by hand**: the old address's `/sw.js` answers 200 (not a 301), `/teams.html` a 301, and a POST to its
   `/.netlify/functions/api` still answers JSON; one iPhone installed from the old address opens signed in.
+
+## The Library, simpler, and a slideshow on every book (Dec 2026, Uriah)
+"I can't get access to the slideshow. Put the slideshow on all of the books … have it be one of the options, and also reduce the options … clean up the way
+the library is organized … I like the covers, I like the layout mostly, but it's also a little too complicated." (Replaces what the Library notes above say
+where they differ.)
+- **A book** (`libBookHtml_`): the cover beside the title, then three ways in side by side, on a phone's first screen (`libWaysHtml_`, `#libWays`): 📖 Read
+  (`#libStart`; Continue · Key idea n) · 🎧 Listen (`#libListenStart`; greyed "Coming soon" until it is recorded in the language being read) · 🖥️ Slideshow
+  (`#tchGo`). The rest is one fold, **More options** (`libMoreHtml_`, `#libMore`, `S.libMore`): mark as read, slides as PowerPoint (both languages),
+  the teacher's notes on paper, and recommend / book of the month for leaders. No topic chips, no Next book.
+- **The slideshow is for everyone** (no longer beta part `teach`; guests and students too): one tap opens it, every idea, in the app's language; 🌐
+  (`#tchLang`) turns Khmer → English → both. No card, language or length to choose first (`tchWhen_` gets the words for the PowerPoint and the notes).
+- **The home** has two tabs (`#libTabs`, `S.libTab`): **Books** — search (titles, authors, topics), six places to jump to (`LIB_GROUPS`, `#libGroups`; the
+  nine shelves stay in library.js, two that belong together share a row and a page: `g-faith`, `g-lead`, `g-work`), book of the month and
+  recommendations when there are any, Continue reading (with the next book of each plan I'm on), Start here, a row a group; **My reading** — books read,
+  goal and badges, reading plans, what encouraged us, what the campus reads. A shelf is a page of its own (`#libShelfTitle`). A tile says only the minutes and 🎧.
+- **The books added since are recorded by themselves, once** (`bookAudioNew_`, hourly, flag `once:bookAudio3`): only books with no recording in a language
+  (`job.onlyNew`, `job.has`); nothing already recorded is in the queue. It waits for a recording that is going; one stopped by hand is left.
+- tests/test-library-ui.mjs, test-library-club-ui.mjs, test-teach.mjs, test-book-audio.mjs. Khmer §315.

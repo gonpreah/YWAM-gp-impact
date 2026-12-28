@@ -3140,7 +3140,6 @@ details.dtsPick input.gpSelBox { margin:6px 0 4px; }
 
 /* ---- the Library, read together (teams/18-library-plus.js, Nov 2026) ---- */
 .libFind { margin:10px 0; }
-.libTags { margin-top:-4px; }
 .libTagBtn { font-size:12.5px; }
 .libMine { margin-bottom:10px; }
 .libMineTop { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:14px; color:var(--ink); }
@@ -3185,7 +3184,6 @@ details.dtsPick input.gpSelBox { margin:6px 0 4px; }
 .libFeedWho { font-weight:700; }
 .libTopN { display:inline-block; min-width:18px; color:var(--muted); font-weight:700; }
 .libShareRow { display:flex; gap:10px; align-items:center; margin-top:10px; font-size:13.5px; color:var(--ink); }
-.libBookTags { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
 .libTagLink { border:0; cursor:pointer; font:inherit; font-size:12px; }
 .libDone { position:relative; margin-bottom:14px; border:2px solid var(--good); }
 .libDoneX { position:absolute; top:8px; right:8px; }
@@ -8922,12 +8920,6 @@ button.cuhSlot.gap { border-style:dashed; border-color:var(--border2); } button.
 .dlSay { margin:0 0 12px; padding:0 14px; border-radius:14px; background:var(--accentSoft); } .dlSay summary { min-height:42px; display:flex; align-items:center; font-size:14.5px; font-weight:700; color:var(--ink); cursor:pointer; } .dlSay p { margin:0 0 12px; font-size:15.5px; line-height:1.55; color:var(--ink); }
 .dlTry { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); } .dlTry .hint { margin:0 0 8px; } .dlDemo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; padding:10px 14px; border-radius:14px; background:var(--banner); color:var(--bannerInk); font-size:14px; font-weight:600; } .dlDemo span { flex:1 1 180px; }
 /* ---------- Teach this book (88-teach.js). A slide is a 16:9 box sized in its own width (cqw), its colours set on it, the same in light and dark ---------- */
-#tchCard { margin:10px 0 14px; }
-.tchLb { display:block; margin:10px 0 6px; }
-.tchSeg { margin-bottom:4px; }
-.tchCount { margin:0 0 12px; }
-.tchStrip { display:flex; gap:10px; overflow-x:auto; padding:14px 2px 8px; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; }
-.tchStrip button { flex:0 0 230px; padding:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:none; text-align:left; cursor:pointer; font:inherit; }
 .tchS { container-type:inline-size; position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; font-family:'Hanken Grotesk','Kantumruy Pro',sans-serif; }
 .tchS::before { content:""; position:absolute; left:0; top:0; bottom:0; width:1.2%; background:var(--tc); }
 .tchS .tchIn { position:absolute; inset:0; padding:4cqw 6cqw 4cqw 7cqw; display:flex; flex-direction:column; justify-content:center; gap:1.4cqw; min-width:0; }
@@ -9501,3 +9493,31 @@ div.orFSumRow { cursor:default; }
 .orForm { overflow-x:clip; }
 .orSheet { overflow-x:clip; }
 .orFHeadK { letter-spacing:.05em; }
+/* ===== The Library, simpler (Dec 2026, Uriah): three ways into a book side by side; Books | My reading; the rest under "More options" ===== */
+/* the cover beside the title, so the three ways in are on a phone's first screen */
+.libHead { display:grid; grid-template-columns:112px minmax(0,1fr); gap:6px 16px; align-items:center; text-align:left; padding:16px; margin-bottom:12px; }
+.libHead .libCover { width:112px; margin:0; } .libHead .libTitle { font-size:22px; margin:4px 0; } .libHead.libKm .libTitle { line-height:1.5; }
+.libHead .libStats { justify-content:flex-start; margin-top:8px; } .libHead .libVibe { grid-column:1 / -1; margin:8px 0 0; max-width:none; font-size:15px; }
+.libTabs { display:flex; margin:10px 0 14px; } .libTabs .ctTab { flex:1; }
+.libWays { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin:14px 0 6px; }
+.libWay { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; padding:14px 6px 12px; border:1.5px solid var(--border2); border-radius:16px; background:var(--surface); color:var(--ink); font:inherit; text-align:center; cursor:pointer; }
+.libWay:active { transform:scale(.98); }
+.libWayIc { font-size:28px; line-height:1.2; }
+.libWay b { font-size:16px; line-height:1.35; overflow-wrap:anywhere; }
+.libWay small { font-size:12px; line-height:1.4; color:var(--muted); }
+#libStart.libWay { border-color:var(--ink); }
+.libWay[disabled] { border-style:dashed; background:none; cursor:default; } .libWay[disabled] .libWayIc { filter:grayscale(1); opacity:.55; } .libWay[disabled] b { color:var(--muted); }
+.libMore { margin:16px 0 6px; border-top:1px solid var(--line); }
+.libMore > summary { padding:14px 0; font-weight:700; color:var(--muted); cursor:pointer; list-style:none; } .libMore > summary::-webkit-details-marker { display:none; }
+.tchLayer.wait .tchStage { align-content:center; gap:14px; padding:20px; text-align:center; } .tchLayer.wait p { color:inherit; }
+@media (max-width:420px) { #tchTime { display:none; } .tchBar .tchNx { padding:0 14px; } }
+
+/* ===== GP Tasks with every list a project, back to one row of lists and one plain list (92-onelist.js) ===== */
+.olTabsBar { gap:0; } .olTab { display:inline-flex; align-items:center; gap:5px; min-height:44px; max-width:190px; }
+.olTabN { overflow:hidden; text-overflow:ellipsis; } .olTabIc { flex:none; } .olTab.rock .olTabIc, .olTabIc.rock { color:var(--amber); }
+.olNewTab { flex:0 0 auto; border:0; border-left:1px solid var(--line); background:none; padding:10px 0 9px 12px; margin-left:4px; min-height:44px; font:inherit; font-size:14.5px; font-weight:700; color:var(--accent); cursor:pointer; white-space:nowrap; }
+.olList .olRow { border-top:1px solid var(--line); } .olList .olRow .gtRow { border-top:0; } .olList .gtDay + .olRow { border-top:0; }
+.olList .olAdd, .olList .olAddIn { margin:0; padding:14px 12px; width:100%; box-sizing:border-box; } .olList .olFoot { padding:0 12px; } .olList > .g4Bar { margin:2px 12px 10px; }
+.olOpenP { flex:none; font-weight:700; white-space:nowrap; }
+.olInLine { display:flex; align-items:center; gap:6px; max-width:100%; border:1.5px solid var(--border2); border-radius:999px; background:none; padding:8px 14px; margin:8px 0 2px; font:inherit; font-size:14px; color:var(--muted); cursor:pointer; } .olInLine b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
+.olList .gtInboxSeg { margin:6px 12px 12px; }

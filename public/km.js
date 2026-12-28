@@ -106,6 +106,16 @@ var PENDING_KM = {
   "Rooms and beds": "បន្ទប់ និងគ្រែ",
   "Set up: add or change rooms, beds and who on staff lives where.": "រៀបចំ៖ បន្ថែម ឬប្តូរបន្ទប់ គ្រែ និងបុគ្គលិកណារស់នៅណា។",
   'Guest booking link': 'តំណកក់បន្ទប់សម្រាប់ភ្ញៀវ',"Change this request":"កែប្រែសំណើនេះ","Changed by {name}":"កែប្រែដោយ {name}","Kind of leave":"ប្រភេទច្បាប់","They are told on their phone when the days, kind or status change.":"ពួកគេនឹងទទួលបានដំណឹងនៅលើទូរស័ព្ទ នៅពេលថ្ងៃ ប្រភេទ ឬស្ថានភាពផ្លាស់ប្តូរ។","Remove this request":"លុបសំណើនេះ","Pick both days.":"សូមជ្រើសរើសថ្ងៃទាំងពីរ។","The last day must be on or after the first.":"ថ្ងៃចុងក្រោយត្រូវតែនៅថ្ងៃដំបូង ឬក្រោយនោះ។","That is longer than leave can be.":"នោះវែងជាងរយៈពេលច្បាប់ដែលអនុញ្ញាត។","That request isn’t there any more.":"សំណើនោះមិនមានទៀតទេ។","Leave request changed":"បានកែប្រែសំណើសុំច្បាប់","Leave request removed":"បានលុបសំណើសុំច្បាប់","Remove this leave request? It is gone for good.":"លុបសំណើសុំច្បាប់នេះឬ? វានឹងបាត់ជារៀងរហូត។","away until {date}":"នៅឆ្ងាយរហូតដល់ {date}","Not approved yet — these dates may change":"មិនទាន់អនុម័តនៅឡើយ — កាលបរិច្ឆេទទាំងនេះអាចផ្លាស់ប្តូរ","You are changing":"អ្នកកំពុងកែប្រែ","You are adding":"អ្នកកំពុងបន្ថែម","What — not chosen yet":"អ្វី — មិនទាន់ជ្រើសរើសនៅឡើយ","Step {n} of {m}":"ជំហានទី {n} នៃ {m}","When":"ពេលណា","Which team is this for?":"នេះសម្រាប់ក្រុមណា?","What are they doing?":"តើពួកគេធ្វើអ្វី?","When is it?":"តើវានៅពេលណា?","Who goes, and anything to add":"អ្នកណាទៅ និងអ្វីដែលត្រូវបន្ថែម","{min} runs {when}.":"{min} ដំណើរការ {when}។","How many on each was set with what they are doing.":"ចំនួនមនុស្សសម្រាប់នីមួយៗ ត្រូវបានកំណត់រួចនៅពេលជ្រើសអ្វីដែលពួកគេធ្វើ។","Still saving — one moment.":"កំពុងរក្សាទុក — សូមរង់ចាំបន្តិច។","Could not save — check your connection and tap Save again. What you typed is still here.":"មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយចុចរក្សាទុកម្តងទៀត។ អ្វីដែលអ្នកបានវាយនៅដដែល។",
+  /* the Library, simpler (§315) */
+  "My reading": "ការអានរបស់ខ្ញុំ",
+  "Habits & work": "ទម្លាប់ និងការងារ",
+  "Slideshow": "ស្លាយ",
+  "To watch or teach": "សម្រាប់មើល ឬបង្រៀន",
+  "Read aloud to you": "អានឱ្យអ្នកស្តាប់",
+  "Slides as PowerPoint": "ស្លាយជា PowerPoint",
+  "Print the teacher’s notes": "បោះពុម្ពកំណត់ចំណាំគ្រូ",
+  "Key idea {n}": "គំនិតសំខាន់ទី {n}",
+  "More options": "ជម្រើសផ្សេងទៀត",
   /* from the live branch: outreach schedule steps and staff away */
   "Change this request": "កែប្រែសំណើនេះ",
   "Changed by {name}": "កែប្រែដោយ {name}",

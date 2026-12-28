@@ -65,13 +65,6 @@ function libMatches_(q){
 function libFindHtml_(){
   return '<label class="gtFind libFind">'+(typeof gptIc_==='function' ? gptIc_('search') : '🔎')+'<input type="search" id="libFind" value="'+esc(S.libQ)+'" placeholder="'+esc(t('Search a title, an author or a topic…'))+'" autocomplete="off"></label>';
 }
-function libTagsRowHtml_(){
-  var tags=GP_LIBRARY.tags||[]; if(!tags.length) return '';
-  return '<div class="libShelves libTags" id="libTags">'+tags.map(function(g){
-    var on=S.libShelf==='tag:'+g.id;
-    return '<button class="libShelfBtn libTagBtn'+(on?' on':'')+'" data-libshelf="tag:'+esc(g.id)+'">'+g.emoji+' '+esc(t(g.name))+'</button>'; }).join('')+'</div>';
-}
-
 /* ---------- the top of the Library: my reading, the month's book, recommendations, plans ---------- */
 function libMineHtml_(read){
   var M=libMineS_(), yr=libYearN_(read), st=libWeekStreak_(read), badges=libBadges_(read), have=badges.filter(function(x){ return x.have; });
@@ -93,7 +86,7 @@ function libMineHtml_(read){
 function libMonthHtml_(read){
   if(!libOn_()) return '';
   var m=S.lib.month, b=m && libById_(m.bookId);
-  if(!b) return S.lib.canPick ? '<div class="card libMonth empty" id="libMonth"><div class="libKicker">📅 '+esc(t('Book of the month'))+'</div><p class="sub" style="margin:4px 0 0">'+esc(t('None chosen yet. Open any book and tap “Make this the book of the month” — everyone on your campus will see it here.'))+'</p></div>' : '';
+  if(!b) return '';
   var pct=m.total ? Math.round(m.readers/m.total*100) : 0;
   return '<div class="card libMonth" id="libMonth" style="--libc:'+libTint_(b)+'"><div class="libKicker">📅 '+esc(t('Book of the month'))+'</div>'+
     '<button class="libMonthRow" data-libbook="'+esc(b.id)+'"><span class="libMonthCover">'+libCoverHtml_(b)+'</span>'+
@@ -156,9 +149,6 @@ function libTeamHtml_(){
 }
 
 /* ---------- a book's page: topics, my note, recommend, the month ---------- */
-function libBookTagsHtml_(b){
-  return (b.tags||[]).map(function(id){ var g=libTag_(id); return g ? '<button class="libShelfTag libTagLink" data-libshelf="tag:'+esc(id)+'" data-libleave="1">'+g.emoji+' '+esc(t(g.name))+'</button>' : ''; }).join(' ');
-}
 function libSuggest_(b, read){
   var out=[], add=function(x){ if(x && x.id!==b.id && !read[x.id] && out.indexOf(x)===-1) out.push(x); };
   (GP_LIBRARY.plans||[]).forEach(function(p){ if(libPlanState_(p) && p.books.indexOf(b.id)>-1) add(libById_(p.books.filter(function(id){ return !read[id] && id!==b.id; })[0])); });
@@ -190,9 +180,17 @@ function libDoneCardHtml_(b){
 }
 function libBookExtrasHtml_(b){
   if(!libOn_()) return '';
-  var M=libMineS_(), note=M.notes[b.id], isMonth=S.lib.month && S.lib.month.bookId===b.id, h='';
+  var M=libMineS_(), note=M.notes[b.id], h='';
   if(note && S.libDone!==b.id) h+='<div class="card libNote" id="libNote"><div class="libKicker">📝 '+esc(t('My one thing'))+'</div><p style="margin:4px 0 0">'+esc(note.text)+'</p><button class="linkbtn" id="libNoteEdit" style="padding-left:0">'+esc(t('Change'))+'</button></div>';
-  h+='<div class="libActs">';
+  return h;
+}
+/* What is needed now and then, in one fold at the foot of the book */
+function libMoreHtml_(b, read){
+  var h='<details class="libMore" id="libMore"'+(S.libMore || S.libRecOpen ? ' open' : '')+'><summary>⋯ '+esc(t('More options'))+'</summary><div class="libActs">'+
+    '<button class="btn ghost" id="libMarkRead" data-libid="'+esc(b.id)+'">'+esc(read ? '✓ '+t('Read') : t('Mark as read'))+'</button>'+
+    '<button class="btn ghost" data-tch="pptx" id="tchPptx">⬇ '+esc(t('Slides as PowerPoint'))+'</button><button class="btn ghost" data-tch="print" id="tchPrint">🖨 '+esc(t('Print the teacher’s notes'))+'</button>';
+  if(!libOn_()) return h+'</div></details>';
+  var isMonth=S.lib.month && S.lib.month.bookId===b.id;
   if(S.lib.canRec) h+='<button class="btn ghost" id="libRecOpen">💌 '+esc(t('Recommend to someone'))+'</button>';
   if(S.lib.canPick) h+= isMonth ? '<button class="btn ghost" id="libMonthClear">⭐ '+esc(t('This is the book of the month — take it down'))+'</button>'
                                 : '<button class="btn ghost" id="libMonthSet">⭐ '+esc(t('Make this the book of the month'))+'</button>';
@@ -205,7 +203,7 @@ function libBookExtrasHtml_(b){
       '<input type="text" id="libRecNote" maxlength="200" placeholder="'+esc(t('A word about why (optional)'))+'" style="margin-top:8px">'+
       '<div class="btnRow"><button class="btn" id="libRecSend"'+(!S.libRecTo||S.libBusy?' disabled':'')+'>'+esc(t('Send'))+'</button><button class="btn ghost" id="libRecCancel">'+esc(t('Cancel'))+'</button></div></div>';
   }
-  return h;
+  return h+'</details>';
 }
 
 /* ---------- My Home: this month's book, where you were, what was recommended ---------- */
