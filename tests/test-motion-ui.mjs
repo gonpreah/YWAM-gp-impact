@@ -104,11 +104,21 @@ try {
     await page.waitForTimeout(30);
     ok('moving to another page eases it in', await page.evaluate(() => document.getElementById('main').getAnimations().length > 0));
     await page.waitForTimeout(400);
-    const press = await page.evaluate(() => { const b = document.querySelector('nav.bottom button'); const r = b.getBoundingClientRect();
-      b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 5, clientY: r.top + 5, pointerType: 'touch' }));
-      const down = b.getAnimations().length > 0; b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: r.left + 5, clientY: r.top + 5, pointerType: 'touch' }));
-      return { down, after: b.getAnimations().length }; });
-    ok('a pressed button sinks and springs back', press.down && press.after >= 1, press);
+    ok('… by opacity alone: nothing fixed inside the page moves with it', await page.evaluate(() => document.getElementById('main').getAnimations().every((a) => { const k = a.effect.getKeyframes(); return k.every((f) => !f.transform || f.transform === 'none'); })));
+    await page.waitForTimeout(1100);
+    ok('a redraw the app makes on its own (no tap) moves nothing', await page.evaluate(() => { S.view = 'week'; render(); return document.getElementById('main').getAnimations().length === 0; }));
+    await page.waitForTimeout(100);
+    const press = await page.evaluate(async () => { const b = document.querySelector('nav.bottom button'); const r = b.getBoundingClientRect(); const ev = (t, dx, dy) => b.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: r.left + 5 + (dx || 0), clientY: r.top + 5 + (dy || 0), pointerType: 'touch' })); const wait = (ms) => new Promise((f) => setTimeout(f, ms));
+      ev('pointerdown'); const atOnce = b.getAnimations().length; await wait(140); const held = b.getAnimations().length; ev('pointerup'); const after = b.getAnimations().length; await wait(400);
+      ev('pointerdown'); ev('pointermove', 0, 30); await wait(140); const scrolled = b.getAnimations().length; ev('pointercancel'); await wait(200);
+      ev('pointerdown'); document.dispatchEvent(new Event('scroll')); await wait(140); const scrolled2 = b.getAnimations().length; ev('pointercancel'); await wait(200);
+      ev('pointerdown'); ev('pointerup'); const quick = b.getAnimations().length; await wait(400);
+      return { atOnce, held, after, scrolled, scrolled2, quick, left: b.getAnimations().length, down: _mv.down }; });
+    ok('a finger that rests on a button makes it sink, and it springs back', press.atOnce === 0 && press.held >= 1 && press.after >= 1, press);
+    ok('a finger that lands on a button to scroll never makes it sink', press.scrolled === 0 && press.scrolled2 === 0, press);
+    ok('a quick tap still gets its small pulse, and nothing is left behind', press.quick >= 1 && press.left === 0 && !press.down, press);
+    const inl = await page.evaluate(async () => { const m = document.getElementById('main'); const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.id = 'mvInline'; d.textContent = 'a form opened in the page'; d.style.height = '300px'; m.appendChild(d); await new Promise((f) => setTimeout(f, 30)); const opened = d.getAnimations().length; const h = document.documentElement.scrollHeight; d.remove(); await new Promise((f) => setTimeout(f, 30)); return { opened, ghost: !!document.querySelector('.mvGhost'), grew: document.documentElement.scrollHeight > h }; });
+    ok('a dialog that is part of the page itself neither zooms nor comes back as a ghost', inl.opened === 0 && !inl.ghost && !inl.grew, inl);
     await ctx.close(); }
   { const { ctx, page } = await open('kim', { reduce: true });
     ok('with Reduce Motion on in the phone, nothing moves', await page.evaluate(() => !document.body.classList.contains('gpMotion') && !_mv.on));
