@@ -151,7 +151,7 @@ const ask = (page) => page.addInitScript(() => localStorage.setItem('gp-ask-test
   /* a question that needs words */
   await page.evaluate(() => { libOpen_(); }); await page.waitForFunction(() => typeof GP_LIBRARY !== 'undefined'); await page.waitForTimeout(400);
   await page.click('[data-libbook="grit"]'); await page.waitForTimeout(300);
-  await page.click('#libMonthSet'); await page.waitForSelector('#askBox');
+  await page.click('#libMore > summary'); await page.click('#libMonthSet'); await page.waitForSelector('#askBox');
   await page.fill('#askBox', 'Keep going'); await page.click('#askYes'); await page.waitForTimeout(1000);
   ok('a question that needs words has a box, and its answer is used', mem.libClub.month.siemreap.bookId === 'grit' && mem.libClub.month.siemreap.note === 'Keep going' && dlg === 0);
   /* a deleted task can be put back */

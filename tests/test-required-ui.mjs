@@ -113,8 +113,9 @@ async function goMyc(page) {
   await page.screenshot({ path: OUT + '/home.png' });
   await page.click('#profBooks'); await page.waitForTimeout(900);
   ok('tapping it opens the Library', await page.evaluate(() => S.view === 'library') && /\b2\s*\/\s*\d+\s*read/.test(await page.$eval('.libProgress', e => e.innerText)));
+  await page.click('[data-libtab="books"]'); await page.waitForTimeout(300);
   await page.click('.libRow [data-libbook="deep-work"]'); await page.waitForTimeout(300);
-  await page.click('#libMarkRead'); await page.waitForTimeout(900);
+  await page.click('#libMore > summary'); await page.click('#libMarkRead'); await page.waitForTimeout(900);
   ok('marking a book read saves it on the account', !!dara().libRead['deep-work'] && Object.keys(dara().libRead).length === 3);
   await page.click('#libMarkRead'); await page.waitForTimeout(900);
   ok('… and unmarking takes it off again', !dara().libRead['deep-work']);

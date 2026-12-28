@@ -330,7 +330,8 @@ export async function runBookJob(id, o) {
   job.lease = { by: me, until: Date.now() + 14 * 60 * 1000 }; job.last = new Date().toISOString();
   await st.setJSON('job', job);
   const lib = loadLibrary(o.root);
-  const all = libraryWork(job.langs, null, lib), work = {};
+  const had = job.onlyNew && job.has || {};   // only the books with no recording yet (api.js bookAudioNew_)
+  const all = libraryWork(job.langs, null, lib).filter(function (w) { return (had[w.lang] || []).indexOf(w.id) < 0; }), work = {};
   all.forEach(function (w) { work[w.lang + '|' + w.id] = w; });
   if (!Array.isArray(job.queue)) {   // the first run lists the work: every book in each language asked for
     job.queue = all.map(function (w) { return { lang: w.lang, book: w.id }; });

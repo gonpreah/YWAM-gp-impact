@@ -21,6 +21,16 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  /* the Library, simpler (§315) */
+  "My reading": "ការអានរបស់ខ្ញុំ",
+  "Habits & work": "ទម្លាប់ និងការងារ",
+  "Slideshow": "ស្លាយ",
+  "To watch or teach": "សម្រាប់មើល ឬបង្រៀន",
+  "Read aloud to you": "អានឱ្យអ្នកស្តាប់",
+  "Slides as PowerPoint": "ស្លាយជា PowerPoint",
+  "Print the teacher’s notes": "បោះពុម្ពកំណត់ចំណាំគ្រូ",
+  "Key idea {n}": "គំនិតសំខាន់ទី {n}",
+  "More options": "ជម្រើសផ្សេងទៀត",
   /* from the live branch: outreach schedule steps and staff away */
   "Change this request": "កែប្រែសំណើនេះ",
   "Changed by {name}": "កែប្រែដោយ {name}",

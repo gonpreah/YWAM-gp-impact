@@ -303,5 +303,22 @@ const J = JSON.stringify;
   ok('again: one that is running goes round from the start, both languages', j.id === 'barun' && j.state === 'running' && j.queue === null && j.pos === 0 && j.langs.join() === 'en,km' && j.voices.km === lib.GEM_BOOK_DEFAULT.km && kicks.length === 2);
 }
 
+/* The books added since: only those with no recording in a language (Dec 2026) */
+{
+  const gs = blobs.getStore({ name: 'gp-audio' }), ds = blobs.getStore({ name: 'gp-data' });
+  await gs.setJSON('job', { id: 'babusy', state: 'running', langs: ['en'], voices: {}, queue: [], pos: 0 });
+  await api.runBookAudioNew();
+  ok('new: it waits for a recording that is going, and tries again later', (await lib.readJob(gs)).id === 'babusy' && !(await ds.get('once:bookAudio3', { type: 'json' })));
+  const L = lib.loadLibrary ? lib.loadLibrary() : null, ids = L.books.map((b) => b.id), ix = { en: {}, km: {} };
+  ids.forEach((id, i) => { const n = L.books[i].insights.length + 2; if (i > 1) ix.en[id] = { n, hashes: [], v: 'x' }; if (i > 0) ix.km[id] = { n, hashes: [], v: 'x' }; });
+  await gs.setJSON('index', ix); await gs.setJSON('job', { id: 'badone', state: 'done', langs: ['en'], voices: { en: 'gemini:Achird', km: 'gemini:Sulafat' }, queue: [], pos: 0 });
+  await api.runBookAudioNew();
+  const j = await lib.readJob(gs);
+  ok('new: it starts once, in the voices chosen before', j.onlyNew && j.voices.en === 'gemini:Achird' && !!(await ds.get('once:bookAudio3', { type: 'json' })));
+  await lib.runBookJob(j.id, { store: gs, runMs: -1, noKick: true });
+  const q = (await lib.readJob(gs)).queue.map((x) => x.lang + ':' + x.book).sort().join();
+  ok('new: only the books with no recording are in line — nothing recorded is made again', q === ['en:' + ids[0], 'en:' + ids[1], 'km:' + ids[0]].sort().join(), q);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

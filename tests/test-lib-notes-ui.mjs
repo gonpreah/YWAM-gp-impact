@@ -147,6 +147,7 @@ const rows = () => mem.libHl || [];
 {
   const { ctx, page } = await open('bo');
   await lib(page);
+  await page.click('[data-libtab="mine"]'); await page.waitForTimeout(300);
   const feed = await page.$eval('#lnFeed', e => e.innerText).catch(() => '');
   ok('the Library’s home: what encouraged us — Di’s note, not the mentor one', /Di/.test(feed) && /start small with my Khmer/.test(feed) && !/keep going when it is hard/.test(feed), feed.slice(0, 160));
   await page.click('#lnFeed [data-lnfeed]'); await page.waitForSelector('#lnSheet .lnCard.full', { timeout: 6000 });

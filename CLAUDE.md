@@ -9265,3 +9265,21 @@ themes, and a second look at the cost work), each finding checked against the re
   student taps on the school link; dates are checked by shape (`2026-12-99` is stored by `cafeEventPlan`).
 - **After the deploy, check by hand**: the old address's `/sw.js` answers 200 (not a 301), `/teams.html` a 301, and a POST to its
   `/.netlify/functions/api` still answers JSON; one iPhone installed from the old address opens signed in.
+
+## The Library, simpler, and a slideshow on every book (Dec 2026, Uriah)
+"I can't get access to the slideshow. Put the slideshow on all of the books … have it be one of the options, and also reduce the options … clean up the way
+the library is organized … I like the covers, I like the layout mostly, but it's also a little too complicated." (Replaces what the Library notes above say
+where they differ.)
+- **A book** (`libBookHtml_`): the cover beside the title, then three ways in side by side, on a phone's first screen (`libWaysHtml_`, `#libWays`): 📖 Read
+  (`#libStart`; Continue · Key idea n) · 🎧 Listen (`#libListenStart`; greyed "Coming soon" until it is recorded in the language being read) · 🖥️ Slideshow
+  (`#tchGo`). The rest is one fold, **More options** (`libMoreHtml_`, `#libMore`, `S.libMore`): mark as read, slides as PowerPoint (both languages),
+  the teacher's notes on paper, and recommend / book of the month for leaders. No topic chips, no Next book.
+- **The slideshow is for everyone** (no longer beta part `teach`; guests and students too): one tap opens it, every idea, in the app's language; 🌐
+  (`#tchLang`) turns Khmer → English → both. No card, language or length to choose first (`tchWhen_` gets the words for the PowerPoint and the notes).
+- **The home** has two tabs (`#libTabs`, `S.libTab`): **Books** — search (titles, authors, topics), six places to jump to (`LIB_GROUPS`, `#libGroups`; the
+  nine shelves stay in library.js, two that belong together share a row and a page: `g-faith`, `g-lead`, `g-work`), book of the month and
+  recommendations when there are any, Continue reading (with the next book of each plan I'm on), Start here, a row a group; **My reading** — books read,
+  goal and badges, reading plans, what encouraged us, what the campus reads. A shelf is a page of its own (`#libShelfTitle`). A tile says only the minutes and 🎧.
+- **The books added since are recorded by themselves, once** (`bookAudioNew_`, hourly, flag `once:bookAudio3`): only books with no recording in a language
+  (`job.onlyNew`, `job.has`); nothing already recorded is in the queue. It waits for a recording that is going; one stopped by hand is left.
+- tests/test-library-ui.mjs, test-library-club-ui.mjs, test-teach.mjs, test-book-audio.mjs. Khmer §315.

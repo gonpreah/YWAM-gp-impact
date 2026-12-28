@@ -463,7 +463,7 @@ function teamStrengthsHtml_(campus){
    Back/Next and swiping. Where you are in a book and the "Read" ticks are this
    phone's only (localStorage), nothing is sent anywhere. The summaries are
    English; the screens around them are translated like everything else. */
-S.libBook=null; S.libShelf='all'; S.libStep=null; S.libLoading=false; S.libError=false; S.libKmLoading=false; S.libKmError=false;
+S.libBook=null; S.libShelf='all'; S.libTab='books'; S.libMore=false; S.libStep=null; S.libLoading=false; S.libError=false; S.libKmLoading=false; S.libKmError=false;
 var LIB_READ_KEY='gp-lib-read', LIB_PROG_KEY='gp-lib-progress';
 /* Which language the summaries are read in: the app's own unless switched on a book
    page (remembered on this phone). Khmer lives in library-km.js, loaded only when
@@ -777,7 +777,7 @@ function libTileHtml_(b, read, prog){
   return '<button class="libTile" data-libbook="'+esc(b.id)+'" aria-label="'+esc(libTitle_(b)+' — '+libAuthor_(b))+'" style="--libc:'+libTint_(b)+'">'+
     '<span class="libTileArt">'+libCoverHtml_(b)+(read[b.id]?'<span class="libReadTag">✓</span>':'')+'</span>'+
     '<span class="libTileTitle">'+esc(libTitle_(b))+'</span><span class="libTileAuthor">'+esc(libAuthor_(b))+'</span>'+
-    '<span class="libTileMeta">⏱ '+esc(gpT('{n} min',{n:b.mins||5}))+' · 💡 '+b.insights.length+(LIB_AUDIO_ON && libRecFor_(b, libRecLang_(b)) ? ' · <span class="libTileAudio" title="'+esc(t('Ready to listen'))+'">🎧</span>' : '')+'</span>'+
+    '<span class="libTileMeta">⏱ '+esc(gpT('{n} min',{n:b.mins||5}))+(LIB_AUDIO_ON && libRecFor_(b, libRecLang_(b)) ? ' · <span class="libTileAudio" title="'+esc(t('Ready to listen'))+'">🎧</span>' : '')+'</span>'+
     (at && !read[b.id] ? '<span class="libTileBar"><span style="width:'+Math.round(at/(steps-1)*100)+'%"></span></span>' : '')+'</button>';
 }
 function libRowHtml_(title, books, read, prog, seeAll){
@@ -801,53 +801,66 @@ function libraryHtml(){
   if(S.libPlan){ var plan=(GP_LIBRARY.plans||[]).filter(function(x){ return x.id===S.libPlan; })[0]; if(plan) return libPlanPageHtml_(plan); S.libPlan=null; }
   var read=libRead_(), prog=libProg_(), books=GP_LIBRARY.books, picks=libPicks_();
   if(S.libShelf==='start' && !picks.length) S.libShelf='all';
-  var readN=books.filter(function(x){ return read[x.id]; }).length;
-  var h=back+'<h2>📚 '+esc(t('Library'))+'</h2>'+
-    '<p class="sub">'+esc(t('Ten-minute reads of the best books on leading, culture, habits and creativity, and the YWAM classics — the big ideas, made for us.'))+'</p>'+
-    '<div class="libProgress"><b>'+readN+'</b> / '+books.length+' '+esc(t('read'))+'<span class="libProgressBar"><span style="width:'+Math.round(readN/Math.max(1,books.length)*100)+'%"></span></span></div>'+
-    libFindHtml_();
+  var h, tile=function(b){ return libTileHtml_(b, read, prog); }, fine='<p class="pFine">'+esc(t('Summaries written for YWAM GP in our own words — not by the authors or publishers. Love one? Read the whole book.'))+'</p>';
+  if(S.libShelf!=='all'){   // one shelf (or Start here, or a topic) on a page of its own
+    var tagId=S.libShelf.indexOf('tag:')===0 ? S.libShelf.slice(4) : '', G=libGroup_(S.libShelf), one=tagId ? libTag_(tagId) : S.libShelf==='start' ? { name:'Start here', emoji:'⭐' } : G || libShelf_(S.libShelf);
+    h=back+'<h2 id="libShelfTitle">'+(one.emoji ? one.emoji+' ' : '')+esc(t(one.name))+'</h2>';
+    if(S.libShelf==='start') h+='<p class="sub libStartNote">'+esc(gpT('{n} books to read first for leading at YWAM GP: culture, teams, hard conversations, vision, systems and getting things done.',{n:picks.length}))+'</p>';
+    if(G) h+=G.shelves.map(function(id){ var sh=libShelf_(id); return (G.shelves.length>1 ? '<div class="libHead2"><h3>'+(sh.emoji ? sh.emoji+' ' : '')+esc(t(sh.name))+'</h3></div>' : '')+'<div class="libGrid">'+books.filter(function(x){ return x.shelf===id; }).map(tile).join('')+'</div>'; }).join('');
+    else h+='<div class="libGrid">'+(S.libShelf==='start' ? picks : books.filter(function(x){ return tagId ? (x.tags||[]).indexOf(tagId)>-1 : x.shelf===S.libShelf; })).map(tile).join('')+'</div>';
+    return h+fine;
+  }
+  h=back+'<h2>📚 '+esc(t('Library'))+'</h2><div class="ctSeg libTabs" id="libTabs" role="group">'+[['books',t('Books')],['mine',t('My reading')]].map(function(x){ var on=(S.libTab||'books')===x[0]; return '<button class="ctTab'+(on ? ' on' : '')+'" data-libtab="'+x[0]+'" aria-pressed="'+on+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+  if(S.libTab==='mine'){   // everything about MY reading, away from the shelves
+    var readN=books.filter(function(x){ return read[x.id]; }).length;
+    return h+'<div class="libProgress"><b>'+readN+'</b> / '+books.length+' '+esc(t('read'))+'<span class="libProgressBar"><span style="width:'+Math.round(readN/Math.max(1,books.length)*100)+'%"></span></span></div>'+
+      libMineHtml_(read)+libPlansHtml_(read)+lnFeedHtml_()+libTeamHtml_();
+  }
+  h+=libFindHtml_();
   if(String(S.libQ||'').trim()){   // searching: the matches and nothing else
     var hits=libMatches_(S.libQ);
-    return h+'<div id="libFindOut">'+(hits.length ? '<div class="libGrid">'+hits.map(function(b){ return libTileHtml_(b, read, prog); }).join('')+'</div>'
+    return h+'<div id="libFindOut">'+(hits.length ? '<div class="libGrid">'+hits.map(tile).join('')+'</div>'
       : '<p class="sub">'+esc(t('No book matches that. Try a topic like marriage, habits or prayer.'))+'</p>')+'</div>';
   }
-  if(S.libShelf==='all') h+=libMonthHtml_(read)+libRecsHtml_();   // the month's book and what was recommended lead; the books come next
-  h+='<div class="libShelves">'+[{id:'all', name:'All'}].concat(picks.length ? [{id:'start', name:'Start here', emoji:'⭐'}] : [], libShelvesShown_()).map(function(sh){
-      return '<button class="libShelfBtn'+(S.libShelf===sh.id?' on':'')+'" data-libshelf="'+esc(sh.id)+'"'+(sh.color&&S.libShelf===sh.id?' style="background:'+sh.color+';border-color:'+sh.color+'"':'')+'>'+(sh.emoji?sh.emoji+' ':'')+esc(t(sh.name))+'</button>';
-    }).join('')+'</div>'+libTagsRowHtml_();
-  if(S.libShelf==='all'){
-    var going=books.filter(function(x){ return prog[x.id] && !read[x.id]; });
-    if(going.length) h+=libRowHtml_('📖 '+esc(t('Continue reading')), going, read, prog);
-    if(picks.length) h+=libRowHtml_('⭐ '+esc(t('Start here')), picks, read, prog, 'start');
-    var heard=LIB_AUDIO_ON ? GP_LIBRARY.books.filter(function(x){ return libRecFor_(x, libRecLang_(x)); }) : [];
-    if(heard.length) h+=libRowHtml_('🎧 '+esc(t('Ready to listen')), heard, read, prog);
-    h+=libMineHtml_(read)+libPlansHtml_(read)+lnFeedHtml_();
-    libShelvesShown_().forEach(function(sh){
-      h+=libRowHtml_((sh.emoji?sh.emoji+' ':'')+esc(t(sh.name)), books.filter(function(x){ return x.shelf===sh.id; }), read, prog, sh.id);
-    });
-    h+=libTeamHtml_();
-  } else {
-    var tagId = S.libShelf.indexOf('tag:')===0 ? S.libShelf.slice(4) : '';
-    var shown = S.libShelf==='start' ? picks : tagId ? books.filter(function(x){ return (x.tags||[]).indexOf(tagId)>-1; }) : books.filter(function(x){ return x.shelf===S.libShelf; });
-    if(S.libShelf==='start') h+='<p class="sub libStartNote">'+esc(gpT('{n} books to read first for leading at YWAM GP: culture, teams, hard conversations, vision, systems and getting things done.',{n:picks.length}))+'</p>';
-    h+='<div class="libGrid">'+shown.map(function(b){ return libTileHtml_(b, read, prog); }).join('')+'</div>';
-  }
-  return h+'<p class="pFine">'+esc(t('Summaries written for YWAM GP in our own words — not by the authors or publishers. Love one? Read the whole book.'))+'</p>';
+  h+='<div class="libShelves" id="libGroups">'+LIB_GROUPS.map(function(g){ return '<button class="libShelfBtn" data-libshelf="'+g.id+'">'+g.emoji+' '+esc(t(g.name))+'</button>'; }).join('')+'</div>'+
+    libMonthHtml_(read)+libRecsHtml_();
+  /* carry on: the books I'm in, then the next one of each plan I'm on */
+  var going=books.filter(function(x){ return prog[x.id] && !read[x.id]; });
+  (GP_LIBRARY.plans||[]).forEach(function(p){ if(!libPlanState_(p)) return; var nx=libById_(p.books.filter(function(id){ return !read[id]; })[0]); if(nx && going.indexOf(nx)<0) going.push(nx); });
+  if(going.length) h+=libRowHtml_('📖 '+esc(t('Continue reading')), going, read, prog);
+  if(picks.length) h+=libRowHtml_('⭐ '+esc(t('Start here')), picks, read, prog, 'start');
+  LIB_GROUPS.forEach(function(g){ h+=libRowHtml_(g.emoji+' '+esc(t(g.name)), libGroupBooks_(g), read, prog, g.id); });
+  return h+fine;
+}
+/* Six places to look instead of nine shelves and seventeen topics (Dec 2026, Uriah: "clean up the way the library is organized … it's also
+   a little too complicated"). A book keeps its own shelf (its colour and tag); two shelves that belong together share a row and a page. */
+var LIB_GROUPS=[
+  { id:'gp', name:'Made at YWAM GP', emoji:'🌉', shelves:['gp'] },
+  { id:'g-faith', name:'Faith & mission', emoji:'🕊️', shelves:['faith','ywam'] },
+  { id:'g-lead', name:'Leading', emoji:'🚀', shelves:['lead','eos'] },
+  { id:'people', name:'People & culture', emoji:'🤝', shelves:['people'] },
+  { id:'g-work', name:'Habits & work', emoji:'🔁', shelves:['habits','create'] },
+  { id:'family', name:'Marriage & family', emoji:'💍', shelves:['family'] }
+];
+function libGroup_(id){ return LIB_GROUPS.filter(function(g){ return g.id===id; })[0]; }
+function libGroupBooks_(g){ return g.shelves.reduce(function(a, id){ return a.concat(GP_LIBRARY.books.filter(function(x){ return x.shelf===id; })); }, []); }
+/* The three ways into a book, side by side: 📖 Read · 🎧 Listen · 🖥️ Slideshow. Listen is always there: greyed, "Coming soon", until the
+   book is recorded in the language being read. */
+function libWaysHtml_(b, at, read){
+  var way=function(id, ic, name, sub, off){ return '<button class="libWay" id="'+id+'"'+(off ? ' disabled' : '')+'><span class="libWayIc" aria-hidden="true">'+ic+'</span><b>'+esc(name)+'</b><small>'+esc(sub)+'</small></button>'; };
+  var hear=libAudioOk_();
+  return '<div class="libWays" id="libWays">'+
+    way('libStart', '📖', at && !read ? t('Continue') : read ? t('Read again') : (LANG==='km' ? 'អាន' : 'Read'), at && !read ? gpT('Key idea {n}',{n:Math.min(at, b.insights.length)}) : gpT('{n} min',{n:b.mins||5}))+
+    way('libListenStart', '🎧', t('Listen'), hear ? t('Read aloud to you') : S.libAudioIdx ? t('Coming soon') : t('Loading…'), !hear)+
+    way('tchGo', '🖥️', t('Slideshow'), t('To watch or teach'))+'</div>';
 }
 function libBookHtml_(b){
   var sh=libShelf_(b.shelf), read=libRead_()[b.id], at=libProg_()[b.id], T=libText_(b);
-  var list=GP_LIBRARY.books, i=list.indexOf(b), next=list[(i+1)%list.length];
-  var h=libKmEnsure_()+'<div class="libHead'+(T.km?' libKm':'')+'" style="--libc:'+libTint_(b)+';--libink:'+sh.ink+'">'+libCoverHtml_(b, true)+
-    '<span class="libShelfTag">'+(sh.emoji||'')+' '+esc(t(sh.name))+'</span>'+(b.original?' <span class="libShelfTag">✨ '+esc(t('Original GP guide'))+'</span>':'')+
-    '<h2 class="libTitle">'+esc(libTitle_(b))+'</h2><div class="libAuthor">'+esc(libAuthor_(b))+(b.year?' · '+b.year:'')+'</div>'+
-    '<div class="libVibe">'+esc(T.vibe)+'</div>'+
-    '<div class="libStats"><span>⏱ '+esc(gpT('{n}-minute read',{n:b.mins||5}))+'</span><span>💡 '+esc(gpT('{n} key ideas',{n:b.insights.length}))+'</span>'+(read?'<span>✓ '+esc(t('Read'))+'</span>':'')+(typeof libQuizBest_==='function' && libQuizBest_(b.id) ? '<span id="libQuizBest">🧠 '+esc(gpT('Quiz {n}/{m}',{n:libQuizBest_(b.id).best, m:libQuizBest_(b.id).of}))+'</span>' : '')+'</div>'+
-    '<div class="libBookTags">'+libBookTagsHtml_(b)+'</div></div>';
-  h=libQuizHtml_(b)+libDoneCardHtml_(b)+h;
-  h+='<button class="btn libCta" id="libStart" style="background:'+sh.color+';border-color:'+sh.color+'">'+
-    esc(at && !read ? gpT('Continue — key idea {n}',{n:Math.min(at, b.insights.length)}) : read ? t('Read again') : '▶ '+t('Start reading'))+'</button>'+
-    (libAudioOk_() ? '<button class="btn ghost libListenCta" id="libListenStart">🎧 '+esc(t('Listen'))+'</button>' : '')+tchBtnHtml_(b)+
-    (typeof libQuizBtnHtml_==='function' ? libQuizBtnHtml_(b) : '');
+  var h=libKmEnsure_()+'<div class="libHead'+(T.km?' libKm':'')+'" style="--libc:'+libTint_(b)+';--libink:'+sh.ink+'">'+libCoverHtml_(b, true)+'<div class="libHeadText">'+(b.original ? '<span class="libShelfTag">✨ '+esc(t('Original GP guide'))+'</span>' : '')+
+    '<h2 class="libTitle">'+esc(libTitle_(b))+'</h2><div class="libAuthor">'+esc(libAuthor_(b))+(b.year ? ' · '+b.year : '')+'</div>'+
+    '<div class="libStats"><span>💡 '+esc(gpT('{n} key ideas',{n:b.insights.length}))+'</span>'+(read ? '<span>✓ '+esc(t('Read'))+'</span>' : '')+(typeof libQuizBest_==='function' && libQuizBest_(b.id) ? '<span id="libQuizBest">🧠 '+esc(gpT('Quiz {n}/{m}',{n:libQuizBest_(b.id).best, m:libQuizBest_(b.id).of}))+'</span>' : '')+'</div></div>'+
+    '<div class="libVibe">'+esc(T.vibe)+'</div></div>';
+  h=libQuizHtml_(b)+libDoneCardHtml_(b)+h+libWaysHtml_(b, at, read)+(typeof libQuizBtnHtml_==='function' ? libQuizBtnHtml_(b) : '');
   h+=libBookExtrasHtml_(b);
   h+='<div class="libSec'+(T.km?' libKm':'')+'"><h3>'+esc(t('What’s it about?'))+'</h3>'+libParas_(T.bigIdea)+'</div>';
   h+='<div class="libSec'+(T.km?' libKm':'')+'"><h3>'+esc(t('What’s inside'))+'</h3><div class="libInside">'+T.insights.map(function(x, k){
@@ -855,9 +868,7 @@ function libBookHtml_(b){
   }).join('')+'</div></div>';
   h+='<div class="card libForUs'+(T.km?' libKm':'')+'" style="border-left-color:'+sh.color+'"><div class="libKicker">🌏 '+esc(t('For us at YWAM GP'))+'</div>'+libParas_(T.forUs)+'</div>';
   h+=lnBookHtml_(b);   // 💬 notes and highlights (18-library-plus.js)
-  h+='<div class="btnRow" style="margin-top:14px">'+
-    '<button class="btn ghost" id="libMarkRead" data-libid="'+esc(b.id)+'">'+esc(read ? '✓ '+t('Read') : t('Mark as read'))+'</button>'+
-    (next && next!==b ? '<button class="btn ghost" data-libbook="'+esc(next.id)+'">'+esc(t('Next book'))+' →</button>' : '')+'</div>';
+  h+=libMoreHtml_(b, read);   // the rest, folded (18-library-plus.js)
   h+=libEosFine_(b);
   return h+'<p class="pFine">'+esc(b.original ? t('An original guide written for YWAM GP — not a published book. Every person is different: use it to start conversations, not to put people in boxes.')
     : t('Summary written for YWAM GP in our own words — not by the author or publisher.'))+'</p>';
@@ -1154,8 +1165,10 @@ function bindLibrary_(){
   libLiveCovers_(); libFitTitles_();
   var onChip=document.querySelector('.libShelfBtn.on');   // the chosen shelf's chip in view, without moving the page
   if(onChip && onChip.parentNode) onChip.parentNode.scrollLeft=Math.max(0, onChip.offsetLeft-onChip.parentNode.offsetLeft-24);
-  document.querySelectorAll('[data-libshelf]').forEach(function(b){ b.onclick=function(){ gpTap(); S.libShelf=b.getAttribute('data-libshelf'); render(); if(b.classList.contains('libSeeAll')) window.scrollTo(0,0); }; });
-  document.querySelectorAll('[data-libbook]').forEach(function(b){ b.onclick=function(){ gpTap(); S.libBook=b.getAttribute('data-libbook'); S.libStep=null; S.libDone=null; S.libRecOpen=false; S.libPlan=null; S.libQ=''; render(); window.scrollTo(0,0); }; });
+  document.querySelectorAll('[data-libshelf]').forEach(function(b){ b.onclick=function(){ gpTap(); S.libShelf=b.getAttribute('data-libshelf'); render(); window.scrollTo(0,0); }; });
+  document.querySelectorAll('[data-libtab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.libTab=b.getAttribute('data-libtab'); S.libQ=''; render(); }; });
+  var more=document.getElementById('libMore'); if(more) more.ontoggle=function(){ S.libMore=more.open; };
+  document.querySelectorAll('[data-libbook]').forEach(function(b){ b.onclick=function(){ gpTap(); S.libBook=b.getAttribute('data-libbook'); S.libStep=null; S.libDone=null; S.libRecOpen=false; S.libMore=false; S.libPlan=null; S.libQ=''; render(); window.scrollTo(0,0); }; });
   document.querySelectorAll('[data-libstep]').forEach(function(b){ b.onclick=function(){ gpTap(); libGo_(+b.getAttribute('data-libstep')); }; });
   libAudioBind_();
   var st=document.getElementById('libStart');
@@ -1227,7 +1240,7 @@ function libPush_(){
 }
 function libBooksRead_(){ return Object.keys(libRead_()).length; }
 /* The tally, wherever it shows — tap it and the Library opens. */
-function libOpen_(){ S.view='library'; S.libBook=null; S.libStep=null; S.libShelf='all'; S.libPlan=null; S.libQ=''; S.libDone=null; libLoad_(); render(); window.scrollTo(0,0); }
+function libOpen_(){ S.view='library'; S.libBook=null; S.libStep=null; S.libShelf='all'; S.libTab='books'; S.libMore=false; S.libPlan=null; S.libQ=''; S.libDone=null; libLoad_(); render(); window.scrollTo(0,0); }
 
 /* ==================== required: papers every staff member signs ====================
    What every profile must have done (Uriah, Oct 2026): the Child Protection

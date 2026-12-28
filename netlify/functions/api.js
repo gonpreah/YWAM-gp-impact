@@ -8905,6 +8905,7 @@ async function runReminders(now) {
     try { await twRun_(); } catch (e) { /* the next hour */ }
     try { await bookAudioOnce_(); } catch (e) { /* the next hour */ }
     try { await bookAudioAgain_(); } catch (e) { /* the next hour */ }
+    try { await bookAudioNew_(); } catch (e) { /* the next hour */ }
     try { await bookJobNudge_(); } catch (e) { /* the next hour */ }   // the Library's recording, if it has gone quiet   // what finished GP Tasks got done   // a UofN transcript left behind (My UofN degree)
     const keys = await pushKeys_();
     if (!keys) return { ok: false, err: 'not_set_up' };
@@ -9090,7 +9091,7 @@ const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'teach', 'mediastory', 'workscore', 'gptabs', 'motion', 'onelist'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'onelist'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -27609,6 +27610,26 @@ async function bookAudioAgain_() {
   return kickBookJob('book', job.id);
 }
 export async function runBookAudioAgain() { return bookAudioAgain_(); }
+/* The books added since (Dec 2026, Uriah: "make sure that when you click on them, it's like you can listen"): the first hourly run after
+   this is deployed records ONLY the books with no recording at all in a language, in the voices chosen before. A book that already has one
+   is not in the queue, so none of it is made again ("I don't want to re-record them"). It waits for a recording that is going, and for one
+   stopped by hand from Admin it stands aside. */
+async function bookAudioNew_() {
+  if (!geminiConfigured()) return false;
+  if (await readJSON('once:bookAudio3', null)) return false;
+  const st = audioStore(), old = await readJob(st);
+  if (old && old.state === 'running') return false;
+  await writeJSON('once:bookAudio3', { at: new Date().toISOString() });
+  if (old && old.state === 'stopped') return false;
+  const v = (old && old.voices) || {}, ix = await readIndex(st);
+  const job = { id: 'ba' + crypto.randomBytes(12).toString('hex'), state: 'running', langs: ['en', 'km'], onlyNew: true,
+    voices: { en: gemVoiceOk(v.en) ? v.en : GEM_BOOK_DEFAULT.en, km: gemVoiceOk(v.km) ? v.km : GEM_BOOK_DEFAULT.km },
+    has: { en: Object.keys(ix.en || {}).filter(function (id) { return ix.en[id].n; }), km: Object.keys(ix.km || {}).filter(function (id) { return ix.km[id].n; }) },
+    queue: null, pos: 0, made: 0, failed: [], by: '', byName: 'Started by itself', started: new Date().toISOString(), last: new Date().toISOString() };
+  await st.setJSON('job', job);
+  return kickBookJob('book', job.id);
+}
+export async function runBookAudioNew() { return bookAudioNew_(); }
 /* the hourly reminders: a recording that has gone quiet (a run stopped without asking for the next) is asked again */
 async function bookJobNudge_() {
   const st = audioStore(), job = await readJob(st);

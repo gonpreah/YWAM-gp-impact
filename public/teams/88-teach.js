@@ -1,21 +1,22 @@
-/* ==================== Teach this book — beta part 'teach' (Dec 2026, Uriah) ====================
+/* ==================== A book's slideshow (Dec 2026, Uriah) ====================
    "Can you make slideshows for all of the books in [Khmer] and English? And then just easy presentation for people who want to … teach it."
-   On every Library book's page: 🧑‍🏫 Teach this book → a card (`#tchCard`): the language (English · ខ្មែរ · both), how long (15 · 30 minutes · every
-   idea), ▶ Start, ⬇ PowerPoint, 🖨 the teacher's notes.
+   One of the three ways into every Library book, for everyone: 📖 Read · 🎧 Listen · 🖥️ Slideshow (`#tchGo`, libWaysHtml_ in
+   03-library-org.js) opens it at once, every idea, in the app's language; 🌐 in its bar turns it Khmer → English → both. The PowerPoint (both
+   languages) and the teacher's notes on paper are in the book's "More".
    - The slides are made from the book's own summary (library.js / library-km.js: what the teacher says) and a few words written for the room
-     (library-teach.js, `GP_TEACH[id]` = {top:[3 idea numbers], en|km: {open, i:[[3 points] an idea], q:[3 questions]}}), loaded when the card opens.
+     (library-teach.js, `GP_TEACH[id]` = {top:[3 idea numbers], en|km: {open, i:[[3 points] an idea], q:[3 questions]}}), loaded the first time a slideshow is opened.
      `tchDeck_` is the one list of slides; the screen, the PowerPoint and the notes all draw it.
    - Presenting (`#tchLayer`, outside #main, so nothing redraws under it): the slide fills a TV or a computer (N or 📝 shows the notes); held upright, a
      phone has the slide on top and what to say under it. A tap, a swipe, the arrows or the space bar turn it; the screen stays awake.
    - The PowerPoint is written on the phone (`tchPptx_`: plain Office XML in a stored zip, notes included); nothing is sent anywhere.
    The slides look the same in light and dark: their colours are set on the slide, not from the theme. Words are inline {en, km} (Khmer drafts). */
 var TCH_TX={
-  go:{en:'Teach this book',km:'បង្រៀនសៀវភៅនេះ'}, sub:{en:'Slides are ready. Your notes say what to say.',km:'ស្លាយរួចរាល់ហើយ។ កំណត់ចំណាំប្រាប់អ្នកពីអ្វីដែលត្រូវនិយាយ។'},
-  lang:{en:'Slides in',km:'ស្លាយជាភាសា'}, both:{en:'Both',km:'ទាំងពីរ'}, len:{en:'How long?',km:'រយៈពេលប៉ុន្មាន?'}, l15:{en:'15 min',km:'១៥ នាទី'}, l30:{en:'30 min',km:'៣០ នាទី'}, all:{en:'Every idea',km:'គ្រប់គំនិត'},
-  is:{en:'{n} slides · {k} key ideas',km:'ស្លាយ {n} · គំនិតសំខាន់ {k}'}, start:{en:'Start',km:'ចាប់ផ្តើម'}, pptx:{en:'PowerPoint',km:'PowerPoint'}, print:{en:'Print the notes',km:'បោះពុម្ពកំណត់ចំណាំ'},
+  go:{en:'Slideshow',km:'បទបង្ហាញស្លាយ'}, 
+  lang:{en:'Slides in',km:'ស្លាយជាភាសា'}, 
+  
   loading:{en:'Getting the slides…',km:'កំពុងយកស្លាយ…'}, failed:{en:'The slides could not load. Check your connection and try again.',km:'មិនអាចផ្ទុកស្លាយបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។'}, retry:{en:'Try again',km:'ព្យាយាមម្តងទៀត'},
   making:{en:'Making the PowerPoint…',km:'កំពុងធ្វើ PowerPoint…'}, made:{en:'The PowerPoint is ready',km:'PowerPoint រួចរាល់ហើយ'}, noMake:{en:'Could not save the file here. Try it on a computer.',km:'មិនអាចរក្សាទុកឯកសារនៅទីនេះបានទេ។ សូមសាកល្បងលើកុំព្យូទ័រ។'},
-  tv:{en:'On a TV or projector: open the app on the computer that is plugged in, or use the PowerPoint. On your phone: hold it upright to see your notes.',km:'លើទូរទស្សន៍ ឬម៉ាស៊ីនបញ្ចាំង៖ បើកកម្មវិធីលើកុំព្យូទ័រដែលបានភ្ជាប់ ឬប្រើ PowerPoint។ លើទូរស័ព្ទ៖ កាន់បញ្ឈរ ដើម្បីឃើញកំណត់ចំណាំ។'},
+  
   notes:{en:'Notes',km:'កំណត់ចំណាំ'}, next:{en:'Next',km:'បន្ទាប់'}, prev:{en:'Back',km:'ថយក្រោយ'}, close:{en:'Close',km:'បិទ'}, end:{en:'Finish',km:'បញ្ចប់'}, say:{en:'What to say',km:'អ្វីដែលត្រូវនិយាយ'}
 };
 function tch_(k, v){ var x=TCH_TX[k]||{ en:k }, s=LANG==='km' && x.km ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
@@ -36,12 +37,11 @@ var TCH_N={
   doIt:{en:'Ask everyone to choose one and tell the person beside them. Say you will ask next week how it went.',km:'សុំឲ្យម្នាក់ៗជ្រើសរើសមួយ ហើយប្រាប់អ្នកនៅក្បែរ។ ប្រាប់ថាអ្នកនឹងសួរសប្តាហ៍ក្រោយ។'},
   end:{en:'Read it together out loud. Close in prayer: thank God for what He showed you, and ask Him to help each person do their one thing.',km:'អានវាជាមួយគ្នាឲ្យឮៗ។ បញ្ចប់ដោយការអធិស្ឋាន៖ អរព្រះគុណព្រះជាម្ចាស់សម្រាប់អ្វីដែលទ្រង់បានបង្ហាញ ហើយសូមទ្រង់ជួយម្នាក់ៗធ្វើចំណុចមួយរបស់ខ្លួន។'}
 };
-function tchOn_(){ return typeof featureOn_==='function' && featureOn_('teach') && !!S.me && !S.guest && !S.student && !S.teamApp; }
-function tchT_(){ return S.tch || (S.tch={ open:'', lang:LANG==='km' ? 'km' : 'en', len:'30', at:0, notes:false }); }
+function tchT_(){ return S.tch || (S.tch={ open:'', lang:LANG==='km' ? 'km' : 'en', len:'all', at:0, notes:false }); }
 /* the slides' own words, the first time a card opens */
 function tchLoad_(){
   var T=tchT_(); if(typeof GP_TEACH!=='undefined' || T.loading) return; T.loading=true; T.err=false;
-  var sc=document.createElement('script'), done=function(bad){ T.loading=false; T.err=!!bad; if(bad) sc.remove(); if(S.view==='library') render(); };
+  var sc=document.createElement('script'), done=function(bad){ T.loading=false; T.err=!!bad; if(bad) sc.remove(); if(document.getElementById('tchLayer')) tchDraw_(); };
   sc.src='library-teach.js'; sc.setAttribute('data-optional',''); sc.onload=function(){ done(false); }; sc.onerror=function(){ done(true); }; document.head.appendChild(sc);
 }
 function tchKm_(b){ return typeof GP_LIBRARY_KM!=='undefined' ? GP_LIBRARY_KM[b.id] : null; }
@@ -87,25 +87,17 @@ function tchSlideHtml_(b, d, lang, n, of){
 }
 function tchNoteHtml_(d, lang){ return String(tchMain_(d.note, lang)).split('\n').filter(function(x){ return x.trim(); }).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+(lang==='both' ? '<details><summary>English</summary>'+d.note.en.split('\n').filter(Boolean).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+'</details>' : ''); }
 
-/* ---------- on the book's page ---------- */
-function tchBtnHtml_(b){
-  if(!tchOn_()) return ''; var T=tchT_(), on=T.open===b.id;
-  var h='<button class="btn ghost libListenCta" id="tchGo" aria-expanded="'+on+'">🧑‍🏫 '+esc(tch_('go'))+(typeof betaTag_==='function' ? ' '+betaTag_('teach') : '')+'</button>'; if(!on) return h;
-  var seg=function(k, list){ return '<div class="ctSeg tchSeg" role="group">'+list.map(function(x){ return '<button class="ctTab'+(T[k]===x[0] ? ' on' : '')+'" data-tch="'+k+'|'+x[0]+'" aria-pressed="'+(T[k]===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'; };
-  h+='<section class="card" id="tchCard"><p class="hint" style="margin:0 0 10px">'+esc(tch_('sub'))+'</p><b class="tchLb">'+esc(tch_('lang'))+'</b>'+seg('lang',[['en','English'],['km','ខ្មែរ'],['both',tch_('both')]])+'<b class="tchLb">'+esc(tch_('len'))+'</b>'+seg('len',[['15',tch_('l15')],['30',tch_('l30')],['all',tch_('all')]]);
-  if(!tchReady_(b)){ var bad=T.err || (T.lang!=='en' && S.libKmError); return h+'<p class="hint">'+esc(tch_(bad ? 'failed' : 'loading'))+'</p>'+(bad ? '<button class="btn small ghost" data-tch="retry">'+esc(tch_('retry'))+'</button>' : '')+'</section>'; }
-  var D=tchDeck_(b, T.len);
-  return h+'<div class="tchStrip" id="tchStrip">'+D.map(function(d, i){ return '<button data-tch="at|'+i+'" aria-label="'+esc(tchMain_(d.title, T.lang))+'">'+tchSlideHtml_(b, d, T.lang, i+1, D.length)+'</button>'; }).join('')+'</div><p class="hint tchCount">'+esc(tch_('is',{ n:D.length, k:D.filter(function(d){ return d.k==='idea'; }).length }))+'</p>'+
-    '<button class="btn" data-tch="at|0" id="tchStart">▶ '+esc(tch_('start'))+'</button><div class="btnRow"><button class="btn ghost" data-tch="pptx" id="tchPptx">⬇ '+esc(tch_('pptx'))+'</button><button class="btn ghost" data-tch="print" id="tchPrint">🖨 '+esc(tch_('print'))+'</button></div><p class="hint" style="margin:10px 0 0">'+esc(tch_('tv'))+'</p></section>';
-}
-
 /* ---------- presenting ---------- */
 var _tchWake=null;
 function tchDraw_(){
-  var T=tchT_(), b=libById_(T.book), L=document.getElementById('tchLayer'); if(!b || !L) return; var D=tchDeck_(b, T.len), d=D[T.at], last=T.at===D.length-1;
+  var T=tchT_(), b=libById_(T.book), L=document.getElementById('tchLayer'); if(!b || !L) return;
+  if(!tchReady_(b)){   // the words are on their way (or didn't come)
+    var bad=T.err || (T.lang!=='en' && S.libKmError); L.className='tchLayer wait'; L.style.background=TCH_C.dark; L.style.color=TCH_C.white;
+    L.innerHTML='<div class="tchStage"><p id="tchWait">'+esc(tch_(bad ? 'failed' : 'loading'))+'</p>'+(bad ? '<button class="btn small" data-tch="retry">'+esc(tch_('retry'))+'</button>' : '')+'</div><div class="tchBar"><button data-tch="close" aria-label="'+esc(tch_('close'))+'">✕</button></div>'; return; }
+  var D=tchDeck_(b, T.len), d=D[T.at], last=T.at===D.length-1;
   L.className='tchLayer'+(T.notes ? ' notes' : ''); L.style.background=TCH_C.dark; L.style.color=TCH_C.white;
   L.innerHTML='<div class="tchStage">'+tchSlideHtml_(b, d, T.lang, T.at+1, D.length)+'</div><div class="tchNote" id="tchNote"><b style="color:'+TCH_C.gold+'">📝 '+esc(tch_('say'))+'</b>'+tchNoteHtml_(d, T.lang)+'</div>'+
-    '<div class="tchBar"><button data-tch="close" aria-label="'+esc(tch_('close'))+'">✕</button><span id="tchTime"></span><button data-tch="notes" aria-pressed="'+T.notes+'" class="tchNb">📝 '+esc(tch_('notes'))+'</button><span class="tchPos">'+(T.at+1)+' / '+D.length+'</span><button data-tch="go|-1" aria-label="'+esc(tch_('prev'))+'"'+(T.at ? '' : ' disabled')+'>‹</button><button data-tch="'+(last ? 'close' : 'go|1')+'" class="tchNx" style="background:'+TCH_C.gold+';color:'+TCH_C.dark+'">'+esc(tch_(last ? 'end' : 'next'))+' ›</button></div>';
+    '<div class="tchBar"><button data-tch="close" aria-label="'+esc(tch_('close'))+'">✕</button><span id="tchTime"></span><button data-tch="notes" aria-pressed="'+T.notes+'" class="tchNb">📝 '+esc(tch_('notes'))+'</button><button data-tch="lang" id="tchLang" aria-label="'+esc(tch_('lang'))+'">🌐 '+(T.lang==='en' ? 'EN' : T.lang==='km' ? 'ខ្មែរ' : 'ខ្មែរ + EN')+'</button><span class="tchPos">'+(T.at+1)+' / '+D.length+'</span><button data-tch="go|-1" aria-label="'+esc(tch_('prev'))+'"'+(T.at ? '' : ' disabled')+'>‹</button><button data-tch="'+(last ? 'close' : 'go|1')+'" class="tchNx" style="background:'+TCH_C.gold+';color:'+TCH_C.dark+'">'+esc(tch_(last ? 'end' : 'next'))+' ›</button></div>';
   tchTime_(); if(typeof libFitTitles_==='function') libFitTitles_();
 }
 function tchTime_(){ var e=document.getElementById('tchTime'), T=tchT_(); if(!e) return; var s=Math.floor((Date.now()-T.t0)/1000); e.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
@@ -114,12 +106,18 @@ function tchOpen_(b, at){
   var L=document.createElement('div'); L.id='tchLayer'; L.setAttribute('role','dialog'); L.setAttribute('aria-label', tch_('go')); document.body.appendChild(L); document.body.classList.add('tchOn'); tchDraw_();
   try { if(window.innerWidth>=900 && L.requestFullscreen) L.requestFullscreen().catch(function(){}); } catch(e){}
   try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ _tchWake=w; }, function(){}); } catch(e){}
-  T.tick=setInterval(tchTime_, 1000);
+  T.tick=setInterval(function(){ var w=document.getElementById('tchWait'), bk=libById_(T.book); if(w && bk && (tchReady_(bk) || S.libKmError)) tchDraw_(); tchTime_(); }, 500);
   var x0=null, y0=0; L.addEventListener('touchstart', function(e){ var p=e.touches[0]; x0=p && e.touches.length===1 && !(e.target.closest && e.target.closest('.tchNote, .tchBar')) ? p.clientX : null; y0=p ? p.clientY : 0; }, { passive:true });
   L.addEventListener('touchend', function(e){ var p=e.changedTouches[0]; if(x0==null || !p) return; var dx=p.clientX-x0; if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(p.clientY-y0)*1.3){ T.swiped=Date.now(); tchGo_(dx<0 ? 1 : -1); } }, { passive:true });
 }
-function tchGo_(n){ var T=tchT_(), b=libById_(T.book), of=b ? tchDeck_(b, T.len).length : 0, at=Math.max(0, Math.min(of-1, T.at+n)); if(at===T.at) return; T.at=at; gpTap(); tchDraw_(); }
+function tchGo_(n){ var T=tchT_(), b=libById_(T.book), of=b && tchReady_(b) ? tchDeck_(b, T.len).length : 0, at=Math.max(0, Math.min(of-1, T.at+n)); if(at===T.at) return; T.at=at; gpTap(); tchDraw_(); }
 function tchClose_(){ var T=tchT_(), L=document.getElementById('tchLayer'); clearInterval(T.tick); if(L) L.remove(); document.body.classList.remove('tchOn'); try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e){} if(_tchWake){ try { _tchWake.release(); } catch(e){} _tchWake=null; } }
+
+/* From the book's "More": the whole deck, once its words are here — the PowerPoint in both languages, the notes in the app's. */
+function tchWhen_(b, lang, fn){
+  var T=tchT_(), was=T.lang, n=0; T.err=false; T.len='all'; S.libKmError=false; showMsg(tch_('loading'));
+  (function look(){ T.lang=lang; var ok=tchReady_(b), bad=T.err || S.libKmError; if(ok) fn(); T.lang=was; if(ok) return; if(bad || ++n>100){ showMsg(tch_('failed')); return; } setTimeout(look, 200); })();
+}
 
 /* ---------- the teacher's notes on paper ---------- */
 function tchPrint_(b){
@@ -194,10 +192,10 @@ function tchPptx_(b){
 /* ---------- taps and keys ---------- */
 document.addEventListener('click', function(e){
   var el=e.target && e.target.closest ? e.target : null; if(!el) return; var go=el.closest('#tchGo'), b=el.closest('[data-tch]'), T, a, bk;
-  if(go){ T=tchT_(); gpTap(); T.open=T.open===S.libBook ? '' : S.libBook; T.err=false; render(); if(T.open){ var c=document.getElementById('tchCard'); if(c && c.scrollIntoView) c.scrollIntoView({ block:'nearest', behavior:'smooth' }); } return; }
+  if(go){ T=tchT_(); bk=libById_(S.libBook); if(!bk) return; gpTap(); T.err=false; if(!T.langSet) T.lang=LANG==='km' ? 'km' : 'en'; T.len='all'; tchOpen_(bk, 0); return; }
   if(b){ T=tchT_(); a=b.getAttribute('data-tch').split('|'); bk=libById_(S.libBook||T.book); gpTap();
-    if(a[0]==='lang' || a[0]==='len'){ T[a[0]]=a[1]; render(); } else if(a[0]==='retry'){ T.err=false; S.libKmError=false; render(); }
-    else if(a[0]==='at' && bk) tchOpen_(bk, Number(a[1])); else if(a[0]==='pptx' && bk) tchPptx_(bk); else if(a[0]==='print' && bk) tchPrint_(bk);
+    if(a[0]==='lang'){ T.lang=T.lang==='km' ? 'en' : T.lang==='en' ? 'both' : 'km'; T.langSet=true; tchDraw_(); } else if(a[0]==='retry'){ T.err=false; S.libKmError=false; tchDraw_(); }
+    else if(a[0]==='at' && bk) tchOpen_(bk, Number(a[1])); else if(a[0]==='pptx' && bk) tchWhen_(bk, 'both', function(){ tchPptx_(bk); }); else if(a[0]==='print' && bk) tchWhen_(bk, LANG==='km' ? 'km' : 'en', function(){ tchPrint_(bk); });
     else if(a[0]==='go') tchGo_(Number(a[1])); else if(a[0]==='notes'){ T.notes=!T.notes; tchDraw_(); } else if(a[0]==='close') tchClose_(); return; }
   var L=el.closest('#tchLayer'); if(L && !el.closest('.tchNote, .tchBar')){ T=tchT_(); if(Date.now()-(T.swiped||0)<500) return; tchGo_(e.clientX<window.innerWidth*0.3 ? -1 : 1); }
 });

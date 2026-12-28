@@ -11240,3 +11240,17 @@ How the base's own chores and meals read when the app is in Khmer, on the schedu
 - Wipe the stair railings in hallways 1, 2, 3.
 - Bathroom downstairs
 - Clean the toilet, sink, floor, wall and mirror, and change the trash.
+
+## 315. The Library, simpler (Dec 2026)
+
+A book's page has three big buttons — Read, Listen, Slideshow — with a small line under each, so keep these short. "My reading" is a tab beside "Books".
+
+- My reading
+- Habits & work
+- Slideshow
+- To watch or teach
+- Read aloud to you
+- Slides as PowerPoint
+- Print the teacher’s notes
+- Key idea {n}
+- More options
