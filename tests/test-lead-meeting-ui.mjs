@@ -467,6 +467,22 @@ console.log('=== the tabs as tiles on the Overview (beta part leadtiles) ===');
   ok('… and the Overview’s card lists it', /★/.test(await txt(g.page, '#lwStarLine')) && !/Nothing starred/.test(await txt(g.page, '#lwStarLine')));
   await g.ctx.close();
 }
+/* ended on one phone: the other lands on its record, not on an error and a Start button (Dec 2026, Uriah) */
+{
+  const st = mem['leadMeet:siemreap']; if (st) { st.run = null; st.here = {}; }
+  const a1 = await open('dee', { tab: 'board' }), b1 = await open('oli', { tab: 'board' });
+  await hub(a1.page); await a1.page.waitForSelector('#lmStart', { timeout: 8000 }); await a1.page.click('#lmStart'); await a1.page.waitForSelector('#lmRun', { timeout: 8000 });
+  await b1.page.evaluate(() => { S.meetHereAt = 0; lmHere_(); }); await b1.page.waitForSelector('#lmRun', { timeout: 8000 }).catch(() => {});
+  ok('the second phone is in the meeting', !!(await b1.page.$('#lmRun')));
+  const before = mem['leadMeet:siemreap'].past.length, w0 = JSON.stringify(mem['leadMeet:siemreap'].here);
+  await b1.page.evaluate(() => { S.meetHereAt = 0; lmHere_(); }); await wait(b1.page, 500);
+  ok('asking again a moment later writes nothing', JSON.stringify(mem['leadMeet:siemreap'].here) === w0);
+  await a1.page.evaluate(() => lmCall_('leadMeetEnd', [{}])); await wait(a1.page, 800);
+  ok('the first phone ended it', !mem['leadMeet:siemreap'].run && mem['leadMeet:siemreap'].past.length === before + 1);
+  await b1.page.evaluate(() => lmCall_('leadMeetUpdate', [{ part: 1 }])); await wait(b1.page, 1500);
+  ok('the second phone, tapping on, lands on the record — no second meeting', !(await b1.page.$('#lmRun')) && !!(await b1.page.$('#lfDone, #lmPast')) && !mem['leadMeet:siemreap'].run && mem['leadMeet:siemreap'].past.length === before + 1, await b1.page.evaluate(() => [lmT_().sec, lmT_().funDone]));
+  await a1.ctx.close(); await b1.ctx.close();
+}
 ok('no script errors anywhere', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
