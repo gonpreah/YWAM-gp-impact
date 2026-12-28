@@ -9525,3 +9525,60 @@ div.orFSumRow { cursor:default; }
 @keyframes wgwFlash { 0%,100% { box-shadow:0 0 0 0 transparent; } 30% { box-shadow:0 0 0 4px var(--accent); } }
 .wgwFlash { animation:wgwFlash 1.4s ease; }
 @media (prefers-reduced-motion:reduce){ .wgwFlash { animation:none; outline:3px solid var(--accent); } }
+
+/* ===== GP Tasks beta, round 3: the tabs joined up (90-gptabs.js, Dec 2026) ===== */
+.gtListHead.g4Slim { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:6px; }
+.g4ListSub { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; min-width:0; }
+.g4Links { align-items:center; }
+.g4LinkSep { color:var(--muted); font-size:12.5px; }
+.g4LeadTop { margin-top:4px; }
+.g4Rl { border:1.5px solid color-mix(in srgb, var(--amber) 55%, var(--line)); background:color-mix(in srgb, var(--amber) 9%, var(--surface)); border-radius:14px; margin:4px 0 10px; }
+.g4RlHead { display:flex; align-items:center; gap:10px; width:100%; background:none; border:0; padding:10px 12px; font:inherit; font-size:14px; color:var(--ink); text-align:left; cursor:pointer; }
+.g4RlT { flex:1; min-width:0; }
+.g4RlWarn { color:var(--bad); font-weight:600; } .g4RlOk { color:var(--good); font-weight:600; }
+.g4RlCar { color:var(--muted); }
+.g4RlBody { padding:0 12px 10px; }
+.g4RlRow { border-top:1px solid var(--line); padding:8px 0; display:flex; flex-direction:column; gap:4px; }
+.g4RlOpen { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-align:left; display:flex; flex-direction:column; gap:5px; cursor:pointer; width:100%; }
+.g4RlTop { display:flex; justify-content:space-between; gap:8px; font-size:14.5px; } .g4RlTop span { font-weight:700; color:var(--amberDeep, var(--ink)); }
+.g4RlLine { font-size:12.5px; color:var(--muted); }
+.g4RlRow.warn .g4RlLine { color:var(--bad); font-weight:600; }
+.g4RlAdd { align-self:flex-end; margin:0; padding:2px 0; width:auto; font-size:13px; font-weight:700; }
+.g4RlTip { margin:6px 0 0; font-size:12.5px; }
+.g4Next { display:block; margin-top:8px; font-size:12.5px; color:var(--ink); background:color-mix(in srgb, var(--ink) 5%, var(--surface)); border-radius:10px; padding:7px 10px; overflow-wrap:anywhere; }
+.g4Next.warn { color:var(--bad); background:color-mix(in srgb, var(--bad) 9%, var(--surface)); font-weight:700; }
+.g4PartRow { display:flex; flex-direction:column; gap:8px; margin:4px 0 8px; }
+.g4PartL { font:700 12px var(--fontBody, inherit); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); } .g4PartL small { text-transform:none; letter-spacing:0; font-weight:500; }
+.g4Parts { display:flex; flex-wrap:wrap; gap:8px; }
+.g4Part { border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:12px; padding:7px 11px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; max-width:100%; overflow-wrap:anywhere; text-align:left; }
+.g4Part.proj.on { border:2px solid var(--accent); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); color:var(--accent); }
+.g4Part.rock.on { border:2px solid var(--amberDeep, var(--amber)); background:color-mix(in srgb, var(--amber) 14%, var(--surface)); color:var(--amberDeep, var(--ink)); }
+.g4Part.more { border-style:dashed; color:var(--muted); }
+#g4PartSel { width:100%; }
+.g4PartNote { margin:0; font-size:12.5px; }
+.g4RockSeg { margin:10px 0 6px; }
+.g4SecLink { margin-top:10px; } .g4SecLink .g4Link { font-size:13px; }
+.g4RlRow { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px; align-items:end; }
+.g4RlRow .g4RlOpen { grid-column:1; } .g4RlRow .g4RlAdd { grid-column:2; align-self:end; padding-bottom:1px; }
+
+/* the leadership meeting: who is here, before it starts (27-meeting.js lmLobbyHtml_) */
+.lmLobby { margin:2px 0 12px; }
+.lmLobbyHead { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin-bottom:8px; } .lmLobbyHead .hint { margin:0; font-size:12.5px; }
+.lmLobbyFaces { display:grid; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); gap:8px; }
+.lmLobbyFaces .lfPerson { cursor:default; }
+
+/* GP Tasks' beta boards drawn like the leadership Kanban (90-gptabs.js g4LeadCols_, Dec 2026) */
+.g4LeadBoard { margin-top:4px; }
+.g4LeadBoard .leadCard.g4RpK.rock { border-left:3px solid var(--amber); }
+.g4LeadBoard .leadCard.g4RpK.proj, .g4LeadBoard .leadCard.g4ProjCard { border-left:3px solid var(--accent); }
+.g4LeadBoard .leadCard { padding:6px 7px 9px; }
+.g4LeadBoard .g4KHead { display:block; width:100%; background:none; border:0; padding:0; margin:0; text-align:left; font:inherit; color:inherit; cursor:pointer; }
+.g4LeadBoard .g4KHead .leadTitle svg, .g4LeadBoard .g4KHead .leadTitle img { width:13px; height:13px; vertical-align:-2px; }
+.g4LeadBoard .leadRock { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.g4LeadBoard .g4KTasks { margin:6px -2px 0; padding-top:6px; border-top:1px solid var(--line); }
+.g4LeadBoard .g4KTasks .g4TRow { gap:6px; padding:4px 0; font-size:12px; }
+.g4LeadBoard .g4KTasks .g4TRow small { font-size:10.5px; }
+.g4LeadBoard .g4KTasks .gtCheck { width:20px; height:20px; min-width:20px; font-size:11px; }
+.g4LeadBoard .g4KTasks .g4KOpen { margin-top:6px; width:100%; font-size:12px; padding:5px 6px; }
+.g4LeadBoard .g4KTasks .g4RowT, .g4LeadBoard .g4KTasks .g4RowT > span { font-size:12px; line-height:1.3; }
+.g4LeadBoard .leadTitle { font-size:12.5px; }

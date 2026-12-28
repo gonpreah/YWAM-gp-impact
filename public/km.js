@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  'Here now · {n}': 'នៅទីនេះឥឡូវ · {n}',
+  'Faces light up as people open the meeting': 'មុខរបស់អ្នកដែលបើកកិច្ចប្រជុំនឹងភ្លឺឡើង',
   // §317 Admin's campus view; Campus Leadership's Mentors (Dec 2026)
   "Look at a campus": "មើលមណ្ឌលមួយ",
   "See the app as the other campus sees it: My Ministry, Base, Team and the rest. Only a view — your profile stays where it is, and you still count in your own campus.": "មើលកម្មវិធីដូចមណ្ឌលម្ខាងទៀតមើល៖ ការបម្រើរបស់ខ្ញុំ មូលដ្ឋាន ក្រុម និងផ្នែកផ្សេងទៀត។ គ្រាន់តែជាការមើលប៉ុណ្ណោះ — ប្រវត្តិរូបរបស់អ្នកនៅដដែល ហើយអ្នកនៅតែរាប់ក្នុងមណ្ឌលរបស់អ្នក។",

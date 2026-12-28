@@ -11371,3 +11371,9 @@ Admin → Look at a campus is only a view now (the profile never moves); Campus 
 - Mentor taken off → បានដកអ្នកណែនាំចេញ
 - Choose their mentor first → សូមជ្រើសអ្នកណែនាំរបស់គេជាមុនសិន
 - Take off their mentor? → ដកអ្នកណែនាំរបស់គេចេញ?
+
+## 318. The leadership meeting: who is here, before Start (Dec 2026)
+Shown above Start, over the faces of the leaders who have the meeting open.
+
+- Here now · {n} → នៅទីនេះឥឡូវ · {n}
+- Faces light up as people open the meeting → មុខរបស់អ្នកដែលបើកកិច្ចប្រជុំនឹងភ្លឺឡើង

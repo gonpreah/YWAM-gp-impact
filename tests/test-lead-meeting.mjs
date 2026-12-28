@@ -65,7 +65,7 @@ ok('… and the thirteen weeks of the scorecard, newest first', r.weeks.length =
 ok('an overseer and an admin may', (await call('getLeadMeeting', O)).ok === true && (await call('getLeadMeeting', ['ada', '1234'])).ok === true);
 const WRITES = [['saveLeadMeetSettings', [{ day: 3 }]], ['saveLeadScore', [{ name: 'x' }]], ['deleteLeadScore', ['x']], ['saveLeadScoreValue', ['x', 'y', 1]],
   ['saveLeadRock', [{ title: 'x' }]], ['deleteLeadRock', ['x']], ['saveLeadHeadline', [{ text: 'x' }]], ['deleteLeadHeadline', ['x']],
-  ['leadMeetStart', []], ['leadMeetUpdate', [{ part: 1 }]], ['leadMeetTodo', [{ text: 'x' }]], ['leadMeetSolve', [{ cardId: 'x', decision: 'y' }]], ['leadMeetEnd', [{}]]];
+  ['leadMeetStart', []], ['leadMeetUpdate', [{ part: 1 }]], ['leadMeetTodo', [{ text: 'x' }]], ['leadMeetSolve', [{ cardId: 'x', decision: 'y' }]], ['leadMeetEnd', [{}]], ['leadMeetHere', []]];
 let shut = true, shutX = true;
 for (const w of [['getLeadMeeting', []]].concat(WRITES)) {
   const a = await call(w[0], ['cam', '1234'].concat(w[1])); if (a.ok !== false || a.err !== 'not_authorized') shut = false;
@@ -284,6 +284,31 @@ r = await call('demoCall', ['getLeadMeeting', ['demo', '0000']]);
 ok('the preview’s made-up person (not in leadership) gets nothing', !r || r.ok === false);
 r = await call('demoCall', ['leadMeetStart', ['demo', '0000']]);
 ok('… and the preview never runs a meeting write', !r || r.ok === false);
+
+console.log('=== who is here, by itself (Dec 2026, Andrew: "just by them going on to it … you don’t have to manually tap the names") ===');
+r = await call('getLeadMeeting', D);
+if (r.run) await call('leadMeetEnd', D.concat([{ cancel: true }]));
+r = await call('leadMeetHere', O);
+ok('opening the meeting says I am here: my face is in hereNow before anyone starts', r.ok && !r.run && r.hereNow.includes('st_o'), JSON.stringify(r.hereNow));
+r = await call('leadMeetHere', D);
+ok('… and the next person’s too', r.hereNow.includes('st_o') && r.hereNow.includes('st_d'));
+r = await call('leadMeetHere', ['cam', '1234']);
+ok('someone outside Campus Leadership is not let in', !r || r.ok === false);
+r = await call('leadMeetHere', ['pat', '1234']);
+ok('another campus’s leader is on their own campus’s meeting, not this one', r.ok && !r.hereNow.includes('st_o'));
+r = await call('leadMeetStart', D);
+ok('Start: everyone who has it open is there already, no tapping', r.ok && r.run.present.includes('st_d') && r.run.present.includes('st_o') && !r.run.present.includes('st_p'), JSON.stringify(r.run && r.run.present));
+r = await call('leadMeetUpdate', D.concat([{ present: ['st_d'] }]));
+ok('taken off by a tap', r.ok && r.run.present.join() === 'st_d' && r.run.away.includes('st_o'));
+r = await call('leadMeetHere', O);
+ok('… stays off: the page saying "here" again doesn’t put them back', r.ok && !r.run.present.includes('st_o'));
+r = await call('leadMeetUpdate', D.concat([{ present: ['st_d', 'st_o'] }]));
+ok('… a tap puts them back', r.ok && r.run.present.includes('st_o') && !r.run.away.includes('st_o'));
+const doc = mem['leadMeet:siemreap'];
+doc.here.st_o = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+r = await call('getLeadMeeting', D);
+ok('someone who closed it a while ago is no longer "here now"', !r.hereNow.includes('st_o') && r.hereNow.includes('st_d'));
+await call('leadMeetEnd', D.concat([{ cancel: true }]));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

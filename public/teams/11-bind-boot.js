@@ -1214,6 +1214,7 @@ function gpLabelFix_(){
 var _finSeenKey=null;   // the ministry the finance pages last drew for (bind)
 function bind(){
   try{ gpLabelFix_(); }catch(e){}
+  try{ if(typeof g4BoardDrag_==='function') g4BoardDrag_(); }catch(e){}   // the beta GP Tasks boards move like the leadership Kanban (90-gptabs.js)
   /* a team's link and a team's own view (43-teamapp.js): their few buttons, and nothing of the staff app's loaders */
   if(S.teamApp || (S.tjoin && !S.me)){
     bindTeamJoin_(); bindTeamApp_();

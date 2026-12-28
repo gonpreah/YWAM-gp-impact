@@ -133,6 +133,14 @@ try {
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
     const cols = await page.$$eval('#g4Board [data-g4col]', (c) => c.map((x) => x.getAttribute('data-g4col') + ':' + [...x.querySelectorAll('[data-g4card]')].map((k) => k.getAttribute('data-g4card')).join(' ')));
     ok('… as a board: rocks and projects in To do · Doing · Done, moving along by themselves', /doing:[^;]*project\|pj_goals/.test(cols.join(';')) && /todo:[^;]*project\|pj_kit/.test(cols.join(';')) && /rock\|r1/.test(cols.join(';')), cols);
+    ok('… drawn like the leadership Kanban: its columns, small cards with a coloured edge, who · when · ☑ n/m', !!(await page.$('#g4Board .leadCols .leadCol[data-g4col="todo"] .leadColHead .leadColN')) && !!(await page.$('#g4Board .leadCard[data-g4card="project|pj_goals"] .leadMeta .leadTaskCount')) && /Hold and drag/.test(await txt(page, '#g4Board .leadDragHint')));
+    {   /* hold-and-drag (a mouse drag) moves a card to another column, as on the leadership board */
+      const from = await page.$('[data-g4card="project|pj_kit"] .leadMeta'), to = await page.$('#g4Board .leadCol[data-g4col="done"]');
+      await page.evaluate(() => document.querySelector('#g4Board').scrollIntoView({ block: 'start' })); await page.waitForTimeout(200);
+      const a = await from.boundingBox(), b = await to.boundingBox();
+      await page.mouse.move(a.x + 8, a.y + 4); await page.mouse.down(); await page.mouse.move(a.x + 30, a.y + 20, { steps: 4 }); await page.mouse.move(b.x + b.width / 2, b.y + 60, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1200);
+      ok('… dragging a card onto Done moves it there (and saves it)', await page.$eval('#g4Board .leadCol[data-g4col="done"]', (c) => !!c.querySelector('[data-g4card="project|pj_kit"]')));
+    }
     await page.click('[data-g4exp="project|pj_goals"]'); await page.waitForTimeout(300);
     ok('… a tap on a card shows its tasks right there, to tick', /Hang the nets/.test(await txt(page, '[data-g4card="project|pj_goals"] .g4KTasks')) && !!(await page.$('[data-g4card="project|pj_goals"] [data-g4tick="tk_hang"]')));
     await shot(page, '3-board');
@@ -160,6 +168,8 @@ try {
     const rocks = await page.$$eval('#g4RpList [data-g4open]', (b) => b.map((x) => x.textContent));
     ok('Rocks only: this quarter’s, with their bars', rocks.some((c) => /Start a girls’ football league/.test(c) && /%/.test(c)) && !rocks.some((c) => /Wash the kit/.test(c)), rocks);
     await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
+    ok('a rock opens on This week, beside All tasks and Projects', !!(await page.$('[data-g4rv="week"].on')) && (await page.$$('[data-g4rv]')).length === 3);
+    await page.click('[data-g4rv="proj"]'); await page.waitForTimeout(200);
     ok('a rock’s page lists its projects and its own tasks', /Fix the goal nets/.test(await txt(page, '#g4Page')) && /Ask the school for a field/.test(await txt(page, '#g4Page')));
     await shot(page, '5-rock');
     // a project made from the rock's own page opens, ready for its first task (Dec 2026, Andrew: adding a task sent him back to the rock)
@@ -173,6 +183,7 @@ try {
     ok('… the first task goes into it and the page stays on the project', ct && ct.projId === mp.id && (await page.evaluate(() => S.g4.open && S.g4.open.id)) === mp.id && /0 of 1 tasks done/.test(await txt(page, '#g4Cnt')));
     await page.click('#g4BackIn'); await page.waitForTimeout(300);
     await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
+    await page.click('[data-g4rv="proj"]'); await page.waitForTimeout(200);
     // ＋ a project, in a rock
     await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.click('[data-g4show="all"]'); await page.waitForSelector('#g4Plus');
     await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
@@ -191,6 +202,47 @@ try {
     await shot(page, '6-help');
     await page.click('#g4HelpOk'); await page.waitForTimeout(200);
     ok('… and it closes', !(await page.$('#g4Help')));
+    await ctx.close(); }
+  // ---- round 3: the tabs joined up (Dec 2026, Andrew: "integrate them well together … it shouldn't have to show it twice") ----
+  { const { ctx, page } = await open('kim');
+    await page.evaluate(() => { gptOpenPage_(); }); await page.waitForSelector('#g4Seg', { timeout: 8000 });
+    await page.click('[data-gptlist="tl_sp"]'); await page.waitForTimeout(500);
+    ok('Tasks: the list’s name is said once (its tab); one small line under it', !!(await page.$('.gtListHead.g4Slim')) && !(await page.$('.gtListHeadTxt')) && /Youth Education · the ministry’s list/.test(await txt(page, '.g4ListSub')));
+    ok('a rocks line on top of the list, folded, saying a rock has nothing planned this week', !!(await page.$('#g4Rl:not(.open)')) && /need(s)? a task this week/.test(await txt(page, '#g4Rl')));
+    await page.click('[data-g4rl]'); await page.waitForTimeout(250);
+    ok('… opened: each rock with its bar and this week; nothing planned is flagged', !!(await page.$('#g4Rl.open [data-g4rlrow="r1"].warn')) && /Nothing planned this week/.test(await txt(page, '[data-g4rlrow="r1"]')));
+    await shot(page, '9-rockline');
+    await page.click('[data-g4rladd="rock|r1"]'); await page.waitForSelector('#gtNew');
+    ok('“＋ Add a task” on that rock opens a new task already part of it', !!(await page.$('#g4PartRow [data-g4part2="rock|r1"].on')));
+    await page.fill('#gptAddInput', 'Book the referee'); await page.click('#gptAddBtn'); await page.waitForTimeout(1300);
+    const rt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Book the referee');
+    ok('… saved in the open list, part of the rock', rt && rt.rockId === 'r1' && rt.listId === 'tl_sp', rt);
+    await page.click('#gtAdd'); await page.waitForSelector('#gtNew');
+    ok('a new task has “Part of (optional)” with the list’s projects and rocks', !!(await page.$('#g4PartRow [data-g4part2="project|pj_goals"]')) && !!(await page.$('#g4PartRow [data-g4part2="rock|r1"]')));
+    await page.fill('#gptAddInput', 'Order cones'); await page.click('[data-g4part2="project|pj_goals"]'); await page.waitForTimeout(200);
+    ok('… picking a project in a rock says it counts for both, and keeps the title typed', /counts for both/.test(await txt(page, '#g4PartRow')) && (await page.$eval('#gptAddInput', (e) => e.value)) === 'Order cones');
+    await shot(page, '10-partof');
+    await page.click('#gptAddBtn'); await page.waitForTimeout(1300);
+    const pt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Order cones');
+    ok('… saved, part of the project', pt && pt.projId === 'pj_goals' && pt.listId === 'tl_sp', pt);
+    const order = pt ? await page.$$eval('[data-gptitem="' + pt.id + '"] .g4Links > *', (l) => l.map((x) => x.className)) : [];
+    ok('… and it says its project and rock on one line: 📁 project › 🪨 rock', /proj/.test(order[0] || '') && /g4LinkSep/.test(order[1] || '') && /rock/.test(order[2] || ''), order);
+    await page.click('#gtAdd'); await page.waitForSelector('#gtNew');
+    ok('… and the next new task in this list starts on the project used last', !!(await page.$('#g4PartRow [data-g4part2="project|pj_goals"].on')));
+    await page.click('#gtNewScrim').catch(() => {}); await page.waitForTimeout(200);
+    await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#g4RpList');
+    ok('Rocks & Projects: the tab is the title — no big heading saying it again', !(await page.$('#g4Page .g4H')) && /Rocks are this quarter/.test(await txt(page, '#g4Page')));
+    ok('… every rock and project card says what is next, or that nothing is planned this week', /Next:|Nothing planned this week/.test(await txt(page, '[data-g4open="rock|r1"]')) && /Next:/.test(await txt(page, '[data-g4open="project|pj_goals"]')));
+    await page.click('#g4Seg [data-g4part="tasks"]'); await page.waitForTimeout(400);
+    await page.click('[data-gptlist="tl_sp"]').catch(() => {}); await page.waitForTimeout(300);
+    if (!(await page.$('#g4Rl.open'))) { await page.click('[data-g4rl]'); await page.waitForTimeout(200); }
+    await page.click('[data-g4rlrow="r1"] .g4RlOpen'); await page.waitForSelector('#g4BackIn');
+    ok('a rock opened from the Tasks tab goes back to Tasks', /Tasks/.test(await txt(page, '#g4BackIn')));
+    await page.click('[data-g4rv="all"]'); await page.waitForTimeout(200);
+    const rtx = await txt(page, '#g4RockTasks');
+    ok('… All tasks: every task inside the rock, by project, then the rock’s own', /Fix the goal nets/.test(rtx) && /Order cones/.test(rtx) && /The rock’s own tasks/.test(rtx) && /Book the referee/.test(rtx), rtx.slice(0, 200));
+    await page.click('#g4BackIn'); await page.waitForTimeout(400);
+    ok('… and back on the Tasks tab', !!(await page.$('#g4Seg [data-g4part="tasks"].on')));
     await ctx.close(); }
   // ---- the separate GP Tasks app: tasks and the calendar, linked ----
   { const { ctx, page } = await open('kim', { app: true });

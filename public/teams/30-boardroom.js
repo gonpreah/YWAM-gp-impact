@@ -23,7 +23,7 @@ var BD_VIEWS=['bdover','bdcamp','bdfin','bdroom','bdinvite'];
 var BR_PCT={ checkin:1, app:1, goals:1, mentor:1, contract:1, rocks:1 };   // the board's own scorecard counts these as a share of the staff (BOARD_PCT in api.js)
 var BR_FNS={ getLeadBoard:1, saveLeadCard:1, deleteLeadCard:1, saveLeadTask:1, deleteLeadTask:1, saveLeadNote:1, saveLeadSettings:1,
   getLeadMeeting:1, saveLeadMeetSettings:1, saveLeadScore:1, deleteLeadScore:1, saveLeadScoreValue:1, saveLeadRock:1, deleteLeadRock:1,
-  saveLeadHeadline:1, deleteLeadHeadline:1, leadMeetStart:1, leadMeetUpdate:1, leadMeetTodo:1, leadMeetSolve:1, leadMeetEnd:1 };
+  saveLeadHeadline:1, deleteLeadHeadline:1, leadMeetStart:1, leadMeetUpdate:1, leadMeetTodo:1, leadMeetSolve:1, leadMeetEnd:1, leadMeetHere:1 };
 var BR_KEYS=['lead','leadErr','leadLoading','leadTab','leadFilter','leadForm','leadEdit','leadOld','leadNoteDate','leadNoteTask','leadDrafts','leadShown','leadLines',
   'meet','meetErr','meetLoading','meetPend','meetSkew','mt','ltOpen','ltDraft'];
 var BD_INVITE_DAYS=[3,7,14,30];

@@ -323,7 +323,10 @@ function gtListHtml_(L){
   /* ‹ › on the head step through the lists (Andrew, Oct 2026: "the slide isn't working the best — small arrows?") */
   var ids=gptLists_(S.gptScope).map(function(x){ return x.id; }), at=ids.indexOf(L.id);
   var nav = !S.gptScope && gptPjRow_() ? pjNavHtml_(false) : ids.length>1 ? '<span class="gtListNav"><button class="weekArrow" id="gtPrevList"'+(at>0?'':' disabled')+' aria-label="'+esc(t('Previous list'))+'">‹</button><button class="weekArrow" id="gtNextList"'+(at<ids.length-1?'':' disabled')+' aria-label="'+esc(t('Next list'))+'">›</button></span>' : '';
-  var h='<div class="gtList'+(S.gtSlide ? ' gtSlide'+S.gtSlide : '')+'"><div class="gtListHead"><div class="gtListHeadTxt"><b>'+gptKindIc_(L)+esc(gptChipName_(L))+gptColorDot_(L)+'</b><span>'+esc(gptListLabel_(L))+'</span></div>'+nav+'</div>';
+  /* the beta's tabs (90-gptabs.js): the list's tab already says its name, so the head is one small line (Dec 2026, Andrew: "it shouldn't have to show it twice") */
+  var slim=!S.gptScope && typeof g4Open4_==='function' && g4Open4_();
+  var h='<div class="gtList'+(S.gtSlide ? ' gtSlide'+S.gtSlide : '')+'">'+(slim ? '<div class="gtListHead g4Slim"><span class="g4ListSub">'+gptColorDot_(L)+esc(g4ListSub_(L))+'</span>'+nav+'</div>'+g4RockLineHtml_()
+    : '<div class="gtListHead"><div class="gtListHeadTxt"><b>'+gptKindIc_(L)+esc(gptChipName_(L))+gptColorDot_(L)+'</b><span>'+esc(gptListLabel_(L))+'</span></div>'+nav+'</div>');
   if(gptIsMain_(L) && !S.gptScope){
     var wkN=gptWeekTasks_().length;
     h+='<div class="campusSeg gtInboxSeg" id="gtInboxSeg"><button class="campusBtn'+(S.gptWeek?'':' on')+'" data-gptweek="0">'+esc(t('Inbox'))+'</button>'+
@@ -411,7 +414,7 @@ function gtNewHtml_(){
   return '<div class="scrim" id="gtNewScrim"></div><div class="gtSheet" id="gtNew" role="dialog" aria-label="'+esc(t('New task'))+'">'+
     (asks ? '<p class="hint gtAsks">🤝 '+esc(gpT('A request to {name} — they say whether they can take it on.',{name:t(L.ministry||L.dept)}))+'</p>' : '')+
     '<input type="text" id="gptAddInput" class="gtNewTitle" maxlength="200" placeholder="'+esc(t('New task'))+'" value="'+esc(N.title||'')+'">'+
-    (typeof olForHtml_==='function' ? olForHtml_(N) : '')+
+    (typeof olForHtml_==='function' ? olForHtml_(N) : '')+(typeof g4PartHtml_==='function' ? g4PartHtml_(N) : '')+
     (N.showNotes ? '<textarea id="gtNewNotes" rows="2" maxlength="2000" placeholder="'+esc(t('Add details'))+'">'+esc(N.notes||'')+'</textarea>' : '')+
     (N.showWhen ? '<div class="gtWhen"><input type="date" id="gptAddDue" value="'+esc(N.due||'')+'" aria-label="'+esc(t('Set date'))+'"><input type="time" id="gptAddTime" step="900" value="'+esc(N.time||'')+'" aria-label="'+esc(t('Set time'))+'"></div>' : '')+
     (N.showWho ? ppickHtml_({ key:'new', people:ppickPeopleFor_(L), chosen:N.whos, multi:true, placeholder:t('Type a name to give it to them'),
@@ -789,6 +792,8 @@ function gtSaveNew_(){
   var asks=!P && !L.canEdit;
   if(P && !(N.whos||[]).length && typeof olForMe_==='function' && olForMe_()) N.whos=[S.me.id];
   var whos=N.whos||[], at=P ? {} : { listId:L.id }; if(P) at[P.k==='rock' ? 'rockId' : 'projId']=P.id;
+  else if(N.link && typeof g4Open4_==='function' && g4Open4_()){ at[N.link.k==='rock' ? 'rockId' : 'projId']=N.link.id; }   // Part of (90-gptabs.js)
+  if(!P && typeof g4PartRemember_==='function' && g4Open4_()) g4PartRemember_(N);
   gptSaveTask_(Object.assign(at, { title:v, notes:N.notes||'', due:N.due||'', time:N.due ? (N.time||'') : '' }, whos.length || !P ? { assignees:whos } : {}),
     asks ? gpT('Asked — {name} will see it in their list',{name:t(L.ministry||L.dept)}) : (whos.length && !(whos.length===1 && whos[0]===S.me.id) ? gpT('Added — {name} will be told',{name:whos.map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ')}) : t('Added')),
     function(){ S.gtNew=null; if(typeof pjT_==='function') pjT_().tab=''; }, N);
