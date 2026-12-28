@@ -3484,6 +3484,35 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   tasks"); ids, keys and handlers keep `todo` (`data-lmtodoadd`, `leadMeetTodo`, `run.todos`, `sec:'todos'`). The Khmer is the same words
   under the new English keys (PENDING_KM). Where the notes in this file say "to-do", read "task".
 
+## The L10 meeting — in beta, part `l10` (teams/94-l10.js; api.js L10_ORDER, Dec 2026, Andrew)
+"Let's push the L10 meeting structure onto the beta" — from the preview he approved (artifact "L10 meeting"). The same leadership meeting
+(27-meeting.js: its store, handlers, clocks, ratings, record), in another order, on one page, with the Kanban beside it.
+- **It belongs to the run**: `leadMeetStart(user, pin, {l10:true})` by someone with the part (`betaOk_`, never the board room) sets
+  `run.l10`, `run.order` (`L10_ORDER`: checkin · score · **todos** · **rocks** · headlines · issues · wrap) and `run.minutes` (`L10_MINUTES`:
+  5 · 5 · 5 · 30 · 5 · 30 · 10 = 90). `meetSpend_` and the record's `planned` read them (`meetOrder_`). So every phone in that meeting — a
+  leader without the part too — draws the L10 screens (`l10Run_()`); the page reads the order and minutes through `lmParts_()` /
+  `lmMin_(k)` / `lmInfo_(k)`. Someone without the part starts the usual meeting.
+- **Before it starts** (`l10On_()`): the head says "90 minutes · seven parts on one page", **Before we start · your tasks from last week**
+  (`l10LobbyHtml_`, `#l10Before`, the meeting's own `[data-lmtick]`), and What we'll go through (`#l10Going`).
+- **One page** (`l10RunHtml_`, `#lmRun.l10Run.lfRun`, so the ministry header, tabs and bottom bar step aside): the bar (`.l10Now`
+  "3 of 7 · Last week's tasks", both clocks, `.l10Stops`, the time bar `#lfBar`), then every part a row (`.l10Part[data-l10part]` past | now |
+  later, `l10Sum_(k)` says where it stands), the one going on open. **The board** (`leadBoardHtml_()`, filter All) is `#l10Side`: beside
+  the meeting from 1000px (sticky; `main.wide` grows to 1400px), behind **🧩 Board** (`#l10BoardBtn` / `#l10BoardClose`, `T.l10Board`) on a
+  phone, where its columns are two a row — never a sideways scroller.
+- **Rocks & projects** (`l10RocksHtml_`, `l10Items_`): leadership's rocks this quarter and the board's project cards. **Needs us** = a rock
+  off track, or a rock / project with no open task; the rest fold to one line (`#l10Fine`, `T.l10Fine`). A row (`[data-l10item="rock|id"]`,
+  `[data-l10open]`) opens to its tasks (`l10RockTasks_`: the meeting's `rockTasks` — GP tasks carrying the rock, sent only while an L10 runs —
+  and its projects' little tasks; a card task ticks by `[data-lmtick]`, a GP-only one by `[data-l10gtick]` → saveGpTask) and **Give out a
+  task** (`[data-l10givein]`, who `[data-l10who]`, the day `#l10Due_<id>`, `[data-l10give]` → `leadMeetTodo {rockId | cardId, owner, due}`;
+  in an L10 run a rock is put on the task without the `rocktasks` part). On / Off (`[data-l10st]`): **off asks why in one line**
+  (`#l10WhyIn`, `[data-l10whysave]`; the rock's `why`, ≤200, kept by `rockSave_` when sent) and puts "Rock off track: …" on the agenda by
+  itself, the why as its notes (`l10Agenda_`). Each department's rocks are folded under it (`#l10Depts`).
+- **Wrap up**: ⭐ big 3 works in an L10 run without the `projects` part (`leadMeetBig3`). **The end** (`l10Ended_` → `#l10Done`): the
+  meeting's numbers and a recap to copy (`l10RecapText_`, `#l10Recap`, `#l10Copy`) from the record, which for an L10 also keeps `l10: true`,
+  `off` [{title, why, owner}] and `big3: true` on each new task that went into its owner's big 3.
+- Words inline {en, km} (`L10_TX`), Khmer a draft. On screen it is never called "L10" inside the meeting (the Beta page names the part).
+- tests/test-l10.mjs (server), tests/test-l10-ui.mjs (`L10_SHOTS=<folder>`). sw.js SHELL v103.
+
 ## The leadership meeting, livelier — in beta, part `meetfun` (end of teams/27-meeting.js, Dec 2026, Uriah)
 "Keep improving the eos meeting and … make it as easy and fun youthy as possible." The same meeting (seven parts, two clocks, the same
 saves and handlers) drawn lighter while the part is on — `lmFun_()` = `featureOn_('meetfun')`, never in the Advisory Board's room. Nothing
