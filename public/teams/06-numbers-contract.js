@@ -122,7 +122,7 @@ document.addEventListener('click', function(e){
    overseer's done / not done list is numbersDeptListHtml_, inside their department card (pulseCardHtml_). */
 function numbersExempt_(dept, min){ return isSrqMinistry_(dept, min) || isTeamsMinistry_(dept, min) || dept===BL_DEPT || (dept==='Leadership Development' && !!min && min===dtsToolMin(S.me && S.me.campus)) || (dept==='Community Service' && min==='Cafe'); }   // the Cafe's tool fills its numbers (Dec 2026)   // GPDTS counts itself
 function weekFriday_(wk){ var d=new Date(mondayOfWeek_(wk)); d.setDate(d.getDate()+4); return d; }
-function shortDay_(d){ return MONTH_ABBR[d.getMonth()]+' '+d.getDate(); }
+function shortDay_(d){ return t(MONTH_ABBR[d.getMonth()])+' '+d.getDate(); }
 /* 'done' · 'upcoming' (before Friday) · 'today' (Friday) · 'late' */
 function numbersDueState_(wk, logged){
   if(logged) return 'done';
@@ -1679,7 +1679,7 @@ function myContractHtml(){
   h+='<h3>✍️ '+esc(t('Legal documents'))+' <small>· '+n+'/'+docs.length+'</small></h3><div class="card slim" id="mycLegal">';
   if(!l.child) h+='<p class="sub" style="margin:0 0 6px">'+esc(t('Everyone reads and signs the revised Child Protection Agreement.'))+'</p>';
   h+=docs.map(function(x){ var g=l[x.id];
-    return '<div class="hrLegalRow" data-myclegal="'+esc(x.id)+'"><span class="hrLegalName">'+(g?'✅':'⬜')+' '+esc(x.title)+'</span>'+
+    return '<div class="hrLegalRow" data-myclegal="'+esc(x.id)+'"><span class="hrLegalName">'+(g?'✅':'⬜')+' '+esc(t(x.title))+'</span>'+
       (g ? '<span class="rowSub">'+esc(fmtDateShort_(g.at))+(g.from==='portal'?' · '+esc(t('in the portal')):'')+'</span><button class="linkbtn inline" data-myclegalpdf="'+esc(x.id)+'">📄 PDF</button>'
          : '<a class="btn small" href="portal.html?staff=1&doc='+encodeURIComponent(x.id)+'">'+esc(t('Read and sign'))+'</a>')+'</div>'; }).join('');
   return h+'</div>';
@@ -1729,7 +1729,7 @@ function hrLegalHtml_(p){
   var h='<h3>✍️ '+esc(t('Legal documents'))+' <small>· '+n+'/'+docs.length+'</small></h3><div class="card slim" id="hrLegal">';
   if(n<docs.length) h+='<p class="sub" style="margin:0 0 6px">'+esc(t('They sign these in My contract (☰ menu). Ones signed in the portal as an applicant count too.'))+'</p>';
   h+=docs.map(function(d){ var s=l[d.id];
-    return '<div class="hrLegalRow" data-hrlegal="'+esc(d.id)+'"><span class="hrLegalName">'+(s?'✅':'⬜')+' '+esc(d.title)+(s && s.disclose ? ' <span class="hrFlag">'+esc(t('has something to disclose privately'))+'</span>' : '')+'</span>'+
+    return '<div class="hrLegalRow" data-hrlegal="'+esc(d.id)+'"><span class="hrLegalName">'+(s?'✅':'⬜')+' '+esc(t(d.title))+(s && s.disclose ? ' <span class="hrFlag">'+esc(t('has something to disclose privately'))+'</span>' : '')+'</span>'+
       (s ? '<span class="rowSub">'+esc(fmtDateShort_(s.at))+'</span><button class="linkbtn inline" data-hrlegalpdf="'+esc(d.id)+'">📄 PDF</button>' : '<span class="rowSub">'+esc(t('Not yet'))+'</span>')+'</div>'; }).join('');
   return h+'</div>';
 }

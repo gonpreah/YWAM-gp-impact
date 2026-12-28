@@ -248,6 +248,18 @@ try {
     await l2.page.click('#qaEditBtn'); await l2.page.waitForTimeout(300);
     ok('… with a ✕ to take it off again', !!(await l2.page.$('.qaItem[data-qa="caltasks"] .qaX')));
     await l2.ctx.close(); }
+  /* two things missing from a profile, asked for on My Home (22-setup.js) */
+  { const me = mem.staff.find(x => x.id === 'st3'); me.staffType = ''; me.country = '';
+    const g = await open('dara'); await g.page.evaluate(() => { localStorage.setItem('gp-pgap-test', '1'); render(); });
+    ok('no kind of staff and no country: My Home asks for just those', !!(await g.page.$('#pgap')) && (await g.page.$$('[data-pgaptype]')).length === 3 && await g.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await g.page.click('[data-pgaptype="yap"]'); await g.page.selectOption('#pgap_country', 'Cambodia'); await g.page.click('#pgapSave'); await g.page.waitForTimeout(700);
+    const after = mem.staff.find(x => x.id === 'st3');
+    ok('… saved on their profile, nothing else changed, and the card goes', after.staffType === 'yap' && after.country === 'Cambodia' && after.ministry === 'Cafe' && !(await g.page.$('#pgap')), [after.staffType, after.country].join());
+    await g.ctx.close(); after.country = '';
+    const g2 = await open('dara'); await g2.page.evaluate(() => { localStorage.setItem('gp-pgap-test', '1'); render(); });
+    ok('only what is missing is asked', !!(await g2.page.$('#pgap_country')) && !(await g2.page.$('[data-pgaptype]')));
+    await g2.page.click('#pgapLater'); await g2.page.waitForTimeout(200);
+    ok('Later hides it', !(await g2.page.$('#pgap'))); await g2.ctx.close(); mem.staff.find(x => x.id === 'st3').country = 'Cambodia'; }
   ok('no page errors', !errors.length, errors.join(' | '));
 } catch (e) { fail++; console.log('CRASH', e && e.stack || e); }
 await browser.close(); srv.close();

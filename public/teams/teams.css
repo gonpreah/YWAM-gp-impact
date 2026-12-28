@@ -9153,6 +9153,25 @@ body.tchOn { overflow:hidden; }
    aside, and a closing sheet kept as a ghost is never in the way. */
 body.gpMotion :is(.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hpSheet,.tQrSheet,.g4Box,.sbSheet,.huntShow,.scbPop,.scbPopIn,.gameIntro) { animation:none; }
 .mvGhost, .mvGhost * { pointer-events:none !important; }
+
+/* a scorecard number in one line on the Advisory Board's pages: the name, last week's figure, ✓ or ✗ */
+.bdNum { display:flex; align-items:center; gap:10px; padding:8px 2px; border-top:1px solid var(--line); min-width:0; }
+.bdNumL { flex:1; min-width:0; overflow-wrap:anywhere; }
+.bdNumL b { display:block; font-weight:600; font-size:14px; }
+.bdNumL small { color:var(--faint); font-size:12px; }
+.bdNumV { flex:none; font-size:16px; }
+.bdNum .lmMark { flex:none; width:22px; text-align:center; font-weight:700; }
+.bdNum.on .lmMark { color:var(--good); }
+.bdNum.off .lmMark { color:var(--bad); }
+/* the quarter as a line, beside a number */
+.bdSpark { flex:none; display:inline-flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
+.bdSpark.wide { display:flex; align-items:flex-start; margin-top:8px; }
+.bdSpark svg { display:block; max-width:100%; }
+.bdSpark small { color:var(--faint); font-size:11px; }
+.bdSparkL { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.bdSparkG { stroke:var(--faint); stroke-width:1; stroke-dasharray:3 3; }
+.bdSparkD { fill:var(--accent); stroke:var(--surface); stroke-width:1.5; }
+
 /* ---- SR Hospitality: Stays · Beds · Set up, Book it, Arrived / Left (Dec 2026) ---- */
 .hospTabs.hospTabs3 { grid-template-columns:repeat(3, minmax(0,1fr)); }
 .hospTabs3 .hospTab { font-size:13px; padding:8px 2px; }
@@ -9273,6 +9292,66 @@ details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
 .g4Tab[data-g4part="rp"] .g4L { white-space:normal; line-height:1.05; font-size:.92em; text-align:center; }
 .g4TlName { position:sticky; left:0; z-index:1; background:var(--paper); }
 
+/* ==================== Every list is a project (teams/92-onelist.js, Dec 2026) ==================== */
+.olPage { display:block; }
+.olSeg { margin:10px 0 12px; display:flex; }
+.olSeg .ctTab { flex:1; }
+.olCard { display:block; width:100%; box-sizing:border-box; text-align:left; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin:0 0 10px; }
+.olCard.rock { border-color:color-mix(in srgb, var(--amber) 65%, var(--border)); }
+.olCard.loose { border-style:dashed; background:none; }
+.olCard.olOld { cursor:pointer; padding:10px 14px; }
+.olHead { display:flex; align-items:center; gap:10px; width:100%; background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; }
+button.olHead { cursor:pointer; }
+.olName { flex:1; min-width:0; overflow-wrap:anywhere; }
+.olName b { display:block; font-size:16px; line-height:1.3; }
+.olName small { display:block; font-size:12.5px; color:var(--muted); font-weight:400; }
+.olN { color:var(--muted); font-size:13px; font-weight:600; white-space:nowrap; }
+.olStar { flex:none; width:24px; text-align:center; font-size:20px; line-height:1; color:var(--faint); }
+.olStar.on { color:var(--amber); }
+.olCard .gtItem { border-top:1px solid var(--line); }
+.olInbox .olHead { margin-bottom:8px; } .loose .olHead { margin-bottom:6px; }
+.olRow { display:flex; align-items:center; border-top:1px solid var(--line); }
+.olRow .gtItem { flex:1; min-width:0; border-top:0; }
+.olPut { flex:none; width:44px; height:44px; border:0; background:none; font-size:18px; cursor:pointer; border-radius:12px; }
+.olAdd { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:12px 0 2px; font:inherit; font-weight:600; font-size:15px; color:var(--accent); cursor:pointer; }
+.olAddIn { margin-top:8px; }
+.olMore { display:block; padding:9px 0; }
+.olSecRow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.olSecRow .linkbtn { text-transform:none; letter-spacing:0; font-size:15px; font-weight:700; padding:6px 0; }
+.olSecN { text-transform:none; letter-spacing:0; font-weight:600; }
+.olFoot { display:flex; flex-wrap:wrap; gap:6px 18px; margin:14px 0 6px; }
+.olBar { display:flex; gap:12px; align-items:center; margin:10px 0; }
+.olBar select { flex:1; min-width:0; margin:0; } .olBar .linkbtn { white-space:nowrap; font-weight:700; }
+.olFlatSub { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; color:var(--muted); }
+.olFlatSub > span { min-width:0; overflow-wrap:anywhere; }
+.olSt { font-weight:700; white-space:nowrap; } .olSt.on, .olSt.done { color:var(--good); } .olSt.off { color:var(--warm); }
+.olFlat.rock { border-color:color-mix(in srgb, var(--amber) 65%, var(--border)); }
+.olSwitch { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; color:var(--ink); background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:12px 14px; margin:14px 0 10px; cursor:pointer; }
+.olSwitch.on { border-color:var(--amber); }
+.olSwitch:disabled { cursor:default; }
+.olKnob { flex:none; width:48px; height:28px; border-radius:14px; background:var(--border2); position:relative; transition:background .2s; }
+.olKnob i { position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--surface); transition:transform .2s; }
+.olSwitch.on .olKnob { background:var(--good); } .olSwitch.on .olKnob i { transform:translateX(20px); }
+.olSts { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin:0 0 12px; }
+.olStB { font:inherit; font-weight:700; font-size:14px; padding:11px 4px; border-radius:12px; border:1.5px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; }
+.olStB.k-on.on, .olStB.k-done.on { border-color:var(--good); color:var(--good); } .olStB.k-off.on { border-color:var(--warm); color:var(--warm); }
+.olFin { width:100%; margin-top:16px; }
+.olEdit { display:flex; flex-direction:column; gap:8px; } .olEdit input { margin:0; } .olDel { color:var(--warm); align-self:flex-start; }
+.olForL { font-weight:700; font-size:13.5px; margin:10px 0 6px; color:var(--muted); }
+.olPick { display:flex; flex-direction:column; gap:7px; max-height:min(44vh, 330px); overflow-y:auto; padding-bottom:2px; }
+.olOpt { flex:none; display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:var(--ink); background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:9px 12px; cursor:pointer; min-height:46px; }
+.olOpt.on { border-color:var(--accent); } .olOpt.rock.on { border-color:var(--amber); }
+.olOpt.new { color:var(--accent); font-weight:700; border-style:dashed; } .olOpt.new .olStar { color:var(--accent); }
+.olTick { color:var(--good); font-weight:800; }
+.olSheetH { font-size:18px; display:block; margin-bottom:4px; }
+.olSheet .btn { width:100%; margin-top:8px; }
+.olTeams { display:flex; flex-wrap:wrap; gap:8px; }
+.olTeams .g4ShowB { border:1.5px solid var(--border); border-radius:999px; padding:9px 14px; }
+.olTeams .g4ShowB.on { border-color:var(--accent); color:var(--accent); }
+.olSheet select { margin:8px 0 0; } .olWhoNote { min-height:20px; margin:8px 0 0; }
+@media (prefers-reduced-motion: reduce){ .olKnob, .olKnob i { transition:none; } }
+.olSheet .gtNewTitle { border:1.5px solid var(--border2); border-radius:12px; padding:11px 12px; margin:10px 0 0; }
+.olCard > .gtItem:first-child { border-top:0; }
 /* ===== The outreach visit form, one step a screen (Dec 2026, Andrew: "the scrolling part allows you to scroll sideways … make it clear
    … what you're inputting") ===== */
 .orSheet { overflow-x:hidden; }

@@ -763,7 +763,7 @@ function gpStaffMixHtml(bd){
   } else if(bd.noCountry){
     h += '<div class="heroTrend staffMixRow">'+gpDrillEsc(gpDrillT('Nobody has said where they are from yet.'))+'</div>';
   }
-  if(bd.missing){
+  if(bd.missing && !(typeof gpNoTyping_==='function' && gpNoTyping_())){   // measured against a 'Total Staff' somebody typed; nobody does any more
     h += '<div class="heroTrend staffMixRow dim">'+
       gpDrillEsc(gpT('{n} more staff have no profile yet',{n:bd.missing}))+'</div>';
   }

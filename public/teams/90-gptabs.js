@@ -86,7 +86,8 @@ function g4T_(){ return S.g4 || (S.g4={ part:'rp', show:lsGet('gp-g4-show')||'al
 function g4IssueN_(){ return ((pjT_().d||{}).issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).length; }
 function g4SegHtml_(on){
   if(on==='projects' || on==='rocks') on='rp'; else if(on!=='calendar' && on!=='rp' && on!=='issues') on='tasks';
-  var tabs=[['tasks',g4Ico_('tasks',26),g4_('tasks'), S.gpTaskInfo ? S.gpTaskInfo.inbox : 0],['rp',g4RpIco_(),g4_('rp'),0],['issues',g4Ico_('issues',26),g4_('issues'), g4IssueN_()]];
+  var olo=typeof olOn_==='function' && olOn_();   // beta 'onelist': the second tab is just Projects (92-onelist.js)
+  var tabs=[['tasks',g4Ico_('tasks',26),g4_('tasks'), S.gpt ? gptInboxCount_() : S.gpTaskInfo ? S.gpTaskInfo.inbox : 0],['rp',olo ? g4Ico_('projects',26) : g4RpIco_(),olo ? g4_('projects') : g4_('rp'),0],['issues',g4Ico_('issues',26),g4_('issues'), g4IssueN_()]];
   return '<div class="ctRow g4Row"><div class="g4Seg" id="g4Seg" role="tablist">'+tabs.map(function(x){
       return '<button class="g4Tab'+(on===x[0]?' on':'')+'" role="tab" aria-selected="'+(on===x[0])+'" data-g4part="'+x[0]+'"><span class="g4Ic" aria-hidden="true">'+x[1]+(x[3] ? '<span class="g4N">'+x[3]+'</span>' : '')+'</span><span class="g4L">'+esc(x[2])+'</span></button>'; }).join('')+'</div>'+
     '<div class="g4Tools">'+(calHomeOn_() ? '' : '<button class="g4Tool'+(on==='calendar'?' on':'')+'" data-g4part="calendar" aria-label="'+esc(g4_('calendar'))+'">📅</button>')+
@@ -94,6 +95,7 @@ function g4SegHtml_(on){
 }
 function g4Go_(part){
   var T=g4T_(); gpTap(); T.open=null; T.box=null; T.doneOpen=false;
+  if(S.ol){ S.ol.list=false; S.ol.at=''; S.ol.ed=null; } S.g4From='';
   if(part==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; S.wk=''; S.view='tasks'; }
   else if(part==='issues'){ var P=pjT_(); P.part='issues'; P.sheet=null; P.f=null; S.view='projects'; }
   else if(part==='calendar'){ S.view='calendar'; }
@@ -132,6 +134,7 @@ function g4Bar_(pct, cls){ return '<span class="g4Bar'+(cls?' '+cls:'')+'"><i st
 function g4Projects_(){ return (((pjT_().d||{}).projects)||[]).filter(function(p){ return !p.lead && pjShown_(pjProjItem_(p), 'mine'); }); }
 function g4Rocks_(when){ var Q=rkQ_(when); return rocksAll_().filter(function(r){ return r.year===Q.year && r.q===Q.q && pjShown_(pjRockItem_(r), 'mine'); }); }
 function g4PageHtml_(){
+  if(typeof olOn_==='function' && olOn_()) return olProjPageHtml_();
   var T=g4T_(); S.gptScope=null;
   var h='<button class="linkbtn" id="g4Back" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(g4_('back'))+'</button>'+ctSegHtml_(T.part);
   pjNeed_();
@@ -276,7 +279,7 @@ function g4RpTimeHtml_(rocks, projs){
   var Q=rkQ_('now'), w0=(Q.q-1)*13+1, w1=Q.q===4 ? 52 : Q.q*13, a=mondayOfWeek_(w0, Q.year), b=mondayOfWeek_(w1, Q.year); b.setDate(b.getDate()+7);
   var A=a.getTime(), span=b.getTime()-A, pos=function(iso){ var d=new Date(iso+'T00:00:00').getTime(); return Math.max(0, Math.min(100, (d-A)/span*100)); };
   var today=todayStr(), now=pos(today), weeks=[]; for(var w=w0; w<=w1; w++) weeks.push(w);
-  var head='<div class="g4TlHead">'+weeks.map(function(w){ var m=mondayOfWeek_(w, Q.year); return '<span>'+(m.getDate()<=7 || w===w0 ? MONTH_ABBR[m.getMonth()] : '')+'<b>'+m.getDate()+'</b></span>'; }).join('')+'</div>';
+  var head='<div class="g4TlHead">'+weeks.map(function(w){ var m=mondayOfWeek_(w, Q.year); return '<span>'+(m.getDate()<=7 || w===w0 ? t(MONTH_ABBR[m.getMonth()]) : '')+'<b>'+m.getDate()+'</b></span>'; }).join('')+'</div>';
   var row=function(k, x, from, to){ var g=g4Prog_(k, x.id), l=pos(from), r=pos(to), dots=g4TasksOf_(k, x.id).filter(function(t){ return t.due; });
     return '<div class="g4TlRow" data-g4tl="'+esc(k+'|'+x.id)+'"><button class="g4TlName" data-g4open="'+esc(k+'|'+x.id)+'">'+g4Ico_(k==='rock'?'rocks':'projects',16)+'<span>'+esc(x.title)+'</span></button>'+
       '<div class="g4TlTrack"><span class="g4TlBar '+(k==='rock'?'rock':'proj')+'" style="left:'+l+'%;width:'+Math.max(2, r-l)+'%"><i style="width:'+g.pct+'%"></i></span>'+
@@ -330,6 +333,7 @@ function g4MiniHtml_(){
 function g4Open_(k, id){
   var T=g4T_(); gpTap();
   if(!g4On_()){ T.mini={ k:k, id:id }; g4MiniDraw_(); return; }
+  S.g4From=S.view==='tasks' ? 'tasks' : S.view==='gp4' ? S.g4From||'' : ''; if(S.ol){ S.ol.at=''; S.ol.ed=null; S.ol.doneOpen=false; }
   T.part='rp'; T.open={ k:k, id:id }; T.inLook='list'; T.doneOpen=false; T.box=null; S.view='gp4'; S.gptOpen=null; render(); window.scrollTo(0,0);
 }
 /* ❓ and the separate app's sheet are drawn outside the page, so they open over any tab with no redraw */
@@ -403,7 +407,7 @@ function g4Bind_(){ if(_g4Bound) return; _g4Bound=true;
     if(el.id==='g4BoxNo' || el.id==='g4BoxScrim'){ T.box=null; render(); return; }
     if(el.id==='g4BoxGo'){ g4BoxGo_(); return; }
     if(el.id==='g4Back'){ gpTap(); T.open=null; S.view='week'; render(); window.scrollTo(0,0); return; }
-    if(el.id==='g4BackIn'){ gpTap(); T.open=null; T.doneOpen=false; render(); window.scrollTo(0,0); return; }
+    if(el.id==='g4BackIn'){ gpTap(); T.open=null; T.doneOpen=false; if(S.ol){ S.ol.at=''; S.ol.ed=null; } if(S.g4From==='tasks' && typeof olOn_==='function' && olOn_()){ S.g4From=''; S.view='tasks'; } render(); window.scrollTo(0,0); return; }
     if(el.id==='g4TaskAdd'){ g4AddTask_(); return; }
     if(el.id==='g4MiniOk' || el.id==='g4MiniScrim'){ T.mini=null; g4MiniDraw_(); return; }
   }, true);

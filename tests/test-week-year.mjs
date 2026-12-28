@@ -70,7 +70,7 @@ const CLIENT_SRC = MONTHS + '\n' + lift(TEAMS, ['dayNoOf_', 'mondayOfW1No_', 'we
   'weekYearToday_', 'monthAnchorWeek_', 'quarterAnchorWeek_', 'mondayOfWeek_', 'weekRange_', 'weekRangeShort_', 'isoDateOf_', 'weekBounds_']);
 const SERVER_SRC = 'const YEAR_MIN = 2020, YEAR_MAX = 2100;\n' + lift(API, ['finiteNum_', 'dayNo_', 'mondayOfWeek1No_', 'weekYear_', 'isoWeek_',
   'thisWeekYear_', 'yearForWeek_', 'baseToday_', 'addDays_']);
-function client(nowIso) { const c = vm.createContext({ Date: nowIso ? shiftedDate(nowIso) : RealDate, Math }); vm.runInContext(CLIENT_SRC, c); return c; }
+function client(nowIso) { const c = vm.createContext({ Date: nowIso ? shiftedDate(nowIso) : RealDate, Math, t: x => x }); vm.runInContext(CLIENT_SRC, c); return c; }
 function server(nowIso) { const c = vm.createContext({ Date: nowIso ? shiftedDate(nowIso) : RealDate, Math, String, Number, isFinite, isNaN }); vm.runInContext(SERVER_SRC, c); return c; }
 
 /* ---------- 1. the rule, at the dates that matter ---------- */

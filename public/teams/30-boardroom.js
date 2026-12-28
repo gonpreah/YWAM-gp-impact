@@ -20,6 +20,7 @@
    The invite page (bdInviteHtml_, S.bdInv) and Admin → Advisory Board's invite card are here too. */
 var BD_VIEWS=['bdover','bdcamp','bdfin','bdroom','bdinvite'];
 /* the server's BOARD_ROOM_FNS, as a map — tests/test-board-room.mjs fails if the two drift */
+var BR_PCT={ checkin:1, app:1, goals:1, mentor:1, contract:1, rocks:1 };   // the board's own scorecard counts these as a share of the staff (BOARD_PCT in api.js)
 var BR_FNS={ getLeadBoard:1, saveLeadCard:1, deleteLeadCard:1, saveLeadTask:1, deleteLeadTask:1, saveLeadNote:1, saveLeadSettings:1,
   getLeadMeeting:1, saveLeadMeetSettings:1, saveLeadScore:1, deleteLeadScore:1, saveLeadScoreValue:1, saveLeadRock:1, deleteLeadRock:1,
   saveLeadHeadline:1, deleteLeadHeadline:1, leadMeetStart:1, leadMeetUpdate:1, leadMeetTodo:1, leadMeetSolve:1, leadMeetEnd:1 };
@@ -81,25 +82,67 @@ function bdMinEntries_(campus, dept, min){
   metricsFor(campus, dept, min).forEach(function(m){ var w=E[dept+'|'+min+'|'+m]; if(w) out[m]=w; });
   return out;
 }
-/* a ministry's Scorecard this week: how many numbers have a goal, and how many of those are on target */
-function bdScore_(campus, dept, min){
-  var O=bdT_().ov, goals=sbdGoals_(campus, dept, min), E=(S.base && S.base.entries && S.base.entries[campus]) || {}, n=0, on=0;
-  metricsFor(campus, dept, min).forEach(function(m){ if(!goals[m]) return; n++; if(sbdOn_(goals[m], (E[dept+'|'+min+'|'+m]||{})[String(O.week)])===true) on++; });
-  return { n:n, on:on };
+/* the scorecards as their own leaders see them, for the last finished week (the server's boardLastWeek_): {n, on} — a director's whole
+   scorecard, a ministry's numbers with a goal. A week still going is never "missed", and a number with no figure isn't counted. */
+function bdLast_(campus){ return ((bdT_().ov.campuses[campus]||{}).score) || { depts:{}, mins:{}, stars:[] }; }
+function bdScore_(campus, dept, min){ return bdLast_(campus).mins[dept+'|'+min] || { n:0, on:0 }; }
+function bdScoreDept_(campus, dept){ return bdLast_(campus).depts[dept] || { n:0, on:0, rows:[] }; }
+function bdStarHit_(r){ return msHit_(r, r.vals ? r.vals[bdT_().ov.last] : null); }
+function bdStars_(campus){ var l=bdLast_(campus).stars||[], o={ all:l.length, n:0, on:0 }; l.forEach(function(r){ var x=bdStarHit_(r); if(x==null) return; o.n++; if(x) o.on++; }); return o; }
+function bdMark_(x){ return '<span class="lmMark" aria-label="'+esc(x===true ? t('On track') : x===false ? t('Off track') : '')+'">'+(x===true?'✓':x===false?'✗':'·')+'</span>'; }
+/* one number: its name, who it is, last week's figure against its goal */
+function bdNumRow_(r, v, sub){ var x=msHit_(r, v); return '<div class="bdNum'+(x===true?' on':x===false?' off':'')+'" data-bdnum="'+esc(r.key||r.id)+'"><span class="bdNumL"><b>'+esc(msRowName_(r))+'</b><small>'+esc((sub ? sub+' · ' : '')+lmGoalText_(r))+'</small></span>'+bdSpark_(r)+'<b class="bdNumV">'+esc(msNum_(r, v))+'</b>'+bdMark_(x)+'</div>'; }
+function bdStarRows_(campus){ var k=bdT_().ov ? bdT_().ov.last : ''; return (bdLast_(campus).stars||[]).map(function(r){ return bdNumRow_(r, r.vals ? r.vals[k] : null, '⭐ '+(r.names||[]).map(firstName_).join(', ')); }).join(''); }
+/* the quarter as a small line (Dec 2026, Uriah: "trend lines over the quarter"): the finished weeks of the last thirteen, the goal dashed, a dot on
+   last week. This week, still going, is left out. A week with no figure breaks the line. */
+function bdWeeks_(){ var w=(brOn_() && S.meet && S.meet.weeks) || (bdT_().ov && bdT_().ov.weeks) || []; return w.slice(1).reverse(); }
+function bdTrend_(r){   // the last four finished weeks against the four before: 1 up, -1 down, 0 steady, null too few
+  var v=bdWeeks_().map(function(w){ return r.vals ? r.vals[w.key] : null; }), avg=function(l){ l=l.filter(function(x){ return x!=null; }); return l.length>1 ? l.reduce(function(a,b){ return a+Number(b); },0)/l.length : null; };
+  var a=avg(v.slice(-4)), b=avg(v.slice(-8,-4)); if(a==null || b==null) return null;
+  return Math.abs(a-b)<=Math.max(Math.abs(b)*0.05, 0.05) ? 0 : a>b ? 1 : -1;
 }
-function bdScoreDept_(campus, dept){ var s={ n:0, on:0 }; Object.keys(bdDepts_(campus)[dept]||{}).forEach(function(m){ var x=bdScore_(campus, dept, m); s.n+=x.n; s.on+=x.on; }); return s; }
-function bdScoreCampus_(campus){ var s={ n:0, on:0 }; Object.keys(bdDepts_(campus)).forEach(function(d){ var x=bdScoreDept_(campus, d); s.n+=x.n; s.on+=x.on; }); return s; }
+function bdTrendWord_(x){ return x==null ? '' : x>0 ? '▲ '+t('rising') : x<0 ? '▼ '+t('falling') : '→ '+t('steady'); }
+function bdSpark_(r, wide){
+  var ws=bdWeeks_(), pts=ws.map(function(w){ var v=r.vals ? r.vals[w.key] : null; return v==null ? null : Number(v); }), got=pts.filter(function(v){ return v!=null; });
+  if(got.length<2) return '';
+  var W=wide ? 260 : 84, H=wide ? 44 : 28, g=r.goal==null ? null : Number(r.goal), all=g==null ? got : got.concat([g]), lo=Math.min.apply(null, all), hi=Math.max.apply(null, all);
+  if(hi===lo){ hi+=1; lo-=1; }
+  var x=function(i){ return 4+i*(W-8)/(ws.length-1); }, y=function(v){ return 4+(hi-v)*(H-8)/(hi-lo); }, d='', open=false, last=-1;
+  pts.forEach(function(v, i){ if(v==null){ open=false; return; } d+=(open ? 'L' : 'M')+x(i).toFixed(1)+' '+y(v).toFixed(1); open=true; last=i; });
+  var tr=bdTrend_(r), num=function(v){ return lmNum_(v); };
+  return '<span class="bdSpark'+(wide?' wide':'')+'" data-bdspark="'+got.length+'"><svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(gpT('{n} weeks: from {a} to {b}',{n:got.length, a:num(got[0]), b:num(got[got.length-1])}))+'">'+
+    (g==null ? '' : '<line class="bdSparkG" x1="4" x2="'+(W-4)+'" y1="'+y(g).toFixed(1)+'" y2="'+y(g).toFixed(1)+'"/>')+'<path class="bdSparkL" d="'+d+'"/><circle class="bdSparkD" cx="'+x(last).toFixed(1)+'" cy="'+y(pts[last]).toFixed(1)+'" r="3.5"/></svg>'+
+    (tr==null ? '' : '<small>'+esc(bdTrendWord_(tr))+'</small>')+'</span>';
+}
+/* Before the meeting: only what missed its goal last week, so nobody has to read every row — the board's own numbers, what each campus's
+   leaders starred, and the board's rocks that are off track. A copy to send round before everyone meets. */
+function bdPrep_(){
+  var M=lmM_(), w=M.weeks[1]||M.weeks[0], G=[], n=0, on=0;
+  var take=function(title, rows){ var miss=[]; rows.forEach(function(r){ var v=r.vals ? r.vals[w.key] : null, x=msHit_(r, v); if(x==null) return; n++; if(x) on++; else miss.push(r); }); if(miss.length) G.push({ title:title, rows:miss }); };
+  take(t('The board’s own numbers'), lmScoreShown_().map(function(m){ return Object.assign({}, m, { kind:m.campus ? 'board' : '', metric:null, sub:m.campus ? (m.campus==='both' ? t('Both campuses together') : t(campusName(m.campus))) : m.metric && m.metric.campus ? t(campusName(m.metric.campus)) : '' }); }));
+  CAMPUSES.forEach(function(c){ take(t(c.name), ((M.stars||{})[c.id]||[]).map(function(r){ return Object.assign({}, r, { sub:(r.names||[]).map(firstName_).join(', ') }); })); });
+  return { groups:G, n:n, on:on, week:w, rocks:lmRocks_('now').filter(function(r){ return r.status==='off'; }) };
+}
+function bdPrepHtml_(){
+  var P=bdPrep_(), key=P.week.key, h='<div class="card" id="bdPrep"><div class="goalCardTitle">👀 '+esc(t('Before the meeting'))+'</div><p class="hint" style="margin:2px 0 6px">'+esc(P.n ? gpT('{d} of {n} numbers reached their goal last week. Only the ones that didn’t are here.',{d:P.on, n:P.n}) : t('No number with a goal had a figure last week.'))+'</p>';
+  P.groups.forEach(function(g){ h+='<div class="lbListH">'+esc(g.title)+'</div>'+g.rows.map(function(r){ return bdNumRow_(r, r.vals[key], r.sub); }).join(''); });
+  if(P.rocks.length) h+='<div class="lbListH">🪨 '+esc(t('Rocks off track'))+'</div>'+P.rocks.map(function(r){ return '<div class="bdNum off"><span class="bdNumL"><b>'+esc(r.title)+'</b>'+(r.owner ? '<small>'+esc(lmFirst_(r.owner))+'</small>' : '')+'</span><span class="lmMark" aria-label="'+esc(t('Off track'))+'">✗</span></div>'; }).join('');
+  if(P.n && !P.groups.length && !P.rocks.length) h+='<p class="sub" style="margin:0">🎉 '+esc(t('Everything reached its goal.'))+'</p>';
+  return h+(P.groups.length || P.rocks.length ? '<button class="btn ghost small" id="bdPrepCopy" style="margin-top:10px">📋 '+esc(t('Copy to send to the board'))+'</button>' : '')+'</div>';
+}
+function bdPrepText_(){
+  var P=bdPrep_(), key=P.week.key, L=['🛡️ '+t('Before the board meeting')+' · '+gpT('{d} of {n} numbers reached their goal last week.',{d:P.on, n:P.n})];
+  P.groups.forEach(function(g){ L.push('', g.title); g.rows.forEach(function(r){ L.push('✗ '+msRowName_(r)+(r.sub ? ' ('+r.sub+')' : '')+': '+msNum_(r, r.vals[key])+' · '+lmGoalText_(r)+(bdTrend_(r)==null ? '' : ' · '+bdTrendWord_(bdTrend_(r)))); }); });
+  if(P.rocks.length){ L.push('', '🪨 '+t('Rocks off track')); P.rocks.forEach(function(r){ L.push('✗ '+r.title); }); }
+  return L.join('\n');
+}
+document.addEventListener('click', function(e){ if(e.target && e.target.closest && e.target.closest('#bdPrepCopy') && S.meet){ gpTap(); gpCopyText_(bdPrepText_()); } });
+function bdPart_(x){ return x && x[1] ? Math.round(100*x[0]/x[1])+'%' : '—'; }
 function bdRocks_(campus, dept, min){
   var O=bdT_().ov, Q=bdQ_();
   return (O.rocks||[]).filter(function(r){ return r.campus===campus && r.year===Q.year && r.q===Q.q && (dept==null || r.dept===dept) && (min==null || (r.ministry||'')===min); });
 }
 function bdRockLine_(list){ return list.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(list), n:list.length}) : t('none this quarter'); }
-function bdNumMins_(campus, dept){ return Object.keys(bdDepts_(campus)[dept]||{}).filter(function(m){ return !numbersExempt_(dept, m); }); }
-function bdNumbers_(campus, dept){
-  var O=bdT_().ov, lg=((O.campuses[campus]||{}).logged||{})[O.week]||[], n=0, inN=0;
-  (dept ? [dept] : Object.keys(bdDepts_(campus))).forEach(function(d){ bdNumMins_(campus, d).forEach(function(m){ n++; if(lg.indexOf(d+'|'+m)>-1) inN++; }); });
-  return { n:n, inN:inN };
-}
 function bdMoney_(v){ return '$'+Math.round(Number(v)||0).toLocaleString('en-US'); }
 function bdTile_(label, big, sub, go){
   return '<'+(go ? 'button data-bdgo="'+esc(go)+'"' : 'div')+' class="pulseTile bdTile'+(go?' go':'')+'"><div class="pulseLabel">'+esc(label)+'</div><div class="pulseBig">'+big+'</div>'+(sub ? '<div class="pulseSub">'+sub+'</div>' : '')+'</'+(go?'button':'div')+'>';
@@ -129,7 +172,7 @@ function bdPageHtml_(){
 /* ==================== Overview: the big picture ==================== */
 function bdFiguresHtml_(ids){
   var R=baseR(), O=bdT_().ov, q=O.q-1, mix=R.staffBreakdown(ids), hs=repHealth_(R, ids, q), n=R.surveyRows(ids, undefined, q).length, sal=R.headlineFor(ids, 'Salvations', q), salY=R.headlineFor(ids, 'Salvations');
-  var h=bdTile_(t('Staff'), String(R.totalStaff(ids)), mix ? esc(gpT('{k} Khmer · {i} international',{k:mix.khmer, i:mix.international})) : '');
+  var h=bdTile_(t('Staff'), String(R.totalStaff(ids)), mix ? esc(gpT('{k} Khmer · {i} international',{k:mix.khmer, i:mix.international}))+(mix.noCountry ? ' · '+esc(gpT('{n} not said yet',{n:mix.noCountry})) : '')+'<br>'+esc(gpT('{b} base staff · {m} ministry staff',{b:mix.types.campus+mix.types.yap, m:mix.types.ministry}))+(mix.noType ? ' · '+esc(gpT('{n} not said yet',{n:mix.noType})) : '') : '');
   h+=bdTile_(t('Staff Health Score'), hs===null ? '—' : hs.toFixed(1)+'<small>/10</small>', esc(hs===null ? gpT('needs {n} check-ins or more',{n:REP_MIN_ANSWERS}) : gpT('{n} check-ins · Q{q}',{n:n, q:O.q})));
   h+=bdTile_(t('Salvations'), sal==null ? '—' : fmt(sal), esc(gpT('Q{q} · {n} this year',{q:O.q, n:salY==null ? 0 : fmt(salY)})));
   h+=bdTile_(t('Leadership school students'), fmt(R.ldStudents(ids, q)||0), esc(gpT('{n} graduated this year',{n:fmt(R.ldGraduates(ids)||0)})));
@@ -143,24 +186,23 @@ function bdOverHtml_(){
   h+='<div class="card bdAll" id="bdAll"><div class="goalCardTitle" style="margin-bottom:8px">🌏 '+esc(t('YWAM GP'))+'</div><div class="pulseGrid bdTiles">'+bdFiguresHtml_(all)+'</div></div>';
   h+='<div class="bdGrid">';
   CAMPUSES.forEach(function(c){
-    var C=O.campuses[c.id]||{}, sc=bdScoreCampus_(c.id), rocks=bdRocks_(c.id), nm=bdNumbers_(c.id), depts=Object.keys(bdDepts_(c.id));
+    var C=O.campuses[c.id]||{}, sc=bdStars_(c.id), LW=bdLast_(c.id), rocks=bdRocks_(c.id), depts=Object.keys(bdDepts_(c.id));
     h+='<div class="card bdCampus" data-bdcard="'+esc(c.id)+'"><div class="lmRowHead"><div class="goalCardTitle">🏠 '+esc(t(c.name))+'</div><button class="linkbtn inline" data-bdgo="camp|'+esc(c.id)+'">'+esc(t('Open'))+' ›</button></div>'+
       '<div class="pulseGrid bdTiles">'+bdFiguresHtml_([c.id])+
       bdTile_(t('On campus tonight'), C.here ? String(C.here.count) : '—', C.here && C.here.capacity!=null ? esc(gpT('{pct}% of beds full',{pct:C.here.capacity})) : esc(gpT('{n} staff away this week',{n:C.away||0})))+'</div>';
     /* Scorecards */
-    h+='<div class="bdBlock" data-bdblock="score">'+bdLine_('📊', t('Scorecards'), sc.n ? esc(gpT('{d} of {n} numbers on target this week',{d:sc.on, n:sc.n})) : esc(t('no goals set yet')), 'camp|'+c.id, sc.n ? (sc.on===sc.n ? 'on' : sc.on*2<sc.n ? 'off' : '') : '')+'<div class="bdSubs">'+
+    h+='<div class="bdBlock" data-bdblock="score">'+bdLine_('📊', t('Leadership’s Scorecard'), sc.n ? esc(gpT('{d} of {n} on target last week',{d:sc.on, n:sc.n})) : esc(sc.all ? t('no figures last week') : t('no numbers starred yet')), 'lead|'+c.id, sc.n ? (sc.on===sc.n ? 'on' : sc.on*2<sc.n ? 'off' : '') : '')+bdStarRows_(c.id)+'<div class="bdSubs">'+
       depts.map(function(d){ var x=bdScoreDept_(c.id, d); return x.n ? '<button class="bdSub" data-bdgo="camp|'+esc(c.id)+'|'+esc(d)+'"><span>'+esc(t(d))+'</span><b>'+x.on+' / '+x.n+'</b></button>' : ''; }).join('')+'</div></div>';
     /* Rocks */
     h+='<div class="bdBlock" data-bdblock="rocks">'+bdLine_('🪨', t('Rocks'), esc(bdRockLine_(rocks)), 'camp|'+c.id, rocks.length ? (rkOnTrack_(rocks)===rocks.length ? 'on' : '') : '')+'<div class="bdSubs">'+
       depts.map(function(d){ var l=bdRocks_(c.id, d); return l.length ? '<button class="bdSub" data-bdgo="'+(d===BL_DEPT ? 'lead|'+esc(c.id) : 'camp|'+esc(c.id)+'|'+esc(d))+'"><span>'+esc(t(d))+'</span><b>'+rkOnTrack_(l)+' / '+l.length+'</b></button>' : ''; }).join('')+'</div></div>';
     /* numbers in, the balance, leadership's meeting */
-    h+='<div class="bdBlock">'+bdLine_('📥', t('Numbers in on time'), esc(gpT('{d} of {n} ministries this week',{d:nm.inN, n:nm.n})), 'camp|'+c.id, nm.n && nm.inN===nm.n ? 'on' : '');
+    h+='<div class="bdBlock">'+bdLine_('📱', t('Used the app last week'), LW.app ? esc(gpT('{d} of {n} staff',{d:LW.app[0], n:LW.app[1]}))+' <small>'+esc(bdPart_(LW.app))+'</small>' : '—', '')+bdLine_('💚', t('Check-ins answered last week'), LW.checkin ? esc(gpT('{d} of {n} staff',{d:LW.checkin[0], n:LW.checkin[1]}))+' <small>'+esc(bdPart_(LW.checkin))+'</small>' : '—', '');
     h+=bdLine_('💵', t('Liquid balance'), C.fin ? esc(bdMoney_(C.fin.total))+' <small>'+esc(gpT('entered {date}',{date:hospDate_(C.fin.asOf)}))+' · '+(C.fin.reconciled ? '✓ '+esc(gpT('reconciled {date}',{date:hospDate_(C.fin.reconciled)})) : '⚠️ '+esc(t('not reconciled')))+'</small>' : esc(t('not entered yet')), 'fin|'+c.id);
     var M=C.meet||{}, L=M.last;
     h+=bdLine_('🧭', t('Leadership meeting'), L ? esc(hospDate_(L.date))+' <small>'+(L.avg!=null ? '⭐ '+esc(gpT('rated {n}',{n:L.avg})) : esc(t('not rated')))+(L.todoPct!=null ? ' · ☑️ '+esc(gpT('{pct}% of Tasks done',{pct:L.todoPct})) : '')+'</small>' : esc(t('no meeting on record yet')), 'lead|'+c.id);
     h+=bdLine_('🧩', t('Leadership’s Issues'), esc(gpT('{n} open on their list',{n:M.issues||0})), 'lead|'+c.id);
-    var debt=0, hasDebt=false; Object.keys(C.debt||{}).forEach(function(d){ hasDebt=true; debt+=Number(C.debt[d].value)||0; });
-    h+=bdLine_('☕', t('1-on-1s held or set this month'), String(C.oneOnOnes||0), '')+bdLine_('🧾', t('Staff debt'), hasDebt ? esc(bdMoney_(debt)) : esc(t('not entered yet')), 'fin|'+c.id)+'</div></div>';
+    h+=bdLine_('☕', t('1-on-1s held or set this month'), String(C.oneOnOnes||0), '')+bdLine_('🧾', t('Staff debt'), C.debt ? esc(bdMoney_(C.debt.total))+(C.debt.asOf ? ' <small>'+esc(gpT('as of {date}',{date:hospDate_(C.debt.asOf)}))+'</small>' : '') : esc(t('not entered yet')), 'fin|'+c.id)+'</div></div>';
   });
   h+='</div><p class="hint" id="bdFine">'+esc(t('The board reads what each campus’s leadership team reads, for both campuses, and changes nothing outside its own Board room. Health is a campus average, shown only from three check-ins or more — nobody’s own answers, 1-on-1s, prayer requests, support or HR papers are ever shown here.'))+'</p>';
   return h+'</div>';
@@ -176,17 +218,17 @@ function bdCampHtml_(){
   if(B.sub==='lead') return h+bdLeadHtml_(c)+'</div>';
   if(B.dept && deps[B.dept] && B.min && deps[B.dept][B.min]) return h+bdMinHtml_(c, B.dept, B.min)+'</div>';
   if(B.dept && deps[B.dept]) return h+bdDeptHtml_(c, B.dept)+'</div>';
-  var C=O.campuses[c]||{}, sc=bdScoreCampus_(c), rocks=bdRocks_(c), nm=bdNumbers_(c), oc=orgCampus_(c);
+  var C=O.campuses[c]||{}, sc=bdStars_(c), LW=bdLast_(c), rocks=bdRocks_(c), oc=orgCampus_(c);
   h+='<div class="pulseGrid bdTiles" style="margin-bottom:12px">'+bdTile_(t('Staff'), String(C.staff||0), esc(gpT('{n} away this week',{n:C.away||0})))+
-    bdTile_(t('Scorecards'), sc.n ? sc.on+' / '+sc.n : '—', esc(t('on target this week')))+bdTile_(t('Rocks'), rocks.length ? rkOnTrack_(rocks)+' / '+rocks.length : '—', esc(gpT('on track · Q{q}',{q:O.q})))+
-    bdTile_(t('Numbers in'), nm.inN+' / '+nm.n, esc(t('ministries this week')))+'</div>';
+    bdTile_(t('Leadership’s Scorecard'), sc.n ? sc.on+' / '+sc.n : '—', esc(t('on target last week')))+bdTile_(t('Rocks'), rocks.length ? rkOnTrack_(rocks)+' / '+rocks.length : '—', esc(gpT('on track · Q{q}',{q:O.q})))+
+    bdTile_(t('Used the app'), bdPart_(LW.app), esc(t('of the staff last week')))+'</div>';
   h+=orgCltCardHtml_(c);
   h+='<button class="lmGo" id="bdLeadGo" data-bdgo="lead|'+esc(c)+'"><span class="lmGoMain">🧭 '+esc(t('The leadership team’s Scorecard, Rocks and meetings'))+'<span class="lmGoSub">'+esc(t('To read — as they run their week'))+'</span></span><span class="lmGoOpen">'+esc(t('Open'))+' ›</span></button>';
   h+='<div class="card" id="bdDepts"><div class="mentorLabel">🗂️ '+esc(t('Departments'))+'</div>';
   Object.keys(deps).filter(function(d){ return d!==BL_DEPT; }).forEach(function(d){
-    var s=bdScoreDept_(c, d), rk=bdRocks_(c, d), n2=bdNumbers_(c, d), dirs=oc ? oc.clt.filter(function(p){ return p.dept===d; }).map(function(p){ return p.name; }) : [];
+    var s=bdScoreDept_(c, d), rk=bdRocks_(c, d), dirs=oc ? oc.clt.filter(function(p){ return p.dept===d; }).map(function(p){ return p.name; }) : [];
     h+='<button class="bdRow" data-bddept="'+esc(d)+'"><span class="bdRowMain"><b>'+esc(t(d))+'</b><small>'+esc(dirs.length ? gpT('Director: {name}',{name:dirs.join(', ')}) : t('No director named yet'))+' · '+esc(gpT('{n} staff',{n:(oc && oc.deptStaff && oc.deptStaff[d])||0}))+'</small>'+
-      '<small>📊 '+(s.n ? s.on+' / '+s.n : '—')+' · 🪨 '+(rk.length ? rkOnTrack_(rk)+' / '+rk.length : '—')+' · 📥 '+n2.inN+' / '+n2.n+'</small></span><span class="ooChev" aria-hidden="true">›</span></button>';
+      '<small>📊 '+(s.n ? s.on+' / '+s.n : '—')+' · 🪨 '+(rk.length ? rkOnTrack_(rk)+' / '+rk.length : '—')+'</small></span><span class="ooChev" aria-hidden="true">›</span></button>';
   });
   h+='</div><button class="btn ghost" id="bdBaseGo">📈 '+esc(t('The base’s figures, section by section'))+'</button>';
   return h+'</div>';
@@ -197,6 +239,9 @@ function bdDeptHtml_(c, dept){
   var h=bdCrumbHtml_(t(campusName(c)), 'campus')+'<h2 class="bdTitle">'+esc(t(dept))+'</h2>';
   h+='<div class="card" id="bdDeptRocks"><div class="lmRowHead"><div class="goalCardTitle">🪨 '+esc(gpT('The department’s rocks · Q{q}',{q:O.q}))+'</div><span class="hint">'+esc(bdRockLine_(own))+'</span></div>'+
     (own.length ? own.map(function(r){ return rockHtml_(r, { who:true }); }).join('') : '<p class="sub" style="margin:0">'+esc(t('None set for this quarter.'))+'</p>')+'</div>';
+  var ds=bdScoreDept_(c, dept);
+  if((ds.rows||[]).length) h+='<div class="card" id="bdDeptScore"><div class="lmRowHead"><div class="goalCardTitle">📊 '+esc(t('The director’s Scorecard'))+'</div><span class="hint">'+esc(ds.n ? gpT('{d} of {n} on target last week',{d:ds.on, n:ds.n}) : t('last week'))+'</span></div>'+
+    ds.rows.map(function(r){ return bdNumRow_(Object.assign({}, r, { dept:'' }), r.v, r.auto ? t('usual week') : ''); }).join('')+'</div>';
   h+='<div class="card" id="bdMins"><div class="mentorLabel">'+esc(t('Ministries'))+'</div>';
   Object.keys(deps[dept]).forEach(function(m){
     var s=bdScore_(c, dept, m), rk=bdRocks_(c, dept, m), lead=(oc && oc.leaders && oc.leaders[dept+'|'+m]) || [];
@@ -240,10 +285,10 @@ function bdLeadHtml_(c){
   if(sec==='score'){
     if(!(M.score||[]).length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
     (M.score||[]).forEach(function(m){
-      h+='<div class="card slim lmScoreRow" data-bdscore="'+esc(m.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(m.name)+'</b><div class="rowSub">'+(m.owner ? '👤 '+esc(firstName_(staffName_(m.owner))) +' · ' : '')+esc(lmGoalText_(m))+
-        (m.src==='metric' && m.metric ? ' · 🔗 '+esc(t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+'</div></div></div><div class="lmWeeks">'+
+      h+='<div class="card slim lmScoreRow" data-bdscore="'+esc(m.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(m.star ? msRowName_(m) : t(m.name))+'</b><div class="rowSub">'+(m.star ? '⭐ '+esc((m.names||[]).map(firstName_).join(', '))+' · ' : m.owner ? '👤 '+esc(firstName_(staffName_(m.owner))) +' · ' : '')+esc(lmGoalText_(m))+(m.src==='app' ? ' · 📱 '+esc(t('Counted by the app')) : '')+
+        (m.src==='metric' && m.metric ? ' · 🔗 '+esc(t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+'</div></div></div>'+bdSpark_(m, true)+'<div class="lmWeeks">'+
         (M.weeks||[]).map(function(w, i){ var v=m.vals ? m.vals[w.key] : null, on=lmOn_(m, v), lab=i===0 ? t('This week') : i===1 ? t('Last week') : gpT('W{n}',{n:w.week});
-          return '<div class="lmWk'+(on===true?' on':on===false?' off':'')+'"><span class="lmWkLab">'+esc(lab)+'</span><span class="lmWkVal">'+esc(lmNum_(v))+'</span><span class="lmMark" aria-label="'+esc(on===true ? t('On track') : on===false ? t('Off track') : '')+'">'+(on===true?'✓':on===false?'✗':'·')+'</span></div>'; }).join('')+'</div></div>';
+          return '<div class="lmWk'+(on===true?' on':on===false?' off':'')+'"><span class="lmWkLab">'+esc(lab)+'</span><span class="lmWkVal">'+esc(m.star ? msNum_(m, v) : m.src==='app' ? msNum_({ kind:'app', app:m.app }, v) : lmNum_(v))+'</span><span class="lmMark" aria-label="'+esc(on===true ? t('On track') : on===false ? t('Off track') : '')+'">'+(on===true?'✓':on===false?'✗':'·')+'</span></div>'; }).join('')+'</div></div>';
     });
   } else if(sec==='rocks'){
     var Q=bdQ_(), list=(M.rocks||[]).filter(function(r){ return r.year===Q.year && r.q===Q.q; });

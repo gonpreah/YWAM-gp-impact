@@ -3499,7 +3499,7 @@ function schedPick_(){
   var nextOut=!!(sc.next && (sc.next.kitchen || sc.next.chores));
   var wk = P.schedWeek==='next' && nextOut ? 'next' : 'now', box = wk==='next' ? sc.next : sc;
   var kind = P.schedShow==='kitchen' || P.schedShow==='chores' ? P.schedShow : (box.kitchen ? 'kitchen' : box.chores ? 'chores' : 'kitchen');
-  return { sc:sc, wk:wk, box:box, kind:kind, s:box[kind]||null, nextOut:nextOut };
+  return { sc:sc, wk:wk, box:box, kind:kind, s:typeof dutyLang_==='function' ? dutyLang_(box[kind]||null) : box[kind]||null, nextOut:nextOut };
 }
 function schedRange_(week){ var e=dutyAddDays(week,6), m=function(iso){ return t(MONTH_SHORT_[Number(iso.slice(5,7))-1])+' '+Number(iso.slice(8,10)); }; return m(week)+' – '+m(e); }
 function scheduleTabHtml_(){

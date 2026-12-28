@@ -2263,7 +2263,7 @@ They left already … Cascades … 10 people … marked it as 11 … the booking
   size or men / women change on the portal or in the Teams Database, its booking (not Left, not lasting) is for max(size, men + women);
   beds beyond that come off (named ones kept first), and a change line says "11 → 10 people · Beds freed: …" or "pick 2 more beds".
   `teamPeople_` counts a leader listed again among the members once (that was Cascades' 11).
-- tests/test-hosp-simple.mjs (server), tests/test-hosp-simple-ui.mjs (`HS_SHOTS=<folder>`). Khmer §314.
+- tests/test-hosp-simple.mjs (server), tests/test-hosp-simple-ui.mjs (`HS_SHOTS=<folder>`). Khmer §315.
 
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
 - **The Overview leads with what needs you** (`hospAttnHtml_`): the change cards (below), then `#hospAttn` "Needs you" —
@@ -3954,6 +3954,26 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   button beside the tabs (tasks with a day show on it). Icons are drawn in the GP Tasks logo's style (`g4Ico_`).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
+## Every list is a project — in beta, part `onelist` (teams/92-onelist.js, Dec 2026, Uriah)
+"I'm worried about people just worrying about tasks and not connecting the tasks to the projects … the inbox for whatever random tasks … every
+time you made a new list, that list would become a project" — and a list may be just for me. On top of `gptabs` (which it opens, with `projects`);
+rejecting it on the Beta page brings Andrew's tabs back as they were. **Nothing new is stored**: a list is a project, a starred one a rock.
+- **Tasks** (`olTasksHtml_`, from the top of `gptPageHtml_`; `#olTasks`, `[data-olwhob]` Mine · My team · This week, `gp-ol-who`): 📥 Inbox (`#olInbox`,
+  only tasks in no project — the red number too, `gptInboxCount_`), ★ this quarter's rocks, 📁 projects, next quarter's rocks — a card each
+  (`[data-olcard="k|id"]`) with its open tasks (`gtItemHtml_`), "＋ Add a task here" (`[data-oladd]`, `#olIn`; added on Mine it is mine, `olForMe_`)
+  and, on Mine, "n more with others". 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in one. My team also lists what in a ministry's
+  list is in no project (`[data-olloose]`). Older plain lists open as before (`S.ol.list`, `[data-olback]`), under My older lists.
+- **＋ New list** (`[data-olnew]` → `#olNew`): a name and whose — my teams or 🔒 Just me (dept `_me`: only its owner is ever sent it, its tasks stay in
+  their own Inbox list, and no team's numbers count it). A new task asks "What is it for?" (`olForHtml_` in gtNewHtml_, `#olPick`): rocks,
+  projects, Inbox, New list.
+- **Projects** (`olProjPageHtml_`, from g4PageHtml_): one flat list, rocks first with On / Off track; Board and Timeline are 90-gptabs.js's. Opened
+  (`olOneHtml_`): ⭐ Rock this quarter (`[data-olstar]` → `projConvert`; the due day is kept on the rock for when the star comes off), On track ·
+  Off track · Done, its tasks, Change (name, day, who leads, delete), "Helps with ★" for a project tied to a rock before.
+- **Server**: one of my own tasks put into a team's project or rock moves to that team's list (assigned to me if nobody was) — in my personal
+  list nobody else saw it.
+- The separate GP Tasks app is unchanged. tests/test-onelist-ui.mjs (`OL_SHOTS=<folder>`). Words inline {en, km} (`OL_TX`), Khmer a draft.
+  sw.js SHELL v100.
+
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
 "Make department meetings in the department directors tabs for their ministries to run a mini eos" — and "make sure that the meetings
 interface uses all the same issues, rocks, scorecards … make sure they're linked". The leadership meeting's seven parts in 30, 45 (default) or
@@ -4285,6 +4305,26 @@ numbers are counted but never part of it (no tile, no ring, no celebration, no b
   campus feed; the previous week's wrap offered on Monday.
 - tests/test-ministry-today.mjs (server), tests/test-ministry-today-ui.mjs (the real api.js; the page's clock pinned to
   this week's Wednesday and Friday). Khmer: docs/khmer-needed.md §151. sw.js SHELL v37.
+
+## The board's numbers are the leaders' own scorecards (27 Dec 2026, Uriah: "the numbers and the dashboard … misaligned with where current base staff is at, especially the scoreboard numbers in the meeting. They're not linked to the new scoreboards")
+Nobody types numbers any more, so everything on the board's pages that counted typed rows read empty. (This replaces "Numbers in on time", `bdNumbers_`,
+the this-week Scorecards line and the manual rows in the section below.)
+- **The board room's Scorecard counts itself**: `BOARD_APP` (api.js: staff, base, oo, checkin, app, goals, leaders, mentor, contract, health, rocks, debt, cash, salv),
+  a row's `campus` = poipet | siemreap | both; `boardParts_` works each campus out as [part, whole] a week and `boardPut_` puts them together (`BOARD_PCT` / the
+  page's `BR_PCT`: a % of that week's staff; health needs `PULSE_MIN_N` answers on a campus; debt and cash for both only when both campuses have one). The add form opens
+  on it; rows typed by hand are hidden while `gpNoTyping_()` (`lmScoreShown_`). Under it, per campus, **what its leaders starred** (`stars` on the room's answer,
+  `boardStars_` = `myStarRows_` + `names`; `lmBoardStarsHtml_`, `[data-lmbdstars]`), last week against the goal.
+- **Filled once** (`runBoardScore`, hourly run, `once:boardScore1`): twelve usual numbers when the board has none the app counts; a goal only on check-ins (80%) and contracts (100%).
+- **Overview / Campuses** (`getBoardOverview`): each campus's `score` = {stars, depts, mins, app, checkin} for the last finished week (`last`, `boardLastWeek_`, week keys so
+  New Year is safe): a department = its director's own scorecard, a ministry = its numbers with a goal; no figure → not counted. A department under three people never shows
+  its check-ins; nobody's own 1-on-1s are in it. Staff says base staff (campus and YAP) and ministry staff. Staff debt is the finance tool's report (`debt` {total, asOf}). Starter `learn` rocks are left out.
+- `getBoardLeadership`'s scorecard is the starred rows with names (the app's own rows until someone stars).
+- **Before the meeting** (`bdPrepHtml_`, `#bdPrep`, on the board meeting's page): only what missed its goal last week — the board's own numbers, each campus's starred ones,
+  the board's rocks off track — with Copy (`#bdPrepCopy`). **Trend lines** (`bdSpark_`, `[data-bdspark]`; finished weeks only, goal dashed; `bdTrend_` = the last four weeks against
+  the four before) on every board number, a department's rows and the leadership page's.
+- **Two quick things about you** (`pgapHtml_`, end of 22-setup.js, `#pgap`, My Home live and beta): someone with no kind of staff or country on their profile is asked for just that
+  (`updateProfile`); Later hides it a week on that phone (`gp-pgap-later`). Not beside the first-30-days card; under a test browser only with `gp-pgap-test`.
+- tests/test-board-room.mjs, test-board-room-ui.mjs. Khmer §311, §312.
 
 ## The Advisory Board: invite link, oversight and its own room (teams/30-boardroom.js, Nov 2026, Uriah)
 "An easy link to send our board people to sign up with their roles and be able to view all of the base app activity,
@@ -4746,6 +4786,13 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
   grid with `dutyHtml` puts the bar above it and calls `dutyZoomBind()`.
 - **A team member's own chores and cooking on the team app's Home** (Dec 2026, Andrew): the same line as My Home's (`schedHomeHtml_`,
   from the team boot's `schedules`, by their name), in `#teamHero`; a tap opens Chores & meals on that schedule.
+- **Courtyard and Parking and garbage area are two chores** (28 Dec 2026, Uriah: "at least as many people, if not more, designated to the parking and garbage area … the courtyard is quite
+  easy"): `dutyYardSplit_` splits the old one-row job on every week after this one and on a new copy (people shared, the odd one to the parking; the base's list, not the family house's);
+  the editor's week note says when the parking has fewer (`#schedYard`).
+- **The schedules in Khmer** (28 Dec 2026, Uriah: "make sure that everything has Khmer, especially the morning chores"): when the app is in Khmer every drawing of a schedule (page, my
+  chore on My Home, the student / team apps, the portal, the shared picture) goes through `dutyLang_` (duty.js): each place, duty, meal and time is looked up in km.js, then sentence by
+  sentence, then `s.tr`, then the row's own `km`. The editor keeps the words as written. **What a ministry typed itself** is translated once by the hourly run (`runDutyKm` → `dutyLearn_`,
+  Claude on the base's key; `duty:<campus>.km`, '' = tried) for this week's and later schedules — never a name is sent. A new shipped row needs its Khmer in km.js. Khmer §313.
 - `test-duty.mjs` (server) and `test-duty-page.mjs` (browser) cover it; the portal side is
   in `test-portal-page.mjs`.
 
@@ -5628,6 +5675,11 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
   what to do when someone tells you, and everyday safe habits. It invents no YWAM GP policy:
   it says the written policy comes from the leaders and the board. The concern card links
   to it (`data-safeguide`).
+- **Our Staff Manual, Made Short** (`our-staff-manual`, Made at YWAM GP, Dec 2026, Uriah: "find YWAM Cambodia staff manual and put it into the library
+  shortened contextualized and with a slide"): from the UofN Cambodia Staff and Ministry Leader's Manual (January 2023 edition), twelve key ideas in English
+  and Khmer, its slides in library-teach.js, second in the "New at YWAM GP" plan. It says it doesn't replace the manual or a contract. **Left out on
+  purpose** (the Library and this repo are public): the manual's notes on working with the government, its legal, land and national-office finance
+  sections, the abuse report form, and anyone's name. When the manual changes, change it in all three library files.
 - **Marriage & family** (shelf `family`, 💍, laterite; shown right after Made at YWAM GP — `libShelvesShown_`; Nov 2026,
   Uriah, for pre-marriage training and married couples): The Seven Principles for Making Marriage Work (Gottman &
   Silver — a research book, said so), The Meaning of Marriage (Keller; his complementarian view given as his),

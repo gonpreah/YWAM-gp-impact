@@ -16,7 +16,7 @@ const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(PUBLIC + '/library.js', 'utf8') + ';this.L=GP_LIBRARY;', ctx);
 const L = ctx.L, shelves = L.shelves.map((s) => s.id), books = L.books;
 const N = (sh) => books.filter((b) => b.shelf === sh && !b.original).length;
-ok('a hundred books on nine shelves', books.length === 100 && shelves.length === 9 && N('eos') === 7 && N('family') === 7 && N('ywam') === 11 && N('faith') === 19 && books.filter((b) => b.original && b.shelf === 'gp').length === 4, shelves.map((x) => x + ' ' + N(x)).join(', '));
+ok('a hundred and one books on nine shelves', books.length === 101 && shelves.length === 9 && N('eos') === 7 && N('family') === 7 && N('ywam') === 11 && N('faith') === 19 && books.filter((b) => b.original && b.shelf === 'gp').length === 5, shelves.map((x) => x + ' ' + N(x)).join(', '));
 ok('every shelf has a name, an emoji and two colours', L.shelves.every((s) => s.name && s.emoji && /^#[0-9A-F]{6}$/i.test(s.color) && /^#[0-9A-F]{6}$/i.test(s.ink)));
 ok('ids are unique slugs', new Set(books.map((b) => b.id)).size === books.length && books.every((b) => /^[a-z0-9-]+$/.test(b.id)));
 const str = (v) => typeof v === 'string' && v.trim().length > 0;

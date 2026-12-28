@@ -98,9 +98,10 @@ var GP_LIBRARY = {
    "id": "new-staff",
    "name": "New at YWAM GP",
    "emoji": "🌱",
-   "desc": "Start here in your first month: our values, keeping each other safe, working across cultures, and one YWAM classic.",
+   "desc": "Start here in your first month: our values, our staff manual, keeping each other safe, working across cultures, and one YWAM classic.",
    "books": [
     "fight-our-values",
+    "our-staff-manual",
     "keeping-each-other-safe",
     "working-well-with-cambodians",
     "working-well-with-westerners",
@@ -4418,6 +4419,131 @@ var GP_LIBRARY = {
     "layout": "top",
     "font": "display",
     "upper": true
+   }
+  },
+  {
+   "id": "our-staff-manual",
+   "tags": [
+    "culture",
+    "teams"
+   ],
+   "title": "Our Staff Manual, Made Short",
+   "author": "GP Library",
+   "year": 2026,
+   "shelf": "gp",
+   "mins": 14,
+   "original": true,
+   "vibe": "What it means to be on staff at YWAM GP: who we are, how we live, and what we promise each other.",
+   "bigIdea": "YWAM GP is part of the University of the Nations in Cambodia, and the whole YWAM family in Cambodia shares one Staff and Ministry Leader's Manual. It is about forty pages long, and only in English. Many of us have never read it. This is the short version, in English and Khmer, with the parts you need for daily life on our campuses.\n\nA manual can feel like a list of rules. But look closer and you will see one simple idea under every page: people trust us. Families trust us with their children. Supporters trust us with their money. Students trust us with their hearts. The way we live protects that trust.\n\nThis guide comes from the January 2023 manual. We changed some words so that it fits YWAM GP today, and we say where to find things in this app. It does not replace the full manual or your contract. If they say something different, follow your contract and ask HR or your campus leaders.",
+   "insights": [
+    {
+     "emoji": "🌊",
+     "title": "Who we are",
+     "body": "Youth With A Mission (YWAM) began in 1960 with a young man named Loren Cunningham, who saw waves of young people going to every nation. Today it is a worldwide family from many churches and many cultures. We share one purpose: to know God and to make him known.\n\nYWAM has served in Cambodia since the years when Cambodian families were living in camps on the Thai border. The first team moved into the country in 1991. The first Discipleship Training School here was held in 2003. Siem Reap began in 2006 and Poipet in 2016.\n\nThe manual describes our work in Cambodia in three short parts: serve the community, educate youth and develop leaders. Look at our departments and you will see the same three, with skills training beside them. So whatever your job is, in the kitchen, the cafe, a classroom or an office, you are part of the same story.\n\nYou are also staff of the whole family, not only of one ministry. When another team needs help, it is our work too."
+    },
+    {
+     "emoji": "💛",
+     "title": "The values we live by",
+     "body": "YWAM has eighteen foundational values. You do not need to memorize them today. It helps to see them in four groups.\n\nThe first group is about God. We want to know him, make him known, hear his voice, worship and pray, and depend on him for what we need.\n\nThe second group is about people. We value each person, value families, welcome guests and put relationships before rules. We champion young people, because they can lead now, not only one day.\n\nThe third group is about how we lead. We work in teams. Leaders serve. We do a thing first, and then we teach it. We dream and start new things.\n\nThe last group is about how we fit into the world. We come from many nations and churches. No one office controls everything. We let the Bible shape every part of life, and we speak truthfully.\n\nYWAM GP's own five values, FIGHT, stand on top of these: Faithful, Innovative, Generous, Humble and Tenacious. If you have not read the FIGHT guide in this Library, read it next."
+    },
+    {
+     "emoji": "🤝",
+     "title": "How we treat each other",
+     "body": "The manual asks five things of every staff member.\n\nServe. Look for what is needed, and when you see it, do something. Do not wait for someone else. If a guest is standing alone or the bathroom is dirty, you are the one who saw it.\n\nKeep unity. In Matthew 18:15 Jesus says to go to the person, just the two of you. So if Dara has hurt you, talk to Dara. Do not talk to four other people about Dara. If it is still not solved, or it is too big, go together to a leader. If someone is not safe, do not try to solve it between two people: tell a leader or the safeguarding contacts at once.\n\nBe generous with your time, your things, your ideas and your prayers.\n\nLook after what you have been given. That means your body, your time, your phone habits, and also the van, the projector and the washing machine. If you borrow something, sign for it. If you break it, say so and help to fix it.\n\nRaise your own support. We will come back to that."
+    },
+    {
+     "emoji": "⏰",
+     "title": "Your week",
+     "body": "Full-time staff serve about eight hours a day, five days a week, or forty hours. If you have children, or you serve as a couple, talk with your leaders about what is right for your family. The manual says clearly that this is decided one family at a time.\n\nRest one day every week. This is not a reward for finishing your work. God gave us the Sabbath because we need it. At our campuses that day is Saturday.\n\nBe part of a local church. YWAM is not a church, and we need one. Our campus community cannot give you everything that a church family gives.\n\nCome to the things we do together: staff meeting, worship, prayer, staff development and retreats. The manual puts it like this: community comes before ministry. That is hard to remember in a busy week. When Sreymom misses worship three times because the cafe is full, the cafe may be fine, but Sreymom is slowly becoming alone. If you cannot come, tell your leader before, not after."
+    },
+    {
+     "emoji": "🧳",
+     "title": "Rest, holidays and time off",
+     "body": "You have up to six weeks away each year. That is thirty work days. It covers holidays, visits home and time to raise support. The base also closes for Khmer New Year, Pchum Ben and Christmas week, and those days are not taken from your thirty.\n\nAsk early. For time off inside Cambodia, ask at least two weeks before. For time outside Cambodia, ask at least one month before. In this app, open the menu and choose Leave Request. You can see how many days you have left, and your request goes to your mentor.\n\nIf you are sick, tell your leader quickly, so that someone can cover your work. Do not come to work sick to look faithful.\n\nWhen a baby is coming, tell your leaders early. The manual gives three months for a mother and two weeks for a father, and the support you normally receive continues.\n\nUse some of your time away to care for yourself: see a doctor, talk with a counselor, and tell your story to someone who will really listen."
+    },
+    {
+     "emoji": "💵",
+     "title": "Money, visas and insurance",
+     "body": "We are volunteers. YWAM GP does not pay staff a salary. Each of us raises support from friends, family and churches, for our own life and often for our ministry too. This can feel heavy, and it is also one of the ways God grows our faith. You do not have to do it alone. Ask your mentor for help, and use My finances in this app to keep track of who gives and to thank them.\n\nEach month, staff give a contribution to the campus. It covers things like food, housing, electricity and the office. It does not cover your transport or your visa. The amount is set by each campus, so ask your leaders.\n\nIf you are from another country, you pay for your own visa. Talk to the person who helps with visas at least six weeks before it ends. You also need health insurance that works in Cambodia and can fly you out in an emergency.\n\nIf you are Cambodian, you are registered with the national social security fund (NSSF). It helps with illness, accidents at work and the cost of having a baby. Keep your card with you, and know which hospitals accept it."
+    },
+    {
+     "emoji": "🛺",
+     "title": "Living well in Cambodia",
+     "body": "If you came from another country, your first job is to learn. The manual asks for at least fifteen hours of Khmer study a week in your first year. It opens hearts faster than any program. Learn Khmer in this app is a good place to practise.\n\nDress in a way that shows respect. When you teach, go to church, or visit an office or a village, cover your shoulders and knees. Men wear long trousers and a clean shirt. Being neat matters here; it says that you honor the person you came to see. For a wedding, dress up more than you would at home. Take out facial piercings. If you are not sure, ask a Khmer friend.\n\nWe do not drink alcohol or smoke on campus, at our events or on outreach, and we do not drink in public places. We do not join games played for money, even small ones. Many churches here care about this, and we do not want to make a brother or sister stumble (1 Corinthians 8:13).\n\nWear a helmet on a moto, every time. Follow the road laws. At night, travel with someone when you can, and ask your campus what time to be home."
+    },
+    {
+     "emoji": "🌷",
+     "title": "Friendship and dating",
+     "body": "We want deep friendships here, across cultures and languages. Eat with people who are not from your country. Do not let your group become a wall that keeps others out.\n\nStaff do not date students. This includes people on short-term teams. A student trusts you as a teacher and a guide, and it is hard to say no to someone with that power. So we keep that line clear, and we do not have special or secret friendships with one student.\n\nIf you are new to Cambodia, wait. The manual asks international staff not to start a romance in their first year. Everything is new, you may be lonely, and it is easy to choose for the wrong reasons. Across cultures, a small kindness can also mean more than you intended, so be clear and be careful with each other.\n\nIf you begin to like someone on staff, that is good news, not a secret. Talk to a leader early, before you start. They are not there to control you. They are there so that you have wise people beside you. Bophal and Chantrea told their leaders in the first week, and the same leaders later danced at their wedding."
+    },
+    {
+     "emoji": "🧾",
+     "title": "Honest with every riel",
+     "body": "Every dollar we use was given by someone, and some of them gave when it was hard. So we are careful, even with small amounts.\n\nNever change a receipt or write a different number. If you lost a receipt, say so. A true mistake can be fixed; a false paper breaks trust.\n\nSometimes a seller offers you a commission, a little money for yourself, because you brought the business. Do not keep it. Ask the seller to take that amount off the price, and to write the discount on the receipt.\n\nNever give or take a bribe. A small gift such as a scarf or some fruit is normal in our culture, and you can keep it. If a gift is big, or it comes because someone wants something from you, tell your leader.\n\nMinistry money does not go through a personal bank account. Two people should know about it, not one. What we buy with ministry money belongs to the ministry, even if you chose it and use it every day. For a big purchase, ask first. The manual says anything over one thousand dollars needs the leaders' approval."
+    },
+    {
+     "emoji": "🛡️",
+     "title": "Keeping children safe",
+     "body": "In Cambodia a child is anyone under eighteen. Every person who serves with us, for a week or for twenty years, reads the Child Protection Agreement and signs it. You can sign it in this app, in My contract.\n\nNever be alone with a child where no one can see you. If you need to talk with one child, sit where others can see. Do not invite a child to your home alone, and do not visit a child who is home alone. Correct children with patience. Never hit them and never shame them.\n\nAsk the child and the family before you take or share a photo. A child is never to blame for what an adult does.\n\nIf you see something, or a child tells you something, keeping quiet is wrong. Listen, take it seriously, and tell the safeguarding contacts the same day. In this app, open Team, then Advisory Board, then Raise a concern. Tell only the people who need to know. The leaders must look into it carefully and treat everyone with respect. The guide Keeping Each Other Safe explains more. Everyone on staff should read it."
+    },
+    {
+     "emoji": "📱",
+     "title": "What we post and say",
+     "body": "People see you, and they think of all of us. That is true on Facebook, TikTok, Telegram and in an interview.\n\nBefore you post, ask: would I be happy if my mother, my pastor and my neighbor all read this? We respect Cambodia, its leaders and the faith of our neighbors. We do not take sides in politics online, and we never make fun of anyone's religion or culture. Talk about people the way you would if they were sitting next to you.\n\nAsk before you share someone's photo or story. Do not post another person's phone number or address. If you got something wrong, take it down and say sorry.\n\nMake it clear when you speak for yourself. Do not put our name or logo on your personal posts. Ask your leaders before you open a page for a ministry, before you print shirts or a banner, and before you say yes to a journalist. GP Media can help you make something good.\n\nAnd put the phone down sometimes. The person in front of you is worth more than the people who may click a heart."
+    },
+    {
+     "emoji": "🌱",
+     "title": "Joining, growing and finishing well",
+     "body": "Our staff have finished a Discipleship Training School. New staff fill in an application, send references and sign a contract. Most people commit for two years, and one year is the least. Your campus also gives you an orientation.\n\nAfter your first three months, you sit down with your leaders and ask together: is this the right place? After that you should have an evaluation at least once a year. Do not be afraid of it. If no one has asked you, ask them.\n\nIf you lead a ministry, you do four things for your team: keep the vision clear, care for each person, train someone who could take your place, and be honest with the money.\n\nSometimes there is a serious problem with someone's work or behavior. The manual gives three steps: first a leader talks with you, then there is a written warning with a clear plan, and only after that would someone have to leave. Harming a person or stealing is different, and leaders can act at once.\n\nAnd when your season ends, finish well. Tell your leaders early, in writing. Your contract says how long before. Pass on your work, say thank you, and let us bless you as you go."
+    }
+   ],
+   "tryThis": [
+    "Open My contract in this app. Check when your contract ends, and sign any paper that is still waiting.",
+    "Choose one part of this guide that you did not know. Talk about it with your mentor or your ministry leader this week.",
+    "Look at your calendar. Put in your weekly day of rest, your church, and your next real holiday, and ask for the holiday now."
+   ],
+   "forUs": "GonPreah means Child of God. That is where all of this starts. We do not keep these promises so that God will love us, or so that a leader will be pleased. We keep them because we already belong to him, and because we want other people to be safe with us.\n\nWe are Cambodians and people from many other nations, in Siem Reap and in Poipet. We grew up with different rules about money, time, clothes and conflict. A shared manual helps, because no one has to guess. It is fair to the new person and to the leader.\n\nPaul wrote that he became all things to all people, so that some might be saved (1 Corinthians 9:22). That is why we give up small freedoms with joy: a drink, a style, a post, a quick answer. We do it for love.\n\nIf something in the manual does not make sense to you, ask. Good leaders welcome the question.",
+   "oneLine": "People trust us, so we live in a way that keeps that trust.",
+   "quiz": [
+    {
+     "q": "Someone on your team has hurt you. What does the manual ask you to do first?",
+     "a": [
+      "Talk to that person, just the two of you",
+      "Tell the whole team",
+      "Write about it online",
+      "Stay quiet and leave"
+     ],
+     "c": 0
+    },
+    {
+     "q": "A seller offers you some money for yourself because you bought from his shop. What do you do?",
+     "a": [
+      "Keep it, because it is small",
+      "Share it with your team",
+      "Ask him to take it off the price and write it on the receipt",
+      "Ask for more next time"
+     ],
+     "c": 2
+    },
+    {
+     "q": "How early should you ask for time off outside Cambodia?",
+     "a": [
+      "The day before",
+      "At least one month before",
+      "After you come back",
+      "You do not need to ask"
+     ],
+     "c": 1
+    }
+   ],
+   "cover": {
+    "bg": "cobalt",
+    "fg": "paper",
+    "a": "marigold",
+    "b": "paper",
+    "motif": "checklist",
+    "layout": "top",
+    "font": "sans"
    }
   },
   {

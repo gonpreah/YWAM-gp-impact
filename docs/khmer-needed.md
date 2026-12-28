@@ -10988,6 +10988,60 @@ Fields (the names, and the chapter on the years of loss), The Hiding Place, The 
 
 The pop-up behind My Home's verse. "What God spoke to me" is the title over what everyone writes. "The Bible Recap" is the podcast's own name and stays in English.
 
+## 311. The Advisory Board: numbers linked to the leaders' scorecards (Dec 2026)
+
+On the board's Overview, Campuses and Board room. "Base staff" = campus staff and YAP together; "on target last week" = the goal was reached.
+
+- {b} base staff · {m} ministry staff
+- Leadership’s Scorecard
+- {d} of {n} on target last week
+- no figures last week
+- no numbers starred yet
+- Used the app last week
+- Used the app
+- of the staff last week
+- Check-ins answered last week
+- {d} of {n} staff
+- on target last week
+- The director’s Scorecard
+- usual week
+- {campus}: what its leaders are watching
+- The numbers on their own meeting’s Scorecard, last week against the goal. To read.
+- Its leaders haven’t starred a number yet.
+- Both campuses together
+- Base staff (campus and YAP)
+- Weekly check-ins answered (%)
+- Staff who used the app (%)
+- Staff who set weekly goals (%)
+- Staff with a mentor (%)
+- Contracts in force (%)
+- Rocks on track (%)
+- Cash and bank ($)
+- Staff debt ($)
+- as of {date}
+
+## 312. The board: before the meeting, trend lines; two things missing from a profile (Dec 2026)
+
+"rising / falling / steady" sit under a small line chart, very little room.
+
+- rising
+- falling
+- steady
+- {n} weeks: from {a} to {b}
+- The board’s own numbers
+- Before the meeting
+- Before the board meeting
+- {d} of {n} numbers reached their goal last week. Only the ones that didn’t are here.
+- {d} of {n} numbers reached their goal last week.
+- No number with a goal had a figure last week.
+- Rocks off track
+- Everything reached its goal.
+- Copy to send to the board
+- Two quick things about you
+- One quick thing about you
+- So the base knows who is here. You can change it any time in your profile.
+- Pick one first.
+
 ## 307. SR Hospitality: Stays, Book it, Arrived and Left
 
 - `Choose beds myself`
@@ -11106,7 +11160,7 @@ A button beside ＋ New booking on Stays; a tap shows the link a guest or speake
 |---|---|
 | Guest booking link | តំណកក់បន្ទប់សម្រាប់ភ្ញៀវ |
 
-## §314 SR Hospitality, simpler: Move people, the how-to, the booking form in steps (Dec 2026)
+## 315. SR Hospitality, simpler: Move people, the how-to, the booking form in steps (Dec 2026)
 
 Short button labels (Move rooms, Move people, Pick this room) sit beside names on a phone: keep them short. "Room for all {n}" is a small badge.
 
@@ -11181,3 +11235,91 @@ Short button labels (Move rooms, Move people, Pick this room) sit beside names o
 - Tap 🔗 Guest booking link and send it to them. What they fill in comes here as a request. → ចុច 🔗 តំណកក់បន្ទប់សម្រាប់ភ្ញៀវ ហើយផ្ញើទៅពួកគេ។ អ្វីដែលពួកគេបំពេញ នឹងមកទីនេះជាសំណើ។
 - Rooms and beds → បន្ទប់ និងគ្រែ
 - Set up: add or change rooms, beds and who on staff lives where. → រៀបចំ៖ បន្ថែម ឬប្តូរបន្ទប់ គ្រែ និងបុគ្គលិកណារស់នៅណា។
+## 314. The morning chores and the cooking schedule (Dec 2026)
+
+How the base's own chores and meals read when the app is in Khmer, on the schedule, My Home and the shared picture. Check the everyday words for cleaning. The first is the link under the verse of the day.
+
+- Read this verse in Khmer
+- Courtyard
+- Parking and garbage area
+- Sweep and clean the courtyard, the eating area and in front of the coffee shop.
+- Sweep and clean the parking area and the road in front of the base.
+- Empty the bins, take the garbage out and clean the garbage area.
+- The parking and garbage area needs at least as many people as the courtyard ({p} there, {c} in the courtyard).
+- Photo Release Form
+- Accident Waiver and Release of Liability Form
+- Liability Release Waiver
+- Acceptance of Place
+- Child Protection Agreement — YWAM Siem Reap
+- Breakfast 7:30
+- Cooking 6:00
+- Morning chore – Dishes
+- Lunch 12:30
+- Cooking 11:00
+- Pray – Announcements
+- Lunch dishes · Sweep-mop
+- Dinner 6:30
+- Cooking 5:00
+- Dinner dishes · Sweep-mop
+- Morning chores (8–8:30 AM)
+- Family house
+- Trash bags (weekend)
+- Change all the trash bags around the base and sweep around the building.
+- Saturday and Sunday.
+- Plants (weekend)
+- Water the plants around the base.
+- Morning dishes
+- Put away dishes, wash dishes, clean the sink, wipe all surfaces.
+- Stairs 1–4
+- Sweep and mop stairs 1–4.
+- Office room
+- Media room
+- Sweep and mop inside and outside the room.
+- Clean the bathroom and take out the trash.
+- Bathroom on the rooftop
+- Bathroom in the coffee shop and near the kitchen
+- Clean the toilet, sink, floor, wall and mirror, and change the trash bags.
+- Classroom 2 · Worship room
+- Sweep and mop.
+- Set out tables and chairs.
+- Rooftop
+- Sweep and mop the rooftop.
+- Kitchen towels
+- Change all the kitchen towels, put out the mopping liquid and clean the buckets.
+- Open the doors 102, 103, 104, 203, 204, 205, 303, 304, 305
+- Open the doors to every room for 15 minutes.
+- Bean bags · green stage
+- Wipe all the bean bags and vacuum the green stage.
+- Stair railings
+- Wipe the stair railings in hallways 1, 2, 3 and the Media room.
+- Hallway 3
+- Hallway 2
+- Hallway 1
+- Courtyard and parking area
+- Sweep and clean the road in front of the base, the eating area and the coffee shop.
+- Trash bags
+- Glass doors, inside and outside
+- Mon: classroom 2 · Tue: classroom 3, rooftop · Wed: meeting room, Media and office · Thu: classroom 2 · Fri: classroom 3, rooftop
+- Air conditioners
+- Mon: rooms 203, 204, 401 · Tue: rooms 205, 303, Media · Wed: 304, 305, office · Thu: coffee shop, worship room, classroom 1 · Fri: rooms 101–104 and the DTS classroom
+- Plants
+- Tables outside
+- Clean all tables and chairs, and put them in order.
+- Classroom 3 (rooftop) · tables
+- Wipe all tables and chairs, and change the trash bags.
+- Classroom 3 (rooftop) · rooms
+- Sweep and mop inside and outside the classroom and around rooms 401 and 402.
+- Classroom 1 (downstairs)
+- Sweep and mop the stairs and vacuum.
+- Mon, Wed, Fri: clean the glass door · Tue, Thu: clean the sofa and table.
+- Coffee shop
+- Clean all the tables in the coffee shop.
+- Coffee shop glass door
+- Clean the glass door inside and outside.
+- Sweep under the house, change the trash bags and take the trash out.
+- Sweep and clean the road in front.
+- Sweep and mop the stairs.
+- Water the plants around the house.
+- Wipe the stair railings in hallways 1, 2, 3.
+- Bathroom downstairs
+- Clean the toilet, sink, floor, wall and mirror, and change the trash.

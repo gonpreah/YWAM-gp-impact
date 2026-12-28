@@ -2020,7 +2020,7 @@ function kpiCardHtml(wk){
      card's week pointer at the top of this page. */
   if(monthlyCounts.length){
     var mwk = monthAnchorWeek_();
-    var monthLabel = MONTH_ABBR[weekYearToday_().getMonth()];
+    var monthLabel = t(MONTH_ABBR[weekYearToday_().getMonth()]);
     var mSummary = gpT('{n} for {month}', {n: monthlyCounts.length, month: monthLabel});
     h += accRowHtml('dbAcc', 'kpiMonth', esc(t('This month')), mSummary, function(){
       var b = '<div id="kpiMonthCard">';

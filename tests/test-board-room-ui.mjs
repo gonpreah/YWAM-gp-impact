@@ -9,6 +9,8 @@
    Every name is made up. BD_SHOTS=<folder> saves pictures. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
 import { chromium } from 'playwright';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-11-20T10:00:00+07:00');   // one fixed scenario, well inside a year: its last week must be in the same year
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,6 +56,7 @@ for (let w = Math.max(1, wk - 3); w <= wk; w++) {
   mem.entries.push({ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Customers Served', week: w, year: YEAR, value: 100 + w, by: 'st_ned', updated: new Date().toISOString() });
   mem.entries.push({ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: w, year: YEAR, value: 30, by: 'st_ned', updated: new Date().toISOString() });
 }
+mem['myScore:siemreap'] = { people: { st_oli: { goals: { 'dept:Community Service:staff': { goal: 9, dir: 'gte' } }, stars: ['metric:Community Service|Cafe|Customers Served', 'dept:Community Service:staff'] } } };
 mem.metricOverrides = [{ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', goals: { 'Customers Served': { goal: 100, dir: 'gte' }, 'Cups Sold': { goal: 200, dir: 'gte' } } }];
 mem.rocks = { seeded: today, rocks: [
   { id: 'rk1', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', owner: 'st_ned', year: YEAR, q: Q, title: 'A second espresso machine', status: 'on', note: 'Quotes are in' },
@@ -208,9 +211,9 @@ ok('one call for the Overview, beside what board mode already loads', fnsSince(m
 const allTxt = await txt(page, '#bdAll');
 ok('all of YWAM GP: staff with Khmer / international, health, salvations, the schools', /STAFF/i.test(allTxt) && /4 Khmer · 1 international/.test(allTxt) && /Staff Health Score/i.test(allTxt) && /needs 3 check-ins or more/.test(allTxt) && /Salvations/i.test(allTxt), allTxt.replace(/\n/g, ' ').slice(0, 160));
 const sr = await txt(page, '[data-bdcard="siemreap"]');
-ok('each campus: Scorecards “n of m numbers on target this week”, with each department’s line', /1 of 2 numbers on target this week/.test(sr) && /Community Service\s*1 \/ 2/.test(sr), sr.replace(/\n/g, ' ').slice(0, 300));
+ok('each campus: what its leaders starred, last week against the goal, by name, and each department’s line', /1 of 2 on target last week/.test(sr) && /Cafe — Customers Served/.test(sr) && /⭐ Oli/.test(sr) && (await page.$$('[data-bdcard="siemreap"] .bdNum')).length === 2 && /Community Service\s*\d+ \/ \d+/.test(sr), sr.replace(/\n/g, ' ').slice(0, 600));
 ok('… Rocks “n of m on track”, with leadership’s and each department’s', /2 of 3 on track/.test(sr) && /Campus Leadership\s*1 \/ 1/.test(sr) && /Community Service\s*1 \/ 2/.test(sr));
-ok('… numbers in, the balance and whether it is reconciled', /Numbers in on time/.test(sr) && /ministries this week/.test(sr) && /\$1,750/.test(sr) && /reconciled/.test(sr) && !/not reconciled/.test(sr));
+ok('… who used the app and answered, the balance and whether it is reconciled — nothing about typed numbers', /Used the app last week/.test(sr) && /Check-ins answered last week/.test(sr) && !/Numbers in on time/.test(sr) && /\$1,750/.test(sr) && /reconciled/.test(sr) && !/not reconciled/.test(sr));
 ok('… leadership’s last meeting: rated 8.5, 90% of Tasks done, 1 issue open', /rated 8\.5/.test(sr) && /90% of Tasks done/.test(sr) && /1 open on their list/.test(sr));
 ok('… and who is on campus tonight', /On campus tonight/i.test(sr));
 ok('the fine print says what the board never sees', /changes nothing outside its own Board room/.test(await txt(page, '#bdFine')) && /nobody’s own answers/.test(await txt(page, '#bdFine')));
@@ -250,7 +253,7 @@ await page.click('[data-bdcampus="siemreap"]'); await wait(page);
 console.log('=== a campus’s leadership team, to read ===');
 mark = sent.length;
 await page.click('#bdLeadGo'); await page.waitForSelector('#bdLead .lmScoreRow', { timeout: 10000 });
-ok('their Scorecard, without a box to type in', fnsSince(mark).filter(f => f === 'getBoardLeadership').length === 1 && /Guests welcomed/.test(await txt(page, '#bdLead')) && /Goal ≥ 5/.test(await txt(page, '#bdLead')) && (await page.$$('#bdLead input')).length === 0);
+ok('their Scorecard: what they starred, not the old typed rows, without a box to type in', fnsSince(mark).filter(f => f === 'getBoardLeadership').length === 1 && /Cafe — Customers Served/.test(await txt(page, '#bdLead')) && /⭐ Oli/.test(await txt(page, '#bdLead')) && !/Guests welcomed/.test(await txt(page, '#bdLead')) && /Goal ≥ 100/.test(await txt(page, '#bdLead')) && (await page.$$('#bdLead input')).length === 0);
 await page.click('[data-bdleadsec="rocks"]'); await wait(page);
 ok('their rocks, as badges', /The new dorm is open/.test(await txt(page, '#bdLead')) && /Ada/.test(await txt(page, '#bdLead')) && (await page.$$('#bdLead [data-rockst], #bdLead [data-lmrockst]')).length === 0);
 await page.click('[data-bdleadsec="kanban"]'); await wait(page);
@@ -291,6 +294,21 @@ await page.click('#lmRockForm [data-ppickq]'); await page.click('#lmRockForm [da
 await page.click('#lmRockSave'); await wait(page, 800);
 ok('a rock for the board, with its owner — kept apart from every campus rock', mem['rocks:board'].rocks.length === 1 && mem['rocks:board'].rocks[0].owner === 'bd_bea' && mem.rocks.rocks.length === 3 && /A reserves policy the board has signed/.test(await txt(page, '#lmRocks')) && /Bea Board/.test(await txt(page, '#lmRocks')));
 await hub(page); await page.click('[data-lmsec="score"]'); await wait(page); await page.click('#lmScoreAdd'); await page.waitForSelector('#lmScoreForm');
+ok('the form opens on numbers the app counts, for both campuses or one', !!(await page.$('[data-lmsrc="app"].on')) && (await page.$$eval('[data-lmsf="campus"] option', o => o.length)) === 3);
+await page.selectOption('[data-lmsf="app"]', 'checkin'); await wait(page, 200); await page.selectOption('[data-lmsf="campus"]', 'siemreap'); await page.fill('[data-lmsf="goal"]', '80');
+await page.click('#lmScoreSave'); await wait(page, 900);
+ok('… its name filled in, a share of the staff', /Weekly check-ins answered \(%\)/.test(await txt(page, '.lmScoreRow')) && /Siem Reap · Counted by the app/.test(await txt(page, '.lmScoreRow')) && /%/.test(await txt(page, '.lmScoreRow .lmWkVal')), (await txt(page, '.lmScoreRow')).replace(/\n/g, ' ').slice(0, 120));
+ok('… and under it what each campus’s leaders are watching', /what its leaders are watching/.test(await txt(page, '[data-lmbdstars="siemreap"]')) && (await page.$$('[data-lmbdstars="siemreap"] .bdNum')).length === 2 && /haven’t starred a number yet/.test(await txt(page, '[data-lmbdstars="poipet"]')) && !(await overflow(page)));
+await shot(page, 'board-score-390');
+ok('… each number with its quarter as a line', (await page.$$('.lmScoreRow .bdSpark.wide svg')).length === 1 && (await page.$$('[data-lmbdstars="siemreap"] .bdSpark svg')).length === 2);
+await hub(page);
+const prep = await txt(page, '#bdPrep');
+ok('Before the meeting: only what missed its goal', /1 of 3 numbers reached their goal last week/.test(prep) && /Weekly check-ins answered/.test(prep) && /Community Service — Staff/.test(prep) && !/Customers Served/.test(prep) && !(await overflow(page)), prep.replace(/\n/g, ' ').slice(0, 300));
+ok('… and a copy of it to send', await page.evaluate(() => /Before the board meeting/.test(bdPrepText_()) && /✗ Community Service — Staff \(Oli\): 2/.test(bdPrepText_())) && !!(await page.$('#bdPrepCopy')));
+await shot(page, 'board-prep-390');
+await page.click('[data-lmsec="score"]'); await wait(page);
+mem['leadMeet:board'].score = [];
+await page.click('#lmScoreAdd'); await page.waitForSelector('#lmScoreForm');
 await page.fill('[data-lmsf="name"]', 'Cafe customers'); await page.click('[data-lmsrc="metric"]'); await wait(page, 200);
 ok('a scorecard number can be linked to either campus’s numbers', (await page.$$eval('[data-lmsf="campus"] option', o => o.length)) === 2);
 await page.selectOption('[data-lmsf="campus"]', 'siemreap'); await wait(page, 200); await page.selectOption('[data-lmsf="dept"]', 'Community Service'); await wait(page, 200);
