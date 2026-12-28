@@ -232,7 +232,9 @@ try {
     ok('… and it says its project and rock on one line: 📁 project › 🪨 rock', /proj/.test(order[0] || '') && /g4LinkSep/.test(order[1] || '') && /rock/.test(order[2] || ''), order);
     await page.click('#gtAdd'); await page.waitForSelector('#gtNew');
     ok('… and the next new task in this list starts on the project used last', !!(await page.$('#g4PartRow [data-g4part2="project|pj_goals"].on')));
-    await page.click('#gtNewScrim').catch(() => {}); await page.waitForTimeout(200);
+    ok('a new task shows the link, description, deadline and people at once', /Link to a rock \/ project/.test(await txt(page, '#g4PartRow')) && !!(await page.$('#gtNewNotes')) && !!(await page.$('#gptAddDue')) && !!(await page.$('#gtNew [data-ppickq="new"]')) && !!(await page.$('#g4LinkTeam, .g4LinkOne')));
+    await shot(page, '11-newtask');
+    await page.click('#gtNewScrim', { position: { x: 8, y: 8 } }).catch(() => {}); await page.waitForTimeout(200);
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#g4RpList');
     ok('Rocks & Projects: the tab is the title — no big heading saying it again', !(await page.$('#g4Page .g4H')) && /Rocks are this quarter/.test(await txt(page, '#g4Page')));
     ok('… every rock and project card says what is next, or that nothing is planned this week', /Next:|Nothing planned this week/.test(await txt(page, '[data-g4open="rock|r1"]')) && /Next:/.test(await txt(page, '[data-g4open="project|pj_goals"]')));
@@ -246,6 +248,48 @@ try {
     ok('… All tasks: every task inside the rock, by project, then the rock’s own', /Fix the goal nets/.test(rtx) && /Order cones/.test(rtx) && /The rock’s own tasks/.test(rtx) && /Book the referee/.test(rtx), rtx.slice(0, 200));
     await page.click('#g4BackIn'); await page.waitForTimeout(400);
     ok('… and back on the Tasks tab', !!(await page.$('#g4Seg [data-g4part="tasks"].on')));
+    // ---- round 4: Mine | All, the Lists sheet, who and a day on a board card, the lit-up card, ☆ weekly goal ----
+    await page.click('[data-gptlist="tl_sp"]').catch(() => {}); await page.waitForTimeout(300);
+    ok('no row of ‹ › under the tabs', !(await page.$('#gtPrevList')));
+    const inSp = (f) => mem.gpTasks.tasks.filter((t) => t.listId === 'tl_sp' && !t.done && t.status !== 'request' && f(t)).length;
+    ok('a team’s list has All | Mine', (await page.$$('#g4MineSeg [data-g4mine]')).length === 2 && (await page.$$('.gtOpen [data-gptitem]')).length === inSp(() => true));
+    await page.click('[data-g4mine="1"]'); await page.waitForTimeout(250);
+    ok('… Mine shows only what is given to me', (await page.$$('.gtOpen [data-gptitem]')).length === inSp((t) => (t.assignees || []).includes('kim')) && inSp((t) => !(t.assignees || []).includes('kim')) > 0);
+    await page.click('[data-g4mine="0"]'); await page.waitForTimeout(200);
+    await page.click('.g4Link.proj'); await page.waitForSelector('#g4Here');
+    ok('a task’s link opens Rocks & Projects with that card lit up, and a way back', /You’re looking at/.test(await txt(page, '#g4Here')) && !!(await page.$('.g4Flash')) && !!(await page.$('#g4Seg [data-g4part="rp"].on')));
+    await shot(page, '12-lit');
+    await page.click('#g4HereBack'); await page.waitForTimeout(300);
+    ok('… Back to the task returns to the list', !!(await page.$('#g4Seg [data-g4part="tasks"].on')) && !!(await page.$('[data-gptlist="tl_sp"].on')));
+    mem.gpTasks.lists.push({ id: 'tl_x', campus: 'siemreap', scope: 'personal', dept: '', ministry: '', ownerId: 'kim', title: 'Errands', order: 1, created: now.toISOString(), by: 'kim' });
+    const today = await page.evaluate(() => todayStr()); mem.gpTasks.tasks.find((t) => t.id === 'tk_ask').due = today;
+    await page.evaluate(() => { S.gpt = null; render(); }); await page.waitForSelector('[data-gptlist="tl_x"]');
+    await page.click('#g4ListsBtn'); await page.waitForSelector('#g4ListsSheet');
+    ok('Lists: each list with a tick and six dots; the Inbox always stays', (await page.$$('[data-g4lrow]')).length === 3 && !!(await page.$('[data-g4lrow="tl_kim"].fixed')) && !!(await page.$('[data-g4lgrip="tl_sp"]')) && !(await page.$('[data-g4lgrip="tl_kim"]')));
+    await shot(page, '13-lists');
+    await page.click('[data-g4ltick="tl_sp"]'); await page.waitForTimeout(250);
+    ok('… unticking a list takes its tab away', !(await page.$('[data-gptlist="tl_sp"]')) && !!(await page.$('[data-gptlist="tl_x"]')));
+    await page.click('[data-g4pre="min"]'); await page.waitForTimeout(250);
+    ok('… My ministries brings it back', !!(await page.$('[data-gptlist="tl_sp"]')));
+    { const g = await (await page.$('[data-g4lgrip="tl_x"]')).boundingBox(), r = await (await page.$('[data-g4lrow="tl_sp"]')).boundingBox();
+      await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + g.width / 2, r.y + 4, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(900); }
+    const ord = (mem.staff.find((x) => x.id === 'kim') || {}).taskListOrder || [];
+    ok('… dragging a list by its dots changes the order, and it is kept', ord.indexOf('tl_x') > -1 && ord.indexOf('tl_x') < ord.indexOf('tl_sp'), ord);
+    await page.click('#g4ListsDone'); await page.waitForTimeout(200);
+    const tabsNow = await page.$$eval('.gtTabs [data-gptlist]', (l) => l.map((x) => x.getAttribute('data-gptlist')));
+    ok('… and the tabs follow it', tabsNow.indexOf('tl_x') < tabsNow.indexOf('tl_sp'), tabsNow);
+    await page.click('[data-gptlist="tl_kim"]'); await page.waitForTimeout(300); await page.click('[data-gptweek="1"]'); await page.waitForSelector('#g4WeekSeg');
+    ok('This week opens on what is mine, with Everything beside it', !!(await page.$('[data-g4weekall="0"].on')) && !!(await page.$('[data-gptitem="tk_ask"]')));
+    await page.click('[data-g4goal="tk_ask"]'); await page.waitForTimeout(900);
+    ok('☆ on a task makes it one of this week’s goals', JSON.stringify(mem.goals || []).indexOf('task|tk_ask') > -1 && !!(await page.$('[data-g4goal="tk_ask"].on')), JSON.stringify(mem.goals || []).slice(0, 200));
+    await shot(page, '14-week');
+    await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForTimeout(300); await page.click('[data-g4look="board"]'); await page.waitForTimeout(300);
+    await page.click('[data-g4exp="project|pj_goals"]'); await page.waitForSelector('[data-g4kin="project|pj_goals"]');
+    await page.fill('[data-g4kin="project|pj_goals"]', 'Measure the goals'); await page.selectOption('[data-g4kwho="project|pj_goals"]', 'dara'); await page.fill('[data-g4kdue="project|pj_goals"]', today);
+    await page.click('[data-g4kgo="project|pj_goals"]'); await page.waitForTimeout(1200);
+    const kt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Measure the goals');
+    ok('a card opened on the board takes a task with who and a day', kt && kt.projId === 'pj_goals' && (kt.assignees || []).join() === 'dara' && kt.due === today, kt);
+    await shot(page, '15-board-add');
     await ctx.close(); }
   // ---- the separate GP Tasks app: tasks and the calendar, linked ----
   { const { ctx, page } = await open('kim', { app: true });

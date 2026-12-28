@@ -4018,6 +4018,23 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   tap on a button inside a card presses it; a tap on the card opens its tasks (rock / project) or the task in GP Tasks.
 - **Last quarter's unfinished rocks can still take a task** in the first `ROCK_PREV_WEEKS` (4) weeks of a new quarter (`rockForTask_` in api.js),
   as the page shows them (`rkPrevOpen_`).
+- **Round 4, from the preview Andrew worked through** (Dec 2026; end of 90-gptabs.js). **Lists** button beside the list tabs (`#g4ListsBtn` →
+  `#g4ListsSheet`, `g4ListsHtml_`): Just mine / My ministries / Everything (`[data-g4pre]`), then every list with a tick (`[data-g4ltick]`) and six
+  dots to drag (`[data-g4lgrip]`, saved by `saveGpListOrder`); the Inbox always stays. One's own lists are hidden on that phone (`gp-g4-hidel`,
+  `g4ListsShown_` — the tabs only; This week still reads them), other ministries' through the leadership filter (`saveGpTaskFilter`). **A dot in
+  each department's colour** (`g4Dot_`, `G4_DC`, `.g4D-cl|ld|ye|cs|st`; "Colour by department" in the sheet, `gp-g4-dcol`). No ‹ › row under the
+  tabs, and no line under the Inbox. **The rocks line** is slim and says "Qn rocks / projects" (count, "n need a task this week", "🔗 n not
+  linked" = this list's open tasks on no rock or project); opened, each team (`[data-g4rlgroup]`) with its rocks and its projects on their own,
+  each with ＋ Task. **A new task** shows link, description, deadline and people at once (`N.g4All`, labels `.g4FL`); **🔗 Link to a rock /
+  project** (`g4PartHtml_`): the ministry first (`#g4LinkTeam`, by department — the list's own team to start), then that team's rocks and projects
+  as chips (six, then More…); **on a ministry's own page (Our plan → Tasks, `S.gptScope`) only that ministry's**, no picker. **A card opened on
+  the board** takes a task with who and a day (`g4KAddHtml_`: `[data-g4kin]`, `[data-g4kwho]`, `[data-g4kdue]`, `[data-g4kgo]`). **A task's link
+  line** (`data-g4go` + `data-g4from`) opens Rocks & Projects with that card lit (`g4Show_`, `.g4Flash`, its task `.g4FlashT`) under "You're
+  looking at … ← Back to the task" (`#g4Here`, `#g4HereBack`); `data-g4open` still opens the item's own page. **All | Mine** inside a team's
+  list (`#g4MineSeg`, `[data-g4mine]`: only what is given to me). **This week opens on what is mine** (`#g4WeekSeg`, `[data-g4weekall]`,
+  `g4WeekFilter_`: given to me, or in my own list with nobody on it; Everything beside it), and **☆ on a task there makes it one of this
+  week's goals** (`[data-g4goal]`, `g4GoalToggle_` → `gpSaveGoals_` with `ref: 'task|id'`, three at most; ★ takes it off). What's what says rocks
+  and projects are the same kind of thing, a rock being one made a priority for the quarter.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)

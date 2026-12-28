@@ -198,6 +198,8 @@ function gptPageHtml_(scope, embedded){
     (scope ? '<h2 class="gtTitle">'+gptIc_('tasks')+' '+esc(t('GP Tasks'))+' · '+esc(t(scope.min||scope.dept))+'</h2>' : ctSegHtml_('tasks'));
   if(!S.gpt){ if(!S.gptLoading && !S.gptErr && !(gpTasksApp_() && S.bootStale)) setTimeout(gptLoad_, 0); /* the tasks app: the boot on its way brings the tasks */ return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr ? t('Couldn’t load the tasks — pull down to try again.') : t('Loading…'))+'</p></div>'; }
   var G=S.gpt, lists=gptLists_(scope); if(olp) lists=lists.filter(function(L){ return !gptIsMain_(L); });
+  var g4l=!scope && !embedded && typeof g4Open4_==='function' && g4Open4_();   // the beta's Lists sheet: which lists show (90-gptabs.js)
+  if(g4l) lists=g4ListsShown_(lists);
   var ids=lists.map(function(L){ return L.id; });
   if(ids.indexOf(S.gptList)===-1) S.gptList=ids[0] || null;
   /* the tabs — hold one and drag it to change their order */
@@ -205,10 +207,11 @@ function gptPageHtml_(scope, embedded){
   var pjs=!scope && !embedded && gptPjRow_(), pjx=null;
   if(pjs){ pjNeed_(); if(S.wk==='all') S.wk=''; pjx=pjWk_(); }
   h+=pjs ? pjTabsHtml_(false) : '<div class="gtBar"><div class="gtTabs" role="tablist">'+
-    lists.map(function(L){ return '<button class="gtTab'+(S.gptList===L.id?' on':'')+'" data-gptlist="'+esc(L.id)+'" role="tab">'+gptKindIc_(L)+esc(gptChipName_(L))+gptColorDot_(L)+(gptIsMain_(L) ? gptBadge_(gptInboxCount_()) : '')+'</button>'; }).join('')+
+    lists.map(function(L){ return '<button class="gtTab'+(S.gptList===L.id?' on':'')+'" data-gptlist="'+esc(L.id)+'" role="tab">'+(g4l && L.scope!=='personal' && g4Dot_(L.dept) ? g4Dot_(L.dept) : gptKindIc_(L))+esc(gptChipName_(L))+gptColorDot_(L)+(gptIsMain_(L) ? gptBadge_(gptInboxCount_()) : '')+'</button>'; }).join('')+
     (scope || olp ? '' : '<button class="gtTab gtNewList" id="gptNewListBtn">＋ '+esc(t('New list'))+'</button>')+'</div>'+
-    '<button class="gtMenuBtn" id="gtMenuBtn" aria-label="'+esc(t('List options'))+'">⋮</button></div>';
+    (g4l ? g4ListsBtnHtml_() : '')+'<button class="gtMenuBtn" id="gtMenuBtn" aria-label="'+esc(t('List options'))+'">⋮</button></div>';
   if(S.gtMenu) h+=gtMenuHtml_(scope);
+  if(g4l && g4T_().lists) h+=g4ListsHtml_();
   if(S.gtShareFor){ var SL=gptListById_(S.gtShareFor); if(SL) h+='<div class="scrim" id="gtShareScrim"></div><div class="gtSheet" id="gtShareSheet" role="dialog"><div class="gtSheetHead"><b>'+esc(gpT('Share “{title}”',{title:SL.title}))+'</b></div>'+
     '<p class="hint" style="margin:0 0 6px">'+esc(t('Only the people you add see it. They can add tasks, tick them off and give them out, like you.'))+'</p>'+
     ppickHtml_({ key:'share', people:ppickPeopleFor_(null, true), chosen:SL.members||[], multi:true, open:true, placeholder:t('Type a name to add them'),
@@ -325,7 +328,7 @@ function gtListHtml_(L){
   var nav = !S.gptScope && gptPjRow_() ? pjNavHtml_(false) : ids.length>1 ? '<span class="gtListNav"><button class="weekArrow" id="gtPrevList"'+(at>0?'':' disabled')+' aria-label="'+esc(t('Previous list'))+'">‹</button><button class="weekArrow" id="gtNextList"'+(at<ids.length-1?'':' disabled')+' aria-label="'+esc(t('Next list'))+'">›</button></span>' : '';
   /* the beta's tabs (90-gptabs.js): the list's tab already says its name, so the head is one small line (Dec 2026, Andrew: "it shouldn't have to show it twice") */
   var slim=!S.gptScope && typeof g4Open4_==='function' && g4Open4_();
-  var h='<div class="gtList'+(S.gtSlide ? ' gtSlide'+S.gtSlide : '')+'">'+(slim ? '<div class="gtListHead g4Slim"><span class="g4ListSub">'+gptColorDot_(L)+esc(g4ListSub_(L))+'</span>'+nav+'</div>'+g4RockLineHtml_()
+  var h='<div class="gtList'+(S.gtSlide ? ' gtSlide'+S.gtSlide : '')+'">'+(slim ? (gptIsMain_(L) ? '' : '<div class="gtListHead g4Slim"><span class="g4ListSub">'+gptColorDot_(L)+esc(g4ListSub_(L))+'</span></div>')+g4RockLineHtml_()
     : '<div class="gtListHead"><div class="gtListHeadTxt"><b>'+gptKindIc_(L)+esc(gptChipName_(L))+gptColorDot_(L)+'</b><span>'+esc(gptListLabel_(L))+'</span></div>'+nav+'</div>');
   if(gptIsMain_(L) && !S.gptScope){
     var wkN=gptWeekTasks_().length;
@@ -334,7 +337,9 @@ function gtListHtml_(L){
     if(S.gptWeek) return h+gptWeekHtml_(L)+'</div>';
   }
   if(gptIsMain_(L) && !S.gptScope) h+=gvTodayHtml_(L);   // what talking it through planned for today (21-voice.js)
-  if(!open.length) h+='<div class="gtEmpty small"><div class="gtEmptyIc">'+GPT_SVG.tasks+'</div><p>'+esc(t('No tasks yet.'))+'</p></div>';
+  var g4m=typeof g4MineSegHtml_==='function' ? g4MineSegHtml_(L, open) : '', g4mOn=g4m && g4MineOn_(L);
+  if(g4m){ h+=g4m; if(g4mOn){ open=open.filter(g4IsMine_); done=done.filter(g4IsMine_); } }
+  if(!open.length) h+='<div class="gtEmpty small"><div class="gtEmptyIc">'+GPT_SVG.tasks+'</div><p>'+esc(g4mOn ? g4_('mNone') : t('No tasks yet.'))+'</p></div>';
   /* small dividers by day (Andrew, Oct 2026: "like today, tomorrow, and then the date and day, like in
      Google Tasks") — a list with no dates at all stays plain */
   var groups=gptDayGroups_(open, L), plain = groups.length===1 && !groups[0].key;
@@ -357,11 +362,13 @@ function gptWeekRange_(){
 function gptWeekTasks_(){
   var G=S.gpt; if(!G) return [];
   var days=gptWeekRange_(), ids={}; gptLists_(null).forEach(function(L){ ids[L.id]=1; });
-  return G.tasks.filter(function(x){ return !x.done && x.status!=='declined' && x.due && x.due>=days[0] && x.due<=days[6] && (ids[x.listId] || gptGiven_(x)); });
+  var out=G.tasks.filter(function(x){ return !x.done && x.status!=='declined' && x.due && x.due>=days[0] && x.due<=days[6] && (ids[x.listId] || gptGiven_(x)); });
+  return typeof g4WeekFilter_==='function' ? g4WeekFilter_(out) : out;   // the beta: what is mine, unless Everything is picked (90-gptabs.js)
 }
 function gptWeekHtml_(L){
   var days=gptWeekRange_(), all=gptWeekTasks_(), today=todayStr();
-  var h='<p class="pmeta gtWeekNote">'+esc(t('Every list’s tasks for this week, day by day — so you can see where they pile up.'))+'</p><div class="gtWeek" id="gtWeek">';
+  var g4w=typeof g4WeekSegHtml_==='function' ? g4WeekSegHtml_() : '', g4mine=g4w && !g4T_().weekAll;
+  var h=g4w+(g4mine ? '' : '<p class="pmeta gtWeekNote">'+esc(t('Every list’s tasks for this week, day by day — so you can see where they pile up.'))+'</p>')+'<div class="gtWeek" id="gtWeek">';
   days.forEach(function(d){
     var items=all.filter(function(x){ return x.due===d; }).sort(function(a,b){ return String(a.time||'99').localeCompare(String(b.time||'99')) || String(a.title).localeCompare(String(b.title)); });
     if(d<today && !items.length) return;   // a day gone by with nothing left on it
@@ -369,7 +376,7 @@ function gptWeekHtml_(L){
     h+='<div class="gtDay'+(d<today?' late':'')+(d===today?' today':'')+'" data-gptweekday="'+esc(d)+'">'+esc(gptDayLabel_(d))+
       (items.length>1 ? ' <span class="gtDayN'+(items.length>=4?' many':'')+'">'+esc(gpT('{n} tasks',{n:items.length}))+'</span>' : '')+'</div>';
     if(!items.length){ h+='<p class="pmeta gtWeekFree">'+esc(t('Nothing due'))+'</p>'; return; }
-    h+=items.map(function(x){ return gtItemHtml_(x, L, { noDrag:true, clash: !!(x.time && times[x.time]>1) }); }).join('');
+    h+=items.map(function(x){ return gtItemHtml_(x, L, { noDrag:true, star:!!g4w, clash: !!(x.time && times[x.time]>1) }); }).join('');
   });
   return h+'</div>';
 }
@@ -400,7 +407,7 @@ function gtItemHtml_(x, L, opt){
     '<button class="gtMain" data-gptopen="'+esc(x.id)+'"><span class="gtT">'+esc(x.title)+'</span>'+
       (x.notes ? '<span class="gtNotes">'+esc(String(x.notes).split('\n')[0].slice(0,80))+'</span>' : '')+
       (chips.length ? '<span class="gtChips">'+chips.join('')+'</span>' : '')+'</button>'+
-    (canDrag ? '<span class="gtGrip" data-gptgrip="'+esc(x.id)+'" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>' : '')+'</div>'+(g4l ? g4LinkHtml_(x) : '')+
+    (canDrag ? '<span class="gtGrip" data-gptgrip="'+esc(x.id)+'" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>' : '')+(opt.star ? g4StarHtml_(x) : '')+'</div>'+(g4l ? g4LinkHtml_(x) : '')+
     (subs.length && !x.done ? '<div class="gtSubs">'+subs.map(function(s){ return '<div class="gtSub'+(s.done?' done':'')+'"><button class="gtCheck small'+(s.done?' on':'')+'" data-gptsubtick="'+esc(x.id)+'|'+esc(s.id)+'" aria-label="'+esc(s.done ? t('Mark not done') : t('Mark done'))+'">'+(s.done?'✓':'')+'</button><span>'+esc(s.text)+'</span></div>'; }).join('')+'</div>' : '')+
     (answer ? '<div class="gtReq">'+esc(gpT('{name} is asking for help.',{name:firstName_(gptPerson_(x.by).name)}))+
       ' <button class="btn small" data-gptaccept="'+esc(x.id)+'">'+esc(t('We’ll do it'))+'</button><button class="btn small ghost" data-gptdecline="'+esc(x.id)+'">'+esc(t('Can’t'))+'</button></div>' : '')+'</div>';
@@ -409,17 +416,20 @@ function gtItemHtml_(x, L, opt){
 function gtNewHtml_(){
   var N=S.gtNew, L=gptListById_(N.listId);
   N.whos=N.whos||[];
+  var g4n=typeof g4Open4_==='function' && g4Open4_() && !N.part;   // the beta: the link, description, deadline and people all in sight (90-gptabs.js)
+  if(g4n && !N.g4All){ N.g4All=1; N.showNotes=N.showWhen=N.showWho=true; }
+  var g4f=function(k){ return g4n ? '<span class="g4FL">'+esc(g4_(k))+'</span>' : ''; };
   var whoName=N.whos.map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ');
   var asks=L && !L.canEdit;
   return '<div class="scrim" id="gtNewScrim"></div><div class="gtSheet" id="gtNew" role="dialog" aria-label="'+esc(t('New task'))+'">'+
     (asks ? '<p class="hint gtAsks">🤝 '+esc(gpT('A request to {name} — they say whether they can take it on.',{name:t(L.ministry||L.dept)}))+'</p>' : '')+
     '<input type="text" id="gptAddInput" class="gtNewTitle" maxlength="200" placeholder="'+esc(t('New task'))+'" value="'+esc(N.title||'')+'">'+
     (typeof olForHtml_==='function' ? olForHtml_(N) : '')+(typeof g4PartHtml_==='function' ? g4PartHtml_(N) : '')+
-    (N.showNotes ? '<textarea id="gtNewNotes" rows="2" maxlength="2000" placeholder="'+esc(t('Add details'))+'">'+esc(N.notes||'')+'</textarea>' : '')+
-    (N.showWhen ? '<div class="gtWhen"><input type="date" id="gptAddDue" value="'+esc(N.due||'')+'" aria-label="'+esc(t('Set date'))+'"><input type="time" id="gptAddTime" step="900" value="'+esc(N.time||'')+'" aria-label="'+esc(t('Set time'))+'"></div>' : '')+
-    (N.showWho ? ppickHtml_({ key:'new', people:ppickPeopleFor_(L), chosen:N.whos, multi:true, placeholder:t('Type a name to give it to them'),
+    (N.showNotes ? g4f('fDesc')+'<textarea id="gtNewNotes" rows="2" maxlength="2000" placeholder="'+esc(t('Add details'))+'">'+esc(N.notes||'')+'</textarea>' : '')+
+    (N.showWhen ? g4f('fDate')+'<div class="gtWhen"><input type="date" id="gptAddDue" value="'+esc(N.due||'')+'" aria-label="'+esc(t('Set date'))+'"><input type="time" id="gptAddTime" step="900" value="'+esc(N.time||'')+'" aria-label="'+esc(t('Set time'))+'"></div>' : '')+
+    (N.showWho ? g4f('fWho')+ppickHtml_({ key:'new', people:ppickPeopleFor_(L), chosen:N.whos, multi:true, placeholder:t('Type a name to give it to them'),
       onPick:function(id){ N.whos.push(id); render(); }, onRemove:function(id){ N.whos=N.whos.filter(function(x){ return x!==id; }); render(); } }) : '')+
-    '<div class="gtTools">'+
+    '<div class="gtTools'+(g4n?' g4NoTools':'')+'">'+
       '<button class="gtTool'+(N.showNotes?' on':'')+'" id="gtNewNotesBtn" aria-label="'+esc(t('Add details'))+'">'+GPT_SVG.details+'</button>'+
       '<button class="gtTool'+(N.showWhen||N.due?' on':'')+'" id="gtNewWhenBtn" aria-label="'+esc(t('Set date and time'))+'">'+GPT_SVG.clock+'</button>'+
       '<button class="gtTool gtWho'+(N.whos.length||N.showWho?' on':'')+'" id="gtNewWhoBtn" aria-label="'+esc(t('Assign to'))+'">'+GPT_SVG.person+(whoName ? ' '+esc(whoName) : '')+'</button>'+
