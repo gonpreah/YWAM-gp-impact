@@ -114,11 +114,16 @@ function g4IssueN_(){ return ((pjT_().d||{}).issues||[]).filter(function(i){ ret
 function g4SegHtml_(on){
   if(on==='projects' || on==='rocks') on='rp'; else if(on!=='calendar' && on!=='rp' && on!=='issues') on='tasks';
   var olo=typeof olOn_==='function' && olOn_();   // beta 'onelist': the second tab is just Projects (92-onelist.js)
-  var tabs=[['tasks',g4Ico_('tasks',26),g4_('tasks'), S.gpt ? gptInboxCount_() : S.gpTaskInfo ? S.gpTaskInfo.inbox : 0],['rp',olo ? g4Ico_('projects',26) : g4RpIco_(),olo ? g4_('projects') : g4_('rp'),0],['issues',g4Ico_('issues',26),g4_('issues'), g4IssueN_()]];
-  return '<div class="ctRow g4Row"><div class="g4Seg" id="g4Seg" role="tablist">'+tabs.map(function(x){
-      return '<button class="g4Tab'+(on===x[0]?' on':'')+'" role="tab" aria-selected="'+(on===x[0])+'" data-g4part="'+x[0]+'"><span class="g4Ic" aria-hidden="true">'+x[1]+(x[3] ? '<span class="g4N">'+x[3]+'</span>' : '')+'</span><span class="g4L">'+esc(x[2])+'</span></button>'; }).join('')+'</div>'+
-    '<div class="g4Tools">'+(calHomeOn_() ? '' : '<button class="g4Tool'+(on==='calendar'?' on':'')+'" data-g4part="calendar" aria-label="'+esc(g4_('calendar'))+'">📅</button>')+
-    '<button class="g4Tool" data-g4help="1" aria-label="'+esc(g4_('help'))+'">❓</button>'+gptThemeBtnHtml_()+'</div></div>'+(typeof olLookHtml_==='function' ? olLookHtml_() : '');
+  var tabs=[['tasks',g4Ico_('tasks',17),g4_('tasks'), S.gpt ? gptInboxCount_() : S.gpTaskInfo ? S.gpTaskInfo.inbox : 0],['rp',olo ? g4Ico_('projects',17) : '<span class="g4RpIc">'+g4Ico_('rocks',15)+g4Ico_('projects',15)+'</span>',olo ? g4_('projects') : g4_('rp'),0],['issues',g4Ico_('issues',17),g4_('issues'), g4IssueN_()]];
+  /* a slim row like the list tabs under it (Dec 2026, Andrew: "smaller … seamless with the layout"); the calendar, the help and light / dark are
+     quiet line icons up beside ← My Home, so the row is the three tabs alone */
+  var ln=function(d){ return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; }, th=gptThemeNow_();
+  var thIc=th==='dark' ? '<path d="M19.2 14.6A7.6 7.6 0 0 1 9.4 4.8a7.6 7.6 0 1 0 9.8 9.8z"/>' : th==='light' ? '<circle cx="12" cy="12" r="3.6"/><path d="M12 3.6v2M12 18.4v2M3.6 12h2M18.4 12h2M6.1 6.1l1.4 1.4M16.5 16.5l1.4 1.4M6.1 17.9l1.4-1.4M16.5 7.5l1.4-1.4"/>' : '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>';
+  return '<div class="ctRow g4Row g4Slim"><div class="g4Seg" id="g4Seg" role="tablist">'+tabs.map(function(x){
+      return '<button class="g4Tab'+(on===x[0]?' on':'')+'" role="tab" aria-selected="'+(on===x[0])+'" data-g4part="'+x[0]+'"><span class="g4Ic" aria-hidden="true">'+x[1]+'</span><span class="g4L">'+esc(x[2])+'</span>'+(x[3] ? '<span class="g4N">'+x[3]+'</span>' : '')+'</button>'; }).join('')+'</div>'+
+    '<div class="g4Tools">'+(calHomeOn_() ? '' : '<button class="g4Tool'+(on==='calendar'?' on':'')+'" data-g4part="calendar" aria-label="'+esc(g4_('calendar'))+'" title="'+esc(g4_('calendar'))+'">'+ln('<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.6v3.4M15.5 3.6v3.4"/>')+'</button>')+
+    '<button class="g4Tool" data-g4help="1" aria-label="'+esc(g4_('help'))+'" title="'+esc(g4_('help'))+'">'+ln('<circle cx="12" cy="12" r="8.4"/><path d="M9.7 9.7a2.4 2.4 0 1 1 3.5 2.1c-.8.5-1.2 1-1.2 1.9M12 16.6v.1"/>')+'</button>'+
+    '<button class="g4Tool" data-gptheme="1" aria-label="'+esc(gpT('Appearance: {mode}',{mode: gptThemeWord_(th, false)}))+'" title="'+esc(gpT('Appearance: {mode}',{mode: gptThemeWord_(th, false)}))+'">'+ln(thIc)+'</button></div></div>'+(typeof olLookHtml_==='function' ? olLookHtml_() : '');
 }
 function g4Go_(part){
   var T=g4T_(); gpTap(); T.open=null; T.box=null; T.doneOpen=false; T.here=null; T.lists=false;
