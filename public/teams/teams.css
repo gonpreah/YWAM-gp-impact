@@ -9284,66 +9284,6 @@ details.hospStaysSec[open] > summary h3::after { content:' ▾'; }
 .g4Tab[data-g4part="rp"] .g4L { white-space:normal; line-height:1.05; font-size:.92em; text-align:center; }
 .g4TlName { position:sticky; left:0; z-index:1; background:var(--paper); }
 
-/* ==================== Every list is a project (teams/92-onelist.js, Dec 2026) ==================== */
-.olPage { display:block; }
-.olSeg { margin:10px 0 12px; display:flex; }
-.olSeg .ctTab { flex:1; }
-.olCard { display:block; width:100%; box-sizing:border-box; text-align:left; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin:0 0 10px; }
-.olCard.rock { border-color:color-mix(in srgb, var(--amber) 65%, var(--border)); }
-.olCard.loose { border-style:dashed; background:none; }
-.olCard.olOld { cursor:pointer; padding:10px 14px; }
-.olHead { display:flex; align-items:center; gap:10px; width:100%; background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; }
-button.olHead { cursor:pointer; }
-.olName { flex:1; min-width:0; overflow-wrap:anywhere; }
-.olName b { display:block; font-size:16px; line-height:1.3; }
-.olName small { display:block; font-size:12.5px; color:var(--muted); font-weight:400; }
-.olN { color:var(--muted); font-size:13px; font-weight:600; white-space:nowrap; }
-.olStar { flex:none; width:24px; text-align:center; font-size:20px; line-height:1; color:var(--faint); }
-.olStar.on { color:var(--amber); }
-.olCard .gtItem { border-top:1px solid var(--line); }
-.olInbox .olHead { margin-bottom:8px; } .loose .olHead { margin-bottom:6px; }
-.olRow { display:flex; align-items:center; border-top:1px solid var(--line); }
-.olRow .gtItem { flex:1; min-width:0; border-top:0; }
-.olPut { flex:none; width:44px; height:44px; border:0; background:none; font-size:18px; cursor:pointer; border-radius:12px; }
-.olAdd { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:12px 0 2px; font:inherit; font-weight:600; font-size:15px; color:var(--accent); cursor:pointer; }
-.olAddIn { margin-top:8px; }
-.olMore { display:block; padding:9px 0; }
-.olSecRow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
-.olSecRow .linkbtn { text-transform:none; letter-spacing:0; font-size:15px; font-weight:700; padding:6px 0; }
-.olSecN { text-transform:none; letter-spacing:0; font-weight:600; }
-.olFoot { display:flex; flex-wrap:wrap; gap:6px 18px; margin:14px 0 6px; }
-.olBar { display:flex; gap:12px; align-items:center; margin:10px 0; }
-.olBar select { flex:1; min-width:0; margin:0; } .olBar .linkbtn { white-space:nowrap; font-weight:700; }
-.olFlatSub { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; color:var(--muted); }
-.olFlatSub > span { min-width:0; overflow-wrap:anywhere; }
-.olSt { font-weight:700; white-space:nowrap; } .olSt.on, .olSt.done { color:var(--good); } .olSt.off { color:var(--warm); }
-.olFlat.rock { border-color:color-mix(in srgb, var(--amber) 65%, var(--border)); }
-.olSwitch { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; color:var(--ink); background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:12px 14px; margin:14px 0 10px; cursor:pointer; }
-.olSwitch.on { border-color:var(--amber); }
-.olSwitch:disabled { cursor:default; }
-.olKnob { flex:none; width:48px; height:28px; border-radius:14px; background:var(--border2); position:relative; transition:background .2s; }
-.olKnob i { position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--surface); transition:transform .2s; }
-.olSwitch.on .olKnob { background:var(--good); } .olSwitch.on .olKnob i { transform:translateX(20px); }
-.olSts { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin:0 0 12px; }
-.olStB { font:inherit; font-weight:700; font-size:14px; padding:11px 4px; border-radius:12px; border:1.5px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; }
-.olStB.k-on.on, .olStB.k-done.on { border-color:var(--good); color:var(--good); } .olStB.k-off.on { border-color:var(--warm); color:var(--warm); }
-.olFin { width:100%; margin-top:16px; }
-.olEdit { display:flex; flex-direction:column; gap:8px; } .olEdit input { margin:0; } .olDel { color:var(--warm); align-self:flex-start; }
-.olForL { font-weight:700; font-size:13.5px; margin:10px 0 6px; color:var(--muted); }
-.olPick { display:flex; flex-direction:column; gap:7px; max-height:min(44vh, 330px); overflow-y:auto; padding-bottom:2px; }
-.olOpt { flex:none; display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:var(--ink); background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:9px 12px; cursor:pointer; min-height:46px; }
-.olOpt.on { border-color:var(--accent); } .olOpt.rock.on { border-color:var(--amber); }
-.olOpt.new { color:var(--accent); font-weight:700; border-style:dashed; } .olOpt.new .olStar { color:var(--accent); }
-.olTick { color:var(--good); font-weight:800; }
-.olSheetH { font-size:18px; display:block; margin-bottom:4px; }
-.olSheet .btn { width:100%; margin-top:8px; }
-.olTeams { display:flex; flex-wrap:wrap; gap:8px; }
-.olTeams .g4ShowB { border:1.5px solid var(--border); border-radius:999px; padding:9px 14px; }
-.olTeams .g4ShowB.on { border-color:var(--accent); color:var(--accent); }
-.olSheet select { margin:8px 0 0; } .olWhoNote { min-height:20px; margin:8px 0 0; }
-@media (prefers-reduced-motion: reduce){ .olKnob, .olKnob i { transition:none; } }
-.olSheet .gtNewTitle { border:1.5px solid var(--border2); border-radius:12px; padding:11px 12px; margin:10px 0 0; }
-.olCard > .gtItem:first-child { border-top:0; }
 /* ===== The outreach visit form, one step a screen (Dec 2026, Andrew: "the scrolling part allows you to scroll sideways … make it clear
    … what you're inputting") ===== */
 .orSheet { overflow-x:hidden; }
@@ -9512,15 +9452,6 @@ div.orFSumRow { cursor:default; }
 .tchLayer.wait .tchStage { align-content:center; gap:14px; padding:20px; text-align:center; } .tchLayer.wait p { color:inherit; }
 @media (max-width:420px) { #tchTime { display:none; } .tchBar .tchNx { padding:0 14px; } }
 
-/* ===== GP Tasks with every list a project, back to one row of lists and one plain list (92-onelist.js) ===== */
-.olTabsBar { gap:0; } .olTab { display:inline-flex; align-items:center; gap:5px; min-height:44px; max-width:190px; }
-.olTabN { overflow:hidden; text-overflow:ellipsis; } .olTabIc { flex:none; } .olTab.rock .olTabIc, .olTabIc.rock { color:var(--amber); }
-.olNewTab { flex:0 0 auto; border:0; border-left:1px solid var(--line); background:none; padding:10px 0 9px 12px; margin-left:4px; min-height:44px; font:inherit; font-size:14.5px; font-weight:700; color:var(--accent); cursor:pointer; white-space:nowrap; }
-.olList .olRow { border-top:1px solid var(--line); } .olList .olRow .gtRow { border-top:0; } .olList .gtDay + .olRow { border-top:0; }
-.olList .olAdd, .olList .olAddIn { margin:0; padding:14px 12px; width:100%; box-sizing:border-box; } .olList .olFoot { padding:0 12px; } .olList > .g4Bar { margin:2px 12px 10px; }
-.olOpenP { flex:none; font-weight:700; white-space:nowrap; }
-.olInLine { display:flex; align-items:center; gap:6px; max-width:100%; border:1.5px solid var(--border2); border-radius:999px; background:none; padding:8px 14px; margin:8px 0 2px; font:inherit; font-size:14px; color:var(--muted); cursor:pointer; } .olInLine b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
-.olList .gtInboxSeg { margin:6px 12px 12px; }
 /* the weekly goals widget points at the goals card (Dec 2026) */
 @keyframes wgwFlash { 0%,100% { box-shadow:0 0 0 0 transparent; } 30% { box-shadow:0 0 0 4px var(--accent); } }
 .wgwFlash { animation:wgwFlash 1.4s ease; }
@@ -9582,14 +9513,41 @@ div.orFSumRow { cursor:default; }
 .g4LeadBoard .g4KTasks .g4KOpen { margin-top:6px; width:100%; font-size:12px; padding:5px 6px; }
 .g4LeadBoard .g4KTasks .g4RowT, .g4LeadBoard .g4KTasks .g4RowT > span { font-size:12px; line-height:1.3; }
 .g4LeadBoard .leadTitle { font-size:12.5px; }
-/* ▦ Board, the last tab of the row */
-.olBoardTab { color:var(--ink); padding-left:12px; padding-right:10px; border-bottom:3px solid transparent; } .olBoardTab.on { color:var(--accent); border-bottom-color:var(--accent); }
-.olNewTab + .olNewTab { margin-left:0; padding-right:2px; } @media (max-width:480px) { .olNewW { display:none; } #olNewList { font-size:20px; min-width:40px; padding-left:10px; } }
-.olBoardSub { margin:2px 0 10px; } .olBf { margin-bottom:10px; }
-.olBoard .leadCols { grid-auto-columns:minmax(132px, 1fr); } .olBoard .leadTitle { overflow-wrap:anywhere; }
-.olAgCol { background:color-mix(in srgb, var(--amber) 16%, var(--surface2)); }
-.olAgCard { display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; border-left-color:var(--amber); }
-/* the two looks of GP Tasks, to compare while both are in beta */
-.olLook { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 10px; padding:6px 8px; border:1.5px dashed var(--border2); border-radius:12px; font-size:13px; color:var(--muted); }
-.olLook span { font-weight:700; margin-right:2px; } .olLook button { flex:1 1 auto; min-height:36px; border:1.5px solid var(--border2); border-radius:9px; background:none; font:inherit; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; }
-.olLook button.on { border-color:var(--accent); color:var(--accent); background:var(--surface); }
+/* Only up and down (Dec 2026, Andrew: "when you open a project or rock, it slides side to side"): the beta boards' three columns always share
+   the width (an opened card's tasks used to widen them), and a card opened on either board can't be pushed wider than the screen */
+.g4LeadBoard .leadCols { grid-auto-flow:row; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-columns:unset; overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; }
+.g4LeadBoard .leadCol, .g4LeadBoard .leadCard, .g4LeadBoard .g4KTasks, .g4LeadBoard .g4TRow, .g4LeadBoard .g4RowT { min-width:0; max-width:100%; }
+.g4LeadBoard .g4RowT, .g4LeadBoard .g4RowT > span, .g4LeadBoard .leadTitle { overflow-wrap:anywhere; word-break:break-word; }
+.g4LeadBoard .g4KTasks .g4TRow { flex-wrap:nowrap; }
+.leadSheet, .leadSheet * { max-width:100%; }
+.leadSheet { overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; }
+/* the intercession words board on Intercession's Dashboard (93-praywords.js) */
+.icwCard { margin-top:14px; }
+.icwHead { display:flex; gap:10px; align-items:flex-start; }
+.icwIc { font-size:26px; line-height:1; }
+.icwHead p { margin:2px 0 0; }
+.icwForm input { width:100%; min-height:44px; }
+.icwBtns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+.icwBtns.small { gap:14px; }
+.icwBtns a.btn { text-decoration:none; }
+.icwBoard { display:grid; grid-template-columns:150px minmax(0,1fr); gap:14px; margin-top:12px; align-items:start; }
+.icwQr { background:white; border-radius:14px; padding:8px; text-align:center; border:1px solid var(--border); }
+.icwQr svg { display:block; width:100%; height:auto; }
+.icwQr small { display:block; color:black; opacity:.7; font-size:11px; line-height:1.3; margin-top:4px; }
+.icwQrWait { aspect-ratio:1; display:flex; align-items:center; justify-content:center; color:black; opacity:.6; }
+.icwTopic b { display:block; font-size:16px; line-height:1.3; }
+.icwTopic span { display:block; color:var(--muted); font-size:13.5px; margin-top:2px; }
+.icwMeta { font-size:13px; color:var(--muted); margin-top:6px; }
+.icwClosed { margin:6px 0 0; }
+.icwWords { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+.icwWords summary { font-weight:700; cursor:pointer; }
+.icwWord { padding:8px 0; border-bottom:1px solid var(--line); }
+.icwWord.hid { opacity:.55; }
+.icwWT { white-space:pre-wrap; overflow-wrap:anywhere; }
+.icwTr { color:var(--muted); font-style:italic; font-size:13.5px; margin-top:2px; overflow-wrap:anywhere; }
+.icwWM { font-size:12px; color:var(--muted); margin-top:2px; }
+.icwWB { display:flex; gap:14px; margin-top:2px; }
+.icwDel { color:var(--bad); }
+.icwFoot { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; }
+.icwEarlier { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--muted); }
+@media (max-width:420px) { .icwBoard { grid-template-columns:1fr; } .icwQr { max-width:220px; } }

@@ -136,7 +136,7 @@ function prhDashHtml_(sel){
   var I=S.icp; if(!I.canEdit) return icpWedCardHtml_(I.nextWed, icpWedOf_(I.nextWed), false);
   var part=prhPart_(), date=prhDate_(part), h='<div class="mdPage tcPage prhPage" id="prhDash" data-prhpart="'+part+'">';
   h+='<div class="mdSeg prhSeg" role="group">'+['ready','now','went'].map(function(k){ return '<button data-prh="part|'+k+'" class="'+(part===k ? 'on' : '')+'" aria-pressed="'+(part===k)+'">'+esc(prh_('p_'+k))+'</button>'; }).join('')+'</div>';
-  return h+(part==='ready' ? prhReadyHtml_(date, sel) : part==='now' ? prhNowHtml_(date) : prhWentHtml_(date))+'</div>';
+  return h+(part==='ready' ? prhReadyHtml_(date, sel) : part==='now' ? prhNowHtml_(date) : prhWentHtml_(date))+(typeof icwCardHtml_==='function' ? icwCardHtml_(date) : '')+'</div>';   // the words board for the big screen (93-praywords.js)
 }
 
 /* ---------- Getting ready ---------- */

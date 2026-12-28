@@ -3991,37 +3991,11 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   as the page shows them (`rkPrevOpen_`).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
-## Every list is a project — in beta, part `onelist` (teams/92-onelist.js, Dec 2026, Uriah)
-"I'm worried about people just worrying about tasks and not connecting the tasks to the projects … the inbox for whatever random tasks … every
-time you made a new list, that list would become a project" — and a list may be just for me. On top of `gptabs` (which it opens, with `projects`);
-rejecting it on the Beta page brings Andrew's tabs back as they were. **Nothing new is stored**: a list is a project, a starred one a rock.
-- **Tasks** (`olTasksHtml_`, from the top of `gptPageHtml_`; `#olTasks`) is GP Tasks as it always was — a first version drew a card a project, and Uriah
-  didn't like it ("I don't like the new tasks list" … "like it in the old version"). One row of lists (`#olTabs`, `[data-oltab]`, `olTabs_`): 📥 Inbox
-  (`#olInbox`, only tasks in no project — the red number too, `gptInboxCount_`; Inbox | This week), ★ this quarter's rocks, projects, another team's
-  with something in it for me, then the teams' own lists (what is in no project yet) and any older ones (`list|<id>`), and **＋ New list**
-  (`#olNewList`) always in sight at the end. Under it the open one, plain (`olListPaneHtml_`): everyone's tasks under their days, ＋ Add a task
-  (`#olIn`; it is mine, `olForMe_`), Completed folded, Details › (the project's own page, or an old list's with its ⋮). A swipe goes to the next
-  (`olStep_`). 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in a project. The round ＋ adds to the open list and says so in one line
-  (`#olInLine`); a tap on that offers the others (`#olPick`).
-- **▦ Board, the last tab** (Dec 2026, Uriah: "keep that format of the Google Tasks style slidey thing, and you can click and see the board view of our
-  master list"; `#olBoardTab`, `data-oltab="board"`, pinned at the end of the row beside ＋; `olBoardHtml_`): every list's tasks as the leadership
-  Kanban — Andrew's cards and hold-to-drag (`#g4Board .leadCols`, `[data-g4drag="task|id"]`, `[data-g4col]`, `g4BoardDrag_` / `g4MoveTask_`) —
-  in four columns: 📣 Meeting agenda (`#olAgenda`: open issues that are the leadership meeting's own cards, or that a team pushed up to it; a tap
-  opens Issues; not a place to drop), To do, Doing (a stuck task is here, tagged), Done (the last seven days). Chips `[data-olbf]`: Everything ·
-  Mine · a team's list. A card says its rock, project or list. Nothing new stored; a swipe doesn't leave the board. Not built yet: a "push to the
-  agenda" button on a task (Issues → ↑ does it today).
-- **Two looks to compare** (Dec 2026, Uriah: "a secondary beta … click it on or off, to see the two alternate versions"): while the part is on, a
-  dashed row under GP Tasks' tabs (`olLookHtml_`, `#olLook`, `[data-ollook="a|b"]`, drawn by `g4SegHtml_`) switches this phone between Andrew's
-  version (his tabs, `gp-ol-look` = 'a') and the merged one. `olAvail_()` = the part is on; `olOn_()` = on and not switched to 'a'.
-- **＋ New list** (`[data-olnew]` → `#olNew`): a name and whose — my teams or 🔒 Just me (dept `_me`: only its owner is ever sent it, its tasks stay in
-  their own Inbox list, and no team's numbers count it).
-- **Projects** (`olProjPageHtml_`, from g4PageHtml_): one flat list, rocks first with On / Off track; Board and Timeline are 90-gptabs.js's. Opened
-  (`olOneHtml_`): ⭐ Rock this quarter (`[data-olstar]` → `projConvert`; the due day is kept on the rock for when the star comes off), On track ·
-  Off track · Done, its tasks, Change (name, day, who leads, delete), "Helps with ★" for a project tied to a rock before.
-- **Server**: one of my own tasks put into a team's project or rock moves to that team's list (assigned to me if nobody was) — in my personal
-  list nobody else saw it.
-- The separate GP Tasks app is unchanged. tests/test-onelist-ui.mjs (`OL_SHOTS=<folder>`). Words inline {en, km} (`OL_TX`), Khmer a draft.
-  sw.js SHELL v100.
+## Every list is a project — tried and taken out (Dec 2026, Uriah)
+A beta part `onelist` (teams/92-onelist.js) drew GP Tasks as an Inbox plus lists that were each a project, with a Board tab at the end. Uriah: "Just
+let him cook on it and pull back mine" — Andrew's GP Tasks (90-gptabs.js) is the one being worked on. The file, its beta entry and its test are gone;
+the `typeof olOn_==='function'` guards left in 12-tasks.js and 90-gptabs.js are inert and can go. Kept on the server, harmless: a personal-list task
+put into a team's project or rock moves to that team's list, and a rock made from a project keeps the project's due day. sw.js SHELL v102.
 
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
 "Make department meetings in the department directors tabs for their ministries to run a mini eos" — and "make sure that the meetings
@@ -6146,6 +6120,9 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   Not under a test browser unless `gp-hol-test` is set (`S.holMs` / `S.holFallMs` set the timing).
   The page can't claim a point. **The weekly health check-in gives none, on purpose** — its rows are anonymous and a
   point would say who answered; the page says so. Don't add it.
+- **Off since 28 Dec 2026** (Andrew: "lets also stop the santa and the falling snowflake and candy cane"): `HOL_DROPS_ON` / `SANTA_FLY_ON` false in
+  20-game.js — nothing flies or falls; the code and the server's catches stay (true brings them back). A test browser with `gp-hol-test` /
+  `gp-santa-test` still runs them.
 - **Calmer since Dec 2026** (Andrew: "It's becoming too much"): on each phone Santa flies at most `SANTA_DAY_FLIGHTS` (2) a
   day, `SANTA_DAY_GAP_MS` (3 h) apart, and at most `HOL_DAY_DROPS` (3) snowflakes / candy canes fall a day, an hour apart
   (`flyOk_` / `flyMark_`, `gp-fly-day`; skipped under a test browser unless `gp-fly-cap-test`). The server's catch caps are
@@ -6830,6 +6807,28 @@ page everyone on staff sees (`S.view='icp'`) is as it was, and `PRAYER_ON` stays
   Praying now names no sender and folds private needs under 🔒; a private answered need is never under What God did; the fast is counts only.
 - Words {en, km} in `PRH_TX`. tests/test-pray-hub.mjs, tests/test-pray-hub-ui.mjs (`PRH_SHOTS=<folder>`), test-intercession-ui.mjs. Khmer §300.
   sw.js SHELL v92.
+
+## Words from the Lord on the big screen (teams/93-praywords.js, public/pray.html; api.js "Words from the Lord", Dec 2026, Andrew)
+"A QR code that we can show up to the screen so that people can … enter in what they received from the Lord … based on the topic of the week …
+a side live view of all the things that people are inputting … bilingual." First used at the staff off-site (Wednesday 30 Dec 2026: what the Lord
+has for YWAM Siem Reap and Poipet in 2027).
+- **The team's card** on Intercession's Dashboard, under each moment (`icwCardHtml_(date)` from `prhDashHtml_`, `#icwCard`; the intercession team
+  and Campus Leadership — `icwCan_` = `canIcp_` or `canLead_` — and admins): a topic in English and Khmer (`#icwEn`, `#icwKm`, prefilled from that
+  Wednesday's focus) and a day → **Make the QR** (`#icwMake`). Then the QR (`#icwQr`), the topic, "n words so far" (`#icwN`), **📺 Open the big screen**
+  (`#icwBig` → `pray.html?b=<link>&tv=1`, a new tab), 📱 Open as a phone (`#icwPhone`), 🔗 Copy the link, Close / Open writing (`#icwOpenBtn`),
+  ✏️ Change the topic, ↻ Check for new words, the words folded (`#icwWords`: Hide / Show `[data-icw="hide|id|1"]`, Take away), ＋ Another board,
+  earlier boards as chips, Remove this board. Words inline {en, km} (`ICW_TX`), Khmer a draft.
+- **pray.html** (public, no sign-in, Khmer and English side by side): on a phone the topic, "What is the Lord saying to you?", a name if they like,
+  Send → thank you, and everyone's words (theirs marked; kept on the phone as `gp-pray-mine`); it asks every 12 s while nobody types. With `&tv=1`
+  the big screen: the topic, a big QR, "Scan and write…", the count, and the words as cards in columns, the newest lit up as they arrive; every 4 s.
+- **Server**: `icpWords(user, pin, op, x)` — list, make {date, en, km}, get, save {en, km, open, date}, hide {entryId, hidden}, del, remove; blob
+  `icpWord:<id>` = {id, campus, date, topic {en, km}, open, secret, entries [{id, text ≤600, name ≤40, tr, at, hidden}], ips, at, by, byName}, the
+  campus's list `icpWords:<campus>` (60). `icpWordPlay(token, op, x)` (public): info, add {text, name, website — the robots' box}; 12 an hour from one
+  address (a hash of the address, the board and the day — never the address), 600 words a board; closed → `closed`. The link is `<id>.<24 hex>`;
+  the secret stays on the board so the team can show the QR again. The screens read `GET api?icw=<link>`, kept by Netlify's edge for 2 s
+  (`icwBoardServe_`), so a room of phones costs about one call every 2 s. With `ANTHROPIC_API_KEY` each word gets its other language as it comes in
+  (`icwTranslate_`, Haiku, 6.5 s, Khmer ⇄ English; shown in italics under it); without it, none.
+- tests/test-pray-words.mjs (server), tests/test-pray-words-ui.mjs (`PW_SHOTS=<folder>`). sw.js SHELL v101, `GP_MOVE_PAGES` has pray.html.
 
 ## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
 The worship team's own app (Worship Hub, a claude.ai artifact app) is My Ministry → GP Music, in place of the rota tool below

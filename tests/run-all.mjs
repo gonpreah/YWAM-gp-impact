@@ -95,7 +95,7 @@ const SERVER = [
   'test-dts.mjs',            // GPDTS: the board's gate and counts, the pipeline's weekly rows (tagged, never over a typed number), graduated / potential staff, lectures, contacts, a lead joined by sign-up, who sees what on the portal
   'test-school-pipe.mjs',    // DBS, BCS, SMS and Poipet's DTS count their students from the portal (tool:pipe), never over a typed number
   'test-cs-auto.mjs',
-  'test-somd.mjs', 'test-one-name.mjs', 'test-media.mjs', 'test-tech.mjs', 'test-school-tools.mjs', 'test-scorecard-live.mjs', 'test-team-hub.mjs', 'test-cu-home.mjs', 'test-church-partners.mjs', 'test-sports.mjs', 'test-pray-hub.mjs', 'test-cn-hub.mjs', 'test-hr-dash.mjs',        // Evangelism and Community Night count local outreach, QR scans and invites (tool:cs)
+  'test-somd.mjs', 'test-one-name.mjs', 'test-media.mjs', 'test-tech.mjs', 'test-school-tools.mjs', 'test-scorecard-live.mjs', 'test-team-hub.mjs', 'test-cu-home.mjs', 'test-church-partners.mjs', 'test-sports.mjs', 'test-pray-hub.mjs', 'test-pray-words.mjs', 'test-cn-hub.mjs', 'test-hr-dash.mjs',        // Evangelism and Community Night count local outreach, QR scans and invites (tool:cs)
   'test-dts-advances.mjs',   // GPDTS → Finances → Advances: the Finance office's DTS advances on the board, the team's spends saved and cleaned, locked once settled, and settled spends turned into lecture expenses once
   'test-dts-budget.mjs',     // GPDTS → Finances → Budget: a school's plan line by line, saved whole and cleaned, expenses on its lines, the plan on the Finances office's card
   'test-dts-fees.mjs',       // GPDTS lecture fees: each student's A/B/C category from their country (any spelling), the school's total from the accepted students, the same on the Finances dashboard for the office and Campus Leadership only, nothing from the application
@@ -142,7 +142,7 @@ const BROWSER = [
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',
   'test-ops-ui.mjs',
-  'test-tech-ui.mjs', 'test-school-tools-ui.mjs', 'test-scorecard-live-ui.mjs', 'test-team-hub-ui.mjs', 'test-cu-home-ui.mjs', 'test-pray-hub-ui.mjs', 'test-church-partners-ui.mjs', 'test-sports-ui.mjs', 'test-cn-hub-ui.mjs', 'test-hr-dash-ui.mjs',    // Technical: Dashboard, every A/C, the power tools
+  'test-tech-ui.mjs', 'test-school-tools-ui.mjs', 'test-scorecard-live-ui.mjs', 'test-team-hub-ui.mjs', 'test-cu-home-ui.mjs', 'test-pray-hub-ui.mjs', 'test-pray-words-ui.mjs', 'test-church-partners-ui.mjs', 'test-sports-ui.mjs', 'test-cn-hub-ui.mjs', 'test-hr-dash-ui.mjs',    // Technical: Dashboard, every A/C, the power tools
   'test-media-ui.mjs',    // GP Media: Dashboard, Posts, Gear, a story from another ministry
   'test-somd-ui.mjs',    // SOMD: the 90-day plan, the skill beside a name, HR's two lists
   'test-scorecheck-ui.mjs',    // Admin → Scorecard check, and Technical's repairs and projects counted apart
@@ -287,7 +287,7 @@ const BROWSER = [
   'test-ministry-kpis.mjs', // the ministry's whole log form on My week: which card, and carry-forward
   'test-mentor-health.mjs', // a mentor sees a mentee by name
   'test-mentor-weeks.mjs',  // a mentor can look back at any week: picker, check-in, habits, goals, logs
-  'test-rock-tasks-ui.mjs', 'test-projects-ui.mjs', 'test-gp-tabs-ui.mjs', 'test-onelist-ui.mjs', 'test-motion-ui.mjs', 'test-deptmeet-ui.mjs',      // Rocks and tasks, joined (beta) on the page: a rock opens to its tasks, a tick moves it, List | Board | Timeline, the task sheet's rock picker
+  'test-rock-tasks-ui.mjs', 'test-projects-ui.mjs', 'test-gp-tabs-ui.mjs', 'test-motion-ui.mjs', 'test-deptmeet-ui.mjs',      // Rocks and tasks, joined (beta) on the page: a rock opens to its tasks, a tick moves it, List | Board | Timeline, the task sheet's rock picker
   'test-rocks-ui.mjs',      // Rocks and the Scorecard on the page: a ministry's Rocks tab (add in a line, on / off / done, a note, next quarter), the Scorecard with goals and ✓ / ✗, Campus Leadership and its meeting, a teammate's page, Khmer, 320px, dark
   'test-ministry-today-ui.mjs',   // My Ministry opens on Today: tap +1 (three taps, one save), undo, a long press to type, faith numbers plain, the ring, the streak, the win of the day, the Friday wrap, offline then back, read-only, a tool ministry's strip, Khmer, 320px
   'test-notif-bell-actions.mjs', // an action button drawn in the bell drawer actually works, not just the inline card

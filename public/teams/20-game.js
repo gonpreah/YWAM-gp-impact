@@ -184,7 +184,11 @@ function flyMark_(k){ if(flyCapOff_()) return; var x=flyDay_(); x[k]=(x[k]||0)+1
 var _hol={ timer:0, el:null, started:false, busy:false };
 var HOL_CANE='<svg viewBox="0 0 40 64" width="30" height="48" aria-hidden="true"><path d="M13 60V22a9 9 0 0 1 18 0v5" fill="none" stroke="white" stroke-width="8" stroke-linecap="round"/>'+
   '<path d="M13 60V22a9 9 0 0 1 18 0v5" fill="none" stroke="crimson" stroke-width="8" stroke-dasharray="5 6"/></svg>';
+/* Off for now (Dec 2026, Andrew: "lets also stop the santa and the falling snowflake and candy cane"): nothing flies or falls. The code and the
+   server's catches stay; true brings them back. A test browser that sets gp-hol-test / gp-santa-test still runs them, as with the banner. */
+var HOL_DROPS_ON=false, SANTA_FLY_ON=false;
 function holOn_(){
+  if(!HOL_DROPS_ON && !lsGet('gp-hol-test')) return false;
   var G=S.game;
   if(!gameOn_() || !S.auth || !S.auth.user || !G || !G.ok || !G.holiday || !(G.holiday.left>0)) return false;
   if(S.bootStale || S.offlineSince) return false;
@@ -262,6 +266,7 @@ function holRefresh_(){
 var SANTA_FIRST_MS=3500, SANTA_GAP_MS=[180000, 360000], SANTA_FLY_MS=8000, SANTA_AWAY_MS=10*60*1000;
 var _santa={ timer:0, el:null, started:false, busy:false, hiddenAt:0 };
 function santaOn_(){
+  if(!SANTA_FLY_ON && !lsGet('gp-santa-test')) return false;
   var G=S.game;
   if(!gameOn_() || !S.auth || !S.auth.user || !G || !G.ok || !G.santa || !(G.santa.left>0)) return false;
   if(S.bootStale || S.offlineSince || S.view==='login') return false;
