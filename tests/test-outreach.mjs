@@ -343,5 +343,22 @@ console.log('\n=== a big team in groups (Dec 2026, Andrew) ===');
   ok('… and Update all teams publishes it', r.published.length === 1 && r.scheds[tid].changed === false && r.scheds[tid].pub.n === 1, JSON.stringify(r.scheds[tid].pub));
   await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [], note: '' }, 'unpublish']); }
 
+console.log('\n=== two people adding at once: nobody’s visit is wiped (Dec 2026, Andrew) ===');
+{ const tid = trip.id, V = (id, h) => ({ id: id, min: 'Youth Education|YDC', date: FROM, from: h + ':00', to: h + ':30' });
+  let r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [V('ov_a', '09')], note: '', base: [] }, 'save']);
+  ok('one visit saved', r.ok && r.scheds[tid].items.length === 1);
+  /* a second phone loaded before that save: it knew no visits, and adds its own */
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [V('ov_b', '10')], note: '', base: [] }, 'save']);
+  const ids = r.ok ? r.scheds[tid].items.map(x => x.id).sort().join() : '';
+  ok('a save from a page that never saw the first visit keeps it — both are there', ids === 'ov_a,ov_b', ids);
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [V('ov_b', '10')], note: '', base: ['ov_a', 'ov_b'] }, 'save']);
+  ok('… a visit the page saw and left out is taken away on purpose', r.ok && r.scheds[tid].items.map(x => x.id).join() === 'ov_b');
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [V('ov_b', '10'), V('ov_c', '11')], note: '', base: ['ov_b'] }, 'save']);
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [V('ov_b', '10'), V('ov_c', '11')], note: '', base: ['ov_b'] }, 'save']);
+  ok('the same save sent twice (a retry after a dropped connection) makes nothing twice', r.ok && r.scheds[tid].items.length === 2, JSON.stringify(r.scheds[tid].items.map(x => x.id)));
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [V('ov_z', '12')], note: '' }, 'save']);
+  ok('an older page that sends no list of what it knew replaces the list, as before', r.ok && r.scheds[tid].items.map(x => x.id).join() === 'ov_z');
+  await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [], note: '' }, 'save']); }
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

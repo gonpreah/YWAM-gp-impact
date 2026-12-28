@@ -87,5 +87,27 @@ ok('a request already decided is left alone', r.body.ok === false && r.body.err 
 r = await call('adminDecideTrip', ['uriah', '1234', 'tr_missing', true]);
 ok('an unknown id is refused', r.body.ok === false && r.body.err === 'not_found');
 
+console.log('\n=== the admin changes or removes a request (Dec 2026, Andrew) ===');
+r = await call('adminSaveTrip', ['dara', '1234', pendingId, { to: Y + '-11-04' }]);
+ok('an ordinary member cannot change one', r.body.ok === false);
+r = await call('adminSaveTrip', ['uriah', '1234', pendingId, { from: Y + '-11-03', to: Y + '-11-04', type: 'outside', reason: 'Changed by the office', status: 'declined' }]);
+const ed = r.body.ok ? r.body.trips.find(t => t.id === pendingId) : {};
+ok('the admin changes the days, the kind, the reason and the status — even one already decided', r.body.ok === true && ed.from === Y + '-11-03' && ed.to === Y + '-11-04' && ed.type === 'outside' && ed.reason === 'Changed by the office' && ed.status === 'declined', JSON.stringify(ed));
+ok('… the work days are counted again, and it says who changed it', ed.workDays === 2 && ed.editedBy === 'Uriah' && ed.decidedBy === 'Uriah', JSON.stringify(ed));
+r = await call('adminSaveTrip', ['uriah', '1234', pendingId, { status: 'approved' }]);
+ok('… approved again: it counts toward the year as the new kind', r.body.ok && r.body.totals.st_dara[Y].outside === 2 && r.body.totals.st_dara[Y].personal === 0, JSON.stringify(r.body.totals.st_dara[Y]));
+r = await call('getMyTrips', ['dara', '1234']);
+ok('… and the person sees the new days', r.body.trips[0].from === Y + '-11-03' && r.body.trips[0].to === Y + '-11-04' && r.body.trips[0].status === 'approved');
+r = await call('adminSaveTrip', ['uriah', '1234', pendingId, { from: Y + '-11-05', to: Y + '-11-01' }]);
+ok('an end before the start is refused', r.body.ok === false && r.body.err === 'end_before_start');
+r = await call('adminSaveTrip', ['uriah', '1234', pendingId, { status: 'gone' }]);
+ok('a status that isn’t one is refused', r.body.ok === false && r.body.err === 'bad_status');
+r = await call('adminDeleteTrip', ['dara', '1234', pendingId]);
+ok('an ordinary member cannot remove one', r.body.ok === false);
+r = await call('adminDeleteTrip', ['uriah', '1234', pendingId]);
+ok('the admin removes it, and it is gone from the list', r.body.ok === true && !r.body.trips.some(t => t.id === pendingId));
+r = await call('adminDeleteTrip', ['uriah', '1234', pendingId]);
+ok('… removing it again says it isn’t there', r.body.ok === false && r.body.err === 'not_found');
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

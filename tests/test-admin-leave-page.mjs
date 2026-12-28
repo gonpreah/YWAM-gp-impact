@@ -52,6 +52,7 @@ await pinClock(ctx, NOW);
 const page = await ctx.newPage();
 const errors = [], sent = [];
 page.on('pageerror', e => errors.push(String(e)));
+page.on('dialog', d => d.accept());
 page.on('console', m => { if (m.type() === 'error' && !/fonts\.googleapis|ERR_CERT|ERR_CONNECTION/.test(m.text())) errors.push('console: ' + m.text()); });
 await ctx.route('**/.netlify/functions/api', r => {
   const b = JSON.parse(r.request().postData() || '{}'); sent.push(b); let out = { ok: true };
@@ -61,6 +62,8 @@ await ctx.route('**/.netlify/functions/api', r => {
   else if (b.fn === 'adminListStaff') out = { ok: true, staff };
   else if (b.fn === 'adminListTrips') out = { ok: true, ptoCap: 30, trips, totals };
   else if (b.fn === 'adminDecideTrip') { trips = trips.map(t => t.id === b.args[2] ? { ...t, status: b.args[3] ? 'approved' : 'declined', decidedBy: 'Uriah Lyford' } : t); out = { ok: true, ptoCap: 30, trips, totals }; }
+  else if (b.fn === 'adminSaveTrip') { trips = trips.map(t => t.id === b.args[2] ? { ...t, ...b.args[3], editedBy: 'Uriah Lyford' } : t); out = { ok: true, ptoCap: 30, trips, totals }; }
+  else if (b.fn === 'adminDeleteTrip') { trips = trips.filter(t => t.id !== b.args[2]); out = { ok: true, ptoCap: 30, trips, totals }; }
   else if (/^getMy/.test(b.fn)) out = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
   r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
 });
@@ -101,6 +104,19 @@ await page.waitForTimeout(600);
 const dec = sent.find(x => x.fn === 'adminDecideTrip');
 ok('Approve posts the decision', dec && dec.args[2] === 't_wait' && dec.args[3] === true);
 ok('and the request moves to Coming up, approved', await page.evaluate(() => { const r = document.querySelector('[data-adminleave="t_wait"]'); return r && r.querySelector('.hrChip').textContent.trim() === 'Approved' && !document.querySelector('[data-adminleaveok="t_wait"]'); }));
+/* an admin changes or removes any request (Dec 2026, Andrew) */
+ok('every request has ✏️ Change this request', await page.evaluate(() => [].every.call(document.querySelectorAll('[data-adminleave]'), r => !!r.querySelector('[data-adminleaveedit]'))));
+await page.click('[data-adminleaveedit="t_away"]'); await page.waitForSelector('#admLeaveForm');
+ok('… it opens in place with its days, kind and status filled in', await page.inputValue('#admLvTo') === day(2) && await page.inputValue('#admLvStatus') === 'approved' && await page.inputValue('#admLvType') === 'personal');
+await page.fill('#admLvTo', day(5)); await page.dispatchEvent('#admLvTo', 'change');
+await page.selectOption('#admLvType', 'special');
+await page.click('#admLvSave'); await page.waitForTimeout(500);
+const sv = sent.find(x => x.fn === 'adminSaveTrip');
+ok('Save sends the new last day and kind', sv && sv.args[2] === 't_away' && sv.args[3].to === day(5) && sv.args[3].type === 'special' && sv.args[3].status === 'approved', JSON.stringify(sv && sv.args[3]));
+ok('… the form closes and the row says who changed it', !(await page.$('#admLeaveForm')) && /Changed by Uriah Lyford/.test(await page.textContent('[data-adminleave="t_away"]')));
+await page.click('[data-adminleaveedit="t_away"]'); await page.waitForSelector('#admLvDel');
+await page.click('#admLvDel'); await page.waitForTimeout(500);
+ok('Remove this request (asked first) takes it away', sent.some(x => x.fn === 'adminDeleteTrip' && x.args[2] === 't_away') && !(await page.$('[data-adminleave="t_away"]')));
 await page.click('[data-adminleavecampus="poipet"]');
 await page.waitForTimeout(400);
 ok('the Poipet chip shows Poipet’s requests', await page.evaluate(() => !!document.querySelector('[data-adminleave="t_pp"]') && !document.querySelector('[data-adminleave="t_noted"]')));
