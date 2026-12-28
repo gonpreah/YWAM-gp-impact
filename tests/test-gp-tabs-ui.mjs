@@ -85,7 +85,7 @@ mem.gpTasks = { lists: [
     { id: 'tk_ask', listId: 'tl_sp', title: 'Ask the school for a field', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), rockId: 'r1' },
     { id: 'tk_own', listId: 'tl_kim', title: 'Call my mum', done: false, assignees: [], status: 'open', by: 'kim', created: now.toISOString() }] };
 mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
-  { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString(), rockId: 'r1' },
+  { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() },
   { id: 'pj_kit', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Wash the kit', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
@@ -112,23 +112,23 @@ try {
     ok('… the Tasks tab is the lists as before, not the one row of projects and rocks', !!(await page.$('.gtTabs [data-gptlist]')) && !(await page.$('[data-pjtab]')));
     await page.click('[data-gptlist="tl_sp"]'); await page.waitForTimeout(500);
     const ln = await txt(page, '[data-gptitem="tk_net"] .g4Links');
-    ok('a task says in small text the rock and project it belongs to', /Start a girls’ football league/.test(ln) && /Fix the goal nets/.test(ln), ln);
+    ok('a task says in small text the one thing it is linked to — its project, or its rock, never both', /Fix the goal nets/.test(ln) && !/Start a girls/.test(ln) && !(await page.$('[data-gptitem="tk_net"] .g4LinkSep')), ln);
     ok('… a task of the rock itself names only the rock', /Start a girls’ football league/.test(await txt(page, '[data-gptitem="tk_ask"] .g4Links')) && !(await page.$('[data-gptitem="tk_ask"] .g4Link.proj')));
     ok('… a task of no project or rock has no line', !(await page.$('[data-gptitem="tk_own"] .g4Links')));
     await shot(page, '1-tasks');
     await page.click('[data-gptdone="tk_net"]'); await page.waitForTimeout(1500);
     const toast = await page.evaluate(() => [...document.querySelectorAll('#toast,.toast,.msg')].map((e) => e.textContent).join(' ') || document.body.innerText);
-    ok('ticking it says how far the bars moved', /Done —/.test(toast) && /📁 1\/2/.test(toast) && /🪨 33%/.test(toast), toast.slice(0, 300));
-    ok('… and the rock moved on the server', mem.rocks.rocks.find((r) => r.id === 'r1').pct === 33, mem.rocks.rocks.find((r) => r.id === 'r1'));
+    ok('ticking it says how far its bar moved', /Done —/.test(toast) && /📁 1\/2/.test(toast) && !/🪨/.test(toast), toast.slice(0, 300));
+    ok('… and it is done on the server', mem.gpTasks.tasks.find((t) => t.id === 'tk_net').done === true);
     // Projects
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#g4RpList', { timeout: 6000 });
     ok('Rocks & Projects: whose (my teams, just mine, each team), Both | Rocks | Projects, List | Board | Timeline', !!(await page.$('#g4Team option[value="mine"]')) && (await page.$$('[data-g4show]')).length === 3 && (await page.$$('[data-g4look]')).length === 3);
     const grp = await txt(page, '[data-g4rpgroup="r1"]');
-    ok('… the list: each rock with its projects under it, and projects on their own after', /Start a girls’ football league/.test(grp) && /Fix the goal nets/.test(grp) && /Wash the kit/.test(await txt(page, '#g4RpList')) && !/Wash the kit/.test(grp), grp);
+    ok('… the list: the rocks first, then the projects — a project is never inside a rock', /Start a girls’ football league/.test(grp) && !/Fix the goal nets/.test(grp) && !(await page.$('.g4RpKids')) && /Fix the goal nets/.test(await txt(page, '#g4RpList')) && /Wash the kit/.test(await txt(page, '#g4RpList')), grp);
     await shot(page, '2-projects');
     await page.click('[data-g4show="projects"]'); await page.waitForTimeout(300);
     const cards = await page.$$eval('#g4RpList [data-g4open]', (b) => b.map((x) => x.textContent));
-    ok('Projects only: each project with its bar and its rock', cards.some((c) => /Fix the goal nets/.test(c) && /1\/2/.test(c) && /Part of 🪨 Start a girls’ football league/.test(c)) && cards.some((c) => /Wash the kit/.test(c) && /No rock/.test(c)) && !cards.some((c) => /Train four new coaches/.test(c)), cards);
+    ok('Projects only: each project with its bar, its tasks and its team', cards.some((c) => /Fix the goal nets/.test(c) && /1\/2/.test(c) && /2 tasks · Sports/.test(c) && !/Part of|No rock/.test(c)) && cards.some((c) => /Wash the kit/.test(c)) && !cards.some((c) => /Train four new coaches/.test(c)), cards);
     await page.click('[data-g4show="all"]'); await page.waitForTimeout(200);
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
     const cols = await page.$$eval('#g4Board [data-g4col]', (c) => c.map((x) => x.getAttribute('data-g4col') + ':' + [...x.querySelectorAll('[data-g4card]')].map((k) => k.getAttribute('data-g4card')).join(' ')));
@@ -152,7 +152,7 @@ try {
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
     await page.click('[data-g4card="project|pj_goals"] .g4KOpen'); await page.waitForSelector('#g4BackIn');
     { await page.click('[data-g4inlook="board"]').catch(() => {}); await page.waitForTimeout(250); const w = await sideways(); ok('… nor does a project’s own board', w.page <= 1 && w.cols <= 1, w); await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200); }
-    ok('a project’s page: its rock, its bar, its tasks', /Fix the goal nets/.test(await txt(page, '.g4H')) && /Part of 🪨 Start a girls’ football league/.test(await txt(page, '.g4Tags')) && /1 of 2 tasks done · 50%/.test(await txt(page, '#g4Cnt')));
+    ok('a project’s page: its bar and its tasks — no rock to put it in', /Fix the goal nets/.test(await txt(page, '.g4H')) && !/Part of 🪨/.test(await txt(page, '#g4Page')) && !(await page.$('#g4RockSel')) && /1 of 2 tasks done · 50%/.test(await txt(page, '#g4Cnt')));
     await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200);
     await page.fill('#g4TaskIn', 'Paint the posts'); await page.press('#g4TaskIn', 'Enter'); await page.waitForTimeout(1200);
     const nt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Paint the posts');
@@ -160,10 +160,6 @@ try {
     ok('… and the bar follows', /1 of 3 tasks done/.test(await txt(page, '#g4Cnt')));
     await page.click('[data-g4tick="tk_hang"]'); await page.waitForTimeout(1200);
     ok('ticking one on the project’s page moves its bar', /2 of 3 tasks done · 67%/.test(await txt(page, '#g4Cnt')) && mem.gpTasks.tasks.find((t) => t.id === 'tk_hang').done);
-    await page.selectOption('#g4RockSel', ''); await page.waitForTimeout(1200);
-    ok('… and it can be taken out of its rock', !mem.projects.projects.find((p) => p.id === 'pj_goals').rockId);
-    await page.selectOption('#g4RockSel', 'r1'); await page.waitForTimeout(1200);
-    ok('… and put back', mem.projects.projects.find((p) => p.id === 'pj_goals').rockId === 'r1');
     await shot(page, '4-project');
     // Rocks
     await page.click('#g4BackIn'); await page.waitForTimeout(300);
@@ -171,31 +167,29 @@ try {
     const rocks = await page.$$eval('#g4RpList [data-g4open]', (b) => b.map((x) => x.textContent));
     ok('Rocks only: this quarter’s, with their bars', rocks.some((c) => /Start a girls’ football league/.test(c) && /%/.test(c)) && !rocks.some((c) => /Wash the kit/.test(c)), rocks);
     await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
-    ok('a rock opens on This week, beside All tasks and Projects', !!(await page.$('[data-g4rv="week"].on')) && (await page.$$('[data-g4rv]')).length === 3);
-    await page.click('[data-g4rv="proj"]'); await page.waitForTimeout(200);
-    ok('a rock’s page lists its projects and its own tasks', /Fix the goal nets/.test(await txt(page, '#g4Page')) && /Ask the school for a field/.test(await txt(page, '#g4Page')));
+    ok('a rock opens on This week, beside All tasks', !!(await page.$('[data-g4rv="week"].on')) && (await page.$$('[data-g4rv]')).length === 2);
+    await page.click('[data-g4rv="all"]'); await page.waitForTimeout(200);
+    ok('a rock’s page lists its own tasks, like a project’s', /Ask the school for a field/.test(await txt(page, '#g4Page')) && !/Fix the goal nets/.test(await txt(page, '#g4RockTasks')) && !(await page.$('#g4NewInRock')));
     await shot(page, '5-rock');
-    // a project made from the rock's own page opens, ready for its first task (Dec 2026, Andrew: adding a task sent him back to the rock)
-    await page.click('#g4NewInRock'); await page.waitForSelector('#g4Box');
-    ok('a rock’s page has ＋ New project in this rock, the rock already chosen', (await page.$eval('#g4BoxRock', (e) => e.value)) === 'r1');
+    // a new project opens on its own page, ready for its first task
+    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.click('[data-g4show="all"]'); await page.waitForSelector('#g4Plus'); await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
+    ok('＋ makes a project or a rock — never a project inside a rock', (await page.$$('#g4Box [data-g4boxkind]')).length === 2 && !(await page.$('#g4BoxRock')));
     await page.fill('#g4BoxIn', 'Mark the pitch'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
     const mp = mem.projects.projects.find((p) => p.title === 'Mark the pitch');
-    ok('… made in that rock, and its page opens', mp && mp.rockId === 'r1' && (await page.evaluate(() => S.g4.open && S.g4.open.k + '|' + S.g4.open.id)) === 'project|' + mp.id && /Mark the pitch/.test(await txt(page, '.g4H')));
+    ok('… a new project opens on its page', mp && !mp.rockId && (await page.evaluate(() => S.g4.open && S.g4.open.k + '|' + S.g4.open.id)) === 'project|' + mp.id && /Mark the pitch/.test(await txt(page, '.g4H')));
     await page.fill('#g4TaskIn', 'Buy the chalk'); await page.click('#g4TaskAdd'); await page.waitForTimeout(1200);
     const ct = (mem.gpTasks.tasks || []).find((t) => t.title === 'Buy the chalk');
     ok('… the first task goes into it and the page stays on the project', ct && ct.projId === mp.id && (await page.evaluate(() => S.g4.open && S.g4.open.id)) === mp.id && /0 of 1 tasks done/.test(await txt(page, '#g4Cnt')));
     await page.click('#g4BackIn'); await page.waitForTimeout(300);
-    await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
-    await page.click('[data-g4rv="proj"]'); await page.waitForTimeout(200);
-    // ＋ a project, in a rock
-    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.click('[data-g4show="all"]'); await page.waitForSelector('#g4Plus');
+    // ＋ another project
+    await page.waitForSelector('#g4Plus');
     await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
     ok('＋ asks what it is: a project or a rock', (await page.$$('#g4Box [data-g4boxkind]')).length === 2);
     const box = await page.$eval('#g4Box', (e) => { const r = e.getBoundingClientRect(); return { mid: Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 80 }; });
     ok('＋ opens a box in the middle of the screen', box.mid, box);
-    await page.fill('#g4BoxIn', 'Paint the lines'); await page.selectOption('#g4BoxRock', 'r1'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
+    await page.fill('#g4BoxIn', 'Paint the lines'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
     const np = mem.projects.projects.find((p) => p.title === 'Paint the lines');
-    ok('… a new project, part of the rock chosen', np && np.rockId === 'r1' && np.ministry === 'Sports', np);
+    ok('… a new project, in my ministry', np && !np.rockId && np.ministry === 'Sports', np);
     // Issues
     await page.click('#g4Seg [data-g4part="issues"]'); await page.waitForTimeout(900);
     ok('Issues: the issues page, under the same four tabs', /No whistle/.test(await page.evaluate(() => document.body.innerText)) && !!(await page.$('#g4Seg [data-g4part="issues"].on')));
@@ -223,13 +217,13 @@ try {
     await page.click('#gtAdd'); await page.waitForSelector('#gtNew');
     ok('a new task has “Part of (optional)” with the list’s projects and rocks', !!(await page.$('#g4PartRow [data-g4part2="project|pj_goals"]')) && !!(await page.$('#g4PartRow [data-g4part2="rock|r1"]')));
     await page.fill('#gptAddInput', 'Order cones'); await page.click('[data-g4part2="project|pj_goals"]'); await page.waitForTimeout(200);
-    ok('… picking a project in a rock says it counts for both, and keeps the title typed', /counts for both/.test(await txt(page, '#g4PartRow')) && (await page.$eval('#gptAddInput', (e) => e.value)) === 'Order cones');
+    ok('… picking a project keeps the title typed, and says nothing of a rock', !/counts for both/.test(await txt(page, '#g4PartRow')) && !!(await page.$('#g4PartRow [data-g4part2="project|pj_goals"].on')) && (await page.$eval('#gptAddInput', (e) => e.value)) === 'Order cones');
     await shot(page, '10-partof');
     await page.click('#gptAddBtn'); await page.waitForTimeout(1300);
     const pt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Order cones');
     ok('… saved, part of the project', pt && pt.projId === 'pj_goals' && pt.listId === 'tl_sp', pt);
     const order = pt ? await page.$$eval('[data-gptitem="' + pt.id + '"] .g4Links > *', (l) => l.map((x) => x.className)) : [];
-    ok('… and it says its project and rock on one line: 📁 project › 🪨 rock', /proj/.test(order[0] || '') && /g4LinkSep/.test(order[1] || '') && /rock/.test(order[2] || ''), order);
+    ok('… and it says its project, the one thing it is linked to', order.length === 1 && /proj/.test(order[0] || ''), order);
     await page.click('#gtAdd'); await page.waitForSelector('#gtNew');
     ok('… and the next new task in this list starts on the project used last', !!(await page.$('#g4PartRow [data-g4part2="project|pj_goals"].on')));
     ok('a new task shows the link, description, deadline and people at once', /Link to a rock \/ project/.test(await txt(page, '#g4PartRow')) && !!(await page.$('#gtNewNotes')) && !!(await page.$('#gptAddDue')) && !!(await page.$('#gtNew [data-ppickq="new"]')) && !!(await page.$('#g4LinkTeam, .g4LinkOne')));
@@ -245,7 +239,7 @@ try {
     ok('a rock opened from the Tasks tab goes back to Tasks', /Tasks/.test(await txt(page, '#g4BackIn')));
     await page.click('[data-g4rv="all"]'); await page.waitForTimeout(200);
     const rtx = await txt(page, '#g4RockTasks');
-    ok('… All tasks: every task inside the rock, by project, then the rock’s own', /Fix the goal nets/.test(rtx) && /Order cones/.test(rtx) && /The rock’s own tasks/.test(rtx) && /Book the referee/.test(rtx), rtx.slice(0, 200));
+    ok('… All tasks: the rock’s own tasks — a project’s tasks are the project’s', /Book the referee/.test(rtx) && !/Order cones/.test(rtx), rtx.slice(0, 200));
     await page.click('#g4BackIn'); await page.waitForTimeout(400);
     ok('… and back on the Tasks tab', !!(await page.$('#g4Seg [data-g4part="tasks"].on')));
     // ---- round 4: Mine | All, the Lists sheet, who and a day on a board card, the lit-up card, ☆ weekly goal ----
