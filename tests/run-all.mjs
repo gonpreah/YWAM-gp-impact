@@ -78,7 +78,7 @@ const SERVER = [
   'test-hosp-simple.mjs', // SR Hospitality, simpler: move many at once (all or nothing, from tonight, undo), a team's head count follows into its booking, an arrived team's leaving day moves, teams that left free their beds hourly, a leader listed twice counted once
   'test-duty.mjs', // weekly schedules: Culinary makes the cooking schedule, Hospitality the morning chores (and admins); new weeks from the template then the week before; drafts hidden until published; names on offer (campus staff, other staff, teams here, guests, typed before); a team sees them in the portal once arrived
   'test-holidays.mjs', // national holidays aren't leave: Khmer New Year and Christmas week (Mon–Fri of their week, every year) and dated Pchum Ben, counted out of every request on file; admin keeps the dated list; schedules leave out staff on leave all week
-  'test-lead-meeting.mjs', // the leadership meeting: Campus Leadership + admins only; the meeting day; scorecard (typed / linked to a metric), rocks, headlines; the running state on the server; to-dos through the board into GP Tasks; issues solved through their card; the record
+  'test-lead-meeting.mjs', 'test-l10.mjs', // the leadership meeting: Campus Leadership + admins only; the meeting day; scorecard (typed / linked to a metric), rocks, headlines; the running state on the server; to-dos through the board into GP Tasks; issues solved through their card; the record
   'test-my-score.mjs', // a leader's own role scorecard, and the stars that put numbers and rocks on the leadership team's
   'test-dir-score.mjs', // the Campus Directors' scorecard: only what the app counts, international and Cambodian staff, nobody named
   'test-quarter-report.mjs', // the quarterly report, ministry by ministry: who opens what (whole campus / own ministries / the board), the one call, each tool's highlights, nothing private in any answer, the story's rights and caps, quarter edges, the bell's boot field
@@ -142,7 +142,7 @@ const BROWSER = [
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',
   'test-ops-ui.mjs',
-  'test-tech-ui.mjs', 'test-school-tools-ui.mjs', 'test-scorecard-live-ui.mjs', 'test-team-hub-ui.mjs', 'test-cu-home-ui.mjs', 'test-pray-hub-ui.mjs', 'test-pray-words-ui.mjs', 'test-church-partners-ui.mjs', 'test-sports-ui.mjs', 'test-cn-hub-ui.mjs', 'test-hr-dash-ui.mjs',    // Technical: Dashboard, every A/C, the power tools
+  'test-tech-ui.mjs', 'test-school-tools-ui.mjs', 'test-scorecard-live-ui.mjs', 'test-team-hub-ui.mjs', 'test-cu-home-ui.mjs', 'test-pray-hub-ui.mjs', 'test-pray-simple-ui.mjs', 'test-pray-words-ui.mjs', 'test-church-partners-ui.mjs', 'test-sports-ui.mjs', 'test-cn-hub-ui.mjs', 'test-hr-dash-ui.mjs',    // Technical: Dashboard, every A/C, the power tools
   'test-media-ui.mjs',    // GP Media: Dashboard, Posts, Gear, a story from another ministry
   'test-somd-ui.mjs', 'test-learn-all-ui.mjs',    // SOMD: the 90-day plan, the skill beside a name, HR's two lists
   'test-scorecheck-ui.mjs',    // Admin → Scorecard check, and Technical's repairs and projects counted apart
@@ -203,7 +203,7 @@ const BROWSER = [
   'test-goals-widget-ui.mjs', // the weekly goals widget: a tap lights up the goals card on the live My Home, opens the goals page on the beta one
   'test-duty-page.mjs', // weekly schedules page: My Home card with your duties, the menu, the table (scrolls in its card), Share as image (a PNG), Culinary's draft from last week + name picker + rows + Publish, Hospitality's chores place by place; phone and desktop
   'test-holidays-page.mjs', // national holidays on the leave page (listed, left out of a new request's count, with why) and in Admin → Leave (dated ones edited and saved)
-  'test-lead-meeting-ui.mjs', // Board → Meeting against the real api.js: set up, a whole meeting start to end on two phones, Past meetings, the weekday setting, Khmer, 320px, a wide screen
+  'test-lead-meeting-ui.mjs', 'test-l10-ui.mjs', // Board → Meeting against the real api.js: set up, a whole meeting start to end on two phones, Past meetings, the weekday setting, Khmer, 320px, a wide screen
   'test-quarter-report-ui.mjs', // the quarterly report on the page, real api.js: ☰, a ministry page with ▲/▼ and tool highlights, writing a story, Donor and Government views, both languages, print rules, Khmer, 320px, a leader's own page, the board, the bell
   'test-board-room-ui.mjs', // the Advisory Board on the page, real api.js: an invite opened three ways, the Overview (390 / 320 / 1024), a ministry's Scorecard and Rocks to read, Finances, a board meeting in the Board room, Khmer, a staff member's ☰ entry
   'test-lead-board-page.mjs', // Campus Leadership on My Ministry: no weekly numbers, OKRs as the dashboard, the Monday meeting board (standing items, focus areas, cards with OKR links, arrows / drag, editing the board); phone and desktop

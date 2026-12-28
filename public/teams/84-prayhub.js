@@ -48,7 +48,8 @@ function prhSt_(){
   if(!S.prh || S.prh.key!==k){ if(S.prh) S.icp=null; S.prh={ key:k, part:'', date:'', open:'', f:{}, went:null, tes:'', tesOpen:false, th:0, lang:'', priv:false, all:false, q:[], sending:false, stuck:false, at:0 }; }
   return S.prh;
 }
-function prhTabs_(){ return [['prhdash',t('Dashboard')],['icwed',t('Wednesdays')],['icfast',t('21-day fast')],['icreq',t('Requests')],['icdash',t('This year')]]; }
+function prhTabs_(){ if(prhSimple_()) return [['prhdash',t('Dashboard')]];   // one page: the rest opens from its foot
+  return [['prhdash',t('Dashboard')],['icwed',t('Wednesdays')],['icfast',t('21-day fast')],['icreq',t('Requests')],['icdash',t('This year')]]; }
 
 /* ---------- days and the clock (Cambodia's, wherever the phone is) ---------- */
 function prhClock_(){ return new Date(Date.now()+7*36e5).toISOString().slice(11,16); }
@@ -134,6 +135,7 @@ window.addEventListener('online', function(){ if(S.prh && S.prh.q.length) prhSen
 function prhDashHtml_(sel){
   var T=prhSt_(); if(!S.icp) return icpLoadHtml_(); if(!T.at) T.at=Date.now(); prhLay_();
   var I=S.icp; if(!I.canEdit) return icpWedCardHtml_(I.nextWed, icpWedOf_(I.nextWed), false);
+  if(prhSimple_()) return prhSimpleHtml_(sel);
   var part=prhPart_(), date=prhDate_(part), h='<div class="mdPage tcPage prhPage" id="prhDash" data-prhpart="'+part+'">';
   h+='<div class="mdSeg prhSeg" role="group">'+['ready','now','went'].map(function(k){ return '<button data-prh="part|'+k+'" class="'+(part===k ? 'on' : '')+'" aria-pressed="'+(part===k)+'">'+esc(prh_('p_'+k))+'</button>'; }).join('')+'</div>';
   return h+(part==='ready' ? prhReadyHtml_(date, sel) : part==='now' ? prhNowHtml_(date) : prhWentHtml_(date))+(typeof icwCardHtml_==='function' ? icwCardHtml_(date) : '')+'</div>';   // the words board for the big screen (93-praywords.js)
@@ -220,7 +222,7 @@ function prhGodHtml_(but){
   (I.needs||[]).forEach(function(n){ if(n.status==='answered' && !n.private) L.push({ d:n.wed, text:n.answer||n.text, sub:n.answer ? prh_('needWas',{x:n.text}) : '' }); });
   L.sort(function(a,b){ return a.d<b.d ? 1 : -1; });
   var askN=(I.needs||[]).filter(function(n){ return n.status==='prayed' && !n.private && prhApart_(n.wed, I.today)>=7 && prhApart_(n.wed, I.today)<=120; }).slice(0,2);
-  return '<section class="card prhGod" id="prhGod"><h3>🎉 '+esc(prh_('god'))+'</h3>'+(L.length ? L.slice(0,3).map(function(x){ return '<div class="prhTes"><p>'+esc(x.text)+'</p><small>'+esc([x.sub, prhDay_(x.d)].filter(Boolean).join(' · '))+'</small></div>'; }).join('') : '<p class="hint">'+esc(prh_('godNone'))+'</p>')+
+  return '<section class="card prhGod" id="prhGod"><h3>🎉 '+esc(prhSimple_() ? prhs_('godS') : prh_('god'))+'</h3>'+(L.length ? L.slice(0,3).map(function(x){ return '<div class="prhTes"><p>'+esc(x.text)+'</p><small>'+esc([x.sub, prhDay_(x.d)].filter(Boolean).join(' · '))+'</small></div>'; }).join('') : '<p class="hint">'+esc(prh_('godNone'))+'</p>')+
     (held ? (T.tesOpen ? '<div class="prhEd"><label class="f" for="prhf_tes">'+esc(prh_('w_god'))+'</label><textarea id="prhf_tes" data-prhf="tes" rows="2" maxlength="400" placeholder="'+esc(prh_('tesPh'))+'">'+esc(T.f.tes||'')+'</textarea><p class="hint">'+esc(prh_('w_godHow'))+'</p><div class="mdEnd"><button class="btn small" data-prh="tesSave|'+held.date+'">'+esc(prh_('save'))+'</button><button class="btn small ghost" data-prh="tesOpen">'+esc(prh_('cancel'))+'</button></div></div>' : '<button class="btn small ghost" data-prh="tesOpen">＋ '+esc(prh_('tesAdd'))+'</button>') : '')+
     (askN.length ? '<div class="prhAnsQ"><b>'+esc(prh_('answeredQ'))+'</b>'+askN.map(function(n){ return '<div class="mdTipRow"><p>'+esc(n.text)+'<small>'+esc(prh_('prayedOn',{d:prhDay_(n.wed)}))+'</small></p><button class="btn small ghost" data-icpneed="'+esc(n.id)+'|answered">🎉 '+esc(prh_('yesAns'))+'</button></div>'; }).join('')+'</div>' : '')+'</section>';
 }
@@ -308,7 +310,7 @@ function prhWentHtml_(date){
     var hs=[0.5,0.75,1,1.5,2]; if(F.hours && hs.indexOf(F.hours)<0) hs=hs.concat([F.hours]).sort(function(a,b){ return a-b; });
     h+=q('w_long')+'<div class="mdChips prhNear">'+hs.map(function(n){ return '<button class="chip'+(F.hours===n ? ' on' : '')+'" aria-pressed="'+(F.hours===n)+'" data-prh="hours|'+n+'">'+esc(prhLong_(n))+'</button>'; }).join('')+'</div>'+(F.kept || F.usual ? '<p class="hint">⏱ '+esc(prh_(F.kept ? 'w_kept' : 'w_usual'))+'</p>' : '');
     var chip=function(k){ var o=F.ticks.indexOf(k)>-1; return '<button class="chip'+(o ? ' on' : '')+'" aria-pressed="'+o+'" data-prh="wmin|'+esc(k)+'">'+(o ? '✓ ' : '')+prhEmoji_(k)+' '+esc(prhName_(k))+'</button>'; }, mine=F.mins, oth=prhMins_().map(function(m){ return m.key; }).filter(function(k){ return mine.indexOf(k)<0; });
-    h+=q('w_mins')+(mine.length ? '<div class="mdChips prhMins">'+mine.map(chip).join('')+'</div>' : '')+'<details class="prhFold" data-prhfold="wall"'+(T.wall ? ' open' : '')+'><summary>＋ '+esc(prh_('w_others'))+'</summary><div class="mdChips prhMins">'+oth.map(chip).join('')+'</div></details>';
+    if(!prhSimple_()) h+=q('w_mins')+(mine.length ? '<div class="mdChips prhMins">'+mine.map(chip).join('')+'</div>' : '')+'<details class="prhFold" data-prhfold="wall"'+(T.wall ? ' open' : '')+'><summary>＋ '+esc(prh_('w_others'))+'</summary><div class="mdChips prhMins">'+oth.map(chip).join('')+'</div></details>';
     h+='<label class="f" for="prhf_wtes">🎉 '+esc(prh_('w_god'))+'</label>'+((w && w.testimonies)||[]).map(function(x){ return '<div class="prhTes"><p>'+esc(x.text)+'</p></div>'; }).join('')+'<textarea id="prhf_wtes" data-prhf="wtes" rows="3" maxlength="400" placeholder="'+esc(prh_('tesPh'))+'">'+esc(F.tes)+'</textarea><p class="hint">'+esc(prh_('w_godHow'))+'</p>';
   }
   h+='<div class="prhSave"><button class="btn" data-prh="wentSave"'+(F.held==null ? ' disabled' : '')+'>'+esc(prh_('save'))+'</button>'+(told ? '<button class="btn ghost" data-prh="wentNo">'+esc(prh_('cancel'))+'</button>' : '')+'</div>';
@@ -324,7 +326,7 @@ function bindPrh_(){
   if(!pg) return;
   if(live && !_prhWake) try { if(navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function(x){ if(document.querySelector('#prhNow.live')) _prhWake=x; else x.release(); }, function(){}); } catch(e){}
   _prhLive=setTimeout(function(){
-    var T=prhSt_(), el=document.activeElement, typing=(el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) || T.open || T.went || T.tesOpen, r=document.getElementById('prhRan'), w=S.icp && icpWedOf_(S.icp.today);
+    var T=prhSt_(), el=document.activeElement, typing=(el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) || T.open || T.went || T.tesOpen || T.ed || T.filling, r=document.getElementById('prhRan'), w=S.icp && icpWedOf_(S.icp.today);
     if(r && w && w.startAt) r.textContent=prhRan_(w.startAt);
     /* others tick on their own phones: look again every half minute while praying, and when the page has sat for five */
     if(!document.hidden && !typing && !T.q.length && !S.icpBusy && Date.now()-T.at>(live ? 28e3 : 3e5)){ T.at=Date.now(); icpLoad_(); } bindPrh_();
@@ -343,7 +345,7 @@ document.addEventListener('input', function(e){
 document.addEventListener('toggle', function(e){ var k=e.target && e.target.getAttribute && e.target.getAttribute('data-prhfold'); if(k && S.prh) S.prh[k]=e.target.open; }, true);
 document.addEventListener('click', function(e){
   /* the Dashboard's own tab comes back to the right moment */
-  var tb=e.target && e.target.closest ? e.target.closest('.mmTabs [data-mmtab="prhdash"]') : null; if(tb && S.prh){ S.prh.part=''; S.prh.date=''; S.prh.open=''; if(document.getElementById('prhDash')) render(); return; }
+  var tb=e.target && e.target.closest ? e.target.closest('.mmTabs [data-mmtab="prhdash"]') : null; if(tb && S.prh){ S.prh.part=''; S.prh.date=''; S.prh.open=''; S.prh.sub=''; S.prh.ed=null; if(document.getElementById('prhDash')) render(); return; }
   var b=e.target && e.target.closest ? e.target.closest('[data-prh]') : null; if(!b || !S.me || !S.icp || b.disabled) return;
   var v=b.getAttribute('data-prh'), a=v.split('|'), op=a[0], rest=v.slice(op.length+1), T=prhSt_(), F=T.went, part=prhPart_(), date=prhDate_(part), top=function(){ window.scrollTo(0,0); }; gpTap();
   if(op==='part'){ T.part=rest; T.date=''; T.open=''; T.went=null; T.edit=''; render(); top(); }
@@ -388,3 +390,131 @@ document.addEventListener('click', function(e){
   }
 });
 function prhParty_(id){ setTimeout(function(){ var el=document.getElementById(id); if(el && typeof gpConfetti==='function') gpConfetti(el); }, 60); }
+
+/* ==================== The simpler Dashboard (Dec 2026, Andrew) ====================
+   "I'm confused by the plan, every ministry in turn … we're praying for like usually a nation or a conflict. Sometimes we
+   pray for our base … a rotation of who leads (monthly or quarterly, set by the ministry leader) … whoever leads plans the
+   topic … the steps of intercession … keep the QR thing easy to find as a main part … just a dashboard, it'll have
+   everything … What God spoke … and then our plan."
+   One page, no moments and no Our tools: this Wednesday (who leads, what we pray for), the words board with its QR, who
+   leads the coming weeks, the steps, what God spoke. The fast, the needs, the year and every Wednesday open from the foot
+   of it, under ← Dashboard. The older three-moment page stays for a test browser without `gp-prh-simple`. */
+function prhSimple_(){ return !navigator.webdriver || lsGet('gp-prh-simple')==='1'; }
+var PRH_STEPS=[
+  { en:'Worship. Thank God and turn our eyes to Him.', km:'ថ្វាយបង្គំ។ អរព្រះគុណព្រះ ហើយបែរភ្នែកទៅរកទ្រង់។' },
+  { en:'Clean hearts. Confess what is in the way, and forgive.', km:'ចិត្តស្អាត។ សារភាពអ្វីដែលរារាំង ហើយអត់ទោស។' },
+  { en:'Listen. Ask the Holy Spirit how to pray, and wait quietly.', km:'ស្ដាប់។ សុំព្រះវិញ្ញាណបរិសុទ្ធបង្ហាញពីរបៀបអធិស្ឋាន ហើយរង់ចាំដោយស្ងៀមស្ងាត់។' },
+  { en:'Pray what He shows — out loud, one thing at a time, agreeing together.', km:'អធិស្ឋានអ្វីដែលទ្រង់បង្ហាញ — ឮៗ ម្ដងមួយរឿង ដោយយល់ស្របជាមួយគ្នា។' },
+  { en:'Pray God’s word over it.', km:'អធិស្ឋានដោយប្រើព្រះបន្ទូលរបស់ព្រះ។' },
+  { en:'Write down what God spoke (scan the QR), and end with thanks.', km:'សរសេរអ្វីដែលព្រះមានបន្ទូល (ស្កេន QR) ហើយបញ្ចប់ដោយការអរព្រះគុណ។' }
+];
+var PRHS_TX={
+  thisWed:{en:'This Wednesday',km:'ថ្ងៃពុធនេះ'}, leads:{en:'Leads',km:'អ្នកដឹកនាំ'}, topic:{en:'We pray for',km:'យើងអធិស្ឋានសម្រាប់'},
+  noLead:{en:'Nobody yet — tap to choose',km:'មិនទាន់មាន — ចុចដើម្បីជ្រើស'}, noTopic:{en:'No topic yet — tap to write it',km:'មិនទាន់មានប្រធានបទ — ចុចដើម្បីសរសេរ'},
+  topicL:{en:'What are we praying for?',km:'តើយើងអធិស្ឋានសម្រាប់អ្វី?'}, topicPh:{en:'A nation, a conflict, our base…',km:'ប្រទេសមួយ ជម្លោះមួយ មូលដ្ឋានរបស់យើង…'},
+  topicHow:{en:'Whoever leads that week chooses the topic.',km:'អ្នកដែលដឹកនាំសប្ដាហ៍នោះ ជាអ្នកជ្រើសប្រធានបទ។'},
+  kNation:{en:'🌏 A nation',km:'🌏 ប្រទេសមួយ'}, kConflict:{en:'🕊️ A conflict',km:'🕊️ ជម្លោះមួយ'}, kBase:{en:'🏠 Our base',km:'🏠 មូលដ្ឋានរបស់យើង'},
+  refL:{en:'A Bible passage (if you like)',km:'អត្ថបទគម្ពីរ (បើចង់)'}, whoL:{en:'Who leads?',km:'តើអ្នកណាដឹកនាំ?'}, guestL:{en:'Or type a name (a guest)',km:'ឬវាយឈ្មោះ (ភ្ញៀវ)'},
+  rota:{en:'Who leads · the coming weeks',km:'អ្នកដឹកនាំ · សប្ដាហ៍ខាងមុខ'}, rotaHow:{en:'Tap a week to choose who leads it and what we pray for.',km:'ចុចលើសប្ដាហ៍មួយ ដើម្បីជ្រើសអ្នកដឹកនាំ និងអ្វីដែលយើងអធិស្ឋាន។'},
+  rotaQ:{en:'Show the whole quarter',km:'បង្ហាញពេញមួយត្រីមាស'}, rotaLess:{en:'Show fewer',km:'បង្ហាញតិចជាងនេះ'},
+  fill:{en:'🔁 Fill the empty weeks in turn',km:'🔁 បំពេញសប្ដាហ៍ទំនេរតាមវេន'}, fillHow:{en:'Takes the intercession team in turn. Change any week after.',km:'យកក្រុមអធិស្ឋានតាមវេន។ អាចប្ដូរសប្ដាហ៍ណាមួយក្រោយមក។'}, filled:{en:'Filled in — change any week you like',km:'បំពេញរួច — ប្ដូរសប្ដាហ៍ណាក៏បាន'},
+  open:{en:'Not chosen',km:'មិនទាន់ជ្រើស'}, steps:{en:'How we pray together',km:'របៀបដែលយើងអធិស្ឋានជាមួយគ្នា'}, stepsEdit:{en:'Change the steps',km:'ប្ដូរជំហាន'},
+  stepsL:{en:'One step on each line',km:'មួយជំហានក្នុងមួយបន្ទាត់'}, stepsBack:{en:'Back to the starting steps',km:'ត្រឡប់ទៅជំហានដើម'}, stepsNone:{en:'Write at least one step.',km:'សូមសរសេរយ៉ាងហោចណាស់មួយជំហាន។'},
+  godS:{en:'What God spoke',km:'អ្វីដែលព្រះមានបន្ទូល'}, more:{en:'More',km:'ផ្សេងទៀត'}, mFast:{en:'21-day fast',km:'ការតមអាហារ ២១ ថ្ងៃ'}, mNeeds:{en:'Prayer needs',km:'សំណូមពរអធិស្ឋាន'}, mYear:{en:'This year',km:'ឆ្នាំនេះ'}, mWeds:{en:'Every Wednesday',km:'រាល់ថ្ងៃពុធ'},
+  time:{en:'Change the time or place',km:'ប្ដូរម៉ោង ឬទីកន្លែង'}, setTime:{en:'Set the time and place',km:'កំណត់ម៉ោង និងទីកន្លែង'}, done:{en:'Done',km:'រួចរាល់'}
+};
+function prhs_(k){ var x=PRHS_TX[k]||{ en:k }; return LANG==='km' && x.km ? x.km : x.en; }
+function prhsTeam_(){
+  return (S.roster||[]).filter(function(p){ return p.campus===S.me.campus && ((p.dept===PRH_D && p.ministry===PRH_M) || (p.ministries||[]).indexOf(PRH_D+'|'+PRH_M)>-1 || (p.leads||[]).indexOf(PRH_D+'|'+PRH_M)>-1); })
+    .sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+}
+function prhsOpen_(date, k){
+  var T=prhSt_(), w=icpWedOf_(date)||{}, tm=S.icp.time||{}, same=T.ed && T.ed.date===date && T.ed.k===k; if(S.ppick) delete S.ppick.prhl;
+  T.ed=same ? null : { date:date, k:k };
+  T.f={ guest:w.leaderId ? '' : w.leaderName||'', focus:w.focus||'', ref:w.scripture||'', mins:(w.mins||[]).slice(), from:tm.from||'', to:tm.to||'', place:tm.place||'',
+    steps:(S.icp.steps && S.icp.steps.length ? S.icp.steps : PRH_STEPS.map(function(x){ return LANG==='km' ? x.km : x.en; })).join('\n') };
+}
+function prhsActs_(k, extra){ return '<div class="mdEnd">'+(extra||'')+'<button class="btn small" data-prh="ssave|'+k+'">'+esc(prh_('save'))+'</button><button class="btn small ghost" data-prh="sclose">'+esc(prh_('cancel'))+'</button></div>'; }
+/* one week's plan, changed in its place: who leads it, and what we pray for */
+function prhsPlanEd_(date){
+  var T=prhSt_(), F=T.f, w=icpWedOf_(date)||{}, team=prhsTeam_().map(function(p){ return p.id; });
+  return '<div class="prhEd prhsEd" id="prhsEd" data-prhsdate="'+date+'"><div class="f">'+esc(prhs_('whoL'))+'</div>'+
+    ppickHtml_({ key:'prhl', chosen:w.leaderId ? [w.leaderId] : [], placeholder:t('Type a name…'), people:(S.roster||[]).filter(function(p){ return p.campus===S.me.campus; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); }).map(function(p){ return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||''), first:team.indexOf(p.id)>-1, group:'' }; }),
+      onPick:function(id){ prhDo_('set', { date:date, leaderId:id }, function(){ showMsg(prh_('saved')); }); }, onRemove:function(){ prhDo_('set', { date:date, leaderId:'', leaderName:'' }); } })+
+    '<label class="f" for="prhf_guest">'+esc(prhs_('guestL'))+'</label><input type="text" id="prhf_guest" data-prhf="guest" maxlength="80" value="'+esc(F.guest||'')+'">'+
+    '<label class="f" for="prhf_focus">'+esc(prhs_('topicL'))+'</label><input type="text" id="prhf_focus" data-prhf="focus" maxlength="200" placeholder="'+esc(prhs_('topicPh'))+'" value="'+esc(F.focus||'')+'">'+
+    '<p class="hint">'+esc(prhs_('topicHow'))+'</p>'+
+    '<label class="f" for="prhf_ref">'+esc(prhs_('refL'))+'</label><input type="text" id="prhf_ref" data-prhf="ref" maxlength="120" placeholder="'+esc(prh_('f_refPh'))+'" value="'+esc(F.ref||'')+'">'+prhsActs_('plan')+'</div>';
+}
+function prhsTimeEd_(){
+  var F=prhSt_().f;
+  return '<div class="prhEd prhsEd" id="prhsEd"><div class="prhTwo"><div><label class="f" for="prhf_from">'+esc(prh_('f_from'))+'</label><input type="time" id="prhf_from" data-prhf="from" value="'+esc(F.from||'')+'"></div><div><label class="f" for="prhf_to">'+esc(prh_('f_to'))+'</label><input type="time" id="prhf_to" data-prhf="to" value="'+esc(F.to||'')+'"></div></div><label class="f" for="prhf_place">'+esc(prh_('f_place'))+'</label><input type="text" id="prhf_place" data-prhf="place" maxlength="80" placeholder="'+esc(prh_('f_placePh'))+'" value="'+esc(F.place||'')+'"><p class="hint">'+esc(prh_('everyWed'))+'</p>'+prhsActs_('time')+'</div>';
+}
+function prhsWedRow_(date, hero){
+  var T=prhSt_(), w=icpWedOf_(date), who=prhLeadName_(w), open=!!(T.ed && T.ed.k==='plan' && T.ed.date===date);
+  if(hero) return '<button class="prhsLine'+(who ? '' : ' gap')+'" data-prh="sed|'+date+'|plan" aria-expanded="'+open+'"><small>👤 '+esc(prhs_('leads'))+'</small><b>'+esc(who || prhs_('noLead'))+'</b></button>'+
+    '<button class="prhsLine'+(w && w.focus ? '' : ' gap')+'" data-prh="sed|'+date+'|plan" aria-expanded="'+open+'"><small>🙏 '+esc(prhs_('topic'))+'</small><b>'+esc((w && w.focus) || prhs_('noTopic'))+'</b>'+(w && w.scripture ? '<span class="prhRef">📖 '+esc(w.scripture)+'</span>' : '')+'</button>';
+  return '<button class="mdTipRow tcRow prhRow prhsWk'+(who ? '' : ' gap')+(open ? ' open' : '')+'" data-prhswk="'+date+'" data-prh="sed|'+date+'|plan" aria-expanded="'+open+'"><span class="prhsDate"><b>'+esc(prhDay_(date))+'</b></span><p>'+esc(who || prhs_('open'))+'<small>'+esc((w && w.focus) || '—')+'</small></p><span class="prhGo">'+esc(open ? prh_('close') : prh_(who ? 'change' : 'fill'))+'</span></button>'+(open ? prhsPlanEd_(date) : '');
+}
+function prhsFilling_(){ var T=prhSt_(); return !!T.filling && Date.now()-(T.fillAt||0)<9000; }   // a save that failed never leaves the button dead
+function prhsRotaDates_(){ var T=prhSt_(), d=addDaysISO_(prhNextWed_(), 7), n=T.rotAll ? 13 : 5, L=[]; for(var i=0;i<n;i++){ L.push(d); d=addDaysISO_(d, 7); } return L; }
+function prhsStepsHtml_(){
+  var T=prhSt_(), I=S.icp, own=I.steps && I.steps.length ? I.steps : null, L=own || PRH_STEPS.map(function(x){ return LANG==='km' ? x.km : x.en; }), open=!!(T.ed && T.ed.k==='steps');
+  return '<section class="card prhsSteps" id="prhsSteps"><div class="mdHd"><h3>🪜 '+esc(prhs_('steps'))+'</h3><button class="linkbtn inline" data-prh="sed||steps">'+esc(open ? prh_('close') : prhs_('stepsEdit'))+'</button></div>'+
+    (open ? '<div class="prhEd prhsEd" id="prhsEd"><label class="f" for="prhf_steps">'+esc(prhs_('stepsL'))+'</label><textarea id="prhf_steps" data-prhf="steps" rows="8" maxlength="1600">'+esc(T.f.steps||'')+'</textarea>'+prhsActs_('steps', own ? '<button class="linkbtn inline" data-prh="ssave|stepsBack">'+esc(prhs_('stepsBack'))+'</button>' : '')+'</div>' :
+      '<ol class="prhsOl">'+L.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>')+'</section>';
+}
+function prhSimpleHtml_(sel){
+  var T=prhSt_(), I=S.icp, sub=T.sub||'', went=T.part==='went', h='<div class="mdPage tcPage prhPage prhSimple" id="prhDash" data-prhpart="simple" data-prhsub="'+esc(went ? 'went' : sub)+'">';
+  var back='<div class="mmToolBack prhsBack"><button class="linkbtn" id="prhsBack" data-prh="sub|">← '+esc(t('Dashboard'))+'</button></div>';
+  if(went) return h+back+prhWentHtml_(T.date || prhLastWed_())+'</div>';
+  if(sub && ICP_TABS.indexOf(sub)>-1) return h+back+icpPaneHtml_(sub)+'</div>';
+  var date=prhNextWed_(), tm=I.time||{}, edT=!!(T.ed && T.ed.k==='time'), edP=!!(T.ed && T.ed.k==='plan' && T.ed.date===date);
+  h+='<section class="hero mdHero prhHero prhsHero" id="prhHero"><div class="mdHeroIn"><small>🙏 '+esc(prh_('title'))+' · '+esc(prhWhen_(date))+'</small><p class="prhBig">'+esc(prhDay_(date, true))+'</p>'+
+    '<button class="prhsTime" data-prh="sed||time" aria-expanded="'+edT+'">'+esc(tm.from ? [prhHours_(tm), tm.place].filter(Boolean).join(' · ') : prhs_('setTime'))+' <span aria-hidden="true">✎</span></button>'+
+    '<div class="prhsLines">'+prhsWedRow_(date, true)+'</div></div></section>';
+  if(edT) h+='<section class="card">'+prhsTimeEd_()+'</section>';
+  if(edP) h+='<section class="card">'+prhsPlanEd_(date)+'</section>';
+  /* Wednesdays gone by that nobody told us about: who came, how long */
+  var miss=(I.weds||[]).filter(function(x){ return x.date<I.today && x.held==null && prhApart_(x.date, I.today)<=28; }).map(function(x){ return x.date; }), lw=prhLastWed_();
+  if(lw<I.today && !icpWedOf_(lw) && miss.indexOf(lw)<0 && (I.weds||[]).some(function(x){ return x.date<lw; })) miss.unshift(lw);
+  if(I.nextWed===I.today && !(icpWedOf_(I.today) && icpWedOf_(I.today).held!=null) && prhMin_(prhClock_())>=prhMin_(tm.to || tm.from || '09:30')) miss.unshift(I.today);
+  if(miss.length) h+='<section class="card prhAsk" id="prhAsk">'+miss.slice(0,3).map(function(d){ return '<div class="mdTipRow"><span class="mdTipIc" aria-hidden="true">✏️</span><p><b>'+esc(prh_('ask',{d:prhDay_(d, true)}))+'</b><small>'+esc(prh_('askSub'))+'</small></p><button class="btn small" data-prh="tell|'+d+'">'+esc(prh_('tell'))+'</button></div>'; }).join('')+'</section>';
+  h+=(typeof icwCardHtml_==='function' ? icwCardHtml_(date) : '');   // the words board and its QR: a main part of the page (93-praywords.js)
+  var dates=prhsRotaDates_(), empty=dates.filter(function(d){ var w=icpWedOf_(d); return !(w && (w.leaderId || w.leaderName)); }), team=prhsTeam_();
+  h+='<section class="card prhsRota" id="prhsRota"><div class="mdHd"><h3>🗓️ '+esc(prhs_('rota'))+'</h3></div><p class="hint">'+esc(prhs_('rotaHow'))+'</p>'+dates.map(function(d){ return prhsWedRow_(d, false); }).join('')+
+    '<div class="mdEnd prhsRotaEnd"><button class="linkbtn inline" data-prh="srot">'+esc(prhs_(T.rotAll ? 'rotaLess' : 'rotaQ'))+'</button>'+(empty.length && team.length>1 ? '<button class="btn small ghost" id="prhsFill" data-prh="sfill"'+(prhsFilling_() ? ' disabled' : '')+'>'+esc(prhs_('fill'))+'</button>' : '')+'</div>'+
+    (empty.length && team.length>1 ? '<p class="hint">'+esc(prhs_('fillHow'))+'</p>' : '')+'</section>';
+  h+=prhsStepsHtml_()+prhGodHtml_();
+  var nN=(I.needs||[]).filter(function(n){ return n.status==='open'; }).length, mb=function(k, ic, label, n){ return '<button class="chip prhsMore" data-prh="sub|'+k+'">'+ic+' '+esc(label)+(n ? ' · '+n : '')+'</button>'; };
+  h+='<section class="card prhsMoreCard" id="prhsMore"><h3>'+esc(prhs_('more'))+'</h3><div class="mdChips">'+mb('icreq','🤲',prhs_('mNeeds'),nN)+mb('icfast','🕊️',prhs_('mFast'))+mb('icdash','📈',prhs_('mYear'))+mb('icwed','📅',prhs_('mWeds'))+'</div></section>';
+  return h+'</div>';
+}
+/* its own taps, ahead of the older page's (which read the moment of the day): each names the week it is for */
+document.addEventListener('click', function(e){
+  var b=e.target && e.target.closest ? e.target.closest('[data-prh]') : null; if(!b || !S.me || !S.icp || b.disabled || !prhSimple_() || !document.getElementById('prhDash')) return;
+  var v=b.getAttribute('data-prh'), a=v.split('|'), op=a[0], T=prhSt_(), top=function(){ window.scrollTo(0,0); }, own=['sub','sed','sclose','ssave','srot','sfill','go','full','fastNew','tell','wentNo','part'];
+  if(own.indexOf(op)<0) return;
+  if(op==='wentNo' || op==='tell') return;   // the older handler's own
+  e.stopImmediatePropagation(); gpTap();
+  if(op==='sub' || op==='go' || op==='part'){ T.sub=op==='part' ? '' : (a[1]||''); T.part=''; T.date=''; T.went=null; T.edit=''; T.ed=null; render(); top(); }
+  else if(op==='full'){ T.sub='icwed'; T.ed=null; icpStartEdit_(a[1]); render(); var fm=document.getElementById('icpForm'); if(fm && fm.scrollIntoView) fm.scrollIntoView({ block:'start' }); }
+  else if(op==='fastNew'){ T.sub='icfast'; T.ed=null; fastStartEdit_(''); render(); top(); }
+  else if(op==='sed'){ prhsOpen_(a[1]||'', a[2]); render(); var ed=document.getElementById('prhsEd'); if(ed && ed.scrollIntoView) ed.scrollIntoView({ block:'nearest' }); }
+  else if(op==='sclose'){ T.ed=null; render(); }
+  else if(op==='srot'){ T.rotAll=!T.rotAll; render(); }
+  else if(op==='ssave'){
+    var F=T.f, k=a[1], done=function(){ T.ed=null; showMsg(prh_('saved')); };
+    if(k==='time'){ if(!F.from || (F.to && F.to<=F.from)){ showMsg(prh_('badTime')); return; } prhDo_('time', { from:F.from, to:F.to, place:F.place }, done); }
+    else if(k==='stepsBack') prhDo_('steps', { steps:null }, done);
+    else if(k==='steps'){ var L=String(F.steps||'').split('\n').map(function(x){ return x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim(); }).filter(Boolean); if(!L.length){ showMsg(prhs_('stepsNone')); return; } prhDo_('steps', { steps:L.slice(0,10) }, done); }
+    else if(k==='plan' && T.ed){ var y={ date:T.ed.date, focus:String(F.focus||'').trim(), scripture:String(F.ref||'').trim() }, g=String(F.guest||'').trim(), w=icpWedOf_(T.ed.date)||{}; if(g) y.leaderName=g; else if(!w.leaderId && w.leaderName) y.leaderName=''; prhDo_('set', y, done); }
+  }
+  else if(op==='sfill'){
+    var team=prhsTeam_().map(function(p){ return p.id; }), dates=prhsRotaDates_().filter(function(d){ var w=icpWedOf_(d); return !(w && (w.leaderId || w.leaderName)); }); if(team.length<2 || !dates.length || prhsFilling_()) return;
+    /* each empty week takes whoever comes after the leader of the week before it, so nobody leads two weeks running */
+    var first=prhNextWed_(), after=function(d){ for(var x=addDaysISO_(d, -7); x>=first; x=addDaysISO_(x, -7)){ var w=icpWedOf_(x); if(w && w.leaderId && team.indexOf(w.leaderId)>-1) return team[(team.indexOf(w.leaderId)+1)%team.length]; } return team[0]; };
+    var step=function(){ if(!dates.length){ T.filling=false; showMsg(prhs_('filled')); render(); return; } var d=dates.shift(); T.fillAt=Date.now(); prhDo_('set', { date:d, leaderId:after(d) }, step); };
+    T.filling=true; T.fillAt=Date.now(); step();
+  }
+}, true);
