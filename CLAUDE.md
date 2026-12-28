@@ -4043,7 +4043,10 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   rock's page is This week | All tasks, its own tasks only; no rock picker on a project or in the ＋ box, no "New project in this rock", no "counts for
   both" note; cards say "n tasks · team". The server is unchanged (`saveProject {rockId}`, `rockTasksSync_`): a `rockId` an earlier build saved stays in the
   store and isn't drawn — such a rock's % still counts that project's tasks. `G4_NEST=true` brings the nesting back.
-- **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks & Projects · Issues inline, the size of the list tabs (17px icons, counts after the
+- **Rocks/Projects, condensed, opening on the board** (Dec 2026, Andrew: "let's just do rocks/projects … default open the Kanban board"): the tab reads
+  Rocks/Projects; its look is Board | List | Timeline, Board first and the default (`gp-g4-look2` — a new key, so everyone starts on the board); the sentence
+  on top is gone and Whose + Both | Rocks | Projects share one small line (`#g4RpBar.g4RpSlim`, `.g4LookSlim`).
+- **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks/Projects · Issues inline, the size of the list tabs (17px icons, counts after the
   word); the calendar, What's what and light / dark are quiet line icons at the right end of the ← My Home line (`.g4Tools`, absolutely placed above
   the row; the appearance one is `data-gptheme`, so `bindGptTheme_` runs it).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.

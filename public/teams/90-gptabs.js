@@ -45,7 +45,7 @@ var G4_TX={
   pPage:{en:'A job with a finish line. Its bar fills as its tasks are done.',km:'ការងារដែលមានទីបញ្ចប់។ របាររបស់វាពេញឡើងនៅពេលកិច្ចការរួច។'},
   rPage:{en:'One of this quarter’s big goals. Done when everything in it is done.',km:'គោលដៅធំមួយនៃត្រីមាសនេះ។ រួចនៅពេលអ្វីៗក្នុងវារួចរាល់។'},
   putRock:{en:'Part of a rock',km:'ជាផ្នែកនៃថ្មធំ'}, noneRock:{en:'Not part of a rock',km:'មិនមែនជាផ្នែកនៃថ្មធំ'},
-  rp:{en:'Rocks & Projects',km:'ថ្មធំ និងគម្រោង'}, rpLead:{en:'Rocks are this quarter’s big priority projects. Projects are any other job with a finish line. Tasks go under either.',km:'ថ្មធំ គឺជាគម្រោងអាទិភាពធំៗនៃត្រីមាសនេះ។ គម្រោង គឺជាការងារផ្សេងទៀតដែលមានចំណុចបញ្ចប់។ កិច្ចការស្ថិតនៅក្រោមមួយណាក៏បាន។'},
+  rp:{en:'Rocks/Projects',km:'ថ្មធំ/គម្រោង'}, rpLead:{en:'Rocks are this quarter’s big priority projects. Projects are any other job with a finish line. Tasks go under either.',km:'ថ្មធំ គឺជាគម្រោងអាទិភាពធំៗនៃត្រីមាសនេះ។ គម្រោង គឺជាការងារផ្សេងទៀតដែលមានចំណុចបញ្ចប់។ កិច្ចការស្ថិតនៅក្រោមមួយណាក៏បាន។'},
   showAll:{en:'Both',km:'ទាំងពីរ'}, showR:{en:'Rocks',km:'ថ្មធំ'}, showP:{en:'Projects',km:'គម្រោង'}, timeline:{en:'Timeline',km:'តារាងពេលវេលា'},
   whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams',km:'ក្រុមរបស់ខ្ញុំ'}, me:{en:'Just mine',km:'តែរបស់ខ្ញុំ'},
   onOwn:{en:'Projects on their own',km:'គម្រោងដោយឡែក'}, inRockN:{en:'{n} projects',km:'គម្រោង {n}'}, openIt:{en:'Open',km:'បើក'},
@@ -108,7 +108,7 @@ function g4Beta_(){ return typeof featureOn_==='function' && typeof BETA_C!=='un
 function g4On_(){ return !gpTasksApp_() && g4Beta_() && typeof pjOn_==='function' && pjOn_(); }
 /* the line under a task: both apps */
 function g4LinkOn_(){ return g4Beta_() && !!S.me && !S.guest && !S.student && !S.board && !S.teamApp; }
-function g4T_(){ return S.g4 || (S.g4={ part:'rp', show:lsGet('gp-g4-show')||'all', team:'mine', exp:'', look:['board','time'].indexOf(lsGet('gp-g4-look'))>-1 ? lsGet('gp-g4-look') : 'list', inLook:'list', open:null, help:false, box:null, t:{}, doneOpen:false, mini:null }); }
+function g4T_(){ return S.g4 || (S.g4={ part:'rp', show:lsGet('gp-g4-show')||'all', team:'mine', exp:'', look:['list','time'].indexOf(lsGet('gp-g4-look2'))>-1 ? lsGet('gp-g4-look2') : 'board', inLook:'list', open:null, help:false, box:null, t:{}, doneOpen:false, mini:null }); }
 
 /* ---------- the row of tabs ---------- */
 function g4IssueN_(){ return ((pjT_().d||{}).issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).length; }
@@ -319,15 +319,15 @@ function g4RpProjs_(){ var T=g4T_(); return (((pjT_().d||{}).projects)||[]).filt
 function g4RockCol_(r){ var g=g4Prog_('rock', r.id); if(r.status==='done' || g.pct>=100) return 'done'; if(g.pct>0 || g.done || r.stage==='doing') return 'doing'; return 'todo'; }
 function g4RpBarHtml_(){
   var T=g4T_(), teams=typeof pjTeams_==='function' ? pjTeams_() : [];
-  var sel='<label class="g4TeamPick"><span class="g4PickL">'+esc(g4_('whose'))+'</span><select id="g4Team"><option value="mine"'+(T.team==='mine'?' selected':'')+'>'+esc(g4_('mine'))+'</option><option value="me"'+(T.team==='me'?' selected':'')+'>'+esc(g4_('me'))+'</option>'+
+  var sel='<label class="g4TeamPick"><span class="g4PickL">'+esc(g4_('whose'))+'</span><select id="g4Team" aria-label="'+esc(g4_('whose'))+'"><option value="mine"'+(T.team==='mine'?' selected':'')+'>'+esc(g4_('mine'))+'</option><option value="me"'+(T.team==='me'?' selected':'')+'>'+esc(g4_('me'))+'</option>'+
     teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(T.team===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select></label>';
   var show='<div class="g4Show" role="group">'+[['all',g4_('showAll')],['rocks',g4_('showR')],['projects',g4_('showP')]].map(function(x){ return '<button class="g4ShowB'+(T.show===x[0]?' on':'')+'" data-g4show="'+x[0]+'" aria-pressed="'+(T.show===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
-  var look='<div class="ctSeg g4Look" role="group">'+[['list',g4_('list')],['board',g4_('board')],['time',g4_('timeline')]].map(function(v){ return '<button class="ctTab'+(T.look===v[0]?' on':'')+'" data-g4look="'+v[0]+'" aria-pressed="'+(T.look===v[0])+'">'+esc(v[1])+'</button>'; }).join('')+'</div>';
-  return '<div class="g4RpBar" id="g4RpBar">'+sel+show+'</div>'+look;
+  var look='<div class="ctSeg g4Look" role="group">'+[['board',g4_('board')],['list',g4_('list')],['time',g4_('timeline')]].map(function(v){ return '<button class="ctTab'+(T.look===v[0]?' on':'')+'" data-g4look="'+v[0]+'" aria-pressed="'+(T.look===v[0])+'">'+esc(v[1])+'</button>'; }).join('')+'</div>';
+  return '<div class="g4RpBar g4RpSlim" id="g4RpBar">'+sel+show+'</div>'+look.replace('ctSeg g4Look', 'ctSeg g4Look g4LookSlim');   // one tight block: whose, which, how (Dec 2026, Andrew: "condense that")
 }
 function g4RpHtml_(){
   var T=g4T_(), rocks=T.show==='projects' ? [] : g4RpRocks_(), projs=T.show==='rocks' ? [] : g4RpProjs_();
-  var h=g4HereHtml_()+'<p class="sub g4Lead g4LeadTop">'+esc(g4_('rpLead'))+'</p>'+g4RpBarHtml_();   // the tab is the title (Dec 2026, Andrew: not said twice)
+  var h=g4HereHtml_()+g4RpBarHtml_();   // no sentence on top: ❓ What's what says it   // the tab is the title (Dec 2026, Andrew: not said twice)
   if(!rocks.length && !projs.length) return h+'<p class="sub g4Empty" id="g4NoRP">'+esc(g4_('noRP'))+'</p>';
   if(T.look==='board') return h+g4RpBoardHtml_(rocks, projs);
   if(T.look==='time') return h+g4RpTimeHtml_(rocks, projs);
@@ -483,7 +483,7 @@ function g4Bind_(){ if(_g4Bound) return; _g4Bound=true;
     if(el.id==='g4HelpOk' || el.id==='g4HelpScrim'){ T.help=false; g4HelpDraw_(); return; }
     if((a=el.getAttribute('data-g4go'))){ e.preventDefault(); e.stopPropagation(); var pg=a.split('|'); g4Show_(pg[0], pg.slice(1).join('|'), el.getAttribute('data-g4from')||''); return; }
     if((a=el.getAttribute('data-g4open'))){ e.preventDefault(); e.stopPropagation(); var p=a.split('|'); T.here=null; g4Open_(p[0], p.slice(1).join('|')); return; }
-    if((a=el.getAttribute('data-g4look'))){ T.look=a; lsSet('gp-g4-look', a); render(); return; }
+    if((a=el.getAttribute('data-g4look'))){ T.look=a; lsSet('gp-g4-look2', a); render(); return; }
     if((a=el.getAttribute('data-g4show'))){ gpTap(); T.show=a; T.exp=''; lsSet('gp-g4-show', a); render(); return; }
     if((a=el.getAttribute('data-g4exp'))){ gpTap(); T.exp=T.exp===a ? '' : a; render(); return; }
     if((a=el.getAttribute('data-g4boxkind'))){ if(T.box){ T.box.kind=a; var bi=document.getElementById('g4BoxIn'); if(bi) T.box.text=bi.value; render(); setTimeout(function(){ var n=document.getElementById('g4BoxIn'); if(n) n.focus(); }, 40); } return; }

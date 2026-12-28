@@ -9716,3 +9716,13 @@ div.orFSumRow { cursor:default; }
 .g4Slim .g4Tool:hover, .g4Slim .g4Tool.on { color:var(--accent); }
 @media (max-width:359px) { .g4Slim .g4Tab { padding-right:6px; margin-right:2px; font-size:13.5px; } .g4Slim .g4Tab:not(.on) .g4Ic { display:none; } }
 .g4Slim .g4RpIc { width:23px; height:20px; }
+/* Rocks/Projects, condensed: whose and which on one line, the look under it, all small */
+.g4RpBar.g4RpSlim { align-items:center; gap:8px; margin:2px 0 8px; flex-wrap:nowrap; }
+.g4RpSlim .g4TeamPick { flex:1 1 0; min-width:0; }
+.g4RpSlim .g4PickL { display:none; }
+.g4RpSlim .g4TeamPick select { min-height:38px; height:38px; padding:4px 26px 4px 10px; font-size:14px; border-radius:999px; }
+.g4RpSlim .g4Show { flex:0 0 auto; }
+.g4RpSlim .g4ShowB { font-size:13px; padding:6px 9px; min-height:32px; }
+.ctSeg.g4LookSlim { margin:0 0 10px; }
+.ctSeg.g4LookSlim .ctTab { min-height:34px; padding:5px 8px; font-size:13.5px; }
+@media (max-width:359px) { .g4RpBar.g4RpSlim { flex-wrap:wrap; } .g4RpSlim .g4TeamPick { flex:1 1 100%; } }
