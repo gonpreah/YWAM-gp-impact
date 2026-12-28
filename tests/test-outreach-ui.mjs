@@ -82,8 +82,7 @@ function ok(name, cond, extra) {
 }
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
-/* The visit form is one step a screen (Dec 2026): before the test touches a field of the form, it moves the form to that field's step —
-   by its own Steps row (#orFProg) — so each check below still reads as what it checks. */
+/* The visit form is one page (Dec 2026); its last section (#orfMore) is folded, so before the test touches a field in it, it opens it. */
 const OR_STEP_OF = [
   [/^#orf(Date|End|From|To|AllDay|Until)\b|^\[data-orf(req|day)|^#or(Repeat|WhenLine|Conf|SkipBad|RhyWarn|FRuns)\b|^\[data-orunskip/, 'when'],
   [/^\[data-orf(min|kind|slot)|^#orf(Title|Place|Find)\b|^#or(Own|Sel|Duties|Pick|PickWork|SelRuns|MultiHint|DutyHint)\b|^\[data-or(preset|dutyn)/, 'what'],
@@ -91,10 +90,7 @@ const OR_STEP_OF = [
   [/^#orSheetFor\b|^\[data-orfteam/, 'team']];
 async function orGoStep(page, sel) {
   const bare = sel.trim().replace(/^#or(Sheet|Form)\s+/, ''), hit = OR_STEP_OF.find(([re]) => re.test(bare)); if (!hit) return;
-  const k = hit[1];
-  const go = await page.evaluate(k => { const f = document.getElementById('orForm'), b = document.querySelector('#orFProg [data-orfstep="' + k + '"]');
-    if (!f || !b || f.getAttribute('data-orfcur') === k) return false; b.click(); return true; }, k);
-  if (go) await page.waitForFunction(k => { const f = document.getElementById('orForm'); return !f || f.getAttribute('data-orfcur') === k; }, k, { timeout: 5000 });
+  if (hit[1] === 'more') await page.evaluate(() => { const m = document.getElementById('orfMore'); if (m && !m.open) m.open = true; });
 }
 function orAutoStep(page) {
   ['click', 'fill', 'inputValue', '$eval', '$$eval', '$', '$$', 'dispatchEvent', 'waitForSelector', 'innerText'].forEach(m => {
@@ -571,28 +567,20 @@ ok('… and so does a tap on the calendar behind the sheet', !!(await page.$('#o
 /* a visit added for two teams at once, from the calendar */
 await page.click('[data-orcaladd="' + WED + '"]'); await page.waitForSelector('#orSheet #orForm');
 ok('＋ Add a visit this day: asks which team, with the teams here that day', (await page.$$('#orSheetFor [data-orfteam]')).length === 3);
-/* one step a screen (Dec 2026, Andrew: "a step by step thing … first for what team, and then rest of the info … make it clear") */
-ok('… step 1 of 4 is the team, alone on the screen: no ministries, no times yet', await page.evaluate(() => document.getElementById('orForm').getAttribute('data-orfcur')) === 'team' && /Step 1 of 4/.test(await page.evaluate(() => document.getElementById('orFTitle').textContent)) &&
-  !(await page.evaluate(() => !!(document.querySelector('[data-orfmin]') || document.getElementById('orfFrom')))) && (await page.evaluate(() => document.querySelectorAll('#orFProg [data-orfstep]').length)) === 4);
-ok('… on top, what is being put in so far: the team, what (not chosen yet), when', await page.evaluate(() => { const t = document.getElementById('orFSum').textContent; return /You are adding/.test(t) && /not chosen yet/i.test(t) && !!document.querySelector('#orFSum [data-orfstep="when"]'); }));
-if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/step1-team.png' });
+/* one clear page, not steps (Dec 2026, Andrew: "the whole step thing is a bit confusing … mushed … clearer") */
+ok('… the form is one page: Which team, What, When, then the folded extras — no steps, no Next', (await page.evaluate(() => document.querySelectorAll('#orForm .orFSec').length)) === 4 &&
+  !!(await page.$('#orFSecTeam')) && !!(await page.$('#orFSecWhat')) && !!(await page.$('#orFSecWhen')) && !!(await page.$('#orfMore')) && !(await page.$('#orfNext')) && !(await page.$('#orFProg')));
+ok('… a new visit has no Remove; Cancel and Add sit at the bottom', !(await page.$('#orfDel')) && !!(await page.$('#orFNav #orfSave')) && !!(await page.$('#orFNav #orfCancel')));
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/form-new.png' });
 ok('… nothing on the sheet goes off the side of the phone', await page.evaluate(() => { const sh = document.getElementById('orSheet'); return sh.scrollWidth <= sh.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1; }));
 await page.evaluate(() => document.querySelector('[data-orfteam="ta_c"]').click()); await page.waitForTimeout(200);
-ok('… a team picked: the sheet is for it, and it goes on to step 2, what they are doing', await page.evaluate(() => S.or.trip) === 'ta_c' && /Dalat Team/.test(await txt(page, '.orSheetHead')) &&
-  await page.evaluate(() => document.getElementById('orForm').getAttribute('data-orfcur')) === 'what' && /Dalat Team/.test(await page.evaluate(() => document.getElementById('orFSum').textContent)));
-await page.evaluate(() => document.getElementById('orfNext').click()); await page.waitForTimeout(200);
-ok('… Next with nothing chosen says so, and stays on the step', await page.evaluate(() => document.getElementById('orForm').getAttribute('data-orfcur')) === 'what');
-ok('… a new visit has no Save until its last step — Next, and Back', !(await page.evaluate(() => !!document.getElementById('orfSave'))) && await page.evaluate(() => !!document.getElementById('orfBack')));
-await page.evaluate(() => document.getElementById('orfBack').click()); await page.waitForTimeout(150);
-ok('… Back goes to the team again', await page.evaluate(() => document.getElementById('orForm').getAttribute('data-orfcur')) === 'team');
-await page.evaluate(() => document.querySelector('[data-orfteam="ta_c"]').click()); await page.waitForTimeout(150);
+ok('… a team picked: the sheet is for it', await page.evaluate(() => S.or.trip) === 'ta_c' && /Dalat Team/.test(await txt(page, '.orSheetHead')));
+await page.evaluate(() => document.getElementById('orfSave').click()); await page.waitForTimeout(300);
+ok('… Add with nothing chosen says so, and stays open', !!(await page.$('#orForm')));
 await page.click('[data-orfkind="own"]'); await page.waitForSelector('#orfTitle');
 await page.fill('#orfTitle', 'Prayer walk'); await page.dispatchEvent('#orfTitle', 'input');
-if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/step2-what.png' });
 await page.fill('#orfFrom', '16:00'); await page.dispatchEvent('#orfFrom', 'change'); await page.fill('#orfTo', '17:00'); await page.dispatchEvent('#orfTo', 'change');
-if (process.env.OR_SHOTS){ await page.evaluate(() => { document.getElementById('orSheet').scrollTop = 0; }); await page.screenshot({ path: process.env.OR_SHOTS + '/step3-when.png' }); }
 await page.click('[data-orfalso="ta_b"]'); await page.waitForTimeout(150);
-if (process.env.OR_SHOTS){ await page.evaluate(() => { document.getElementById('orSheet').scrollTop = 0; }); await page.screenshot({ path: process.env.OR_SHOTS + '/step4-more.png' }); }
 await page.click('#orfSave'); await page.waitForFunction(() => !document.getElementById('orSheet'), null, { timeout: 8000 }); await page.waitForTimeout(300);
 const pw = ['ta_b', 'ta_c'].map(id => (mem['outreach:siemreap'].scheds[id].items || []).filter(x => x.title === 'Prayer walk' && x.date === WED).length);
 ok('… saved for both teams, each its own copy, and back on the calendar', pw[0] === 1 && pw[1] === 1 && !!(await page.$('#orCalSel')), pw.join(','));

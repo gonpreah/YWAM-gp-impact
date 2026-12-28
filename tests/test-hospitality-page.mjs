@@ -437,7 +437,9 @@ console.log('=== a school: its students, in their beds ===');
   await goTab(page, 'book'); await page.click('#hospNewBtn'); await page.waitForTimeout(200);
   ok('a guest booking has no people list', !(await page.$('#hospPeople')));
   await page.click('[data-hfcat="student"]'); await page.waitForTimeout(150);
-  ok('ticking Student opens a people list for a school', !!(await page.$('#hospPeople')) && /Students in this booking/.test(await page.$eval('#hospFormCard', e => e.textContent)));
+  ok('ticking Student offers names for a school, folded to one line', !!(await page.$('#hospNamesFold')) && !(await page.$eval('#hospNamesFold', d => d.open)));
+  await page.click('#hospNamesFold summary'); await page.waitForTimeout(100);
+  ok('… opened, it is the people list', await page.$eval('#hospPeople', e => e.offsetParent !== null));
   await page.fill('[data-hf="name"]', 'DTS Example');
   await page.fill('[data-hf="from"]', day(-3)); await page.dispatchEvent('[data-hf="from"]', 'change'); await page.waitForTimeout(100);
   await page.fill('[data-hf="to"]', day(80)); await page.dispatchEvent('[data-hf="to"]', 'change'); await page.waitForTimeout(150);
@@ -523,7 +525,11 @@ console.log('=== staff beds ===');
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
   await goTab(page, 'req'); await page.waitForTimeout(200);
-  ok('Requests has the link for guests and speakers, ready to copy', /portal\.html\?stay=siemreap$/.test(await page.$eval('#hospStayUrl', i => i.value)) && !!(await page.$('#hospStayCopy')));
+  ok('the guest booking link sits beside New booking, folded until tapped', !!(await page.$('.hospNewRow #hospNewBtn')) && !!(await page.$('.hospNewRow #hospLinkBtn')) &&
+    await page.$eval('#hospStayLink', e => e.hidden) && await page.$eval('#hospLinkBtn', b => b.getAttribute('aria-expanded')) === 'false');
+  await page.click('#hospLinkBtn'); await page.waitForTimeout(150);
+  ok('… a tap shows the link for guests and speakers, ready to copy', await page.$eval('#hospStayLink', e => !e.hidden && e.offsetHeight > 0) &&
+    /portal\.html\?stay=siemreap$/.test(await page.$eval('#hospStayUrl', i => i.value)) && !!(await page.$('#hospStayCopy')) && await page.$eval('#hospLinkBtn', b => b.getAttribute('aria-expanded')) === 'true');
   const card = await page.$eval('[data-hospreq="sr:sr_1"]', e => e.textContent);
   ok('a speaker’s request shows like a team’s: who, speaker, the dates, how many, how to reach them, the notes', /Pastor Visit/.test(card) && /Speaker/.test(card) && /Example Church/.test(card) && /\+855 12 000 000/.test(card) && /Vegetarian/.test(card) && !!(await page.$('[data-hospbookreq="sr:sr_1"]')) && !!(await page.$('[data-hospstaydecline="sr_1"]')));
   ok('… and counts in the Requests badge', /4/.test(await page.$eval('[data-hosptab="stays"]', b => b.textContent)));

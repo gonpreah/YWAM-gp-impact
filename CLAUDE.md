@@ -2051,6 +2051,14 @@ schedules move into the app (nothing is written to Google).
   list a "Now · 2:15 PM" line between what has happened and what is next (`#toNowRow`; things already over are greyed, `.toVisit.past`);
   both move once a minute without a redraw (`toNowTick_`). Khmer §239.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
+- **One page again, Remove first** (Dec 2026, Andrew: "that whole step thing is a bit confusing … when you click on it, you'll be able
+  to delete it on the first thing … things are kind of mushed … make it clearer"; this replaces the steps just below): `orFormHtml_` is
+  one page in sections (`.orFSec`, numbered heads `orFSecHead_`): 👥 Which team? (`#orFSecTeam`, only in the calendar's sheet with more
+  than one team that day) · 🏛 What (`#orFSecWhat`) · 📅 When (`#orFSecWhen`) · ✏️ Who goes, a note, other teams (`details#orfMore`,
+  folded unless something is in it, `S.or.moreOpen`). No Next / Back / steps: Save checks What and When and brings the section to sight
+  (`goSec`, `.orFBad`). A visit opened again leads with what it is and **🗑 Remove** / **✂️ Take out {day} only** at the top (`#orFHead`,
+  `#orfDel`, `#orfDelDay`). Cancel and Save stick to the bottom. Local outreach (`#loDel`) and the Cafe's events (`#cevDel`) have Delete
+  at the top too (`.evFormHead`). tests/test-outreach-ui.mjs opens `#orfMore` before touching a field in it (`orGoStep`). Khmer §316.
 - **One step a screen, and saves that don't get lost** (Dec 2026, Andrew: "on the phone … the scrolling part allows you to scroll sideways … the
   layout of the input is a bit too much … a step by step thing … first for what team, and then rest of the info … make it clear to what you're
   inputting"; "some issues with adding things for teams schedules"). This replaces the one long form described above.
@@ -2139,7 +2147,9 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   with `pending` from `pendingTeamIds_` and `bookingId` when a booking has its `tripId`.
   "Fits / Short by N" is worked out in the page (`hospFit_`: the tightest night of the
   stay against beds in use). Students aren't requests yet (no dates on the portal).
-- **Guests and speakers ask from a link (Oct 2026)**: Requests has "🔗 Link for guests and speakers"
+- **Guests and speakers ask from a link (Oct 2026)**: Stays has **🔗 Guest booking link** beside ＋ New booking (`#hospLinkBtn`
+  in `.hospNewRow`, Dec 2026 — it used to sit at the foot of the list); a tap unfolds "🔗 Link for guests and speakers" under them
+  without a redraw (`S.hospLinkOpen`, `#hospStayLink`)
   (`hospStayLink_`, `#hospStayUrl`, Copy / Share) = `portal.html?stay=<campus>` — a short form with no account
   (`stayHtml_` / `bindStay_`: name, guest or speaker, arriving / leaving, men / women, phone or email, church
   or who invited them, notes; a hidden `website` box catches robots). `stayRequest(campus, p)` (public; dates
@@ -2233,6 +2243,35 @@ not beta. This replaces the tabs and the Overview described below where they dif
   team — `hospTold:<campus>`, a year kept); a team's new dates (once a run of changes). To the Hospitality ministry's people and leaders
   and the Skills Training director of that campus, not every admin; Reminders → "Right away" turns them off.
 - tests/test-hospitality.mjs, test-hospitality-page.mjs (`HP_SHOTS=<folder>`). Khmer §307.
+
+## SR Hospitality, simpler: Move people, teams that left, head counts that follow (Dec 2026, Andrew)
+"Make it easy … to move people around to make space for other teams … even current teams … why is the YWAM Worcester team still there?
+They left already … Cascades … 10 people … marked it as 11 … the booking layout is very cluttered … a button on top that goes back."
+- **🔀 Move people** (Stays, beside ＋ New booking and the guest link, `#hospMoveGo`; and 🔀 Move rooms on a card with beds,
+  `[data-hospmoverooms]`; end of 06-numbers-contract.js, `hmvHtml_` / `bindHmv_`, `S.hmv`, `#hmv`): pick who is moving (`[data-hmvpick]`,
+  a search over six), then their people by the room they're in (`[data-hmvsel]`, a whole room `[data-hmvroomall]`, `#hmvAll`), then a room
+  (`[data-hmvroom]`: "Room for all n" / "n free" / Full / They're in here, a men's or women's room flagged) → **Move n people here**
+  (`#hmvGo`, or `#hmvGoSome` for those that fit) → `#hmvDone` with **Undo** (`#hmvUndo`, the moves reversed). A full room: tap whoever
+  is in a bed (`[data-hmvtaken]`) → Swap (one of yours picked) or **Move them somewhere else** (`#hmvMoveOut`, which comes back with
+  `#hmvBackTo`). Free means free from tonight to the end of their stay — a team here now is never blocked by nights already gone.
+- **Server**: `hospMoveMany(user, pin, moves)` — [{bookingId, from, to}] (≤ `HOSP_MOVE_MAX` 60), all or nothing (an error says which
+  move, `at`), each through `hospMoveOne_` (the one move `hospMoveBed` also uses: swaps, places, takes off); overlap counts only nights
+  from tonight (`hospShare_`).
+- **❓ How SR Hospitality works** (`hospHowHtml_`, `#hospHow`, folded, `S.hospHowOpen`): six rows on what people do and where.
+- **← SR Hospitality**: inside a booking form, a room, or a move, the top button (`#hospBack[data-hosphome]`) closes that and stays on
+  SR Hospitality; on the page itself it is ← My Ministry as before.
+- **The booking form in steps** (`hospStep_`): 1 Who is coming? · 2 When? · 3 How many? · 4 Beds. Names fold (`#hospNamesFold`, open
+  while the portal has names waiting); all beds picked → one line with Change beds (`#hospPickedSum`, `#hospBedsChange`,
+  `S.hospBedsOpen`); full rooms fold (`#hospFullToggle`); notes fold (`#hospNotesFold`); Cancel and Save stick to the bottom (`.hospFormBar`).
+- **A team that has left frees its beds by itself**: `hospTripMoved_` used to leave a booking marked Arrived alone, so a team that went
+  home early kept its beds; now an arrived team's leaving day follows its trip (the day they came stays). And every hour
+  (`hospLeftSweep_` from `runReminders`) a team booking whose Teams Database leaving day has come is marked Left that day (`went`,
+  `wentWas` so Undo works, by `tool:left`), with a change line "{team} has left — their beds are free".
+- **The booking follows the head count** (`hospTripSized_`, after `hospTripMoved_` in `syncTeamTrip_` and `saveTeamTrip`): when a team's
+  size or men / women change on the portal or in the Teams Database, its booking (not Left, not lasting) is for max(size, men + women);
+  beds beyond that come off (named ones kept first), and a change line says "11 → 10 people · Beds freed: …" or "pick 2 more beds".
+  `teamPeople_` counts a leader listed again among the members once (that was Cascades' 11).
+- tests/test-hosp-simple.mjs (server), tests/test-hosp-simple-ui.mjs (`HS_SHOTS=<folder>`). Khmer §315.
 
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
 - **The Overview leads with what needs you** (`hospAttnHtml_`): the change cards (below), then `#hospAttn` "Needs you" —
@@ -5600,6 +5639,11 @@ Every Leader Should Read", the current list Uriah sent — Lead Like Jesus, not 
 Principles), on four shelves (Lead & grow, People & culture, Habits & goals, Create &
 communicate). `GP_LIBRARY.startHere` is the "⭐ Start here" chip: ten to read first for
 leading at YWAM GP (culture, teams, hard conversations, vision, systems, execution).
+- **📘 Our papers** (Dec 2026, Andrew: the staff manual "into the library"; end of teams/18-library-plus.js, `libPapersHtml_`, `#libPapers`,
+  `[data-libpaper]`): a row in the Library, after Start here, of the papers HR asks everyone to read (HR → ✍️ Required: the staff manual,
+  the child protection policy…), from the boot's own `reqDocs`, each ticked when signed (`S.required`) and opened through `reqDocFile` /
+  its link (`reqOpenDoc_`). Staff only; with none uploaded HR and admins get a line on where to upload (`#libPapersHint`). **The manual
+  itself is never in the code** (the repo is public): HR uploads it in the app. tests/test-lib-papers-ui.mjs.
 - **Our own words.** Each summary (vibe, big idea, 8–10 key ideas, try this week, "for us
   at YWAM GP", one line) is written for YWAM GP — no quotations, nothing from the books or any
   summary service. Brain and money claims are framed as the author's view where debated.
@@ -6010,7 +6054,7 @@ but you can't delete them."
 - **Only the ✎ opens editing** (Dec 2026, Andrew: "lets not do the hold down to customize because it sometimes make it do it by accident"):
   a long press no longer does; while editing, a thing is picked up once the finger has moved 6px (a tap leaves it), and the wiggle is
   smaller. GP Calendar/Tasks is never locked (`DASH_LOCKED_APPS` leaves it out). **Weekly goals as a widget** (`wgoals` in `DASH_ROW_EXTRA`,
-  `wgwHtml_`, `#wgWidget`): this week's goals with their bars and the average; a tap goes to the Weekly Goals card.
+  `wgwHtml_`, `#wgWidget`): this week's goals with their bars and the average; a tap (`wgwGo_`) brings the Weekly Goals card into sight and lights it up (`.wgwFlash`), the first empty goal ready to type — or, on the beta My Home, which has no goals card, opens the goals widget's page (it did nothing there until Dec 2026). tests/test-goals-widget-ui.mjs.
 - **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
   added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
   next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),

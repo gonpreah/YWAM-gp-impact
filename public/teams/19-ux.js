@@ -447,7 +447,19 @@ function wgwHtml_(){
 }
 if(!window._wgwBound){ window._wgwBound=true;
   document.addEventListener('click', function(e){ var b=e.target && e.target.closest && e.target.closest('[data-wgwgo]'); if(!b || S.qaEdit) return; gpTap();
-    var g=document.getElementById('sec-goals') || document.querySelector('.goalsCard'); if(g) g.scrollIntoView({ behavior:'smooth', block:'start' }); else { S.view='week'; render(); } }); }
+    wgwGo_(); }); }
+/* the weekly goals widget's tap (Dec 2026, Andrew: "nothing happens when I tap on it"): the goals card when it is on the page — brought into
+   sight and lit up, the first empty goal ready to type — else, on the beta My Home (no goals card there), the goals widget's own page */
+function wgwGo_(){
+  var g=document.querySelector('.hmGoals') || document.getElementById('sec-goals') || document.querySelector('.goalsCard');
+  if(g){ var card=g.classList.contains('card') ? g : (g.nextElementSibling || g);
+    card.scrollIntoView({ behavior:'smooth', block:'center' }); card.classList.remove('wgwFlash'); void card.offsetWidth; card.classList.add('wgwFlash');
+    setTimeout(function(){ card.classList.remove('wgwFlash'); var inp=card.querySelector('input[type="text"]:not([disabled]), textarea:not([disabled])'); if(inp && !inp.value) try { inp.focus({ preventScroll:true }); } catch(e){} }, 700); return; }
+  var w=document.querySelector('[data-hmw="goals"]');
+  if(w && typeof hwOpenApp_==='function'){ hwOpenApp_(w); return; }
+  if(typeof hwOn_==='function' && hwOn_()){ S.hmOpen='goals'; render(); window.scrollTo(0,0); return; }
+  S.view='week'; render(); setTimeout(function(){ if(document.getElementById('sec-goals')) wgwGo_(); }, 60);
+}
 function gtwList_(){ return typeof hwMyTasks_==='function' ? hwMyTasks_() : (((S.gpTaskInfo||{}).todo)||[]).filter(function(x){ return !x.done && !(S.hmDone && S.hmDone[x.id]); }); }
 function gtwWhen_(x){ if(!x.due) return ''; var today=todayStr();
   var w = x.due<today ? t('Late')+' · '+gptDayLabel_(x.due) : x.due===today ? t('Today') : gptDayLabel_(x.due);

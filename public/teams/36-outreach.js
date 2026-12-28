@@ -624,7 +624,7 @@ function orBindWeek_(tr){
   });
 }
 /* ---- the visit form: when, how it repeats, and which ministry (free ones first) ---- */
-function orFormNew_(tr, date){ var d=date||tr.from; return { id:'', kind:'base', min:'', sub:'', title:'', place:'', date:d, end:d, allDay:false, from:'09:00', to:'11:00', freq:'none', days:[orWd_(d)], until:tr.to, skip:[], people:'', group:'', note:'', occ:'', q:'' }; }
+function orFormNew_(tr, date){ if(S.or) S.or.moreOpen=false; var d=date||tr.from; return { id:'', kind:'base', min:'', sub:'', title:'', place:'', date:d, end:d, allDay:false, from:'09:00', to:'11:00', freq:'none', days:[orWd_(d)], until:tr.to, skip:[], people:'', group:'', note:'', occ:'', q:'' }; }
 /* The visit form, step by step (Dec 2026, Andrew: "when click on base ministry or outside ministry show what you're selecting … its just
    confusing"): 1 · what is it — a base ministry, an outside ministry or something of our own, three big buttons, the chosen one filled
    with ✓; 2 · which one — that group's ministries as tiles (base: Work duties apart), the chosen tile filled, and one line saying what
@@ -720,82 +720,76 @@ function orConflictsHtml_(f, tr){
   if(f.skip.length) h+='<div class="hint orSkipped">'+esc(t('Left out:'))+' '+f.skip.map(function(d){ return '<button type="button" class="chip" data-orunskip="'+d+'">'+esc(orDay_(d))+' ↩</button>'; }).join(' ')+'</div>';
   return h+'</div>';
 }
-/* The form, one step a screen (Dec 2026, Andrew: "on the phone … the layout of the input is a bit too much and can get easy to get
-   confused … a step by step thing … when you click on the day you want to add a schedule, it shows first for what team, and then rest
-   of the info … make it clear to what you're inputting"). Steps (orFSteps_): 👥 which team (only from the calendar, when more than one
-   team is here that day) · 🏛 what · 📅 when · ✏️ who goes and a note. On top, always, what is being put in so far (#orFSum): the
-   team, what, when — each a tap back to its step — and the steps themselves (#orFProg, `data-orfstep`). At the foot ‹ Back · Next ›;
-   a new visit is saved on the last step, a visit opened again can be saved on any. */
-var OR_FSTEP={ team:['👥','Team','Which team is this for?'], what:['🏛','What','What are they doing?'], when:['📅','When','When is it?'], more:['✏️','Details','Who goes, and anything to add'] };
+/* The visit form, one clear page (Dec 2026, Andrew: "that whole step thing is a bit confusing … when you click on it, you'll be able to
+   delete it on the first thing … things are kind of mushed … make it clearer and easier to navigate"). It replaces the four steps:
+   the team (only from the calendar, when more than one team is here that day), What, When, and "Who goes, a note, other teams" folded
+   (#orfMore) — each its own section with a heading (.orFSec). A visit opened again leads with what it is and **Remove** (#orfDel) and
+   "Take out {day} only" (#orfDelDay) right at the top (#orFHead). Cancel and Save stay at the bottom of the screen (#orFNav). */
 function orFHere_(f){ return orCalTrips_().filter(function(x){ return x.from<=f.date && x.to>=f.date; }); }
-function orFSteps_(f){ return (S.or.sheet && !f.id && orFHere_(f).length>1 ? ['team'] : []).concat(['what','when','more']); }
-function orFStep_(f){ var L=orFSteps_(f); return L.indexOf(f.step)>-1 ? f.step : L[0]; }
 function orFWhat_(f){
   if(f.kind==='own') return f.title ? { ic:'✨', txt:f.title } : null;
   var D=orDutiesOn_(f); if(D) return { ic:orMinIcon_(D[0].key), txt:D.map(function(d){ return orPickName_(d); }).join(', ') };
   if(!f.min) return null; var sb=f.sub && orSubOf_(f.min, f.sub);
   return { ic:orMinIcon_(f.min), txt:orMinName_(f.min)+(sb ? ' · '+sb.name : '') };
 }
-function orFSumHtml_(f, tr){
-  var steps=orFSteps_(f), cur=orFStep_(f), what=orFWhat_(f), g=orGroupOf_(tr.id, f.group);
-  var also=(f.also||[]).map(function(id){ var x=orTrip_(id); return x && x.id!==tr.id ? (x.name||t('Team')) : ''; }).filter(Boolean);
-  var row=function(k, ic, txt, empty){ var can=steps.indexOf(k)>-1;
-    return '<'+(can ? 'button type="button" data-orfstep="'+k+'"' : 'div')+' class="orFSumRow'+(k===cur?' on':'')+(txt?'':' empty')+'"><span class="orFSumIc" aria-hidden="true">'+ic+'</span><span class="orFSumTxt">'+esc(txt || empty)+'</span>'+(can && k!==cur ? '<span class="orFSumGo" aria-hidden="true">›</span>' : '')+'</'+(can ? 'button' : 'div')+'>'; };
-  return '<div class="orFSum" id="orFSum"><div class="orFSumHead">'+esc(f.id ? t('You are changing') : t('You are adding'))+'</div>'+
-    '<div class="orFSumTeam cal-'+orTeamColor_(tr.id)+'">'+row('team', '<i class="calDot"></i>', (tr.name||t('Team'))+(g ? ' · '+g.name : '')+(also.length ? ' + '+also.join(', ') : ''), '')+'</div>'+
-    row('what', what ? esc(what.ic) : '🏛', what ? what.txt : '', t('What — not chosen yet'))+
-    row('when', '📅', orWhenText_(f), '')+'</div>'+
-    '<ol class="orFProg" id="orFProg" aria-label="'+esc(t('Steps'))+'">'+steps.map(function(k, i){ var at=steps.indexOf(cur), st=i<at ? ' done' : i===at ? ' on' : '';
-      return '<li><button type="button" class="orFProgB'+st+'" data-orfstep="'+k+'"'+(i===at ? ' aria-current="step"' : '')+'><span class="orFProgN">'+(i<at ? '✓' : (i+1))+'</span>'+esc(t(OR_FSTEP[k][1]))+'</button></li>'; }).join('')+'</ol>';
-}
+function orFSecHead_(n, ic, txt, sub){ return '<div class="orFSecHead"><span class="orFSecN">'+n+'</span><span class="orFSecT">'+ic+' '+esc(txt)+'</span>'+(sub ? '<span class="orFSecSub">'+esc(sub)+'</span>' : '')+'</div>'; }
 function orFormHtml_(tr){
-  var f=S.or.form, isNew=!f.id, own=f.kind==='own', multi=f.freq==='none' && f.end>f.date;
-  var steps=orFSteps_(f), cur=orFStep_(f), at=steps.indexOf(cur), last=at===steps.length-1;
-  var h='<div class="card orForm" id="orForm" data-orfcur="'+cur+'">'+orFSumHtml_(f, tr)+
-    '<h4 class="orFTitle" id="orFTitle"><span class="orFTitleN">'+esc(gpT('Step {n} of {m}',{n:at+1, m:steps.length}))+'</span>'+esc(OR_FSTEP[cur][0]+' '+t(OR_FSTEP[cur][2]))+'</h4>';
-  if(cur==='team'){
-    h+='<div class="orSheetFor orTeamList" id="orSheetFor">'+orFHere_(f).map(function(x){ var on=x.id===tr.id;
-      return '<button type="button" class="orTeamBig cal-'+orTeamColor_(x.id)+(on?' on':'')+'" data-orfteam="'+esc(x.id)+'" aria-pressed="'+on+'"><i class="calDot" aria-hidden="true"></i><span><b>'+esc(x.name||t('Team'))+'</b><small>'+esc(orRange_(x.from, x.to)+(x.size ? ' · '+gpT('{n} people',{n:x.size}) : ''))+'</small></span>'+(on ? '<span class="orChoiceTick" aria-hidden="true">✓</span>' : '')+'</button>'; }).join('')+'</div>';
+  var f=S.or.form, isNew=!f.id, own=f.kind==='own', multi=f.freq==='none' && f.end>f.date, what=orFWhat_(f), n=0;
+  var teamPick=S.or.sheet && isNew && orFHere_(f).length>1;
+  var h='<div class="card orForm" id="orForm">';
+  /* the head: whose visit, and for one opened again, what it is with Remove right there */
+  h+='<div class="orFHead" id="orFHead"><div class="orFHeadT"><span class="orFHeadK">'+esc(isNew ? t('New visit') : t('Change this visit'))+'</span>'+
+    '<span class="orFHeadTeam cal-'+orTeamColor_(tr.id)+'"><i class="calDot" aria-hidden="true"></i>'+esc(tr.name||t('Team'))+'</span></div>';
+  if(!isNew){
+    h+='<div class="orFHeadWhat">'+(what ? '<b>'+(what.txt.indexOf(what.ic)===0 ? '' : esc(what.ic)+' ')+esc(what.txt)+'</b>' : '')+'<div class="sub">📅 '+esc(orWhenText_(f))+'</div></div>'+
+      '<div class="orFHeadAct">'+(f.freq!=='none' && f.occ ? '<button type="button" class="btn ghost small" id="orfDelDay">✂️ '+esc(gpT('Take out {day} only',{day:orDay_(f.occ)}))+'</button>' : '')+
+      '<button type="button" class="btn ghost small orFDel" id="orfDel">🗑 '+esc(f.freq!=='none' || multi ? t('Remove every day') : t('Remove'))+'</button></div>';
   }
-  if(cur==='what'){
-    h+=orKindHtml_(f);
-    h+='<div class="orFSub">'+esc(own ? t('What is it called?') : f.kind==='outside' ? t('Which outside ministry?') : t('Which base ministry?'))+'</div>';
-    if(own) h+=orOwnHtml_(f);
-    else h+=((orMinList_().filter(function(x){ return x.group===(f.kind==='outside' ? 'outside' : 'base'); }).length>6) ? '<input type="search" id="orfFind" placeholder="'+esc(t('Search a ministry'))+'" value="'+esc(f.q||'')+'" autocomplete="off">' : '')+orPickHtml_(f, tr);
+  h+='</div>';
+  if(teamPick){
+    h+='<section class="orFSec" id="orFSecTeam">'+orFSecHead_(++n, '👥', t('Which team?'))+
+      '<div class="orSheetFor orTeamList orTeamRow" id="orSheetFor">'+orFHere_(f).map(function(x){ var on=x.id===tr.id;
+      return '<button type="button" class="orTeamBig cal-'+orTeamColor_(x.id)+(on?' on':'')+'" data-orfteam="'+esc(x.id)+'" aria-pressed="'+on+'"><i class="calDot" aria-hidden="true"></i><span><b>'+esc(x.name||t('Team'))+'</b><small>'+esc(orRange_(x.from, x.to)+(x.size ? ' · '+gpT('{n} people',{n:x.size}) : ''))+'</small></span>'+(on ? '<span class="orChoiceTick" aria-hidden="true">✓</span>' : '')+'</button>'; }).join('')+'</div></section>';
   }
-  if(cur==='when'){
-    h+='<button type="button" class="orSwitch'+(f.allDay?' on':'')+'" id="orfAllDay" role="switch" aria-checked="'+!!f.allDay+'"><span class="orSwitchKnob" aria-hidden="true"></span>'+esc(t('All day'))+'</button>'+
-      '<div class="orTwo"><label class="f">'+esc(t('Starts'))+'<input type="date" id="orfDate" value="'+esc(f.date)+'" min="'+esc(tr.from)+'" max="'+esc(tr.to)+'"></label>'+
-        (f.freq==='none' ? '<label class="f">'+esc(t('Ends'))+'<input type="date" id="orfEnd" value="'+esc(f.end>f.date ? f.end : f.date)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>' : '')+'</div>';
-    if(!f.allDay) h+='<div class="orTwo"><label class="f">'+esc(t('From'))+'<input type="time" id="orfFrom" value="'+esc(f.from)+'"></label><label class="f">'+esc(t('To'))+'<input type="time" id="orfTo" value="'+esc(f.to)+'"></label></div>';
-    var sb=!own && f.min && !orDutiesOn_(f) ? (f.sub ? (orSubOf_(f.min, f.sub)||{}).slots : orSlotsOf_(f.min)) : null, runs=sb ? orRunsTxt_(sb) : '';
-    if(runs) h+='<p class="hint orFRuns" id="orFRuns">🕒 '+esc(gpT('{min} runs {when}.',{min:orMinName_(f.min), when:runs}))+'</p>';
-    h+=orRepeatHtml_(f, tr);
-    h+='<p class="hint orWhenLine" id="orWhenLine">'+esc(orWhenText_(f))+'</p>';
-    h+=orRhyWarnHtml_(f, tr);
-    if(!own) h+=orConflictsHtml_(f, tr);
-  }
-  if(cur==='more'){
-    var grps=orGroups_(tr.id), fg=orGroupOf_(tr.id, f.group);
-    if(grps.length) h+='<label class="f">'+esc(t('Who goes?'))+'</label><div class="chips orWho" id="orfWho">'+[{ id:'', name:t('Whole team'), n:tr.size }].concat(grps).map(function(g){ var on=(f.group||'')===g.id;
-      return '<button type="button" class="chip'+(on?' on':'')+'" data-orfgroup="'+esc(g.id)+'" aria-pressed="'+on+'">'+(on ? '✓ ' : '')+esc(g.name)+(g.n ? ' · '+esc(String(g.n)) : '')+'</button>'; }).join('')+'</div>';
-    h+='<div class="orTwo" id="orfPeopleBox"'+((orDutiesOn_(f)||[]).length>1 ? ' hidden' : '')+'><label class="f">'+esc(t('How many going'))+'<input type="number" inputmode="numeric" min="1" id="orfPeople" value="'+esc(String(f.people||''))+'" placeholder="'+esc(String((fg && fg.n) || tr.size || ''))+'"></label></div>';
-    if(orDutiesOn_(f)) h+='<p class="hint">'+esc(t('How many on each was set with what they are doing.'))+'</p>';
-    h+='<label class="f" for="orfNote">'+esc(own ? t('Description') : t('Note'))+'</label><textarea id="orfNote" rows="'+(own?3:2)+'" maxlength="'+(own?600:300)+'" placeholder="'+esc(own ? t('What it is, and anything to bring') : t('What to bring, who meets them…'))+'">'+esc(f.note||'')+'</textarea>';
-    var others=orCalTrips_().filter(function(x){ return x.id!==tr.id && x.from<=f.date && x.to>=f.date; });
-    if(others.length){ var al=f.also||[];
-      h+='<div class="orAlso" id="orfAlso"><label class="f">'+esc(isNew ? t('Also add the same to') : t('Also add a copy to'))+'</label><div class="chips">'+others.map(function(x){ var on=al.indexOf(x.id)>-1;
-        return '<button type="button" class="chip orTeamPick cal-'+orTeamColor_(x.id)+(on?' on':'')+'" data-orfalso="'+esc(x.id)+'" aria-pressed="'+on+'"><i class="calDot" aria-hidden="true"></i>'+(on ? '✓ ' : '')+esc(x.name||t('Team'))+'</button>'; }).join('')+'</div>'+
-        '<p class="hint" style="margin:4px 0 0">'+esc(t('For things the teams share — each team gets its own copy, to change later on its own.'))+'</p></div>'; }
-    if(!isNew && (f.freq!=='none' || multi)) h+='<p class="hint">'+esc(t('Changes apply to every day of this visit. To change one day, leave it out and add it on its own.'))+'</p>';
-  }
-  var saveLbl=isNew ? (own ? t('Add it') : t('Add this visit')) : t('Save');
-  h+='<div class="orFNav" id="orFNav">'+(at>0 ? '<button type="button" class="btn ghost" id="orfBack">‹ '+esc(t('Back'))+'</button>' : '<button type="button" class="btn ghost" id="orfCancel">'+esc(t('Cancel'))+'</button>')+
-    (!last ? '<button type="button" class="btn'+(isNew ? '' : ' ghost')+'" id="orfNext">'+esc(t('Next'))+' ›</button>' : '')+
-    (last || !isNew ? '<button type="button" class="btn" id="orfSave">'+esc(saveLbl)+'</button>' : '')+'</div>';
-  if(at>0) h+='<div class="orBtns orFCancelRow"><button type="button" class="linkbtn" id="orfCancel">'+esc(t('Cancel'))+'</button></div>';
-  if(!isNew && cur==='more') h+='<div class="orBtns">'+(f.freq!=='none' && f.occ ? '<button class="linkbtn" id="orfDelDay">'+esc(gpT('Take out {day} only',{day:orDay_(f.occ)}))+'</button>' : '')+
-    '<button class="linkbtn teamDelete" id="orfDel">'+esc(f.freq!=='none' || multi ? t('Remove every day of this visit') : t('Remove this visit'))+'</button></div>';
+  /* what */
+  h+='<section class="orFSec" id="orFSecWhat">'+orFSecHead_(++n, '🏛', t('What are they doing?'), what ? what.txt : '')+orKindHtml_(f);
+  h+='<div class="orFSub">'+esc(own ? t('What is it called?') : f.kind==='outside' ? t('Which outside ministry?') : t('Which base ministry?'))+'</div>';
+  if(own) h+=orOwnHtml_(f);
+  else h+=((orMinList_().filter(function(x){ return x.group===(f.kind==='outside' ? 'outside' : 'base'); }).length>6) ? '<input type="search" id="orfFind" placeholder="'+esc(t('Search a ministry'))+'" value="'+esc(f.q||'')+'" autocomplete="off">' : '')+orPickHtml_(f, tr);
+  h+='</section>';
+  /* when */
+  h+='<section class="orFSec" id="orFSecWhen">'+orFSecHead_(++n, '📅', t('When is it?'))+
+    '<button type="button" class="orSwitch'+(f.allDay?' on':'')+'" id="orfAllDay" role="switch" aria-checked="'+!!f.allDay+'"><span class="orSwitchKnob" aria-hidden="true"></span>'+esc(t('All day'))+'</button>'+
+    '<div class="orTwo"><label class="f">'+esc(t('Starts'))+'<input type="date" id="orfDate" value="'+esc(f.date)+'" min="'+esc(tr.from)+'" max="'+esc(tr.to)+'"></label>'+
+      (f.freq==='none' ? '<label class="f">'+esc(t('Ends'))+'<input type="date" id="orfEnd" value="'+esc(f.end>f.date ? f.end : f.date)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>' : '')+'</div>';
+  if(!f.allDay) h+='<div class="orTwo"><label class="f">'+esc(t('From'))+'<input type="time" id="orfFrom" value="'+esc(f.from)+'"></label><label class="f">'+esc(t('To'))+'<input type="time" id="orfTo" value="'+esc(f.to)+'"></label></div>';
+  var sb=!own && f.min && !orDutiesOn_(f) ? (f.sub ? (orSubOf_(f.min, f.sub)||{}).slots : orSlotsOf_(f.min)) : null, runs=sb ? orRunsTxt_(sb) : '';
+  if(runs) h+='<p class="hint orFRuns" id="orFRuns">🕒 '+esc(gpT('{min} runs {when}.',{min:orMinName_(f.min), when:runs}))+'</p>';
+  h+=orRepeatHtml_(f, tr);
+  h+='<p class="hint orWhenLine" id="orWhenLine">'+esc(orWhenText_(f))+'</p>';
+  h+=orRhyWarnHtml_(f, tr);
+  if(!own) h+=orConflictsHtml_(f, tr);
+  h+='</section>';
+  /* who goes, a note, other teams — folded unless something is in it */
+  var grps=orGroups_(tr.id), fg=orGroupOf_(tr.id, f.group);
+  var others=orCalTrips_().filter(function(x){ return x.id!==tr.id && x.from<=f.date && x.to>=f.date; });
+  var moreOn=!!(f.group || f.people || f.note || (f.also||[]).length || S.or.moreOpen || own);
+  var moreSum=[fg ? fg.name : '', f.people ? gpT('{n} people',{n:f.people}) : '', f.note ? t('a note') : '', (f.also||[]).length ? gpT('+{n} teams',{n:f.also.length}) : ''].filter(Boolean).join(' · ');
+  h+='<details class="orFSec orFMore" id="orfMore"'+(moreOn?' open':'')+'><summary>'+orFSecHead_(++n, '✏️', own ? t('Description, who goes, other teams') : t('Who goes, a note, other teams'), moreSum || t('optional'))+'</summary>';
+  if(grps.length) h+='<label class="f">'+esc(t('Who goes?'))+'</label><div class="chips orWho" id="orfWho">'+[{ id:'', name:t('Whole team'), n:tr.size }].concat(grps).map(function(g){ var on=(f.group||'')===g.id;
+    return '<button type="button" class="chip'+(on?' on':'')+'" data-orfgroup="'+esc(g.id)+'" aria-pressed="'+on+'">'+(on ? '✓ ' : '')+esc(g.name)+(g.n ? ' · '+esc(String(g.n)) : '')+'</button>'; }).join('')+'</div>';
+  h+='<div class="orTwo" id="orfPeopleBox"'+((orDutiesOn_(f)||[]).length>1 ? ' hidden' : '')+'><label class="f">'+esc(t('How many going'))+'<input type="number" inputmode="numeric" min="1" id="orfPeople" value="'+esc(String(f.people||''))+'" placeholder="'+esc(String((fg && fg.n) || tr.size || ''))+'"></label></div>';
+  if(orDutiesOn_(f)) h+='<p class="hint">'+esc(t('How many on each was set with what they are doing.'))+'</p>';
+  h+='<label class="f" for="orfNote">'+esc(own ? t('Description') : t('Note'))+'</label><textarea id="orfNote" rows="'+(own?3:2)+'" maxlength="'+(own?600:300)+'" placeholder="'+esc(own ? t('What it is, and anything to bring') : t('What to bring, who meets them…'))+'">'+esc(f.note||'')+'</textarea>';
+  if(others.length){ var al=f.also||[];
+    h+='<div class="orAlso" id="orfAlso"><label class="f">'+esc(isNew ? t('Also add the same to') : t('Also add a copy to'))+'</label><div class="chips">'+others.map(function(x){ var on=al.indexOf(x.id)>-1;
+      return '<button type="button" class="chip orTeamPick cal-'+orTeamColor_(x.id)+(on?' on':'')+'" data-orfalso="'+esc(x.id)+'" aria-pressed="'+on+'"><i class="calDot" aria-hidden="true"></i>'+(on ? '✓ ' : '')+esc(x.name||t('Team'))+'</button>'; }).join('')+'</div>'+
+      '<p class="hint" style="margin:4px 0 0">'+esc(t('For things the teams share — each team gets its own copy, to change later on its own.'))+'</p></div>'; }
+  h+='</details>';
+  if(!isNew && (f.freq!=='none' || multi)) h+='<p class="hint">'+esc(t('Changes apply to every day of this visit. To change one day, leave it out and add it on its own.'))+'</p>';
+  var saveLbl=isNew ? (own ? t('Add it') : t('Add this visit')) : t('Save changes');
+  h+='<div class="orFNav" id="orFNav"><button type="button" class="btn ghost" id="orfCancel">'+esc(t('Cancel'))+'</button>'+
+    '<button type="button" class="btn" id="orfSave">'+esc(saveLbl)+'</button></div>';
   return h+'</div>';
 }
 function orRhyWarnHtml_(f, tr){
@@ -956,11 +950,9 @@ function bindOutreach_(){
     if(k==='when' && !f.allDay && !(f.from && f.to && f.to>f.from)) return t('The end time must be after the start.');
     return '';
   };
-  var goStep=function(k){ f.step=k; render(); orToForm_(); };
-  document.querySelectorAll('[data-orfstep]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); goStep(b.getAttribute('data-orfstep')); }; });
-  var nx=document.getElementById('orfNext'); if(nx) nx.onclick=function(){ gpTap(); keepTyped(); var L=orFSteps_(f), cur=orFStep_(f), bad=stepBad(cur);
-    if(bad){ showMsg(bad); return; } goStep(L[Math.min(L.length-1, L.indexOf(cur)+1)]); };
-  var bkS=document.getElementById('orfBack'); if(bkS) bkS.onclick=function(){ gpTap(); keepTyped(); var L=orFSteps_(f), cur=orFStep_(f); goStep(L[Math.max(0, L.indexOf(cur)-1)]); };
+  /* a section that isn't filled in: brought into sight (the steps are gone, Dec 2026) */
+  var goSec=function(k){ var el=document.getElementById(k==='what' ? 'orFSecWhat' : 'orFSecWhen'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start', behavior:'smooth' }); if(el){ el.classList.add('orFBad'); setTimeout(function(){ el.classList.remove('orFBad'); }, 1600); } };
+  var mo=document.getElementById('orfMore'); if(mo) mo.ontoggle=function(){ S.or.moreOpen=mo.open; };
   var dt=document.getElementById('orfDate'); if(dt) dt.onchange=function(){ if(!dt.value) return; keepTyped();
     var span=f.end>f.date ? Math.round((new Date(f.end)-new Date(f.date))/864e5) : 0;   // the first day moved: the last day keeps its distance
     f.date=dt.value; f.end=span ? orAddDays_(f.date, span) : f.date; if(f.end>tr.to) f.end=tr.to;
@@ -992,15 +984,13 @@ function bindOutreach_(){
     var i=f.also.indexOf(id); if(i>-1) f.also.splice(i,1); else f.also.push(id); render(); }; });
   document.querySelectorAll('[data-orfteam]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-orfteam'), tr2=orTrip_(id); if(!tr2 || id===S.or.trip) return; gpTap(); keepTyped();
     S.or.trip=id; f.group=''; f.also=(f.also||[]).filter(function(x){ return x!==id; }); if(f.until && f.until>tr2.to) f.until=tr2.to; if(f.end>tr2.to) f.end=f.date;
-    if(orFStep_(f)==='team') f.step='what'; render(); orToForm_(); }; });
-  /* the team already chosen tapped again: on to the next step */
-  document.querySelectorAll('[data-orfteam].on').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); goStep('what'); }; });
+    render(); }; });
   var sv=document.getElementById('orfSave');
   if(sv) sv.onclick=function(){
     keepTyped();
     var own=f.kind==='own'; if(own){ f.title=String(f.title||'').trim(); f.place=String(f.place||'').trim(); f.min=''; }
     var badW=stepBad('what'), badT=stepBad('when');
-    if(badW || badT){ showMsg(badW || badT); if(orFStep_(f)!==(badW ? 'what' : 'when')) goStep(badW ? 'what' : 'when'); return; }
+    if(badW || badT){ showMsg(badW || badT); goSec(badW ? 'what' : 'when'); return; }
     var it={ id:f.id||'', min:f.min, date:f.date, from:f.allDay ? '00:00' : f.from, to:f.allDay ? '23:59' : f.to, allDay:!!f.allDay, end:f.freq==='none' && f.end>f.date ? f.end : '', freq:f.freq, days:f.freq==='weekly' ? f.days.slice() : [], until:f.freq==='none' ? '' : (f.until||tr.to),
       skip:f.freq==='none' ? [] : f.skip.slice(), people:Number(f.people)||0, note:f.note };
     if(own){ it.title=f.title; it.place=f.place; } else if(f.sub && orSubOf_(f.min, f.sub)) it.sub=f.sub;
@@ -1903,7 +1893,7 @@ function bindOrTeamNav_(){
   orListToNow_('ag:'+(S.or.trip||''), document.getElementById('orAgenda'), '[data-ornow]', 'data-orday'); orNowTick_();
 }
 /* a visit as the form holds it — one place, for a tap on it anywhere */
-function orFormFrom_(it, tr, occ){
+function orFormFrom_(it, tr, occ){ if(S.or) S.or.moreOpen=false;
   var f=Object.assign({ q:'', occ:occ||it.date, kind:orKindOf_(it), title:'', place:'', sub:'', group:'', allDay:false }, JSON.parse(JSON.stringify(it)));
   if(!f.people) f.people=''; if(!f.days || !f.days.length) f.days=[orWd_(it.date)]; if(!f.until) f.until=tr.to; if(!f.skip) f.skip=[];
   if(!f.end || f.end<f.date) f.end=f.date;

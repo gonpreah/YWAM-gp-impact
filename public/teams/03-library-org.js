@@ -829,6 +829,7 @@ function libraryHtml(){
   (GP_LIBRARY.plans||[]).forEach(function(p){ if(!libPlanState_(p)) return; var nx=libById_(p.books.filter(function(id){ return !read[id]; })[0]); if(nx && going.indexOf(nx)<0) going.push(nx); });
   if(going.length) h+=libRowHtml_('📖 '+esc(t('Continue reading')), going, read, prog);
   if(picks.length) h+=libRowHtml_('⭐ '+esc(t('Start here')), picks, read, prog, 'start');
+  h+=libPapersHtml_();
   LIB_GROUPS.forEach(function(g){ h+=libRowHtml_(g.emoji+' '+esc(t(g.name)), libGroupBooks_(g), read, prog, g.id); });
   return h+fine;
 }

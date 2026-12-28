@@ -699,3 +699,29 @@ function bindLibQuiz_(){
     if(libOn_()) libCall_('libSaveMine', [{ quiz:{ bookId:b.id, score:right, of:b.quiz.length } }]);
   }; });
 }
+
+/* 📘 Our papers (Dec 2026, Andrew: the staff manual "into the library"): the papers HR asks everyone to read (HR → ✍️ Required —
+   the staff manual, the child protection policy…), shown as a row in the Library. Nothing new is stored and nothing of them is in
+   the code: the list is the boot's own `reqDocs`, a paper opens through `reqDocFile` (the same private file HR uploaded), and a
+   tick says whether I have signed it (S.required). Staff only. */
+function libPapersOn_(){ return !!(S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.demo); }
+function libPapersHtml_(){
+  if(!libPapersOn_()) return '';
+  var docs=(S.reqDocs||[]).filter(function(d){ return d && d.kind!=='none'; });
+  var hr=!!(S.me && (S.me.hr || S.me.isAdmin));
+  if(!docs.length) return hr ? '<div class="libHead2"><h3>📘 '+esc(t('Our papers'))+'</h3></div><p class="sub libPapersHint" id="libPapersHint">'+esc(t('Upload the staff manual and other papers in HR → ✍️ Required, and they show here for everyone.'))+'</p>' : '';
+  var signed={}; ((S.required && S.required.items)||[]).forEach(function(x){ if(x.kind==='doc') signed[x.id]=x; });
+  return '<div class="libHead2"><h3>📘 '+esc(t('Our papers'))+'</h3></div><div class="libScroll libPlanRow" id="libPapers">'+docs.map(function(d){
+    var g=signed[d.id], line=g && g.done ? '✓ '+t('Signed') : g && g.older ? t('New version — read and sign again') : t('To read and sign');
+    return '<button class="card libPlanCard libPaper'+(g && g.done ? ' on' : '')+'" data-libpaper="'+esc(d.id)+'"><span class="libPlanEmoji">'+(d.kind==='link' ? '🔗' : '📘')+'</span><b>'+esc(d.title)+'</b>'+
+      '<span class="pmeta">'+esc(line)+'</span><span class="pmeta libPaperOpen">'+esc(t('Open'))+' ›</span></button>';
+  }).join('')+'</div><p class="hint libPapersSign">'+esc(t('To sign one, go to Profile → My contract.'))+'</p>';
+}
+(function(){
+  if(typeof document==='undefined' || window._libPapersBound) return; window._libPapersBound=true;
+  document.addEventListener('click', function(e){
+    var b=e.target && e.target.closest && e.target.closest('[data-libpaper]'); if(!b) return;
+    var doc=typeof reqDocById_==='function' && reqDocById_(b.getAttribute('data-libpaper')); if(!doc) return;
+    gpTap(); reqOpenDoc_(doc, b.querySelector('.libPaperOpen'));
+  });
+})();

@@ -8901,6 +8901,7 @@ async function runReminders(now) {
   return requestScope.run(new Map(), async function () {
     const at = now || new Date();
     try { await uoSweep_(); } catch (e) { /* the next hour */ }
+    try { await hospLeftSweep_(); } catch (e) { console.error('hosp left sweep', e); }   // teams that have gone home free their beds
     try { await myDebtSync_(); } catch (e) { /* the next hour */ }
     try { await twRun_(); } catch (e) { /* the next hour */ }
     try { await bookAudioOnce_(); } catch (e) { /* the next hour */ }
@@ -8976,6 +8977,7 @@ export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank, runLevelBank, runStarterSets, runStarterGone };
 export { runPoipetEos, runBoardScore, runDutyKm };
+export { hospLeftSweep_ as runHospLeftSweep };
 export { stuNameSim_ };
 export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_, runUofnJob };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
@@ -10990,6 +10992,7 @@ async function syncTeamTrip_(c, by, status) {
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('teamTrips', rows);
   try { await hospTripMoved_(rec, prev, by, 'portal'); } catch (e) { console.error('hosp: trip moved', e); }   // its booking follows the new dates
+  try { await hospTripSized_(rec, prev, by, 'portal'); } catch (e) { console.error('hosp: trip sized', e); }   // and the new head count
   return rec;
 }
 /* ---- A team's dates and head count, changed in one place (Dec 2026, Andrew: "make it easy to edit and change the application for
@@ -11245,6 +11248,7 @@ async function saveTeamTrip(username, pin, trip) {
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('teamTrips', rows);
   try { await hospTripMoved_(rec, prev, s.id, 'teamsdb'); } catch (e) { console.error('hosp: trip moved', e); }
+  try { await hospTripSized_(rec, prev, s.id, 'teamsdb'); } catch (e) { console.error('hosp: trip sized', e); }
   try { await teamTripBack_(rec, prev, s); } catch (e) { console.error('teams db → application', e); }   // the team's application follows (both ends agree)
   return getTeamTrips(username, pin, campus);
 }
@@ -12175,9 +12179,18 @@ function teamPeople_(c) {
   if (!c) return [];
   const a = teamAnswers_(c), out = [], seen = {};
   const add = function (n, sex) { n = str_(n, 80); if (!n || seen[n.toLowerCase()]) return; seen[n.toLowerCase()] = 1; out.push({ name: n, sex: sex === 'm' || sex === 'f' ? sex : '' }); };
-  add(a.leaderName || c.name, '');
-  (Array.isArray(a.coLeaders) ? a.coLeaders : []).forEach(function (p) { add(p && p.name, p && p.sex); });
-  ((c.portal && c.portal.members) || []).forEach(function (p) { add(p && p.name, p && p.sex); });
+  /* the leader is often in the members list as well, written a little differently ("Jane" / "Jane Doe", "jane  doe"): the same
+     person, counted once (Dec 2026, a team of 10 read as 11). Only the leader is matched loosely; two members keep their own names. */
+  const words = function (n) { return String(n || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9\u1780-\u17ff ]+/g, ' ').trim().split(/\s+/).filter(Boolean); };
+  const leader = str_(a.leaderName || c.name, 80), lw = words(leader);
+  const isLeader = function (n) { const w = words(n); if (!w.length || !lw.length) return false;
+    const small = w.length <= lw.length ? w : lw, big = small === w ? lw : w;
+    return small.every(function (x) { return big.indexOf(x) > -1; }); };
+  add(leader, '');
+  (Array.isArray(a.coLeaders) ? a.coLeaders : []).forEach(function (p) { if (p && !isLeader(p.name)) add(p.name, p.sex); });
+  ((c.portal && c.portal.members) || []).forEach(function (p) {
+    if (p && isLeader(p.name)) { if (out[0] && !out[0].sex && (p.sex === 'm' || p.sex === 'f')) out[0].sex = p.sex; return; }
+    add(p && p.name, p && p.sex); });
   return out;
 }
 async function hospRequests_(campus, bookings) {
@@ -12322,6 +12335,42 @@ async function hospNewTeam_(trip) {
     await hospTell_(trip.campus, 'hospTeam', trip.name, trip.from, trip.to);
   } catch (e) { console.error('hosp new team', e); }
 }
+/* A team's head count, followed into its booking (Dec 2026, Andrew: "Cascades … there's 10 people in the team, but it marked it as
+   11 … when we make changes or edits to the teams in the portal, make sure that it changes it accordingly into the hospitality
+   system as well … I don't want that to create issues where we overbook or underbook"). Until now only the dates followed
+   (hospTripMoved_): a team corrected from 11 to 10 still held 11 beds. Now, when the team's size, men or women change (the portal,
+   the team, staff, or the Teams Database), its booking — not one marked Left — takes the new number: beds = the larger of the
+   total and men + women. Fewer people free beds at once (beds with nobody's name on them first, then the last ones); more people
+   show as "n beds to pick". A line on SR Hospitality says what changed. */
+function hospNum_(v) { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) ? null : n; }
+async function hospTripSized_(trip, prev, by, via) {
+  if (!trip || !prev || !trip.campus || prev.deleted || trip.deleted || trip.status === 'cancelled') return;
+  const same = hospNum_(prev.size) === hospNum_(trip.size) && hospNum_(prev.males) === hospNum_(trip.males) && hospNum_(prev.females) === hospNum_(trip.females);
+  if (same) return;
+  if (!(await readJSON(hospKey_(trip.campus), null))) return;
+  const d = await getHosp_(trip.campus);
+  const k = d.bookings.find(function (b) { return b && b.tripId === trip.id; });
+  if (!k || k.permanent || k.went) return;
+  const m = hospNum_(trip.males), f = hospNum_(trip.females), need = Math.max(hospNum_(trip.size) || 0, (m || 0) + (f || 0));
+  if (!need) return;
+  const was = Number(k.count) || 0, now = new Date().toISOString();
+  if (m !== null) k.males = m;
+  if (f !== null) k.females = f;
+  if (need === was) { k.updated = now; k.updatedBy = by || ''; await saveHosp_(trip.campus, d); return; }
+  k.count = need;
+  const freed = [];
+  k.bedIds = k.bedIds || [];
+  if (k.bedIds.length > need) {
+    const named = function (id) { return !!(k.bedNames && k.bedNames[id]); };
+    const keep = k.bedIds.filter(named).concat(k.bedIds.filter(function (id) { return !named(id); })).slice(0, need);
+    k.bedIds.forEach(function (id) { if (keep.indexOf(id) === -1) { freed.push(hospBedName_(d, id)); if (k.bedNames) delete k.bedNames[id]; } });
+    k.bedIds = k.bedIds.filter(function (id) { return keep.indexOf(id) > -1; });
+  }
+  k.updated = now; k.updatedBy = by || '';
+  hospNote_(d, { kind: 'size', name: trip.name || k.name, tripId: trip.id, bookingId: k.id, was: was, now: need,
+    freed: freed.filter(Boolean).slice(0, 40), toPick: Math.max(0, need - k.bedIds.length), via: via || '', byName: await hospWhoName_(by) });
+  await saveHosp_(trip.campus, d);
+}
 async function hospTripMoved_(trip, prev, by, via) {
   if (trip && (!prev || !prev.from || !prev.to)) await hospNewTeam_(trip);
   if (!trip || !prev || !trip.campus || prev.deleted) return;
@@ -12332,7 +12381,11 @@ async function hospTripMoved_(trip, prev, by, via) {
   const k = d.bookings.find(function (b) { return b && b.tripId === trip.id; });
   if (!k && (trip.status === 'cancelled' || trip.to < today)) return;
   const dropped = [];
-  if (k && !k.permanent && !k.came && !k.went) {   // a team marked Arrived (or Left) keeps the dates it really came on
+  if (k && !k.permanent && k.came && !k.went && prev.to !== trip.to) {   // arrived: the day it came stays, the leaving day follows
+    let nt = addDays_(k.to, hospDays_(prev.to, trip.to));
+    if (nt <= k.from) nt = trip.to > k.from ? trip.to : addDays_(k.from, 1);
+    k.to = nt; k.updated = now; k.updatedBy = by || '';
+  } else if (k && !k.permanent && !k.came && !k.went) {   // a team marked Left keeps the dates it really stayed
     let nf = addDays_(k.from, hospDays_(prev.from, trip.from)), nt = addDays_(k.to, hospDays_(prev.to, trip.to));
     if (nt <= nf) { nf = trip.from; nt = trip.to; }
     k.from = nf; k.to = nt;
@@ -12355,6 +12408,35 @@ async function hospTripMoved_(trip, prev, by, via) {
       via: via || '', byName: await hospWhoName_(by) });
   }
   await saveHosp_(trip.campus, d);
+}
+/* Teams that have left free their beds by themselves (Dec 2026, Andrew: "the YWAM Worcester team is still there. They left
+   already … when the teams leave, those beds will clear up so that we can book for the other teams"). Hourly (runReminders):
+   a team booking linked to the Teams Database (tripId), not marked Left, whose team's leaving day (the base row of its trip)
+   has come and is earlier than the booking's — the team went home early, or its dates were corrected after it arrived —
+   is marked Left on that day, exactly as ✓ Left does (went, wentWas, so Undo left puts it back). A cancelled or deleted team
+   is left alone: SR Hospitality already lists it with "Free the beds". */
+async function hospLeftSweep_() {
+  const today = baseToday_(), trips = {};
+  (await getTeamTrips_()).forEach(function (t) { if (t && t.id) trips[t.id] = t; });
+  const out = [];
+  for (const campus of HR_CAMPUSES) {
+    if (!(await readJSON(hospKey_(campus), null))) continue;
+    const d = await getHosp_(campus), now = new Date().toISOString();
+    let changed = false;
+    d.bookings.forEach(function (k) {
+      if (!k || !k.tripId || k.permanent || k.went || !k.to) return;
+      const t = trips[k.tripId];
+      if (!t || t.deleted || t.status === 'cancelled' || !isoDate_(t.to)) return;
+      if (!(t.to <= today && t.to < k.to && t.to > k.from)) return;
+      k.wentWas = { to: k.to, permanent: false };
+      k.to = t.to; k.went = t.to; k.wentBy = 'tool:left'; k.updated = now; k.updatedBy = 'tool:left';
+      hospNote_(d, { kind: 'left', name: k.name, bookingId: k.id, tripId: k.tripId, team: true, on: t.to,
+        dropped: (k.bedIds || []).map(function (id) { return hospBedName_(d, id); }).filter(Boolean).slice(0, 40) });
+      out.push(k.id); changed = true;
+    });
+    if (changed) await saveHosp_(campus, d);
+  }
+  return out;
 }
 /* Someone left (archived, switched off, deleted): the beds they live in are free from today. Only the
    bookings of people who live here (staff, students, volunteers) — a team or a guest is never theirs.
@@ -12702,7 +12784,44 @@ async function hospStaffBeds(username, pin, map) {
    and takes `toBed` (or '' — just take them off the bed). If someone else
    holds `toBed` on a night they share, the two swap beds — as long as that
    leaves nobody in a bed a third booking already has. A move is for the
-   whole stay, not one night. */
+   whole stay, not one night.
+   Only the nights from tonight on count (Dec 2026): a team that has been here
+   a week can move into a bed a guest slept in on Monday and has since left —
+   nights gone by are over, and the old rule refused that move. */
+function hospShare_(a, b, today) {
+  const aEnd = a.permanent ? '9999-12-31' : a.to, bEnd = b.permanent ? '9999-12-31' : b.to;
+  const from = [a.from, b.from, today].sort()[2], to = aEnd < bEnd ? aEnd : bEnd;
+  return from < to;
+}
+function hospMoveOne_(d, A, fromBed, toBed, beds, now, by, today) {
+  A.bedIds = A.bedIds || [];
+  if (fromBed && A.bedIds.indexOf(fromBed) === -1) return { ok: false, err: 'not_in_bed' };
+  if (!fromBed && !toBed) return { ok: false, err: 'bad_move' };
+  if (toBed) {
+    if (!beds[toBed]) return { ok: false, err: 'no_such_bed' };
+    if (beds[toBed].out) return { ok: false, err: 'bed_out' };
+    if (toBed === fromBed || A.bedIds.indexOf(toBed) > -1) return { ok: false, err: 'same_bed' };
+    if (!fromBed && A.bedIds.length >= A.count) return { ok: false, err: 'all_placed' };
+    const holders = d.bookings.filter(function (o) { return o.id !== A.id && hospShare_(o, A, today) && (o.bedIds || []).indexOf(toBed) > -1; });
+    if (holders.length > 1 || (holders.length && !fromBed)) return { ok: false, err: 'bed_taken', with: holders[0].name };
+    if (holders.length) {
+      const B = holders[0];
+      // B moves into A's old bed: nobody else (but A) may hold it on B's nights
+      const third = d.bookings.find(function (o) { return o.id !== A.id && o.id !== B.id && hospShare_(o, B, today) && (o.bedIds || []).indexOf(fromBed) > -1; });
+      if (third) return { ok: false, err: 'bed_taken', with: third.name };
+      if (B.bedIds.indexOf(fromBed) > -1) return { ok: false, err: 'same_bed' };
+      B.bedIds = B.bedIds.map(function (id) { return id === toBed ? fromBed : id; });
+      if (B.bedNames && B.bedNames[toBed]) { B.bedNames[fromBed] = B.bedNames[toBed]; delete B.bedNames[toBed]; }
+      B.updated = now; B.updatedBy = by;
+    }
+  }
+  A.bedIds = fromBed ? A.bedIds.map(function (id) { return id === fromBed ? toBed : id; }).filter(Boolean) : A.bedIds.concat([toBed]);
+  // the person in the bed goes with it (or comes off with it)
+  if (fromBed && A.bedNames && A.bedNames[fromBed]) { if (toBed) A.bedNames[toBed] = A.bedNames[fromBed]; delete A.bedNames[fromBed]; }
+  A.updated = now; A.updatedBy = by;
+  return null;
+}
+function hospBedMap_(d) { const beds = {}; d.rooms.forEach(function (r) { r.beds.forEach(function (b) { beds[b.id] = b; }); }); return beds; }
 async function hospMoveBed(username, pin, bookingId, fromBed, toBed) {
   const a = await hospAuth_(username, pin); if (a.out) return a.out;
   bookingId = str_(bookingId, 60); fromBed = str_(fromBed, 60) || ''; toBed = str_(toBed, 60) || '';
@@ -12710,36 +12829,33 @@ async function hospMoveBed(username, pin, bookingId, fromBed, toBed) {
   const d = await getHosp_(campus);
   const A = d.bookings.find(function (k) { return k.id === bookingId; });
   if (!A) return { ok: false, err: 'not_found' };
-  A.bedIds = A.bedIds || [];
-  if (fromBed && A.bedIds.indexOf(fromBed) === -1) return { ok: false, err: 'not_in_bed' };
-  if (!fromBed && !toBed) return { ok: false, err: 'bad_move' };
-  const beds = {};
-  d.rooms.forEach(function (r) { r.beds.forEach(function (b) { beds[b.id] = b; }); });
-  const now = new Date().toISOString();
-  if (toBed) {
-    if (!beds[toBed]) return { ok: false, err: 'no_such_bed' };
-    if (beds[toBed].out) return { ok: false, err: 'bed_out' };
-    if (toBed === fromBed || A.bedIds.indexOf(toBed) > -1) return { ok: false, err: 'same_bed' };
-    if (!fromBed && A.bedIds.length >= A.count) return { ok: false, err: 'all_placed' };
-    const holders = d.bookings.filter(function (o) { return o.id !== A.id && hospOverlap_(o, A) && (o.bedIds || []).indexOf(toBed) > -1; });
-    if (holders.length > 1 || (holders.length && !fromBed)) return { ok: false, err: 'bed_taken', with: holders[0].name };
-    if (holders.length) {
-      const B = holders[0];
-      // B moves into A's old bed: nobody else (but A) may hold it on B's nights
-      const third = d.bookings.find(function (o) { return o.id !== A.id && o.id !== B.id && hospOverlap_(o, B) && (o.bedIds || []).indexOf(fromBed) > -1; });
-      if (third) return { ok: false, err: 'bed_taken', with: third.name };
-      if (B.bedIds.indexOf(fromBed) > -1) return { ok: false, err: 'same_bed' };
-      B.bedIds = B.bedIds.map(function (id) { return id === toBed ? fromBed : id; });
-      if (B.bedNames && B.bedNames[toBed]) { B.bedNames[fromBed] = B.bedNames[toBed]; delete B.bedNames[toBed]; }
-      B.updated = now; B.updatedBy = a.s.id;
-    }
-  }
-  A.bedIds = fromBed ? A.bedIds.map(function (id) { return id === fromBed ? toBed : id; }).filter(Boolean) : A.bedIds.concat([toBed]);
-  // the person in the bed goes with it (or comes off with it)
-  if (fromBed && A.bedNames && A.bedNames[fromBed]) { if (toBed) A.bedNames[toBed] = A.bedNames[fromBed]; delete A.bedNames[fromBed]; }
-  A.updated = now; A.updatedBy = a.s.id;
+  const err = hospMoveOne_(d, A, fromBed, toBed, hospBedMap_(d), new Date().toISOString(), a.s.id, baseToday_());
+  if (err) return err;
   await saveHosp_(campus, d);
   return getHospitality(username, pin);
+}
+/* Move people (Dec 2026, Andrew: "we need to move people around to make space for other teams … even when we have current
+   teams here … just moving them into different rooms"): several moves in ONE write, all or nothing — moving a team of six
+   into another room is one tap, and never half-done. Each move is the bed board's own ({bookingId, from, to}), applied in
+   order on the same copy, so moves may chain (A leaves bed 1, B takes it). ≤ HOSP_MOVE_MAX. */
+const HOSP_MOVE_MAX = 60;
+async function hospMoveMany(username, pin, moves) {
+  const a = await hospAuth_(username, pin); if (a.out) return a.out;
+  if (!Array.isArray(moves) || !moves.length) return { ok: false, err: 'no_moves' };
+  if (moves.length > HOSP_MOVE_MAX) return { ok: false, err: 'too_many' };
+  const campus = a.s.campus, d = await getHosp_(campus), beds = hospBedMap_(d);
+  const now = new Date().toISOString(), today = baseToday_();
+  for (let i = 0; i < moves.length; i++) {
+    const m = moves[i] && typeof moves[i] === 'object' ? moves[i] : {};
+    const A = d.bookings.find(function (k) { return k.id === str_(m.bookingId, 60); });
+    if (!A) return { ok: false, err: 'not_found', at: i };
+    const err = hospMoveOne_(d, A, str_(m.from, 60) || '', str_(m.to, 60) || '', beds, now, a.s.id, today);
+    if (err) { err.at = i; return err; }
+  }
+  await saveHosp_(campus, d);
+  const out = await getHospitality(username, pin);
+  if (out && out.ok !== false) out.moved = moves.length;
+  return out;
 }
 /* Bringing a whole house in at once — the rooms, beds and who sleeps where —
    from a spreadsheet, so moving off the old sheet is one upload, not an
@@ -33994,6 +34110,7 @@ const HANDLERS = {
   hospStayStatus: function (a) { return hospStayStatus(a[0], a[1], a[2], a[3]); },
   hospStayMail: function (a) { return hospStayMail(a[0], a[1], a[2], a[3]); },
   hospMoveBed: function (a) { return hospMoveBed(a[0], a[1], a[2], a[3], a[4]); },
+  hospMoveMany: function (a) { return hospMoveMany(a[0], a[1], a[2]); },
   hospStaffBeds: function (a) { return hospStaffBeds(a[0], a[1], a[2]); },
   hospChangeDone: function (a) { return hospChangeDone(a[0], a[1], a[2]); },
   hospImport: function (a) { return hospImport(a[0], a[1], a[2]); },
