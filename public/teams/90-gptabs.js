@@ -46,6 +46,7 @@ var G4_TX={
   rPage:{en:'One of this quarter’s big goals. Done when everything in it is done.',km:'គោលដៅធំមួយនៃត្រីមាសនេះ។ រួចនៅពេលអ្វីៗក្នុងវារួចរាល់។'},
   putRock:{en:'Part of a rock',km:'ជាផ្នែកនៃថ្មធំ'}, noneRock:{en:'Not part of a rock',km:'មិនមែនជាផ្នែកនៃថ្មធំ'},
   rp:{en:'Rocks/Projects',km:'ថ្មធំ/គម្រោង'}, rpLead:{en:'Rocks are this quarter’s big priority projects. Projects are any other job with a finish line. Tasks go under either.',km:'ថ្មធំ គឺជាគម្រោងអាទិភាពធំៗនៃត្រីមាសនេះ។ គម្រោង គឺជាការងារផ្សេងទៀតដែលមានចំណុចបញ្ចប់។ កិច្ចការស្ថិតនៅក្រោមមួយណាក៏បាន។'},
+  showWhat:{en:'Rocks, projects or both',km:'ថ្មធំ គម្រោង ឬទាំងពីរ'}, kDay:{en:'Day',km:'ថ្ងៃ'}, kTask:{en:'Task',km:'កិច្ចការ'},
   showAll:{en:'Both',km:'ទាំងពីរ'}, showR:{en:'Rocks',km:'ថ្មធំ'}, showP:{en:'Projects',km:'គម្រោង'}, timeline:{en:'Timeline',km:'តារាងពេលវេលា'},
   whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams',km:'ក្រុមរបស់ខ្ញុំ'}, me:{en:'Just mine',km:'តែរបស់ខ្ញុំ'},
   onOwn:{en:'Projects on their own',km:'គម្រោងដោយឡែក'}, inRockN:{en:'{n} projects',km:'គម្រោង {n}'}, openIt:{en:'Open',km:'បើក'},
@@ -321,9 +322,13 @@ function g4RpBarHtml_(){
   var T=g4T_(), teams=typeof pjTeams_==='function' ? pjTeams_() : [];
   var sel='<label class="g4TeamPick"><span class="g4PickL">'+esc(g4_('whose'))+'</span><select id="g4Team" aria-label="'+esc(g4_('whose'))+'"><option value="mine"'+(T.team==='mine'?' selected':'')+'>'+esc(g4_('mine'))+'</option><option value="me"'+(T.team==='me'?' selected':'')+'>'+esc(g4_('me'))+'</option>'+
     teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(T.team===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select></label>';
-  var show='<div class="g4Show" role="group">'+[['all',g4_('showAll')],['rocks',g4_('showR')],['projects',g4_('showP')]].map(function(x){ return '<button class="g4ShowB'+(T.show===x[0]?' on':'')+'" data-g4show="'+x[0]+'" aria-pressed="'+(T.show===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
-  var look='<div class="ctSeg g4Look" role="group">'+[['board',g4_('board')],['list',g4_('list')],['time',g4_('timeline')]].map(function(v){ return '<button class="ctTab'+(T.look===v[0]?' on':'')+'" data-g4look="'+v[0]+'" aria-pressed="'+(T.look===v[0])+'">'+esc(v[1])+'</button>'; }).join('')+'</div>';
-  return '<div class="g4RpBar g4RpSlim" id="g4RpBar">'+sel+show+'</div>'+look.replace('ctSeg g4Look', 'ctSeg g4Look g4LookSlim');   // one tight block: whose, which, how (Dec 2026, Andrew: "condense that")
+  /* one line (Dec 2026, Andrew: "it just takes up a lot of space … more squished"): whose, which (a small drop-down), and how to look at it
+     (three small buttons; the one in use says its name) */
+  var show='<select class="g4ShowSel" id="g4ShowSel" aria-label="'+esc(g4_('showWhat'))+'">'+[['all',g4_('showAll')],['rocks',g4_('showR')],['projects',g4_('showP')]].map(function(x){ return '<option value="'+x[0]+'" data-g4show="'+x[0]+'"'+(T.show===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('')+'</select>';
+  var ic=function(d){ return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; };
+  var LK=[['board',ic('<rect x="4" y="5" width="4.5" height="14" rx="1.2"/><rect x="9.75" y="5" width="4.5" height="9" rx="1.2"/><rect x="15.5" y="5" width="4.5" height="12" rx="1.2"/>'),g4_('board')],['list',ic('<path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.6 7h.1M4.6 12h.1M4.6 17h.1"/>'),g4_('list')],['time',ic('<path d="M4 7h8M9 12h9M6 17h7"/>'),g4_('timeline')]];
+  var look='<div class="g4LookI" role="group">'+LK.map(function(v){ var w=String(v[2]).replace(/^[▦☰]\s*/, ''); return '<button class="g4LkB'+(T.look===v[0]?' on':'')+'" data-g4look="'+v[0]+'" aria-pressed="'+(T.look===v[0])+'" aria-label="'+esc(w)+'" title="'+esc(w)+'">'+v[1]+'<span class="g4LkW">'+esc(w)+'</span></button>'; }).join('')+'</div>';
+  return '<div class="g4RpBar g4RpSlim g4RpOne" id="g4RpBar">'+sel+show+look+'</div>';
 }
 function g4RpHtml_(){
   var T=g4T_(), rocks=T.show==='projects' ? [] : g4RpRocks_(), projs=T.show==='rocks' ? [] : g4RpProjs_();
@@ -360,7 +365,7 @@ function g4RpBoardHtml_(rocks, projs){
       '<span class="leadOkrLine"><span style="width:'+Math.max(0, Math.min(100, g.pct))+'%;background:'+(i.k==='rock' ? 'var(--amber)' : 'var(--accent)')+'"></span></span>';
     if(open){ var ts=g4TasksOf_(i.k, i.x.id).filter(function(t){ return !t.done; });
       h+='<div class="g4KTasks">'+(ts.length ? ts.slice(0, 8).map(g4TaskRowHtml_).join('') : '<p class="sub g4Empty">'+esc(g4_('noTasks'))+'</p>')+(ts.length>8 ? '<p class="sub">+'+(ts.length-8)+'</p>' : '')+
-        g4KAddHtml_(i.k, i.x)+'<button class="btn small g4KOpen" data-g4open="'+esc(key)+'">'+esc(g4_('openIt'))+' ›</button></div>'; }
+        g4KAddHtml_(i.k, i.x)+'<button class="linkbtn g4KOpen" data-g4open="'+esc(key)+'">'+esc(g4_('openIt'))+' ›</button></div>'; }
     return h+'</div>'; });
 }
 /* the timeline: this quarter's 13 weeks across; a rock runs the whole quarter, a project from the day it was made to its due day (or the
@@ -518,6 +523,7 @@ function g4Bind_(){ if(_g4Bound) return; _g4Bound=true;
     if(e.target.id==='g4BoxRock' && T.box){ T.box.rockId=e.target.value; return; }
     if(e.target.id==='g4PartSel' && S.gtNew){ var v2=e.target.value, q2=v2.split('|'); S.gtNew.link=v2 ? { k:q2[0], id:q2[1] } : null; g4KeepNew_(); render(); return; }
     if(e.target.id==='g4Team'){ T.team=e.target.value; T.exp=''; render(); return; }
+    if(e.target.id==='g4ShowSel'){ T.show=e.target.value; T.exp=''; lsSet('gp-g4-show', T.show); render(); return; }
     if(e.target.id==='g4RockSel' && T.open && T.open.k==='project'){ var id=T.open.id, v=e.target.value;
       run('saveProject',[S.auth.user,S.auth.pin,{ id:id, rockId:v }],function(d){ if(d && d.ok){ pjTake_(d); gptLoad_(); } else g4Err_(d); render(); }, function(){ g4Err_(null); render(); }); } });
 }
@@ -710,9 +716,11 @@ function g4KPeople_(x){
 }
 function g4KAddHtml_(k, x){
   var T=g4T_(), key=k+'|'+x.id, K=(T.k||{})[key]||{}, P=g4KPeople_(x), o=function(p){ return '<option value="'+esc(p.id)+'"'+(K.who===p.id?' selected':'')+'>'+esc(p.name)+'</option>'; };
-  return '<div class="g4KAdd" data-g4kadd="'+esc(key)+'"><input class="g4KIn" data-g4kin="'+esc(key)+'" maxlength="200" placeholder="'+esc(g4_('addTaskP'))+'" value="'+esc(K.text||'')+'" aria-label="'+esc(g4_('addTaskP'))+'">'+
+  /* small and the card's own size (Dec 2026, Andrew: "big and wonky"): one line to type with a small ＋; who and the day show under it once
+     something is typed (CSS, :placeholder-shown) */
+  return '<div class="g4KAdd g4KSlim" data-g4kadd="'+esc(key)+'"><div class="g4KLine"><input class="g4KIn" data-g4kin="'+esc(key)+'" maxlength="200" placeholder="＋ '+esc(g4_('kTask'))+'" value="'+esc(K.text||'')+'" aria-label="'+esc(g4_('addTaskP'))+'"></div>'+
     '<div class="g4KRow"><select data-g4kwho="'+esc(key)+'" aria-label="'+esc(g4_('who'))+'"><option value="">👤 '+esc(g4_('who'))+'</option>'+(P.mine.length ? '<optgroup label="'+esc(pjTeamName_(x))+'">'+P.mine.map(o).join('')+'</optgroup>' : '')+(P.rest.length ? '<optgroup label="'+esc(g4_('everyone'))+'">'+P.rest.map(o).join('')+'</optgroup>' : '')+'</select>'+
-    '<input type="date" data-g4kdue="'+esc(key)+'" value="'+esc(K.due||'')+'" aria-label="'+esc(g4_('byWhen'))+'"><button class="btn small" data-g4kgo="'+esc(key)+'"'+(T.busy?' disabled':'')+'>'+esc(g4_('add'))+'</button></div></div>';
+    '<label class="g4KDue'+(K.due ? ' has' : '')+'"><span data-g4kduel="'+esc(key)+'">📅 '+esc(K.due ? gptDateFmt_(K.due) : g4_('kDay'))+'</span><input type="date" data-g4kdue="'+esc(key)+'" value="'+esc(K.due||'')+'" aria-label="'+esc(g4_('byWhen'))+'"></label><button class="g4KGo" data-g4kgo="'+esc(key)+'"'+(T.busy?' disabled':'')+' aria-label="'+esc(g4_('add'))+'">＋</button></div></div>';
 }
 function g4KGo_(key){
   var T=g4T_(), K=(T.k||{})[key]||{}, title=String(K.text||'').trim(), p=key.split('|'); if(!title || T.busy) return;
@@ -762,7 +770,7 @@ function g4HereHtml_(){
   document.addEventListener('change', function(e){ var x=e.target, a;
     if(!x.getAttribute) return;
     if((a=x.getAttribute('data-g4kwho'))){ kSet(a, 'who', x.value); return; }
-    if((a=x.getAttribute('data-g4kdue'))){ kSet(a, 'due', x.value); return; }
+    if((a=x.getAttribute('data-g4kdue'))){ kSet(a, 'due', x.value); var dl=x.parentNode && x.parentNode.querySelector('[data-g4kduel]'); if(dl){ dl.textContent='📅 '+(x.value ? gptDateFmt_(x.value) : g4_('kDay')); x.parentNode.classList.toggle('has', !!x.value); } return; }
     if(x.id==='g4DcOn'){ lsSet('gp-g4-dcol', x.checked ? '1' : '0'); render(); return; }
     if(x.id==='g4LinkTeam' && S.gtNew){ S.gtNew.linkTeam=x.value; S.gtNew.partMore=false; g4KeepNew_(); render(); return; } });
   /* the six dots: hold one and drag the list up or down */

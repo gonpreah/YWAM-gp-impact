@@ -4045,7 +4045,11 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   store and isn't drawn — such a rock's % still counts that project's tasks. `G4_NEST=true` brings the nesting back.
 - **Rocks/Projects, condensed, opening on the board** (Dec 2026, Andrew: "let's just do rocks/projects … default open the Kanban board"): the tab reads
   Rocks/Projects; its look is Board | List | Timeline, Board first and the default (`gp-g4-look2` — a new key, so everyone starts on the board); the sentence
-  on top is gone and Whose + Both | Rocks | Projects share one small line (`#g4RpBar.g4RpSlim`, `.g4LookSlim`).
+  on top is gone and the whole filter is ONE line (`#g4RpBar.g4RpOne`): whose (`#g4Team`), which — a small drop-down (`#g4ShowSel`, its options still carry
+  `data-g4show`) — and three small look buttons (`.g4LookI .g4LkB[data-g4look]`, line icons; the one in use says its name, all do from 600px).
+  **A board card's add-a-task is small** (`g4KAddHtml_`, `.g4KAdd.g4KSlim`): one "＋ Task" line (`[data-g4kin]`, Enter adds); who, the day (`.g4KDue`, an
+  invisible date box over "📅 Day") and a small ＋ (`[data-g4kgo]`) show under it only once something is typed (CSS `:has(:placeholder-shown)`); Open › is a
+  quiet link.
 - **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks/Projects · Issues inline, the size of the list tabs (17px icons, counts after the
   word); the calendar, What's what and light / dark are quiet line icons at the right end of the ← My Home line (`.g4Tools`, absolutely placed above
   the row; the appearance one is `data-gptheme`, so `bindGptTheme_` runs it).

@@ -128,10 +128,10 @@ try {
     const grp = await txt(page, '[data-g4rpgroup="r1"]');
     ok('… the list: the rocks first, then the projects — a project is never inside a rock', /Start a girls’ football league/.test(grp) && !/Fix the goal nets/.test(grp) && !(await page.$('.g4RpKids')) && /Fix the goal nets/.test(await txt(page, '#g4RpList')) && /Wash the kit/.test(await txt(page, '#g4RpList')), grp);
     await shot(page, '2-projects');
-    await page.click('[data-g4show="projects"]'); await page.waitForTimeout(300);
+    await page.selectOption('#g4ShowSel', 'projects'); await page.waitForTimeout(300);
     const cards = await page.$$eval('#g4RpList [data-g4open]', (b) => b.map((x) => x.textContent));
     ok('Projects only: each project with its bar, its tasks and its team', cards.some((c) => /Fix the goal nets/.test(c) && /1\/2/.test(c) && /2 tasks · Sports/.test(c) && !/Part of|No rock/.test(c)) && cards.some((c) => /Wash the kit/.test(c)) && !cards.some((c) => /Train four new coaches/.test(c)), cards);
-    await page.click('[data-g4show="all"]'); await page.waitForTimeout(200);
+    await page.selectOption('#g4ShowSel', 'all'); await page.waitForTimeout(200);
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
     const cols = await page.$$eval('#g4Board [data-g4col]', (c) => c.map((x) => x.getAttribute('data-g4col') + ':' + [...x.querySelectorAll('[data-g4card]')].map((k) => k.getAttribute('data-g4card')).join(' ')));
     ok('… as a board: rocks and projects in To do · Doing · Done, moving along by themselves', /doing:[^;]*project\|pj_goals/.test(cols.join(';')) && /todo:[^;]*project\|pj_kit/.test(cols.join(';')) && /rock\|r1/.test(cols.join(';')), cols);
@@ -165,7 +165,7 @@ try {
     await shot(page, '4-project');
     // Rocks
     await page.click('#g4BackIn'); await page.waitForTimeout(300);
-    await page.click('[data-g4look="list"]'); await page.click('[data-g4show="rocks"]'); await page.waitForSelector('#g4RpList');
+    await page.click('[data-g4look="list"]'); await page.selectOption('#g4ShowSel', 'rocks'); await page.waitForSelector('#g4RpList');
     const rocks = await page.$$eval('#g4RpList [data-g4open]', (b) => b.map((x) => x.textContent));
     ok('Rocks only: this quarter’s, with their bars', rocks.some((c) => /Start a girls’ football league/.test(c) && /%/.test(c)) && !rocks.some((c) => /Wash the kit/.test(c)), rocks);
     await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
@@ -174,7 +174,7 @@ try {
     ok('a rock’s page lists its own tasks, like a project’s', /Ask the school for a field/.test(await txt(page, '#g4Page')) && !/Fix the goal nets/.test(await txt(page, '#g4RockTasks')) && !(await page.$('#g4NewInRock')));
     await shot(page, '5-rock');
     // a new project opens on its own page, ready for its first task
-    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.click('[data-g4show="all"]'); await page.waitForSelector('#g4Plus'); await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
+    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.selectOption('#g4ShowSel', 'all'); await page.waitForSelector('#g4Plus'); await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
     ok('＋ makes a project or a rock — never a project inside a rock', (await page.$$('#g4Box [data-g4boxkind]')).length === 2 && !(await page.$('#g4BoxRock')));
     await page.fill('#g4BoxIn', 'Mark the pitch'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
     const mp = mem.projects.projects.find((p) => p.title === 'Mark the pitch');

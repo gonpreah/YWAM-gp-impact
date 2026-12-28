@@ -9726,3 +9726,32 @@ div.orFSumRow { cursor:default; }
 .ctSeg.g4LookSlim { margin:0 0 10px; }
 .ctSeg.g4LookSlim .ctTab { min-height:34px; padding:5px 8px; font-size:13.5px; }
 @media (max-width:359px) { .g4RpBar.g4RpSlim { flex-wrap:wrap; } .g4RpSlim .g4TeamPick { flex:1 1 100%; } }
+/* Rocks/Projects: the whole filter on one line */
+.g4RpBar.g4RpOne { flex-wrap:nowrap; gap:6px; margin:0 0 10px; }
+.g4RpOne .g4TeamPick { flex:1 1 0; min-width:0; }
+.g4RpOne .g4TeamPick select, .g4RpOne .g4ShowSel { min-height:36px; height:36px; padding:4px 24px 4px 10px; font-size:13.5px; border-radius:999px; width:100%; }
+.g4RpOne .g4ShowSel { flex:0 0 auto; width:auto; max-width:112px; }
+.g4LookI { flex:0 0 auto; display:inline-flex; gap:2px; padding:3px; border-radius:999px; background:var(--surface2); }
+.g4LkB { display:inline-flex; align-items:center; gap:5px; height:30px; min-width:30px; padding:0 7px; border:0; border-radius:999px; background:none; color:var(--muted); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.g4LkB.on { background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); padding:0 10px 0 8px; }
+.g4LkB .g4LkW { display:none; } .g4LkB.on .g4LkW { display:inline; }
+@media (min-width:600px) { .g4LkB .g4LkW { display:inline; } .g4LkB { padding:0 10px 0 8px; } }
+@media (max-width:359px) { .g4RpBar.g4RpOne { flex-wrap:wrap; } .g4LkB.on .g4LkW { display:none; } }
+/* a board card's add-a-task, small */
+.g4KAdd.g4KSlim { gap:4px; margin:6px 0 2px; }
+.g4KLine { display:flex; gap:4px; align-items:center; min-width:0; }
+.g4KSlim .g4KIn { flex:1 1 0; min-width:0; height:30px; padding:4px 8px; font-size:12.5px; border-radius:8px; }
+.g4KGo { flex:0 0 30px; width:30px; height:30px; border:0; border-radius:8px; background:var(--accent); color:var(--accentInk); font-size:17px; line-height:1; font-weight:700; cursor:pointer; padding:0; }
+.g4KGo:disabled { opacity:.5; }
+.g4KSlim .g4KRow { flex-wrap:nowrap; gap:4px; }
+.g4KLine:has(.g4KIn:placeholder-shown) + .g4KRow { display:none; }
+.g4KSlim .g4KRow select { flex:1 1 0; min-width:0; height:28px; padding:2px 4px; font-size:12px; border-radius:8px; }
+.g4KDue { position:relative; flex:1 1 0; min-width:0; height:28px; display:flex; align-items:center; justify-content:center; padding:0 4px; font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:8px; background:var(--surface); overflow:hidden; white-space:nowrap; cursor:pointer; }
+.g4KDue.has { color:var(--ink); font-weight:700; }
+.g4KDue input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; padding:0; border:0; flex:none; cursor:pointer; }
+.g4LeadBoard .g4KTasks .g4KOpen, .g4KTasks .g4KOpen { display:block; width:auto; margin:2px 0 0 auto; padding:4px 0; min-height:0; font-size:12px; font-weight:700; text-decoration:none; text-align:right; background:none; border:0; }
+.g4RpOne .g4TeamPick select, .g4RpOne .g4ShowSel { padding:4px 20px 4px 10px; font-size:13px; }
+.g4RpOne .g4TeamPick { flex:1.4 1 0; } .g4RpOne .g4ShowSel { max-width:92px; }
+.g4KSlim .g4KRow { flex-wrap:wrap; } .g4KSlim .g4KRow select { flex:1 1 100%; } .g4KGo { flex:0 0 28px; width:28px; height:28px; }
+.g4RpOne .g4ShowSel { flex:0 0 82px; width:82px; max-width:82px; padding-left:9px; } .g4RpOne .g4TeamPick select { padding-left:9px; }
+.g4LkB { min-width:28px; padding:0 6px; } .g4LkB.on { padding:0 9px 0 7px; }
