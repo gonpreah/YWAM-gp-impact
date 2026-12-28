@@ -5852,10 +5852,16 @@ buttery and very smooth." One layer that watches the page (a MutationObserver on
   28px. A browser without `composite:'add'` only fades. **The same sheet drawn again** (same id, else the same classes, added and removed in one
   batch — a redraw while it is open) moves nowhere. Dimmed backgrounds (`MV_SCRIM`) fade. The sheets' own CSS entrances stand aside under
   `body.gpMotion`.
-- **Pages**: `render` (a global) is wrapped; when `S.view` (or My Ministry's tab) changes, #main eases in (`MV_PAGE_MS`), not while the
+- **Pages**: `render` (a global) is wrapped; when `S.view` (or My Ministry's tab) changes, #main fades in (`MV_PAGE_MS`), not while the
   widget zoom (`hwApp`) runs.
 - **Pressing**: a button (`MV_PRESS`) sinks by its size (7px of its width at most 4.5%) and springs back on release; a finger moving 10px lets go.
   Animated with the CSS `scale` property through the Web Animations API, so no stylesheet transition is overwritten.
+- **Never under a scrolling finger** (Dec 2026, Andrew: "it bugs sometimes esp when I go into My Ministry and want to scroll"): a finger's
+  press waits `MV_PRESS_WAIT` (90 ms) before the button sinks, and a move of 8px, a scroll or a pointercancel lets go with no bounce
+  (`mvPressDrop_`, `mvScrolled_`); a quick tap still pulses; a mouse sinks at once. The page change is a fade by opacity alone
+  (`MV_PAGE_MS` 190; a transform on #main moved everything fixed inside it and scaled a long page), only when a tap in the last
+  `MV_TAP_MS` took the person there — a redraw the app makes on its own moves nothing — and never while a finger is down. Only something
+  laid over the page (position fixed or absolute, `mvOver_`) zooms or leaves a ghost, and a page change leaves no ghosts.
 - Off under prefers-reduced-motion and outside the beta; under a test browser unless `gp-motion-test` is set (a ghost would otherwise sit under
   other tests' selectors for a moment). Ghosts keep their ids; being last in body, the real element is found first.
 - tests/test-motion-ui.mjs (`MV_SHOTS=<folder>`). sw.js SHELL v99.
