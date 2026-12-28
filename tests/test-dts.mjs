@@ -8,6 +8,8 @@
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: the days around 28–31 Dec are the next week year, and its weeks and years read wrong then
 
 const TMP = tmpDir('dts');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });

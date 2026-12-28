@@ -12487,14 +12487,14 @@ async function hospAuth_(username, pin) {
    hospitality team and the upcoming ones"): approved or noted leave of the campus's active staff — names, dates and the kind
    (on break / serving off campus / away), never the reason or the cover; SR Hospitality plans beds with it. */
 const HOSP_AWAY_DAYS = 60;
-async function hospAway_(campus) {
+async function hospAway_(campus, withWaiting) {
   const today = baseToday_(), until = addDays_(today, HOSP_AWAY_DAYS), staff = {};
   (await getStaff_()).forEach(function (r) { if (r && r.active && !r.archived && !isApplicant_(r) && r.campus === campus) staff[r.id] = r; });
   /* Dec 2026, Andrew: someone's "back" day didn't match their leave. A change of dates is a NEW request, so a person can have two
      that run on from each other (or one still waiting for their mentor): each person's requests that overlap or follow on the next
      day are one time away, and one still waiting is shown (marked) rather than left out */
   const rows = (await getTrips_()).filter(function (t) {
-    return t && staff[t.staffId] && (t.status === 'approved' || t.status === 'noted' || t.status === 'pending') && isDate_(t.from) && isDate_(t.to) && t.to >= today && t.from <= until;
+    return t && staff[t.staffId] && (t.status === 'approved' || t.status === 'noted' || (withWaiting && t.status === 'pending')) && isDate_(t.from) && isDate_(t.to) && t.to >= today && t.from <= until;
   }).sort(function (a, b) { return a.staffId < b.staffId ? -1 : a.staffId > b.staffId ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
   const out = [];
   rows.forEach(function (t) {
@@ -12516,7 +12516,7 @@ async function getHospitality(username, pin) {
   const d = await getHosp_(campus);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }   // catches up teams booked before the step existed; writes only on a change
   return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d),
-    away: await hospAway_(campus), bdays: await hospBdays_(campus), mail: mailOn_(), ready: d.ready, today: baseToday_() };
+    away: await hospAway_(campus, true), bdays: await hospBdays_(campus), mail: mailOn_(), ready: d.ready, today: baseToday_() };
 }
 /* One save for all three kinds — a building, a room (with its beds), a
    booking — so the page has one call to make and one answer to read. */
