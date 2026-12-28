@@ -135,7 +135,8 @@ function lmCall_(fn, args, after, quiet){
   if(S.meetBusy) return; S.meetBusy=true;
   run(fn,[S.auth.user,S.auth.pin].concat(args||[]),function(d){ S.meetBusy=false;
     if(d && d.ok){ lmApply_(d); if(after) after(d); }
-    else { if(d && d.err==='no_meeting' && S.meet) S.meet.run=null; showMsg(t((d && LM_ERR[d.err]) || 'Could not save')); }
+    else if(d && d.err==='no_meeting' && S.meet){ S.meet.run=null; S.meetGone=true; S.meetHereBusy=false; lmHere_(); }   // ended on another phone: fetch it and show its record
+    else { showMsg(t((d && LM_ERR[d.err]) || 'Could not save')); }
     render(); },
     function(){ S.meetBusy=false; if(!quiet) showMsg(t('No connection — try again when you are online.')); render(); });
 }
@@ -597,7 +598,7 @@ function lmSpSend_(){
    highlighted, just by them going on to it … you don't have to manually tap the names … and then being able to go through it
    together"). While the Meeting tab is open the page says so every LM_HERE_POLL (leadMeetHere); the answer is the whole meeting, so the
    faces light up as people open it, and once it runs every phone follows the part it is on. Nothing typed is ever redrawn under a finger. */
-var LM_HERE_POLL=30000, LM_HERE_RUN=15000;   // before it starts / while it runs (so every phone follows the part soon after the leader moves on)
+var LM_HERE_POLL=30000, LM_HERE_RUN=6000;   // before it starts / while it runs (so every phone follows the part soon after the leader moves on)
 function lmHereNow_(){ var M=lmM_(), h=(M && M.hereNow) || []; if(S.me && h.indexOf(S.me.id)===-1) h=h.concat([S.me.id]); return h; }
 function lmLobbyHtml_(){
   var people=leadOwnerOptions_(), here=lmHereNow_(), roster=S.roster||[], n=people.filter(function(p){ return here.indexOf(p.id)>-1; }).length;
@@ -609,14 +610,20 @@ function lmLobbyHtml_(){
 function lmHereSig_(){ var M=lmM_(); if(!M) return ''; var r=M.run; return JSON.stringify([(M.hereNow||[]).slice().sort(), r ? [r.part, (r.present||[]).slice().sort(), r.leader, r.issue, (r.top||[]).join()] : 0, (M.past||[]).length]); }
 function lmHere_(){
   if(!S.auth || !S.auth.user || S.meetHereBusy || !document.getElementById('leadMeet')) return;
-  S.meetHereBusy=true; S.meetHereAt=Date.now(); var before=lmHereSig_();
+  S.meetHereBusy=true; S.meetHereAt=Date.now(); var before=lmHereSig_(), had=!!(lmM_() && lmM_().run) || !!S.meetGone;
   run('leadMeetHere',[S.auth.user,S.auth.pin],function(d){ S.meetHereBusy=false;
     if(!(d && d.ok && Array.isArray(d.parts))) return;
     lmApply_(d);
+    if(had && !d.run){ S.meetGone=false; S.meetPend=null; lmEnded_(); render(); return; }   // someone ended it: everyone lands on the same closing page
     var a=document.activeElement, typing=a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#leadMeet');
     if(lmHereSig_()!==before && !typing && !S.meetBusy && !S.meetPend) render();
   }, function(){ S.meetHereBusy=false; });
 }
+/* The meeting was ended on another phone (Dec 2026, Uriah: "it errored out at the end, as we were finishing"): the others used to get
+   "The meeting has already ended" and a Start button — and started a second meeting. Now every phone shows the record of the one just held. */
+function lmEnded_(){ var T=lmT_(), p=(lmM_() && lmM_().past||[])[0]; T.sec=null; T.set=null;
+  if(p && p.date===todayStr()){ if(lmFun_()){ T.funDone=p.id; } else { T.sec='past'; T.pastOpen=p.id; } }
+  showMsg(t('The meeting has ended. Here is its record.'), 5000); window.scrollTo(0,0); }
 function lmHereLoop_(){
   if(S.meetHereT) return;
   S.meetHereT=setInterval(function(){
@@ -703,7 +710,8 @@ function bindMeeting_(){
   /* past */
   root.querySelectorAll('[data-lmpast]').forEach(function(d){ d.ontoggle=function(){ if(d.open) T.pastOpen=d.getAttribute('data-lmpast'); else if(T.pastOpen===d.getAttribute('data-lmpast')) T.pastOpen=null; }; });
   /* running it */
-  id('lmStart', function(){ lmCall_('leadMeetStart',[], function(d){ T.set=null; if(d.already) showMsg(t('A meeting is already going — you’ve joined it.')); window.scrollTo(0,0); }); });
+  id('lmStart', function(){ if(((S.meet.past||[])[0]||{}).date===todayStr() && !gpAsk_(t('A meeting was already held today. Start another one?'))) return;
+    lmCall_('leadMeetStart',[], function(d){ T.set=null; if(d.already) showMsg(t('A meeting is already going — you’ve joined it.')); window.scrollTo(0,0); }); });
   on('[data-lmspcopy]', function(b){ var p=(M.past||[]).filter(function(x){ return x.id===b.getAttribute('data-lmspcopy'); })[0]; if(p && p.staffPlan) gpCopyText_(lmStaffText_(p.staffPlan, p.messages)); });
   bindLmFun_(root, T, M);
   var r=M.run; if(!r){ return; }

@@ -967,7 +967,8 @@ function miniDashboardHtml(){
      yours. Same .baseMe markup Base used to show it with. */
   var h='<div class="miniDashHead">'+
       '<div class="baseMe">'+(typeof hpOn_==='function' && hpOn_() ? '<span class="hpAv">'+xmasHat_(avatarHtml(S.me,''))+hpAvatarBar_()+'</span>' : xmasHat_(avatarHtml(S.me,'')))+
-        '<div><div class="pmeta">'+esc(typeof xmasGreeting_==='function' ? xmasGreeting_(greeting()) : t(greeting()))+'</div>'+
+        /* shorter (Dec 2026, Uriah: "condense it, it takes up a lot of screen space"): no greeting line unless it is Christmas's; role on one line */
+        '<div>'+(function(){ var g=t(greeting()), x=typeof xmasGreeting_==='function' ? xmasGreeting_(greeting()) : g; return x!==g && x!==greeting() ? '<div class="pmeta">'+esc(x)+'</div>' : ''; })()+
         '<div class="pname">'+esc(S.me.name)+'</div>'+
         '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
           (S.me.ministry && !soOn_() ?' · '+esc(t(S.me.ministry)):''))+'</div>'+skTagHtml_(S.me, true)+gameHomeHtml_()+   // my streak, points and place this week, one line — tap for the board (20-game.js)

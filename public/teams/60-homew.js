@@ -308,6 +308,7 @@ var MS_TX = {
   noneStarred:{en:'Nothing starred yet. Tap ☆ beside one of your numbers below, and it shows here for the whole team. Each leader stars up to three.',km:'មិនទាន់មានអ្វីដាក់ផ្កាយទេ។ ចុច ☆ ក្បែរលេខណាមួយរបស់អ្នកខាងក្រោម ហើយវានឹងបង្ហាញនៅទីនេះសម្រាប់ក្រុមទាំងមូល។ អ្នកដឹកនាំម្នាក់ៗដាក់ផ្កាយបានដល់បី។'},
   qEnd:{en:'Q{q} ends in {n} weeks. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} នឹងចប់ក្នុង {n} សប្តាហ៍។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
   qEndNow:{en:'Q{q} ends this week. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} ចប់សប្តាហ៍នេះ។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
+  prepHad:{en:'We’ve had it',km:'ប្រជុំរួចហើយ'},
   prepToday:{en:'Leadership meeting today',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃនេះ'}, prepTomorrow:{en:'Leadership meeting tomorrow',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃស្អែក'},
   prepOff:{en:'Off track last week',km:'មិនដើរតាមផែនការសប្តាហ៍មុន'}, prepStale:{en:'Rocks not updated this week',km:'ថ្មធំមិនទាន់បានធ្វើបច្ចុប្បន្នភាពសប្តាហ៍នេះ'},
   prepGood:{en:'Your starred numbers are on track and your starred rocks are up to date.',km:'លេខដែលអ្នកដាក់ផ្កាយដើរតាមផែនការ ហើយថ្មធំដែលអ្នកដាក់ផ្កាយបានធ្វើបច្ចុប្បន្នភាពហើយ។'},
@@ -396,6 +397,7 @@ function msQuarterEndHtml_(n){ if(!n || typeof rkWeeksLeft_!=='function') return
 function msPrepModel_(){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore && msTeam_())) return null;
   var day=Number(S.myScore.meetDay); if(!(day>=0 && day<=6)) return null;
   var d=new Date(todayStr()+'T12:00:00'), dow=d.getDay(), when=dow===day ? 'today' : (dow+1)%7===day ? 'tomorrow' : ''; if(!when) return null;
+  if(when==='today' && lsGet('gp-ms-had')===todayStr()) return null;   // "We've had it": gone for the day, on this phone
   var last=msLastKey_(), off=(S.myScore.rows||[]).filter(function(r){ return r.star && msHit_(r, r.vals ? r.vals[last] : null)===false; });
   var Q=rkQ_('now'), cut=Date.now()-7*86400000;
   var mine=(typeof rocksAll_==='function' ? rocksAll_() : []).filter(function(r){ return r.star && r.owner===S.me.id && r.year===Q.year && r.q===Q.q; });
@@ -407,7 +409,7 @@ function msPrepHtml_(){ var P=msPrepModel_(); if(!P) return '';
     return '<div class="msPrepLine" data-msprepoff><span>★ '+esc(msLabel_(r))+(w ? ' <small>'+esc(w)+'</small>' : '')+'</span><b class="off">'+esc(msNum_(r, v))+' <small>'+(r.dir==='lte'?'≤ ':'≥ ')+esc(msNum_(r, r.goal))+'</small></b></div>'; }).join('');
   if(P.stale.length) h+='<div class="hmSub">'+esc(ms_('prepStale'))+'</div>'+P.stale.map(function(r){ return '<div class="msPrepLine" data-msprepstale><span>★ '+esc(r.title)+'</span><b>'+esc(String(typeof rockPctOf_==="function" ? rockPctOf_(r) : (r.pct||0)))+'%</b></div>'; }).join('');
   if(!P.off.length && !P.stale.length) h+='<p class="sub" style="margin:4px 0 0">'+esc(ms_(P.any ? 'prepGood' : 'prepNone'))+'</p>';
-  return h+'<div class="btnRow" style="margin-top:10px"><button class="btn small" id="msPrepMeet">'+esc(ms_('prepOpen'))+'</button>'+(typeof hwOn_==='function' && hwOn_() ? '<button class="btn small ghost" id="msPrepScore">'+esc(ms_('prepScore'))+'</button>' : '')+'</div></div>'; }
+  return h+'<div class="btnRow" style="margin-top:10px"><button class="btn small" id="msPrepMeet">'+esc(ms_('prepOpen'))+'</button>'+(P.when==='today' ? '<button class="btn small ghost" id="msPrepHad">✓ '+esc(ms_('prepHad'))+'</button>' : '')+(typeof hwOn_==='function' && hwOn_() ? '<button class="btn small ghost" id="msPrepScore">'+esc(ms_('prepScore'))+'</button>' : '')+'</div></div>'; }
 function msOpenMeet_(){ S.hmOpen=null; S.view='ministry'; S.mmBrowseDept=S.me.dept; S.mmBrowseMinistry=S.me.ministry; S.lwTab='board'; if(typeof lwTabKeep_==='function') lwTabKeep_('board'); S.leadTab='meet'; lmT_().sec=null; render(); window.scrollTo(0,0); }
 function msWidgetHtml_(){ var rows=msRows_(), last=msLastKey_(), goal=rows.filter(function(r){ return r.goal!=null; }), on=goal.filter(function(r){ return msHit_(r, r.vals[last])===true; }).length;
   return '<button class="hwW hwText" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span>'+(goal.length ? '<span class="hwChip">'+on+'/'+goal.length+'</span>' : '')+'</div><div class="hwLines">'+
@@ -471,3 +473,6 @@ function bindMyScore_(){
         if(d && d.ok && d.rocks) S.rocks=d.rocks; else showMsg(d && d.err==='too_many_stars' ? ms_('max',{max:d.max||2}) : ms_('failed')); render(); },
       function(){ S.msBusy=false; showMsg(ms_('failed')); render(); }); }; });
 }
+
+/* "We've had it" on the meeting card (Dec 2026, Uriah): hides it for today on this phone */
+document.addEventListener('click', function(e){ var b=e.target && e.target.closest && e.target.closest('#msPrepHad'); if(!b) return; lsSet('gp-ms-had', todayStr()); render(); });

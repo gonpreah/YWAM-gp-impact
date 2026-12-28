@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "The meeting has ended. Here is its record.": "កិច្ចប្រជុំបានបញ្ចប់ហើយ។ នេះជាកំណត់ត្រារបស់វា។",
+  "A meeting was already held today. Start another one?": "ថ្ងៃនេះបានប្រជុំរួចហើយ។ ចាប់ផ្តើមមួយទៀតឬ?",
   'Here now · {n}': 'នៅទីនេះឥឡូវ · {n}',
   'Faces light up as people open the meeting': 'មុខរបស់អ្នកដែលបើកកិច្ចប្រជុំនឹងភ្លឺឡើង',
   // §317 Admin's campus view; Campus Leadership's Mentors (Dec 2026)

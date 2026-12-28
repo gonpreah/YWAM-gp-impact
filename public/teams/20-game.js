@@ -31,7 +31,7 @@ function gameHomeHtml_(){
   if(!G || !G.ok || !me) return '';
   /* one short line under my name on My Home (Dec 2026, Andrew: option C) — it was its own bar under the verse */
   var bits=['🔥 '+me.streak, '⭐ '+gpT('{n} pts',{n:me.pts})];
-  if(me.rank) bits.push('#'+me.rank+' '+gpT('of {n}',{n:G.people.length}));
+  if(me.rank) bits.push('#'+me.rank);
   if(me.parts && me.parts.streak) bits.push('<span class="gameBonus" id="gameBonus">+'+Math.round(100*G.pts.streakBonus)+'% '+esc(t('streak bonus'))+'</span>');
   return '<button class="gameMini" id="gameHome" data-gogame="1" aria-label="'+esc(t('This week’s board'))+'">'+bits.map(function(b){ return b.charAt(0)==='<' ? b : esc(b); }).join(' · ')+' ›</button>';
 }

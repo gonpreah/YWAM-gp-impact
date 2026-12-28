@@ -15084,7 +15084,7 @@ async function leadMeetStart(username, pin) {
    within MEET_HERE_MS is "here now" (meetOut_'s hereNow). While a meeting runs, the first time someone is seen they join `present` —
    unless they were taken off by a tap (run.away), which the update keeps. The answer is the whole meeting, so every phone follows the
    part the leader is on. */
-const MEET_HERE_MS = 2 * 60 * 1000, MEET_HERE_KEEP = 30 * 60 * 1000;
+const MEET_HERE_MS = 2 * 60 * 1000, MEET_HERE_KEEP = 30 * 60 * 1000, MEET_HERE_RENEW = 45 * 1000;
 function meetHereNow_(d) {
   const cut = Date.now() - MEET_HERE_MS, h = d && d.here && typeof d.here === 'object' ? d.here : {};
   return Object.keys(h).filter(function (id) { return Date.parse(h[id]) >= cut; });
@@ -15092,6 +15092,10 @@ function meetHereNow_(d) {
 async function leadMeetHere(username, pin) {
   const a = await leadAuth_(username, pin); if (a.out) return a.out;
   const ids = await meetCampusIds_(a.campus), me = a.s.id;
+  /* Nothing to write when I was seen a moment ago and am already counted: nine phones asking every few seconds were nine writes to one
+     blob, which could turn a real save away as busy (Dec 2026). The stamp is renewed every MEET_HERE_RENEW; "here now" lasts MEET_HERE_MS. */
+  const cur = await getMeetDoc_(a.campus), seen = cur && cur.here && Date.parse(cur.here[me]);
+  if (seen >= Date.now() - MEET_HERE_RENEW && (!cur.run || ids[me] == null || (cur.run.present || []).indexOf(me) > -1 || (cur.run.away || []).indexOf(me) > -1)) return meetOut_(a.campus, cur, { ok: true });
   return meetMutate_(a, function (d) {
     const now = Date.now(), h = d.here && typeof d.here === 'object' && !Array.isArray(d.here) ? d.here : {};
     Object.keys(h).forEach(function (k) { if (!(Date.parse(h[k]) >= now - MEET_HERE_KEEP)) delete h[k]; });

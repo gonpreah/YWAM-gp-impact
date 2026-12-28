@@ -9551,3 +9551,12 @@ div.orFSumRow { cursor:default; }
 .icwFoot { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; }
 .icwEarlier { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--muted); }
 @media (max-width:420px) { .icwBoard { grid-template-columns:1fr; } .icwQr { max-width:220px; } }
+
+/* My Home's top, shorter (Dec 2026, Uriah) */
+.miniDashHead { margin-bottom:6px; }
+.miniDashHead .baseMe { min-width:0; }
+.miniDashHead .baseMe > div { min-width:0; }
+.miniDashHead .baseMe .pname { font-size:18px; }
+.miniDashHead .baseMe .pmeta { font-size:12.5px; line-height:1.3; }
+.miniDashHead .gameMini { font-size:12px; padding-top:1px; }
+.miniDashHead + .votdStrip { margin-top:8px; }
