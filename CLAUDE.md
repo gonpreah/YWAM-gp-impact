@@ -5615,6 +5615,11 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
   what to do when someone tells you, and everyday safe habits. It invents no YWAM GP policy:
   it says the written policy comes from the leaders and the board. The concern card links
   to it (`data-safeguide`).
+- **Our Staff Manual, Made Short** (`our-staff-manual`, Made at YWAM GP, Dec 2026, Uriah: "find YWAM Cambodia staff manual and put it into the library
+  shortened contextualized and with a slide"): from the UofN Cambodia Staff and Ministry Leader's Manual (January 2023 edition), twelve key ideas in English
+  and Khmer, its slides in library-teach.js, second in the "New at YWAM GP" plan. It says it doesn't replace the manual or a contract. **Left out on
+  purpose** (the Library and this repo are public): the manual's notes on working with the government, its legal, land and national-office finance
+  sections, the abuse report form, and anyone's name. When the manual changes, change it in all three library files.
 - **Marriage & family** (shelf `family`, 💍, laterite; shown right after Made at YWAM GP — `libShelvesShown_`; Nov 2026,
   Uriah, for pre-marriage training and married couples): The Seven Principles for Making Marriage Work (Gottman &
   Silver — a research book, said so), The Meaning of Marriage (Keller; his complementarian view given as his),
