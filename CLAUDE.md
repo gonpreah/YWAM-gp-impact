@@ -9277,6 +9277,9 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   task's `pri` 1–3 (4 = none). Those two fields are all that is new in the store.
 - **Top 3 = this week's weekly goals with `ref`** (`gdStar_`, `gdGoals_`): private as weekly goals are. Quick add reads day, time, p1–p3, #project, @name
   (`gdParse_`). Assigning is saveGpTask's own (campus people, an alert to each); "Given to others" and the faces on a project's page.
+- **Colour** (Uriah: "more like the one you showed me with the cool colors on the task circles"): a priority's circle is red / amber / blue; a task with none
+  wears its project's own colour (`gdHue_`: `GD_HUES` in the order projects were made; Inbox teal), the same on its #, chip and board
+  column. Priority is picked by tapping circles (`gdPriDots_`), a day by pills; the exact day and time fold out (`qmore`).
 - **Issues**: Make a task (what we will do, in 7 days; the task is made first, then the issue settled), New project, up a step (`issueMove`), Solved; a
   stuck task makes an issue. In the leadership meeting an issue on the table also has Make it a project / a rock (`gdMeetBtnsHtml_`).
 - **Deleting**: a task (its sheet), a project or a rock (its page; its tasks are kept).

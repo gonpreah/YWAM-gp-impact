@@ -9624,3 +9624,19 @@ input.gdBig { width:100%; margin:0; padding:8px 0; border:0; border-bottom:1px s
 .gdPill.del { color:var(--bad); }
 .gdF select, .gdWhose select, .gdSubAdd input[type=text] { border:1px solid var(--border2); border-radius:11px; background:var(--bg); color:var(--ink); padding:10px; font-size:16px; min-height:44px; } .gdWhose select { padding:7px 10px; font-size:14px; min-height:40px; }
 input[type=text].gdBig { padding:8px 0; border:0; border-bottom:2px solid var(--border2); border-radius:0; background:none; font-size:18px; } input[type=text].gdBig:focus { outline:none; border-bottom-color:var(--accent); }
+/* its colours and lighter look (Dec 2026, Uriah) */
+.gdH1 { margin:14px 0 0; font-family:'Koulen',sans-serif; font-size:28px; font-weight:400; line-height:1.15; letter-spacing:.5px; overflow-wrap:anywhere; } .gdHd .gdH1 { flex:1; min-width:0; margin:2px 0; font-size:26px; }
+.gdTop3 h3, .gdSheet h3 { font-family:inherit; font-weight:700; letter-spacing:0; } .gdTop3 h3 { font-size:15px; }
+.p4 > .gdCk { border-color:var(--calc, var(--border2)); background:color-mix(in srgb, var(--calc, transparent) 15%, transparent); }
+.gdSub .gdCk { border-color:var(--border2); background:none; width:20px; height:20px; } .gdSub .gdCk.on::after { left:5px; top:1px; }
+.gdT3 > .gdCk { border-color:var(--amberDeep); }
+.gdCk { transition:background .15s, border-color .15s; } .gdCk:hover { box-shadow:0 0 0 4px color-mix(in srgb, var(--calc, var(--accent)) 14%, transparent); }
+.gdHash { color:color-mix(in srgb, var(--calc, var(--muted)) 62%, var(--ink)); font-weight:700; } .gdP .ic.gdHash { color:color-mix(in srgb, var(--calc) 62%, var(--ink)); font-size:22px; }
+.gdCol:not(.rk):not(.nw) .gdColH { background:color-mix(in srgb, var(--calc) 13%, var(--surface)); } .gdCol:not(.rk) .gdColH .gdBar i { background:var(--calc); } .gdCol:not(.rk) .gdColH small { color:var(--ink); }
+.gdPBar { flex-wrap:wrap; margin-top:0; } .gdPBar .gdH1 { flex:1; } .gdPBar .gdWhose { flex:1 0 100%; }
+.gdDots { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; } .gdDot { display:flex; flex-direction:column; align-items:center; gap:5px; padding:9px 2px 7px; border:1.5px solid transparent; border-radius:13px; background:none; font:inherit; font-size:12.8px; color:var(--muted); cursor:pointer; } .gdDot i { width:26px; height:26px; border-radius:50%; border:2.5px solid var(--border2); }
+.gdDot.p1 i { border-color:var(--bad); background:var(--badSoft); } .gdDot.p2 i { border-color:var(--amber); background:var(--banner); } .gdDot.p3 i { border-color:var(--accent); background:var(--accentSoft); } .gdDot.on { border-color:var(--ink); color:var(--ink); font-weight:700; }
+.gdPill.on { background:var(--ink); border-color:var(--ink); color:var(--bg); font-weight:600; } .gdQd { margin-top:10px; } .gdFs.one { grid-template-columns:1fr; } .gdFs[hidden] { display:none; }
+.gdSheet .btn { font-family:inherit; font-size:16.5px; font-weight:700; letter-spacing:0; text-transform:none; border-radius:14px; }
+:root[data-theme="dark"] .p4 > .gdCk { border-color:color-mix(in srgb, var(--calc, var(--border2)) 68%, var(--ink)); background:color-mix(in srgb, var(--calc, transparent) 30%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .p4 > .gdCk { border-color:color-mix(in srgb, var(--calc, var(--border2)) 68%, var(--ink)); background:color-mix(in srgb, var(--calc, transparent) 30%, transparent); } }
