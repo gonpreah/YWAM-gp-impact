@@ -103,7 +103,7 @@ function g4SegHtml_(on){
   return '<div class="ctRow g4Row"><div class="g4Seg" id="g4Seg" role="tablist">'+tabs.map(function(x){
       return '<button class="g4Tab'+(on===x[0]?' on':'')+'" role="tab" aria-selected="'+(on===x[0])+'" data-g4part="'+x[0]+'"><span class="g4Ic" aria-hidden="true">'+x[1]+(x[3] ? '<span class="g4N">'+x[3]+'</span>' : '')+'</span><span class="g4L">'+esc(x[2])+'</span></button>'; }).join('')+'</div>'+
     '<div class="g4Tools">'+(calHomeOn_() ? '' : '<button class="g4Tool'+(on==='calendar'?' on':'')+'" data-g4part="calendar" aria-label="'+esc(g4_('calendar'))+'">📅</button>')+
-    '<button class="g4Tool" data-g4help="1" aria-label="'+esc(g4_('help'))+'">❓</button>'+gptThemeBtnHtml_()+'</div></div>';
+    '<button class="g4Tool" data-g4help="1" aria-label="'+esc(g4_('help'))+'">❓</button>'+gptThemeBtnHtml_()+'</div></div>'+(typeof olLookHtml_==='function' ? olLookHtml_() : '');
 }
 function g4Go_(part){
   var T=g4T_(); gpTap(); T.open=null; T.box=null; T.doneOpen=false;

@@ -185,6 +185,11 @@ try {
     await page.evaluate(() => olStep_(1)); ok('a swipe on the board changes nothing', !!(await page.$('#olBoardTab.on')));
     await page.click('[data-g4drag="task|tk_ask"]'); await page.waitForSelector('#gtStage, .gtSheet'); ok('a tap on a card opens the task, the board still behind it', !!(await page.$('#g4Board')));
     await page.keyboard.press('Escape'); await page.evaluate(() => { S.gptOpen = null; render(); }); await tab(page, 'inbox');
+    /* the two looks, to compare */
+    await page.click('[data-ollook="a"]'); await page.waitForSelector('.gtTabs [data-gptlist]');
+    ok('Compare → Andrew’s version: his tabs as they are, on this phone only', !(await page.$('#olTasks')) && /Rocks & Projects/.test(await txt(page, '#g4Seg')) && !!(await page.$('#olLook [data-ollook="a"].on'))); await shot(page, 'look-a');
+    await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForTimeout(300); await page.click('[data-g4look="board"]').catch(() => {}); await page.waitForTimeout(300); await shot(page, 'look-a-board'); await page.click('[data-g4look="list"]').catch(() => {}); await page.click('#g4Seg [data-g4part="tasks"]'); await page.waitForTimeout(300);
+    await page.click('[data-ollook="b"]'); await page.waitForSelector('#olTasks'); ok('… and back to the merged version', !!(await page.$('#olBoardTab'))); await shot(page, 'look-b');
     /* Projects */
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#olProjList');
     ok('Projects: one flat list, rocks first with their status', /on track/.test(await txt(page, '#olProjList')) && /27 Nov|Nov 27/.test(await txt(page, '#olOthers')) && /Off track/.test(await txt(page, '#olRocks')) && /Fix the goal nets/.test(await txt(page, '#olOthers')) && /Helps with ★ Start a girls/.test(await txt(page, '#olOthers')) && !(await page.$('[data-g4show]')));

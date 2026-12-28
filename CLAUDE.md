@@ -4010,6 +4010,9 @@ rejecting it on the Beta page brings Andrew's tabs back as they were. **Nothing 
   opens Issues; not a place to drop), To do, Doing (a stuck task is here, tagged), Done (the last seven days). Chips `[data-olbf]`: Everything ·
   Mine · a team's list. A card says its rock, project or list. Nothing new stored; a swipe doesn't leave the board. Not built yet: a "push to the
   agenda" button on a task (Issues → ↑ does it today).
+- **Two looks to compare** (Dec 2026, Uriah: "a secondary beta … click it on or off, to see the two alternate versions"): while the part is on, a
+  dashed row under GP Tasks' tabs (`olLookHtml_`, `#olLook`, `[data-ollook="a|b"]`, drawn by `g4SegHtml_`) switches this phone between Andrew's
+  version (his tabs, `gp-ol-look` = 'a') and the merged one. `olAvail_()` = the part is on; `olOn_()` = on and not switched to 'a'.
 - **＋ New list** (`[data-olnew]` → `#olNew`): a name and whose — my teams or 🔒 Just me (dept `_me`: only its owner is ever sent it, its tasks stay in
   their own Inbox list, and no team's numbers count it).
 - **Projects** (`olProjPageHtml_`, from g4PageHtml_): one flat list, rocks first with On / Off track; Board and Timeline are 90-gptabs.js's. Opened

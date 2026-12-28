@@ -9589,3 +9589,7 @@ div.orFSumRow { cursor:default; }
 .olBoard .leadCols { grid-auto-columns:minmax(132px, 1fr); } .olBoard .leadTitle { overflow-wrap:anywhere; }
 .olAgCol { background:color-mix(in srgb, var(--amber) 16%, var(--surface2)); }
 .olAgCard { display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; border-left-color:var(--amber); }
+/* the two looks of GP Tasks, to compare while both are in beta */
+.olLook { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 10px; padding:6px 8px; border:1.5px dashed var(--border2); border-radius:12px; font-size:13px; color:var(--muted); }
+.olLook span { font-weight:700; margin-right:2px; } .olLook button { flex:1 1 auto; min-height:36px; border:1.5px solid var(--border2); border-radius:9px; background:none; font:inherit; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; }
+.olLook button.on { border-color:var(--accent); color:var(--accent); background:var(--surface); }

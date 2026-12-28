@@ -15,6 +15,7 @@ var OL_TX={
   rocksQ:{en:'Rocks this quarter',km:'ថ្មធំត្រីមាសនេះ'}, rocksN:{en:'Rocks next quarter',km:'ថ្មធំត្រីមាសក្រោយ'}, others:{en:'Other projects',km:'គម្រោងផ្សេងទៀត'},
   onTrack:{en:'{n} of {m} on track',km:'{n} ក្នុងចំណោម {m} ដើរល្អ'}, nOfT:{en:'{d} of {n} tasks',km:'{d} នៃ {n} កិច្ចការ'}, noT:{en:'No tasks yet',km:'មិនទាន់មានកិច្ចការ'},
   board:{en:'Board',km:'ក្តារ'}, bAll:{en:'Everything',km:'ទាំងអស់'}, agenda:{en:'Meeting agenda',km:'របៀបវារៈប្រជុំ'}, agNone:{en:'Nothing is waiting for the leadership meeting.',km:'គ្មានអ្វីរង់ចាំការប្រជុំថ្នាក់ដឹកនាំទេ។'}, agBy:{en:'pushed up',km:'បានលើកឡើង'}, stuck:{en:'Stuck',km:'ជាប់គាំង'}, bHint:{en:'Tap a card to open it. Hold and drag it to move it.',km:'ចុចលើកាតដើម្បីបើក។ សង្កត់ហើយអូសដើម្បីផ្លាស់ទី។'}, bSub:{en:'Every list on one board. The first column is what waits for the leadership meeting.',km:'បញ្ជីទាំងអស់លើក្តារតែមួយ។ ជួរទីមួយគឺអ្វីដែលរង់ចាំការប្រជុំថ្នាក់ដឹកនាំ។'},
+  look:{en:'Compare',km:'ប្រៀបធៀប'}, lookA:{en:'Andrew’s version',km:'កំណែរបស់ Andrew'}, lookB:{en:'Merged version',km:'កំណែរួមបញ្ចូល'},
   details:{en:'Details',km:'ព័ត៌មាន'}, looseSub:{en:'Tasks in no project yet',km:'កិច្ចការដែលមិនទាន់នៅក្នុងគម្រោង'}, inL:{en:'In',km:'ក្នុង'},
   addHere:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, what:{en:'What needs doing?',km:'តើត្រូវធ្វើអ្វី?'}, add:{en:'Add',km:'បន្ថែម'},
   
@@ -33,7 +34,12 @@ var OL_TX={
   ask:{en:'Ask another ministry for help',km:'សុំជំនួយពីការបម្រើផ្សេង'}, lists:{en:'Which teams’ lists to show',km:'បង្ហាញបញ្ជីក្រុមណាខ្លះ'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}
 };
 function ol_(k, p){ var x=OL_TX[k], s=x ? (LANG==='km' ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(a){ s=s.split('{'+a+'}').join(p[a]); }); return s; }
-function olOn_(){ return typeof g4On_==='function' && g4On_() && featureOn_('onelist'); }
+/* Two looks to compare (Dec 2026, Uriah: "a secondary beta … we can click it on or off, to see the two alternate versions"): while this part is
+   in beta, a switch under GP Tasks' tabs turns it off on this phone (`gp-ol-look` = 'a') — Andrew's tabs as they are — and on again. */
+function olAvail_(){ return typeof g4On_==='function' && g4On_() && featureOn_('onelist'); }
+function olOn_(){ return olAvail_() && lsGet('gp-ol-look')!=='a'; }
+function olLookHtml_(){ if(!olAvail_()) return ''; var b=olOn_();
+  return '<div class="olLook" id="olLook" role="group" aria-label="'+esc(ol_('look'))+'"><span>🧪 '+esc(ol_('look'))+'</span><button class="'+(b?'':'on')+'" data-ollook="a" aria-pressed="'+!b+'">'+esc(ol_('lookA'))+'</button><button class="'+(b?'on':'')+'" data-ollook="b" aria-pressed="'+b+'">'+esc(ol_('lookB'))+'</button></div>'; }
 function olT_(){ return S.ol || (S.ol={ who:'mine', tab:'inbox', pick:false, list:false, at:'', tx:{}, all:{}, nw:null, put:'', ed:null, doneOpen:false, busy:false }); }
 /* one of the older plain lists is open (GP Tasks' own page, with ← Tasks) */
 function olListOpen_(){ var m=gptMain_(); return !!(S.ol && S.ol.list && S.gptList && m && S.gptList!==m.id); }
@@ -258,6 +264,8 @@ function olStarGo_(key){ var T=olT_(), p=ppickSplit_(key), Q=rkQ_('now'), to=p[0
 var _olBound=false;
 function olBind_(){ if(_olBound) return; _olBound=true;
   document.addEventListener('click', function(e){
+    var lk=e.target.closest ? e.target.closest('[data-ollook]') : null;
+    if(lk && S.me && olAvail_()){ gpTap(); lsSet('gp-ol-look', lk.getAttribute('data-ollook')); if(S.ol){ S.ol.list=false; S.ol.at=''; S.ol.nw=null; S.ol.put=''; } if(S.g4) S.g4.open=null; S.gtNew=null; S.gptOpen=null; S.gptList=null; S.view='tasks'; S.gptPageScope=null; render(); return; }
     if(!S.me || !olOn_()) return;
     var el=e.target.closest ? e.target.closest('[data-oltab],[data-olbf],[data-olinline],[data-oladd],[data-ollist],[data-olback],[data-olput],[data-olputno],[data-olpick],[data-olnew],[data-olnewno],[data-olteam],[data-oled],[data-olstar],[data-olst],[data-oldel],[data-oldone],#olIn,#olInGo,#olNewGo,#olEdGo') : null;
     if(!el || el.disabled) return; var T=olT_(), a, p, x; if(el.id==='olIn') return;
