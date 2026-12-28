@@ -11105,3 +11105,79 @@ A button beside ＋ New booking on Stays; a tap shows the link a guest or speake
 | English | Draft Khmer |
 |---|---|
 | Guest booking link | តំណកក់បន្ទប់សម្រាប់ភ្ញៀវ |
+
+## §314 SR Hospitality, simpler: Move people, the how-to, the booking form in steps (Dec 2026)
+
+Short button labels (Move rooms, Move people, Pick this room) sit beside names on a phone: keep them short. "Room for all {n}" is a small badge.
+
+- Their dates say they left on {date}, so their beds are free: {beds} → កាលបរិច្ឆេទរបស់ពួកគេបង្ហាញថាពួកគេបានចាកចេញនៅ {date} ដូច្នេះគ្រែរបស់ពួកគេទំនេរហើយ៖ {beds}
+- {a} → {b} people → {a} → {b} នាក់
+- Their booking is for {n} now. Beds freed: {beds} → ការកក់របស់ពួកគេឥឡូវសម្រាប់ {n} នាក់។ គ្រែដែលទំនេរ៖ {beds}
+- Their booking is for {n} now. → ការកក់របស់ពួកគេឥឡូវសម្រាប់ {n} នាក់។
+- Their booking is for {n} now — pick {m} more beds. → ការកក់របស់ពួកគេឥឡូវសម្រាប់ {n} នាក់ — ជ្រើសគ្រែ {m} ទៀត។
+- How many? → ប៉ុន្មាននាក់?
+- Names · {n} → ឈ្មោះ · {n}
+- Names (optional) → ឈ្មោះ (មិនចាំបាច់)
+- add, paste or bring them in from the portal → បន្ថែម បិទភ្ជាប់ ឬនាំចូលពីផតថល
+- Beds · all {n} picked ✓ → គ្រែ · បានជ្រើសទាំង {n} ✓
+- Change beds → ប្តូរគ្រែ
+- Done with beds → ជ្រើសគ្រែរួចហើយ
+- Or tap the beds yourself. You can leave some to pick later. → ឬចុចលើគ្រែដោយខ្លួនឯង។ អ្នកអាចទុកខ្លះជ្រើសពេលក្រោយ។
+- Every bed they need is picked — the rest are greyed. → គ្រែទាំងអស់ដែលពួកគេត្រូវការបានជ្រើសហើយ — គ្រែផ្សេងទៀតត្រូវបានធ្វើឲ្យស្រអាប់។
+- Hide the full rooms → លាក់បន្ទប់ដែលពេញ
+- Show the full rooms ({n}) → បង្ហាញបន្ទប់ដែលពេញ ({n})
+- Add a note → បន្ថែមកំណត់សម្គាល់
+- diet, arrival time, who to contact → អាហារ ម៉ោងមកដល់ អ្នកត្រូវទាក់ទង
+- Move rooms → ប្តូរបន្ទប់
+- Move people → ផ្លាស់ប្តូរមនុស្ស
+- Lives here → រស់នៅទីនេះ
+- Here now · until {date} → នៅទីនេះឥឡូវ · ដល់ {date}
+- Coming {date} → មកដល់ {date}
+- Back to Stays → ត្រឡប់ទៅការស្នាក់នៅ
+- Back to moving {name} → ត្រឡប់ទៅផ្លាស់ប្តូរ {name}
+- Who is moving? Pick the team or guest. → តើនរណាផ្លាស់ប្តូរ? ជ្រើសក្រុម ឬភ្ញៀវ។
+- Nobody is in a bed now or in the next 60 days. → គ្មាននរណាម្នាក់នៅលើគ្រែឥឡូវ ឬក្នុង ៦០ ថ្ងៃខាងមុខទេ។
+- Find a name… → រកឈ្មោះ…
+- {n} in beds → {n} នាក់នៅលើគ្រែ
+- Someone else → អ្នកផ្សេង
+- Who moves? Tap the people — or a whole room. → តើនរណាផ្លាស់ប្តូរ? ចុចលើមនុស្ស — ឬបន្ទប់ទាំងមូល។
+- {n} picked → បានជ្រើស {n}
+- Nobody picked yet → មិនទាន់ជ្រើសនរណាទេ
+- Unpick everyone → ដោះចេញទាំងអស់
+- Pick everyone → ជ្រើសទាំងអស់
+- Bed not found → រកគ្រែមិនឃើញ
+- Unpick this room → ដោះបន្ទប់នេះចេញ
+- Pick this room → ជ្រើសបន្ទប់នេះ
+- Bed → គ្រែ
+- Where to? Tap a room for the {n} you picked. The count is the beds free for their stay, from tonight. → ទៅណា? ចុចលើបន្ទប់សម្រាប់ {n} នាក់ដែលអ្នកបានជ្រើស។ ចំនួននោះគឺគ្រែទំនេរសម្រាប់ការស្នាក់នៅរបស់ពួកគេ ចាប់ពីយប់នេះ។
+- Men’s room → បន្ទប់បុរស
+- Women’s room → បន្ទប់ស្ត្រី
+- They’re in here → ពួកគេនៅទីនេះ
+- Room for all {n} → មានកន្លែងសម្រាប់ទាំង {n}
+- Move 1 person here → ផ្លាស់ ១ នាក់មកទីនេះ
+- Move {n} people here → ផ្លាស់ {n} នាក់មកទីនេះ
+- Move {n} here — the rest stay where they are → ផ្លាស់ {n} នាក់មកទីនេះ — អ្នកផ្សេងនៅកន្លែងដដែល
+- To make space, tap someone below to move them somewhere else first. Or tap a bed to swap one of your people with whoever is in it. → ដើម្បីរកកន្លែង ចុចលើនរណាម្នាក់ខាងក្រោមដើម្បីផ្លាស់ពួកគេទៅកន្លែងផ្សេងជាមុនសិន។ ឬចុចលើគ្រែដើម្បីប្តូរមនុស្សម្នាក់របស់អ្នកជាមួយអ្នកដែលនៅទីនោះ។
+- That bed is taken by {name} on some of those nights. Try another room. → គ្រែនោះ {name} បានយកហើយនៅយប់ខ្លះ។ សូមសាកបន្ទប់ផ្សេង។
+- Someone moved in the meantime — the list is fresh now, try again. → មាននរណាម្នាក់បានផ្លាស់ប្តូរក្នុងពេលនេះ — បញ្ជីត្រូវបានធ្វើឲ្យថ្មីហើយ សូមសាកម្តងទៀត។
+- Couldn’t move them — check your connection and try again. → មិនអាចផ្លាស់ពួកគេបានទេ — សូមពិនិត្យការតភ្ជាប់ ហើយសាកម្តងទៀត។
+- Moved back → បានផ្លាស់ត្រឡប់វិញ
+- Moved 1 person to {room} → បានផ្លាស់ ១ នាក់ទៅ {room}
+- Moved {n} people to {room} → បានផ្លាស់ {n} នាក់ទៅ {room}
+- Swap with {name} → ប្តូរជាមួយ {name}
+- Move {name} somewhere else → ផ្លាស់ {name} ទៅកន្លែងផ្សេង
+- To swap, pick just one of your people first. → ដើម្បីប្តូរ សូមជ្រើសមនុស្សតែម្នាក់របស់អ្នកជាមុនសិន។
+- Swapped with {name} → បានប្តូរជាមួយ {name}
+- How SR Hospitality works → របៀបប្រើ SR Hospitality
+- Someone asks to stay → មាននរណាម្នាក់សុំស្នាក់នៅ
+- Their request waits under “Waiting for beds” on Stays. Tap ✨ Book it: the app picks beds and puts names in. Check it, then Save. → សំណើរបស់ពួកគេរង់ចាំនៅក្រោម “រង់ចាំគ្រែ” ក្នុងការស្នាក់នៅ។ ចុច ✨ កក់វា៖ កម្មវិធីជ្រើសគ្រែ ហើយដាក់ឈ្មោះឲ្យ។ ពិនិត្យវា រួចរក្សាទុក។
+- They arrive → ពួកគេមកដល់
+- Tap ✓ Arrived on their card. When they go, tap ✓ Left, and their beds are free from that night. → ចុច ✓ បានមកដល់ លើកាតរបស់ពួកគេ។ ពេលពួកគេចេញ ចុច ✓ បានចាកចេញ ហើយគ្រែរបស់ពួកគេទំនេរចាប់ពីយប់នោះ។
+- Move people to another room → ផ្លាស់មនុស្សទៅបន្ទប់ផ្សេង
+- Tap 🔀 Move people (or 🔀 Move rooms on someone’s card). Pick who moves, then the room. Full room? Tap who is in it to move them out first, or swap. → ចុច 🔀 ផ្លាស់ប្តូរមនុស្ស (ឬ 🔀 ប្តូរបន្ទប់ លើកាតរបស់នរណាម្នាក់)។ ជ្រើសអ្នកដែលផ្លាស់ រួចជ្រើសបន្ទប់។ បន្ទប់ពេញ? ចុចលើអ្នកដែលនៅទីនោះដើម្បីផ្លាស់ពួកគេចេញជាមុន ឬប្តូរ។
+- See who sleeps where → មើលថាអ្នកណាគេងនៅណា
+- The Beds tab: Free beds shows which rooms have space each night; the Bed board shows every bed on one night. → ផ្ទាំងគ្រែ៖ គ្រែទំនេរ បង្ហាញបន្ទប់ណាមានកន្លែងរៀងរាល់យប់ ផ្ទាំងគ្រែ បង្ហាញគ្រែទាំងអស់ក្នុងមួយយប់។
+- A guest or speaker wants a room → ភ្ញៀវ ឬអ្នកអធិប្បាយចង់បានបន្ទប់
+- Tap 🔗 Guest booking link and send it to them. What they fill in comes here as a request. → ចុច 🔗 តំណកក់បន្ទប់សម្រាប់ភ្ញៀវ ហើយផ្ញើទៅពួកគេ។ អ្វីដែលពួកគេបំពេញ នឹងមកទីនេះជាសំណើ។
+- Rooms and beds → បន្ទប់ និងគ្រែ
+- Set up: add or change rooms, beds and who on staff lives where. → រៀបចំ៖ បន្ថែម ឬប្តូរបន្ទប់ គ្រែ និងបុគ្គលិកណារស់នៅណា។

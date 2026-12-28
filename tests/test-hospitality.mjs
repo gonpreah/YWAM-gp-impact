@@ -294,7 +294,7 @@ mem.teamTrips = [{ id: 'tt_names', campus: 'siemreap', name: 'Names Team', from:
 mem.candidates = [{ id: 'cdN', type: 'team', name: 'Lee Leader', campus: 'siemreap', stage: 'arrived', portal: { form: { answers: { teamName: 'Names Team', leaderName: 'Lee Leader', coLeaders: [{ name: 'Co Leader', sex: 'f' }] } }, members: [{ name: 'Max Member', sex: 'm' }, { name: 'Lee Leader', sex: 'm' }, { name: 'Fay Member', sex: 'f' }], docs: [] } }];
 r = await call('getHospitality', H);
 const nq = r.requests.find(q => q.tripId === 'tt_names');
-ok('a team’s request carries everyone on its portal list — leader, co-leaders, members — once each', nq && nq.people.map(p => p.name + ':' + p.sex).join() === 'Lee Leader:,Co Leader:f,Max Member:m,Fay Member:f', JSON.stringify(nq && nq.people));
+ok('a team’s request carries everyone on its portal list — leader, co-leaders, members — once each (the leader, listed again among the members, takes the sex given there)', nq && nq.people.map(p => p.name + ':' + p.sex).join() === 'Lee Leader:m,Co Leader:f,Max Member:m,Fay Member:f', JSON.stringify(nq && nq.people));
 ok('… and nobody outside Hospitality gets them', (await call('getHospitality', ['tom', '1234'])).requests === undefined);
 
 console.log('=== a group’s people ===');

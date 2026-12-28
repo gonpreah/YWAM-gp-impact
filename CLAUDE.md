@@ -2236,6 +2236,35 @@ not beta. This replaces the tabs and the Overview described below where they dif
   and the Skills Training director of that campus, not every admin; Reminders → "Right away" turns them off.
 - tests/test-hospitality.mjs, test-hospitality-page.mjs (`HP_SHOTS=<folder>`). Khmer §307.
 
+## SR Hospitality, simpler: Move people, teams that left, head counts that follow (Dec 2026, Andrew)
+"Make it easy … to move people around to make space for other teams … even current teams … why is the YWAM Worcester team still there?
+They left already … Cascades … 10 people … marked it as 11 … the booking layout is very cluttered … a button on top that goes back."
+- **🔀 Move people** (Stays, beside ＋ New booking and the guest link, `#hospMoveGo`; and 🔀 Move rooms on a card with beds,
+  `[data-hospmoverooms]`; end of 06-numbers-contract.js, `hmvHtml_` / `bindHmv_`, `S.hmv`, `#hmv`): pick who is moving (`[data-hmvpick]`,
+  a search over six), then their people by the room they're in (`[data-hmvsel]`, a whole room `[data-hmvroomall]`, `#hmvAll`), then a room
+  (`[data-hmvroom]`: "Room for all n" / "n free" / Full / They're in here, a men's or women's room flagged) → **Move n people here**
+  (`#hmvGo`, or `#hmvGoSome` for those that fit) → `#hmvDone` with **Undo** (`#hmvUndo`, the moves reversed). A full room: tap whoever
+  is in a bed (`[data-hmvtaken]`) → Swap (one of yours picked) or **Move them somewhere else** (`#hmvMoveOut`, which comes back with
+  `#hmvBackTo`). Free means free from tonight to the end of their stay — a team here now is never blocked by nights already gone.
+- **Server**: `hospMoveMany(user, pin, moves)` — [{bookingId, from, to}] (≤ `HOSP_MOVE_MAX` 60), all or nothing (an error says which
+  move, `at`), each through `hospMoveOne_` (the one move `hospMoveBed` also uses: swaps, places, takes off); overlap counts only nights
+  from tonight (`hospShare_`).
+- **❓ How SR Hospitality works** (`hospHowHtml_`, `#hospHow`, folded, `S.hospHowOpen`): six rows on what people do and where.
+- **← SR Hospitality**: inside a booking form, a room, or a move, the top button (`#hospBack[data-hosphome]`) closes that and stays on
+  SR Hospitality; on the page itself it is ← My Ministry as before.
+- **The booking form in steps** (`hospStep_`): 1 Who is coming? · 2 When? · 3 How many? · 4 Beds. Names fold (`#hospNamesFold`, open
+  while the portal has names waiting); all beds picked → one line with Change beds (`#hospPickedSum`, `#hospBedsChange`,
+  `S.hospBedsOpen`); full rooms fold (`#hospFullToggle`); notes fold (`#hospNotesFold`); Cancel and Save stick to the bottom (`.hospFormBar`).
+- **A team that has left frees its beds by itself**: `hospTripMoved_` used to leave a booking marked Arrived alone, so a team that went
+  home early kept its beds; now an arrived team's leaving day follows its trip (the day they came stays). And every hour
+  (`hospLeftSweep_` from `runReminders`) a team booking whose Teams Database leaving day has come is marked Left that day (`went`,
+  `wentWas` so Undo works, by `tool:left`), with a change line "{team} has left — their beds are free".
+- **The booking follows the head count** (`hospTripSized_`, after `hospTripMoved_` in `syncTeamTrip_` and `saveTeamTrip`): when a team's
+  size or men / women change on the portal or in the Teams Database, its booking (not Left, not lasting) is for max(size, men + women);
+  beds beyond that come off (named ones kept first), and a change line says "11 → 10 people · Beds freed: …" or "pick 2 more beds".
+  `teamPeople_` counts a leader listed again among the members once (that was Cascades' 11).
+- tests/test-hosp-simple.mjs (server), tests/test-hosp-simple-ui.mjs (`HS_SHOTS=<folder>`). Khmer §314.
+
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
 - **The Overview leads with what needs you** (`hospAttnHtml_`): the change cards (below), then `#hospAttn` "Needs you" —
   teams cancelled with beds still booked, requests waiting for beds, bookings in the next 14 days with beds to pick
