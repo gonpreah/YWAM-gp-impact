@@ -3417,6 +3417,7 @@ async function rockSave_(s, x, only) {
     if (x.scoreId !== undefined) rec.scoreId = dutyText_(x.scoreId, 60);   // the scorecard number this rock moves (the meeting's, Dec 2026)
     if (x.goalId !== undefined) rec.goalId = /^g_[a-z0-9_]{1,40}$/.test(String(x.goalId || '')) ? String(x.goalId) : '';   // the year’s goal it serves (our vision, Dec 2026)
     if (x.stage === 'todo' || x.stage === 'doing') rec.stage = x.stage;   // where it stands on the projects board, before anything is counted
+    if (!prev && isDate_(x.due)) rec.due = x.due;   // the project's own day, kept for when the star comes off again
     if (!prev && x.fromRock) rec.fromRock = str_(x.fromRock, 120);   // last quarter's unfinished rock, carried on
     if (!prev) { rec.at = now; rec.by = s.id; }
     if (i > -1) d.rocks[i] = rec; else d.rocks.push(rec);
@@ -9035,7 +9036,7 @@ const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'teach', 'mediastory', 'workscore', 'gptabs', 'motion'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'teach', 'mediastory', 'workscore', 'gptabs', 'motion', 'onelist'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -9045,12 +9046,13 @@ async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
   const d = await readJSON('beta', {});
   if (d.off && d.off[f]) return false;   // deleted from the Beta page: off for everyone, testers too
-  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && (d.open[f] || (f === 'projects' && ((d.open.somd && !(d.off && d.off.somd)) || (d.open.gptabs && !(d.off && d.off.gptabs))))));   // the first 90 days, and GP Tasks' four tabs, run on the Projects and Issues boards   // the first 90 days run on the Projects and Issues boards
+  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && (d.open[f] || (f === 'projects' && ((d.open.somd && !(d.off && d.off.somd)) || (d.open.gptabs && !(d.off && d.off.gptabs)) || (d.open.onelist && !(d.off && d.off.onelist))))));   // the first 90 days, and GP Tasks' four tabs, run on the Projects and Issues boards   // the first 90 days run on the Projects and Issues boards
 }
 async function betaOut_(s) {
   const d = await readJSON('beta', {}), open = {};
   const off = {};
   BETA_FEATURES.forEach(function (f) { if (d.off && d.off[f]) off[f] = true; else if ((d.open && d.open[f]) || betaLeader_(s, f)) open[f] = true; });
+  if (open.onelist && !off.gptabs) open.gptabs = true;   // every list a project sits on GP Tasks' tabs
   if ((open.somd || open.gptabs) && !off.projects) open.projects = true;
   return { tester: betaTester_(s), open: open, off: off, admin: !!(s && s.isAdmin) };
 }
@@ -26621,13 +26623,13 @@ async function projConvert(username, pin, x) {
   const owner = x.owner === undefined ? (src.owner || (x.kind === 'issue' ? s.id : '')) : (await projOwner_(s, src, x.owner, src.owner));
   let made = '';
   if (to === 'rock') {
-    const r = await rockSave_(s, { campus: src.campus, dept: src.dept, ministry: src.ministry || '', title: src.title, note: src.note || '', owner: owner, year: Number(x.year), q: Number(x.q), goalId: src.goalId || '', scoreId: src.scoreId || '', fromRock: past ? id : '' });
+    const r = await rockSave_(s, { campus: src.campus, dept: src.dept, ministry: src.ministry || '', title: src.title, note: src.note || '', owner: owner, year: Number(x.year), q: Number(x.q), goalId: src.goalId || '', scoreId: src.scoreId || '', due: src.due || '', fromRock: past ? id : '' });
     if (!r || !r.ok) return r || { ok: false, err: 'busy' };
     made = r.saved;
   } else {
     made = meetId_('pj_'); const now = new Date().toISOString();
     const rec = { id: made, campus: src.campus, dept: src.dept, ministry: src.ministry || '', owner: owner, title: String(src.title).slice(0, PROJ_MAX.title), note: String(src.note || '').slice(0, PROJ_MAX.note),
-      status: x.kind === 'rock' ? (src.status === 'done' ? 'done' : src.status === 'off' ? 'stuck' : (rockPct_(undefined, src, src.status) > 0 || src.stage === 'doing') ? 'doing' : 'todo') : 'todo', due: '', by: s.id, at: now, updated: now, updatedBy: s.id };
+      status: x.kind === 'rock' ? (src.status === 'done' ? 'done' : src.status === 'off' ? 'stuck' : (rockPct_(undefined, src, src.status) > 0 || src.stage === 'doing') ? 'doing' : 'todo') : 'todo', due: x.kind === 'rock' && isDate_(src.due) ? src.due : '', by: s.id, at: now, updated: now, updatedBy: s.id };
     if (rec.status === 'done') rec.doneAt = now;
     if (src.goalId) rec.goalId = src.goalId; if (src.scoreId) rec.scoreId = src.scoreId; if (past) rec.fromRock = id;
     const w = await mutateKey_('projects', {}, function (d) { projFix_(d); if (d.projects.length >= PROJ_MAX.projects) return { abort: true, ok: false, err: 'too_many' }; d.projects.push(rec); return { ok: true }; });
@@ -27063,6 +27065,11 @@ async function saveGpTask(username, pin, task) {
     t.assignees = next;
   }
   if (rockOn && (edits || t.by === s.id || assigned)) { if (rock) { t.rockId = rock.id; delete t.projId; } else delete t.rockId; }
+  /* one of my own tasks put into a team's project or rock moves to that team's list, or nobody else would see it (Dec 2026, Uriah); it stays mine */
+  if (x.id && home && !x.listId && L.scope === 'personal' && L.ownerId === s.id && !(L.members || []).length && !isMeRock_(home) && home.campus !== GP_CAMPUS) {
+    const to = gptMinList_(d, home.campus, home.dept, home.dept === LEADERSHIP_DEPT ? '' : (home.ministry || ''), s.id).list;
+    if (to) { t.listId = to.id; if (!(t.assignees || []).length) { t.assignees = [s.id]; t.assignedAt = Object.assign({}, t.assignedAt, { [s.id]: now }); } }
+  }
   if (projOn && (edits || t.by === s.id || assigned)) { if (proj) { t.projId = proj.id; delete t.rockId; } else delete t.projId; }   // a task is part of a project or a rock, never both
   t.updated = now;
   await writeJSON('gpTasks', d);

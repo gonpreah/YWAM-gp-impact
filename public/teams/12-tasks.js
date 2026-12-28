@@ -93,6 +93,7 @@ function gptTake_(d){
 /* the red number: what is in your Inbox — its own open tasks, and what you were given and haven't filed elsewhere */
 function gptInboxCount_(){
   var G=S.gpt, m=gptMain_(); if(!G || !m) return (S.gpTaskInfo && S.gpTaskInfo.inbox) || 0;
+  if(typeof olOn_==='function' && olOn_() && (S.pj||{}).d) return olInbox_().length;   // a task inside a project isn't in the Inbox (92-onelist.js)
   return G.tasks.filter(function(x){ return !x.done && x.status!=='declined' && (x.listId===m.id || (gptGiven_(x) && gptFiledIn_(x)===m.id)); }).length;
 }
 function gptBadge_(n){ return n ? '<span class="gtBadge">'+n+'</span>' : ''; }
@@ -186,14 +187,17 @@ function gptSortIn_(L){ return function(a,b){ return gptOrderIn_(a,L)-gptOrderIn
    "＋ New list" opens a small sheet for the name — lists are added as you go. ---- */
 S.gtNew=null; S.gtMenu=false; S.gtColorFor=null; S.gtShareFor=null;
 function gptPageHtml_(scope, embedded){
+  var olp=!scope && !embedded && typeof olOn_==='function' && olOn_();   // beta 'onelist': every list is a project (92-onelist.js)
+  if(olp && !olListOpen_()) return olTasksHtml_();
   var h='';
   S.gptScope=scope||null;
   /* the ministry's page (Uriah, Oct 2026: "like the personal GP Tasks, just that ministry's tasks") is the same page, with its list */
   h+=gpTaInstallHtml_();   // the tasks app, opened in a browser: put it on the Home Screen
-  if(!embedded && !gpTasksApp_()) h+='<button class="linkbtn" id="gptBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.gptFrom==='ministry' ? t('My Ministry') : t('My Home'))+'</button>'+
+  if(olp) h+='<button class="linkbtn" data-olback="1" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(ol_('tasks'))+'</button>'+ctSegHtml_('tasks');
+  else if(!embedded && !gpTasksApp_()) h+='<button class="linkbtn" id="gptBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.gptFrom==='ministry' ? t('My Ministry') : t('My Home'))+'</button>'+
     (scope ? '<h2 class="gtTitle">'+gptIc_('tasks')+' '+esc(t('GP Tasks'))+' · '+esc(t(scope.min||scope.dept))+'</h2>' : ctSegHtml_('tasks'));
   if(!S.gpt){ if(!S.gptLoading && !S.gptErr && !(gpTasksApp_() && S.bootStale)) setTimeout(gptLoad_, 0); /* the tasks app: the boot on its way brings the tasks */ return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr ? t('Couldn’t load the tasks — pull down to try again.') : t('Loading…'))+'</p></div>'; }
-  var G=S.gpt, lists=gptLists_(scope);
+  var G=S.gpt, lists=gptLists_(scope); if(olp) lists=lists.filter(function(L){ return !gptIsMain_(L); });
   var ids=lists.map(function(L){ return L.id; });
   if(ids.indexOf(S.gptList)===-1) S.gptList=ids[0] || null;
   /* the tabs — hold one and drag it to change their order */
@@ -202,7 +206,7 @@ function gptPageHtml_(scope, embedded){
   if(pjs){ pjNeed_(); if(S.wk==='all') S.wk=''; pjx=pjWk_(); }
   h+=pjs ? pjTabsHtml_(false) : '<div class="gtBar"><div class="gtTabs" role="tablist">'+
     lists.map(function(L){ return '<button class="gtTab'+(S.gptList===L.id?' on':'')+'" data-gptlist="'+esc(L.id)+'" role="tab">'+gptKindIc_(L)+esc(gptChipName_(L))+gptColorDot_(L)+(gptIsMain_(L) ? gptBadge_(gptInboxCount_()) : '')+'</button>'; }).join('')+
-    (scope ? '' : '<button class="gtTab gtNewList" id="gptNewListBtn">＋ '+esc(t('New list'))+'</button>')+'</div>'+
+    (scope || olp ? '' : '<button class="gtTab gtNewList" id="gptNewListBtn">＋ '+esc(t('New list'))+'</button>')+'</div>'+
     '<button class="gtMenuBtn" id="gtMenuBtn" aria-label="'+esc(t('List options'))+'">⋮</button></div>';
   if(S.gtMenu) h+=gtMenuHtml_(scope);
   if(S.gtShareFor){ var SL=gptListById_(S.gtShareFor); if(SL) h+='<div class="scrim" id="gtShareScrim"></div><div class="gtSheet" id="gtShareSheet" role="dialog"><div class="gtSheetHead"><b>'+esc(gpT('Share “{title}”',{title:SL.title}))+'</b></div>'+
@@ -407,6 +411,7 @@ function gtNewHtml_(){
   return '<div class="scrim" id="gtNewScrim"></div><div class="gtSheet" id="gtNew" role="dialog" aria-label="'+esc(t('New task'))+'">'+
     (asks ? '<p class="hint gtAsks">🤝 '+esc(gpT('A request to {name} — they say whether they can take it on.',{name:t(L.ministry||L.dept)}))+'</p>' : '')+
     '<input type="text" id="gptAddInput" class="gtNewTitle" maxlength="200" placeholder="'+esc(t('New task'))+'" value="'+esc(N.title||'')+'">'+
+    (typeof olForHtml_==='function' ? olForHtml_(N) : '')+
     (N.showNotes ? '<textarea id="gtNewNotes" rows="2" maxlength="2000" placeholder="'+esc(t('Add details'))+'">'+esc(N.notes||'')+'</textarea>' : '')+
     (N.showWhen ? '<div class="gtWhen"><input type="date" id="gptAddDue" value="'+esc(N.due||'')+'" aria-label="'+esc(t('Set date'))+'"><input type="time" id="gptAddTime" step="900" value="'+esc(N.time||'')+'" aria-label="'+esc(t('Set time'))+'"></div>' : '')+
     (N.showWho ? ppickHtml_({ key:'new', people:ppickPeopleFor_(L), chosen:N.whos, multi:true, placeholder:t('Type a name to give it to them'),
@@ -781,9 +786,10 @@ function gtSaveNew_(){
   var v=(N.title||'').trim(); if(!v){ showMsg(t('Give it a title first')); return; }
   var L=gptListById_(N.listId), P=N.part; if(!L && !P){ showMsg(t('Make a list first')); return; }
   var asks=!P && !L.canEdit;
+  if(P && !(N.whos||[]).length && typeof olForMe_==='function' && olForMe_()) N.whos=[S.me.id];
   var whos=N.whos||[], at=P ? {} : { listId:L.id }; if(P) at[P.k==='rock' ? 'rockId' : 'projId']=P.id;
   gptSaveTask_(Object.assign(at, { title:v, notes:N.notes||'', due:N.due||'', time:N.due ? (N.time||'') : '' }, whos.length || !P ? { assignees:whos } : {}),
-    asks ? gpT('Asked — {name} will see it in their list',{name:t(L.ministry||L.dept)}) : (whos.length ? gpT('Added — {name} will be told',{name:whos.map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ')}) : t('Added')),
+    asks ? gpT('Asked — {name} will see it in their list',{name:t(L.ministry||L.dept)}) : (whos.length && !(whos.length===1 && whos[0]===S.me.id) ? gpT('Added — {name} will be told',{name:whos.map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ')}) : t('Added')),
     function(){ S.gtNew=null; if(typeof pjT_==='function') pjT_().tab=''; }, N);
 }
 /* My Ministry: one row under the department and ministry, Ministry Tasks (n) ›, that opens the
@@ -793,7 +799,7 @@ function gtSaveNew_(){
 function gptGoList_(id, slide){ var pjl=!S.gptScope && gptPjRow_() && (S.view==='tasks' || S.view==='projects') ? pjLook_() : ''; S.wk=''; if(pjl) pjPlace_(pjl); if(S.pj) S.pj.tab=''; S.gptList=id; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
 function gptOpenMinistry_(dept, min){ S.gptPageScope={ dept:dept, min:min||'' }; S.gptFrom='ministry'; S.view='tasks'; S.gptList=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* My Home: the line on the card, and the small button by Weekly Goals */
-function gptOpenPage_(from){ S.gptHw=false; S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.wk=''; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
+function gptOpenPage_(from){ if(S.ol) S.ol.list=false; S.gptHw=false; S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.wk=''; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* the bell: given a task, asked for help, a request turned down */
 function gptNotifItems_(){
   var I=S.gpTaskInfo, out=[]; if(!I) return out;

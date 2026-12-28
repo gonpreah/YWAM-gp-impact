@@ -3901,6 +3901,26 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   button beside the tabs (tasks with a day show on it). Icons are drawn in the GP Tasks logo's style (`g4Ico_`).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
+## Every list is a project — in beta, part `onelist` (teams/92-onelist.js, Dec 2026, Uriah)
+"I'm worried about people just worrying about tasks and not connecting the tasks to the projects … the inbox for whatever random tasks … every
+time you made a new list, that list would become a project" — and a list may be just for me. On top of `gptabs` (which it opens, with `projects`);
+rejecting it on the Beta page brings Andrew's tabs back as they were. **Nothing new is stored**: a list is a project, a starred one a rock.
+- **Tasks** (`olTasksHtml_`, from the top of `gptPageHtml_`; `#olTasks`, `[data-olwhob]` Mine · My team · This week, `gp-ol-who`): 📥 Inbox (`#olInbox`,
+  only tasks in no project — the red number too, `gptInboxCount_`), ★ this quarter's rocks, 📁 projects, next quarter's rocks — a card each
+  (`[data-olcard="k|id"]`) with its open tasks (`gtItemHtml_`), "＋ Add a task here" (`[data-oladd]`, `#olIn`; added on Mine it is mine, `olForMe_`)
+  and, on Mine, "n more with others". 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in one. My team also lists what in a ministry's
+  list is in no project (`[data-olloose]`). Older plain lists open as before (`S.ol.list`, `[data-olback]`), under My older lists.
+- **＋ New list** (`[data-olnew]` → `#olNew`): a name and whose — my teams or 🔒 Just me (dept `_me`: only its owner is ever sent it, its tasks stay in
+  their own Inbox list, and no team's numbers count it). A new task asks "What is it for?" (`olForHtml_` in gtNewHtml_, `#olPick`): rocks,
+  projects, Inbox, New list.
+- **Projects** (`olProjPageHtml_`, from g4PageHtml_): one flat list, rocks first with On / Off track; Board and Timeline are 90-gptabs.js's. Opened
+  (`olOneHtml_`): ⭐ Rock this quarter (`[data-olstar]` → `projConvert`; the due day is kept on the rock for when the star comes off), On track ·
+  Off track · Done, its tasks, Change (name, day, who leads, delete), "Helps with ★" for a project tied to a rock before.
+- **Server**: one of my own tasks put into a team's project or rock moves to that team's list (assigned to me if nobody was) — in my personal
+  list nobody else saw it.
+- The separate GP Tasks app is unchanged. tests/test-onelist-ui.mjs (`OL_SHOTS=<folder>`). Words inline {en, km} (`OL_TX`), Khmer a draft.
+  sw.js SHELL v100.
+
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
 "Make department meetings in the department directors tabs for their ministries to run a mini eos" — and "make sure that the meetings
 interface uses all the same issues, rocks, scorecards … make sure they're linked". The leadership meeting's seven parts in 30, 45 (default) or
