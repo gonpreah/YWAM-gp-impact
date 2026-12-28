@@ -123,6 +123,7 @@ function lmApply_(d){
   if(d.board && d.board.ok!==false && Array.isArray(d.board.cards)){ S.lead=d.board; S.leadErr=''; }
   var m=Object.assign({}, d); delete m.board;
   ['score','rocks','headlines','past','weeks'].forEach(function(k){ if(!Array.isArray(m[k])) m[k]=[]; });
+  if(!('fin' in d) && S.meet && S.meet.fin) m.fin=S.meet.fin;   // only getLeadMeeting carries the finance glance
   m.minutes=m.minutes||{}; S.meet=m; rocksFromMeet_(m); if(typeof rocksStarsFromMeet_==='function') rocksStarsFromMeet_(m);   // leadership's rocks are the app's rocks (teams/28-rocks.js)
   if(S.meetPend && m.run) Object.assign(m.run, S.meetPend);   // taps not sent yet stay on screen
   if(S.meetSpPend && m.run) m.run.staffPlan=S.meetSpPend;       // so does a staff-meeting plan still being typed
@@ -185,6 +186,7 @@ function leadMeetHtml_(){
     : '<div class="lmNextLine"><span class="leadNextLabel">'+esc(t('Next meeting'))+'</span> <b>'+esc(lmDayName_()+' '+hospDate_(next))+'</b></div>'+
     '<div class="lmLedBy">🎤 '+(who ? esc(gpT('Led by {name}',{name:who})) : esc(t('Nobody is down to lead yet'))+' · <button class="linkbtn inline" id="lmPlanWho">'+esc(t('Plan who leads'))+'</button>')+'</div>')+
     '<div class="hint" style="margin:2px 0 10px">'+esc(gpT('{n} minutes · seven parts · one screen each, with a clock',{n:total}))+'</div>'+
+    lmLobbyHtml_()+
     '<button class="btn" id="lmStart" style="margin-top:0">▶ '+esc(t('Start the meeting'))+'</button>'+
     '<button class="linkbtn inline" id="lmSetOpen">⚙️ '+esc(brOn_() ? t('Minutes for each part') : t('Meeting day and minutes'))+'</button></div>';
   if(lmFun_()) h=h.replace('<div class="card lmHead">', lfDoneHtml_()+'<div class="card lmHead">'+lfStreakHtml_());
@@ -591,11 +593,45 @@ function lmSpSend_(){
 }
 
 /* ---------- binding ---------- */
+/* Who is here, by itself (Dec 2026, Andrew: "before the person who initiates this meeting starts the meeting, their face will show up
+   highlighted, just by them going on to it … you don't have to manually tap the names … and then being able to go through it
+   together"). While the Meeting tab is open the page says so every LM_HERE_POLL (leadMeetHere); the answer is the whole meeting, so the
+   faces light up as people open it, and once it runs every phone follows the part it is on. Nothing typed is ever redrawn under a finger. */
+var LM_HERE_POLL=30000, LM_HERE_RUN=15000;   // before it starts / while it runs (so every phone follows the part soon after the leader moves on)
+function lmHereNow_(){ var M=lmM_(), h=(M && M.hereNow) || []; if(S.me && h.indexOf(S.me.id)===-1) h=h.concat([S.me.id]); return h; }
+function lmLobbyHtml_(){
+  var people=leadOwnerOptions_(), here=lmHereNow_(), roster=S.roster||[], n=people.filter(function(p){ return here.indexOf(p.id)>-1; }).length;
+  var face=function(p){ var who=roster.filter(function(x){ return x.id===p.id; })[0] || { name:p.name }; try { return avatarHtml(who, 'lfFace'); } catch(e){ return '<span class="lfFace lfInit">'+esc(String(firstName_(p.name)||'?').charAt(0))+'</span>'; } };
+  return '<div class="lmLobby" id="lmLobby"><div class="lmLobbyHead"><b>👋 '+esc(gpT('Here now · {n}',{n:n}))+'</b><span class="hint">'+esc(t('Faces light up as people open the meeting'))+'</span></div>'+
+    '<div class="lfFaces lmLobbyFaces">'+people.map(function(p){ var on=here.indexOf(p.id)>-1;
+      return '<span class="lfPerson'+(on?' on':'')+'" data-lmlobby="'+esc(p.id)+'">'+face(p)+'<span class="lfPName">'+esc(firstName_(p.name))+'</span>'+(on?'<span class="lfTick" aria-hidden="true">✓</span>':'')+'</span>'; }).join('')+'</div></div>';
+}
+function lmHereSig_(){ var M=lmM_(); if(!M) return ''; var r=M.run; return JSON.stringify([(M.hereNow||[]).slice().sort(), r ? [r.part, (r.present||[]).slice().sort(), r.leader, r.issue, (r.top||[]).join()] : 0, (M.past||[]).length]); }
+function lmHere_(){
+  if(!S.auth || !S.auth.user || S.meetHereBusy || !document.getElementById('leadMeet')) return;
+  S.meetHereBusy=true; S.meetHereAt=Date.now(); var before=lmHereSig_();
+  run('leadMeetHere',[S.auth.user,S.auth.pin],function(d){ S.meetHereBusy=false;
+    if(!(d && d.ok && Array.isArray(d.parts))) return;
+    lmApply_(d);
+    var a=document.activeElement, typing=a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#leadMeet');
+    if(lmHereSig_()!==before && !typing && !S.meetBusy && !S.meetPend) render();
+  }, function(){ S.meetHereBusy=false; });
+}
+function lmHereLoop_(){
+  if(S.meetHereT) return;
+  S.meetHereT=setInterval(function(){
+    if(!document.getElementById('leadMeet')){ clearInterval(S.meetHereT); S.meetHereT=null; return; }
+    var M=lmM_(), gap=M && M.run ? LM_HERE_RUN : LM_HERE_POLL;
+    if(document.visibilityState==='visible' && Date.now()-(S.meetHereAt||0)>=gap-1500) lmHere_();
+  }, LM_HERE_RUN);
+}
 function bindMeeting_(){
   var go=document.getElementById('lbMeetGo'); if(go) go.onclick=function(){ gpTap(); S.lwTab='board'; lwTabKeep_('board'); S.leadTab='meet'; render(); window.scrollTo(0,0); };
   var root=document.getElementById('leadMeet'); if(!root) return;
   if(document.getElementById('lmMyStars') && typeof bindMyScore_==='function') bindMyScore_();
   if(!S.meet && !S.meetLoading && !S.meetErr) lmLoad_();
+  if(!S.meetHereAt || Date.now()-S.meetHereAt>LM_HERE_POLL-2000) lmHere_();   // I'm here: my face lights up on everyone's phone
+  lmHereLoop_();
   var rt=document.getElementById('lmRetry'); if(rt) rt.onclick=function(){ S.meetErr=''; S.leadErr=''; lmLoad_(true); render(); };
   if(!S.meet || !S.lead) return;
   var T=lmT_(), M=S.meet, on=function(sel, fn){ root.querySelectorAll(sel).forEach(function(el){ el.onclick=function(e){ gpTap(); fn(el, e); }; }); };

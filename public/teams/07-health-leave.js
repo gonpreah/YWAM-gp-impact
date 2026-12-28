@@ -764,15 +764,17 @@ function leadFormHtml_(){
    it over another column and let go; with a mouse, just drag it. A short
    tap opens it. While a card is held the board scrolls sideways if the
    finger nears its edge. */
-function leadDrag_(onTap, onDrop){
-  var board=document.querySelector('#leadBoard .leadCols'); if(!board) return;
+/* o (optional) = {board, card, col}: another board drawn in the same look (GP Tasks' beta board, teams/90-gptabs.js) */
+function leadDrag_(onTap, onDrop, o){
+  o=o||{}; var CA=o.card||'data-leadcard', CO=o.col||'data-leadcol';
+  var board=o.board || document.querySelector('#leadBoard .leadCols'); if(!board) return;
   var HOLD=320, d=null;
-  var colAt=function(x, y){ var el=document.elementFromPoint(x, y); return el && el.closest ? el.closest('[data-leadcol]') : null; };
+  var colAt=function(x, y){ var el=document.elementFromPoint(x, y); return el && el.closest ? el.closest('['+CO+']') : null; };
   var mark=function(col){ board.querySelectorAll('.leadCol.drop').forEach(function(c){ if(c!==col) c.classList.remove('drop'); }); if(col) col.classList.add('drop'); };
   var lift=function(){
     if(!d || d.ghost) return;
     var r=d.el.getBoundingClientRect();
-    d.ghost=d.el.cloneNode(true); d.ghost.classList.add('leadGhost'); d.ghost.removeAttribute('data-leadcard');
+    d.ghost=d.el.cloneNode(true); d.ghost.classList.add('leadGhost'); d.ghost.removeAttribute(CA);
     d.ghost.style.width=r.width+'px'; d.dx=d.x-r.left; d.dy=d.y-r.top;
     document.body.appendChild(d.ghost); d.el.classList.add('lifted');
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
@@ -793,12 +795,12 @@ function leadDrag_(onTap, onDrop){
     var was=d; d=null;
     mark(null);
     if(was.ghost){ was.ghost.remove(); was.el.classList.remove('lifted');
-      var col=!cancel && colAt(was.x, was.y); if(col) onDrop(was.id, col.getAttribute('data-leadcol'));
+      var col=!cancel && colAt(was.x, was.y); if(col) onDrop(was.id, col.getAttribute(CO));
       return true; }
     return false;
   };
-  board.querySelectorAll('[data-leadcard]').forEach(function(el){
-    var id=el.getAttribute('data-leadcard');
+  board.querySelectorAll('['+CA+']').forEach(function(el){
+    var id=el.getAttribute(CA);
     el.addEventListener('touchstart', function(e){
       if(e.touches.length!==1) return;
       var p=e.touches[0]; d={ el:el, id:id, x:p.clientX, y:p.clientY, sx:p.clientX, sy:p.clientY, touch:true };
@@ -810,15 +812,16 @@ function leadDrag_(onTap, onDrop){
       if(d.ghost){ e.preventDefault(); move(p.clientX, p.clientY); return; }
       if(Math.abs(p.clientX-d.sx)+Math.abs(p.clientY-d.sy)>10){ clearTimeout(d.hold); d=null; }   // a scroll, not a hold
     }, { passive:false });
-    el.addEventListener('touchend', function(e){ if(!d || d.el!==el) return; var lifted=!!d.ghost; end(false); if(lifted) e.preventDefault(); else { e.preventDefault(); onTap(id); } });
+    el.addEventListener('touchend', function(e){ if(!d || d.el!==el) return; var lifted=!!d.ghost; end(false); if(lifted) e.preventDefault(); else { e.preventDefault(); onTap(id, e.target, true); } });
     el.addEventListener('touchcancel', function(){ if(d && d.el===el) end(true); });
     el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     el.addEventListener('mousedown', function(e){
       if(e.button!==0) return;
+      if(o.card && e.target.closest && e.target.closest('input,select,textarea')) return;
       e.preventDefault();
       d={ el:el, id:id, x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY };
       var mm=function(ev){ if(!d) return; if(!d.ghost && Math.abs(ev.clientX-d.sx)+Math.abs(ev.clientY-d.sy)>6){ d.x=ev.clientX; d.y=ev.clientY; lift(); } else move(ev.clientX, ev.clientY); };
-      var mu=function(ev){ document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); if(!d) return; d.x=ev.clientX; d.y=ev.clientY; if(!end(false)) onTap(id); };
+      var mu=function(ev){ document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); if(!d) return; d.x=ev.clientX; d.y=ev.clientY; if(!end(false)) onTap(id, ev.target, false); };
       document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu);
     });
   });

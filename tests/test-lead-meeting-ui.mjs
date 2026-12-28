@@ -193,7 +193,10 @@ await hub(page); await page.click('[data-lmsec="todos"]'); await wait(page);
 ok('last week’s two, none done yet', /0 of 2 done/.test(await txt(page, '#lmTodoPct')) && (await page.$$('#lmTodos .lmTodo')).length === 2);
 
 console.log('=== running the meeting ===');
-await hub(page); await page.click('#lmStart'); await page.waitForSelector('#lmRun'); await wait(page, 1300);
+await hub(page); await page.waitForSelector('#lmLobby', { timeout: 6000 }).catch(() => {}); await wait(page, 600);
+ok('before Start: the faces of who has the meeting open light up', !!(await page.$('#lmLobby [data-lmlobby="st_d"].on')) && /Here now/.test(await txt(page, '#lmLobby')));
+await page.click('#lmStart'); await page.waitForSelector('#lmRun'); await wait(page, 1300);
+ok('whoever starts it is ticked as here, nobody tapping', (mem['leadMeet:siemreap'].run.present || []).includes('st_d'));
 ok('Start: part 1 of 7, the Check-in, led by the day’s facilitator', (await page.$eval('#lmRun', e => e.getAttribute('data-lmpartnow'))) === 'checkin' && /Part 1 of 7/i.test(await txt(page, '.lmStep')) && /Led by Oli Overseer/.test(await txt(page, '.lmLedBy')));
 const clock = await txt(page, '#lmPartClock');
 ok('two clocks: this part against its minutes, the meeting against 90', /^0:0\d \/ 5:00$/.test(clock) && /\/ 90:00$/.test(await txt(page, '#lmTotalClock')), clock);
@@ -376,6 +379,7 @@ console.log('=== livelier (beta part meetfun) ===');
   mem.beta = { open: { meetfun: { at: today, by: 'st_d' } }, off: { myscore: true } };
   const SH = process.env.LM_SHOTS; if (SH) fs.mkdirSync(SH, { recursive: true });
   const shot = async (pg, n) => { if (SH) { await pg.evaluate(() => scrollTo(0, 0)); await pg.screenshot({ path: SH + '/' + n + '.png', fullPage: true }); } };
+  if (mem['leadMeet:siemreap']) mem['leadMeet:siemreap'].here = {};   // nobody else has it open now
   const f = await open('dee', { tab: 'board' });
   await hub(f.page); await f.page.waitForSelector('#lmStart', { timeout: 8000 });
   ok('with a meeting behind us the head says how last time went', /last time/.test(await txt(f.page, '#lfStreak').catch(() => '')));

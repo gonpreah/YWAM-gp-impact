@@ -3834,6 +3834,14 @@ Tuesday schedule — nothing of those was replaced.
   Meeting" are trademarks of EOS Worldwide and their materials are copyrighted — never paste any of it in; on screen it is
   the "Leadership meeting", and `#lmFine` says it follows the widely used "Level 10" format and isn't affiliated. Keep it.
 - Drafts are in `S.mt.d` (`[data-lmd]`), forms in `S.mt.scoreForm` / `rockForm` / `set`: typing survives every redraw.
+- **Who is here fills in by itself** (Dec 2026, Andrew: "whoever starts the meeting … their face will show up … highlighted … You don't have to
+  manually tap the names"). The meeting page tells the server every 30 s that this phone has it open (`leadMeetHere(user, pin)` → `here` {staffId:
+  time} on `leadMeet:<campus>`, kept 30 minutes, `MEET_HERE_KEEP`; 15 s while a meeting runs, `LM_HERE_RUN`), and the answer's `hereNow` (opened in
+  the last `MEET_HERE_MS` 2 minutes) lights up their faces above Start (`lmLobbyHtml_`, `#lmLobby`, `[data-lmlobby].on`, "👋 Here now · n").
+  **Start** ticks the starter and everyone with it open as present (`leadMeetStart`); anyone who opens it while it runs is added (unless someone
+  took them off: `run.away`, which a tap that puts them back clears). Only the people `meetCampusIds_` names (the board room's members there).
+  The page redraws only when who is here changed, never while someone is typing (`lmHereSig_`). `leadMeetHere` is in `BOARD_ROOM_FNS` / `BR_FNS`.
+  Answers without the finance glance keep the one the page has (`lmApply_`). Khmer §318.
 - tests/test-lead-meeting.mjs (server), tests/test-lead-meeting-ui.mjs (the real api.js: set up, a whole meeting on two
   phones, Khmer, 320px, a wide screen). Khmer: docs/khmer-needed.md §142. sw.js SHELL v33.
 - **Since the whole app moved to rocks (the next section)**: the meeting's "Scorecard" reads **Scorecard** (ids keep `score`);
@@ -3964,6 +3972,23 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   projects and rocks"): the app's quarters are 13-week blocks of the week year, so on 28 December it is already Q1 and every Q4 rock had
   dropped out. `rkPrevOpen_(r)` (28-rocks.js): last quarter's, not done, within the first `RK_PREV_WEEKS` (4) weeks — Rocks & Projects
   (`g4RpRocks_`, tagged "Q4"), the Rocks list (`g4Rocks_('now')`) and the Projects beta (`pjItems_`). tests/test-rocks-prev-ui.mjs.
+- **Round 3: nothing said twice, tasks tied in** (Dec 2026, Andrew: "integrate them well together so that things don't get missed … if you're on
+  tasks, it shouldn't have to show it twice"). A task's line under it is ONE line, 📁 project › 🪨 rock (`g4LinkHtml_`, `.g4LinkSep`); Rocks & Projects
+  has no h1 (the tab says it); each rock and project card ends with its next open task (`g4NextHtml_`, `.g4Next`). A list in GP Tasks (`gtListHtml_`,
+  `g4Open4_()`) has a slim head (`.gtListHead.g4Slim`, `.g4ListSub`: whose list it is) and the team's open rocks as one folding line
+  (`g4RockLineHtml_`, `#g4Rl`, `[data-g4rl]` kept in `gp-g4-rl`, each `[data-g4rlrow]` opening the rock, `[data-g4rladd]` a task for it). A new task
+  asks **Part of** (`g4PartHtml_`, `#g4PartRow`, chips `.g4Part[data-g4part2]`, More… `#g4PartSel`): the list's team's rocks and projects, the last one
+  used per list (`gp-g4-last`); saved as the task's projId / rockId. A rock's page is This week | All tasks | Projects (`[data-g4rv]`, `#g4RockTasks`,
+  `#g4WeekNone`); opened from Tasks its ← says Tasks. Not built: Issues → "Make it a task" (no server convert to a task yet).
+- **The boards look and move like the leadership Kanban** (Dec 2026, Andrew): Rocks & Projects' Board, the Projects board and a project's tasks
+  board (`g4LeadCols_`, `g4BoardHtml_`, `g4RpBoardHtml_`) use the leadership board's own classes (`.leadCols`, `.leadCol[data-g4col]`, `.leadColHead`,
+  `.leadColN`, `.leadCard` with a coloured edge — rocks marigold, projects blue — `.leadTitle`, `.leadMeta`: initials, due, ☑ n/m, 🪨 or Qn · team;
+  a thin progress line `.leadOkrLine`) inside `#g4Board.g4LeadBoard`. **Hold a card (or drag it with a mouse) to move it**: the leadership board's
+  `leadDrag_` (07-health-leave.js) now takes `o = {board, card, col}` and calls `onTap(id, target, touch)`; `g4BoardDrag_` (from the top of bind())
+  binds `[data-g4drag]` → a rock or project through the projects beta's `pjMove_` (status), a task through `g4MoveTask_` (stage / done). A finger's
+  tap on a button inside a card presses it; a tap on the card opens its tasks (rock / project) or the task in GP Tasks.
+- **Last quarter's unfinished rocks can still take a task** in the first `ROCK_PREV_WEEKS` (4) weeks of a new quarter (`rockForTask_` in api.js),
+  as the page shows them (`rkPrevOpen_`).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — in beta, part `onelist` (teams/92-onelist.js, Dec 2026, Uriah)
@@ -4410,7 +4435,7 @@ the EOS system too."
   Headlines · To-Dos · Past; **Issues and To-Dos** (the Kanban, 07-health-leave.js); Notes. No weekly rota (whoever starts
   the meeting leads it). `#lmFine` — not affiliated with EOS Worldwide — shows wherever the meeting does.
   - **A scope, not a copy.** Server: `boardRoom(user, pin, fn, args)` checks the caller is on the board (or an admin), that
-    `fn` is in `BOARD_ROOM_FNS` (21: the lead* handlers but `saveLeadTuesday` and `setMinistryLeader`), and runs the SAME
+    `fn` is in `BOARD_ROOM_FNS` (22: the lead* handlers, leadMeetHere included, but `saveLeadTuesday` and `setMinistryLeader`), and runs the SAME
     handler inside `boardScope` (an AsyncLocalStorage). `leadAuth_` then answers `{s, campus:'board', board:true}`, so every
     blob is the board's own — `leadBoard:board`, `leadMeet:board`, and **`rocks:board`** (`rocksKey_`; the board's rocks are
     NOT in the campuses' `rocks` store, so no staff boot, `saveRock` answer or report can ever carry one). Outside the scope
@@ -9169,7 +9194,7 @@ admin booklet ("Ywam_Admin_Year"), the MOU with the Government (MOFA, 2026–202
 (SVI and YLT, 2026–2029: quarterly, mid-term and annual reports with "the number of expatriate and national staff and their roles") and
 the tax certificate. The documents themselves are uploaded in the app, never committed.
 - **Where**: Skills Training › Admin's My Ministry IS the Admin office (`isAdminMin_` → `aoHtml_(true)` in 06-numbers-contract.js, no
-  ministry tabs), and ☰ → Admin → **🗂️ Admin office** (`adminoffice`, `S.view='adminoffice'`). **Who** (`govAuth_` / `aoCan_`): admins (any
+  ministry tabs), and ☰ → Operations → **🗂️ Admin office** (moved from Admin, Dec 2026) (`adminoffice`, `S.view='adminoffice'`). **Who** (`govAuth_` / `aoCan_`): admins (any
   campus, `[data-aocampus]`), Campus Leadership of the campus, the Admin ministry's people (`canLogFor_` Skills Training|Admin). Not HR,
   not anyone else; applicants and the board never (test-applicant-walls / test-board-room cover the handlers).
 - **Six tabs** (`[data-aotab]`): **This month** (`#aoDue`: the booklet's items for the month and every month — payroll, NSS, rent tax,

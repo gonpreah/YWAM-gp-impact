@@ -222,7 +222,7 @@ ok('only the leadership tools run in the room', (await R(BEA, 'adminListStaff'))
 const srcApi = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8'), srcPage = fs.readFileSync(PUBLIC + '/teams/30-boardroom.js', 'utf8');
 const srvFns = srcApi.slice(srcApi.indexOf('const BOARD_ROOM_FNS = ['), srcApi.indexOf('];', srcApi.indexOf('const BOARD_ROOM_FNS = ['))).match(/'([A-Za-z]+)'/g).map(x => x.replace(/'/g, '')).sort();
 const pageFns = srcPage.slice(srcPage.indexOf('var BR_FNS={'), srcPage.indexOf('};', srcPage.indexOf('var BR_FNS={'))).match(/([A-Za-z]+):1/g).map(x => x.replace(':1', '')).sort();
-ok('the page’s list of the room’s calls is the server’s (' + srvFns.length + ')', srvFns.join() === pageFns.join() && srvFns.length === 21);
+ok('the page’s list of the room’s calls is the server’s (' + srvFns.length + ')', srvFns.join() === pageFns.join() && srvFns.length === 22);
 const m0 = await R(BEA, 'getLeadMeeting');
 ok('the room opens empty: its own meeting and Kanban, the board’s focus areas', m0.ok && m0.campus === 'board' && m0.board.cards.length === 0 && m0.rocks.length === 0 && m0.board.areas.some(a => a.title === 'Governance'));
 wrote.length = 0;

@@ -14081,7 +14081,7 @@ async function meetOut_(campus, d, extra) {
     mine.forEach(function (t) { if (has[t.id]) big3[t.leadId] = true; });
   }
   return Object.assign({ ok: true, big3: big3, big3Next: big3Week_().next, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
-    score: score, appScore: Object.keys(campus === BOARD_ROOM ? BOARD_APP : MEET_APP).map(function (k) { return { key: k, name: (campus === BOARD_ROOM ? BOARD_APP : MEET_APP)[k] }; }), stars: campus === BOARD_ROOM ? await boardStars_(weeks) : undefined, rocks: allRocks.filter(function (r) { return isLeadRock_(r, campus); }), starRocks: campus === BOARD_ROOM ? [] : allRocks.filter(function (r) { return r.star && r.campus === campus && !isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
+    score: score, appScore: Object.keys(campus === BOARD_ROOM ? BOARD_APP : MEET_APP).map(function (k) { return { key: k, name: (campus === BOARD_ROOM ? BOARD_APP : MEET_APP)[k] }; }), stars: campus === BOARD_ROOM ? await boardStars_(weeks) : undefined, rocks: allRocks.filter(function (r) { return isLeadRock_(r, campus); }), starRocks: campus === BOARD_ROOM ? [] : allRocks.filter(function (r) { return r.star && r.campus === campus && !isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard, hereNow: meetHereNow_(d) }, extra || {});
 }
 /* ---- numbers the app counts by itself (Dec 2026, Uriah: the Campus Directors' scorecard in the leadership meeting —
    "only numbers that are automatically added up"). A scorecard row with src 'app' names one of these; its thirteen
@@ -15065,13 +15065,42 @@ function meetSpend_(run, nowMs) {
    is the day's facilitator on the schedule when one is set, else whoever started it. */
 async function leadMeetStart(username, pin) {
   const a = await leadAuth_(username, pin); if (a.out) return a.out;
-  const lead = await getLeadDoc_(a.campus), today = baseToday_();
+  const lead = await getLeadDoc_(a.campus), today = baseToday_(), ids = await meetCampusIds_(a.campus);
   const row = lead.tues.filter(function (t) { return t.date === today; })[0], fac = row && row.facilitator;
   return meetMutate_(a, function (d) {
     if (d.run) return { already: true };
     const now = new Date().toISOString();
+    /* who is here: whoever has the meeting open right now (leadMeetHere), and whoever started it */
+    const present = [a.s.id].concat(meetHereNow_(d).filter(function (id) { return id !== a.s.id && ids[id] != null; })).slice(0, MEET_MAX.present);
+    d.here = d.here || {}; d.here[a.s.id] = now;
     d.run = { date: today, startedAt: now, by: a.s.id, leader: fac ? { id: fac.id || '', name: fac.name || '' } : { id: a.s.id, name: '' },
-      part: 0, partAt: now, spent: {}, present: [a.s.id], top: [], issue: '', identify: '', solved: [], todos: [], messages: [], ratings: {} };
+      part: 0, partAt: now, spent: {}, present: present, away: [], top: [], issue: '', identify: '', solved: [], todos: [], messages: [], ratings: {} };
+  });
+}
+/* Who is here, by itself (Dec 2026, Andrew: "whoever starts the meeting, like when they're on it, that will show up … before the
+   person who initiates this meeting starts the meeting, their face will show up highlighted, just by them going on to it … you don't
+   have to manually tap the names … and then being able to go through it together"). The meeting page calls leadMeetHere when it opens
+   and every LM_HERE_POLL (page) while it stays open: `here` = {id: last seen} on the meeting's doc, kept MEET_HERE_KEEP; someone seen
+   within MEET_HERE_MS is "here now" (meetOut_'s hereNow). While a meeting runs, the first time someone is seen they join `present` —
+   unless they were taken off by a tap (run.away), which the update keeps. The answer is the whole meeting, so every phone follows the
+   part the leader is on. */
+const MEET_HERE_MS = 2 * 60 * 1000, MEET_HERE_KEEP = 30 * 60 * 1000;
+function meetHereNow_(d) {
+  const cut = Date.now() - MEET_HERE_MS, h = d && d.here && typeof d.here === 'object' ? d.here : {};
+  return Object.keys(h).filter(function (id) { return Date.parse(h[id]) >= cut; });
+}
+async function leadMeetHere(username, pin) {
+  const a = await leadAuth_(username, pin); if (a.out) return a.out;
+  const ids = await meetCampusIds_(a.campus), me = a.s.id;
+  return meetMutate_(a, function (d) {
+    const now = Date.now(), h = d.here && typeof d.here === 'object' && !Array.isArray(d.here) ? d.here : {};
+    Object.keys(h).forEach(function (k) { if (!(Date.parse(h[k]) >= now - MEET_HERE_KEEP)) delete h[k]; });
+    h[me] = new Date(now).toISOString(); d.here = h;
+    const r = d.run;
+    if (r && ids[me] != null) {
+      r.present = Array.isArray(r.present) ? r.present : []; r.away = Array.isArray(r.away) ? r.away : [];
+      if (r.present.indexOf(me) === -1 && r.away.indexOf(me) === -1 && r.present.length < MEET_MAX.present) r.present.push(me);
+    }
   });
 }
 /* The Tuesday staff meeting, planned at the end of the leadership meeting (Dec 2026, Andrew): its day and time,
@@ -15096,7 +15125,13 @@ async function leadMeetUpdate(username, pin, x) {
       if (!Number.isInteger(p) || p < 0 || p >= MEET_PARTS.length) return { abort: true, ok: false, err: 'bad_part' };
       if (p !== r.part) { meetSpend_(r, Date.now()); r.part = p; }
     }
-    if (Array.isArray(x.present)) r.present = x.present.filter(function (id, i, arr) { return typeof id === 'string' && ids[id] != null && arr.indexOf(id) === i; }).slice(0, MEET_MAX.present);
+    if (Array.isArray(x.present)) {
+      const was = Array.isArray(r.present) ? r.present : [];
+      r.present = x.present.filter(function (id, i, arr) { return typeof id === 'string' && ids[id] != null && arr.indexOf(id) === i; }).slice(0, MEET_MAX.present);
+      /* someone taken off by a tap stays off: leadMeetHere doesn't put them back */
+      const away = (Array.isArray(r.away) ? r.away : []).concat(was.filter(function (id) { return r.present.indexOf(id) === -1; }));
+      r.away = away.filter(function (id, i, arr) { return r.present.indexOf(id) === -1 && arr.indexOf(id) === i; }).slice(0, 60);
+    }
     if (x.leader && typeof x.leader === 'object') {
       const id = typeof x.leader.id === 'string' && ids[x.leader.id] != null ? x.leader.id : '', name = id ? '' : dutyText_(x.leader.name, 60);
       if (id || name) r.leader = { id: id, name: name };
@@ -26492,8 +26527,12 @@ async function rockTasksSync_(d, ids) {
 async function rockForTask_(s, id) {
   const rid = str_(id, 120); if (!rid || boardScope.getStore()) return null;
   const n = meetNow_(), next = rockNext_(n);
-  return rocksSeen_(s, await getRocks_()).find(function (r) { return r.id === rid && ((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q)); }) || null;
+  /* last quarter's unfinished rock, in the new quarter's first ROCK_PREV_WEEKS (the page's rkPrevOpen_): its work goes on */
+  const prev = n.q === 1 ? { year: n.year - 1, q: 4 } : { year: n.year, q: n.q - 1 }, early = ((n.week - 1) % 13) + 1 <= ROCK_PREV_WEEKS;
+  return rocksSeen_(s, await getRocks_()).find(function (r) { return r.id === rid && ((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q) ||
+    (early && r.status !== 'done' && r.year === prev.year && r.q === prev.q)); }) || null;
 }
+const ROCK_PREV_WEEKS = 4;
 /* ==================== Projects & tasks, week by week — beta part 'workscore' (teams/89-workscore.js, Dec 2026, Uriah) ====================
    "Each department's ministries' projects in progress … how many projects and tasks are running, and how many are completed … and overall base …
    week by week." Counted on every read from what is already saved — nobody types anything and nothing new is stored: tasks from GP Tasks' ministry and
@@ -28289,7 +28328,7 @@ async function boardGoogleLogin_(gg) {
 /* ---- the board's own room: the leadership team's tools, on the board's own blobs ---- */
 const BOARD_ROOM_FNS = ['getLeadBoard', 'saveLeadCard', 'deleteLeadCard', 'saveLeadTask', 'deleteLeadTask', 'saveLeadNote', 'saveLeadSettings',
   'getLeadMeeting', 'saveLeadMeetSettings', 'saveLeadScore', 'deleteLeadScore', 'saveLeadScoreValue', 'saveLeadRock', 'deleteLeadRock',
-  'saveLeadHeadline', 'deleteLeadHeadline', 'leadMeetStart', 'leadMeetUpdate', 'leadMeetTodo', 'leadMeetSolve', 'leadMeetEnd'];
+  'saveLeadHeadline', 'deleteLeadHeadline', 'leadMeetStart', 'leadMeetUpdate', 'leadMeetTodo', 'leadMeetSolve', 'leadMeetEnd', 'leadMeetHere'];
 async function boardRoom(username, pin, fn, args) {
   if (BOARD_ROOM_FNS.indexOf(fn) === -1) return { ok: false, err: 'not_allowed' };
   if (boardScope.getStore() || demoScope.getStore()) return { ok: false };
@@ -34187,6 +34226,7 @@ const HANDLERS = {
   deleteLeadRock: function (a) { return deleteLeadRock(a[0], a[1], a[2]); },
   saveLeadHeadline: function (a) { return saveLeadHeadline(a[0], a[1], a[2]); },
   deleteLeadHeadline: function (a) { return deleteLeadHeadline(a[0], a[1], a[2]); },
+  leadMeetHere: function (a) { return leadMeetHere(a[0], a[1]); },
   leadMeetStart: function (a) { return leadMeetStart(a[0], a[1]); },
   leadMeetUpdate: function (a) { return leadMeetUpdate(a[0], a[1], a[2]); },
   leadMeetTodo: function (a) { return leadMeetTodo(a[0], a[1], a[2]); },
