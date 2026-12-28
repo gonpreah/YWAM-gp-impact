@@ -11097,3 +11097,11 @@ The outreach visit form now goes step by step (team, what, when, details) with a
 - Leave request changed → បានកែប្រែសំណើសុំច្បាប់
 - Leave request removed → បានលុបសំណើសុំច្បាប់
 - Remove this leave request? It is gone for good. → លុបសំណើសុំច្បាប់នេះឬ? វានឹងបាត់ជារៀងរហូត។
+
+## §313 SR Hospitality: the guest booking link beside New booking (Dec 2026)
+
+A button beside ＋ New booking on Stays; a tap shows the link a guest or speaker fills in to ask for a room.
+
+| English | Draft Khmer |
+|---|---|
+| Guest booking link | តំណកក់បន្ទប់សម្រាប់ភ្ញៀវ |

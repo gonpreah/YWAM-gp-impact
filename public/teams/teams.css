@@ -9312,3 +9312,9 @@ div.orFSumRow { cursor:default; }
 .leaveEditRow { margin-top:6px; }
 .leaveEditForm { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
 .leaveEditForm select, .leaveEditForm textarea, .leaveEditForm input { width:100%; max-width:100%; box-sizing:border-box; }
+
+/* SR Hospitality → Stays: New booking and the guest booking link side by side (Dec 2026) */
+.hospNewRow{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.hospNewRow .btn{flex:1 1 160px}
+#hospStayLink{margin-top:10px}
+#hospStayLink[hidden]{display:none}

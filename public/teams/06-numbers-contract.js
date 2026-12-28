@@ -2983,7 +2983,11 @@ function hospStaysHtml_(H){
   var needN=(H.requests||[]).filter(hospSchoolShort_).length+hospTurnRooms_(H).length+
     H.bookings.filter(function(k){ return k.from<hospAdd_(today,14) && hospEnd_(k)>today && (k.bedIds||[]).length<(Number(k.count)||0); }).length;
   if(needN) h+='<button class="hospAttnRow hospToDash" id="hospToDash">📋 '+esc(needN===1 ? t('1 thing needs you — on Hospitality’s Dashboard') : gpT('{n} things need you — on Hospitality’s Dashboard',{n:needN}))+' ›</button>';
-  h+='<button class="btn" id="hospNewBtn" style="margin-top:0">＋ '+esc(t('New booking'))+'</button>';
+  h+='<div class="hospNewRow"><button class="btn" id="hospNewBtn" style="margin-top:0">＋ '+esc(t('New booking'))+'</button>'+
+    '<button class="btn ghost" id="hospLinkBtn" style="margin-top:0" aria-expanded="'+(S.hospLinkOpen?'true':'false')+'" aria-controls="hospStayLink">🔗 '+esc(t('Guest booking link'))+'</button></div>';
+  h+='<div class="card slim" id="hospStayLink"'+(S.hospLinkOpen?'':' hidden')+'><b>🔗 '+esc(t('Link for guests and speakers'))+'</b><p class="sub" style="margin:4px 0 8px">'+esc(t('Send it to a guest or speaker coming for a short stay: they fill in their name, dates and how many are coming, and it shows here as a request.'))+'</p>'+
+    '<input type="text" id="hospStayUrl" readonly value="'+esc(hospStayLink_(H))+'" onclick="this.select()"><div class="hospActions" style="margin-top:8px"><button class="btn small" id="hospStayCopy">'+esc(t('Copy link'))+'</button>'+
+    (navigator.share ? '<button class="btn ghost small" id="hospStayShare">📤 '+esc(t('Share'))+'</button>' : '')+'</div></div>';
   h+='<div class="chips hospChips">'+[['all','All','']].concat(HOSP_CATS).map(function(c){
     return '<button class="hospChip'+(cat===c[0]?' on':'')+'" data-hospcat="'+c[0]+'">'+(c[2]?c[2]+' ':'')+esc(t(c[1]))+'</button>'; }).join('')+'</div>';
   // the list, in the order a stay goes
@@ -3011,10 +3015,6 @@ function hospStaysHtml_(H){
   var older=H.bookings.filter(function(k){ return !k.permanent && (cat==='all' || k.category===cat) && (k.went||k.to)<hospAdd_(today,-14); })
     .sort(function(a,b){ return (a.went||a.to)<(b.went||b.to)?1:-1; });
   if(older.length) h+=sec('hospOlder', t('Older stays'), older, function(k){ return hospBookingCardHtml_(H, k, idx); }, true);
-  // the link for guests and speakers, at the foot
-  h+='<div class="card slim" id="hospStayLink"><b>🔗 '+esc(t('Link for guests and speakers'))+'</b><p class="sub" style="margin:4px 0 8px">'+esc(t('Send it to a guest or speaker coming for a short stay: they fill in their name, dates and how many are coming, and it shows here as a request.'))+'</p>'+
-    '<input type="text" id="hospStayUrl" readonly value="'+esc(hospStayLink_(H))+'" onclick="this.select()"><div class="hospActions" style="margin-top:8px"><button class="btn small" id="hospStayCopy">'+esc(t('Copy link'))+'</button>'+
-    (navigator.share ? '<button class="btn ghost small" id="hospStayShare">📤 '+esc(t('Share'))+'</button>' : '')+'</div></div>';
   return h+hospBdayHtml_(H);
 }
 /* "Where is ___ sleeping?" (Dec 2026): anyone in a stay that is on now or in the next 60 days, or lives here — the booking's
@@ -3202,6 +3202,7 @@ function bindHosp(){
   var hn=document.getElementById('hospNext'); if(hn) hn.onclick=function(){ gpTap(); shift(1); };
   document.querySelectorAll('[data-hospcat]').forEach(function(b){ b.onclick=function(){ gpTap(); S.hospCat=b.getAttribute('data-hospcat'); render(); }; });
   // bookings
+  var lb=document.getElementById('hospLinkBtn'); if(lb) lb.onclick=function(){ gpTap(); S.hospLinkOpen=!S.hospLinkOpen; var c=document.getElementById('hospStayLink'); if(c) c.hidden=!S.hospLinkOpen; lb.setAttribute('aria-expanded', S.hospLinkOpen?'true':'false'); };
   var nb=document.getElementById('hospNewBtn'); if(nb) nb.onclick=function(){ gpTap(); S.hospForm=hospBlank_(); S.hospBedPick=null; render(); top('hospFormCard'); };
   document.querySelectorAll('[data-hospedit]').forEach(function(b){ b.onclick=function(){
     var k=S.hosp.bookings.filter(function(x){ return x.id===b.getAttribute('data-hospedit'); })[0];

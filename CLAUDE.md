@@ -2139,7 +2139,9 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   with `pending` from `pendingTeamIds_` and `bookingId` when a booking has its `tripId`.
   "Fits / Short by N" is worked out in the page (`hospFit_`: the tightest night of the
   stay against beds in use). Students aren't requests yet (no dates on the portal).
-- **Guests and speakers ask from a link (Oct 2026)**: Requests has "🔗 Link for guests and speakers"
+- **Guests and speakers ask from a link (Oct 2026)**: Stays has **🔗 Guest booking link** beside ＋ New booking (`#hospLinkBtn`
+  in `.hospNewRow`, Dec 2026 — it used to sit at the foot of the list); a tap unfolds "🔗 Link for guests and speakers" under them
+  without a redraw (`S.hospLinkOpen`, `#hospStayLink`)
   (`hospStayLink_`, `#hospStayUrl`, Copy / Share) = `portal.html?stay=<campus>` — a short form with no account
   (`stayHtml_` / `bindStay_`: name, guest or speaker, arriving / leaving, men / women, phone or email, church
   or who invited them, notes; a hidden `website` box catches robots). `stayRequest(campus, p)` (public; dates
