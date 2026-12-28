@@ -275,6 +275,11 @@ try {
       await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + g.width / 2, r.y + 4, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(900); }
     const ord = (mem.staff.find((x) => x.id === 'kim') || {}).taskListOrder || [];
     ok('… dragging a list by its dots changes the order, and it is kept', ord.indexOf('tl_x') > -1 && ord.indexOf('tl_x') < ord.indexOf('tl_sp'), ord);
+    ok('… Lists takes the ⋮ button’s place, and the list’s own options are inside it', !(await page.$('#gtMenuBtn')) && !!(await page.$('.gtTabs #gptNewListBtn')) && !!(await page.$('#g4ListsSheet .g4LMore #gptAskBtn')) && /Just mine/.test(await txt(page, '#g4ListsSheet .campusSeg')));
+    await page.$eval('#g4ListsSheet .g4LMore', (d) => { d.open = true; }); await page.click('#g4ListsSheet #gptAskBtn'); await page.waitForSelector('.gptNewList');
+    ok('… an option closes the sheet and opens what it is for', !(await page.$('#g4ListsSheet')) && /Ask another ministry/.test(await txt(page, '.gptNewList')));
+    await page.evaluate(() => { S.gptAsk = null; render(); }); await page.waitForTimeout(150);
+    await page.click('#g4ListsBtn'); await page.waitForSelector('#g4ListsSheet');
     await page.click('#g4ListsDone'); await page.waitForTimeout(200);
     const tabsNow = await page.$$eval('.gtTabs [data-gptlist]', (l) => l.map((x) => x.getAttribute('data-gptlist')));
     ok('… and the tabs follow it', tabsNow.indexOf('tl_x') < tabsNow.indexOf('tl_sp'), tabsNow);

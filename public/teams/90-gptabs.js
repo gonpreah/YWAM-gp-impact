@@ -16,7 +16,8 @@
    Data: the one GP Tasks store, the projects store and the rocks store — nothing is copied. A project may be part of a rock (`rockId`,
    saveProject) and then its tasks count for the rock too (api.js rockTasksSync_). The words are {en, km} here (G4_TX), the Khmer a draft. */
 var G4_TX={
-  lists:{en:'Lists',km:'បញ្ជី'}, listsT:{en:'Which lists to show',km:'បញ្ជីណាដែលត្រូវបង្ហាញ'}, listsHow:{en:'Tick the lists you want to see. Hold the six dots and drag to change the order.',km:'ធីកបញ្ជីដែលអ្នកចង់ឃើញ។ សង្កត់ចំណុចទាំងប្រាំមួយ ហើយអូសដើម្បីប្ដូរលំដាប់។'},
+  lists:{en:'Lists',km:'បញ្ជី'}, listsT:{en:'Which lists to show',km:'បញ្ជីណាដែលត្រូវបង្ហាញ'}, listsHow:{en:'Tick the lists you want to see. Hold ⠿ and drag to put them in your order.',km:'ធីកបញ្ជីដែលអ្នកចង់ឃើញ។ សង្កត់ ⠿ ហើយអូសដើម្បីដាក់តាមលំដាប់របស់អ្នក។'},
+  listsHint:{en:'Tap <b>Lists</b> to choose which lists show in this row',km:'ចុច <b>បញ្ជី</b> ដើម្បីជ្រើសបញ្ជីដែលបង្ហាញក្នុងជួរនេះ'}, first:{en:'always first',km:'នៅមុខគេជានិច្ច'}, listsMore:{en:'More options',km:'ជម្រើសផ្សេងទៀត'}, listOpts:{en:'Rename, share, colour and delete are for the list that is open: {name}',km:'ប្ដូរឈ្មោះ ចែករំលែក ពណ៌ និងលុប គឺសម្រាប់បញ្ជីដែលកំពុងបើក៖ {name}'},
   preMine:{en:'Just mine',km:'តែរបស់ខ្ញុំ'}, preMin:{en:'My ministries',km:'ការបម្រើរបស់ខ្ញុំ'}, preAll:{en:'Everything',km:'ទាំងអស់'}, dcOn:{en:'Colour by department',km:'ពណ៌តាមនាយកដ្ឋាន'},
   mineOnly:{en:'Mine (personal)',km:'របស់ខ្ញុំ (ផ្ទាល់ខ្លួន)'}, rlTitle2:{en:'Q{q} rocks / projects',km:'ថ្មធំ / គម្រោង ត្រីមាស {q}'}, rlLoose:{en:'{n} not linked',km:'{n} មិនទាន់ភ្ជាប់'},
   rlRocks:{en:'Rocks · this quarter’s priorities',km:'ថ្មធំ · អាទិភាពនៃត្រីមាសនេះ'}, rlProjs:{en:'Projects on their own',km:'គម្រោងដាច់ដោយឡែក'}, addTaskT:{en:'＋ Task',km:'＋ កិច្ចការ'},
@@ -576,7 +577,11 @@ function g4TeamDept_(key){ return key==='me' ? '' : key.split('|')[1]; }
 function g4HideGet_(){ try { var a=JSON.parse(lsGet('gp-g4-hidel')||'[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
 function g4HideSet_(a){ lsSet('gp-g4-hidel', JSON.stringify(a.slice(0, 80))); }
 function g4ListsShown_(lists){ var h=g4HideGet_(); return h.length ? lists.filter(function(L){ return gptIsMain_(L) || h.indexOf(L.id)===-1; }) : lists; }
-function g4ListsBtnHtml_(){ var all=gptLists_(null), n=g4ListsShown_(all).length; return '<button class="g4ListsBtn" id="g4ListsBtn" aria-haspopup="dialog">'+g4Ico_('tasks',16)+'<span>'+esc(g4_('lists'))+'</span>'+(n<all.length ? '<small>'+n+'/'+all.length+'</small>' : '')+'</button>'; }
+function g4ListsBtnHtml_(){
+  return '<button class="gtMenuBtn g4ListsBtn" id="g4ListsBtn" aria-haspopup="dialog" aria-label="'+esc(g4_('listsT'))+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>'+esc(g4_('lists'))+'</span></button>';
+}
+/* once, under the row: what the Lists button is for */
+function g4ListsHintHtml_(){ return lsGet('gp-g4-lhint')==='1' || navigator.webdriver ? '' : '<button class="g4Hint" id="g4ListsHint">'+g4_('listsHint')+' <span aria-hidden="true">✕</span></button>'; }
 function g4ListsRows_(){
   var G=S.gpt, mine=gptLists_(null), hide=g4HideGet_(), rows=mine.map(function(L){ return { L:L, on:gptIsMain_(L) || hide.indexOf(L.id)===-1, other:!!(G.canAll && L.scope!=='personal' && !L.mine) }; });
   if(G.canAll){ var have={}; mine.forEach(function(L){ have[L.id]=1; });
@@ -589,14 +594,20 @@ function g4ListsHtml_(){
   var ownTeam=rows.filter(function(r){ return !r.other && r.L.scope!=='personal'; }), others=rows.filter(function(r){ return r.other; });
   var cur=!keys.length && ownTeam.length && ownTeam.every(function(r){ return !r.on; }) ? 'mine' : !keys.length && !hide.length ? 'min' : G.canAll && others.length && others.every(function(r){ return r.on; }) && !hide.length ? 'all' : '';
   var pre=[['mine',g4_('preMine')],['min',g4_('preMin')]].concat(G.canAll && others.length ? [['all',g4_('preAll')]] : []);
-  return '<div class="scrim" id="g4ListsScrim"></div><div class="gtSheet g4ListsSheet" id="g4ListsSheet" role="dialog" aria-label="'+esc(g4_('listsT'))+'"><div class="gtSheetHead"><b>'+esc(g4_('listsT'))+'</b></div>'+
-    '<p class="hint" style="margin:0 0 8px">'+esc(g4_('listsHow'))+'</p>'+
-    '<div class="g4Show g4Pre" role="group">'+pre.map(function(x){ return '<button class="g4ShowB'+(cur===x[0]?' on':'')+'" data-g4pre="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+
-    '<div class="g4LRows" id="g4LRows">'+rows.map(function(r){ var L=r.L, main=gptIsMain_(L);
-      return '<div class="g4LRow'+(main?' fixed':'')+(r.on?' on':'')+'" data-g4lrow="'+esc(L.id)+'"><button class="g4LTick" data-g4ltick="'+esc(L.id)+'" role="checkbox" aria-checked="'+r.on+'"'+(main?' disabled':'')+' aria-label="'+esc(gptChipName_(L))+'">'+(r.on?'✓':'')+'</button>'+
-        '<span class="g4LName">'+(L.scope==='personal' ? gptKindIc_(L) : g4Dot_(L.dept) || gptKindIc_(L))+'<span>'+esc(gptChipName_(L))+(L.scope==='ministry' ? '<small>'+esc(t(L.dept))+'</small>' : '')+'</span></span>'+
-        (main ? '' : '<span class="g4LGrip" data-g4lgrip="'+esc(L.id)+'" role="img" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>')+'</div>'; }).join('')+'</div>'+
-    '<label class="g4DcRow"><input type="checkbox" id="g4DcOn"'+(g4DcOn_()?' checked':'')+'> <span>'+esc(g4_('dcOn'))+'</span></label>'+
+  var row=function(r){ var L=r.L, main=gptIsMain_(L);
+    return '<div class="g4Ord'+(main?' fixed':'')+(r.on?' on':'')+'" data-g4lrow="'+esc(L.id)+'"><label class="g4Pick"><input type="checkbox" data-g4ltick="'+esc(L.id)+'"'+(r.on?' checked':'')+(main?' disabled':'')+'><span>'+(L.scope==='personal' ? gptKindIc_(L) : g4Dot_(L.dept) || gptKindIc_(L))+esc(gptChipName_(L))+
+      (main ? ' <small>· '+esc(g4_('first'))+'</small>' : r.other || (L.scope==='ministry' && !L.mine) ? ' <small>· '+esc(t(L.dept))+'</small>' : '')+'</span></label>'+
+      (main ? '' : '<span class="g4LGrip" data-g4lgrip="'+esc(L.id)+'" role="img" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>')+'</div>'; };
+  var L0=gptListById_(S.gptList), isMain=!!(L0 && gptIsMain_(L0)), own=L0 && L0.canEdit && !isMain && !(L0.scope==='personal' && L0.ownerId!==S.me.id), opt=function(id, label){ return '<button class="g4LOpt" id="'+id+'">'+label+'</button>'; };
+  var opts=(L0 && L0.scope==='personal' && L0.ownerId===S.me.id && !isMain ? opt('gtShareList', '👥 '+esc((L0.members||[]).length ? t('Who this list is shared with…') : t('Share list with someone…'))) : '')+
+    (own ? opt('gtRename', '✏️ '+esc(t('Rename list'))) : '')+(L0 && L0.canEdit ? opt('gtColor', '<span class="calDot cal-'+esc(L0.color||'task')+'"></span>'+esc(t('Colour on the calendar'))) : '')+
+    opt('gptAskBtn', '🤝 '+esc(t('Ask another ministry for help')))+(own ? opt('gptListDelete', '🗑 '+esc(t('Delete the list'))) : '');
+  return '<div class="scrim" id="g4ListsScrim"></div><div class="gtSheet g4ListsSheet" id="g4ListsSheet" role="dialog" aria-label="'+esc(g4_('listsT'))+'"><p class="gtNewTitle" style="margin:0 0 6px"><b>'+esc(g4_('listsT'))+'</b></p>'+
+    '<div class="campusSeg g4Pre" role="group">'+pre.map(function(x){ return '<button class="campusBtn'+(cur===x[0]?' on':'')+'" data-g4pre="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+
+    '<p class="pmeta" style="margin:8px 2px 2px">'+esc(g4_('listsHow'))+'</p>'+
+    '<div class="g4LRows" id="g4LRows">'+rows.map(row).join('')+'</div>'+
+    '<details class="g4LMore"><summary>'+esc(g4_('listsMore'))+'</summary><label class="g4DcRow"><input type="checkbox" id="g4DcOn"'+(g4DcOn_()?' checked':'')+'> <span>'+esc(g4_('dcOn'))+'</span></label>'+
+      '<div class="g4LOpts">'+opts+'</div>'+(L0 && !isMain ? '<p class="pmeta" style="margin:4px 2px 0">'+esc(g4_('listOpts',{name:gptChipName_(L0)}))+'</p>' : '')+'</details>'+
     '<div class="gtTools"><span style="flex:1"></span><button class="gtSave" id="g4ListsDone">'+esc(t('Done'))+'</button></div></div>';
 }
 function g4FilterSave_(keys){ var G=S.gpt; G.filter={ keys:keys }; render(); run('saveGpTaskFilter',[S.auth.user,S.auth.pin,keys],function(d){ if(d && d.ok){ gptTake_(d); render(); } }, function(){}); }
@@ -722,9 +733,13 @@ function g4HereHtml_(){
 }
 
 (function(){
+  /* an option in the Lists sheet: the sheet closes BEFORE the option's own handler draws what it opens */
+  document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('.g4LOpt')) g4T_().lists=false; }, true);
   document.addEventListener('click', function(e){
-    var el=e.target.closest ? e.target.closest('#g4ListsBtn,#g4ListsScrim,#g4ListsDone,[data-g4ltick],[data-g4pre],[data-g4kgo],#g4HereBack') : null; if(!el) return; var T=g4T_(), a;
-    if(el.id==='g4ListsBtn'){ gpTap(); T.lists=true; render(); return; }
+    var el=e.target.closest ? e.target.closest('#g4ListsBtn,#g4ListsHint,.g4LOpt,#g4ListsScrim,#g4ListsDone,[data-g4ltick],[data-g4pre],[data-g4kgo],#g4HereBack') : null; if(!el) return; var T=g4T_(), a;
+    if(el.id==='g4ListsHint'){ lsSet('gp-g4-lhint','1'); el.remove(); return; }
+    if(el.classList.contains('g4LOpt')) return;   // its own handler (12-tasks.js) opens what it opens
+    if(el.id==='g4ListsBtn'){ gpTap(); lsSet('gp-g4-lhint','1'); T.lists=true; render(); return; }
     if(el.id==='g4ListsScrim' || el.id==='g4ListsDone'){ T.lists=false; render(); return; }
     if((a=el.getAttribute('data-g4ltick'))){ g4ListTick_(a); return; }
     if((a=el.getAttribute('data-g4pre'))){ g4ListsPre_(a); return; }

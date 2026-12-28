@@ -209,7 +209,7 @@ function gptPageHtml_(scope, embedded){
   h+=pjs ? pjTabsHtml_(false) : '<div class="gtBar"><div class="gtTabs" role="tablist">'+
     lists.map(function(L){ return '<button class="gtTab'+(S.gptList===L.id?' on':'')+'" data-gptlist="'+esc(L.id)+'" role="tab">'+(g4l && L.scope!=='personal' && g4Dot_(L.dept) ? g4Dot_(L.dept) : gptKindIc_(L))+esc(gptChipName_(L))+gptColorDot_(L)+(gptIsMain_(L) ? gptBadge_(gptInboxCount_()) : '')+'</button>'; }).join('')+
     (scope || olp ? '' : '<button class="gtTab gtNewList" id="gptNewListBtn">＋ '+esc(t('New list'))+'</button>')+'</div>'+
-    (g4l ? g4ListsBtnHtml_() : '')+'<button class="gtMenuBtn" id="gtMenuBtn" aria-label="'+esc(t('List options'))+'">⋮</button></div>';
+    (g4l ? g4ListsBtnHtml_()+'</div>'+g4ListsHintHtml_() : '<button class="gtMenuBtn" id="gtMenuBtn" aria-label="'+esc(t('List options'))+'">⋮</button></div>');
   if(S.gtMenu) h+=gtMenuHtml_(scope);
   if(g4l && g4T_().lists) h+=g4ListsHtml_();
   if(S.gtShareFor){ var SL=gptListById_(S.gtShareFor); if(SL) h+='<div class="scrim" id="gtShareScrim"></div><div class="gtSheet" id="gtShareSheet" role="dialog"><div class="gtSheetHead"><b>'+esc(gpT('Share “{title}”',{title:SL.title}))+'</b></div>'+

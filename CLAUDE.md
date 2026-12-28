@@ -4018,9 +4018,11 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   tap on a button inside a card presses it; a tap on the card opens its tasks (rock / project) or the task in GP Tasks.
 - **Last quarter's unfinished rocks can still take a task** in the first `ROCK_PREV_WEEKS` (4) weeks of a new quarter (`rockForTask_` in api.js),
   as the page shows them (`rkPrevOpen_`).
-- **Round 4, from the preview Andrew worked through** (Dec 2026; end of 90-gptabs.js). **Lists** button beside the list tabs (`#g4ListsBtn` →
-  `#g4ListsSheet`, `g4ListsHtml_`): Just mine / My ministries / Everything (`[data-g4pre]`), then every list with a tick (`[data-g4ltick]`) and six
-  dots to drag (`[data-g4lgrip]`, saved by `saveGpListOrder`); the Inbox always stays. One's own lists are hidden on that phone (`gp-g4-hidel`,
+- **Round 4, from the preview Andrew worked through** (Dec 2026; end of 90-gptabs.js). **Lists** takes the ⋮ button's place at the end of the list tabs, as in the preview (`#g4ListsBtn`, a slim pill with three lines; a one-time bubble under the row says what it is for, `#g4ListsHint`, `gp-g4-lhint`) →
+  `#g4ListsSheet`, `g4ListsHtml_`: "Which lists to show", Just mine / My ministries / Everything as one segmented row (`.campusSeg.g4Pre`, `[data-g4pre]`), then flat rows
+  (`.g4Ord[data-g4lrow]`): a native checkbox (`[data-g4ltick]`), the list's icon or department dot, its name, and six dots to drag (`[data-g4lgrip]`, saved by `saveGpListOrder`); the Inbox is
+  "always first", ticked and fixed. What ⋮ held is under **More options** in the sheet (`details.g4LMore`: Colour by department `#g4DcOn`, and the open list's Share / Rename / Colour /
+  Ask another ministry / Delete with their old ids, so 12-tasks.js's handlers run them; a capturing listener closes the sheet first); ＋ New list is the row's last tab. One's own lists are hidden on that phone (`gp-g4-hidel`,
   `g4ListsShown_` — the tabs only; This week still reads them), other ministries' through the leadership filter (`saveGpTaskFilter`). **A dot in
   each department's colour** (`g4Dot_`, `G4_DC`, `.g4D-cl|ld|ye|cs|st`; "Colour by department" in the sheet, `gp-g4-dcol`). No ‹ › row under the
   tabs, and no line under the Inbox. **The rocks line** is slim and says "Qn rocks / projects" (count, "n need a task this week", "🔗 n not
