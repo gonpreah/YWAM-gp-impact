@@ -99,7 +99,7 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
 {
   const { ctx, page } = await open('mark');
   const line = await page.$eval('#gameHome', e => e.innerText).catch(() => '');
-  ok('My Home has my streak, points and place', /🔥 2/.test(line) && new RegExp('⭐ ' + (new Date(today + 'T00:00:00Z').getUTCDay() === 1 ? 11 : 16) + '\\b').test(line) && /#2\b/.test(line), line.replace(/\n/g, ' | '));
+  ok('My Home has my streak, points and place', /🔥 2/.test(line) && new RegExp('⭐ ' + (new Date(today + 'T00:00:00Z').getUTCDay() === 1 ? 11 : 16) + '\\b').test(line) && /#2 of 6/.test(line), line.replace(/\n/g, ' | '));
   const above = await page.evaluate(() => { const g = document.getElementById('gameHome'), h = document.querySelector('.myHero'); return g && h ? g.getBoundingClientRect().top < h.getBoundingClientRect().top : null; });
   ok('it sits above the summary card', above === true, String(above));
   ok('one short line under my name (Dec 2026, option C), not a bar of its own', await page.evaluate(() => { const g = document.getElementById('gameHome'); return !!g && !!g.closest('.miniDashHead') && g.getBoundingClientRect().height < 40; }));
