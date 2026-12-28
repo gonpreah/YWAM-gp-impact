@@ -4003,6 +4003,13 @@ rejecting it on the Beta page brings Andrew's tabs back as they were. **Nothing 
   (`#olIn`; it is mine, `olForMe_`), Completed folded, Details › (the project's own page, or an old list's with its ⋮). A swipe goes to the next
   (`olStep_`). 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in a project. The round ＋ adds to the open list and says so in one line
   (`#olInLine`); a tap on that offers the others (`#olPick`).
+- **▦ Board, the last tab** (Dec 2026, Uriah: "keep that format of the Google Tasks style slidey thing, and you can click and see the board view of our
+  master list"; `#olBoardTab`, `data-oltab="board"`, pinned at the end of the row beside ＋; `olBoardHtml_`): every list's tasks as the leadership
+  Kanban — Andrew's cards and hold-to-drag (`#g4Board .leadCols`, `[data-g4drag="task|id"]`, `[data-g4col]`, `g4BoardDrag_` / `g4MoveTask_`) —
+  in four columns: 📣 Meeting agenda (`#olAgenda`: open issues that are the leadership meeting's own cards, or that a team pushed up to it; a tap
+  opens Issues; not a place to drop), To do, Doing (a stuck task is here, tagged), Done (the last seven days). Chips `[data-olbf]`: Everything ·
+  Mine · a team's list. A card says its rock, project or list. Nothing new stored; a swipe doesn't leave the board. Not built yet: a "push to the
+  agenda" button on a task (Issues → ↑ does it today).
 - **＋ New list** (`[data-olnew]` → `#olNew`): a name and whose — my teams or 🔒 Just me (dept `_me`: only its owner is ever sent it, its tasks stay in
   their own Inbox list, and no team's numbers count it).
 - **Projects** (`olProjPageHtml_`, from g4PageHtml_): one flat list, rocks first with On / Off track; Board and Timeline are 90-gptabs.js's. Opened

@@ -9582,3 +9582,10 @@ div.orFSumRow { cursor:default; }
 .g4LeadBoard .g4KTasks .g4KOpen { margin-top:6px; width:100%; font-size:12px; padding:5px 6px; }
 .g4LeadBoard .g4KTasks .g4RowT, .g4LeadBoard .g4KTasks .g4RowT > span { font-size:12px; line-height:1.3; }
 .g4LeadBoard .leadTitle { font-size:12.5px; }
+/* ▦ Board, the last tab of the row */
+.olBoardTab { color:var(--ink); padding-left:12px; padding-right:10px; border-bottom:3px solid transparent; } .olBoardTab.on { color:var(--accent); border-bottom-color:var(--accent); }
+.olNewTab + .olNewTab { margin-left:0; padding-right:2px; } @media (max-width:480px) { .olNewW { display:none; } #olNewList { font-size:20px; min-width:40px; padding-left:10px; } }
+.olBoardSub { margin:2px 0 10px; } .olBf { margin-bottom:10px; }
+.olBoard .leadCols { grid-auto-columns:minmax(132px, 1fr); } .olBoard .leadTitle { overflow-wrap:anywhere; }
+.olAgCol { background:color-mix(in srgb, var(--amber) 16%, var(--surface2)); }
+.olAgCard { display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; border-left-color:var(--amber); }

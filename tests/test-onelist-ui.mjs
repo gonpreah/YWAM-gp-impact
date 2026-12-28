@@ -85,9 +85,10 @@ mem.gpTasks = { lists: [
     { id: 'tk_own', listId: 'tl_kim', title: 'Call my mum', done: false, assignees: [], status: 'open', by: 'kim', created: now.toISOString() },
     { id: 'tk_lo', listId: 'tl_sp', title: 'Pump the balls', done: false, assignees: [], status: 'open', by: 'nel', created: now.toISOString() },
     { id: 'tk_nel', listId: 'tl_sp', title: 'Find a sponsor', done: false, assignees: ['nel'], status: 'open', by: 'nel', created: now.toISOString(), rockId: 'r1' }] };
-mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
+mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }, { id: 'is_f', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No field for the league', note: '', status: 'open', level: 'lead', cardId: 'lc1', by: 'kim', at: now.toISOString() }], projects: [
   { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString(), rockId: 'r1' },
   { id: 'pj_kit', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Wash the kit', note: '', status: 'todo', due: '2026-11-27', by: 'kim', at: now.toISOString() }] };
+mem['leadBoard:siemreap'] = { cards: [{ id: 'lc1', col: 'agenda', title: 'No field for the league', type: 'agenda', created: now.toISOString() }] };
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
 async function open(user, o) {
@@ -117,7 +118,7 @@ try {
     ok('… everyone’s tasks, as in any shared list', /Find a sponsor/.test(await card(page, 'rock|r1')));
     ok('a project with its tasks inside', /Buy the new nets/.test(await card(page, 'project|pj_goals')) && /Hang the nets/.test(await card(page, 'project|pj_goals')) && /0 of 2 tasks/.test(await card(page, 'project|pj_goals')), await card(page, 'project|pj_goals'));
     const order = await page.$$eval('#olTabs [data-oltab]', (c) => c.map((x) => x.getAttribute('data-oltab')));
-    ok('one row of lists: the Inbox, rocks, projects, then the team’s own list, with New list always in sight', order[0] === 'inbox' && order[1].startsWith('rock|') && order.indexOf('project|pj_goals') > order.indexOf('rock|r1') && order[order.length - 1] === 'list|tl_sp' && await page.$eval('#olNewList', (e) => { const b = e.getBoundingClientRect(); return b.right <= innerWidth && b.width > 40; }), order);
+    ok('one row of lists: the Inbox, rocks, projects, then the team’s own list, with New list always in sight', order[0] === 'inbox' && order[1].startsWith('rock|') && order.indexOf('project|pj_goals') > order.indexOf('rock|r1') && order[order.length - 1] === 'list|tl_sp' && await page.$eval('#olNewList', (e) => { const b = e.getBoundingClientRect(); return b.right <= innerWidth && b.width >= 40; }), order);
     ok('… and one list under it at a time, no cards', (await page.$$('#olTasks .gtList')).length === 1 && !(await page.$('#olTasks .olCard')));
     await shot(page, '1b-project'); await tab(page, 'inbox');
     await shot(page, '1-mine');
@@ -169,6 +170,21 @@ try {
     await page.click('[data-olback]'); await page.waitForSelector('#olTasks');
     await tab(page, 'inbox'); await page.click('[data-gptweek="1"]'); await page.waitForTimeout(300); ok('This week is the week’s days', !!(await page.$('#gtWeek')));
     await page.click('[data-gptweek="0"]'); await page.waitForTimeout(200);
+    /* ▦ Board, the last tab */
+    await page.click('#olBoardTab'); await page.waitForSelector('#g4Board .leadCols');
+    ok('▦ Board is the last tab, in sight with New list', await page.$eval('#olBoardTab', (e) => e.getBoundingClientRect().right <= innerWidth) && await page.$eval('#olNewList', (e) => e.getBoundingClientRect().right <= innerWidth + 1));
+    const cols = await page.$$eval('#g4Board .leadColHead span:first-child', (c) => c.map((x) => x.textContent));
+    ok('… four columns: the meeting agenda, then To do · Doing · Done', cols.length === 4 && /Meeting agenda/.test(cols[0]) && cols.slice(1).join() === 'To do,Doing,Done', cols);
+    ok('… every list’s tasks, each saying where it belongs', /Pump the balls/.test(await txt(page, '[data-g4col="todo"]')) && /Find a sponsor/.test(await txt(page, '[data-g4col="todo"]')) && /★ Start a girls/.test(await txt(page, '[data-g4drag="task|tk_ask"]')) && /Buy the new nets/.test(await txt(page, '[data-g4col="done"]')));
+    ok('… what the team pushed up to the leadership meeting is in the first column', /No field for the league/.test(await txt(page, '#olAgenda')) && !/No whistle/.test(await txt(page, '#olAgenda')), await txt(page, '#olAgenda'));
+    await shot(page, '5b-board');
+    await page.click('[data-olbf="mine"]'); await page.waitForTimeout(200); ok('… Mine leaves out other people’s', !/Find a sponsor|Pump the balls/.test(await txt(page, '#g4Board')) && /Ask the school/.test(await txt(page, '#g4Board')));
+    await page.click('[data-olbf="all"]'); await page.waitForTimeout(200);
+    await page.evaluate(() => g4MoveTask_('tk_ask', 'doing')); await page.waitForTimeout(800);
+    ok('moving a card to Doing saves where it stands', mem.gpTasks.tasks.find((t) => t.id === 'tk_ask').stage === 'doing' && /Ask the school/.test(await txt(page, '[data-g4col="doing"]')));
+    await page.evaluate(() => olStep_(1)); ok('a swipe on the board changes nothing', !!(await page.$('#olBoardTab.on')));
+    await page.click('[data-g4drag="task|tk_ask"]'); await page.waitForSelector('#gtStage, .gtSheet'); ok('a tap on a card opens the task, the board still behind it', !!(await page.$('#g4Board')));
+    await page.keyboard.press('Escape'); await page.evaluate(() => { S.gptOpen = null; render(); }); await tab(page, 'inbox');
     /* Projects */
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#olProjList');
     ok('Projects: one flat list, rocks first with their status', /on track/.test(await txt(page, '#olProjList')) && /27 Nov|Nov 27/.test(await txt(page, '#olOthers')) && /Off track/.test(await txt(page, '#olRocks')) && /Fix the goal nets/.test(await txt(page, '#olOthers')) && /Helps with ★ Start a girls/.test(await txt(page, '#olOthers')) && !(await page.$('[data-g4show]')));

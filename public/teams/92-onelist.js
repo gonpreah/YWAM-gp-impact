@@ -5,6 +5,7 @@
    It sits on top of GP Tasks' tabs (90-gptabs.js); rejecting it on the Beta page brings those back as they were. Nothing new is stored:
    a list is a project (`projects`), a starred one is a rock (`rocks`, so the leadership meeting reads it), a private one has dept '_me'.
      Tasks     one row of lists — the Inbox, ★ rocks, projects, the teams' own lists, ＋ New list — and the open one under it, plain
+               ▦ Board, the last tab: every list's tasks as a Kanban, with what waits for the leadership meeting first
      Projects  one flat list, rocks first; List | Board | Timeline
      a list    ⭐ Rock this quarter (projConvert), its people and day, its tasks right under it */
 var OL_TX={
@@ -13,6 +14,7 @@ var OL_TX={
   inbox:{en:'Inbox',km:'ប្រអប់ទទួល'}, inSub:{en:'Random tasks. Put the bigger ones in a project.',km:'កិច្ចការរាយៗ។ ដាក់កិច្ចការធំៗទៅក្នុងគម្រោង។'}, inNone:{en:'Nothing here. 🎉',km:'គ្មានអ្វីនៅទីនេះទេ។ 🎉'},
   rocksQ:{en:'Rocks this quarter',km:'ថ្មធំត្រីមាសនេះ'}, rocksN:{en:'Rocks next quarter',km:'ថ្មធំត្រីមាសក្រោយ'}, others:{en:'Other projects',km:'គម្រោងផ្សេងទៀត'},
   onTrack:{en:'{n} of {m} on track',km:'{n} ក្នុងចំណោម {m} ដើរល្អ'}, nOfT:{en:'{d} of {n} tasks',km:'{d} នៃ {n} កិច្ចការ'}, noT:{en:'No tasks yet',km:'មិនទាន់មានកិច្ចការ'},
+  board:{en:'Board',km:'ក្តារ'}, bAll:{en:'Everything',km:'ទាំងអស់'}, agenda:{en:'Meeting agenda',km:'របៀបវារៈប្រជុំ'}, agNone:{en:'Nothing is waiting for the leadership meeting.',km:'គ្មានអ្វីរង់ចាំការប្រជុំថ្នាក់ដឹកនាំទេ។'}, agBy:{en:'pushed up',km:'បានលើកឡើង'}, stuck:{en:'Stuck',km:'ជាប់គាំង'}, bHint:{en:'Tap a card to open it. Hold and drag it to move it.',km:'ចុចលើកាតដើម្បីបើក។ សង្កត់ហើយអូសដើម្បីផ្លាស់ទី។'}, bSub:{en:'Every list on one board. The first column is what waits for the leadership meeting.',km:'បញ្ជីទាំងអស់លើក្តារតែមួយ។ ជួរទីមួយគឺអ្វីដែលរង់ចាំការប្រជុំថ្នាក់ដឹកនាំ។'},
   details:{en:'Details',km:'ព័ត៌មាន'}, looseSub:{en:'Tasks in no project yet',km:'កិច្ចការដែលមិនទាន់នៅក្នុងគម្រោង'}, inL:{en:'In',km:'ក្នុង'},
   addHere:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, what:{en:'What needs doing?',km:'តើត្រូវធ្វើអ្វី?'}, add:{en:'Add',km:'បន្ថែម'},
   
@@ -76,13 +78,35 @@ function olTasksHtml_(){
   S.gptScope=null; pjNeed_();
   if(!G && !S.gptLoading && !S.gptErr) setTimeout(gptLoad_, 0);
   if(!G || !pjT_().d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr || pjT_().err ? t('Couldn’t load the tasks — pull down to try again.') : ol_('loading'))+'</p></div>';
-  var main=gptMain_(), all=olTabs_(), on=olTab_(); T.tab=on.key; T.who='mine';
+  var main=gptMain_(), all=olTabs_(), brd=T.tab==='board', on=brd ? { key:'board' } : olTab_(); T.tab=on.key; T.who='mine';
   S.gptList=on.L ? on.L.id : main ? main.id : null;   // ＋ and the microphone add to the list that is open
   h+='<div class="olPage" id="olTasks" data-olwho="'+esc(on.key)+'"><div class="gtBar olTabsBar"><div class="gtTabs" id="olTabs" role="tablist">'+all.map(function(x){ var o=x.key===on.key;
       return '<button class="gtTab olTab'+(o ? ' on' : '')+(x.rock ? ' rock' : '')+'" role="tab" aria-selected="'+o+'" data-oltab="'+esc(x.key)+'">'+(x.ic ? '<span class="olTabIc" aria-hidden="true">'+x.ic+'</span>' : '')+'<span class="olTabN">'+esc(x.name)+'</span>'+(x.n ? gptBadge_(x.n) : '')+'</button>'; }).join('')+
-    '</div><button class="olNewTab" data-olnew="1" id="olNewList">＋ '+esc(ol_('newList'))+'</button></div>'+olListPaneHtml_(on, main)+'</div>';
+    '</div><button class="olNewTab olBoardTab'+(brd ? ' on' : '')+'" data-oltab="board" id="olBoardTab" role="tab" aria-selected="'+brd+'">▦ '+esc(ol_('board'))+'</button>'+
+    '<button class="olNewTab" data-olnew="1" id="olNewList" aria-label="'+esc(ol_('newList'))+'">＋<span class="olNewW"> '+esc(ol_('newList'))+'</span></button></div>'+(brd ? olBoardHtml_() : olListPaneHtml_(on, main))+'</div>';
   if(!olSheetUp_() && (!on.x || olItem_(on).can)) h+='<button class="gtFab" id="gtAdd" aria-label="'+esc(t('Add a task'))+'">'+GPT_SVG.plus+'</button>'+gvFabHtml_();
   return h+olSheets_()+(S.gptAsk ? gptAskHtml_() : '')+(S.gptFilterOpen && G.canAll ? gptFilterHtml_() : '')+gtGetAppLinkHtml_()+(S.gtGetApp ? gtGetAppHtml_() : '');
+}
+/* ▦ Board, the last tab (Dec 2026, Uriah: "keep that format of the Google Tasks style slidey thing, and you can click and see the board view of our
+   master list"): every list's tasks as the leadership Kanban (90-gptabs.js's cards and drag) — 📣 what waits for the leadership meeting, then
+   To do · Doing · Done (the last seven days). Filtered to everything, mine, or one team's list. Nothing new is stored. */
+function olBoardHtml_(){
+  var T=olT_(), G=S.gpt, f=T.bf||'all', shown={}, wk=new Date(Date.now()-7*864e5).toISOString(), lists=gptLists_(null).filter(function(L){ return L.scope!=='personal'; });
+  if(f!=='all' && f!=='mine' && !lists.some(function(L){ return L.id===f; })) f=T.bf='all';
+  gptLists_(null).forEach(function(L){ shown[L.id]=1; });
+  var tasks=g4Tasks_().filter(function(x){ if(x.done && !(x.doneAt>wk)) return false; if(f==='mine') return olMyTask_(x); if(f!=='all') return x.listId===f; return shown[x.listId] || olMyTask_(x); }).sort(olSort_);
+  var ag=(((pjT_().d||{}).issues)||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level==='lead'); });
+  var chip=function(k, n){ return '<button class="libShelfBtn'+(f===k ? ' on' : '')+'" data-olbf="'+esc(k)+'" aria-pressed="'+(f===k)+'">'+esc(n)+'</button>'; };
+  var card=function(x){ var L=gptListById_(x.listId), who=(x.assignees||[]).filter(function(id){ return id!==S.me.id || f!=='mine'; }), key=olHome_(x), P=key && olX_(key);
+    return '<div class="leadCard g4KCard g4TaskCard" data-g4drag="task|'+esc(x.id)+'" role="button" tabindex="0" aria-label="'+esc(x.title)+'"><div class="leadTitle">'+esc(x.title)+'</div>'+
+      g4MetaHtml_(who, x.done ? '' : x.due, (x.subs||[]).filter(function(z){ return z.done; }).length, (x.subs||[]).length, x.stage==='stuck' && !x.done ? '<span class="leadDue late">'+esc(ol_('stuck'))+'</span>' : '')+
+      '<div class="leadMeta"><span class="leadRock">'+esc(P ? (key.indexOf('rock|')===0 ? '★ ' : '')+P.title : L ? gptTitle_(L) : '')+'</span></div></div>'; };
+  var col=function(c){ var l=tasks.filter(function(x){ return c==='done' ? x.done : !x.done && (c==='doing' ? (x.stage==='doing' || x.stage==='stuck') : !x.stage || x.stage==='todo'); });
+    return '<div class="leadCol" data-g4col="'+c+'"><div class="leadColHead"><span>'+esc(g4_(c))+'</span><span class="leadColN">'+l.length+'</span></div>'+l.map(card).join('')+(l.length ? '' : '<p class="hint leadEmpty">'+esc(t('Nothing here yet.'))+'</p>')+'</div>'; };
+  return '<p class="sub olBoardSub">'+esc(ol_('bSub'))+'</p><div class="libShelves olBf" id="olBf">'+chip('all', ol_('bAll'))+chip('mine', ol_('mine'))+lists.map(function(L){ return chip(L.id, gptTitle_(L)); }).join('')+'</div>'+
+    '<div class="g4LeadBoard olBoard" id="g4Board"><div class="leadCols" style="--leadN:4"><div class="leadCol olAgCol" id="olAgenda"><div class="leadColHead"><span>📣 '+esc(ol_('agenda'))+'</span><span class="leadColN">'+ag.length+'</span></div>'+
+      ag.map(function(i){ return '<button class="leadCard olAgCard" data-g4part="issues"><span class="leadTitle">'+esc(i.title)+'</span><span class="leadMeta"><span class="leadRock">'+esc(i.lead ? t(BL_DEPT) : pjTeamName_(i)+' · '+ol_('agBy'))+'</span></span></button>'; }).join('')+
+      (ag.length ? '' : '<p class="hint leadEmpty">'+esc(ol_('agNone'))+'</p>')+'</div>'+['todo','doing','done'].map(col).join('')+'</div><p class="hint leadDragHint">'+esc(ol_('bHint'))+'</p></div>';
 }
 function olItem_(on){ return on.k==='rock' ? pjRockItem_(on.x) : pjProjItem_(on.x); }
 /* the open list: its name and one line about it, the open tasks under their days, Completed folded */
@@ -111,7 +135,7 @@ function olListPaneHtml_(on, main){
   return h+'</div>';
 }
 /* the next list or the one before: a swipe across the page (12-tasks.js) */
-function olStep_(d){ var T=olT_(), all=olTabs_(), i=all.map(function(x){ return x.key; }).indexOf(T.tab)+d; if(i<0 || i>=all.length) return; gpTap(); olTo_(all[i].key); }
+function olStep_(d){ var T=olT_(); if(T.tab==='board') return; var all=olTabs_(), i=all.map(function(x){ return x.key; }).indexOf(T.tab)+d; if(i<0 || i>=all.length) return; gpTap(); olTo_(all[i].key); }
 function olTo_(key){ var T=olT_(); T.tab=key; T.at=''; S.gptDoneOpen=false; S.gptWeek=false; render(); olTabIn_(); }
 function olTabIn_(){ var b=document.querySelector('#olTabs .on'), r=b && b.parentNode; if(!b) return; if(b.offsetLeft<r.scrollLeft) r.scrollLeft=b.offsetLeft-12; else if(b.offsetLeft+b.offsetWidth>r.scrollLeft+r.clientWidth) r.scrollLeft=b.offsetLeft+b.offsetWidth-r.clientWidth+12; }
 function olSheetUp_(){ var T=olT_(); return !!(T.nw || T.put || S.gtNew || S.gptOpen || S.gv || S.gptAsk || S.gptFilterOpen); }
@@ -235,9 +259,10 @@ var _olBound=false;
 function olBind_(){ if(_olBound) return; _olBound=true;
   document.addEventListener('click', function(e){
     if(!S.me || !olOn_()) return;
-    var el=e.target.closest ? e.target.closest('[data-oltab],[data-olinline],[data-oladd],[data-ollist],[data-olback],[data-olput],[data-olputno],[data-olpick],[data-olnew],[data-olnewno],[data-olteam],[data-oled],[data-olstar],[data-olst],[data-oldel],[data-oldone],#olIn,#olInGo,#olNewGo,#olEdGo') : null;
+    var el=e.target.closest ? e.target.closest('[data-oltab],[data-olbf],[data-olinline],[data-oladd],[data-ollist],[data-olback],[data-olput],[data-olputno],[data-olpick],[data-olnew],[data-olnewno],[data-olteam],[data-oled],[data-olstar],[data-olst],[data-oldel],[data-oldone],#olIn,#olInGo,#olNewGo,#olEdGo') : null;
     if(!el || el.disabled) return; var T=olT_(), a, p, x; if(el.id==='olIn') return;
     if((a=el.getAttribute('data-oltab'))){ gpTap(); olTo_(a); return; }
+    if((a=el.getAttribute('data-olbf'))){ gpTap(); T.bf=a; render(); return; }
     if(el.hasAttribute('data-olinline')){ gpTap(); T.pick=true; render(); return; }
     if((a=el.getAttribute('data-oladd'))){ gpTap(); T.at=a; render(); olFocus_(); return; }
     if((a=el.getAttribute('data-ollist'))){ gpTap(); T.list=true; S.gptList=a; S.gptDoneOpen=false; render(); window.scrollTo(0,0); return; }
