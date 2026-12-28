@@ -741,7 +741,7 @@ function orFormHtml_(tr){
   h+='<div class="orFHead" id="orFHead"><div class="orFHeadT"><span class="orFHeadK">'+esc(isNew ? t('New visit') : t('Change this visit'))+'</span>'+
     '<span class="orFHeadTeam cal-'+orTeamColor_(tr.id)+'"><i class="calDot" aria-hidden="true"></i>'+esc(tr.name||t('Team'))+'</span></div>';
   if(!isNew){
-    h+='<div class="orFHeadWhat">'+(what ? esc(what.ic)+' <b>'+esc(what.txt)+'</b>' : '')+'<div class="sub">📅 '+esc(orWhenText_(f))+'</div></div>'+
+    h+='<div class="orFHeadWhat">'+(what ? '<b>'+(what.txt.indexOf(what.ic)===0 ? '' : esc(what.ic)+' ')+esc(what.txt)+'</b>' : '')+'<div class="sub">📅 '+esc(orWhenText_(f))+'</div></div>'+
       '<div class="orFHeadAct">'+(f.freq!=='none' && f.occ ? '<button type="button" class="btn ghost small" id="orfDelDay">✂️ '+esc(gpT('Take out {day} only',{day:orDay_(f.occ)}))+'</button>' : '')+
       '<button type="button" class="btn ghost small orFDel" id="orfDel">🗑 '+esc(f.freq!=='none' || multi ? t('Remove every day') : t('Remove'))+'</button></div>';
   }
