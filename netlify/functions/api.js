@@ -5942,7 +5942,8 @@ async function adminListTrips(username, pin) {
       return Object.assign(tripOut_(r), {
         staffId: r.staffId, name: who ? who.name : '—', campus: who ? who.campus : (r.campus || ''), dept: who ? who.dept : '', ministry: who ? (who.ministry || '') : '',
         active: who ? (who.active !== false && !who.archived) : false,
-        mentorName: mentor ? mentor.name : '', decidedBy: r.decidedBy ? ((byId[r.decidedBy] || {}).name || '') : ''
+        mentorName: mentor ? mentor.name : '', decidedBy: r.decidedBy ? ((byId[r.decidedBy] || {}).name || '') : '',
+        editedBy: r.editedBy ? ((byId[r.editedBy] || {}).name || '') : ''
       });
     }),
     totals: totals
@@ -5960,6 +5961,58 @@ async function adminDecideTrip(username, pin, tripId, approve) {
   rows[idx].decidedAt = new Date().toISOString();
   rows[idx].updated = rows[idx].decidedAt;
   await writeJSON('trips', rows);
+  return adminListTrips(username, pin);
+}
+
+/* An admin changes or removes any leave request (Dec 2026, Andrew: "as admin, you can make edits and changes to the leave requests"):
+   its days, kind, status (approved · declined · waiting · noted), reason and cover. Days and work days are counted again from the
+   dates; a new status records who decided it; every change is stamped `editedBy` / `editedAt`. The person is told on their phone
+   (`leaveEdit`) unless only the words changed. Removing one is for a request made by mistake or never taken. */
+const LEAVE_STATUSES = ['approved', 'declined', 'pending', 'noted'];
+async function adminSaveTrip(username, pin, tripId, x) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const rows = await getTrips_();
+  const idx = rows.findIndex(function (r) { return r.id === tripId; });
+  if (idx === -1) return { ok: false, err: 'not_found' };
+  const r = rows[idx], was = { from: r.from, to: r.to, status: r.status, type: leaveTypeOf_(r) };
+  const from = x.from !== undefined ? x.from : r.from, to = x.to !== undefined ? x.to : r.to;
+  if (!isDate_(from) || !isDate_(to)) return { ok: false, err: 'bad_dates' };
+  if (to < from) return { ok: false, err: 'end_before_start' };
+  const days = tripDays_(from, to);
+  if (days < 1 || days > MAX_TRIP_DAYS) return { ok: false, err: 'bad_span' };
+  if (x.type !== undefined && LEAVE_TYPES.indexOf(x.type) < 0) return { ok: false, err: 'bad_type' };
+  if (x.status !== undefined && LEAVE_STATUSES.indexOf(x.status) < 0) return { ok: false, err: 'bad_status' };
+  const now = new Date().toISOString();
+  r.from = from; r.to = to; r.days = days; r.workDays = workDays_(from, to);
+  if (x.type !== undefined) r.type = x.type;
+  if (x.reason !== undefined) r.reason = str_(x.reason, 500) || '';
+  if (x.coverage !== undefined) r.coverage = str_(x.coverage, 500) || '';
+  if (x.status !== undefined && x.status !== r.status) {
+    r.status = x.status;
+    if (x.status === 'approved' || x.status === 'declined') { r.decidedBy = admin.id; r.decidedAt = now; }
+    else { r.decidedBy = ''; r.decidedAt = ''; }
+  }
+  r.editedBy = admin.id; r.editedAt = now; r.updated = now;
+  await writeJSON('trips', rows);
+  const moved = was.from !== r.from || was.to !== r.to || was.status !== r.status || was.type !== leaveTypeOf_(r);
+  if (moved && r.staffId !== admin.id) {
+    try {
+      const how = { approved: ['approved', 'អនុម័ត'], declined: ['declined', 'បដិសេធ'], pending: ['waiting for a yes', 'កំពុងរង់ចាំ'], noted: ['noted', 'បានកត់ត្រា'] }[r.status] || ['', ''];
+      await pushNow_(r.staffId, 'leaveEdit', function (lang) {
+        return { range: r.from + (r.to !== r.from ? ' → ' + r.to : ''), how: lang === 'km' ? how[1] : how[0] }; }, 'teams.html');
+    } catch (e) { console.error('leave edit push', e); }
+  }
+  return adminListTrips(username, pin);
+}
+async function adminDeleteTrip(username, pin, tripId) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  const rows = await getTrips_();
+  const left = rows.filter(function (r) { return r.id !== tripId; });
+  if (left.length === rows.length) return { ok: false, err: 'not_found' };
+  await writeJSON('trips', left);
   return adminListTrips(username, pin);
 }
 
@@ -8592,6 +8645,7 @@ const PUSH_TEXT = {
   basePaid: { en: '{name} says they paid the base {amount}. Record it when it shows in the bank.', km: '{name} និយាយថាបានបង់ប្រាក់ទៅមូលដ្ឋាន {amount}។ សូមកត់ត្រានៅពេលវាបង្ហាញក្នុងធនាគារ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
   leaveDone: { en: 'Your leave ({range}) was {how}.', km: 'ការស្នើសុំច្បាប់របស់អ្នក ({range}) ត្រូវបាន{how}។' },
+  leaveEdit: { en: 'An admin changed your leave: {range} · {how}.', km: 'អ្នកគ្រប់គ្រងបានកែប្រែច្បាប់របស់អ្នក៖ {range} · {how}។' },
   test: { en: 'Reminders are on. You will hear from the app at the time you chose.', km: 'ការរំលឹកត្រូវបានបើក។ កម្មវិធីនឹងរំលឹកអ្នកនៅម៉ោងដែលអ្នកបានជ្រើសរើស។' }
 };
 function pushText_(key, lang, params) {
@@ -33603,6 +33657,8 @@ const HANDLERS = {
   getStructure: function (a) { return getStructure(a[0], a[1], a[2], a[3], a[4]); },
   adminListTrips: function (a) { return adminListTrips(a[0], a[1]); },
   adminDecideTrip: function (a) { return adminDecideTrip(a[0], a[1], a[2], a[3]); },
+  adminSaveTrip: function (a) { return adminSaveTrip(a[0], a[1], a[2], a[3]); },
+  adminDeleteTrip: function (a) { return adminDeleteTrip(a[0], a[1], a[2]); },
   adminSaveHolidays: function (a) { return adminSaveHolidays(a[0], a[1], a[2]); },
   saveStructure: function (a) { return saveStructure(a[0], a[1], a[2], a[3], a[4]); },
   saveStructurePlan: function (a) { return saveStructurePlan(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); },

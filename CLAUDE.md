@@ -4744,6 +4744,13 @@ every id and data- attribute unchanged, so `bindAdmin()`'s handlers carry over. 
 layout — every tool behind a chip row, every account an accordion in one long list — is
 gone; don't bring the accordions back (`adminAcc` in state is unused).
 
+**An admin changes any leave request** (Dec 2026, Andrew: "as admin, you can make edits and changes to the leave requests"): every row on Admin →
+Leave has ✏️ Change this request (`[data-adminleaveedit]` → `#admLeaveForm` in its place, `S.adminLeaveEdit`, `admLeaveEditHtml_` /
+`bindAdmLeaveEdit_`): the days, kind, status (approved · waiting · noted · declined), reason and cover → `adminSaveTrip(user, pin, tripId, x)`
+(admins only; days and work days counted again; a new status records who decided; `editedBy` / `editedAt`, shown as "Changed by …"; the
+person is pushed `leaveEdit` when the days, kind or status change), and **Remove this request** (asked first) → `adminDeleteTrip`.
+tests/test-admin-leave.mjs, test-admin-leave-page.mjs. Khmer §312.
+
 **Every staff record carries its own id, or gets one** (`ensureStaffIds_`, applied in
 `getStaff_` and inside `mutateStaff_`): accounts from before the Netlify backend had none,
 and with an empty id they all fell together — the list opened the wrong person, every

@@ -9307,3 +9307,8 @@ div.orFSumRow { cursor:default; }
 .orSheet .orFNav { position:sticky; bottom:0; background:var(--bg); padding:10px 0 calc(6px + env(safe-area-inset-bottom, 0px)); margin-top:12px; border-top:1px solid var(--line); z-index:2; }
 .orFCancelRow { justify-content:center; margin-top:4px; }
 .orFRuns { margin:6px 0 0; }
+
+/* Admin → Leave: change a request in its place (Dec 2026) */
+.leaveEditRow { margin-top:6px; }
+.leaveEditForm { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+.leaveEditForm select, .leaveEditForm textarea, .leaveEditForm input { width:100%; max-width:100%; box-sizing:border-box; }

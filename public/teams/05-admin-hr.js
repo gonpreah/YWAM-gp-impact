@@ -928,7 +928,8 @@ function adminLeaveHtml_(){
       (tr.reason?'<div class="rowSub">'+esc(tr.reason)+'</div>':'')+
       (tr.coverage?'<div class="rowSub">🤝 '+esc(t('Cover'))+': '+esc(tr.coverage)+'</div>':'')+
       (tr.status==='pending' && tr.mentorName ? '<div class="hint">'+esc(gpT('Waiting on {name}',{name:tr.mentorName}))+'</div>' : tr.decidedBy ? '<div class="hint">'+esc(gpT('Decided by {name}',{name:tr.decidedBy}))+'</div>' : '')+
-      '</div>'+statusChip(tr)+'</div>'+(actions||'')+'</div>';
+      (tr.editedBy ? '<div class="hint">'+esc(gpT('Changed by {name}',{name:tr.editedBy}))+'</div>' : '')+
+      '</div>'+statusChip(tr)+'</div>'+(actions||'')+admLeaveEditHtml_(tr)+'</div>';
   };
   var decide=function(tr){ return '<div class="leaveActions"><button class="btn ghost" data-adminleaveok="'+esc(tr.id)+'">'+esc(t('Approve'))+'</button><button class="btn ghost" data-adminleaveno="'+esc(tr.id)+'">'+esc(t('Decline'))+'</button></div>'; };
   h+='<h3>⏳ '+esc(t('Waiting for a yes'))+' <small>· '+waiting.length+'</small></h3>';
@@ -961,6 +962,43 @@ function adminLeaveHtml_(){
   return h;
 }
 
+/* An admin changes any leave request in its place (Dec 2026, Andrew: "as admin, you can make edits and changes to the leave requests"):
+   ✏️ Change opens its days, kind, status, reason and cover (S.adminLeaveEdit, typing kept there); Save → adminSaveTrip; Remove →
+   adminDeleteTrip, asked first. */
+var ADM_LEAVE_ST=[['approved','Approved'],['pending','Waiting'],['noted','Noted — no mentor'],['declined','Declined']];
+function admLeaveEditHtml_(tr){
+  var E=S.adminLeaveEdit;
+  if(!E || E.id!==tr.id) return '<div class="leaveEditRow"><button type="button" class="linkbtn" data-adminleaveedit="'+esc(tr.id)+'">✏️ '+esc(t('Change this request'))+'</button></div>';
+  return '<div class="leaveEditForm" id="admLeaveForm">'+
+    '<div class="dateRow"><div><label class="f" for="admLvFrom">'+esc(t('From'))+'</label><input type="date" id="admLvFrom" data-admlv="from" value="'+esc(E.from)+'"></div>'+
+      '<div><label class="f" for="admLvTo">'+esc(t('To'))+'</label><input type="date" id="admLvTo" data-admlv="to" value="'+esc(E.to)+'"></div></div>'+
+    '<label class="f" for="admLvType">'+esc(t('Kind of leave'))+'</label><select id="admLvType" data-admlv="type">'+['personal','outside','special'].map(function(k){ return '<option value="'+k+'"'+(E.type===k?' selected':'')+'>'+esc(t(leaveTypeLabel_(k)))+'</option>'; }).join('')+'</select>'+
+    '<label class="f" for="admLvStatus">'+esc(t('Status'))+'</label><select id="admLvStatus" data-admlv="status">'+ADM_LEAVE_ST.map(function(x){ return '<option value="'+x[0]+'"'+(E.status===x[0]?' selected':'')+'>'+esc(t(x[1]))+'</option>'; }).join('')+'</select>'+
+    '<label class="f" for="admLvReason">'+esc(t('Reason'))+'</label><textarea id="admLvReason" data-admlv="reason" rows="2" maxlength="500">'+esc(E.reason||'')+'</textarea>'+
+    '<label class="f" for="admLvCover">'+esc(t('Cover'))+'</label><textarea id="admLvCover" data-admlv="coverage" rows="2" maxlength="500">'+esc(E.coverage||'')+'</textarea>'+
+    '<p class="hint" style="margin:6px 0 0">'+esc(t('They are told on their phone when the days, kind or status change.'))+'</p>'+
+    '<div class="leaveActions"><button type="button" class="btn" id="admLvSave">'+esc(t('Save'))+'</button><button type="button" class="btn ghost" id="admLvCancel">'+esc(t('Cancel'))+'</button></div>'+
+    '<div class="leaveEditRow"><button type="button" class="linkbtn teamDelete" id="admLvDel">'+esc(t('Remove this request'))+'</button></div></div>';
+}
+function bindAdmLeaveEdit_(){
+  document.querySelectorAll('[data-adminleaveedit]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-adminleaveedit');
+    var tr=((S.adminLeave||{}).trips||[]).filter(function(x){ return x.id===id; })[0]; if(!tr) return; gpTap();
+    S.adminLeaveEdit={ id:id, from:tr.from, to:tr.to, type:tr.type||'personal', status:tr.status, reason:tr.reason||'', coverage:tr.coverage||'' }; render();
+    setTimeout(function(){ var f=document.getElementById('admLeaveForm'); if(f && f.scrollIntoView) f.scrollIntoView({ block:'center', behavior:'smooth' }); }, 30); }; });
+  var E=S.adminLeaveEdit; if(!E || !document.getElementById('admLeaveForm')) return;
+  document.querySelectorAll('[data-admlv]').forEach(function(el){ el.oninput=el.onchange=function(){ E[el.getAttribute('data-admlv')]=el.value; }; });
+  var cn=document.getElementById('admLvCancel'); if(cn) cn.onclick=function(){ S.adminLeaveEdit=null; render(); };
+  var after=function(d, msg){ S.busy=false;
+    if(d && d.ok){ S.adminLeave=d; S.adminLeaveEdit=null; showMsg(msg); run('getMyTrips',[S.auth.user,S.auth.pin],function(m){ if(m && m.ok){ S.trips=m; } }); }
+    else showMsg(({ bad_dates:t('Pick both days.'), end_before_start:t('The last day must be on or after the first.'), bad_span:t('That is longer than leave can be.'), not_found:t('That request isn’t there any more.') })[d && d.err] || t('Could not save'));
+    render(); };
+  var sv=document.getElementById('admLvSave'); if(sv) sv.onclick=function(){ if(S.busy) return;
+    if(!E.from || !E.to){ showMsg(t('Pick both days.')); return; } if(E.to<E.from){ showMsg(t('The last day must be on or after the first.')); return; }
+    S.busy=true; sv.disabled=true;
+    run('adminSaveTrip',[S.auth.user,S.auth.pin,E.id,{ from:E.from, to:E.to, type:E.type, status:E.status, reason:E.reason, coverage:E.coverage }],function(d){ after(d, t('Leave request changed')); }, function(){ S.busy=false; showMsg(t('Could not save')); render(); }); };
+  var dl=document.getElementById('admLvDel'); if(dl) dl.onclick=function(){ if(S.busy) return; if(!gpAsk_(t('Remove this leave request? It is gone for good.'))) return;
+    S.busy=true; run('adminDeleteTrip',[S.auth.user,S.auth.pin,E.id],function(d){ after(d, t('Leave request removed')); }, function(){ S.busy=false; showMsg(t('Could not save')); render(); }); };
+}
 /* The holidays not counted as leave: the two that come round on their own
    (fixed, every year) and the dated ones (Pchum Ben…) an admin keeps. Saving
    recounts everyone's days at once — the server always counts from dates. */
@@ -1818,6 +1856,7 @@ function bindAdmin(){
   };
   document.querySelectorAll('[data-adminleaveok]').forEach(function(b){ b.onclick=function(){ decideLeave(b.getAttribute('data-adminleaveok'), true); }; });
   document.querySelectorAll('[data-adminleaveno]').forEach(function(b){ b.onclick=function(){ if(gpAsk_(t('Decline this leave request?'))) decideLeave(b.getAttribute('data-adminleaveno'), false); }; });
+  bindAdmLeaveEdit_();
 
   /* The search survives a re-render. Tapping a row rebuilds the Admin page
      (that's how the row opens), and the box used to come back empty with
