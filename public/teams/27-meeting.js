@@ -18,6 +18,10 @@
    EOS Worldwide — nothing of theirs is copied here, and the page says we aren't affiliated.
    Drafts live in S.mt.d (typing survives a redraw); the clocks tick without a render (lmTick_). */
 var LM_PARTS=['checkin','score','rocks','headlines','todos','issues','wrap'];
+/* The order and the minutes belong to the meeting going on when it has its own (an L10 meeting, teams/94-l10.js) */
+function lmParts_(){ var r=S.meet && S.meet.run; return (r && Array.isArray(r.order) && r.order.length===LM_PARTS.length) ? r.order : LM_PARTS; }
+function lmMin_(k){ var M=S.meet||{}, r=M.run; return Number(((r && r.minutes) || M.minutes || {})[k])||0; }
+function lmInfo_(k){ var r=S.meet && S.meet.run; return (r && r.l10 && typeof L10_INFO!=='undefined' && L10_INFO[k]) || LM_INFO[k]; }
 var LM_DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var LM_INFO={
   checkin:{ icon:'👋', name:'Check-in',
@@ -54,7 +58,7 @@ var LM_GUIDE=[
   'To solve an issue: say the real issue in one sentence, let everyone speak once, then decide and write down who does what.'
 ];
 /* a part's name. Check-in is asking after each other (Uriah, Dec 2026), not the "report" the same English word is on people's own check-in forms */
-function lmName_(I){ return I===LM_INFO.checkin && LANG==='km' ? 'សួរសុខទុក្ខ' : t(I.name); }
+function lmName_(I){ return I.l10 ? l10_(I.name) : I===LM_INFO.checkin && LANG==='km' ? 'សួរសុខទុក្ខ' : t(I.name); }
 function lmM_(){ return S.meet; }
 function lmT_(){ return S.mt || (S.mt={ sec:null, d:{}, rockQ:'now' }); }
 function lmDay_(){ var n=S.lead && Number(S.lead.meetDay); return (S.lead && S.lead.meetDay!=null && n>=0 && n<=6) ? n : 1; }   // Monday unless changed (Dec 2026)
@@ -186,11 +190,12 @@ function leadMeetHtml_(){
   h+='<div class="card lmHead">'+(brOn_() ? '<div class="lmNextLine"><b>🛡️ '+esc(t('Board meeting'))+'</b></div><div class="lmLedBy">🎤 '+esc(t('Whoever starts the meeting leads it.'))+'</div>'
     : '<div class="lmNextLine"><span class="leadNextLabel">'+esc(t('Next meeting'))+'</span> <b>'+esc(lmDayName_()+' '+hospDate_(next))+'</b></div>'+
     '<div class="lmLedBy">🎤 '+(who ? esc(gpT('Led by {name}',{name:who})) : esc(t('Nobody is down to lead yet'))+' · <button class="linkbtn inline" id="lmPlanWho">'+esc(t('Plan who leads'))+'</button>')+'</div>')+
-    '<div class="hint" style="margin:2px 0 10px">'+esc(gpT('{n} minutes · seven parts · one screen each, with a clock',{n:total}))+'</div>'+
-    lmLobbyHtml_()+
+    '<div class="hint" style="margin:2px 0 10px">'+esc(typeof l10On_==='function' && l10On_() ? l10_('hubLine') : gpT('{n} minutes · seven parts · one screen each, with a clock',{n:total}))+'</div>'+
+    lmLobbyHtml_()+(typeof l10On_==='function' && l10On_() ? l10LobbyHtml_() : '')+
     '<button class="btn" id="lmStart" style="margin-top:0">▶ '+esc(t('Start the meeting'))+'</button>'+
     '<button class="linkbtn inline" id="lmSetOpen">⚙️ '+esc(brOn_() ? t('Minutes for each part') : t('Meeting day and minutes'))+'</button></div>';
   if(lmFun_()) h=h.replace('<div class="card lmHead">', lfDoneHtml_()+'<div class="card lmHead">'+lfStreakHtml_());
+  if(typeof l10DoneHtml_==='function' && T.l10Done) h=h.replace('<div class="card lmHead">', l10DoneHtml_()+'<div class="card lmHead">');
   if(brOn_()) h+=bdPrepHtml_();   // only what missed its goal (30-boardroom.js)
   if(T.set) h+=lmSettingsHtml_();
   h+=lmGuideHtml_();
@@ -434,13 +439,13 @@ function lmPastHtml_(){
 
 /* ---------- running the meeting: one part a screen ---------- */
 function lmSpent_(){
-  var r=lmM_().run, k=LM_PARTS[r.part], live=Math.max(0, (lmNowMs_()-Date.parse(r.partAt))/1000), sp=r.spent||{}, total=live;
+  var r=lmM_().run, k=lmParts_()[r.part], live=Math.max(0, (lmNowMs_()-Date.parse(r.partAt))/1000), sp=r.spent||{}, total=live;
   LM_PARTS.forEach(function(x){ total+=Number(sp[x])||0; });
   return { part:(Number(sp[k])||0)+live, total:total };
 }
 function lmTick_(){
   var pc=document.getElementById('lmPartClock'), tc=document.getElementById('lmTotalClock'); if(!pc || !tc || !S.meet || !S.meet.run) return;
-  var M=S.meet, sp=lmSpent_(), k=LM_PARTS[M.run.part], pm=(Number(M.minutes[k])||0)*60, tm=LM_PARTS.reduce(function(a,x){ return a+(Number(M.minutes[x])||0); },0)*60;
+  var M=S.meet, sp=lmSpent_(), k=lmParts_()[M.run.part], pm=lmMin_(k)*60, tm=LM_PARTS.reduce(function(a,x){ return a+lmMin_(x); },0)*60;
   pc.textContent=lmClock_(sp.part)+' / '+lmClock_(pm); pc.classList.toggle('over', sp.part>pm);
   tc.textContent=lmClock_(sp.total)+' / '+lmClock_(tm); tc.classList.toggle('over', sp.total>tm);
   lfTickBar_(sp.part, pm);
@@ -448,17 +453,18 @@ function lmTick_(){
 setInterval(lmTick_, 1000);
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && S.meet && S.meet.run && S.auth && document.getElementById('lmRun')) lmLoad_(true); });
 function lmRunHtml_(){
-  var M=lmM_(), r=M.run, k=LM_PARTS[r.part]||LM_PARTS[0], I=LM_INFO[k], last=r.part===LM_PARTS.length-1;
+  if(typeof l10Run_==='function' && l10Run_()) return l10RunHtml_();
+  var M=lmM_(), r=M.run, PARTS=lmParts_(), k=PARTS[r.part]||PARTS[0], I=lmInfo_(k), last=r.part===PARTS.length-1;
   var h='<div id="lmRun"'+(lmFun_() ? ' class="lfRun"' : '')+' data-lmpartnow="'+k+'">'+(lmFun_() ? '<button class="linkbtn inline lfLeave" id="lfLeave">← '+esc(lf_('leave'))+'</button>' : '')+'<div class="lmBar"><div class="lmBarTop"><span class="lmStep">'+esc(gpT('Part {n} of {m}',{n:r.part+1, m:LM_PARTS.length}))+'</span>'+
     '<span class="lmClocks"><span class="lmClock" id="lmPartClock" title="'+esc(t('This part'))+'">0:00</span><span class="lmClock total" id="lmTotalClock" title="'+esc(t('The whole meeting'))+'">0:00</span></span></div>'+
     '<h3 class="lmRunTitle">'+I.icon+' '+esc(lmName_(I))+'</h3>'+
-    '<div class="lmDots">'+LM_PARTS.map(function(x, i){ return '<button class="lmDot'+(i===r.part?' on':i<r.part?' past':'')+'" data-lmpart="'+i+'" aria-label="'+esc(lmName_(LM_INFO[x]))+'" title="'+esc(lmName_(LM_INFO[x]))+'">'+LM_INFO[x].icon+'</button>'; }).join('')+'</div></div>'+
+    '<div class="lmDots">'+PARTS.map(function(x, i){ return '<button class="lmDot'+(i===r.part?' on':i<r.part?' past':'')+'" data-lmpart="'+i+'" aria-label="'+esc(lmName_(lmInfo_(x)))+'" title="'+esc(lmName_(lmInfo_(x)))+'">'+LM_INFO[x].icon+'</button>'; }).join('')+'</div></div>'+
     '<div class="lmLedBy run">🎤 '+esc(gpT('Led by {name}',{name:lmWho_(r.leader) || '—'}))+' · <button class="linkbtn inline" id="lmRefresh">↻ '+esc(t('Check again'))+'</button></div>'+
     (lmFun_() ? lfRunTopHtml_(k, I) : '<div class="lmCoach"><p class="lmDo"><b aria-hidden="true">✓</b> '+esc(t(I.yes))+'</p><p class="lmDont"><b aria-hidden="true">✗</b> '+esc(t(I.no))+'</p></div>');
   if(lmFun_()) h+=lfPartSumHtml_(k);
   h+= k==='checkin' ? lmCheckinHtml_() : k==='score' ? lmScoreHtml_(true) : k==='rocks' ? lmRocksHtml_(true) : k==='headlines' ? lmHeadsHtml_(true) : k==='todos' ? lmTodosHtml_(true) : k==='issues' ? lmIssuesHtml_() : lmWrapHtml_();
   h+='<div class="btnRow lmNav">'+(r.part>0 ? '<button class="btn ghost" id="lmBack">‹ '+esc(t('Back'))+'</button>' : '')+
-    (last ? '<button class="btn" id="lmEnd">🏁 '+esc(t('End the meeting'))+'</button>' : '<button class="btn" id="lmNext">'+esc(gpT('Next: {part}',{part:lmName_(LM_INFO[LM_PARTS[r.part+1]])}))+' ›</button>')+'</div>'+
+    (last ? '<button class="btn" id="lmEnd">🏁 '+esc(t('End the meeting'))+'</button>' : '<button class="btn" id="lmNext">'+esc(gpT('Next: {part}',{part:lmName_(lmInfo_(PARTS[r.part+1]))}))+' ›</button>')+'</div>'+
     '<div class="lmFoot"><button class="linkbtn inline teamDelete" id="lmCancel">'+esc(t('Started by mistake? Cancel this meeting'))+'</button></div>';
   return h+'</div>';
 }
@@ -513,7 +519,7 @@ function lmWrapHtml_(){
   var M=lmM_(), r=M.run, tasks={}, h='<div id="lmWrap">';
   ((S.lead && S.lead.cards) || []).forEach(function(c){ leadTasks_(c).forEach(function(tk){ tasks[tk.id]=tk; }); });
   var made=(r.todos||[]).map(function(id){ return tasks[id]; }).filter(Boolean);
-  var b3=!brOn_() && typeof featureOn_==='function' && featureOn_('projects');   // a task into its owner's big 3 (in beta, with projects)
+  var b3=!brOn_() && typeof featureOn_==='function' && (featureOn_('projects') || !!r.l10);   // a task into its owner's big 3 (in beta, with projects)
   h+='<div class="card" id="lmNewTodos"><div class="goalCardTitle" style="margin-bottom:6px">☑️ '+esc(gpT('New tasks · {n}',{n:made.length}))+'</div>'+
     (made.length ? made.map(function(tk){ return '<div class="lmLine"><span class="lmLineText">'+esc(tk.text)+'<span class="lmLineBy"> — '+esc(lmFirst_(tk.owner) || t('nobody yet'))+(tk.due ? ' · '+esc(hospDate_(tk.due)) : '')+'</span></span>'+(b3 && tk.owner ? big3Btn_('data-lmbig3', tk.id, (M.big3||{})[tk.id]) : '')+'</div>'; }).join('') : '<p class="sub" style="margin:0 0 6px">'+esc(t('None yet. Read back who is doing what.'))+'</p>')+
     (b3 && made.length ? '<p class="hint" style="margin:4px 0 8px">'+esc(dm_(M.big3Next ? 'big3Next' : 'big3Now'))+'</p>' : '')+lmTodoAddHtml_('wtodo', '')+'</div>';
@@ -622,6 +628,8 @@ function lmHere_(){
 /* The meeting was ended on another phone (Dec 2026, Uriah: "it errored out at the end, as we were finishing"): the others used to get
    "The meeting has already ended" and a Start button — and started a second meeting. Now every phone shows the record of the one just held. */
 function lmEnded_(){ var T=lmT_(), p=(lmM_() && lmM_().past||[])[0]; T.sec=null; T.set=null;
+  var q10=((lmM_() && lmM_().past)||[]).slice(-1)[0];   // an L10 meeting ends on its recap, on every phone (teams/94-l10.js)
+  if(q10 && q10.l10 && q10.date===todayStr() && !brOn_() && typeof l10DoneHtml_==='function'){ T.l10Done=q10.id; T.l10Board=false; showMsg(t('The meeting has ended. Here is its record.'), 5000); window.scrollTo(0,0); return; }
   if(p && p.date===todayStr()){ if(lmFun_()){ T.funDone=p.id; } else { T.sec='past'; T.pastOpen=p.id; } }
   showMsg(t('The meeting has ended. Here is its record.'), 5000); window.scrollTo(0,0); }
 function lmHereLoop_(){
@@ -711,9 +719,10 @@ function bindMeeting_(){
   root.querySelectorAll('[data-lmpast]').forEach(function(d){ d.ontoggle=function(){ if(d.open) T.pastOpen=d.getAttribute('data-lmpast'); else if(T.pastOpen===d.getAttribute('data-lmpast')) T.pastOpen=null; }; });
   /* running it */
   id('lmStart', function(){ if(((S.meet.past||[])[0]||{}).date===todayStr() && !gpAsk_(t('A meeting was already held today. Start another one?'))) return;
-    lmCall_('leadMeetStart',[], function(d){ T.set=null; if(d.already) showMsg(t('A meeting is already going — you’ve joined it.')); window.scrollTo(0,0); }); });
+    lmCall_('leadMeetStart',[typeof l10On_==='function' && l10On_() ? { l10:true } : {}], function(d){ T.set=null; if(d.already) showMsg(t('A meeting is already going — you’ve joined it.')); window.scrollTo(0,0); }); });
   on('[data-lmspcopy]', function(b){ var p=(M.past||[]).filter(function(x){ return x.id===b.getAttribute('data-lmspcopy'); })[0]; if(p && p.staffPlan) gpCopyText_(lmStaffText_(p.staffPlan, p.messages)); });
   bindLmFun_(root, T, M);
+  if(typeof bindL10_==='function') bindL10_(root, T, M);
   var r=M.run; if(!r){ return; }
   lmTick_();
   var goPart=function(n){ lmCall_('leadMeetUpdate',[{ part:n }], function(){ window.scrollTo(0,0); }); };
@@ -722,7 +731,7 @@ function bindMeeting_(){
   on('[data-lmpart]', function(b){ var n=Number(b.getAttribute('data-lmpart')); if(n!==r.part) goPart(n); });
   id('lmRefresh', function(){ lmLoad_(true); showMsg(t('Checking…')); });
   id('lmCancel', function(){ if(!gpAsk_(t('Cancel this meeting? Nothing is recorded. The tasks and cards already made stay.'))) return; lmCall_('leadMeetEnd',[{ cancel:true }], function(){ window.scrollTo(0,0); }); });
-  id('lmEnd', function(){ lmCall_('leadMeetEnd',[{}], function(d){ if(lmFun_()){ T.sec=null; T.funDone=d.ended||((S.meet.past||[])[0]||{}).id||null; T.funPop=true; window.scrollTo(0,0); return; } T.sec='past'; T.pastOpen=d.ended||null; showMsg(t('Meeting ended — it is in Past meetings.')); window.scrollTo(0,0); try{ gpConfetti(document.getElementById('leadMeet')); }catch(e){} }); });
+  id('lmEnd', function(){ var wasL10=!!r.l10; lmCall_('leadMeetEnd',[{}], function(d){ if(wasL10 && typeof l10Ended_==='function'){ l10Ended_(d); return; } if(lmFun_()){ T.sec=null; T.funDone=d.ended||((S.meet.past||[])[0]||{}).id||null; T.funPop=true; window.scrollTo(0,0); return; } T.sec='past'; T.pastOpen=d.ended||null; showMsg(t('Meeting ended — it is in Past meetings.')); window.scrollTo(0,0); try{ gpConfetti(document.getElementById('leadMeet')); }catch(e){} }); });
   on('[data-lmhere]', function(b){ var pid=b.getAttribute('data-lmhere'), here=(r.present||[]).slice(), i=here.indexOf(pid); if(i>-1) here.splice(i,1); else here.push(pid); lmPatch_({ present:here }); });
   /* issues */
   on('[data-lmrank]', function(b){ var cid=b.getAttribute('data-lmrank'), issues=lmIssues_(), top=(r.top||[]).filter(function(x){ return issues.some(function(c){ return c.id===x; }); }), i=top.indexOf(cid);

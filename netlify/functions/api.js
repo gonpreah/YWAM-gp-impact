@@ -3472,6 +3472,7 @@ async function rockSave_(s, x, only) {
     rec.pct = rockPct_(x.pct, prev, rec.status);
     if (x.okrId !== undefined) rec.okrId = dutyText_(x.okrId, 60);   // an old link is kept; nothing shows it
     if (x.scoreId !== undefined) rec.scoreId = dutyText_(x.scoreId, 60);   // the scorecard number this rock moves (the meeting's, Dec 2026)
+    if (x.why !== undefined) rec.why = dutyText_(x.why, 200);   // off track: why, in one line (the L10 meeting)
     if (x.goalId !== undefined) rec.goalId = /^g_[a-z0-9_]{1,40}$/.test(String(x.goalId || '')) ? String(x.goalId) : '';   // the year’s goal it serves (our vision, Dec 2026)
     if (x.stage === 'todo' || x.stage === 'doing') rec.stage = x.stage;   // where it stands on the projects board, before anything is counted
     if (!prev && isDate_(x.due)) rec.due = x.due;   // the project's own day, kept for when the star comes off again
@@ -9150,7 +9151,7 @@ const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -14022,6 +14023,12 @@ const MEET_PARTS = ['checkin', 'score', 'rocks', 'headlines', 'todos', 'issues',
 const MEET_MINUTES = { checkin: 5, score: 5, rocks: 5, headlines: 5, todos: 5, issues: 60, wrap: 5 };
 const MEET_MAX = { score: 15, rocks: 400, rocksEach: 10, headlines: 40, past: 120, messages: 12, agenda: 15, solved: 30, present: 40, todos: 40, vals: 80 };
 const MEET_WEEKS = 13, MEET_ROCK_STATUS = ['on', 'off', 'done'];
+/* The L10 meeting (beta part `l10`, Dec 2026, Andrew): the same seven parts in another order and with other minutes — last week's
+   tasks before the rocks, and half an hour on rocks & projects. It is a property of the RUN (run.l10, run.order, run.minutes),
+   set when someone with the part starts it, so every phone in that meeting follows the same part. */
+const L10_ORDER = ['checkin', 'score', 'todos', 'rocks', 'headlines', 'issues', 'wrap'];
+const L10_MINUTES = { checkin: 5, score: 5, todos: 5, rocks: 30, headlines: 5, issues: 30, wrap: 10 };
+function meetOrder_(run) { return run && Array.isArray(run.order) && run.order.length === MEET_PARTS.length ? run.order : MEET_PARTS; }
 function meetKey_(campus) { return 'leadMeet:' + campus; }
 function meetId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function meetDay_(v) { const n = Number(v); return (v !== '' && v != null && Number.isInteger(n) && n >= 0 && n <= 6) ? n : 1; }   // Monday unless changed (Dec 2026, Andrew: "our leadership meetings are very monday"; it was Tuesday)
@@ -14080,7 +14087,16 @@ async function meetOut_(campus, d, extra) {
     const mine = (await getGpt_()).tasks.filter(function (t) { return t.leadId && d.run.todos.indexOf(t.leadId) > -1; }), has = await big3Of_(mine);
     mine.forEach(function (t) { if (has[t.id]) big3[t.leadId] = true; });
   }
-  return Object.assign({ ok: true, big3: big3, big3Next: big3Week_().next, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
+  /* an L10 meeting opens a rock to its tasks: the GP tasks that carry each leadership rock (title, who, day — the list everyone in
+     leadership already reads in GP Tasks) */
+  let rockTasks;
+  if (d.run && d.run.l10 && campus !== BOARD_ROOM) {
+    rockTasks = {}; const mineR = {}; allRocks.forEach(function (r) { if (isLeadRock_(r, campus)) mineR[r.id] = true; });
+    (await getGpt_()).tasks.forEach(function (t) { if (!t.rockId || !mineR[t.rockId] || t.status === 'request' || t.status === 'declined') return;
+      (rockTasks[t.rockId] = rockTasks[t.rockId] || []).push({ id: t.id, title: t.title, done: !!t.done, owner: (t.assignees || [])[0] || '', due: t.due || '', leadId: t.leadId || '' }); });
+    Object.keys(rockTasks).forEach(function (k) { rockTasks[k] = rockTasks[k].slice(0, 40); });
+  }
+  return Object.assign({ ok: true, rockTasks: rockTasks, big3: big3, big3Next: big3Week_().next, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
     score: score, appScore: Object.keys(campus === BOARD_ROOM ? BOARD_APP : MEET_APP).map(function (k) { return { key: k, name: (campus === BOARD_ROOM ? BOARD_APP : MEET_APP)[k] }; }), stars: campus === BOARD_ROOM ? await boardStars_(weeks) : undefined, rocks: allRocks.filter(function (r) { return isLeadRock_(r, campus); }), starRocks: campus === BOARD_ROOM ? [] : allRocks.filter(function (r) { return r.star && r.campus === campus && !isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard, hereNow: meetHereNow_(d) }, extra || {});
 }
 /* ---- numbers the app counts by itself (Dec 2026, Uriah: the Campus Directors' scorecard in the leadership meeting —
@@ -15056,15 +15072,16 @@ async function deleteLeadHeadline(username, pin, id) {
 }
 /* ---- running it ---- */
 function meetSpend_(run, nowMs) {
-  const k = MEET_PARTS[run.part] || MEET_PARTS[0], t0 = Date.parse(run.partAt) || nowMs;
+  const ord = meetOrder_(run), k = ord[run.part] || ord[0], t0 = Date.parse(run.partAt) || nowMs;
   run.spent = run.spent && typeof run.spent === 'object' ? run.spent : {};
   run.spent[k] = Math.round((Number(run.spent[k]) || 0) + Math.max(0, Math.min(6 * 3600, (nowMs - t0) / 1000)));
   run.partAt = new Date(nowMs).toISOString();
 }
 /* Start the meeting. One at a time on a campus: a second Start joins the one going on. Who leads
    is the day's facilitator on the schedule when one is set, else whoever started it. */
-async function leadMeetStart(username, pin) {
+async function leadMeetStart(username, pin, opt) {
   const a = await leadAuth_(username, pin); if (a.out) return a.out;
+  const l10 = !!(opt && opt.l10) && !a.board && await betaOk_(a.s, 'l10');
   const lead = await getLeadDoc_(a.campus), today = baseToday_(), ids = await meetCampusIds_(a.campus);
   const row = lead.tues.filter(function (t) { return t.date === today; })[0], fac = row && row.facilitator;
   return meetMutate_(a, function (d) {
@@ -15075,6 +15092,7 @@ async function leadMeetStart(username, pin) {
     d.here = d.here || {}; d.here[a.s.id] = now;
     d.run = { date: today, startedAt: now, by: a.s.id, leader: fac ? { id: fac.id || '', name: fac.name || '' } : { id: a.s.id, name: '' },
       part: 0, partAt: now, spent: {}, present: present, away: [], top: [], issue: '', identify: '', solved: [], todos: [], messages: [], ratings: {} };
+    if (l10) { d.run.l10 = true; d.run.order = L10_ORDER.slice(); d.run.minutes = Object.assign({}, L10_MINUTES); }
   });
 }
 /* Who is here, by itself (Dec 2026, Andrew: "whoever starts the meeting, like when they're on it, that will show up … before the
@@ -15178,7 +15196,7 @@ async function leadMeetTodo(username, pin, x) {
   const r = await saveLeadTask(username, pin, cardId, { text: text, owner: typeof x.owner === 'string' && ids[x.owner] != null ? x.owner : '',
     due: isoDate_(x.due) || addDays_(baseToday_(), 7), meeting: meet.run ? meet.run.date : '' });
   if (!r || !r.ok) return r || { ok: false };
-  if (x.rockId && !a.board && await betaOk_(a.s, 'rocktasks')) {   // a meeting task for a rock: its GP task carries the rock
+  if (x.rockId && !a.board && ((meet.run && meet.run.l10) || await betaOk_(a.s, 'rocktasks'))) {   // a meeting task for a rock: its GP task carries the rock
     const rock = await rockForTask_(a.s, x.rockId);
     if (rock) { const g = await getGpt_(), gt = g.tasks.find(function (y) { return y.leadId === r.saved.id; }); if (gt) { gt.rockId = rock.id; await writeJSON('gpTasks', g); await rockTasksSync_(g, [rock.id]); } }
   }
@@ -15191,8 +15209,8 @@ async function leadMeetTodo(username, pin, x) {
 async function leadMeetBig3(username, pin, taskId, on) {
   const a = await leadAuth_(username, pin); if (a.out) return a.out;
   if (a.board) return { ok: false, err: 'not_allowed' };
-  if (!(await betaOk_(a.s, 'projects'))) return { ok: false, err: 'beta' };
   const d = await getMeetDoc_(a.campus), id = String(taskId || '');
+  if (!(d.run && d.run.l10) && !(await betaOk_(a.s, 'projects'))) return { ok: false, err: 'beta' };
   if (!d.run) return { ok: false, err: 'no_meeting' };
   const t = (d.run.todos || []).indexOf(id) > -1 && (await getGpt_()).tasks.find(function (y) { return y.leadId === id; });
   if (!t) return { ok: false, err: 'not_found' };
@@ -15232,6 +15250,14 @@ async function leadMeetEnd(username, pin, x) {
   (await getStaff_()).forEach(function (p) { names[p.id] = p.name || ''; });
   if (a.board) Object.assign(names, await boardRoomIds_());
   const who = function (id) { return { id: id, name: names[id] || '' }; };
+  /* an L10 meeting's record also keeps the rocks that were off track (with the one-line why) and what went into people's big 3 */
+  const pre = await getMeetDoc_(a.campus), l10 = !!(pre.run && pre.run.l10) && !x.cancel && !a.board, n0 = meetNow_();
+  const offRocks = l10 ? (await getRocks_()).filter(function (k) { return isLeadRock_(k, a.campus) && k.year === n0.year && k.q === n0.q && k.status === 'off'; }).map(function (k) { return { title: k.title, why: k.why || '', owner: names[k.owner] || '' }; }).slice(0, 20) : [];
+  const b3 = {};
+  if (l10 && (pre.run.todos || []).length) {
+    const mine = (await getGpt_()).tasks.filter(function (t) { return t.leadId && pre.run.todos.indexOf(t.leadId) > -1; }), has = await big3Of_(mine);
+    mine.forEach(function (t) { if (has[t.id]) b3[t.leadId] = true; });
+  }
   return meetMutate_(a, function (d) {
     const r = d.run; if (!r) return { abort: true, ok: false, err: 'no_meeting' };
     if (x.cancel) { d.run = null; return { cancelled: true }; }
@@ -15243,13 +15269,14 @@ async function leadMeetEnd(username, pin, x) {
     const ratings = Object.keys(r.ratings || {}).map(function (id) { return { id: id, name: names[id] || '', n: r.ratings[id] }; });
     const rec = { id: meetId_('mt_'), date: r.date, startedAt: r.startedAt, endedAt: new Date(nowMs).toISOString(),
       leader: r.leader && r.leader.id ? who(r.leader.id) : { id: '', name: (r.leader && r.leader.name) || '' },
-      present: (r.present || []).map(who), mins: mins, total: Math.round(total / 60), planned: MEET_PARTS.reduce(function (s, k) { return s + d.minutes[k]; }, 0),
+      present: (r.present || []).map(who), mins: mins, total: Math.round(total / 60), planned: MEET_PARTS.reduce(function (s, k) { return s + (Number((r.minutes || d.minutes)[k]) || 0); }, 0),
       todo: meetTodoStats_(lead, since, baseToday_(), r.todos, r.carried),
       solved: (r.solved || []).map(function (s) { return { title: s.title, decision: s.decision }; }),
-      newTodos: (r.todos || []).map(function (id) { const tk = tasks[id]; return tk ? { text: tk.text, owner: names[tk.owner] || '', due: tk.due || '' } : null; }).filter(Boolean),
+      newTodos: (r.todos || []).map(function (id) { const tk = tasks[id]; return tk ? Object.assign({ text: tk.text, owner: names[tk.owner] || '', due: tk.due || '' }, b3[id] ? { big3: true } : {}) : null; }).filter(Boolean),
       headlines: d.headlines.map(function (h) { return { text: h.text, kind: h.kind, by: names[h.by] || '' }; }),
       messages: (r.messages || []).slice(), staffPlan: r.staffPlan || null, ratings: ratings,
       avg: ratings.length ? Math.round(ratings.reduce(function (s, q) { return s + q.n; }, 0) / ratings.length * 10) / 10 : null, by: a.s.id };
+    if (r.l10) { rec.l10 = true; rec.off = offRocks; }
     d.past.push(rec); if (d.past.length > MEET_MAX.past) d.past.splice(0, d.past.length - MEET_MAX.past);
     d.headlines = []; d.run = null;
     return { ended: rec.id };
@@ -25617,7 +25644,7 @@ function isWednesday_(d) { const t = Date.parse(String(d || '') + 'T00:00:00Z');
 function nextWednesday_(today) { let d = today; for (let i = 0; i < 7 && !isWednesday_(d); i++) d = addDays_(d, 1); return d; }
 async function icpDoc_(campus) {
   const v = await readJSON('icp:' + campus, {});
-  return { weds: v && v.weds && typeof v.weds === 'object' && !Array.isArray(v.weds) ? v.weds : {}, needs: Array.isArray(v && v.needs) ? v.needs : [] };
+  return { weds: v && v.weds && typeof v.weds === 'object' && !Array.isArray(v.weds) ? v.weds : {}, needs: Array.isArray(v && v.needs) ? v.needs : [], steps: Array.isArray(v && v.steps) ? v.steps : null };
 }
 async function fastDoc_(campus) {
   const v = await readJSON('fast:' + campus, {});
@@ -25765,6 +25792,7 @@ async function icpAnswer_(s) {
   const out = { ok: true, canEdit: full, campus: s.campus, today: today, nextWed: nextWednesday_(today), weds: weds, needs: needs, fasts: fasts, current: cur ? cur.id : '' };
   if (full) {
     out.time = await icpTime_(s.campus);
+    out.steps = icpSteps_(doc.steps);   // the steps of a prayer meeting, the team's own (null = the page's starting list)
     const yr = today.slice(0, 4), wy = weds.filter(function (w) { return w.date.slice(0, 4) === yr; }), held = wy.filter(function (w) { return w.held === true; });
     const came = held.filter(function (w) { return w.came != null; }), mins = {};
     held.forEach(function (w) { icpCovered_(w).forEach(function (m) { mins[m] = 1; }); });
@@ -26136,6 +26164,12 @@ async function icpTime_(campus) {
 }
 /* a prayer meeting's usual length, in hours: what a Finish with no Begin is counted as */
 function prhUsual_(t) { const a = prhMinutes_(t.from), b = prhMinutes_(t.to); return a != null && b != null && b > a ? icpHours_((b - a) / 60) : null; }
+/* The steps of a prayer meeting: up to ten short lines, kept as the team wrote them. */
+function icpSteps_(v) {
+  if (!Array.isArray(v)) return null;
+  const out = v.map(function (x) { return icpLine_(x && typeof x === 'object' ? x.text : x, 140); }).filter(Boolean).slice(0, 10);
+  return out.length ? out : null;
+}
 async function intercessionDo(username, pin, op, x) {
   const a = await icpStaff_(username, pin, true); if (a.err) return a.err;
   const s = a.s, today = baseToday_(), key = 'icp:' + s.campus, X = x && typeof x === 'object' ? x : {};
@@ -26153,6 +26187,11 @@ async function intercessionDo(username, pin, op, x) {
     if (!from) return { ok: false, err: 'bad_time' };
     if (to && to <= from) return { ok: false, err: 'bad_time' };
     return answer(await mutateKey_(key, {}, function (doc) { shape(doc); doc.time = { from: from, to: to, place: icpLine_(X.place, 80) }; return { ok: true }; }), []);
+  }
+  if (op === 'steps') {   // the steps of intercession, in the team's own words (Dec 2026, Andrew); null = back to the starting list
+    const list = X.steps === null ? null : icpSteps_(X.steps);
+    if (X.steps !== null && !list) return { ok: false, err: 'no_steps' };
+    return answer(await mutateKey_(key, {}, function (doc) { shape(doc); if (list) doc.steps = list; else delete doc.steps; return { ok: true }; }), []);
   }
   const d = isoDate_(X.date);
   if (!d || !isWednesday_(d) || new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) !== d) return { ok: false, err: 'not_wednesday' };
@@ -34439,7 +34478,7 @@ const HANDLERS = {
   saveLeadHeadline: function (a) { return saveLeadHeadline(a[0], a[1], a[2]); },
   deleteLeadHeadline: function (a) { return deleteLeadHeadline(a[0], a[1], a[2]); },
   leadMeetHere: function (a) { return leadMeetHere(a[0], a[1]); },
-  leadMeetStart: function (a) { return leadMeetStart(a[0], a[1]); },
+  leadMeetStart: function (a) { return leadMeetStart(a[0], a[1], a[2]); },
   leadMeetUpdate: function (a) { return leadMeetUpdate(a[0], a[1], a[2]); },
   leadMeetTodo: function (a) { return leadMeetTodo(a[0], a[1], a[2]); },
   leadMeetSolve: function (a) { return leadMeetSolve(a[0], a[1], a[2]); },

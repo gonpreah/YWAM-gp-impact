@@ -3484,6 +3484,35 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   tasks"); ids, keys and handlers keep `todo` (`data-lmtodoadd`, `leadMeetTodo`, `run.todos`, `sec:'todos'`). The Khmer is the same words
   under the new English keys (PENDING_KM). Where the notes in this file say "to-do", read "task".
 
+## The L10 meeting — in beta, part `l10` (teams/94-l10.js; api.js L10_ORDER, Dec 2026, Andrew)
+"Let's push the L10 meeting structure onto the beta" — from the preview he approved (artifact "L10 meeting"). The same leadership meeting
+(27-meeting.js: its store, handlers, clocks, ratings, record), in another order, on one page, with the Kanban beside it.
+- **It belongs to the run**: `leadMeetStart(user, pin, {l10:true})` by someone with the part (`betaOk_`, never the board room) sets
+  `run.l10`, `run.order` (`L10_ORDER`: checkin · score · **todos** · **rocks** · headlines · issues · wrap) and `run.minutes` (`L10_MINUTES`:
+  5 · 5 · 5 · 30 · 5 · 30 · 10 = 90). `meetSpend_` and the record's `planned` read them (`meetOrder_`). So every phone in that meeting — a
+  leader without the part too — draws the L10 screens (`l10Run_()`); the page reads the order and minutes through `lmParts_()` /
+  `lmMin_(k)` / `lmInfo_(k)`. Someone without the part starts the usual meeting.
+- **Before it starts** (`l10On_()`): the head says "90 minutes · seven parts on one page", **Before we start · your tasks from last week**
+  (`l10LobbyHtml_`, `#l10Before`, the meeting's own `[data-lmtick]`), and What we'll go through (`#l10Going`).
+- **One page** (`l10RunHtml_`, `#lmRun.l10Run.lfRun`, so the ministry header, tabs and bottom bar step aside): the bar (`.l10Now`
+  "3 of 7 · Last week's tasks", both clocks, `.l10Stops`, the time bar `#lfBar`), then every part a row (`.l10Part[data-l10part]` past | now |
+  later, `l10Sum_(k)` says where it stands), the one going on open. **The board** (`leadBoardHtml_()`, filter All) is `#l10Side`: beside
+  the meeting from 1000px (sticky; `main.wide` grows to 1400px), behind **🧩 Board** (`#l10BoardBtn` / `#l10BoardClose`, `T.l10Board`) on a
+  phone, where its columns are two a row — never a sideways scroller.
+- **Rocks & projects** (`l10RocksHtml_`, `l10Items_`): leadership's rocks this quarter and the board's project cards. **Needs us** = a rock
+  off track, or a rock / project with no open task; the rest fold to one line (`#l10Fine`, `T.l10Fine`). A row (`[data-l10item="rock|id"]`,
+  `[data-l10open]`) opens to its tasks (`l10RockTasks_`: the meeting's `rockTasks` — GP tasks carrying the rock, sent only while an L10 runs —
+  and its projects' little tasks; a card task ticks by `[data-lmtick]`, a GP-only one by `[data-l10gtick]` → saveGpTask) and **Give out a
+  task** (`[data-l10givein]`, who `[data-l10who]`, the day `#l10Due_<id>`, `[data-l10give]` → `leadMeetTodo {rockId | cardId, owner, due}`;
+  in an L10 run a rock is put on the task without the `rocktasks` part). On / Off (`[data-l10st]`): **off asks why in one line**
+  (`#l10WhyIn`, `[data-l10whysave]`; the rock's `why`, ≤200, kept by `rockSave_` when sent) and puts "Rock off track: …" on the agenda by
+  itself, the why as its notes (`l10Agenda_`). Each department's rocks are folded under it (`#l10Depts`).
+- **Wrap up**: ⭐ big 3 works in an L10 run without the `projects` part (`leadMeetBig3`). **The end** (`l10Ended_` → `#l10Done`): the
+  meeting's numbers and a recap to copy (`l10RecapText_`, `#l10Recap`, `#l10Copy`) from the record, which for an L10 also keeps `l10: true`,
+  `off` [{title, why, owner}] and `big3: true` on each new task that went into its owner's big 3.
+- Words inline {en, km} (`L10_TX`), Khmer a draft. On screen it is never called "L10" inside the meeting (the Beta page names the part).
+- tests/test-l10.mjs (server), tests/test-l10-ui.mjs (`L10_SHOTS=<folder>`). sw.js SHELL v103.
+
 ## The leadership meeting, livelier — in beta, part `meetfun` (end of teams/27-meeting.js, Dec 2026, Uriah)
 "Keep improving the eos meeting and … make it as easy and fun youthy as possible." The same meeting (seven parts, two clocks, the same
 saves and handlers) drawn lighter while the part is on — `lmFun_()` = `featureOn_('meetfun')`, never in the Advisory Board's room. Nothing
@@ -3989,6 +4018,41 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   tap on a button inside a card presses it; a tap on the card opens its tasks (rock / project) or the task in GP Tasks.
 - **Last quarter's unfinished rocks can still take a task** in the first `ROCK_PREV_WEEKS` (4) weeks of a new quarter (`rockForTask_` in api.js),
   as the page shows them (`rkPrevOpen_`).
+- **Round 4, from the preview Andrew worked through** (Dec 2026; end of 90-gptabs.js). **Lists** takes the ⋮ button's place at the end of the list tabs, as in the preview (`#g4ListsBtn`, a slim pill with three lines; a one-time bubble under the row says what it is for, `#g4ListsHint`, `gp-g4-lhint`) →
+  `#g4ListsSheet`, `g4ListsHtml_`: "Which lists to show", Just mine / My ministries / Everything as one segmented row (`.campusSeg.g4Pre`, `[data-g4pre]`), then flat rows
+  (`.g4Ord[data-g4lrow]`): a native checkbox (`[data-g4ltick]`), the list's icon or department dot, its name, and six dots to drag (`[data-g4lgrip]`, saved by `saveGpListOrder`); the Inbox is
+  "always first", ticked and fixed. What ⋮ held is under **More options** in the sheet (`details.g4LMore`: Colour by department `#g4DcOn`, and the open list's Share / Rename / Colour /
+  Ask another ministry / Delete with their old ids, so 12-tasks.js's handlers run them; a capturing listener closes the sheet first); ＋ New list is the row's last tab. One's own lists are hidden on that phone (`gp-g4-hidel`,
+  `g4ListsShown_` — the tabs only; This week still reads them), other ministries' through the leadership filter (`saveGpTaskFilter`). **A dot in
+  each department's colour** (`g4Dot_`, `G4_DC`, `.g4D-cl|ld|ye|cs|st`; "Colour by department" in the sheet, `gp-g4-dcol`). No ‹ › row under the
+  tabs, and no line under the Inbox. **The rocks line** is slim and says "Qn rocks / projects" (count, "n need a task this week", "🔗 n not
+  linked" = this list's open tasks on no rock or project); opened, each team (`[data-g4rlgroup]`) with its rocks and its projects on their own,
+  each with ＋ Task. **A new task** shows link, description, deadline and people at once (`N.g4All`, labels `.g4FL`); **🔗 Link to a rock /
+  project** (`g4PartHtml_`): the ministry first (`#g4LinkTeam`, by department — the list's own team to start), then that team's rocks and projects
+  as chips (six, then More…); **on a ministry's own page (Our plan → Tasks, `S.gptScope`) only that ministry's**, no picker. **A card opened on
+  the board** takes a task with who and a day (`g4KAddHtml_`: `[data-g4kin]`, `[data-g4kwho]`, `[data-g4kdue]`, `[data-g4kgo]`). **A task's link
+  line** (`data-g4go` + `data-g4from`) opens Rocks & Projects with that card lit (`g4Show_`, `.g4Flash`, its task `.g4FlashT`) under "You're
+  looking at … ← Back to the task" (`#g4Here`, `#g4HereBack`); `data-g4open` still opens the item's own page. **All | Mine** inside a team's
+  list (`#g4MineSeg`, `[data-g4mine]`: only what is given to me). **This week opens on what is mine** (`#g4WeekSeg`, `[data-g4weekall]`,
+  `g4WeekFilter_`: given to me, or in my own list with nobody on it; Everything beside it), and **☆ on a task there makes it one of this
+  week's goals** (`[data-g4goal]`, `g4GoalToggle_` → `gpSaveGoals_` with `ref: 'task|id'`, three at most; ★ takes it off). What's what says rocks
+  and projects are the same kind of thing, a rock being one made a priority for the quarter.
+- **Rocks and projects are peers on the page** (Dec 2026, Andrew: "why is there the rock and the project with each other? … either you're making a rock or a
+  project. Rocks just have more weight … they're the same"; this replaces "a project part of a rock" above and in rounds 3–4): `G4_NEST=false` (90-gptabs.js).
+  A task's line names the ONE thing it is linked to (its project, else its rock — no "📁 › 🪨"); the list is the rocks, then the projects (no `.g4RpKids`); a
+  rock's page is This week | All tasks, its own tasks only; no rock picker on a project or in the ＋ box, no "New project in this rock", no "counts for
+  both" note; cards say "n tasks · team". The server is unchanged (`saveProject {rockId}`, `rockTasksSync_`): a `rockId` an earlier build saved stays in the
+  store and isn't drawn — such a rock's % still counts that project's tasks. `G4_NEST=true` brings the nesting back.
+- **Rocks/Projects, condensed, opening on the board** (Dec 2026, Andrew: "let's just do rocks/projects … default open the Kanban board"): the tab reads
+  Rocks/Projects; its look is Board | List | Timeline, Board first and the default (`gp-g4-look2` — a new key, so everyone starts on the board); the sentence
+  on top is gone and the whole filter is ONE line (`#g4RpBar.g4RpOne`): whose (`#g4Team`), which — a small drop-down (`#g4ShowSel`, its options still carry
+  `data-g4show`) — and three small look buttons (`.g4LookI .g4LkB[data-g4look]`, line icons; the one in use says its name, all do from 600px).
+  **A board card's add-a-task is small** (`g4KAddHtml_`, `.g4KAdd.g4KSlim`): one "＋ Task" line (`[data-g4kin]`, Enter adds); who, the day (`.g4KDue`, an
+  invisible date box over "📅 Day") and a small ＋ (`[data-g4kgo]`) show under it only once something is typed (CSS `:has(:placeholder-shown)`); Open › is a
+  quiet link.
+- **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks/Projects · Issues inline, the size of the list tabs (17px icons, counts after the
+  word); the calendar, What's what and light / dark are quiet line icons at the right end of the ← My Home line (`.g4Tools`, absolutely placed above
+  the row; the appearance one is `data-gptheme`, so `bindGptTheme_` runs it).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)
@@ -6813,6 +6877,28 @@ page everyone on staff sees (`S.view='icp'`) is as it was, and `PRAYER_ON` stays
   Praying now names no sender and folds private needs under 🔒; a private answered need is never under What God did; the fast is counts only.
 - Words {en, km} in `PRH_TX`. tests/test-pray-hub.mjs, tests/test-pray-hub-ui.mjs (`PRH_SHOTS=<folder>`), test-intercession-ui.mjs. Khmer §300.
   sw.js SHELL v92.
+
+## Intercession's simpler Dashboard (end of teams/84-prayhub.js, Dec 2026, Andrew) — live
+"I'm confused by the plan, every ministry in turn … we're praying for like usually a nation or a conflict. Sometimes we pray for our base … a rotation of
+who leads (monthly or quarterly, set by the ministry leader) … whoever leads plans the topic … the steps of intercession … keep the QR thing easy to find
+as a main part … just a dashboard, it'll have everything … What God spoke … and then our plan." (This replaces the Prayer hub's three moments, "every
+ministry in turn" and its Our tools tab for real users; that older page, described above, still draws under a test browser without `gp-prh-simple`, so
+its tests hold.)
+- **Tabs**: Dashboard · Our plan (`prhTabs_` returns the one tab while `prhSimple_()`; the Scorecard is as it was).
+- **One page** (`prhSimpleHtml_`, `#prhDash[data-prhpart="simple"]`): the hero — this Wednesday (`prhNextWed_`), its time and place (`[data-prh="sed||time"]`),
+  who **Leads** and what **We pray for** (`.prhsLine`, a tap opens that week in its place: `prhsPlanEd_`, `#prhsEd` — the people picker `prhl`, a guest's
+  name, the topic "A nation, a conflict, our base…", a Bible passage; `ssave|plan`); "How was Wednesday …?" while one isn't told (`#prhAsk` → the older
+  form, without its "which ministries" question); **the words board with its QR** right under (`icwCardHtml_`); **Who leads · the coming weeks**
+  (`#prhsRota`, `[data-prhswk]`: five weeks, or the quarter's thirteen `srot`; a tap sets a week; **Fill the empty weeks in turn** `#prhsFill` gives each
+  empty week whoever comes after the leader of the week before, from the Intercession team, one save a week); **How we pray together** (`#prhsSteps`:
+  `PRH_STEPS`, our own six, until the team writes its own — one a line, `ssave|steps`, "Back to the starting steps"); **What God spoke** (`prhGodHtml_`);
+  **More** (`#prhsMore`: Prayer needs · n, 21-day fast, This year, Every Wednesday — each the old tab's pane under ← Dashboard, `T.sub`, `#prhsBack`).
+- Its taps are a capturing document listener (ops `sub`, `sed`, `sclose`, `ssave`, `srot`, `sfill`, and the older `go` / `full` / `fastNew` turned into
+  `T.sub`), each naming the week it is for — the older handler reads the moment of the day.
+- **Server**: `intercessionDo(…, 'steps', {steps: [lines] | null})` (the team; ≤10 lines of ≤140; `no_steps`; null = the starting ones) → `icp:<campus>.steps`;
+  the team's answer carries `steps` (null until written). Nothing else is new: leaders and topics are the Wednesday's own `leaderId` / `focus`.
+- Known: anyone on the Intercession team sets any week (the leader of a week isn't given rights of their own). Words inline {en, km} (`PRHS_TX`,
+  `PRH_STEPS`), Khmer a draft. tests/test-pray-simple-ui.mjs (`PRS_SHOTS=<folder>`), test-pray-hub.mjs.
 
 ## Words from the Lord on the big screen (teams/93-praywords.js, public/pray.html; api.js "Words from the Lord", Dec 2026, Andrew)
 "A QR code that we can show up to the screen so that people can … enter in what they received from the Lord … based on the topic of the week …

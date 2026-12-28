@@ -80,4 +80,12 @@ const pub = JSON.stringify(await get('cora').catch(() => ({}))) + JSON.stringify
 ok('others on staff: the plan and the shared needs; never a private need, a sender, the ticks, the count or the clock', /A new barista/.test(pub) && !/My family|Cal Fay"|"ticks"|"came"|startAt|endAt/.test(pub));
 ok('the other campus sees nothing of ours', (await get('poi')).weds.length === 0 && (await get('poi')).needs.length === 0);
 ok('and its team writes only its own', (await go('poi', 'set', { date: W, focus: 'Poipet' })).ok && mem['icp:poipet'].weds[W].focus === 'Poipet' && mem['icp:siemreap'].weds[W].focus !== 'Poipet');
+/* the steps of intercession, the team's own (the simpler Dashboard) */
+ok('the steps start as none of our own', (await get('ina')).steps === null);
+{ const r = await go('ina', 'steps', { steps: ['  Worship first ', '', 'Listen', 'x'.repeat(300)] }); ok('the team writes its own steps: tidied, cut to length', r.ok && r.steps.length === 3 && r.steps[0] === 'Worship first' && r.steps[2].length <= 140 && mem['icp:siemreap'].steps.length === 3, r.steps); }
+ok('… no steps at all is refused', (await go('ina', 'steps', { steps: [' ', ''] })).err === 'no_steps' && mem['icp:siemreap'].steps.length === 3);
+ok('… ten at most', (await go('ina', 'steps', { steps: Array.from({ length: 14 }, (_, i) => 'Step ' + i) })).steps.length === 10);
+ok('… only the team', (await go('cal', 'steps', { steps: ['Mine'] })).err === 'not_authorized' && (await go('poi', 'steps', { steps: ['Poipet'] })).ok && mem['icp:siemreap'].steps[0] === 'Step 0');
+ok('… others on staff are not sent them', (await get('cora')).steps === undefined);
+ok('… and null goes back to the starting ones', (await go('ina', 'steps', { steps: null })).steps === null && !('steps' in mem['icp:siemreap']));
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
