@@ -612,6 +612,7 @@ function bindGpTasks_(){
        doesn't work"), and a touch the browser cancels still counts */
     var go=function(dx){
       if(Math.abs(dx)<50 || document.body.classList.contains('gtDragOn') || Date.now()-S.gtDragEnd<400) return;
+      if(document.getElementById('olTasks')){ olStep_(dx<0 ? 1 : -1); return; }   // every list a project (92-onelist.js)
       if(!S.gptScope && gptPjRow_()){ if(S.view==='tasks' || S.view==='projects') pjStep_(dx<0 ? 1 : -1, S.view==='projects'); return; }
       var ids=gptLists_(S.gptScope).map(function(L){ return L.id; }), at=ids.indexOf(S.gptList); if(at<0 || ids.length<2) return; var i=at+(dx<0 ? 1 : -1); if(i<0 || i>=ids.length) return; gpTap(); gptGoList_(ids[i], dx<0 ? 'L' : 'R'); };
     swipeBox.addEventListener('touchstart', function(e){ var p=e.touches[0]; lock=''; sOn=!!p && e.touches.length===1 && !!document.querySelector('.gtBar') && !document.querySelector('.gtSheet, #gtWheel') && !(e.target.closest && e.target.closest('.gtTabs, .rtBoardWrap, .pjList, [data-gptgrip], .gtSheet, .gtWheel, input, textarea, select')); if(p){ sx=lx=p.clientX; sy=p.clientY; } }, { passive:true });

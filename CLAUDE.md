@@ -3927,14 +3927,16 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
 "I'm worried about people just worrying about tasks and not connecting the tasks to the projects … the inbox for whatever random tasks … every
 time you made a new list, that list would become a project" — and a list may be just for me. On top of `gptabs` (which it opens, with `projects`);
 rejecting it on the Beta page brings Andrew's tabs back as they were. **Nothing new is stored**: a list is a project, a starred one a rock.
-- **Tasks** (`olTasksHtml_`, from the top of `gptPageHtml_`; `#olTasks`, `[data-olwhob]` Mine · My team · This week, `gp-ol-who`): 📥 Inbox (`#olInbox`,
-  only tasks in no project — the red number too, `gptInboxCount_`), ★ this quarter's rocks, 📁 projects, next quarter's rocks — a card each
-  (`[data-olcard="k|id"]`) with its open tasks (`gtItemHtml_`), "＋ Add a task here" (`[data-oladd]`, `#olIn`; added on Mine it is mine, `olForMe_`)
-  and, on Mine, "n more with others". 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in one. My team also lists what in a ministry's
-  list is in no project (`[data-olloose]`). Older plain lists open as before (`S.ol.list`, `[data-olback]`), under My older lists.
+- **Tasks** (`olTasksHtml_`, from the top of `gptPageHtml_`; `#olTasks`) is GP Tasks as it always was — a first version drew a card a project, and Uriah
+  didn't like it ("I don't like the new tasks list" … "like it in the old version"). One row of lists (`#olTabs`, `[data-oltab]`, `olTabs_`): 📥 Inbox
+  (`#olInbox`, only tasks in no project — the red number too, `gptInboxCount_`; Inbox | This week), ★ this quarter's rocks, projects, another team's
+  with something in it for me, then the teams' own lists (what is in no project yet) and any older ones (`list|<id>`), and **＋ New list**
+  (`#olNewList`) always in sight at the end. Under it the open one, plain (`olListPaneHtml_`): everyone's tasks under their days, ＋ Add a task
+  (`#olIn`; it is mine, `olForMe_`), Completed folded, Details › (the project's own page, or an old list's with its ⋮). A swipe goes to the next
+  (`olStep_`). 📁 on a loose task (`[data-olput]` → `#olPutSheet`) puts it in a project. The round ＋ adds to the open list and says so in one line
+  (`#olInLine`); a tap on that offers the others (`#olPick`).
 - **＋ New list** (`[data-olnew]` → `#olNew`): a name and whose — my teams or 🔒 Just me (dept `_me`: only its owner is ever sent it, its tasks stay in
-  their own Inbox list, and no team's numbers count it). A new task asks "What is it for?" (`olForHtml_` in gtNewHtml_, `#olPick`): rocks,
-  projects, Inbox, New list.
+  their own Inbox list, and no team's numbers count it).
 - **Projects** (`olProjPageHtml_`, from g4PageHtml_): one flat list, rocks first with On / Off track; Board and Timeline are 90-gptabs.js's. Opened
   (`olOneHtml_`): ⭐ Rock this quarter (`[data-olstar]` → `projConvert`; the due day is kept on the rock for when the star comes off), On track ·
   Off track · Done, its tasks, Change (name, day, who leads, delete), "Helps with ★" for a project tied to a rock before.

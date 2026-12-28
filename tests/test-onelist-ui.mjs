@@ -106,28 +106,35 @@ const shot = (page, n) => page.screenshot({ path: SHOTS + '/' + n + '.png' }).ca
 const txt = (page, sel) => page.$eval(sel, (e) => e.textContent).catch(() => '');
 try {
   const go = async (page) => { await page.evaluate(() => { gptOpenPage_(); }); await page.waitForSelector('#olTasks', { timeout: 8000 }); await page.waitForTimeout(500); };
-  const card = (page, k) => txt(page, `[data-olcard="${k}"]`);
+  const tab = async (page, k) => { await page.click(`[data-oltab="${k}"]`); await page.waitForTimeout(200); };
+  const card = async (page, k) => { await tab(page, k); return txt(page, `[data-olcard="${k}"]`); };   // a list, opened from the row
+  const inbox = async (page) => { await tab(page, 'inbox'); return txt(page, '#olInbox'); };
   { const { ctx, page } = await open('kim'); await go(page);
     ok('GP Tasks: Tasks · Projects · Issues', (await txt(page, '#g4Seg')).replace(/[0-9]/g, '') === 'TasksProjectsIssues', await txt(page, '#g4Seg'));
-    ok('Mine opens on the Inbox: only the random task, not the ones inside a project', /Call my mum/.test(await txt(page, '#olInbox')) && !/Buy the new nets|Ask the school/.test(await txt(page, '#olInbox')));
+    ok('it opens on the Inbox: only the random task, not the ones inside a project', /Call my mum/.test(await inbox(page)) && !/Buy the new nets|Ask the school/.test(await inbox(page)));
     ok('… the red number is the Inbox’s', (await txt(page, '#g4Seg [data-g4part="tasks"] .g4N')) === '1');
     ok('a rock with its own tasks inside', /Start a girls’ football league/.test(await card(page, 'rock|r1')) && /Ask the school for a field/.test(await card(page, 'rock|r1')), await card(page, 'rock|r1'));
-    ok('… someone else’s task there is counted, not listed, on Mine', /1 more with others/.test(await card(page, 'rock|r1')) && !/Find a sponsor/.test(await card(page, 'rock|r1')));
-    ok('a project with its tasks inside', /Buy the new nets/.test(await card(page, 'project|pj_goals')) && /Hang the nets/.test(await card(page, 'project|pj_goals')) && /0 of 2/.test(await card(page, 'project|pj_goals')), await card(page, 'project|pj_goals'));
-    const order = await page.$$eval('#olTasks .olCard', (c) => c.map((x) => x.id || x.getAttribute('data-olcard') || ''));
-    ok('… in order: the Inbox, rocks, then projects', order[0] === 'olInbox' && order[1].startsWith('rock|') && order.findIndex((x) => x.startsWith('project|')) > order.indexOf('rock|r1') && !order.includes('rock|r7') || order.indexOf('rock|r7') > order.indexOf('project|pj_goals'), order);
+    ok('… everyone’s tasks, as in any shared list', /Find a sponsor/.test(await card(page, 'rock|r1')));
+    ok('a project with its tasks inside', /Buy the new nets/.test(await card(page, 'project|pj_goals')) && /Hang the nets/.test(await card(page, 'project|pj_goals')) && /0 of 2 tasks/.test(await card(page, 'project|pj_goals')), await card(page, 'project|pj_goals'));
+    const order = await page.$$eval('#olTabs [data-oltab]', (c) => c.map((x) => x.getAttribute('data-oltab')));
+    ok('one row of lists: the Inbox, rocks, projects, then the team’s own list, with New list always in sight', order[0] === 'inbox' && order[1].startsWith('rock|') && order.indexOf('project|pj_goals') > order.indexOf('rock|r1') && order[order.length - 1] === 'list|tl_sp' && await page.$eval('#olNewList', (e) => { const b = e.getBoundingClientRect(); return b.right <= innerWidth && b.width > 40; }), order);
+    ok('… and one list under it at a time, no cards', (await page.$$('#olTasks .gtList')).length === 1 && !(await page.$('#olTasks .olCard')));
+    await shot(page, '1b-project'); await tab(page, 'inbox');
     await shot(page, '1-mine');
-    await page.click('[data-gptdone="tk_net"]'); await page.waitForTimeout(900);
-    ok('ticking a task there moves the bar', /1 of 2/.test(await card(page, 'project|pj_goals')) && mem.gpTasks.tasks.find((t) => t.id === 'tk_net').done);
+    await page.evaluate(() => olStep_(1)); await page.waitForTimeout(150); ok('a swipe goes to the next list', (await page.$eval('#olTabs .on', (e) => e.getAttribute('data-oltab'))) === order[1]);
+    await tab(page, 'project|pj_goals'); await page.click('[data-gptdone="tk_net"]'); await page.waitForTimeout(900);
+    ok('ticking a task there moves the bar', /1 of 2 tasks/.test(await card(page, 'project|pj_goals')) && mem.gpTasks.tasks.find((t) => t.id === 'tk_net').done);
     /* add inside a card */
     await page.click('[data-oladd="project|pj_goals"]'); await page.fill('#olIn', 'Buy rope'); await page.press('#olIn', 'Enter'); await page.waitForTimeout(900);
     const rope = mem.gpTasks.tasks.filter((t) => t.title === 'Buy rope');
     ok('＋ Add a task here adds it to that project, once', rope.length === 1 && rope[0].projId === 'pj_goals' && rope[0].listId === 'tl_sp' && /Buy rope/.test(await card(page, 'project|pj_goals')), rope);
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     /* the ＋: what is it for? */
-    await page.click('#gtAdd'); await page.waitForSelector('#olPick'); await page.fill('#gptAddInput', 'Book the bus');
+    await page.click('#gtAdd'); await page.waitForSelector('#olInLine');
+    ok('＋ adds to the list that is open, and says so in one line', /Fix the goal nets/.test(await txt(page, '#olInLine')) && !(await page.$('#olPick')));
+    await page.fill('#gptAddInput', 'Book the bus'); await page.click('#olInLine'); await page.waitForSelector('#olPick');
     const opts = await page.$$eval('#olPick .olOpt', (o) => o.map((x) => x.className.split(' ')[1]));
-    ok('a new task asks what it is for: rocks first, then projects, then the Inbox', opts[0] === 'rock' && opts.indexOf('project') > opts.lastIndexOf('rock') && opts.indexOf('inbox') > opts.lastIndexOf('project') && opts[opts.length - 1] === 'new', opts);
+    ok('a tap on it offers the others: rocks first, then projects, then the Inbox', opts[0] === 'rock' && opts.indexOf('project') > opts.lastIndexOf('rock') && opts.indexOf('inbox') > opts.lastIndexOf('project') && opts[opts.length - 1] === 'new', opts);
     await shot(page, '2-new-task');
     await page.click('[data-olpick="rock|r1"]'); await page.waitForTimeout(150);
     ok('… and keeps what was typed', (await page.$eval('#gptAddInput', (i) => i.value)) === 'Book the bus');
@@ -135,10 +142,10 @@ try {
     ok('… it goes in the rock', (mem.gpTasks.tasks.find((t) => t.title === 'Book the bus') || {}).rockId === 'r1');
     ok('… added on Mine it is mine, though Dara leads the rock', mem.gpTasks.tasks.find((t) => t.title === 'Book the bus').assignees.join() === 'kim' && /Book the bus/.test(await card(page, 'rock|r1')));
     /* the Inbox's 📁 */
-    await page.click('[data-olput="tk_own"]'); await page.waitForSelector('#olPutSheet'); await shot(page, '3-put');
+    await tab(page, 'inbox'); await page.click('[data-olput="tk_own"]'); await page.waitForSelector('#olPutSheet'); await shot(page, '3-put');
     await page.click('#olPutSheet [data-olpick="project|pj_kit"]'); await page.waitForTimeout(900);
     const own = mem.gpTasks.tasks.find((t) => t.id === 'tk_own');
-    ok('a random task put in a project leaves the Inbox and lands in the team’s list, still mine', own.projId === 'pj_kit' && own.listId === 'tl_sp' && own.assignees.join() === 'kim' && !/Call my mum/.test(await txt(page, '#olInbox')), own);
+    ok('a random task put in a project leaves the Inbox and lands in the team’s list, still mine', own.projId === 'pj_kit' && own.listId === 'tl_sp' && own.assignees.join() === 'kim' && !/Call my mum/.test(await inbox(page)), own);
     /* a new list is a project */
     await page.click('#olNewList'); await page.waitForSelector('#olNew'); await page.click('#olNewGo'); await page.fill('#olNewT', 'My house');
     await page.click('#olNewGo'); await page.waitForTimeout(200);
@@ -148,21 +155,20 @@ try {
     ok('… every new list is a project, ready for its first task', hs && hs.dept === '_me' && hs.owner === 'kim', hs);
     await page.fill('#olIn', 'Fix the roof'); await page.click('#olInGo'); await page.waitForTimeout(900);
     const roof = mem.gpTasks.tasks.find((t) => t.title === 'Fix the roof');
-    ok('… its task stays in my own list, not the team’s, and not in the Inbox', roof && roof.projId === hs.id && roof.listId === 'tl_kim' && !/Fix the roof/.test(await txt(page, '#olInbox')) && /Fix the roof/.test(await card(page, 'project|' + hs.id)), roof);
+    ok('… its task stays in my own list, not the team’s, and not in the Inbox', roof && roof.projId === hs.id && roof.listId === 'tl_kim' && !/Fix the roof/.test(await inbox(page)) && /Fix the roof/.test(await card(page, 'project|' + hs.id)), roof);
     await page.keyboard.press('Escape');
     /* My team */
-    await page.click('[data-olwhob="team"]'); await page.waitForTimeout(400);
-    ok('My team shows everyone’s tasks in the rock', /Find a sponsor/.test(await card(page, 'rock|r1')));
-    ok('… and what in the team’s list is in no project yet', /Pump the balls/.test(await txt(page, '[data-olloose="tl_sp"]')) && /1 not in a project yet/.test(await txt(page, '[data-olloose="tl_sp"]')), await txt(page, '[data-olloose="tl_sp"]'));
+    await tab(page, 'list|tl_sp');
+    ok('the team’s own list holds what is in no project yet', /Pump the balls/.test(await txt(page, '#olOpenList')) && !/Find a sponsor|Buy the new nets/.test(await txt(page, '#olOpenList')), await txt(page, '#olOpenList'));
     await shot(page, '5-team');
     await page.click('[data-olput="tk_lo"]'); await page.waitForSelector('#olPutSheet');
     ok('… a team’s task can’t be put into my private list', !(await page.$(`#olPutSheet [data-olpick="project|${hs.id}"]`)));
     await page.click('#olPutSheet .btn.ghost'); await page.waitForTimeout(150);
-    await page.click('[data-olloose="tl_sp"] [data-ollist]'); await page.waitForTimeout(400);
+    await page.click('#olOpenList [data-ollist]'); await page.waitForTimeout(400);
     ok('… its list still opens as before, and comes back', !!(await page.$('[data-gptlist="tl_sp"]')) && !(await page.$('#gptNewListBtn')));
     await page.click('[data-olback]'); await page.waitForSelector('#olTasks');
-    await page.click('[data-olwhob="week"]'); await page.waitForTimeout(300); ok('This week is the week’s days', !!(await page.$('#gtWeek')));
-    await page.click('[data-olwhob="mine"]'); await page.waitForTimeout(200);
+    await tab(page, 'inbox'); await page.click('[data-gptweek="1"]'); await page.waitForTimeout(300); ok('This week is the week’s days', !!(await page.$('#gtWeek')));
+    await page.click('[data-gptweek="0"]'); await page.waitForTimeout(200);
     /* Projects */
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#olProjList');
     ok('Projects: one flat list, rocks first with their status', /on track/.test(await txt(page, '#olProjList')) && /27 Nov|Nov 27/.test(await txt(page, '#olOthers')) && /Off track/.test(await txt(page, '#olRocks')) && /Fix the goal nets/.test(await txt(page, '#olOthers')) && /Helps with ★ Start a girls/.test(await txt(page, '#olOthers')) && !(await page.$('[data-g4show]')));
@@ -185,8 +191,8 @@ try {
     await page.click('#g4Seg [data-g4part="issues"]'); await page.waitForTimeout(400); ok('Issues is as it was', /No whistle/.test(await txt(page, '#main')));
     await ctx.close(); }
   /* a teammate */
-  { const { ctx, page } = await open('nel'); await go(page); await page.click('[data-olwhob="team"]'); await page.waitForTimeout(400);
-    const m = await txt(page, '#main');
+  { const { ctx, page } = await open('nel'); await go(page); await page.waitForTimeout(200);
+    const m = await txt(page, '#main') + await card(page, 'project|' + mem.projects.projects.find((p) => p.title === 'Wash all the kit').id);
     ok('a teammate sees the task that was put in the team’s project, and nothing of the private list', /Call my mum/.test(m) && !/My house|Fix the roof/.test(m));
     const P = await page.evaluate(() => JSON.stringify([S.pj.d, S.gpt])); ok('… nor is it sent to their phone', !/My house|Fix the roof/.test(P));
     await ctx.close(); }
@@ -199,7 +205,7 @@ try {
     await ctx.close(); mem.beta = { open: { onelist: { at: '', by: 'ada' } } }; }
   { const { ctx, page } = await open('kim', { km: true, w: 320 }); await go(page);
     const wide = async () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-    ok('Khmer on a 320px phone: Tasks fits, in Khmer', (await wide()) && /ប្រអប់ទទួល/.test(await txt(page, '#olInbox'))); await shot(page, '9-km');
+    ok('Khmer on a 320px phone: Tasks fits, in Khmer', (await wide()) && /ប្រអប់ទទួល/.test(await inbox(page))); await shot(page, '9-km');
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#olProjList'); ok('… Projects fits', await wide());
     await page.click('#olRocks [data-g4open]'); await page.waitForTimeout(300); ok('… a rock fits', await wide()); await shot(page, '10-km-rock'); await ctx.close(); }
   ok('no page errors', !errors.length, errors.slice(0, 3));

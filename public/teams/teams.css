@@ -9402,3 +9402,13 @@ div.orFSumRow { cursor:default; }
 .libMore > summary { padding:14px 0; font-weight:700; color:var(--muted); cursor:pointer; list-style:none; } .libMore > summary::-webkit-details-marker { display:none; }
 .tchLayer.wait .tchStage { align-content:center; gap:14px; padding:20px; text-align:center; } .tchLayer.wait p { color:inherit; }
 @media (max-width:420px) { #tchTime { display:none; } .tchBar .tchNx { padding:0 14px; } }
+
+/* ===== GP Tasks with every list a project, back to one row of lists and one plain list (92-onelist.js) ===== */
+.olTabsBar { gap:0; } .olTab { display:inline-flex; align-items:center; gap:5px; min-height:44px; max-width:190px; }
+.olTabN { overflow:hidden; text-overflow:ellipsis; } .olTabIc { flex:none; } .olTab.rock .olTabIc, .olTabIc.rock { color:var(--amber); }
+.olNewTab { flex:0 0 auto; border:0; border-left:1px solid var(--line); background:none; padding:10px 0 9px 12px; margin-left:4px; min-height:44px; font:inherit; font-size:14.5px; font-weight:700; color:var(--accent); cursor:pointer; white-space:nowrap; }
+.olList .olRow { border-top:1px solid var(--line); } .olList .olRow .gtRow { border-top:0; } .olList .gtDay + .olRow { border-top:0; }
+.olList .olAdd, .olList .olAddIn { margin:0; padding:14px 12px; width:100%; box-sizing:border-box; } .olList .olFoot { padding:0 12px; } .olList > .g4Bar { margin:2px 12px 10px; }
+.olOpenP { flex:none; font-weight:700; white-space:nowrap; }
+.olInLine { display:flex; align-items:center; gap:6px; max-width:100%; border:1.5px solid var(--border2); border-radius:999px; background:none; padding:8px 14px; margin:8px 0 2px; font:inherit; font-size:14px; color:var(--muted); cursor:pointer; } .olInLine b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
+.olList .gtInboxSeg { margin:6px 12px 12px; }
