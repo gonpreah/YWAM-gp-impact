@@ -1317,6 +1317,7 @@ function render(){
   else if(S.view==='wins') m.innerHTML=twPageHtml_();   // accomplishments (57-taskwins.js)   // my UofN degree (55-uofn.js)
   else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
+  else if(typeof gdTakes_==='function' && gdTakes_()) m.innerHTML=gdPageHtml_();   // GP Tasks, the simple way, in place of the next three (94-gptodo.js)
   else if(S.view==='gp4' && typeof g4On_==='function' && g4On_()) m.innerHTML=g4PageHtml_();   // GP Tasks' Projects and Rocks tabs (90-gptabs.js)
   else if(S.view==='projects' && pjOn_()) m.innerHTML=(typeof g4Redirect_==='function' && g4Redirect_()) || pjPageHtml_();   // projects and issues (71-projects.js)
   else if(S.view==='projects'){ S.view='week'; m.innerHTML=homeHtml(); }
@@ -1365,7 +1366,7 @@ function render(){
      reset scroll, so this only fires when S.view actually changed. */
   /* SR Hospitality is a desk tool as much as a phone one: on a wide screen it
      takes the width (main.wide), its cards in columns; on a phone, unchanged. */
-  m.classList.toggle('wide', S.view==='hosp' || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || (S.view==='projects' && pjT_().part==='projects' && (S.wk!=='all' || pjT_().look==='board')) || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
+  m.classList.toggle('wide', S.view==='hosp' || !!document.getElementById('gdCols') || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || (S.view==='projects' && pjT_().part==='projects' && (S.wk!=='all' || pjT_().look==='board')) || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
   if(S.view!==lastRenderedView){ window.scrollTo(0,0); lastRenderedView=S.view; }
   bind();
   gpScrollPut_(_gpKeep);

@@ -484,7 +484,7 @@ function lmIssuesHtml_(){
     var tasks=leadTasks_(cur);
     if(tasks.length) h+='<ul class="lbTopics lmIssueTodos">'+tasks.map(function(tk){ return '<li>☑️ '+esc(tk.text)+(tk.owner ? ' — '+esc(lmFirst_(tk.owner)) : '')+'</li>'; }).join('')+'</ul>';
     h+=lmTodoAddHtml_('itodo', cur.id)+
-      '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmSolve">✓ '+esc(t('Decided — write it on the card'))+'</button><button class="btn ghost" id="lmIssueBack">'+esc(t('Not today — back to the list'))+'</button></div></div>';
+      '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmSolve">✓ '+esc(t('Decided — write it on the card'))+'</button><button class="btn ghost" id="lmIssueBack">'+esc(t('Not today — back to the list'))+'</button></div>'+(!brOn_() && typeof gdMeetBtnsHtml_==='function' ? gdMeetBtnsHtml_(cur) : '')+'</div>';
   } else {
     h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">'+esc(t('The agenda'))+'</div><span class="hint">'+esc(gpT('{n} picked of 3',{n:top.length}))+'</span></div>'+
       '<p class="hint" style="margin:0 0 6px">'+esc(t('Tap the three that matter most, in order. Then work on number 1.'))+'</p>';

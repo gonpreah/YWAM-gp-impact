@@ -9264,6 +9264,26 @@ the tax certificate. The documents themselves are uploaded in the app, never com
   the report only (teams can stay on both campuses' lists). tests/test-recap.mjs, test-admin-office.mjs.
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
+## GP Tasks, the simple way — in beta, part `gptodo` (teams/94-gptodo.js, Dec 2026, Uriah)
+"Clone todoist format … as a beta option … projects being able to prioritize up to rocks at top priority … issues being able to change into tasks and
+moved into projects or made as new projects … tasks or projects … into my weekly top 3 … assign tasks to people … a spot to delete the tasks and
+projects." The way Todoist works, in our own look and words. Tried first as a clickable example.
+- **Today** (`gdTodayHtml_`: my top 3 `#gdTop3`, asked of your team, late, today) · **Upcoming** · **Projects** (List | Board) · **Issues**
+  (`#gdTabs`, `S.gd.v`). One listener on the document (`[data-gda]`), sheets in `#gdSheet` (`S.gd.sheet.k`: quick, task, prio, edit, newp, newi,
+  solve, swap, pick3).
+- **Board is not a Kanban**: one column a project (`gdCols_`, `[data-gdcol]`), swiped; Inbox, rocks, High / Normal / Later, then each team list's tasks
+  with no project. A task is held (380 ms) or dragged with a mouse into another column (`gdDrag_` → `gdPut_`, which also moves it to that team's list).
+- **A project's priority**: Rock · High · Normal · Later (`pri` on a project; Rock = `projConvert` both ways), four rocks a team (`GD_ROCKS`, on the page). A
+  task's `pri` 1–3 (4 = none). Those two fields are all that is new in the store.
+- **Top 3 = this week's weekly goals with `ref`** (`gdStar_`, `gdGoals_`): private as weekly goals are. Quick add reads day, time, p1–p3, #project, @name
+  (`gdParse_`). Assigning is saveGpTask's own (campus people, an alert to each); "Given to others" and the faces on a project's page.
+- **Issues**: Make a task (what we will do, in 7 days; the task is made first, then the issue settled), New project, up a step (`issueMove`), Solved; a
+  stuck task makes an issue. In the leadership meeting an issue on the table also has Make it a project / a rock (`gdMeetBtnsHtml_`).
+- **Deleting**: a task (its sheet), a project or a rock (its page; its tasks are kept).
+- While on (`gdOn_`) it stands in for GP Tasks, Projects, Rocks & Projects and Issues wherever the app opens them (`gdTakes_`, `gdEnter_`). **Andrew's four
+  tabs stay the default for testers** — "Try the simple view" / "Back to the four tabs" (`gp-gd` on the phone); opened to everyone, this is the default.
+  A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
+
 ## The first rock, for everyone on staff (api.js learnStart, teams/75-learn.js; Dec 2026, Uriah)
 "Put a project in every single person, every staff person on Poipet and Siem Reap … finish the app tutorial … if they have already done the
 tasks, it would show the tasks as done … but then let them pick the future ones." The SOMD starter rock "Learn the YWAM GP app" (LEARN_STEPS)

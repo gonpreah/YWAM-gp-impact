@@ -9150,7 +9150,7 @@ const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -9160,13 +9160,13 @@ async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
   const d = await readJSON('beta', {});
   if (d.off && d.off[f]) return false;   // deleted from the Beta page: off for everyone, testers too
-  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && (d.open[f] || (f === 'projects' && ((d.open.somd && !(d.off && d.off.somd)) || (d.open.gptabs && !(d.off && d.off.gptabs))))));   // the first 90 days, and GP Tasks' four tabs, run on the Projects and Issues boards   // the first 90 days run on the Projects and Issues boards
+  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && (d.open[f] || (f === 'projects' && ((d.open.somd && !(d.off && d.off.somd)) || (d.open.gptabs && !(d.off && d.off.gptabs)) || (d.open.gptodo && !(d.off && d.off.gptodo))))));   // the first 90 days, and GP Tasks' four tabs, run on the Projects and Issues boards   // the first 90 days run on the Projects and Issues boards
 }
 async function betaOut_(s) {
   const d = await readJSON('beta', {}), open = {};
   const off = {};
   BETA_FEATURES.forEach(function (f) { if (d.off && d.off[f]) off[f] = true; else if ((d.open && d.open[f]) || betaLeader_(s, f)) open[f] = true; });
-  if ((open.somd || open.gptabs) && !off.projects) open.projects = true;
+  if ((open.somd || open.gptabs || open.gptodo) && !off.projects) open.projects = true;
   return { tester: betaTester_(s), open: open, off: off, admin: !!(s && s.isAdmin) };
 }
 async function betaRelease(username, pin, feature, open) {
@@ -26482,7 +26482,7 @@ function gptLabel_(s) { return gptAll_(s) && deptOf_(s) === LEADERSHIP_DEPT ? LE
 function gptListOut_(L, s) { return { id: L.id, campus: L.campus, scope: L.scope, dept: L.dept || '', ministry: L.ministry || '', ownerId: L.ownerId || '', shared: !!L.shared, members: Array.isArray(L.members) ? L.members.slice() : [], title: L.title, color: L.color || '', order: L.order || 0, mine: gptIn_(s, L), canEdit: gptEdits_(s, L) }; }
 function gptTaskOut_(t) {
   return { id: t.id, listId: t.listId, title: t.title, notes: t.notes || '', due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
-    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
+    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
 function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'object' && Array.isArray(f.keys) ? { keys: f.keys.slice(0, 200) } : null; }
@@ -26955,6 +26955,7 @@ async function saveProject(username, pin, x) {
     if (!prev && rid) rec.rid = rid;
     if (x.note !== undefined || !prev) rec.note = String(x.note == null ? '' : x.note).trim().slice(0, PROJ_MAX.note);
     if (x.due !== undefined || !prev) rec.due = isDate_(x.due) ? x.due : '';
+    if (x.pri !== undefined) { if (['high', 'later'].indexOf(x.pri) > -1) rec.pri = x.pri; else delete rec.pri; }   // High or Later; none = Normal; the most important of all is a rock (teams/94-gptodo.js)
     if (x.rockId !== undefined) { if (rockFor) rec.rockId = rockFor.id; else delete rec.rockId; }   // part of a rock (GP Tasks' four tabs, Dec 2026)
     rec.status = PROJ_STATUS.indexOf(x.status) > -1 ? x.status : (prev ? prev.status : 'todo');
     if (rec.status === 'done') { if (!prev || prev.status !== 'done') rec.doneAt = now; } else delete rec.doneAt;
@@ -27137,6 +27138,7 @@ async function projConvert(username, pin, x) {
     if (!w || !w.ok) return w || { ok: false, err: 'busy' };
   }
   if (x.kind !== 'issue') await projMoveTasks_(x.kind === 'rock' ? { rockId: id } : { projId: id }, to === 'rock' ? { rockId: made } : { projId: made });
+  if (x.kind === 'rock' && !past) await mutateKey_('projects', {}, function (d) { projFix_(d); let hit = false; d.projects.forEach(function (p) { if (p.rockId === id) { delete p.rockId; hit = true; } }); return hit ? { ok: true } : { abort: true, ok: true }; });   // the projects that were part of it stand on their own
   if (to === 'rock') await rockTasksSync_(await getGpt_(), [made]);
   let w = { ok: true };
   if (x.kind === 'issue' && src.lead) w = await projCardDone_(s.campus, id.slice(3), s, (to === 'rock' ? '🪨 ' : '📁 ') + baseToday_() + ' — ' + (to === 'rock' ? 'now a rock' : 'now a project'));
@@ -27553,6 +27555,7 @@ async function saveGpTask(username, pin, task) {
   if (x.subs !== undefined) t.subs = gptSubs_(x.subs, t.subs);
   if (x.due !== undefined) t.due = gptDue_(x.due);
   if (x.time !== undefined) t.time = t.due ? gptTime_(x.time) : '';
+  if (x.pri !== undefined) { const p = Number(x.pri); if ([1, 2, 3].indexOf(p) > -1) t.pri = p; else delete t.pri; }   // how important, 1 the most; none = 4 (teams/94-gptodo.js)
   if (GPT_STAGES.indexOf(x.stage) > -1 && t.status !== 'request') { if (x.stage === 'todo') delete t.stage; else t.stage = x.stage; if (t.done && x.done === undefined) x.done = false; }   // where its card stands: To do, Doing, Stuck (Done is ticked)
   if (x.done) delete t.stage;
   let askDone = false;   // something asked of another ministry (Ask Technical…) was just finished: its asker hears of it

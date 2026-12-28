@@ -58,8 +58,10 @@ function calHomeOn_(){ return typeof featureOn_==='function' && typeof BETA_C!==
 function gptPjRow_(){ return typeof pjOn_==='function' && pjOn_() && !(typeof g4On_==='function' && g4On_()); }
 function ctSegHtml_(on){
   if(gpTasksApp_()) return '';   // the tasks app has Tasks and Calendar in its bottom bar
-  if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on);   // beta 'gptabs': Tasks · Projects · Rocks · Issues (90-gptabs.js)
-  if(typeof pjOn_==='function' && pjOn_() && !(on==='calendar' && calHomeOn_())) return '<div class="ctRow">'+pjSegHtml_(on)+gptThemeBtnHtml_()+'</div>';   // in beta: Calendar | Tasks | Projects | Issues, one row (71-projects.js)
+  if(typeof gdOn_==='function' && gdOn_()) return gdSegHtml_(on);   // beta 'gptodo': Today · Upcoming · Projects · Issues (94-gptodo.js)
+  var gdt=typeof gdTryHtml_==='function' ? gdTryHtml_() : '';
+  if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on)+gdt;   // beta 'gptabs': Tasks · Projects · Rocks · Issues (90-gptabs.js)
+  if(typeof pjOn_==='function' && pjOn_() && !(on==='calendar' && calHomeOn_())) return '<div class="ctRow">'+pjSegHtml_(on)+gptThemeBtnHtml_()+'</div>'+gdt;   // in beta: Calendar | Tasks | Projects | Issues, one row (71-projects.js)
   if(!calHomeOn_()) return '<div class="ctRow"><div class="ctSeg" role="tablist"><button class="ctTab'+(on==='calendar'?' on':'')+'" data-cttab="calendar" role="tab">'+gptIc_('calendar')+' '+esc(t('Calendar'))+'</button>'+
     '<button class="ctTab'+(on==='tasks'?' on':'')+'" data-cttab="tasks" role="tab">'+gptIc_('tasks')+' '+esc(t('Tasks'))+gptBadge_(S.gpTaskInfo ? S.gpTaskInfo.inbox : 0)+'</button></div>'+gptThemeBtnHtml_()+'</div>';
   /* beta part 'calhome': no Calendar | Tasks switch (Dec 2026, Uriah): the calendar opens from My Home's Coming up, GP Tasks from ☰ — each page just says what it is */
