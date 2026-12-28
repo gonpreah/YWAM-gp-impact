@@ -761,7 +761,7 @@ function adminApprovalsHtml_(){
       '<div class="rowSub">'+esc(x.email||('@'+x.username))+(x.campus ? ' · '+esc(campusShort(x.campus)) : '')+(x.dept ? ' · '+esc(t(x.dept)) : '')+(x.ministry?' · '+esc(t(x.ministry)):'')+'</div>'+
       (x.stuLike ? '<div class="rowSub" data-stulike="'+esc(x.id)+'" style="color:var(--warm)">⚠️ '+esc(gpT('Looks like {name}, a {school} student — a student doesn’t need a staff profile. Decline, then set up their student sign-in on their student page.',{name:x.stuLike.name, school:x.stuLike.school||t('school')}))+'</div>' : '')+
       (x.teamLike ? '<div class="rowSub" data-teamlike="'+esc(x.id)+'" style="color:var(--warm)">⚠️ '+esc(gpT('Looks like someone on {team}’s team application — a team uses its team’s link, not a staff profile. Decline, and send them the team’s app link.',{team:x.teamLike.team||t('a team')}))+'</div>' : '')+
-      (x.campus && x.dept ? '' : '<div class="rowSub hint">'+esc(t('They choose their campus and ministry once you say yes.'))+'</div>')+'</div>'+
+      (x.cltRequest ? '<div class="rowSub" data-pendask="'+esc(x.id)+'">🧭 '+esc(gpT('Asks to serve in {title} — you’ll be asked about that next.',{title:cltRequestTitle_(x.cltRequest)}))+'</div>' : x.campus && x.dept ? '' : '<div class="rowSub hint">'+esc(t('They choose their campus and ministry once you say yes.'))+'</div>')+'</div>'+
       '<span style="display:flex;gap:6px"><button class="btn" style="width:auto;margin:0;padding:9px 14px" data-adminapprove="'+esc(x.id)+'">'+esc(t('Approve'))+'</button>'+
       '<button class="btn ghost" style="width:auto;margin:0;padding:9px 12px" data-admindecline="'+esc(x.id)+'">'+esc(t('Decline'))+'</button></span></div>';
   });

@@ -2066,7 +2066,7 @@ async function teamLookAlikes_(rows) {
 /* A staff member's request to move into Campus Leadership (updateProfile), and an
    admin's yes or no. Yes moves them, with the title they picked. */
 /* Ministries whose pages hold money, or students' and children's details: choosing one of them for yourself waits for an admin, like
-   Campus Leadership (Dec 2026, Uriah: "yes to both"). Kept as the same request, with its dept. Not in the steps after sign-up. */
+   Campus Leadership (Dec 2026, Uriah: "yes to both"). Kept as the same request, with its dept. New staff in the steps after sign-up wait too ("make new staff wait for an admin on those too"). */
 function heldMove_(dept, ministry) {
   const k = dept + '|' + ministry;
   return k === 'Skills Training|Finances' || !!SCHOOL_TOOL[k] || (dept === 'Leadership Development' && ['GPDTS', 'DTS', 'DBS', 'BCS', 'SMS', 'SOMD'].indexOf(ministry) > -1);
@@ -2531,7 +2531,7 @@ async function updateProfile_(s, payload) {
       rec.cltRequest = { ministry: normMinistry_(LEADERSHIP_DEPT, str_(payload.ministry, 80) || ''),
         cdKind: CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '', at: new Date().toISOString() };
       cltPending = true;
-    } else if (!(setupDue_(rec) || rec.awaiting) && heldMove_(wantDept, wantMin) && (rec.dept || '') + '|' + (rec.ministry || '') !== wantDept + '|' + wantMin &&
+    } else if (heldMove_(wantDept, wantMin) && (rec.dept || '') + '|' + (rec.ministry || '') !== wantDept + '|' + wantMin &&
         ministriesOf_(rec).concat(leadsOf_(rec)).indexOf(wantDept + '|' + wantMin) === -1) {
       rec.cltRequest = { dept: wantDept, ministry: wantMin, cdKind: '', at: new Date().toISOString() };
       cltPending = true;
@@ -2551,7 +2551,7 @@ async function updateProfile_(s, payload) {
     if (payload.staffType !== undefined) rec.staffType = cleanStaffType_(payload.staffType);
     if (payload.country !== undefined) rec.country = cleanCountry_(payload.country);
     if (payload.sex !== undefined) rec.sex = cleanSex_(payload.sex);
-    if (payload.ministries !== undefined) rec.ministries = cleanMinistries_(payload.ministries, rec);
+    if (payload.ministries !== undefined) { const had = ministriesOf_(rec); rec.ministries = cleanMinistries_(payload.ministries, rec).filter(function (k) { const p = k.split('|'); return had.indexOf(k) > -1 || !heldMove_(p[0], p[1]); }); }   // Finances or a school: an admin adds it
     else if (rec.ministries) rec.ministries = cleanMinistries_(rec.ministries, rec);   // a new main one drops out of the rest
     // nor through the side door: nobody adds a Campus Leadership row as an extra ministry
     if (deptOf_(rec) !== LEADERSHIP_DEPT && rec.ministries) rec.ministries = rec.ministries.filter(function (k) { return k.split('|')[0] !== LEADERSHIP_DEPT; });
@@ -9493,7 +9493,10 @@ async function staffJoinCode(username, pin, code) {
     if (deptOf_(r) === LEADERSHIP_DEPT) {
       r.cltRequest = { ministry: normMinistry_(LEADERSHIP_DEPT, r.ministry || ''), cdKind: CD_KINDS.indexOf(r.cdKind) > -1 ? r.cdKind : '', at: new Date().toISOString() };
       r.dept = ''; r.ministry = ''; delete r.cdKind;
+    } else if (heldMove_(r.dept, r.ministry)) {   // nor into Finances or a school
+      r.cltRequest = { dept: r.dept, ministry: r.ministry, cdKind: '', at: new Date().toISOString() }; r.dept = ''; r.ministry = '';
     }
+    if (r.ministries) r.ministries = r.ministries.filter(function (k) { const p = String(k).split('|'); return !heldMove_(p[0], p[1]); });
     r.active = true; delete r.awaiting;
     r.joinedBy = { code: true, at: new Date().toISOString() };
     r.onboardTodo = true; r.updated = r.joinedBy.at;

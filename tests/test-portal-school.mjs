@@ -117,7 +117,7 @@ await call('onboardDone', ['hope@example.org', '1234']);
 boot = await call('getMyBoot', ['hope@example.org', '1234']);
 ok('then that is done too', !boot.staff.onboardTodo);
 r = await call('updateProfile', ['hope@example.org', '1234', { dept: 'Skills Training', ministry: 'Cafe' }]);
-ok('after the steps, where they serve is not theirs to change (as for everyone)', mem.staff.find(x => x.id === 'ap_hire').ministry === 'Hospitality');
+ok('after the steps, their main ministry is theirs to change (as for everyone, Dec 2026)', mem.staff.find(x => x.id === 'ap_hire').ministry === 'Cafe');
 boot = await call('getMyBoot', ['hannah', '1234']);
 ok('someone added a few days before this change gets the steps too', boot.ok && boot.staff.setupTodo === true && boot.staff.onboardTodo === true && boot.staff.fromApp === true);
 boot = await call('getMyBoot', ['olga', '1234']);

@@ -859,7 +859,8 @@ it won't affect the structure."
   staff can't change their job position"; this replaces the next line for those two). Profile & settings has the two pickers (`#p_dept`,
   `#p_ministry` in `#profPlace`), sent only when changed; `updateProfile_` takes them and lets go of an admin's hold (`adminSet.main`).
   Still waiting for an admin: a move INTO Campus Leadership, and into Finances or any school — YDC, the community schools, the training
-  schools (`heldMove_`: money, students' and children's details; the same `cltRequest`, with its `dept`; not in the steps after sign-up). Still an admin's or the structure's: campus and other
+  schools (`heldMove_`: money, students' and children's details; the same `cltRequest`, with its `dept`) — new staff in the
+  steps after sign-up, and anyone let in with the access code, too (`suHeld_` on the page). Still an admin's or the structure's: campus and other
   ministries. Making a quarter live, or Apply again, puts people back where the structure has them (its list is shown first).
 - **Not on your own profile**: `updateProfile_` ignores campus, dept, ministry, cdKind and ministries unless the account
   is still in the steps after sign-up (`setupTodo`) or waiting for an admin (`awaiting`) — the one time someone picks, as a

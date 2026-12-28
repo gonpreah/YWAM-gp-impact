@@ -64,7 +64,10 @@ r = await call('adminDecideCltRequest', ['uriah', '1234', 'a', true]); ok('an ad
 await call('updateProfile', ['rith', '1234', { dept: 'Community Service', ministry: 'Cafe' }]);
 ok('… and back again', prof('a').ministry === 'Cafe' && prof('a').dept === 'Community Service');
 r = await call('updateProfile', ['newp', '1234', { campus: 'poipet', dept: 'Youth Education', ministry: 'YDC', setupDone: true }]);
-ok('a new person picks theirs once, in the steps after sign-up', r.ok && prof('n').ministry === 'YDC' && !prof('n').setupTodo);
+ok('a new person who picks a school in the steps after sign-up waits for an admin', r.ok && r.cltPending === true && prof('n').ministry !== 'YDC' && prof('n').cltRequest.ministry === 'YDC' && !prof('n').setupTodo, JSON.stringify(prof('n')));
+prof('n').setupTodo = true; r = await call('updateProfile', ['newp', '1234', { ministries: ['Youth Education|YDC', 'Skills Training|Finances', 'Community Service|Cafe'] }]);
+ok('… nor through other ministries', JSON.stringify(prof('n').ministries) === '["Community Service|Cafe"]', JSON.stringify(prof('n').ministries)); prof('n').ministries = []; delete prof('n').setupTodo;
+await call('adminDecideCltRequest', ['uriah', '1234', 'n', true]); ok('… until the admin says yes', prof('n').ministry === 'YDC');
 r = await call('updateProfile', ['newp', '1234', { dept: 'Youth Education', ministry: 'Worship' }]);
 ok('… and can change it later', prof('n').ministry === 'Worship'); await call('updateProfile', ['newp', '1234', { dept: 'Youth Education', ministry: 'YDC' }]); await call('adminDecideCltRequest', ['uriah', '1234', 'n', true]);
 r = await call('updateProfile', ['newp', '1234', { dept: 'Campus Leadership', ministry: 'Campus Director' }]);

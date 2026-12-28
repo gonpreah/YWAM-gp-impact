@@ -23,6 +23,10 @@ var SU_PARTS=[{ id:'about', icon:'🙂', label:'About you', steps:['name','birth
   { id:'serve', icon:'🏠', label:'Where you serve', steps:['campus','ministry','kind'] },
   { id:'mentor', icon:'🤝', label:'Your mentor', steps:['mentor'] },
   { id:'papers', icon:'📝', label:'Papers', steps:['papers'] }];
+/* what waits for an admin when someone picks it for themself (heldMove_ in api.js): Campus Leadership, Finances, any school */
+function suHeld_(dept, min){ return dept===BL_DEPT || dept+'|'+min==='Skills Training|Finances' || !!SCHOOL_TOOL[dept+'|'+min] || (dept==='Leadership Development' && LD_SCHOOL_MINISTRIES.indexOf(min)>-1); }
+function suHeldNote_(){ var n=document.getElementById('suCltNote'), d=(document.getElementById('su_dept')||{}).value, m=(document.getElementById('su_ministry')||{}).value; if(!n) return; n.style.display=suHeld_(d, m) ? '' : 'none'; n.textContent='🧭 '+(d===BL_DEPT ? t('A Campus Leadership role waits for an admin to approve it.') : t('This ministry waits for an admin’s yes.')); }
+function suWaitHtml_(on){ var q=S.profile && S.profile.cltRequest; if(!on && !q) return ''; return '<div class="banner">🧭 '+esc(q && q.dept ? gpT('Your move to {title} is waiting for an admin to approve it.',{title:cltRequestTitle_(q)}) : t('Your Campus Leadership role is waiting for an admin to approve it.'))+'</div>'; }
 function suPartOf_(step){ for(var i=0;i<SU_PARTS.length;i++) if(SU_PARTS[i].steps.indexOf(step)>-1) return i; return -1; }
 function setupWanted_(){
   if(!S.me || S.guest || S.board || S.student || S.stuPreview || gpTasksApp_()) return false;
@@ -74,7 +78,7 @@ function setupHtml_(){
         return '<option value="'+esc(x)+'"'+(d.dept===x?' selected':'')+'>'+esc(t(x))+'</option>'; }).join('')+'</select>'+
       '<label class="f">'+esc(t('Ministry'))+'</label><select id="su_ministry"></select>'+
       '<div class="hint">'+esc(t('Not sure of your ministry yet? Pick your department — you can change it any time in Profile & settings.'))+'</div>'+
-      '<div class="hint" id="suCltNote"'+(d.dept===BL_DEPT?'':' style="display:none"')+'>🧭 '+esc(t('A Campus Leadership role waits for an admin to approve it.'))+'</div>'+
+      '<div class="hint" id="suCltNote"'+(suHeld_(d.dept, d.ministry)?'':' style="display:none"')+'>🧭 '+esc(d.dept===BL_DEPT ? t('A Campus Leadership role waits for an admin to approve it.') : t('This ministry waits for an admin’s yes.'))+'</div>'+
       '<label class="f">'+esc(t('Role / team (optional)'))+'</label><input type="text" id="su_role" value="'+esc(d.role)+'" placeholder="'+esc(t('e.g. Cafe barista, DTS staff'))+'">'+
       suNav_();
   } else if(step==='kind'){
@@ -102,7 +106,7 @@ function setupHtml_(){
       suNav_(su.saving ? t('Saving…') : t('Finish'));
   } else if(step==='done'){
     h+='<div class="suHello">🎉</div><h2>'+esc(t('You’re all set!'))+'</h2><p class="sub">'+esc(t('Your profile is ready. A couple of things to do when you can:'))+'</p>'+
-      (su.clt ? '<div class="banner">🧭 '+esc(t('Your Campus Leadership role is waiting for an admin to approve it.'))+'</div>' : '')+
+      suWaitHtml_(su.clt)+
       '<button class="suChoice" data-sudone="profile"><b>📷 '+esc(t('Add a photo'))+'</b><span>'+esc(t('So the team knows your face.'))+'</span></button>'+
       '<button class="suChoice" data-sudone="mycontract"><b>📝 '+esc(t('Sign my papers'))+'</b><span>'+esc(t('The Child Protection Agreement and the rest, in My contract.'))+'</span></button>'+
       '<button class="btn" data-sudone="week" id="suHome">'+esc(t('Go to My Home'))+'</button>';
@@ -175,7 +179,8 @@ function bindSetup_(){
   if(document.getElementById('su_ministry')){
     fillMinistrySelect('su_ministry','su_campus','su_dept', d.ministry, d.cdKind);
     var sd=document.getElementById('su_dept');
-    sd.onchange=function(){ document.getElementById('su_ministry').value=''; fillMinistrySelect('su_ministry','su_campus','su_dept',''); var n=document.getElementById('suCltNote'); if(n) n.style.display = sd.value===BL_DEPT ? '' : 'none'; };
+    sd.onchange=function(){ document.getElementById('su_ministry').value=''; fillMinistrySelect('su_ministry','su_campus','su_dept',''); suHeldNote_(); };
+    document.getElementById('su_ministry').onchange=suHeldNote_; suHeldNote_();
   }
   var cs=document.getElementById('su_country'), cb=document.getElementById('su_country_other');
   if(cs && cb) cs.onchange=function(){ var o=cs.value==='__other'; cb.style.display=o?'':'none'; if(o) cb.focus(); };
@@ -207,7 +212,7 @@ function awaitingHtml_(){
   return '<div class="suWrap" id="awaiting"><div class="suHello">'+(S.awaitThanks ? '🙌' : '⏳')+'</div>'+
     '<h2>'+esc(S.awaitThanks ? gpT('Thank you, {name}!',{name:first}) : t('Waiting for an admin'))+'</h2>'+
     '<p class="sub">'+esc(t('Your profile is ready. An admin will look at it soon — once they say yes, the whole app opens up for you.'))+'</p>'+
-    (S.awaitClt || (S.profile && S.profile.cltRequest) ? '<div class="banner">🧭 '+esc(t('Your Campus Leadership role is waiting for an admin to approve it.'))+'</div>' : '')+
+    suWaitHtml_(S.awaitClt)+
     '<div class="card" id="awaitAnswers">'+rows.filter(function(r){ return r[1]; }).map(function(r){
       return '<div class="row"><span class="sub" style="margin:0">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; }).join('')+
     '<button class="linkbtn" id="awaitEdit">'+esc(t('Change my answers'))+'</button></div>'+

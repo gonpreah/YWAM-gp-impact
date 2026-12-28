@@ -35,7 +35,7 @@ function onboardHtml_(){
   return '<div class="suWrap" id="onboard"><div class="suCard suIn"><div class="suHello">🎉</div>'+
     '<h2>'+esc(gpT('You’re in, {name}!',{name:first}))+'</h2>'+
     '<p class="sub">'+esc(t('Welcome to the YWAM GP app. A few things to get you started:'))+'</p>'+
-    (S.obClt ? '<div class="banner">🧭 '+esc(t('Your Campus Leadership role is waiting for an admin to approve it.'))+'</div>' : '')+
+    (S.obClt ? suWaitHtml_(true) : '')+
     '<div class="obList" id="obList">'+
       row('profile','📷', t('Add a photo'), m.photo ? t('Done — the team can see your face.') : t('So the team knows your face.'), !!m.photo)+
       row('mycontract','📝', t('Sign your papers'), papers.length ? gpT('{n} of {m} signed — the Child Protection Agreement and the rest',{n:signed, m:papers.length}) : t('The Child Protection Agreement and the rest, in My contract.'), papers.length>0 && signed===papers.length)+
