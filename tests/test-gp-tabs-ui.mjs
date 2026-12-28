@@ -143,12 +143,15 @@ try {
     }
     await page.click('[data-g4exp="project|pj_goals"]'); await page.waitForTimeout(300);
     ok('… a tap on a card shows its tasks right there, to tick', /Hang the nets/.test(await txt(page, '[data-g4card="project|pj_goals"] .g4KTasks')) && !!(await page.$('[data-g4card="project|pj_goals"] [data-g4tick="tk_hang"]')));
+    const sideways = () => page.evaluate(() => { const c = document.querySelector('#g4Board .leadCols'); return { page: document.documentElement.scrollWidth - innerWidth, cols: c ? c.scrollWidth - c.clientWidth : 0 }; });
+    { const w = await sideways(); ok('… an opened card never makes the board slide sideways: only up and down', w.page <= 1 && w.cols <= 1, w); }
     await shot(page, '3-board');
     await page.click('[data-g4look="time"]'); await page.waitForSelector('#g4Tl');
     ok('a timeline: this quarter’s weeks, a bar for each rock and project, and today', !!(await page.$('[data-g4tl="rock|r1"] .g4TlBar')) && !!(await page.$('[data-g4tl="project|pj_goals"] .g4TlBar')) && !!(await page.$('.g4TlNow')) && (await page.$$('.g4TlHead span')).length === 13);
     await shot(page, '3b-timeline');
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
     await page.click('[data-g4card="project|pj_goals"] .g4KOpen'); await page.waitForSelector('#g4BackIn');
+    { await page.click('[data-g4inlook="board"]').catch(() => {}); await page.waitForTimeout(250); const w = await sideways(); ok('… nor does a project’s own board', w.page <= 1 && w.cols <= 1, w); await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200); }
     ok('a project’s page: its rock, its bar, its tasks', /Fix the goal nets/.test(await txt(page, '.g4H')) && /Part of 🪨 Start a girls’ football league/.test(await txt(page, '.g4Tags')) && /1 of 2 tasks done · 50%/.test(await txt(page, '#g4Cnt')));
     await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200);
     await page.fill('#g4TaskIn', 'Paint the posts'); await page.press('#g4TaskIn', 'Enter'); await page.waitForTimeout(1200);
@@ -269,6 +272,19 @@ try {
     ok('in Khmer on a 320px phone the page doesn’t widen', w.doc <= w.win, w);
     ok('… and the tabs are Khmer', /គម្រោង/.test(await txt(page, '#g4Seg')));
     await shot(page, '8-km');
+    /* only up and down at 320px too: the board with a card open (a long word in a task), a rock's page and a project's page */
+    const T1 = (mem.gpTasks && mem.gpTasks.tasks) ? mem.gpTasks.tasks.find((x) => x.id === 'tk_hang') : null; if (T1) T1.title = 'Hang the nets and the reallyreallylongwordthatdoesnotbreak anywhere';
+    const across = () => page.evaluate(() => { const c = document.querySelector('#g4Board .leadCols'); return { page: document.documentElement.scrollWidth - innerWidth, cols: c ? c.scrollWidth - c.clientWidth : 0 }; });
+    await page.evaluate(() => { S.gpt = null; }); await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForTimeout(900);
+    await page.click('[data-g4look="board"]').catch(() => {}); await page.waitForTimeout(400);
+    await page.click('[data-g4exp="project|pj_goals"]').catch(() => {}); await page.waitForTimeout(400);
+    { const w = await across(); ok('at 320px an opened card on the board doesn’t slide sideways', w.page <= 1 && w.cols <= 1, w); }
+    await page.click('[data-g4card="project|pj_goals"] .g4KOpen').catch(() => {}); await page.waitForTimeout(500);
+    await page.click('[data-g4inlook="board"]').catch(() => {}); await page.waitForTimeout(300);
+    { const w = await across(); ok('… nor a project’s page and its board', w.page <= 1 && w.cols <= 1, w); }
+    await page.click('#g4BackIn').catch(() => {}); await page.waitForTimeout(400); await page.click('[data-g4look="list"]').catch(() => {}); await page.waitForTimeout(300);
+    await page.click('[data-g4open="rock|r1"]').catch(() => {}); await page.waitForTimeout(500);
+    { const w = await across(); ok('… nor a rock’s page', w.page <= 1, w); }
     await ctx.close(); }
   ok('no page errors', !errors.length, errors.slice(0, 3));
 } catch (e) { fail++; console.log('CRASH', e && e.stack || e); }

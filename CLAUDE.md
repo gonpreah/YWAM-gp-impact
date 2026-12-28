@@ -6821,6 +6821,28 @@ page everyone on staff sees (`S.view='icp'`) is as it was, and `PRAYER_ON` stays
 - Words {en, km} in `PRH_TX`. tests/test-pray-hub.mjs, tests/test-pray-hub-ui.mjs (`PRH_SHOTS=<folder>`), test-intercession-ui.mjs. Khmer §300.
   sw.js SHELL v92.
 
+## Words from the Lord on the big screen (teams/93-praywords.js, public/pray.html; api.js "Words from the Lord", Dec 2026, Andrew)
+"A QR code that we can show up to the screen so that people can … enter in what they received from the Lord … based on the topic of the week …
+a side live view of all the things that people are inputting … bilingual." First used at the staff off-site (Wednesday 30 Dec 2026: what the Lord
+has for YWAM Siem Reap and Poipet in 2027).
+- **The team's card** on Intercession's Dashboard, under each moment (`icwCardHtml_(date)` from `prhDashHtml_`, `#icwCard`; the intercession team
+  and Campus Leadership — `icwCan_` = `canIcp_` or `canLead_` — and admins): a topic in English and Khmer (`#icwEn`, `#icwKm`, prefilled from that
+  Wednesday's focus) and a day → **Make the QR** (`#icwMake`). Then the QR (`#icwQr`), the topic, "n words so far" (`#icwN`), **📺 Open the big screen**
+  (`#icwBig` → `pray.html?b=<link>&tv=1`, a new tab), 📱 Open as a phone (`#icwPhone`), 🔗 Copy the link, Close / Open writing (`#icwOpenBtn`),
+  ✏️ Change the topic, ↻ Check for new words, the words folded (`#icwWords`: Hide / Show `[data-icw="hide|id|1"]`, Take away), ＋ Another board,
+  earlier boards as chips, Remove this board. Words inline {en, km} (`ICW_TX`), Khmer a draft.
+- **pray.html** (public, no sign-in, Khmer and English side by side): on a phone the topic, "What is the Lord saying to you?", a name if they like,
+  Send → thank you, and everyone's words (theirs marked; kept on the phone as `gp-pray-mine`); it asks every 12 s while nobody types. With `&tv=1`
+  the big screen: the topic, a big QR, "Scan and write…", the count, and the words as cards in columns, the newest lit up as they arrive; every 4 s.
+- **Server**: `icpWords(user, pin, op, x)` — list, make {date, en, km}, get, save {en, km, open, date}, hide {entryId, hidden}, del, remove; blob
+  `icpWord:<id>` = {id, campus, date, topic {en, km}, open, secret, entries [{id, text ≤600, name ≤40, tr, at, hidden}], ips, at, by, byName}, the
+  campus's list `icpWords:<campus>` (60). `icpWordPlay(token, op, x)` (public): info, add {text, name, website — the robots' box}; 12 an hour from one
+  address (a hash of the address, the board and the day — never the address), 600 words a board; closed → `closed`. The link is `<id>.<24 hex>`;
+  the secret stays on the board so the team can show the QR again. The screens read `GET api?icw=<link>`, kept by Netlify's edge for 2 s
+  (`icwBoardServe_`), so a room of phones costs about one call every 2 s. With `ANTHROPIC_API_KEY` each word gets its other language as it comes in
+  (`icwTranslate_`, Haiku, 6.5 s, Khmer ⇄ English; shown in italics under it); without it, none.
+- tests/test-pray-words.mjs (server), tests/test-pray-words-ui.mjs (`PW_SHOTS=<folder>`). sw.js SHELL v101, `GP_MOVE_PAGES` has pray.html.
+
 ## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
 The worship team's own app (Worship Hub, a claude.ai artifact app) is My Ministry → GP Music, in place of the rota tool below
 (its code, server and saved data are left in place, unshown: no ☰ "GP Music rota", no My Home rota line, no rota reminders —
