@@ -9521,3 +9521,7 @@ div.orFSumRow { cursor:default; }
 .olOpenP { flex:none; font-weight:700; white-space:nowrap; }
 .olInLine { display:flex; align-items:center; gap:6px; max-width:100%; border:1.5px solid var(--border2); border-radius:999px; background:none; padding:8px 14px; margin:8px 0 2px; font:inherit; font-size:14px; color:var(--muted); cursor:pointer; } .olInLine b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
 .olList .gtInboxSeg { margin:6px 12px 12px; }
+/* the weekly goals widget points at the goals card (Dec 2026) */
+@keyframes wgwFlash { 0%,100% { box-shadow:0 0 0 0 transparent; } 30% { box-shadow:0 0 0 4px var(--accent); } }
+.wgwFlash { animation:wgwFlash 1.4s ease; }
+@media (prefers-reduced-motion:reduce){ .wgwFlash { animation:none; outline:3px solid var(--accent); } }

@@ -6054,7 +6054,7 @@ but you can't delete them."
 - **Only the ✎ opens editing** (Dec 2026, Andrew: "lets not do the hold down to customize because it sometimes make it do it by accident"):
   a long press no longer does; while editing, a thing is picked up once the finger has moved 6px (a tap leaves it), and the wiggle is
   smaller. GP Calendar/Tasks is never locked (`DASH_LOCKED_APPS` leaves it out). **Weekly goals as a widget** (`wgoals` in `DASH_ROW_EXTRA`,
-  `wgwHtml_`, `#wgWidget`): this week's goals with their bars and the average; a tap goes to the Weekly Goals card.
+  `wgwHtml_`, `#wgWidget`): this week's goals with their bars and the average; a tap (`wgwGo_`) brings the Weekly Goals card into sight and lights it up (`.wgwFlash`), the first empty goal ready to type — or, on the beta My Home, which has no goals card, opens the goals widget's page (it did nothing there until Dec 2026). tests/test-goals-widget-ui.mjs.
 - **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
   added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
   next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),
