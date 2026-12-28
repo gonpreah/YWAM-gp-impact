@@ -132,7 +132,7 @@ function g4Bar_(pct, cls){ return '<span class="g4Bar'+(cls?' '+cls:'')+'"><i st
 
 /* ---------- the page ---------- */
 function g4Projects_(){ return (((pjT_().d||{}).projects)||[]).filter(function(p){ return !p.lead && pjShown_(pjProjItem_(p), 'mine'); }); }
-function g4Rocks_(when){ var Q=rkQ_(when); return rocksAll_().filter(function(r){ return r.year===Q.year && r.q===Q.q && pjShown_(pjRockItem_(r), 'mine'); }); }
+function g4Rocks_(when){ var Q=rkQ_(when); return rocksAll_().filter(function(r){ return ((r.year===Q.year && r.q===Q.q) || (when!=='next' && rkPrevOpen_(r))) && pjShown_(pjRockItem_(r), 'mine'); }); }
 function g4PageHtml_(){
   if(typeof olOn_==='function' && olOn_()) return olProjPageHtml_();
   var T=g4T_(); S.gptScope=null;
@@ -224,7 +224,7 @@ function g4RockPageHtml_(r){
    teams, just mine, or any team I may open — pjTeams_), Both | Rocks | Projects, List | Board | Timeline. ---------- */
 function g4RpIco_(){ return '<span class="g4RpIc">'+g4Ico_('rocks',20)+g4Ico_('projects',20)+'</span>'; }
 function g4RpRocks_(){ var T=g4T_(), Q=rkQ_('now'), N=rkQ_('next');
-  return rocksAll_().filter(function(r){ return ((r.year===Q.year && r.q===Q.q) || (r.year===N.year && r.q===N.q)) && pjShown_(pjRockItem_(r), T.team); })
+  return rocksAll_().filter(function(r){ return ((r.year===Q.year && r.q===Q.q) || (r.year===N.year && r.q===N.q) || rkPrevOpen_(r)) && pjShown_(pjRockItem_(r), T.team); })
     .sort(function(a, b){ return (a.year*10+a.q)-(b.year*10+b.q); }); }
 function g4RpProjs_(){ var T=g4T_(); return (((pjT_().d||{}).projects)||[]).filter(function(p){ return !p.lead && pjShown_(pjProjItem_(p), T.team); }); }
 function g4RockCol_(r){ var g=g4Prog_('rock', r.id); if(r.status==='done' || g.pct>=100) return 'done'; if(g.pct>0 || g.done || r.stage==='doing') return 'doing'; return 'todo'; }

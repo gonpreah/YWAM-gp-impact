@@ -373,26 +373,44 @@ function adminHomeHtml_(){
    where you can switch from siem reap to poipet. Put it in the admin setting"). It is the admin's own profile campus
    (adminUpdateStaff on themselves), so everything the server works out for "my campus" follows — My Ministry, Base, Team,
    Who's here, the leadership tabs — then the app opens again on Admin. */
+/* Admin → 📍 Your campus, view only (Dec 2026, Andrew: "don't physically move that person into that campus … just like an eye
+   into it"). The switch remembers the campus being looked at on this phone (gp-view-campus, for this person), run() sends it
+   with every call, and the server treats the admin as on that campus for that call only — their profile's campus never
+   changes, so they still count in their own campus. A bar on every page says so, with the way back. */
+function gpViewCampus_(){
+  try { var v=JSON.parse(lsGet('gp-view-campus')||'null'); return v && S.auth && S.auth.user && v.u===S.auth.user && /^[a-z]{2,20}$/.test(v.c||'') ? v.c : ''; } catch(e){ return ''; }
+}
+function gpHomeCampus_(){ return (S.me && (S.me.homeCampus || S.me.campus)) || ''; }
+function gpViewSwitch_(c){
+  if(!S.me) return;
+  if(!c || c===gpHomeCampus_()) lsDel('gp-view-campus'); else lsSet('gp-view-campus', JSON.stringify({ u:S.auth.user, c:c }));
+  lsDel(GP_BOOT_CACHE); if(typeof gpKeepDrop_==='function') gpKeepDrop_('');
+  try { sessionStorage.setItem('gp-resume', S.view==='admin' ? 'admin' : 'week'); } catch(e){}
+  location.reload();
+}
 function adminCampusMeHtml_(){
-  var cur=(S.me && S.me.campus) || '';
-  return '<div class="card adminCampusMe" id="adminCampusMe"><div class="goalCardTitle">📍 '+esc(t('Your campus'))+'</div>'+
-    '<p class="sub" style="margin:2px 0 8px">'+esc(t('Switch the app between Siem Reap and Poipet: My Ministry, Base, Team and the rest open on the campus you pick.'))+'</p>'+
+  var cur=(S.me && S.me.campus) || '', home=gpHomeCampus_();
+  return '<div class="card adminCampusMe" id="adminCampusMe"><div class="goalCardTitle">👁 '+esc(t('Look at a campus'))+'</div>'+
+    '<p class="sub" style="margin:2px 0 8px">'+esc(t('See the app as the other campus sees it: My Ministry, Base, Team and the rest. Only a view — your profile stays where it is, and you still count in your own campus.'))+'</p>'+
     addCampusTabsHtml_('data-admincampusme', cur)+
-    (S.adminCampusMeBusy ? '<p class="hint" style="margin:6px 0 0">'+esc(t('Switching…'))+'</p>' : '')+'</div>';
+    '<p class="hint" id="adminHomeCampus" style="margin:8px 0 0">'+esc(gpT('Your campus: {campus}',{campus:t(campusName(home))}))+' · '+esc(t('to change it, edit your own account under Accounts'))+'</p></div>';
 }
 function bindAdminCampusMe_(){
   document.querySelectorAll('[data-admincampusme]').forEach(function(b){ b.onclick=function(){
     var c=b.getAttribute('data-admincampusme');
-    if(!S.me || c===S.me.campus || S.adminCampusMeBusy) return;
-    gpTap(); S.adminCampusMeBusy=true; render();
-    run('adminUpdateStaff',[S.auth.user, S.auth.pin, S.me.id, { campus:c }], function(r){
-      if(!(r && r.ok)){ S.adminCampusMeBusy=false; render(); showMsg(t('Could not switch campus — try again.')); return; }
-      S.me.campus=c;
-      lsDel(GP_BOOT_CACHE); if(typeof gpKeepDrop_==='function') gpKeepDrop_('');
-      try { sessionStorage.setItem('gp-resume', 'admin'); } catch(e){}
-      location.reload();
-    }, function(){ S.adminCampusMeBusy=false; render(); showMsg(t('Could not switch campus — try again.')); });
+    if(!S.me || c===S.me.campus) return;
+    gpTap(); gpViewSwitch_(c);
   }; });
+}
+/* the bar on every page while an admin is looking at another campus */
+function gpViewBar_(){
+  var m=document.getElementById('main'), old=document.getElementById('viewBar');
+  if(old) old.remove();
+  if(!m || !S.me || !S.me.homeCampus || S.me.homeCampus===S.me.campus) return;
+  var bar=document.createElement('div'); bar.id='viewBar'; bar.className='betaBar viewBar';
+  bar.innerHTML='<span>👁 '+esc(gpT('Looking at {campus}',{campus:t(campusName(S.me.campus))}))+'</span><button class="linkbtn inline" id="viewBarBack">'+esc(gpT('Back to {campus}',{campus:t(campusName(S.me.homeCampus))}))+'</button>';
+  m.insertBefore(bar, m.firstChild);
+  document.getElementById('viewBarBack').onclick=function(){ gpTap(); gpViewSwitch_(''); };
 }
 /* Admin → Loose ends: the small gaps that quietly make the base's totals wrong,
    one campus at a time, each with who or what to tap. Built here from
@@ -880,6 +898,109 @@ function adminMentorsHtml_(){
     h+='<div class="accCard adminList">'+none.sort(function(a,b){ return a.name<b.name?-1:1; }).map(function(x){ return row(x,''); }).join('')+'</div>';
   }
   return h;
+}
+
+/* Campus Leadership → Mentors (Dec 2026, Andrew: "people in campus leadership can see the mentors part … who has mentors and who
+   doesn't … in the leadership My Ministry … and also be able to add or edit"): Admin's Mentors page for the leadership team,
+   their own campus (an admin picks either). One leadMentors call when it opens (S.lmen); a tap on a person opens their mentor in
+   place — the people picker, "Approved", Save — through leadSetMentor. */
+function lmenLoad_(campus, force){
+  var c=campus||(S.lmen && S.lmen.want)||S.me.campus;
+  if(!force && S.lmen && S.lmen.campus===c && (S.lmen.data || S.lmen.busy)) return;
+  S.lmen={ campus:c, want:c, busy:true, data:null, err:'', edit:(S.lmen&&S.lmen.edit)||'', pick:(S.lmen&&S.lmen.pick), filter:(S.lmen&&S.lmen.filter)||'all' };
+  run('leadMentors',[S.auth.user, S.auth.pin, c], function(d){
+    if(!S.lmen || S.lmen.campus!==c) return;
+    S.lmen.busy=false; if(d && d.ok){ S.lmen.data=d; S.lmen.campus=d.campus; } else S.lmen.err=(d && d.err)||'error';
+    if(document.getElementById('lmenPage')) render();
+  }, function(e){ if(!S.lmen || S.lmen.campus!==c) return; S.lmen.busy=false; S.lmen.err=String(e||'error'); if(document.getElementById('lmenPage')) render(); });
+}
+function lmenHtml_(){
+  var L=S.lmen;
+  if(!L || (!L.data && !L.busy && !L.err)){ setTimeout(function(){ lmenLoad_(); }, 0); return '<div id="lmenPage"><p class="sub">'+esc(t('Loading…'))+'</p></div>'; }
+  var h='<div id="lmenPage">';
+  if(S.me.isAdmin) h+='<div class="deptChips">'+CAMPUSES.map(function(c){ return '<button class="deptChip'+(L.campus===c.id?' on':'')+'" data-lmencampus="'+esc(c.id)+'">'+esc(c.short)+'</button>'; }).join('')+'</div>';
+  if(L.busy && !L.data) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  if(L.err && !L.data) return h+'<div class="card"><p class="sub">'+esc(t('Could not load the mentors.'))+'</p><button class="btn ghost" id="lmenRetry">'+esc(t('Try again'))+'</button></div></div>';
+  var D=L.data, byId={}; D.people.forEach(function(x){ byId[x.id]=x; });
+  var people=D.people.filter(function(x){ return x.campus===L.campus; });
+  var groups={}, none=[];
+  people.forEach(function(x){ if(x.mentorId && byId[x.mentorId]) (groups[x.mentorId]=groups[x.mentorId]||[]).push(x); else none.push(x); });
+  var mentorIds=Object.keys(groups).sort(function(a,b){ return String(byId[a].name).localeCompare(String(byId[b].name)); });
+  var waiting=people.filter(function(x){ return x.mentorId && x.mentorStatus!=='approved'; });
+  h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Who mentors whom on this campus. Tap someone to set or change their mentor.'))+'</p>';
+  h+='<div class="mmGrid">'+[
+      ['all', t('With a mentor'), (people.length-none.length)+' / '+people.length, false],
+      ['mentors', t('Mentors'), mentorIds.length, false],
+      ['wait', t('Waiting to accept'), waiting.length, waiting.length>0],
+      ['none', t('No mentor yet'), none.length, none.length>0]
+    ].map(function(x){ return '<button class="mmTile lmenTile'+(x[3]?' hot':'')+(L.filter===x[0]&&x[0]!=='all'&&x[0]!=='mentors'?' on':'')+'" data-lmenfilter="'+x[0]+'"><div class="mmTileName">'+esc(x[1])+'</div><div class="mmTileNum">'+esc(String(x[2]))+'</div></button>'; }).join('')+'</div>';
+  var row=function(x, extra){
+    var open=L.edit===x.id;
+    return '<div class="lmenRow'+(open?' open':'')+'" data-lmenrow="'+esc(x.id)+'"><button class="adminRow" data-lmenp="'+esc(x.id)+'" aria-expanded="'+open+'">'+avatarHtml(x,'sm')+
+      '<span class="adminRowText"><span class="rowName">'+esc(x.name)+'</span><span class="rowSub">'+esc(t(x.dept)+(x.ministry ? ' · '+t(x.ministry) : ''))+'</span></span>'+(extra||'')+'</button>'+
+      (open ? lmenEditHtml_(x, D) : '')+'</div>';
+  };
+  var waitTag=function(k){ return k.mentorStatus==='approved' ? '' : '<span class="hrChip due">'+esc(t('Waiting'))+'</span>'; };
+  if(L.filter==='none' || L.filter==='wait'){
+    var list=L.filter==='none' ? none : waiting;
+    h+='<h3>'+(L.filter==='none' ? '🙋 '+esc(t('No mentor yet')) : '⏳ '+esc(t('Waiting to accept')))+' <small>· '+list.length+'</small> <button class="linkbtn inline" data-lmenfilter="all">'+esc(t('Show everyone'))+'</button></h3>';
+    h+=list.length ? '<div class="accCard adminList">'+list.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); }).map(function(x){ return row(x, L.filter==='wait' ? '<span class="hrChip due">'+esc(nameOfMentor_(byId, x))+'</span>' : ''); }).join('')+'</div>' : '<p class="sub">'+esc(t('Nobody here.'))+'</p>';
+    return h+'</div>';
+  }
+  if(none.length){
+    h+='<h3>🙋 '+esc(t('No mentor yet'))+' <small>· '+none.length+'</small></h3>';
+    h+='<div class="accCard adminList" id="lmenNone">'+none.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); }).map(function(x){ return row(x,''); }).join('')+'</div>';
+  }
+  if(mentorIds.length) h+='<h3>🤝 '+esc(t('Mentors and the people they mentor'))+'</h3>';
+  mentorIds.forEach(function(id){
+    var m=byId[id], kids=groups[id].slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+    h+='<div class="adminMentor" data-lmenmentor="'+esc(id)+'"><div class="adminMentorHead">'+avatarHtml(m,'sm')+
+      '<span class="adminRowText"><span class="rowName"><b>'+esc(m.name)+'</b></span><span class="rowSub">'+(m.campus!==L.campus?'📍 '+esc(campusShort(m.campus))+' · ':'')+esc(t(m.dept))+'</span></span>'+
+      '<span class="adminBadge">'+kids.length+'</span></div>'+
+      '<div class="accCard adminList" style="margin:0 0 0 18px">'+kids.map(function(k){ return row(k, waitTag(k)); }).join('')+'</div></div>';
+  });
+  if(!people.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No accounts yet.'))+'</p></div>';
+  return h+'</div>';
+}
+function nameOfMentor_(byId, x){ var m=byId[x.mentorId]; return m ? m.name : ''; }
+function lmenEditHtml_(x, D){
+  var L=S.lmen, cur=L.pick!==undefined ? L.pick : (x.mentorId||'');
+  var people=D.everyone.filter(function(p){ return p.id!==x.id; }).sort(function(a,b){ return (a.campus===L.campus?0:1)-(b.campus===L.campus?0:1) || String(a.name).localeCompare(String(b.name)); })
+    .map(function(p){ return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||'')+(p.campus!==L.campus ? ' · '+campusShort(p.campus) : ''), first:p.campus===L.campus, group: p.campus===L.campus ? t(campusName(L.campus)) : t('Other campus') }; });
+  var pp=ppickHtml_({ key:'lmen', people:people, chosen:cur ? [cur] : [], placeholder:t('Choose their mentor'), onPick:function(id){ S.lmen.pick=id; render(); }, onRemove:function(){ S.lmen.pick=''; render(); } });
+  return '<div class="lmenEdit" id="lmenEdit">'+
+    '<div class="mentorLabel">🤝 '+esc(gpT('Mentor for {name}',{name:x.name}))+'</div>'+pp+
+    '<label class="f lmenAppr"><input type="checkbox" id="lmenApproved"'+((L.appr===undefined ? (x.mentorStatus==='approved' || !x.mentorId) : !!L.appr) ? ' checked' : '')+'> '+esc(t('Approved (skip the accept step)'))+'</label>'+
+    '<div class="lmenBtns"><button class="btn" id="lmenSave">'+esc(t('Save mentor'))+'</button>'+
+    (x.mentorId ? '<button class="btn ghost" id="lmenClear">'+esc(t('No mentor'))+'</button>' : '')+
+    '<button class="linkbtn" id="lmenCancel">'+esc(t('Cancel'))+'</button></div></div>';
+}
+function bindLeadMentors_(){
+  if(!document.getElementById('lmenPage')) return;
+  var L=S.lmen; if(!L) return;
+  var re=document.getElementById('lmenRetry'); if(re) re.onclick=function(){ gpTap(); lmenLoad_(L.campus, true); render(); };
+  document.querySelectorAll('[data-lmencampus]').forEach(function(b){ b.onclick=function(){ gpTap(); var c=b.getAttribute('data-lmencampus'); S.lmen.edit=''; lmenLoad_(c, true); render(); }; });
+  document.querySelectorAll('[data-lmenfilter]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-lmenfilter'); S.lmen.filter=(f==='mentors'?'all':(S.lmen.filter===f?'all':f)); render(); }; });
+  document.querySelectorAll('[data-lmenp]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-lmenp'); S.lmen.edit=S.lmen.edit===id ? '' : id; delete S.lmen.pick; delete S.lmen.appr; if(S.ppick) delete S.ppick.lmen; render(); }; });
+  var ap=document.getElementById('lmenApproved'); if(ap) ap.onchange=function(){ S.lmen.appr=ap.checked; };
+  var cancel=document.getElementById('lmenCancel'); if(cancel) cancel.onclick=function(){ gpTap(); S.lmen.edit=''; delete S.lmen.pick; delete S.lmen.appr; render(); };
+  var send=function(mentorId, approved){
+    var id=S.lmen.edit; if(!id || S.lmen.saving) return; S.lmen.saving=true;
+    run('leadSetMentor',[S.auth.user, S.auth.pin, id, mentorId, approved], function(d){
+      S.lmen.saving=false;
+      if(!(d && d.ok)){ showMsg(d && d.err==='self_mentor' ? t('Someone can’t mentor themselves.') : t('Could not update mentor')); return; }
+      showMsg(mentorId ? t('Mentor updated') : t('Mentor taken off'));
+      var D=S.lmen.data, p=d.person; if(D && p){ D.people=D.people.map(function(x){ return x.id===p.id ? p : x; });
+        if(p.mentorId && !D.people.some(function(x){ return x.id===p.mentorId; })){ var m=D.everyone.filter(function(e){ return e.id===p.mentorId; })[0]; if(m) D.people.push({ id:m.id, name:m.name, photo:'', dept:m.dept, ministry:m.ministry, campus:m.campus, mentorId:'', mentorStatus:'' }); } }
+      var me=(S.roster||[]).filter(function(x){ return x.id===id; })[0]; if(me && p){ me.mentorStatus=p.mentorStatus; }
+      S.lmen.edit=''; delete S.lmen.pick; delete S.lmen.appr; render();
+    }, function(){ S.lmen.saving=false; showMsg(t('Could not update mentor')); });
+  };
+  var sv=document.getElementById('lmenSave'); if(sv) sv.onclick=function(){ gpTap();
+    var x=S.lmen.data.people.filter(function(p){ return p.id===S.lmen.edit; })[0]||{}, m=S.lmen.pick!==undefined ? S.lmen.pick : (x.mentorId||'');
+    if(!m){ showMsg(t('Choose their mentor first')); return; }
+    var a=document.getElementById('lmenApproved'); send(m, a ? a.checked : true); };
+  var cl=document.getElementById('lmenClear'); if(cl) cl.onclick=function(){ gpTap(); if(!gpAsk_(t('Take off their mentor?'))) return; send('', false); };
 }
 
 /* Everyone's leave, one campus at a time: what is waiting for a yes (an

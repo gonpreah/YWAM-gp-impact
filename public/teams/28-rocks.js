@@ -31,6 +31,14 @@ function rkT_(){ return S.rk || (S.rk={ q:'now', d:{}, form:null, deptAdd:{} });
 function rocksAll_(){ return S.rocks || (S.org && S.org.rocks) || []; }
 /* this quarter or the next — the app's 13-week quarters of the week year, as the server's meetQ_ */
 function rkQ_(which){ var y=thisWeekYear(), q=qOf(thisWeek())+1; if(which!=='next') return { year:y, q:q }; return q===4 ? { year:y+1, q:1 } : { year:y, q:q+1 }; }
+/* Last quarter's rocks that aren't finished stay in sight for the first weeks of a new one (Dec 2026, Andrew: "I don't see the
+   leadership projects and rocks" — the app's quarters are 13-week blocks of the week year, so on 28 December it is already Q1
+   and every Q4 rock had dropped out of GP Tasks with the year's work still going on). */
+var RK_PREV_WEEKS=4;
+function rkPrevOpen_(r){
+  var C=rkQ_('now'), P=C.q===1 ? { year:C.year-1, q:4 } : { year:C.year, q:C.q-1 };
+  return !!r && r.year===P.year && r.q===P.q && r.status!=='done' && ((thisWeek()-1)%13)+1<=RK_PREV_WEEKS;
+}
 function rocksFor_(campus, dept, ministry, which){
   var Q=rkQ_(which);
   return rocksAll_().filter(function(r){ return r.campus===campus && r.dept===dept && (ministry==null || (r.ministry||'')===ministry) && r.year===Q.year && r.q===Q.q; });

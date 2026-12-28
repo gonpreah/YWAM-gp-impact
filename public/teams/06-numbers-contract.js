@@ -1085,7 +1085,7 @@ function myMinistryHtml(){
         var myTitle=orgTitleOf_(S.me);
         if(myTitle) h+='<div class="orgYou">🧭 '+esc(gpT('Your role: {title}',{title:orgTitleText_(myTitle)}))+'</div>';
       }
-      var TABS={ vision:vs_('tab'), dmeet:dm_('tab'), cnrota:t('Rota'), sdev:t('Fridays'), week:t('My week'), base: role==='dept' ? (view ? t(view.key) : t('My department')) : t('Overview'), money:t('Finances'), board:t('Meeting'), okrs:t('Rocks'), struct:t('Structure') };
+      var TABS={ vision:vs_('tab'), dmeet:dm_('tab'), cnrota:t('Rota'), sdev:t('Fridays'), week:t('My week'), base: role==='dept' ? (view ? t(view.key) : t('My department')) : t('Overview'), money:t('Finances'), board:t('Meeting'), okrs:t('Rocks'), struct:t('Structure'), mentors:t('Mentors') };
       /* in beta (part leadtiles; Dec 2026, Uriah: "can't all the tabs be put into tiles on the overview page … with expansions when you
          click them"): no row of tabs — the Overview leads with a tile a tab, a tap opens it under "← Overview" */
       var tiles=typeof featureOn_==='function' && featureOn_('leadtiles');
@@ -1099,6 +1099,7 @@ function myMinistryHtml(){
       else if(lwt==='dmeet') pane=dmHtml_(view ? view.key : S.me.ministry, true);   // the department's own weekly meeting (teams/72-deptmeet.js)
       else if(lwt==='sdev') pane=rotaHtml_('sd', true);   // the Friday staff development plan for the quarter (teams/40-rota.js)
       else if(lwt==='cnrota') pane=rotaHtml_('cn', true);
+      else if(lwt==='mentors') pane=lmenHtml_();   // who mentors whom on the campus, set or changed by leadership (teams/05-admin-hr.js)
       else if(lwt==='struct') pane=sbLeadHtml_();   // the quarter's structure as a whiteboard tree (teams/23-structure.js)
       else if(lwt==='vision') pane=visionBodyHtml_();   // our vision, one plan for all of YWAM GP (teams/58-vision.js)
       else if(lwt==='okrs') pane=rocksTabHtml_({ dept:BL_DEPT, min:'' });   // leadership's rocks — the ones the meeting shows — and (admins) every department's
@@ -3547,7 +3548,7 @@ function lwTilesHtml_(tabList, TABS){
   var fnH=card('fin', '💵', F && F.asOf ? lwb_('finAsOf',{d:hospDate_(F.asOf)}) : '', !S.meet ? plain(lwb_('loading')) : fl || plain(lwb_('finNone')), '');
   /* the page's other parts, as round icons like My Home's quick apps */
   var rest=tabList.filter(function(k){ return ['base','board','okrs','money'].indexOf(k)===-1; });
-  var IC={ dmeet:'🤝', vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', week:'✍️' }, SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota') };
+  var IC={ dmeet:'🤝', vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', week:'✍️', mentors:'🧑‍🤝‍🧑' }, SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota') };
   var apps=[['board','🧩',lwb_('meet'),'onclick="lwbGo_(\'meet\')"'],['okrs','🪨',lwb_('rocks'),'onclick="lwbGo_(\'rocks\')"'],['money','💵',lwb_('fin'),'onclick="lwbGo_(\'fin\')"']]
     .concat(rest.map(function(k){ return [k, IC[k]||'▫️', SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }));
   return '<div class="lwApps" id="lwMore" role="toolbar">'+apps.map(function(a){ return '<button class="lwApp" '+a[3]+' data-lwapp="'+a[0]+'"><span class="lwAppIc" aria-hidden="true">'+a[1]+'</span><span class="lwAppLab">'+esc(a[2])+'</span></button>'; }).join('')+'</div>'+

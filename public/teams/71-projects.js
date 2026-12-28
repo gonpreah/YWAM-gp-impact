@@ -105,7 +105,7 @@ function pjRockItem_(r){ var C=rkQ_('now'); return { k:'rock', id:r.id, title:r.
 function pjProjItem_(p){ return { k:'project', id:p.id, title:p.title, note:p.note||'', owner:p.owner||'', campus:p.campus, dept:p.dept, ministry:p.ministry||'', col:p.status||'todo', pct:p.taskN ? Math.round(100*p.taskDone/p.taskN) : (p.status==='done' ? 100 : null), taskN:p.taskN||0, taskDone:p.taskDone||0, due:p.due||'', lead:!!p.lead, can:!p.lead, doneAt:p.doneAt||'' }; }
 function pjItems_(){
   var T=pjT_(), C=rkQ_('now'), N=rkQ_('next'), out=[], old=new Date(Date.now()-60*864e5).toISOString();
-  rocksAll_().forEach(function(r){ if((r.year===C.year && r.q===C.q) || (r.year===N.year && r.q===N.q)) out.push(pjRockItem_(r)); });
+  rocksAll_().forEach(function(r){ if((r.year===C.year && r.q===C.q) || (r.year===N.year && r.q===N.q) || rkPrevOpen_(r)) out.push(pjRockItem_(r)); });
   ((T.d && T.d.projects)||[]).forEach(function(p){ if(p.status==='done' && p.doneAt && p.doneAt<old) return; out.push(pjProjItem_(p)); });
   return out.filter(function(x){ return pjShown_(x); }).sort(function(a, b){ return (a.k==='rock'?0:1)-(b.k==='rock'?0:1) || (a.next?1:0)-(b.next?1:0) || String(a.due||'9999').localeCompare(String(b.due||'9999')) || a.title.localeCompare(b.title); });
 }
