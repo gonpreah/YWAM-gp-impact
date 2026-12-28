@@ -9608,6 +9608,7 @@ async function getMyBoot(username, pin) {
     staffHunt: await part(async function () { return staffHuntGlance_(s); }),   // the staff scavenger hunt: am I playing   // Secret Santa: whether I have drawn, and whom (mine alone)
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
+    learn: await part(function () { return learnGlance_(s); }),   // the first rock, for everyone: made yet, and how far (teams/75-learn.js)
     somd: await part(function () { return somdGlance_(s); }),   // my first 90 days, and for HR who is past day 90 (teams/74-somd.js)
     pips: await part(function () { return pipGlance_(s, staffRows || null); }),
     lifeQ: await part(async function () { const d = await readJSON('lifeGame', {}), g = d.people && d.people[s.id]; return g && g.q ? g.q : null; }),   // my life game's quarters (My Home's suggestion)
@@ -23157,8 +23158,21 @@ async function somdLearn(username, pin, x) {
   const a = await somdAuth_(username, pin); if (a.out) return a.out;
   const s = a.s, p = somdRec_(somdDoc_(await readJSON(SOMD_KEY, {})), s); x = x && typeof x === 'object' ? x : {};
   if (!p || p.finishedAt) return { ok: false, err: 'not_in' };
-  const km = x.lang === 'km', now = new Date().toISOString(), today = baseToday_(), N = meetNow_(), id = 'rk_learn_' + s.id;
   if (!p.learn) {
+    let w = await learnBuild_(s, x, { pj: true, pre: {} });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    w = await somdMutate_(s, function (rec) { rec.learn = new Date().toISOString(); });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  }
+  return Object.assign(await somdOne_(s, s.id), { gpt: await getGpTasks(username, pin), proj: await projOut_(s), rocks: rocksSeen_(s, await getRocks_()), goals: goalsFor_(await getGoals_(), s.id) });
+}
+/* The rock, its tasks, the week's goal and the three issues, each made once. o.pj: the Projects and Issues pages are open to this person (else
+   the five steps that live there, and the issues, are left out); o.pre: {step: true} for what they have already done — made already ticked. */
+const LEARN_PJ = ['move', 'think', 'issue', 'project', 'rock'];
+async function learnBuild_(s, x, o) {
+  const km = x.lang === 'km', now = new Date().toISOString(), today = baseToday_(), N = meetNow_(), id = 'rk_learn_' + s.id;
+  const STEPS = LEARN_STEPS.filter(function (t) { return o.pj || LEARN_PJ.indexOf(t[0]) < 0; });
+  {
     const name = String(str_(x.min, 60) || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim() || s.ministry || (km ? 'ផ្នែករបស់អ្នក' : 'your ministry');   // as the page shows it, in their language
     const say = function (en, k) { return (km ? k : en).split('{m}').join(name); }, days = learnDays_(today), lead = deptOf_(s) === LEADERSHIP_DEPT;
     const Q = N.q * 13 - N.week < 4 ? rockNext_(N) : N;   // it takes four weeks: near the quarter's end it is the next quarter's
@@ -23176,14 +23190,15 @@ async function somdLearn(username, pin, x) {
       let L = d.lists.find(function (l) { return l.learn && l.ownerId === s.id; });
       if (!L) { L = { id: gptId_('tl'), campus: s.campus, scope: 'personal', dept: '', ministry: '', ownerId: s.id, shared: false, learn: true, title: km ? LEARN_TITLE.km : LEARN_TITLE.en, order: d.lists.length + 1, created: now, by: s.id }; d.lists.push(L); }
       LEARN_STEPS.forEach(function (t, i) {
-        if (had[t[0]]) return;
-        d.tasks.push({ id: gptId_('tk'), listId: L.id, title: say(t[2], t[4]), notes: say(t[3], t[5]), due: days[i], time: '', created: now, by: s.id, done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {}, status: 'open', order: i, rockId: id, learn: t[0] });
+        if (had[t[0]] || STEPS.indexOf(t) < 0) return;
+        const pre = !!o.pre[t[0]];
+        d.tasks.push({ id: gptId_('tk'), listId: L.id, title: say(t[2], t[4]), notes: say(t[3], t[5]), due: days[i], time: '', created: now, by: s.id, done: pre, doneAt: pre ? now : '', doneBy: pre ? s.id : '', pre: pre || undefined, assignees: [], assignedAt: {}, status: 'open', order: i, rockId: id, learn: t[0] });
       });
       return { ok: true };
     });
     if (!w || !w.ok) return w || { ok: false, err: 'busy' };
     await rockTasksSync_(await getGpt_(), [id]);
-    w = await mutateKey_('projects', {}, function (d) {
+    w = !o.pj ? { ok: true } : await mutateKey_('projects', {}, function (d) {
       projFix_(d); if (d.issues.some(function (i) { return i.learn && i.by === s.id; })) return { abort: true, ok: true };
       const own = LEARN_ASK[lead ? LEADERSHIP_DEPT : s.ministry];
       (own ? [own] : []).concat(LEARN_ASK_ALL).forEach(function (q) { d.issues.push({ id: meetId_('is_'), campus: s.campus, dept: PERSONAL_ROCK_DEPT, ministry: '', owner: s.id, title: say(q[0], q[1]).slice(0, PROJ_MAX.title), note: km ? LEARN_THINK.km : LEARN_THINK.en, status: 'open', by: s.id, at: now, rid: '', learn: true }); });
@@ -23204,10 +23219,55 @@ async function somdLearn(username, pin, x) {
       return hit ? { ok: true } : { abort: true, ok: true };
     });
     if (!w || !w.ok) return w || { ok: false, err: 'busy' };
-    w = await somdMutate_(s, function (rec) { rec.learn = now; });
-    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
   }
-  return Object.assign(await somdOne_(s, s.id), { gpt: await getGpTasks(username, pin), proj: await projOut_(s), rocks: rocksSeen_(s, await getRocks_()), goals: goalsFor_(await getGoals_(), s.id) });
+  return { ok: true };
+}
+/* For everyone on staff (Dec 2026, Uriah: "put a project in every single person, every staff person on Poipet and Siem Reap … finish the app
+   tutorial … if they have already done the tasks, it would show the tasks as done … but then let them pick the future ones"): the same first rock,
+   made once the first time the app opens (the page's learnMake_), with what the app can see they have already done made ticked (learnDone_).
+   After that nothing ticks itself. Someone on a first-90-days plan gets theirs from somdLearn, as before. */
+async function learnDone_(s) {
+  const out = {}, me = s.id, safe = async function (fn) { try { await fn(); } catch (e) { /* one part unread: those steps stay to do */ } };
+  await safe(async function () { if ((await getGoals_()).some(function (g) { return g.staffId === me && (g.items || []).filter(function (i) { return i && i.text; }).length >= 2; })) out.goals = true; });
+  await safe(async function () { if ((await getGpt_()).tasks.some(function (t) { return t.by === me && t.done && !t.learn; })) out.task = true; });
+  if (s.dashLayout) out.home = true;
+  await safe(async function () { if ((await getDaily_()).some(function (r) { return r.staffId === me && r.habits && Object.keys(r.habits).some(function (k) { return r.habits[k]; }); })) out.habit = true; });
+  await safe(async function () { if (s.surveyToken && (await getSurvey_()).some(function (r) { return r.token === s.surveyToken; })) out.check = true; });
+  await safe(async function () { const q = requiredFor_(s, (await readJSON('reqDocs', [])).map(cleanReqDoc_).filter(Boolean)); if (q.items.filter(function (i) { return i.kind !== 'contract'; }).every(function (i) { return i.done; })) out.papers = true; });
+  if (s.personality && s.gstrengths && s.wenergy) out.tests = true;
+  await safe(async function () { if ((await getOneOnOnes_()).some(function (r) { return r.menteeId === me; })) out.meet = true; });
+  const lr = s.libRead && typeof s.libRead === 'object' ? Object.keys(s.libRead).length : 0; if (lr) out.book = true;
+  if (s.lib && s.lib.quiz && Object.keys(s.lib.quiz).length) out.quiz = true;
+  await safe(async function () { const p = ((await readJSON('bibleRead', { people: {} })).people || {})[me]; if (p && p.plans && Object.keys(p.plans).length) out.bible = true; });
+  await safe(async function () { if ((await getTrips_()).some(function (r) { return r.staffId === me; })) out.leave = true; });
+  const sup = s.support || {}; if ((sup.partners || []).length || ((sup.budget || {}).lines || []).length) out.money = true;
+  await safe(async function () { if ((await readJSON('jobPlans', [])).some(function (r) { return r.staffId === me; })) out.plan = true; });
+  await safe(async function () { if ((((await readJSON('evRefs', {})) || {}).by || {})[me]) out.qr = true; });
+  await safe(async function () { if ((((await readJSON('cnInv:' + s.campus, {})) || {}).inv || []).some(function (r) { return r.by === me; })) out.invite = true; });
+  if ((s.photo || s.photoThumb) && s.phone && s.birthday) out.prof = true;
+  return out;
+}
+function learnFor_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && !s.awaiting && ['poipet', 'siemreap'].indexOf(s.campus) > -1); }
+async function learnGlance_(s) {
+  if (!learnFor_(s)) return null;
+  const st = learnState_(s, { tasks: (await getGpt_()).tasks, rocks: await getRocks_() });
+  return { made: st.made || !!s.learnAt, n: st.n, of: st.of };
+}
+async function learnStart(username, pin, x) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false, err: 'auth' };
+  if (!learnFor_(s)) return { ok: false, err: 'not_in' };
+  x = x && typeof x === 'object' ? x : {};
+  const g = await learnGlance_(s); let pre = 0;
+  if (!g.made) {
+    const done = await learnDone_(s), pj = await betaOk_(s, 'projects');
+    const w = await learnBuild_(s, x, { pj: pj, pre: done });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    await mutateStaff_(function (list) { const r = list.find(function (y) { return y.id === s.id; }); if (!r || r.learnAt) return { abort: true }; r.learnAt = new Date().toISOString(); return { ok: true }; });
+    pre = Object.keys(done).length;
+  }
+  const out = { ok: true, made: !g.made, pre: pre, learn: await learnGlance_(Object.assign({}, s, { learnAt: 'x' })), gpt: await getGpTasks(username, pin), rocks: rocksSeen_(s, await getRocks_()), goals: goalsFor_(await getGoals_(), s.id) };
+  if (await betaOk_(s, 'projects')) out.proj = await projOut_(s);
+  return out;
 }
 /* ==================== App problems (Dec 2026, Uriah: "start on the lost saves and error list") ====================
    When the app broke on someone's phone ("This didn't load properly") nobody here ever heard of it. Now the page sends what
@@ -33837,6 +33897,7 @@ const HANDLERS = {
   somdGet: function (a) { return somdGet(a[0], a[1], a[2]); },
   somdSave: function (a) { return somdSave(a[0], a[1], a[2], a[3]); },
   somdLearn: function (a) { return somdLearn(a[0], a[1], a[2]); },
+  learnStart: function (a) { return learnStart(a[0], a[1], a[2]); },
   somdSign: function (a) { return somdSign(a[0], a[1], a[2], a[3]); },
   saveMySkill: function (a) { return saveMySkill(a[0], a[1], a[2]); },
   somdBoard: function (a) { return somdBoard(a[0], a[1], a[2]); },

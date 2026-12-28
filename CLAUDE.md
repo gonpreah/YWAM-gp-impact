@@ -9258,6 +9258,18 @@ the tax certificate. The documents themselves are uploaded in the app, never com
   the report only (teams can stay on both campuses' lists). tests/test-recap.mjs, test-admin-office.mjs.
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
+## The first rock, for everyone on staff (api.js learnStart, teams/75-learn.js; Dec 2026, Uriah)
+"Put a project in every single person, every staff person on Poipet and Siem Reap … finish the app tutorial … if they have already done the
+tasks, it would show the tasks as done … but then let them pick the future ones." The SOMD starter rock "Learn the YWAM GP app" (LEARN_STEPS)
+is now made for every active staff member on either campus, once, the first time their app opens: the boot's `learn` = {made, n, of}
+(`learnGlance_`, → `S.learnG`) and the page's `learnMake_` → `learnStart(user, pin, {lang, min})` (someone on a first-90-days plan still gets
+theirs from `somdLearn`). `learnBuild_(s, x, {pj, pre})` is the one maker: the rock `rk_learn_<id>`, its tasks in their own list, the week's
+goal, and — only with the Projects page (`betaOk_ 'projects'`) — the five board steps (`LEARN_PJ`) and three issues. **What they have already
+done is made ticked** (`learnDone_`: goals, a finished task, an arranged Home, a habit, a check-in, papers, the tests, a 1-on-1, a book, a
+quiz, a Bible plan, leave, My finances, the year's plan, the invite QR, a Community Night invite, the profile); `staff.learnAt` marks it made.
+**After that nothing ticks itself** — they tick each one. Without the Projects page, "Show me" ticks in GP Tasks' own list. Not under a test
+browser unless `gp-learn-test` is set. tests/test-learn-all.mjs, test-somd.mjs.
+
 ## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
 - **MIT licence** (`LICENSE`, `package.json`), with the parts it doesn't cover listed (vendor code, fonts, YWAM GP's marks, the KBC
   vocabulary book). **`docs/SETUP.md`** is the step-by-step guide: fork on GitHub, import into Netlify, set `GP_ADMIN_CODE` /

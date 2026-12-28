@@ -1042,6 +1042,7 @@ function applyBoot(d, fromCache){
   S.vision = d.vision || null; S.projGlance = d.proj || null; if(S.pj && !S.bootStale) S.pj.d=null;   // projects (71-projects.js): asked for again when the page is next open
   S.beta = d.beta || null;   // beta: what this person may try before everyone (59-beta.js)   // our vision: one plan for all of YWAM GP (58-vision.js)   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
   S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (39-jobs.js)
+  S.learnG = d.learn || null;   // the first rock, for everyone (75-learn.js)
   S.somd = d.somd || null; S.so.hr=null; S.so.help=null; S.so.plan=undefined;   // SOMD (74-somd.js)
   if(!S.bootStale) setTimeout(function(){ if(typeof learnMake_==='function') learnMake_(); }, 1200);   // their first rock, made once (75-learn.js)
   S.pipGlance = d.pips || null; S.pips = null; S.pipErr = '';   // an improvement plan: my own, and how many I lead; the full list loads when needed (33-pip.js)

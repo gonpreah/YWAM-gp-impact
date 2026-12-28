@@ -12,7 +12,7 @@
 var LG2_TX={
   show:{en:'Show me',km:'បង្ហាញខ្ញុំ'}, done:{en:'I did it: tick it off',km:'រួចហើយ៖ ទៅគូសវា'}, stop:{en:'Close the guide',km:'បិទការណែនាំ'}, take:{en:'Take me there',km:'នាំខ្ញុំទៅ'}, away:{en:'This one is done on another page.',km:'មួយនេះធ្វើនៅទំព័រផ្សេង។'},
   tick:{en:'Now tick it yourself, right here.',km:'ឥឡូវគូសវាដោយខ្លួនឯង នៅទីនេះ។'}, ticked:{en:'{n} of {m} done. Next: {t}',km:'រួច {n} ក្នុង {m}។ បន្ទាប់៖ {t}'}, later:{en:'Later',km:'ពេលក្រោយ'}, all:{en:'All done! Your first rock is finished. 🎉',km:'រួចរាល់ទាំងអស់! ថ្មធំដំបូងរបស់អ្នកបានបញ្ចប់។ 🎉'},
-  open:{en:'Open my rock',km:'បើកថ្មធំរបស់ខ្ញុំ'}, issues:{en:'My three issues',km:'បញ្ហាទាំងបីរបស់ខ្ញុំ'}, making:{en:'Getting your first rock ready…',km:'កំពុងរៀបចំថ្មធំដំបូងរបស់អ្នក…'}, ready:{en:'🪨 Your first rock is ready: Learn the YWAM GP app',km:'🪨 ថ្មធំដំបូងរបស់អ្នករួចរាល់៖ រៀនប្រើកម្មវិធី YWAM GP'},
+  open:{en:'Open my rock',km:'បើកថ្មធំរបស់ខ្ញុំ'}, issues:{en:'My three issues',km:'បញ្ហាទាំងបីរបស់ខ្ញុំ'}, readyPre:{en:'Your first rock is ready: “Learn the YWAM GP app”. {n} steps you have already done are ticked.',km:'ថ្មធំដំបូងរបស់អ្នករួចរាល់៖ «រៀនប្រើកម្មវិធី YWAM GP»។ ជំហាន {n} ដែលអ្នកបានធ្វើរួចហើយ ត្រូវបានគូស។'}, making:{en:'Getting your first rock ready…',km:'កំពុងរៀបចំថ្មធំដំបូងរបស់អ្នក…'}, ready:{en:'🪨 Your first rock is ready: Learn the YWAM GP app',km:'🪨 ថ្មធំដំបូងរបស់អ្នករួចរាល់៖ រៀនប្រើកម្មវិធី YWAM GP'},
   card:{en:'Tap your rock to open it',km:'ចុចថ្មធំរបស់អ្នកដើម្បីបើក'}, doing:{en:'Tap Doing',km:'ចុច កំពុងធ្វើ'}, goalW:{en:'Write a goal here and add it. You can also pick one from your projects and tasks.',km:'សរសេរគោលដៅនៅទីនេះ ហើយបន្ថែម។ អ្នកក៏អាចជ្រើសពីគម្រោង និងកិច្ចការ។'}, goalB:{en:'Open Weekly goals',km:'បើកគោលដៅប្រចាំសប្តាហ៍'},
   plus:{en:'Tap ＋',km:'ចុច ＋'}, taskW:{en:'Write the task, give it a day, then Save',km:'សរសេរកិច្ចការ ដាក់ថ្ងៃ រួចរក្សាទុក'}, pencil:{en:'Tap the small ✎',km:'ចុច ✎ តូច'}, arrange:{en:'Drag things to where you want them. ＋ adds one. Then tap Done.',km:'អូសរបស់ទៅកន្លែងដែលអ្នកចង់បាន។ ＋ បន្ថែមមួយ។ បន្ទាប់មកចុច រួចរាល់។'}, pick:{en:'Pick something you will use',km:'ជ្រើសអ្វីដែលអ្នកនឹងប្រើ'},
   verse:{en:'Tap the verse',km:'ចុចខគម្ពីរ'}, word:{en:'Write a word of encouragement here',km:'សរសេរពាក្យលើកទឹកចិត្តនៅទីនេះ'}, habit:{en:'Tap a habit you did today',km:'ចុចទម្លាប់ដែលអ្នកបានធ្វើថ្ងៃនេះ'},
@@ -65,13 +65,20 @@ S.learn=null;   // the guide: {key, mode 'do' | 'tick'}
 
 /* ---------- making it, the first time ---------- */
 var _lgAsked={};
+/* Everyone on staff gets it (Dec 2026, Uriah): the boot's `learn` = {made, n, of} → S.learnG. Someone on a first-90-days plan gets theirs through
+   the plan (somdLearn); everyone else through learnStart, which makes it with what they have already done ticked. */
+function learnOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.teamApp && !S.demo && !S.awaiting && !S.stuPreview && !S.tappPreview && !gpTasksApp_()); }
+function learnPj_(){ return typeof pjOn_==='function' && pjOn_(); }
 function learnMake_(){
-  var g=soOn_() && S.somd && S.somd.mine, u=S.auth && S.auth.user; if(!g || !g.learn || g.learn.made || S.bootStale || S.offlineSince || !u || _lgAsked[u]) return;
+  var g=soOn_() && S.somd && S.somd.mine, u=S.auth && S.auth.user, all=!g && learnOn_() && S.learnG && !S.learnG.made;
+  if(g ? (!g.learn || g.learn.made) : !all) return; if(S.bootStale || S.offlineSince || !u || _lgAsked[u]) return;
+  if(navigator.webdriver && !g && !lsGet('gp-learn-test')) return;   // a test browser: only the tests written for it
   _lgAsked[u]=1;
-  run('somdLearn',[u, S.auth.pin, { lang:LANG, min:S.me.gpHome ? 'YWAM GP' : S.me.ministry ? t(S.me.ministry) : '' }],function(d){
+  run(g ? 'somdLearn' : 'learnStart',[u, S.auth.pin, { lang:LANG, min:S.me.gpHome ? 'YWAM GP' : S.me.ministry ? t(S.me.ministry) : '' }],function(d){
     if(!d || !d.ok || !S.auth || S.auth.user!==u) return;
-    learnTake_(d); showMsg(lg2_('ready')); render();
-  }, function(){});
+    if(d.learn) S.learnG=d.learn;
+    learnTake_(d); showMsg(d.pre ? lg2_('readyPre',{n:d.pre}) : lg2_('ready'), 6000); render();
+  }, function(){ delete _lgAsked[u]; });
 }
 function learnTake_(d){
   if(d.gpt) gptTake_(d.gpt); if(d.proj) pjTake_(d.proj); if(d.rocks) rocksTake_(d.rocks); if(d.goals) S.goals=d.goals;
@@ -80,7 +87,7 @@ function learnTake_(d){
 }
 function learnTasks_(){ return ((S.gpt && S.gpt.tasks)||[]).filter(function(x){ return x.learn && x.by===S.me.id; }).sort(function(a,b){ return a.due<b.due ? -1 : a.due>b.due ? 1 : (a.order||0)-(b.order||0); }); }
 function learnTask_(key){ return learnTasks_().filter(function(x){ return x.learn===key; })[0]||null; }
-function learnBtnHtml_(x){ return soOn_() && x && x.learn && !x.done && LEARN_AT[x.learn]!==undefined && x.by===S.me.id ? '<button class="btn small ghost learnShow" data-learn="show|'+esc(x.learn)+'">'+esc(lg2_('show'))+'</button>' : ''; }
+function learnBtnHtml_(x){ return (soOn_() || learnOn_()) && x && x.learn && !x.done && LEARN_AT[x.learn]!==undefined && x.by===S.me.id ? '<button class="btn small ghost learnShow" data-learn="show|'+esc(x.learn)+'">'+esc(lg2_('show'))+'</button>' : ''; }
 /* on the 90-day plan: what comes next, each with its Show me */
 function learnPlanHtml_(p){
   if(!p.self) return '';
@@ -93,16 +100,19 @@ function learnPlanHtml_(p){
 
 /* ---------- the guide ---------- */
 var _lgT=null;
-function learnShow_(key){ if(LEARN_AT[key]===undefined) return; S.learn={ key:key, mode:'do' }; pjT_().sheet=null; S.gptOpen=null; if(!LEARN_AT[key]) return learnTick_(); LEARN_AT[key].go(); learnWatch_(); }
+function learnShow_(key){ if(LEARN_AT[key]===undefined) return; S.learn={ key:key, mode:'do' }; if(learnPj_()) pjT_().sheet=null; S.gptOpen=null; if(!LEARN_AT[key]) return learnTick_(); LEARN_AT[key].go(); learnWatch_(); }
 function learnTick_(){   // back to the rock, with the ring on this task's tick
-  if(!S.learn) return; S.learn.mode='tick'; var id=lgRockId_(), T=pjT_(); if(S.view!=='projects' || T.part!=='projects') pjOpen_('projects','me'); T.sheet=id ? { k:'rock', id:id } : null; T.f=null;
+  if(!S.learn) return; S.learn.mode='tick';
+  if(!learnPj_()){   // no Projects page for them: its own list in GP Tasks
+    var y=learnTask_(S.learn.key); if(typeof evSheetClose_==='function') evSheetClose_(); S.gptPageScope=null; S.gptFrom='week'; S.view='tasks'; S.gptOpen=null; if(y) S.gptList=y.listId; if(!S.gpt && !S.gptLoading) gptLoad_(); render(); window.scrollTo(0,0); learnWatch_(); return; }
+  var id=lgRockId_(), T=pjT_(); if(S.view!=='projects' || T.part!=='projects') pjOpen_('projects','me'); T.sheet=id ? { k:'rock', id:id } : null; T.f=null;
   if(typeof evSheetClose_==='function') evSheetClose_(); if(!S.gpt && !S.gptLoading) gptLoad_(); render(); learnWatch_(); }
 function learnStop_(){ S.learn=null; clearInterval(_lgT); _lgT=null; var r=document.getElementById('learnGuide'); if(r) r.remove(); }
 function learnWatch_(){ if(!_lgT) _lgT=setInterval(learnDraw_, 350); learnDraw_(); }
 function lgSeen_(sel){ var l=document.querySelectorAll(typeof sel==='function' ? sel() : sel), i, b; for(i=0; i<l.length; i++){ b=l[i].getBoundingClientRect(); if(b.width>4 && b.height>4) return l[i]; } return null; }
 function learnFind_(){   // {el, say} for where they are now, or null when it is done elsewhere
   var G=S.learn, x, i, el; if(!G) return null;
-  if(G.mode==='tick'){ x=learnTask_(G.key); el=x && lgSeen_('[data-pjtick="'+x.id+'"]'); return el ? { el:el, say:'tick' } : null; }
+  if(G.mode==='tick'){ x=learnTask_(G.key); el=x && (lgSeen_('[data-pjtick="'+x.id+'"]') || lgSeen_('[data-gptdone="'+x.id+'"]')); return el ? { el:el, say:'tick' } : null; }
   x=LEARN_AT[G.key]; if(!x) return null; if(x.view && S.view!==x.view && (x.views||[]).indexOf(S.view)===-1) return null;
   for(i=0; i<x.at.length; i++){ el=lgSeen_(x.at[i][0]); if(el) return { el:el, say:x.at[i][1] }; }
   return x.say ? { el:null, say:x.say } : null;
