@@ -9582,3 +9582,41 @@ div.orFSumRow { cursor:default; }
 .g4LeadBoard .g4KTasks .g4KOpen { margin-top:6px; width:100%; font-size:12px; padding:5px 6px; }
 .g4LeadBoard .g4KTasks .g4RowT, .g4LeadBoard .g4KTasks .g4RowT > span { font-size:12px; line-height:1.3; }
 .g4LeadBoard .leadTitle { font-size:12.5px; }
+/* Only up and down (Dec 2026, Andrew: "when you open a project or rock, it slides side to side"): the beta boards' three columns always share
+   the width (an opened card's tasks used to widen them), and a card opened on either board can't be pushed wider than the screen */
+.g4LeadBoard .leadCols { grid-auto-flow:row; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-columns:unset; overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; }
+.g4LeadBoard .leadCol, .g4LeadBoard .leadCard, .g4LeadBoard .g4KTasks, .g4LeadBoard .g4TRow, .g4LeadBoard .g4RowT { min-width:0; max-width:100%; }
+.g4LeadBoard .g4RowT, .g4LeadBoard .g4RowT > span, .g4LeadBoard .leadTitle { overflow-wrap:anywhere; word-break:break-word; }
+.g4LeadBoard .g4KTasks .g4TRow { flex-wrap:nowrap; }
+.leadSheet, .leadSheet * { max-width:100%; }
+.leadSheet { overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; }
+/* the intercession words board on Intercession's Dashboard (93-praywords.js) */
+.icwCard { margin-top:14px; }
+.icwHead { display:flex; gap:10px; align-items:flex-start; }
+.icwIc { font-size:26px; line-height:1; }
+.icwHead p { margin:2px 0 0; }
+.icwForm input { width:100%; min-height:44px; }
+.icwBtns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+.icwBtns.small { gap:14px; }
+.icwBtns a.btn { text-decoration:none; }
+.icwBoard { display:grid; grid-template-columns:150px minmax(0,1fr); gap:14px; margin-top:12px; align-items:start; }
+.icwQr { background:white; border-radius:14px; padding:8px; text-align:center; border:1px solid var(--border); }
+.icwQr svg { display:block; width:100%; height:auto; }
+.icwQr small { display:block; color:black; opacity:.7; font-size:11px; line-height:1.3; margin-top:4px; }
+.icwQrWait { aspect-ratio:1; display:flex; align-items:center; justify-content:center; color:black; opacity:.6; }
+.icwTopic b { display:block; font-size:16px; line-height:1.3; }
+.icwTopic span { display:block; color:var(--muted); font-size:13.5px; margin-top:2px; }
+.icwMeta { font-size:13px; color:var(--muted); margin-top:6px; }
+.icwClosed { margin:6px 0 0; }
+.icwWords { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+.icwWords summary { font-weight:700; cursor:pointer; }
+.icwWord { padding:8px 0; border-bottom:1px solid var(--line); }
+.icwWord.hid { opacity:.55; }
+.icwWT { white-space:pre-wrap; overflow-wrap:anywhere; }
+.icwTr { color:var(--muted); font-style:italic; font-size:13.5px; margin-top:2px; overflow-wrap:anywhere; }
+.icwWM { font-size:12px; color:var(--muted); margin-top:2px; }
+.icwWB { display:flex; gap:14px; margin-top:2px; }
+.icwDel { color:var(--bad); }
+.icwFoot { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; }
+.icwEarlier { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--muted); }
+@media (max-width:420px) { .icwBoard { grid-template-columns:1fr; } .icwQr { max-width:220px; } }
