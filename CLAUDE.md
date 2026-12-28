@@ -6136,6 +6136,9 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   Not under a test browser unless `gp-hol-test` is set (`S.holMs` / `S.holFallMs` set the timing).
   The page can't claim a point. **The weekly health check-in gives none, on purpose** — its rows are anonymous and a
   point would say who answered; the page says so. Don't add it.
+- **Off since 28 Dec 2026** (Andrew: "lets also stop the santa and the falling snowflake and candy cane"): `HOL_DROPS_ON` / `SANTA_FLY_ON` false in
+  20-game.js — nothing flies or falls; the code and the server's catches stay (true brings them back). A test browser with `gp-hol-test` /
+  `gp-santa-test` still runs them.
 - **Calmer since Dec 2026** (Andrew: "It's becoming too much"): on each phone Santa flies at most `SANTA_DAY_FLIGHTS` (2) a
   day, `SANTA_DAY_GAP_MS` (3 h) apart, and at most `HOL_DAY_DROPS` (3) snowflakes / candy canes fall a day, an hour apart
   (`flyOk_` / `flyMark_`, `gp-fly-day`; skipped under a test browser unless `gp-fly-cap-test`). The server's catch caps are
