@@ -4037,6 +4037,15 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   `g4WeekFilter_`: given to me, or in my own list with nobody on it; Everything beside it), and **☆ on a task there makes it one of this
   week's goals** (`[data-g4goal]`, `g4GoalToggle_` → `gpSaveGoals_` with `ref: 'task|id'`, three at most; ★ takes it off). What's what says rocks
   and projects are the same kind of thing, a rock being one made a priority for the quarter.
+- **Rocks and projects are peers on the page** (Dec 2026, Andrew: "why is there the rock and the project with each other? … either you're making a rock or a
+  project. Rocks just have more weight … they're the same"; this replaces "a project part of a rock" above and in rounds 3–4): `G4_NEST=false` (90-gptabs.js).
+  A task's line names the ONE thing it is linked to (its project, else its rock — no "📁 › 🪨"); the list is the rocks, then the projects (no `.g4RpKids`); a
+  rock's page is This week | All tasks, its own tasks only; no rock picker on a project or in the ＋ box, no "New project in this rock", no "counts for
+  both" note; cards say "n tasks · team". The server is unchanged (`saveProject {rockId}`, `rockTasksSync_`): a `rockId` an earlier build saved stays in the
+  store and isn't drawn — such a rock's % still counts that project's tasks. `G4_NEST=true` brings the nesting back.
+- **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks & Projects · Issues inline, the size of the list tabs (17px icons, counts after the
+  word); the calendar, What's what and light / dark are quiet line icons at the right end of the ← My Home line (`.g4Tools`, absolutely placed above
+  the row; the appearance one is `data-gptheme`, so `bindGptTheme_` runs it).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)
@@ -6861,6 +6870,28 @@ page everyone on staff sees (`S.view='icp'`) is as it was, and `PRAYER_ON` stays
   Praying now names no sender and folds private needs under 🔒; a private answered need is never under What God did; the fast is counts only.
 - Words {en, km} in `PRH_TX`. tests/test-pray-hub.mjs, tests/test-pray-hub-ui.mjs (`PRH_SHOTS=<folder>`), test-intercession-ui.mjs. Khmer §300.
   sw.js SHELL v92.
+
+## Intercession's simpler Dashboard (end of teams/84-prayhub.js, Dec 2026, Andrew) — live
+"I'm confused by the plan, every ministry in turn … we're praying for like usually a nation or a conflict. Sometimes we pray for our base … a rotation of
+who leads (monthly or quarterly, set by the ministry leader) … whoever leads plans the topic … the steps of intercession … keep the QR thing easy to find
+as a main part … just a dashboard, it'll have everything … What God spoke … and then our plan." (This replaces the Prayer hub's three moments, "every
+ministry in turn" and its Our tools tab for real users; that older page, described above, still draws under a test browser without `gp-prh-simple`, so
+its tests hold.)
+- **Tabs**: Dashboard · Our plan (`prhTabs_` returns the one tab while `prhSimple_()`; the Scorecard is as it was).
+- **One page** (`prhSimpleHtml_`, `#prhDash[data-prhpart="simple"]`): the hero — this Wednesday (`prhNextWed_`), its time and place (`[data-prh="sed||time"]`),
+  who **Leads** and what **We pray for** (`.prhsLine`, a tap opens that week in its place: `prhsPlanEd_`, `#prhsEd` — the people picker `prhl`, a guest's
+  name, the topic "A nation, a conflict, our base…", a Bible passage; `ssave|plan`); "How was Wednesday …?" while one isn't told (`#prhAsk` → the older
+  form, without its "which ministries" question); **the words board with its QR** right under (`icwCardHtml_`); **Who leads · the coming weeks**
+  (`#prhsRota`, `[data-prhswk]`: five weeks, or the quarter's thirteen `srot`; a tap sets a week; **Fill the empty weeks in turn** `#prhsFill` gives each
+  empty week whoever comes after the leader of the week before, from the Intercession team, one save a week); **How we pray together** (`#prhsSteps`:
+  `PRH_STEPS`, our own six, until the team writes its own — one a line, `ssave|steps`, "Back to the starting steps"); **What God spoke** (`prhGodHtml_`);
+  **More** (`#prhsMore`: Prayer needs · n, 21-day fast, This year, Every Wednesday — each the old tab's pane under ← Dashboard, `T.sub`, `#prhsBack`).
+- Its taps are a capturing document listener (ops `sub`, `sed`, `sclose`, `ssave`, `srot`, `sfill`, and the older `go` / `full` / `fastNew` turned into
+  `T.sub`), each naming the week it is for — the older handler reads the moment of the day.
+- **Server**: `intercessionDo(…, 'steps', {steps: [lines] | null})` (the team; ≤10 lines of ≤140; `no_steps`; null = the starting ones) → `icp:<campus>.steps`;
+  the team's answer carries `steps` (null until written). Nothing else is new: leaders and topics are the Wednesday's own `leaderId` / `focus`.
+- Known: anyone on the Intercession team sets any week (the leader of a week isn't given rights of their own). Words inline {en, km} (`PRHS_TX`,
+  `PRH_STEPS`), Khmer a draft. tests/test-pray-simple-ui.mjs (`PRS_SHOTS=<folder>`), test-pray-hub.mjs.
 
 ## Words from the Lord on the big screen (teams/93-praywords.js, public/pray.html; api.js "Words from the Lord", Dec 2026, Andrew)
 "A QR code that we can show up to the screen so that people can … enter in what they received from the Lord … based on the topic of the week …

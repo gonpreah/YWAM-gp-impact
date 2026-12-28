@@ -25644,7 +25644,7 @@ function isWednesday_(d) { const t = Date.parse(String(d || '') + 'T00:00:00Z');
 function nextWednesday_(today) { let d = today; for (let i = 0; i < 7 && !isWednesday_(d); i++) d = addDays_(d, 1); return d; }
 async function icpDoc_(campus) {
   const v = await readJSON('icp:' + campus, {});
-  return { weds: v && v.weds && typeof v.weds === 'object' && !Array.isArray(v.weds) ? v.weds : {}, needs: Array.isArray(v && v.needs) ? v.needs : [] };
+  return { weds: v && v.weds && typeof v.weds === 'object' && !Array.isArray(v.weds) ? v.weds : {}, needs: Array.isArray(v && v.needs) ? v.needs : [], steps: Array.isArray(v && v.steps) ? v.steps : null };
 }
 async function fastDoc_(campus) {
   const v = await readJSON('fast:' + campus, {});
@@ -25792,6 +25792,7 @@ async function icpAnswer_(s) {
   const out = { ok: true, canEdit: full, campus: s.campus, today: today, nextWed: nextWednesday_(today), weds: weds, needs: needs, fasts: fasts, current: cur ? cur.id : '' };
   if (full) {
     out.time = await icpTime_(s.campus);
+    out.steps = icpSteps_(doc.steps);   // the steps of a prayer meeting, the team's own (null = the page's starting list)
     const yr = today.slice(0, 4), wy = weds.filter(function (w) { return w.date.slice(0, 4) === yr; }), held = wy.filter(function (w) { return w.held === true; });
     const came = held.filter(function (w) { return w.came != null; }), mins = {};
     held.forEach(function (w) { icpCovered_(w).forEach(function (m) { mins[m] = 1; }); });
@@ -26163,6 +26164,12 @@ async function icpTime_(campus) {
 }
 /* a prayer meeting's usual length, in hours: what a Finish with no Begin is counted as */
 function prhUsual_(t) { const a = prhMinutes_(t.from), b = prhMinutes_(t.to); return a != null && b != null && b > a ? icpHours_((b - a) / 60) : null; }
+/* The steps of a prayer meeting: up to ten short lines, kept as the team wrote them. */
+function icpSteps_(v) {
+  if (!Array.isArray(v)) return null;
+  const out = v.map(function (x) { return icpLine_(x && typeof x === 'object' ? x.text : x, 140); }).filter(Boolean).slice(0, 10);
+  return out.length ? out : null;
+}
 async function intercessionDo(username, pin, op, x) {
   const a = await icpStaff_(username, pin, true); if (a.err) return a.err;
   const s = a.s, today = baseToday_(), key = 'icp:' + s.campus, X = x && typeof x === 'object' ? x : {};
@@ -26180,6 +26187,11 @@ async function intercessionDo(username, pin, op, x) {
     if (!from) return { ok: false, err: 'bad_time' };
     if (to && to <= from) return { ok: false, err: 'bad_time' };
     return answer(await mutateKey_(key, {}, function (doc) { shape(doc); doc.time = { from: from, to: to, place: icpLine_(X.place, 80) }; return { ok: true }; }), []);
+  }
+  if (op === 'steps') {   // the steps of intercession, in the team's own words (Dec 2026, Andrew); null = back to the starting list
+    const list = X.steps === null ? null : icpSteps_(X.steps);
+    if (X.steps !== null && !list) return { ok: false, err: 'no_steps' };
+    return answer(await mutateKey_(key, {}, function (doc) { shape(doc); if (list) doc.steps = list; else delete doc.steps; return { ok: true }; }), []);
   }
   const d = isoDate_(X.date);
   if (!d || !isWednesday_(d) || new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) !== d) return { ok: false, err: 'not_wednesday' };

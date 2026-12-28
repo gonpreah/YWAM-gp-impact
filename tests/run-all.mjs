@@ -142,7 +142,7 @@ const BROWSER = [
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',
   'test-ops-ui.mjs',
-  'test-tech-ui.mjs', 'test-school-tools-ui.mjs', 'test-scorecard-live-ui.mjs', 'test-team-hub-ui.mjs', 'test-cu-home-ui.mjs', 'test-pray-hub-ui.mjs', 'test-pray-words-ui.mjs', 'test-church-partners-ui.mjs', 'test-sports-ui.mjs', 'test-cn-hub-ui.mjs', 'test-hr-dash-ui.mjs',    // Technical: Dashboard, every A/C, the power tools
+  'test-tech-ui.mjs', 'test-school-tools-ui.mjs', 'test-scorecard-live-ui.mjs', 'test-team-hub-ui.mjs', 'test-cu-home-ui.mjs', 'test-pray-hub-ui.mjs', 'test-pray-simple-ui.mjs', 'test-pray-words-ui.mjs', 'test-church-partners-ui.mjs', 'test-sports-ui.mjs', 'test-cn-hub-ui.mjs', 'test-hr-dash-ui.mjs',    // Technical: Dashboard, every A/C, the power tools
   'test-media-ui.mjs',    // GP Media: Dashboard, Posts, Gear, a story from another ministry
   'test-somd-ui.mjs', 'test-learn-all-ui.mjs',    // SOMD: the 90-day plan, the skill beside a name, HR's two lists
   'test-scorecheck-ui.mjs',    // Admin → Scorecard check, and Technical's repairs and projects counted apart
