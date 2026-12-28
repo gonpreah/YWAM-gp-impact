@@ -124,13 +124,19 @@ const drag = async (page, fromSel, toSel) => {
   ok('a tap opens an app (Library)', await page.evaluate(() => S.view) === 'library');
   await page.click('nav.bottom [data-tab="week"]'); await page.waitForSelector('#qaBar');
 
-  // hold a widget: the whole card goes into edit mode
-  await hold(page, '.dashItem[data-dashw="habits"] .heroW');
-  ok('holding a widget puts the whole card in edit mode, and does not open it', await page.$eval('.myHero', e => e.classList.contains('dashEditing')) && await page.evaluate(() => S.view) === 'week');
+  // only ✎ opens editing — a long press no longer does (Dec 2026, Andrew: "it sometimes make it do it by accident")
+  const hb = await (await page.$('.dashItem[data-dashw="habits"] .heroW')).boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down(); await page.waitForTimeout(700);
+  ok('holding a widget no longer puts the card in edit mode', !(await page.$eval('.myHero', e => e.classList.contains('dashEditing'))));
+  await page.mouse.up(); await page.waitForTimeout(400);
+  if ((await page.evaluate(() => S.view)) !== 'week') { await page.click('nav.bottom [data-tab="week"]'); await page.waitForSelector('#qaEditBtn'); }
+  await page.click('#qaEditBtn'); await page.waitForTimeout(300);
+  ok('the ✎ puts the whole card in edit mode', await page.$eval('.myHero', e => e.classList.contains('dashEditing')) && await page.evaluate(() => S.view) === 'week');
   const anims = await page.$$eval('.myHero .qaItem, .myHero .dashItem, .myHero .dashRow', els => els.map(e => getComputedStyle(e).animationName));
   ok('… everything on it wiggles — apps, widgets and rows', anims.length >= 9 && anims.every(a => /dashWiggle/.test(a)), anims.join(','));
   ok('… a ＋ and Done on top, the ✎ gone', !!(await page.$('.dashEditBar #qaAdd')) && !!(await page.$('.dashEditBar #qaDone')) && !(await page.$('#qaEditBtn')));
-  ok('… and what came with the card has no ✕ — it can be moved, not taken off', (await page.$$('.myHero .qaX')).length === 0);
+  const xs = await page.$$eval('.myHero .qaX', els => els.map(e => e.closest('[data-qa],[data-dashw],[data-dashrow]')).map(e => e && (e.getAttribute('data-qa') || e.getAttribute('data-dashw') || e.getAttribute('data-dashrow'))));
+  ok('… what came with the card has no ✕ — but the calendar can come off (Dec 2026, Andrew)', xs.every(x => x === 'caltasks'), xs.join());
   ok('the card only takes the finger while editing', await page.$eval('.myHero', e => getComputedStyle(e).touchAction) === 'none');
   await page.click('.dashItem[data-dashw="habits"] .heroW', { force: true }); await page.waitForTimeout(400);
   ok('… and a tap on a widget while editing does nothing', await page.evaluate(() => S.view === 'week' && S.qaEdit === true));
@@ -189,26 +195,24 @@ const drag = async (page, fromSel, toSel) => {
   await page.click('nav.bottom [data-tab="week"]'); await page.waitForSelector('#qaEditBtn');
 
   await page.click('#qaEditBtn'); await page.waitForTimeout(300);
-  ok('the ✎ puts it in edit mode too', await page.$eval('.myHero', e => e.classList.contains('dashEditing')));
-  await page.click('#qaDone'); await page.waitForTimeout(400);
-  await hold(page, '#qaBar [data-qago="khmer"]');
-  ok('holding an app does the same, without opening it', await page.$eval('.myHero', e => e.classList.contains('dashEditing')) && await page.evaluate(() => S.view) === 'week');
-  await page.click('#qaDone'); await page.waitForTimeout(900);
+  ok('the ✎ puts it in edit mode again', await page.$eval('.myHero', e => e.classList.contains('dashEditing')));
 
   /* the habit tracker is a row of the card (Dec 2026, Andrew), moved like the others, never taken off */
   ok('the habits are a row in the card, with no ✕', (await rowIds(page)).includes('habits') && !(await page.$('.dashRow[data-dashrow="habits"] .qaX')));
-  /* a hold that keeps going moves it — no lifting the finger and pressing again (Dec 2026: "a little glitchy") */
+  /* while editing, a row is picked up once the finger moves (Dec 2026: "a bit fidgety" — a tap never jerks it) */
   {
     await page.evaluate(() => { window.scrollTo(0, 0); const c = document.querySelector('.myHero'); window.scrollTo(0, c.getBoundingClientRect().top - 8); }); await page.waitForTimeout(100);
     const a = await (await page.$('.dashRow[data-dashrow="habits"] .dhHead')).boundingBox();
     const t = await (await page.$('#dashBlocks > .dashBlock')).boundingBox();
     const ax = a.x + 20, ay = a.y + a.height / 2;
-    await page.mouse.move(ax, ay); await page.mouse.down(); await page.waitForTimeout(650);
-    const mid = await page.evaluate(() => !!document.querySelector('.myHero.dashEditing.dashDragging .dashBlock.drag[data-dashblock="row:habits"]'));
+    await page.mouse.move(ax, ay); await page.mouse.down(); await page.waitForTimeout(200);
+    const still = await page.evaluate(() => !document.querySelector('.dashBlock.drag'));
+    await page.mouse.move(ax, ay + 10); await page.waitForTimeout(60);
+    const mid = still && await page.evaluate(() => !!document.querySelector('.myHero.dashEditing.dashDragging .dashBlock.drag[data-dashblock="row:habits"]'));
     for (let i = 1; i <= 16; i++) { await page.mouse.move(ax, ay + (t.y + 4 - ay) * i / 16); await page.waitForTimeout(30); }
     const follows = await page.$eval('.dashBlock[data-dashblock="row:habits"]', e => e.style.translate || '');
     await page.mouse.up(); await page.waitForTimeout(900);
-    ok('holding the habits row starts the drag at once', mid);
+    ok('a press alone doesn’t pick the row up; moving the finger does', mid);
     ok('… the row follows the finger while it moves', /px/.test(follows), follows);
     const bh = await blocks(page);
     ok('… and letting go puts it at the top of the card, saved', bh[0] === 'row:habits' && lay('st5').order[0] === 'row:habits', JSON.stringify(bh));
@@ -227,7 +231,7 @@ const drag = async (page, fromSel, toSel) => {
   await call('saveDashLayout', ['di', '1234', { apps: ['ywamgp'], widgets: ['books'], rows: ['reading'], v: 2 }]);
   const { ctx, page } = await open('di');
   const a = await ids(page), w = await wids(page), r = await rowIds(page);
-  ok('a saved layout missing the defaults gets them back (they can’t be taken off)', ['caltasks', 'library', 'khmer', 'leave'].every(x => a.includes(x)) && a[0] === 'finance' && a[1] === 'ywamgp' && ['goals', 'habits', 'health'].every(x => w.includes(x)) && w[0] === 'books' && r.includes('base') && r[0] === 'reading', JSON.stringify({ a, w, r }));
+  ok('a saved layout missing the defaults gets them back (they can’t be taken off)', ['library', 'khmer', 'leave'].every(x => a.includes(x)) && !a.includes('caltasks') && a[0] === 'finance' && a[1] === 'ywamgp' && ['goals', 'habits', 'health'].every(x => w.includes(x)) && w[0] === 'books' && r.includes('base') && r[0] === 'reading', JSON.stringify({ a, w, r }));
   await ctx.close();
 }
 

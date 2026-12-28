@@ -7,6 +7,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-12-16T10:00:00+07:00');   // one fixed scenario, not the week the year turns (28 Dec is week 1 of the next)
 
 const TMP = tmpDir('vision');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });

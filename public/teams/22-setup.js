@@ -321,7 +321,7 @@ function pgapHtml_(){
   var n=pgapNeeds_(); if(!n.length) return ''; var d=S.pgap||(S.pgap={ type:'' });
   return '<div class="card" id="pgap"><div class="goalCardTitle">👋 '+esc(n.length>1 ? t('Two quick things about you') : t('One quick thing about you'))+'</div><p class="hint" style="margin:2px 0 6px">'+esc(t('So the base knows who is here. You can change it any time in your profile.'))+'</p>'+
     (n.indexOf('type')>-1 ? '<label class="f">'+esc(t('What kind of staff are you?'))+'</label><div class="leadFilters" id="pgapType">'+STAFF_TYPES.map(function(ty){ return '<button class="leadSeg'+(d.type===ty.id?' on':'')+'" data-pgaptype="'+esc(ty.id)+'" aria-pressed="'+(d.type===ty.id)+'">'+esc(t(ty.label))+'</button>'; }).join('')+'</div>' : '')+
-    (n.indexOf('country')>-1 ? '<label class="f">'+esc(t('Where are you from?'))+'</label>'+countryFieldHtml('pgap_country', d.country||'') : '')+
+    (n.indexOf('country')>-1 ? countryFieldHtml('pgap_country', d.country||'') : '')+
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="pgapSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="pgapLater">'+esc(t('Later'))+'</button></div></div>';
 }
 function pgapKeep_(){ if(S.pgap && document.getElementById('pgap_country')) S.pgap.country=countryValue('pgap_country'); }

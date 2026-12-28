@@ -191,8 +191,8 @@ function mondayOfWeek_(week, year){
 function weekRange_(week, year){
   var mon=mondayOfWeek_(week, year);
   var sun=new Date(mon); sun.setDate(sun.getDate()+6);
-  var a=MONTH_ABBR[mon.getMonth()]+' '+mon.getDate();
-  var b=sun.getMonth()===mon.getMonth() ? String(sun.getDate()) : MONTH_ABBR[sun.getMonth()]+' '+sun.getDate();
+  var a=t(MONTH_ABBR[mon.getMonth()])+' '+mon.getDate();
+  var b=sun.getMonth()===mon.getMonth() ? String(sun.getDate()) : t(MONTH_ABBR[sun.getMonth()])+' '+sun.getDate();
   return { short:a+' – '+b, year:sun.getFullYear() };
 }
 function weekRangeLabel_(week, year){
@@ -2267,7 +2267,7 @@ function srCheckinPoints_(q){
   var pts=[];
   (SR_CHECKIN_MANUAL_MONTHS||[]).forEach(function(m){
     if(m.pct[q.id]!==undefined){
-      pts.push({month:m.month, label:SR_MONTHS_[m.month-1]+' '+m.year, pct:m.pct[q.id],
+      pts.push({month:m.month, label:t(SR_MONTHS_[m.month-1])+' '+m.year, pct:m.pct[q.id],
         good: q.lowerBetter ? 100-m.pct[q.id] : m.pct[q.id]});
     }
   });

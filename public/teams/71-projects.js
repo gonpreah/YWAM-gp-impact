@@ -419,7 +419,7 @@ function pjHomeBox_(R, T, more){
     .concat(mine.map(function(p){ return { k:'project', t:'📁 '+p.title, c:p.status==='stuck' ? 'var(--bad)' : p.status==='doing' ? 'var(--good)' : 'var(--faint)' }; }));
   var td=T.list.map(function(x){ return { k:'task', t:x.title, w:'<span class="hwLWhen">'+esc(!x.due ? '' : x.due<today ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due))+'</span>' }; });
   var a=big.slice(0, Math.max(2, 4-Math.min(td.length, 2))), b=td.slice(0, 4-a.length), n=big.length+td.length;
-  return '<button class="hwW hwText" data-hmw="rocks"><div class="hwTop"><span class="hwName">✅ GP Tasks</span>'+(R.list.length ? '<span class="hwChip">🪨 '+R.on+'/'+R.list.length+'</span>' : '')+'</div>'+
+  return '<button class="hwW hwText" data-hmw="rocks"><div class="hwTop"><span class="hwName">'+(typeof g4Ico_==='function' ? g4Ico_('tasks',18)+' ' : '')+'GP Tasks</span>'+(R.list.length ? '<span class="hwChip">🪨 '+R.on+'/'+R.list.length+'</span>' : '')+'</div>'+
     (n ? '<div class="hwLines">'+a.concat(b).map(ln).join('')+'</div>'+more(n-a.length-b.length) : '<div class="hwEmpty">'+esc(pj_('noProj'))+'<small>'+esc(hw_('addRock'))+'</small></div>')+
     '<div class="hwSub">'+esc(pj_('todoN',{n:T.open}))+(T.late ? ' · <span class="pjLate">'+esc(pj_('lateN',{n:T.late}))+'</span>' : '')+'</div></button>'; }
 function pjIssueBox_(more){ var G=S.projGlance||{}, l=G.issues||[], n=G.issueN||0;

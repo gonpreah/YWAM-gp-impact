@@ -10988,7 +10988,7 @@ Fields (the names, and the chapter on the years of loss), The Hiding Place, The 
 
 The pop-up behind My Home's verse. "What God spoke to me" is the title over what everyone writes. "The Bible Recap" is the podcast's own name and stays in English.
 
-## 307. The Advisory Board: numbers linked to the leaders' scorecards (Dec 2026)
+## 311. The Advisory Board: numbers linked to the leaders' scorecards (Dec 2026)
 
 On the board's Overview, Campuses and Board room. "Base staff" = campus staff and YAP together; "on target last week" = the goal was reached.
 
@@ -11020,7 +11020,7 @@ On the board's Overview, Campuses and Board room. "Base staff" = campus staff an
 - Staff debt ($)
 - as of {date}
 
-## 308. The board: before the meeting, trend lines; two things missing from a profile (Dec 2026)
+## 312. The board: before the meeting, trend lines; two things missing from a profile (Dec 2026)
 
 "rising / falling / steady" sit under a small line chart, very little room.
 
@@ -11041,3 +11041,165 @@ On the board's Overview, Campuses and Board room. "Base staff" = campus staff an
 - One quick thing about you
 - So the base knows who is here. You can change it any time in your profile.
 - Pick one first.
+
+## 307. SR Hospitality: Stays, Book it, Arrived and Left
+
+- `Choose beds myself`
+- `Picked {a} of {b} beds and put {n} names in them. Check them, then Save.`
+- `Picked {a} of {b} beds. Check them, then Save.`
+- `No beds free for all of those nights — the booking can still hold the number of beds, to pick later.`
+- `Due {date} — here yet?`
+- `Arriving today`
+- `Leaving today`
+- `Arrived {date}`
+- `Stay ended {date}`
+- `Here early`
+- `Not here yet`
+- `Undo arrived`
+- `Moved out`
+- `Undo left`
+- `Rooms to get ready`
+- `After {names} · {date}`
+- `Next: {name} {date}`
+- `Ready`
+- `Coming later`
+- `Living here`
+- `Left in the last 2 weeks`
+- `Older stays`
+- `Has {name} moved out? Their bed is free from tonight.`
+- `Marked as arrived — their application is ticked Arrived too`
+- `That’s already marked.`
+- `Their first night hasn’t come yet.`
+- `Nothing to take back.`
+
+The hospitality team's booking page. Arrived / Left are buttons a stay is marked with as people come and go; "Book it" picks the beds for a request in one tap. Short labels on buttons — keep them short.
+
+## 308. SR Hospitality: where is ___ sleeping, and the way to the Dashboard
+
+- `Where is ___ sleeping?`
+- `Nobody by that name in a stay now or coming.`
+- `lives here`
+- `no bed yet`
+- `1 thing needs you — on Hospitality’s Dashboard`
+- `{n} things need you — on Hospitality’s Dashboard`
+- `{n} pts`
+
+The search box on Hospitality's Dashboard ("___" stands for a person's name); the line on Stays that goes to the Dashboard;
+the points under your name on My Home.
+
+## 309. SR Hospitality: mattresses on the floor, Pick for me, how to read the beds
+
+- `Pick for me`
+- `Not enough beds free for those nights — short by {n}. Tap ＋ Mattresses on a room to put mattresses on its floor; they are picked for this booking straight away.`
+- `Each box is one bed on this night. Filled in = someone sleeps there (their name is under it). White = free. A dashed edge = a mattress or extra space. To move someone: tap them, then tap the bed they go to. Full? ＋ Mattresses on a room adds floor spaces.`
+- `How to read this`
+- `Each row is a room, each column a night. The number in a box is how many beds in that room are still free that night.`
+- `Green — the whole room is free`
+- `Yellow — some beds are taken; the number is what is still free`
+- `Grey — full`
+- `Tap any box to open that night: every room, and who sleeps in which bed.`
+- `Mattresses`
+- `Mattresses on the floor:`
+- `Add {n}`
+- `Take away the empty ones ({n})`
+- `{n} mattresses added and picked for this booking`
+- `{n} mattresses added to {room}`
+- `Empty mattresses taken away`
+- `{n} more need a place — add mattresses to a room below (＋ Mattresses).`
+
+"Mattresses" is the button on each room that adds floor spaces when the beds run out; the long lines explain the Free beds grid and the bed board.
+
+## 310. My Home: Weekly goals as a widget
+
+- `No goals for this week yet — tap to set three.`
+
+The Weekly goals widget on My Home's card, when the week has none.
+
+## 313. The morning chores and the cooking schedule (Dec 2026)
+
+How the base's own chores and meals read when the app is in Khmer, on the schedule, My Home and the shared picture. Check the everyday words for cleaning. The first is the link under the verse of the day.
+
+- Read this verse in Khmer
+- Courtyard
+- Parking and garbage area
+- Sweep and clean the courtyard, the eating area and in front of the coffee shop.
+- Sweep and clean the parking area and the road in front of the base.
+- Empty the bins, take the garbage out and clean the garbage area.
+- The parking and garbage area needs at least as many people as the courtyard ({p} there, {c} in the courtyard).
+- Photo Release Form
+- Accident Waiver and Release of Liability Form
+- Liability Release Waiver
+- Acceptance of Place
+- Child Protection Agreement — YWAM Siem Reap
+- Breakfast 7:30
+- Cooking 6:00
+- Morning chore – Dishes
+- Lunch 12:30
+- Cooking 11:00
+- Pray – Announcements
+- Lunch dishes · Sweep-mop
+- Dinner 6:30
+- Cooking 5:00
+- Dinner dishes · Sweep-mop
+- Morning chores (8–8:30 AM)
+- Family house
+- Trash bags (weekend)
+- Change all the trash bags around the base and sweep around the building.
+- Saturday and Sunday.
+- Plants (weekend)
+- Water the plants around the base.
+- Morning dishes
+- Put away dishes, wash dishes, clean the sink, wipe all surfaces.
+- Stairs 1–4
+- Sweep and mop stairs 1–4.
+- Office room
+- Media room
+- Sweep and mop inside and outside the room.
+- Clean the bathroom and take out the trash.
+- Bathroom on the rooftop
+- Bathroom in the coffee shop and near the kitchen
+- Clean the toilet, sink, floor, wall and mirror, and change the trash bags.
+- Classroom 2 · Worship room
+- Sweep and mop.
+- Set out tables and chairs.
+- Rooftop
+- Sweep and mop the rooftop.
+- Kitchen towels
+- Change all the kitchen towels, put out the mopping liquid and clean the buckets.
+- Open the doors 102, 103, 104, 203, 204, 205, 303, 304, 305
+- Open the doors to every room for 15 minutes.
+- Bean bags · green stage
+- Wipe all the bean bags and vacuum the green stage.
+- Stair railings
+- Wipe the stair railings in hallways 1, 2, 3 and the Media room.
+- Hallway 3
+- Hallway 2
+- Hallway 1
+- Courtyard and parking area
+- Sweep and clean the road in front of the base, the eating area and the coffee shop.
+- Trash bags
+- Glass doors, inside and outside
+- Mon: classroom 2 · Tue: classroom 3, rooftop · Wed: meeting room, Media and office · Thu: classroom 2 · Fri: classroom 3, rooftop
+- Air conditioners
+- Mon: rooms 203, 204, 401 · Tue: rooms 205, 303, Media · Wed: 304, 305, office · Thu: coffee shop, worship room, classroom 1 · Fri: rooms 101–104 and the DTS classroom
+- Plants
+- Tables outside
+- Clean all tables and chairs, and put them in order.
+- Classroom 3 (rooftop) · tables
+- Wipe all tables and chairs, and change the trash bags.
+- Classroom 3 (rooftop) · rooms
+- Sweep and mop inside and outside the classroom and around rooms 401 and 402.
+- Classroom 1 (downstairs)
+- Sweep and mop the stairs and vacuum.
+- Mon, Wed, Fri: clean the glass door · Tue, Thu: clean the sofa and table.
+- Coffee shop
+- Clean all the tables in the coffee shop.
+- Coffee shop glass door
+- Clean the glass door inside and outside.
+- Sweep under the house, change the trash bags and take the trash out.
+- Sweep and clean the road in front.
+- Sweep and mop the stairs.
+- Water the plants around the house.
+- Wipe the stair railings in hallways 1, 2, 3.
+- Bathroom downstairs
+- Clean the toilet, sink, floor, wall and mirror, and change the trash.

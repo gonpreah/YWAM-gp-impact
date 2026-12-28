@@ -158,6 +158,13 @@ function schedWarnings_(d, s){
   else (s.sections||[]).forEach(function(sec){ (sec.rows||[]).forEach(function(r){ look(r.people, sec.id+'|'+r.id); }); });
   return out;
 }
+/* the parking and garbage area is the harder job: at least as many people as the courtyard (Dec 2026, Uriah) */
+function schedYardHtml_(s){
+  var h=''; if(s.layout==='grid') return h;
+  (s.sections||[]).forEach(function(sec){ var at=function(p){ return (sec.rows||[]).filter(function(r){ return r.place===p; })[0]; }, c=at('Courtyard'), k=at('Parking and garbage area');
+    if(c && k && (k.people||[]).length<(c.people||[]).length) h+='<p class="banner" id="schedYard">🅿️ '+esc(gpT('The parking and garbage area needs at least as many people as the courtyard ({p} there, {c} in the courtyard).',{p:(k.people||[]).length, c:c.people.length}))+'</p>'; });
+  return h;
+}
 function schedWeekNoteHtml_(d, s){
   var lines=[];
   (d.people||[]).forEach(function(g){
@@ -198,7 +205,7 @@ function schedHtml(){
     schedLoad_(kind, week, edit);
     return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.schedErr ? S.schedErr : t('Loading…'))+'</p>'+(S.schedErr?'<button class="btn ghost" id="schedRetry">'+esc(t('Try again'))+'</button>':'')+'</div>';
   }
-  var s=d.sched;
+  var s=edit ? d.sched : dutyLang_(d.sched);   // in Khmer when the app is (duty.js); the editor keeps the words as they were written
   if(!edit){
     if(!s){
       h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('This week’s schedule isn’t out yet.'))+'</p></div>';
@@ -233,6 +240,7 @@ function schedHtml(){
     (d.isNew ? '<span class="rowSub" style="display:block">'+esc(d.from ? gpT('Started as a copy of the week of {date} — change what is different.',{date:hospDate_(d.from)}) : t('Started from the usual rows — tap a box to put people in it.'))+'</span>' : '')+
     (S.schedDirty ? '<span class="rowSub" style="display:block">● '+esc(t('Changes not saved yet'))+'</span>' : '')+'</div>';
   h+=schedWeekNoteHtml_(d, s);
+  h+=schedYardHtml_(s);
   h+='<div class="schedTools"><button class="btn ghost small" id="schedRowsBtn">'+esc(S.schedRows ? t('Done changing rows') : (s.layout==='grid' ? t('Change rows and days') : t('Change places')))+'</button></div>';
   h+= S.schedRows ? schedRowsHtml_(s) : (s.layout==='grid' ? schedZoomBarHtml_() : '')+dutyHtml(s, { t:t, esc:esc, edit:true, flag:schedFlag_(d, s), tags:d.tags||{}, teams:d.teams||{}, today: schedToday_(week) });
   h+='<label class="f">'+esc(t('Notes'))+'</label><textarea id="schedNotes" rows="2" maxlength="1000">'+esc(s.notes||'')+'</textarea>';
@@ -1652,7 +1660,7 @@ function healthHtml(){
   if(scope==='month'){
     rows = R.surveyRows(ids).filter(function(r){ return new Date(weekBounds_(r.week).to).getMonth()===hM; });
     score = rows.length ? rows.reduce(function(s,r){ return s+compositeOf(r); },0)/rows.length : null;
-    scopeLabel = MONTH_ABBR[hM];
+    scopeLabel = t(MONTH_ABBR[hM]);
   } else if(scope==='quarter'){
     rows = R.surveyRows(ids, undefined, hQ-1); score = R.healthScore(ids, undefined, hQ-1); scopeLabel = 'Q'+hQ;
   } else if(scope==='year'){
@@ -1794,7 +1802,7 @@ function hxPrevSpec_(spec){
 }
 function hxPeriodLabel_(spec){
   if(spec.scope==='week') return weekRangeLabel_(spec.wk);
-  if(spec.scope==='month') return MONTH_ABBR[spec.month]+' '+spec.year;
+  if(spec.scope==='month') return t(MONTH_ABBR[spec.month])+' '+spec.year;
   if(spec.scope==='quarter') return 'Q'+spec.quarter+' '+spec.year;
   return String(spec.year);
 }

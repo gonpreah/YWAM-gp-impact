@@ -134,7 +134,7 @@ function rtTimelineHtml_(rocks, which){
   var pos=function(iso){ var d=new Date(iso+'T12:00:00'); return Math.max(0, Math.min(100, (d.getTime()-startMs)/(days*864e5)*100)); };
   var now=pos(todayStr()), inQ=which!=='next' && now>0 && now<100;
   var h='<p class="hint rtHint">'+esc(rt_('tlHelp'))+'</p><div class="rtTl" id="rtTl"><div class="rtTlHead"><span></span><div class="rtTlWeeks">';
-  for(var i=0;i<13;i++){ var m=new Date(start); m.setDate(m.getDate()+i*7); h+='<span>'+(i%2===0 ? esc(MONTH_ABBR[m.getMonth()]+' '+m.getDate()) : '')+'</span>'; }
+  for(var i=0;i<13;i++){ var m=new Date(start); m.setDate(m.getDate()+i*7); h+='<span>'+(i%2===0 ? esc(t(MONTH_ABBR[m.getMonth()])+' '+m.getDate()) : '')+'</span>'; }
   h+='</div></div>';
   rocks.slice().sort(function(a, b){ return String(rtWhere_(a)).localeCompare(String(rtWhere_(b))) || String(a.title).localeCompare(String(b.title)); }).forEach(function(r){
     var c=rtCol_(r), v=rockPctOf_(r), T=rtT_(), dots=S.gpt ? rtTasksOf_(r.id).filter(function(x){ return x.due; }) : [];

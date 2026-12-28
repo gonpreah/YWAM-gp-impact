@@ -334,6 +334,30 @@ console.log('=== a team out on its outreach (Dec 2026) ===');
   await ctx.close();
 }
 
+{
+  const ch = CHORES(); ch.sections[0].rows = [{ id: 'c18', place: 'Courtyard', km: '', duty: '', people: ['Hana', 'Kara'] }, { id: 'c18p', place: 'Parking and garbage area', km: '', duty: '', people: ['Kim'] }];
+  const { ctx, page } = await open(HANA, { store: { ['chores|' + W1]: { ...ch, published: false } } });
+  await page.evaluate(w => { schedOpen_('chores', true, 'ministry'); S.schedWeek = w; S.schedData = null; render(); }, W1); await page.waitForTimeout(700);
+  ok('fewer people on the parking than the courtyard: the week says so', /at least as many people as the courtyard \(1 there, 2 in the courtyard\)/.test(await page.$eval('#schedYard', e => e.textContent).catch(() => '')));
+  await page.evaluate(() => { S.schedData.sched.sections[0].rows[1].people.push('Lee'); render(); }); await page.waitForTimeout(150);
+  ok('… and stops once they are even', !(await page.$('#schedYard')));
+  await ctx.close();
+}
+/* in Khmer: the chores themselves, not only the buttons */
+{
+  const ch = CHORES(); ch.sections[0].rows = [
+    { id: 'c1', place: 'Coffee shop', km: '', duty: 'Sweep and mop. Clean all the tables in the coffee shop.', people: ['Hana'] },
+    { id: 'c2', place: 'Bike shed', km: '', duty: 'Tidy the bikes.', people: [] }, { id: 'c3', place: 'Odd job', km: '', duty: '', people: [] }];
+  ch.tr = { 'Bike shed': 'រោងកង់', 'Tidy the bikes.': 'រៀបចំកង់។' };
+  const { ctx, page } = await open(HANA, { store: { ['chores|' + W1]: { ...ch, published: true } } });
+  await page.evaluate(w => { LANG = 'km'; S.schedDetails = true; schedOpen_('chores', false, 'home'); S.schedWeek = w; S.schedData = null; render(); }, W1); await page.waitForTimeout(700);
+  const list = await page.$$eval('.dutyItem', e => e.map(x => x.textContent));
+  ok('in Khmer the chores are in Khmer: the place and what to do, sentence by sentence', /ហាងកាហ្វេ/.test(list[0]) && /បោស និងជូត។ សម្អាតតុទាំងអស់/.test(list[0]) && !/[A-Za-z]{4}/.test(list[0].replace('Hana', '')), list[0]);
+  ok('… what Hospitality typed itself, from the server; what nobody has translated stays readable', /រោងកង់/.test(list[1]) && /រៀបចំកង់/.test(list[1]) && /Odd job/.test(list[2]), list[1] + ' | ' + list[2]);
+  ok('… my own chore, and the editor keeps the words as written', /ហាងកាហ្វេ/.test(await page.$eval('#schedMine', e => e.textContent).catch(() => '')) && await page.evaluate(() => S.schedData.sched ? S.schedData.sched.sections[0].rows[0].place === 'Coffee shop' : true));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

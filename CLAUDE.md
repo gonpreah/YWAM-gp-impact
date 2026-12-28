@@ -2170,6 +2170,52 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   text, a free one tinted with a coloured border, each with ♂ / ♀ / 👪; rooms carry a coloured
   style tag (`hospStyleTag_`).
 
+## SR Hospitality: Stays · Beds · Set up, Book it, Arrived and Left (Dec 2026, Andrew)
+"Is there something you would recommend that would make using it easier and have it flow better with all of the integrations?" — live,
+not beta. This replaces the tabs and the Overview described below where they differ.
+- **Three tabs** (`hospTabNow_`, `[data-hosptab="stays|beds|setup"]`): **Stays** (`hospStaysHtml_`) · **Beds** (the free beds grid, bed board
+  and calendar, then How full we are `hospFullHtml_` and staff away) · **Set up** (`hospSetupHtml_`: Rooms | Staff beds, `[data-hospsetup]`,
+  `S.hospSetup`). The old names still work (`HOSP_TAB_OF`: dash / req / book → stays, cal → beds, rooms / staff → setup; req jumps to
+  `#hospWaiting`), so the bell, My Ministry and Outreach Teams' hub land as before.
+- **Stays** is everyone in the order a stay goes (`hospStayGroups_`, `#hospStaysList`, a section each `.hospStaysSec`): the day's tiles
+  (`.hospGlance`, a tap jumps), Needs you (a school short of beds, beds to pick), 🧹 **Rooms to get ready** (`hospTurnRooms_`, `#hospTurn`:
+  rooms someone left in the last two days, not marked ready since, who comes next; `[data-hospcheck="ready|roomId"]`), ＋ New booking, the
+  kind chips, then ✕ Cancelled (`#hospGone`) · ⏳ **Waiting for beds** (`#hospWaiting`, the request cards — the old Requests) · 🛬 Arriving
+  (`#hospArriving`: not marked yet, due in 7 days or up to 2 days late) · 🏠 Here now (`#hospHere`, leaving today first) · 📅 Coming later ·
+  🏡 Living here (folded; no leaving date) · ✓ Left in the last 2 weeks (folded) · Older stays (folded), then the guests' link and birthdays.
+  A stay is a card (`hospStayCardHtml_`, `[data-hospstay]`, `data-hospfrom` = the request it came from) with the guest emails, a school's
+  shortfall, Open application and its buttons.
+- **✨ Book it** on a request (`[data-hospbookit]`): the booking form from the request (`hospReqForm_`) with `hospAutoPick_` and
+  `hospFillNames_` already run and a line saying so (`#hospBookItNote`); Save as ever. "Choose beds myself" is the old way.
+- **Arrived / Not here yet / Left / Undo / Ready** (`hospCheck(user, pin, op, id)` in api.js, `hospCheckGo_` with one capturing listener on
+  the document, so My Ministry's Dashboard's next-7-days rows carry them too, `.hospWkChk`): `in` — `came`, the first night moved to today
+  (early only if its beds are free, at most a week early; late gives the missed nights back), a team's application stage → arrived
+  (`hospTeamArrived_`, logged "marked by SR Hospitality"); `late` — the first night a day on; `out` — `went`, the stay ends this morning (a
+  lasting stay too), beds free tonight; `undo` — back to `cameWas` / `wentWas` if the beds are still free; `ready` — `hosp:<campus>.ready`
+  [roomId] = today (`getHosp_` keeps it). Dates are Cambodia's (`baseToday_`). Who's here, the kitchen's count and the charts read the dates,
+  so they follow. `hospSave` carries the marks over (`HOSP_CHECK_KEYS`); `hospTripMoved_` leaves a stay marked Arrived or Left alone.
+- **One home** (round 2): Hospitality's My Ministry Dashboard is where the day is run — Needs you, 🧹 Rooms to get ready, the next 7
+  days with their buttons, staff away (`hospAttnHtml_`, now with `hospFindHtml_` and `hospTurnHtml_`). Stays keeps its own top as it
+  was (Andrew: "i still like the dashboard thats currently there") — its four tiles — and, so nothing is said twice ("find a way to
+  incorporate it together where it isnt doubled"), Needs you, Rooms to get ready and the search are only on the Dashboard; Stays has one
+  line to it when something waits (`#hospToDash`, "n things need you — on Hospitality's Dashboard").
+- **＋ Mattresses** (Andrew: "when we don't have enough beds … put mattresses in the other rooms … 12 girls in one room"): every room in
+  the bed picker (`[data-hosppickroom]`) and on the bed board has `[data-hospmat]` → a counter (`#hospMatRow`, `[data-hospmatn]`,
+  `#hospMatAdd`, `S.hospMat`) that adds that many extra spaces (`spot` beds, '+n') to the room through `hospSave 'room'`
+  (`hospMatSave_`), and with a booking open picks them for it straight away; `#hospMatTake` takes away the empty ones (no booking on
+  them, any night — `hospMatFree_`). Short of beds, the picker says so (`#hospShortMat`). Up to `HOSP_MAX.beds` (60) a room.
+- **✨ Pick for me** on Needs you's "n beds to pick" rows (`.hospPickRow`, `[data-hosppick]` → `hospPickForMe_`): the booking opened with
+  its beds picked and names put in, as Book it does, saying how many still need a place. Free beds has "How to read this"
+  (`#hospFreeHow`: green / yellow / grey with the same boxes); the bed board a line on what the boxes mean (`#hospBoardHow`).
+- **"Where is ___ sleeping?"** (`#hospFind` → `#hospFindOut`, `hospFindOut_`, drawn as typed with no redraw — one delegated listener):
+  anyone in a stay now or in the next 60 days, or living here — a booking's name, its people and the names on its beds — with their bed;
+  a tap (`[data-hospopen]`) opens the stay, from either page.
+- **On their phone** (`hospTell_` → `pushNow_`, `PUSH_TEXT` hospStay / hospTeam / hospDates, link `teams.html?view=hosp`): a guest's or
+  speaker's request from the link; a team on the campus with dates for the first time (`hospNewTeam_`, from `hospTripMoved_`, once a
+  team — `hospTold:<campus>`, a year kept); a team's new dates (once a run of changes). To the Hospitality ministry's people and leaders
+  and the Skills Training director of that campus, not every admin; Reminders → "Right away" turns them off.
+- tests/test-hospitality.mjs, test-hospitality-page.mjs (`HP_SHOTS=<folder>`). Khmer §307.
+
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
 - **The Overview leads with what needs you** (`hospAttnHtml_`): the change cards (below), then `#hospAttn` "Needs you" —
   teams cancelled with beds still booked, requests waiting for beds, bookings in the next 14 days with beds to pick
@@ -3841,6 +3887,18 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   a task says how far its bars moved (`g4Ticked_` / `g4Took_` from `gptTake_`). getTasksBoot carries `beta`.
 - **Server**: `gptabs` opens `projects` with it (`betaOk_`, `betaOut_`). A project may be part of a rock of its own campus (`saveProject {rockId}`,
   `no_rock`); `rockTasksSync_` counts the tasks of a rock's projects too (and after saveProject / deleteProject / a task of such a project).
+- **Rocks & Projects are one tab** (Dec 2026, Andrew after talking with Uriah: "rocks are projects, they're just bigger projects … the big
+  priority projects for that quarter"; this replaces the Projects and Rocks tabs above): Tasks · **Rocks & Projects** (`rp`, `g4RpHtml_`) ·
+  Issues. On top: **Whose** (`#g4Team`: my teams, just mine, each team `pjTeams_()` offers — filtered by `pjShown_`), **Both | Rocks |
+  Projects** (`[data-g4show]`, `T.show`, `gp-g4-show`), **List | Board | Timeline** (`[data-g4look]`, `gp-g4-look`). List (`#g4RpList`):
+  each rock (this quarter's, then next's tagged Qn) with its projects under it (`[data-g4rpgroup]`), then projects on their own. Board
+  (`g4RpBoardHtml_`): rocks and projects in To do · Doing · Done (`g4RockCol_`, `g4Col_`); a tap on a card (`[data-g4exp]`, `T.exp`) shows
+  its open tasks right there to tick, with Open › to its page; one column a screen on a phone (scroll-snap), three side by side on a
+  computer. Timeline (`g4RpTimeHtml_`, `#g4Tl`): the quarter's 13 weeks, a rock across the quarter, a project from the day it was made to
+  its due day, a dot a dated task, today a red line; opens scrolled to today. ＋ asks Project | Rock (`[data-g4boxkind]`); a rock goes to
+  the team chosen in Whose. A rock's page has ＋ New project in this rock (`#g4NewInRock`), and a new project opens on its page, ready for
+  its first task. Old links to `projects` / `rocks` land on the tab. The Tasks tab is GP Tasks' own page, unchanged; the Calendar stays a
+  button beside the tabs (tasks with a day show on it). Icons are drawn in the GP Tasks logo's style (`g4Ico_`).
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## The department meeting — in beta, part `deptmeet` (teams/72-deptmeet.js; api.js "The department meeting", Dec 2026, Uriah)
@@ -4193,7 +4251,7 @@ the this-week Scorecards line and the manual rows in the section below.)
   the four before) on every board number, a department's rows and the leadership page's.
 - **Two quick things about you** (`pgapHtml_`, end of 22-setup.js, `#pgap`, My Home live and beta): someone with no kind of staff or country on their profile is asked for just that
   (`updateProfile`); Later hides it a week on that phone (`gp-pgap-later`). Not beside the first-30-days card; under a test browser only with `gp-pgap-test`.
-- tests/test-board-room.mjs, test-board-room-ui.mjs. Khmer §307, §308.
+- tests/test-board-room.mjs, test-board-room-ui.mjs. Khmer §311, §312.
 
 ## The Advisory Board: invite link, oversight and its own room (teams/30-boardroom.js, Nov 2026, Uriah)
 "An easy link to send our board people to sign up with their roles and be able to view all of the base app activity,
@@ -4655,6 +4713,13 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
   grid with `dutyHtml` puts the bar above it and calls `dutyZoomBind()`.
 - **A team member's own chores and cooking on the team app's Home** (Dec 2026, Andrew): the same line as My Home's (`schedHomeHtml_`,
   from the team boot's `schedules`, by their name), in `#teamHero`; a tap opens Chores & meals on that schedule.
+- **Courtyard and Parking and garbage area are two chores** (28 Dec 2026, Uriah: "at least as many people, if not more, designated to the parking and garbage area … the courtyard is quite
+  easy"): `dutyYardSplit_` splits the old one-row job on every week after this one and on a new copy (people shared, the odd one to the parking; the base's list, not the family house's);
+  the editor's week note says when the parking has fewer (`#schedYard`).
+- **The schedules in Khmer** (28 Dec 2026, Uriah: "make sure that everything has Khmer, especially the morning chores"): when the app is in Khmer every drawing of a schedule (page, my
+  chore on My Home, the student / team apps, the portal, the shared picture) goes through `dutyLang_` (duty.js): each place, duty, meal and time is looked up in km.js, then sentence by
+  sentence, then `s.tr`, then the row's own `km`. The editor keeps the words as written. **What a ministry typed itself** is translated once by the hourly run (`runDutyKm` → `dutyLearn_`,
+  Claude on the base's key; `duty:<campus>.km`, '' = tried) for this week's and later schedules — never a name is sent. A new shipped row needs its Khmer in km.js. Khmer §313.
 - `test-duty.mjs` (server) and `test-duty-page.mjs` (browser) cover it; the portal side is
   in `test-portal-page.mjs`.
 
@@ -5886,6 +5951,10 @@ but you can't delete them."
   carries both, never the roster.
 - **GP Calendar/Tasks can be added to the dock** under My Home in three horizons (it isn't there by default): a layout saved since Dec 2026 is `v: 3`
   (`saveDashLayout` keeps 2 or 3), and only an older one has `caltasks` taken off; under that home it has ✕. It used to vanish the moment it was added.
+- **Only the ✎ opens editing** (Dec 2026, Andrew: "lets not do the hold down to customize because it sometimes make it do it by accident"):
+  a long press no longer does; while editing, a thing is picked up once the finger has moved 6px (a tap leaves it), and the wiggle is
+  smaller. GP Calendar/Tasks is never locked (`DASH_LOCKED_APPS` leaves it out). **Weekly goals as a widget** (`wgoals` in `DASH_ROW_EXTRA`,
+  `wgwHtml_`, `#wgWidget`): this week's goals with their bars and the average; a tap goes to the Weekly Goals card.
 - **The GP Tasks app as a widget** (Dec 2026, Andrew: "an 'app' widget for GP tasks that's like the GP tasks app that I made"): a row
   added from ＋ (`gptasks` in `DASH_ROW_EXTRA`, `gtwHtml_` in 19-ux.js, `#gtWidget`): the app's icon (tasks-180.png) and name, "n open", my
   next four tasks (`hwMyTasks_`; `[data-gtwtick]` marks one done, a name opens GP Tasks), a box to add to my Inbox (`#gtwIn` / `#gtwAddBtn`),
@@ -5975,8 +6044,8 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   while unread on one day in `LIB_NUDGE_EVERY` (3), the person's own day (`libNudgeDay_`, from their id, so a campus isn't
   all nudged at once), dated today; and each book a teammate recommended (`💌 … recommends a book to you`, title through
   `libNudgeTitle_`), dated when it came, until read or cleared. The phone's weekly reminder (`push.reading`) is unchanged.
-- **The page**: My Home has one line above the summary card (`gameHomeHtml_`, `#gameHome`: 🔥 streak · ⭐ points · #place,
-  the week's dots; tap → the board). **Team → 🏆 This week** (`S.teamMode='game'`, `gameTeamHtml_`): the campus together
+- **The page**: My Home has one short line under my name (Dec 2026, Andrew picked "option C"; `gameHomeHtml_`, `#gameHome.gameMini`: 🔥 streak ·
+  ⭐ n pts · #place, the streak bonus; tap → the board) — it was a bar of its own under the verse. **Team → 🏆 This week** (`S.teamMode='game'`, `gameTeamHtml_`): the campus together
   first ("n of N active this week"), my three figures with "Where my points came from" folded, People / Ministries, the
   top ten with points (my own row always shown; people with none are a count, not a list). Not for guests,
   students, the board or a preview (`gameOn_`).

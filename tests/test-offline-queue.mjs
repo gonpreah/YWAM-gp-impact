@@ -15,6 +15,8 @@ import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-12-16T10:00:00+07:00');   // one fixed scenario, not the week the year turns (28 Dec is week 1 of the next)
 
 const ROOT = PUBLIC;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };

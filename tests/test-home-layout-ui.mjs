@@ -111,7 +111,7 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
     /1\/3\s*Goals/.test(card) && /2\/3\s*Habits/.test(card) && /9\.2\s*Health/.test(card) && !/Read a book/.test(card) && /Staff/.test(card) && /Base health/.test(card) && /On campus/.test(card) &&
     (await page.$$('.myHero .heroWidgets .heroW')).length >= 3 && !!(await page.$('.myHero #qaBar')), card.slice(0, 260));
   ok('… and each thing once: no goals list (Weekly Goals is below), no day streak (the line above has it), no mentor row (Mentorship is in ☰), no days off (Leave is a quick app)',
-    !/Plan the cafe menu/.test(card) && !/DAY STREAK/.test(card) && !/Mentor Mealea Sok/.test(card) && !/PERSONAL DAYS OFF/.test(card) && !/Health check-in/.test(card) && !(await page.$('#goMinistryFromMe')) && /in a row/.test(await page.$eval('#gameHome', e => e.innerText)));
+    !/Plan the cafe menu/.test(card) && !/DAY STREAK/.test(card) && !/Mentor Mealea Sok/.test(card) && !/PERSONAL DAYS OFF/.test(card) && !/Health check-in/.test(card) && !(await page.$('#goMinistryFromMe')) && /🔥/.test(await page.$eval('#gameHome', e => e.innerText)));
   const tall = await page.$eval('.myHero', e => e.getBoundingClientRect().height);
   ok('… so the card is short', tall < 560, Math.round(tall) + 'px');
   ok('… with the photo and colour option behind the gear', !!(await page.$('#dashCustomizeBtn')));

@@ -29,13 +29,11 @@ function gameHomeHtml_(){
   if(!gameOn_()) return '';
   var G=S.game, me=gameMine_();
   if(!G || !G.ok || !me) return '';
-  var bits=[];
-  bits.push('<span class="gameBit"><b>🔥 '+me.streak+'</b> '+esc(me.streak===1 ? t('day in a row') : t('days in a row'))+'</span>');
-  bits.push('<span class="gameBit"><b>⭐ '+me.pts+'</b> '+esc(t('points this week'))+'</span>');
-  if(me.parts && me.parts.streak) bits.push('<span class="gameBit gameBonus" id="gameBonus"><b>+'+Math.round(100*G.pts.streakBonus)+'%</b> '+esc(t('streak bonus'))+'</span>');
-  if(me.rank) bits.push('<span class="gameBit"><b>#'+me.rank+'</b> '+esc(gpT('of {n}',{n:G.people.length}))+'</span>');
-  return '<button class="gameHome" id="gameHome" data-gogame="1" aria-label="'+esc(t('This week’s board'))+'">'+
-    '<span class="gameBits">'+bits.join('')+'</span>'+gameDotsHtml_(me.week, G.today, G.from)+'<span class="gameGo">›</span></button>';
+  /* one short line under my name on My Home (Dec 2026, Andrew: option C) — it was its own bar under the verse */
+  var bits=['🔥 '+me.streak, '⭐ '+gpT('{n} pts',{n:me.pts})];
+  if(me.rank) bits.push('#'+me.rank+' '+gpT('of {n}',{n:G.people.length}));
+  if(me.parts && me.parts.streak) bits.push('<span class="gameBonus" id="gameBonus">+'+Math.round(100*G.pts.streakBonus)+'% '+esc(t('streak bonus'))+'</span>');
+  return '<button class="gameMini" id="gameHome" data-gogame="1" aria-label="'+esc(t('This week’s board'))+'">'+bits.map(function(b){ return b.charAt(0)==='<' ? b : esc(b); }).join(' · ')+' ›</button>';
 }
 
 /* ---------- Team → This week ---------- */

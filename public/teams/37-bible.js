@@ -67,6 +67,7 @@ function votdHtml_(){
     '<div class="votdScroll" id="votdScroll"><div class="votdVerse">'+
       '<div class="votdKicker">✦ '+esc(t('Verse of the day'))+'</div>'+
       votdVerseHtml_(D, text, refShow)+
+      (LANG==='km' && link && tr!=='KHSV' ? '<a class="votdMore" id="votdKmLink" href="'+esc(bibKmLink_(link))+'" target="_blank" rel="noopener">📖 '+esc(t('Read this verse in Khmer'))+' ›</a>' : '')+   // the Khmer words aren't here yet (GP_YOUVERSION_KEY)
       '<div class="votdRef" id="votdRef">'+esc(refShow)+(text && tr ? ' <span>'+esc(votdTr_(tr))+'</span>' : '')+'</div>'+
       (D && !D.noWall ? votdReactsHtml_({ counts:D.react && D.react.counts, mine:D.react && D.react.mine }, '', D.reacts) : '')+
       votdReadHtml_()+votdReadersHtml_(D)+

@@ -74,10 +74,34 @@ function dutyAddDays(iso, n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDa
   document.head.appendChild(st);
 })();
 
+/* The schedule in Khmer when the app is in Khmer (28 Dec 2026, Uriah: "make sure that everything has Khmer, especially the morning
+   chores"). Hospitality and the kitchen write it in English; each piece is looked up: the page's own dictionary (km.js — so a
+   fix made in Khmer review shows here), then sentence by sentence, then what the server translated for words they typed
+   themselves (s.tr, api.js dutyLearn_), then the Khmer name saved on the row. Nothing found → the English, never a gap. A copy is
+   made; the schedule itself, which the ministry edits, stays as they wrote it. */
+function dutyKmOn_(){ return typeof LANG!=='undefined' && LANG==='km'; }
+function dutyWord_(x, tr, own){
+  x=String(x||''); if(!x || typeof t!=='function' || /[\u1780-\u17FF]/.test(x)) return x;
+  var w=t(x); if(w!==x) return w;
+  if(tr && tr[x]) return tr[x];
+  var ps=x.match(/[^.]+\.?/g)||[], out=[], hit=ps.length>1;
+  ps.forEach(function(p){ p=p.trim(); if(!p) return; var k=t(p); if(k===p) hit=false; out.push(k); });
+  return hit ? out.join(' ') : own || x;
+}
+function dutyLang_(s){
+  if(!s || !dutyKmOn_() || s._km) return s;
+  var tr=s.tr||{}, o=Object.assign({}, s, { _km:1, km:'', title:s.km || dutyWord_(s.title, tr), notes:dutyWord_(s.notes, tr) });
+  if(s.rows) o.rows=s.rows.map(function(r){ return Object.assign({}, r, { km:'', label:dutyWord_(r.label, tr, r.km), time:dutyWord_(r.time, tr) }); });
+  if(s.sections) o.sections=s.sections.map(function(x){ return Object.assign({}, x, { km:'', title:x.km || dutyWord_(x.title, tr),
+    rows:(x.rows||[]).map(function(r){ return Object.assign({}, r, { km:'', place:dutyWord_(r.place, tr, r.km), duty:dutyWord_(r.duty, tr) }); }) }); });
+  return o;
+}
+
 /* The schedule as HTML. o: { t, esc, me: a name to pick out, edit: true for
    tappable cells, compact: true to leave out what each place's duty is (one
    line a place, the names beside it), only: a name — just that person's } */
 function dutyHtml(s, o){
+  s=dutyLang_(s);
   var t=o.t, esc=o.esc, tags=o.tags || s.tags || {}, used={};
   var tag=function(n){ var ab=tags[n]; if(!ab) return ''; used[ab]=1; var full=(o.teams || s.teams || {})[ab]; return ' <small class="dutyTag"'+(full?' title="'+esc(full)+'"':'')+' data-dtag="'+esc(ab)+'">'+esc(ab)+'</small>'; };
   var today=o.today || '';
@@ -138,7 +162,7 @@ function dutyIsMe_(n, me){
   return Array.isArray(me) ? me.indexOf(n)>-1 : n===me;
 }
 function dutyMine(s, me, t){
-  var out=[];
+  var out=[]; s=dutyLang_(s);
   if(!s || !me) return out;
   if(s.layout==='grid') s.rows.forEach(function(r){
     if(r.span){ if((s.cells[r.id+'|all']||[]).some(function(n){ return dutyIsMe_(n, me); })) out.push(t('All week')+' · '+r.label); return; }
@@ -151,7 +175,7 @@ function dutyMine(s, me, t){
 /* The places that name `me` in a list schedule, with what to do and who else
    is on it — for "your chore this week". */
 function dutyMineRows(s, me){
-  var out=[];
+  var out=[]; s=dutyLang_(s);
   if(!s || !me || s.layout==='grid') return out;
   (s.sections||[]).forEach(function(sec){ sec.rows.forEach(function(r){
     if((r.people||[]).some(function(n){ return dutyIsMe_(n, me); })) out.push({ section:sec.title||'', place:r.place, duty:r.duty||'', with:(r.people||[]).filter(function(n){ return !dutyIsMe_(n, me); }) });
@@ -171,6 +195,7 @@ function dutyWrap_(ctx, text, max){
 }
 /* A white sheet like the ones sent round now: title, the week, the table. */
 function dutyImage(s, o){
+  s=dutyLang_(s);
   var t=o.t, FONT='"Kantumruy Pro", "Noto Sans Khmer", system-ui, sans-serif';
   var c=document.createElement('canvas'), ctx=c.getContext('2d');
   var PAD=40, LINE=26, W, H, y;

@@ -229,5 +229,42 @@ console.log('=== the office and media room: their bathroom and the trash too ===
   ok('… words Hospitality wrote themselves stay as they are', rows[2].duty === 'Our own words.');
   ok('… and so does anyone reading it', (await call('getDuty', ['kim', '1234', 'chores', WX])).sched.sections[0].rows[1].duty.indexOf('take out the trash') > -1);
 }
+console.log('=== the courtyard and the parking, two jobs ===');
+{
+  const doc = mem['duty:siemreap'], W0 = sunday(0), NX = sunday(1), old = { place: 'Courtyard and parking area', km: '', duty: 'Sweep and clean the road in front of the base, the eating area and the coffee shop.' };
+  const wk = () => ({ layout: 'list', title: 'Morning chores', km: '', notes: '', published: true, sections: [{ id: 'base', title: 'Base', km: '', rows: [{ id: 'c17', place: 'Hallway 1', km: '', duty: '', people: [] }, { id: 'c18', ...old, people: ['Kara Cook', 'Hana', 'Kim', 'Dana Student'] }] },
+    { id: 'house', title: 'Family house', km: '', rows: [{ id: 'h1', ...old, people: ['Kara Cook'] }] }] });
+  Object.keys(doc.chores.weeks).filter(w => w >= W0).forEach(w => delete doc.chores.weeks[w]);
+  doc.chores.weeks[W0] = wk();
+  ok('the week people are working now stays as it was given out', (await call('getDuty', ['hana', '1234', 'chores', W0])).sched.sections[0].rows.length === 2);
+  const n = (await call('getDuty', ['hana', '1234', 'chores', NX])).sched.sections, b = n[0].rows;
+  ok('next week has two jobs, one after the other', b.map(r => r.place).join() === 'Hallway 1,Courtyard,Parking and garbage area', b.map(r => r.place).join());
+  ok('… the parking with at least as many people, nobody lost', b[1].people.length + b[2].people.length > 1 && b[2].people.length >= b[1].people.length && b[2].people.length - b[1].people.length <= 1, JSON.stringify([b[1].people, b[2].people]));
+  ok('… the family house’s own row is left alone', n[1].rows.length === 1 && n[1].rows[0].place === old.place);
+  doc.chores.weeks[NX] = wk();
+  const d2 = (await call('getDuty', ['hana', '1234', 'chores', NX])).sched.sections[0].rows;
+  ok('… and so does a next week already begun', d2.length === 3 && d2[2].place === 'Parking and garbage area'); delete doc.chores.weeks[NX];
+}
+console.log('=== Khmer for what they typed themselves ===');
+{
+  const { fakeAnthropic } = await import('./voice-fixtures.mjs');
+  const doc = mem['duty:siemreap'], W0 = sunday(0), src = fs.readFileSync(REPO + '/public/km.js', 'utf8');
+  doc.chores.weeks[W0] = { layout: 'list', title: 'Morning chores', km: 'x', notes: '', published: true, sections: [{ id: 's1', title: 'Base', km: 'មូលដ្ឋាន', rows: [
+    { id: 'a', place: 'Rooftop', km: '', duty: 'Sweep and mop the rooftop.', people: ['Kara Cook'] }, { id: 'b', place: 'Bike shed', km: '', duty: 'Tidy the bikes.', people: ['Kara Cook'] }] }] };
+  ok('without the key nothing is asked', (await (delete process.env.ANTHROPIC_API_KEY, api.runDutyKm())).n === 0);
+  const cl = fakeAnthropic(TMP); process.env.ANTHROPIC_API_KEY = 'sk-test';
+  cl.reply = q => ({ items: JSON.parse(q.messages[0].content).map(x => ({ n: x.n, km: x.text === 'Bike shed' ? 'រោងកង់' : 'no khmer' })) });
+  const n0 = cl.calls.length; await api.runDutyKm();
+  const asked = JSON.stringify(cl.calls.slice(n0).map(q => q.messages));
+  ok('only what we don’t ship is asked about, and never a name', /Bike shed/.test(asked) && /Tidy the bikes/.test(asked) && !/Sweep and mop the rooftop/.test(asked) && !/Kara/.test(asked), asked.slice(0, 160));
+  const g = (await call('getDuty', ['kim', '1234', 'chores', W0])).sched;
+  ok('the Khmer goes out with the schedule; an answer that isn’t Khmer is not used', g.tr['Bike shed'] === 'រោងកង់' && !('Tidy the bikes.' in g.tr), JSON.stringify(g.tr));
+  const n1 = cl.calls.length; await api.runDutyKm();
+  ok('… and nothing is asked twice', cl.calls.length === n1); delete process.env.ANTHROPIC_API_KEY;
+  const shipped = []; const add = x => { if (x && shipped.indexOf(x) === -1) shipped.push(x); };
+  for (const k of ['kitchen', 'chores']) { const s = (await call('getDuty', ['hana', '1234', k, sunday(-40)])).sched; if (s) { (s.rows || []).forEach(r => { add(r.label); add(r.time); }); (s.sections || []).forEach(x => x.rows.forEach(r => { add(r.place); add(r.duty); })); } }
+  const has = x => src.indexOf(JSON.stringify(x) + ':') > -1, miss = shipped.filter(x => !has(x) && !(x.match(/[^.]+\.?/g) || []).every(p => !p.trim() || has(p.trim())));
+  ok('every chore and meal we ship has its Khmer in km.js', shipped.length > 30 && !miss.length, shipped.length + ' · ' + miss.join(' | '));
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
