@@ -21,6 +21,18 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  // §316 The outreach visit form on one page; Our papers in the Library (Dec 2026)
+  "Our papers": "ឯកសាររបស់យើង",
+  "Upload the staff manual and other papers in HR → ✍️ Required, and they show here for everyone.": "ផ្ទុកសៀវភៅណែនាំបុគ្គលិក និងឯកសារផ្សេងទៀតឡើងក្នុង HR → ✍️ ចាំបាច់ ហើយវានឹងបង្ហាញនៅទីនេះសម្រាប់គ្រប់គ្នា។",
+  "To read and sign": "ត្រូវអាន និងចុះហត្ថលេខា",
+  "To sign one, go to Profile → My contract.": "ដើម្បីចុះហត្ថលេខា សូមចូលទៅ ប្រវត្តិរូប → កិច្ចសន្យារបស់ខ្ញុំ។",
+  "Remove every day": "លុបចេញគ្រប់ថ្ងៃ",
+  "Which team?": "ក្រុមណា?",
+  "a note": "កំណត់សម្គាល់",
+  "+{n} teams": "+{n} ក្រុម",
+  "Description, who goes, other teams": "ការពិពណ៌នា អ្នកណាទៅ ក្រុមផ្សេងទៀត",
+  "Who goes, a note, other teams": "អ្នកណាទៅ កំណត់សម្គាល់ ក្រុមផ្សេងទៀត",
+  "Change this event": "កែប្រែកម្មវិធីនេះ",
   // §315 SR Hospitality, simpler (Dec 2026)
   "Their dates say they left on {date}, so their beds are free: {beds}": "កាលបរិច្ឆេទរបស់ពួកគេបង្ហាញថាពួកគេបានចាកចេញនៅ {date} ដូច្នេះគ្រែរបស់ពួកគេទំនេរហើយ៖ {beds}",
   "{a} → {b} people": "{a} → {b} នាក់",

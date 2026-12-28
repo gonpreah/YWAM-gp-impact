@@ -198,6 +198,7 @@ const BROWSER = [
   'test-outreach-teams.mjs', // Teams Database: month/quarter/year dashboard over finished teams, one form to add/edit/delete a team; My Ministry picker + banner, period toggle, personal numbers off the page
   'test-hospitality-page.mjs', // SR Hospitality page: menu + My Ministry door for Hospitality and admins only, tonight tiles, week/month/quarter bars, team requests fit / short, Book beds + Pick beds for me, bed clashes, rooms; the 14-day bed calendar; the bed board's tap-to-move, swap and drag; phone and desktop
   'test-hosp-simple-ui.mjs', // SR Hospitality, simpler: Move people (who, then the room, undo, make space), the how-to, ← SR Hospitality from inside, the booking form's steps, left / head-count lines
+  'test-lib-papers-ui.mjs', // the Library's Our papers row: HR's required papers for staff, signed ones ticked, a tap opens one; none uploaded → HR is told where
   'test-duty-page.mjs', // weekly schedules page: My Home card with your duties, the menu, the table (scrolls in its card), Share as image (a PNG), Culinary's draft from last week + name picker + rows + Publish, Hospitality's chores place by place; phone and desktop
   'test-holidays-page.mjs', // national holidays on the leave page (listed, left out of a new request's count, with why) and in Admin → Leave (dated ones edited and saved)
   'test-lead-meeting-ui.mjs', // Board → Meeting against the real api.js: set up, a whole meeting start to end on two phones, Past meetings, the weekday setting, Khmer, 320px, a wide screen

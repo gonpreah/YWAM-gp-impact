@@ -11323,3 +11323,19 @@ How the base's own chores and meals read when the app is in Khmer, on the schedu
 - Wipe the stair railings in hallways 1, 2, 3.
 - Bathroom downstairs
 - Clean the toilet, sink, floor, wall and mirror, and change the trash.
+
+## 316. The outreach visit form on one page; Our papers in the Library (Dec 2026)
+
+"Our papers" is a Library row heading: the papers HR asks everyone to read.
+
+- Our papers → ឯកសាររបស់យើង
+- Upload the staff manual and other papers in HR → ✍️ Required, and they show here for everyone. → ផ្ទុកសៀវភៅណែនាំបុគ្គលិក និងឯកសារផ្សេងទៀតឡើងក្នុង HR → ✍️ ចាំបាច់ ហើយវានឹងបង្ហាញនៅទីនេះសម្រាប់គ្រប់គ្នា។
+- To read and sign → ត្រូវអាន និងចុះហត្ថលេខា
+- To sign one, go to Profile → My contract. → ដើម្បីចុះហត្ថលេខា សូមចូលទៅ ប្រវត្តិរូប → កិច្ចសន្យារបស់ខ្ញុំ។
+- Remove every day → លុបចេញគ្រប់ថ្ងៃ
+- Which team? → ក្រុមណា?
+- a note → កំណត់សម្គាល់
+- +{n} teams → +{n} ក្រុម
+- Description, who goes, other teams → ការពិពណ៌នា អ្នកណាទៅ ក្រុមផ្សេងទៀត
+- Who goes, a note, other teams → អ្នកណាទៅ កំណត់សម្គាល់ ក្រុមផ្សេងទៀត
+- Change this event → កែប្រែកម្មវិធីនេះ

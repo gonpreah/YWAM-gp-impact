@@ -36,13 +36,13 @@ function cevPlanHtml_(){
   return h+'</div>';
 }
 function cevFormHtml_(F){
-  return '<div class="cevForm" id="cevForm"><label class="f" for="cevName">'+esc(t('What is it?'))+'</label><input id="cevName" maxlength="60" value="'+esc(F.name||'')+'" placeholder="'+esc(t('e.g. Game night, Open mic'))+'">'+
+  return '<div class="cevForm" id="cevForm">'+(F.id ? '<div class="evFormHead"><b>'+esc(t('Change this event'))+'</b><button type="button" class="btn ghost small evFormDel" id="cevDel">🗑 '+esc(t('Remove'))+'</button></div>' : '')+'<label class="f" for="cevName">'+esc(t('What is it?'))+'</label><input id="cevName" maxlength="60" value="'+esc(F.name||'')+'" placeholder="'+esc(t('e.g. Game night, Open mic'))+'">'+
     '<div class="chips">'+['game','music','other'].map(function(k){ return '<button type="button" class="chip'+(F.kind===k?' on':'')+'" data-cevkind="'+k+'">'+CEV_KIND[k][0]+' '+esc(t(CEV_KIND[k][1]))+'</button>'; }).join('')+'</div>'+
     '<div class="orTwo"><label class="f">'+esc(t('Day'))+'<input type="date" id="cevDate" value="'+esc(F.date||'')+'" min="'+esc(todayStr())+'"></label>'+
     '<label class="f">'+esc(t('From'))+'<input type="time" id="cevFrom" value="'+esc(F.from||'18:30')+'"></label><label class="f">'+esc(t('To'))+'<input type="time" id="cevTo" value="'+esc(F.to||'')+'"></label></div>'+
     cevPeopleHtml_(F)+
     '<label class="f" for="cevNote">'+esc(t('A note (optional)'))+'</label><input id="cevNote" maxlength="300" value="'+esc(F.note||'')+'">'+
-    '<div class="srqSave"><button class="btn" id="cevSave">'+esc(t('Save'))+'</button><button class="linkbtn" id="cevCancel">'+esc(t('Cancel'))+'</button>'+(F.id ? '<button class="linkbtn danger" id="cevDel">'+esc(t('Remove'))+'</button>' : '')+'</div></div>';
+    '<div class="srqSave"><button class="btn" id="cevSave">'+esc(t('Save'))+'</button><button class="linkbtn" id="cevCancel">'+esc(t('Cancel'))+'</button>'+'</div></div>';
 }
 /* who leads it, who helps, the ministry we partner with (Dec 2026, Andrew: "who's gonna lead it, who's gonna be a part of it … which
    ministry you're gonna partner with") — the campus's people, the cafe team first */

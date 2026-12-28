@@ -819,6 +819,7 @@ function libraryHtml(){
     var going=books.filter(function(x){ return prog[x.id] && !read[x.id]; });
     if(going.length) h+=libRowHtml_('📖 '+esc(t('Continue reading')), going, read, prog);
     if(picks.length) h+=libRowHtml_('⭐ '+esc(t('Start here')), picks, read, prog, 'start');
+    h+=libPapersHtml_();
     var heard=LIB_AUDIO_ON ? GP_LIBRARY.books.filter(function(x){ return libRecFor_(x, libRecLang_(x)); }) : [];
     if(heard.length) h+=libRowHtml_('🎧 '+esc(t('Ready to listen')), heard, read, prog);
     h+=libMineHtml_(read)+libPlansHtml_(read)+lnFeedHtml_();

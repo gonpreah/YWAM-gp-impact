@@ -2051,6 +2051,14 @@ schedules move into the app (nothing is written to Google).
   list a "Now · 2:15 PM" line between what has happened and what is next (`#toNowRow`; things already over are greyed, `.toVisit.past`);
   both move once a minute without a redraw (`toNowTick_`). Khmer §239.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
+- **One page again, Remove first** (Dec 2026, Andrew: "that whole step thing is a bit confusing … when you click on it, you'll be able
+  to delete it on the first thing … things are kind of mushed … make it clearer"; this replaces the steps just below): `orFormHtml_` is
+  one page in sections (`.orFSec`, numbered heads `orFSecHead_`): 👥 Which team? (`#orFSecTeam`, only in the calendar's sheet with more
+  than one team that day) · 🏛 What (`#orFSecWhat`) · 📅 When (`#orFSecWhen`) · ✏️ Who goes, a note, other teams (`details#orfMore`,
+  folded unless something is in it, `S.or.moreOpen`). No Next / Back / steps: Save checks What and When and brings the section to sight
+  (`goSec`, `.orFBad`). A visit opened again leads with what it is and **🗑 Remove** / **✂️ Take out {day} only** at the top (`#orFHead`,
+  `#orfDel`, `#orfDelDay`). Cancel and Save stick to the bottom. Local outreach (`#loDel`) and the Cafe's events (`#cevDel`) have Delete
+  at the top too (`.evFormHead`). tests/test-outreach-ui.mjs opens `#orfMore` before touching a field in it (`orGoStep`). Khmer §316.
 - **One step a screen, and saves that don't get lost** (Dec 2026, Andrew: "on the phone … the scrolling part allows you to scroll sideways … the
   layout of the input is a bit too much … a step by step thing … first for what team, and then rest of the info … make it clear to what you're
   inputting"; "some issues with adding things for teams schedules"). This replaces the one long form described above.
@@ -5629,6 +5637,11 @@ Every Leader Should Read", the current list Uriah sent — Lead Like Jesus, not 
 Principles), on four shelves (Lead & grow, People & culture, Habits & goals, Create &
 communicate). `GP_LIBRARY.startHere` is the "⭐ Start here" chip: ten to read first for
 leading at YWAM GP (culture, teams, hard conversations, vision, systems, execution).
+- **📘 Our papers** (Dec 2026, Andrew: the staff manual "into the library"; end of teams/18-library-plus.js, `libPapersHtml_`, `#libPapers`,
+  `[data-libpaper]`): a row in the Library, after Start here, of the papers HR asks everyone to read (HR → ✍️ Required: the staff manual,
+  the child protection policy…), from the boot's own `reqDocs`, each ticked when signed (`S.required`) and opened through `reqDocFile` /
+  its link (`reqOpenDoc_`). Staff only; with none uploaded HR and admins get a line on where to upload (`#libPapersHint`). **The manual
+  itself is never in the code** (the repo is public): HR uploads it in the app. tests/test-lib-papers-ui.mjs.
 - **Our own words.** Each summary (vibe, big idea, 8–10 key ideas, try this week, "for us
   at YWAM GP", one line) is written for YWAM GP — no quotations, nothing from the books or any
   summary service. Brain and money claims are framed as the author's view where debated.

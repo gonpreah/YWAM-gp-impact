@@ -107,7 +107,8 @@ function loCardHtml_(d, ev, day){
 }
 function loFormHtml_(d){
   var F=S.lo.form, staff=(S.roster||[]).filter(function(p){ return p.campus===S.me.campus && p.name; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
-  var h='<div class="card" id="loForm"><h3 style="margin-top:0">'+esc(F.id ? t('Change this outreach') : t('New outreach'))+'</h3>'+
+  var h='<div class="card" id="loForm"><div class="evFormHead"><h3 style="margin:0">'+esc(F.id ? t('Change this outreach') : t('New outreach'))+'</h3>'+
+    (F.id ? '<button type="button" class="btn ghost small evFormDel" id="loDel">🗑 '+esc(t('Delete'))+'</button>' : '')+'</div>'+
     '<label class="f" for="loTitle">'+esc(t('What is it?'))+'</label><input type="text" id="loTitle" maxlength="80" value="'+esc(F.title)+'" placeholder="'+esc(t('e.g. English corner at the night market'))+'">'+
     '<label class="f">'+esc(t('Kind'))+'</label><div class="rotaChips">'+LO_KINDS.map(function(k){ return '<button type="button" class="chip'+(F.kind===k[0]?' on':'')+'" data-lokind="'+k[0]+'">'+k[1]+' '+esc(t(k[2]))+'</button>'; }).join('')+'</div>'+
     '<label class="f" for="loPlace">'+esc(t('Where?'))+'</label><input type="text" id="loPlace" maxlength="120" value="'+esc(F.place)+'">'+
@@ -121,8 +122,7 @@ function loFormHtml_(d){
   h+='<label class="f" for="loLead">'+esc(t('Who leads it?'))+'</label><select id="loLead"><option value="">'+esc(t('Nobody yet'))+'</option>'+staff.map(function(p){ return '<option value="'+esc(p.id)+'"'+(F.lead===p.id?' selected':'')+'>'+esc(p.name)+'</option>'; }).join('')+'</select>'+
     '<label class="f" for="loNeed">'+esc(t('How many people do you need? (optional)'))+'</label><input type="number" id="loNeed" min="0" max="99" inputmode="numeric" value="'+esc(F.need ? String(F.need) : '')+'">'+
     '<label class="f" for="loNote">'+esc(t('Note (optional)'))+'</label><textarea id="loNote" rows="2" maxlength="400">'+esc(F.note)+'</textarea>'+
-    '<div class="btnRow"><button class="btn" id="loSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="loCancel">'+esc(t('Cancel'))+'</button></div>'+
-    (F.id ? '<button class="linkbtn" id="loDel" style="color:var(--warm);padding-left:0">'+esc(t('Delete this outreach'))+'</button>' : '');
+    '<div class="btnRow"><button class="btn" id="loSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="loCancel">'+esc(t('Cancel'))+'</button></div>';
   return h+'</div>';
 }
 function loFormFrom_(ev){
