@@ -2182,6 +2182,10 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
   function kbVar(up){
     var kb = up ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
     document.documentElement.style.setProperty('--kb', kb + 'px');
+    /* and what is really on screen, for a pop-up that sits at the TOP of it (GP Tasks' add-a-task, 90-gptabs.js): where the
+       visible part starts and how tall it is. iPhone slides the page under the keyboard, so the top of the page isn't the top of the screen */
+    document.documentElement.style.setProperty('--vvTop', (up ? Math.max(0, Math.round(vv.offsetTop)) : 0) + 'px');
+    if(up) document.documentElement.style.setProperty('--vvH', Math.round(vv.height) + 'px'); else document.documentElement.style.removeProperty('--vvH');
   }
   var full = vv.height, width = vv.width, settleNext = false, shrunk = false;
   function update(){

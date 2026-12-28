@@ -24,6 +24,7 @@ var G4_TX={
   rlTap2:{en:'Tap one to open it. ＋ Task adds a task that is already linked to it.',km:'ចុចមួយដើម្បីបើក។ ＋ កិច្ចការ បន្ថែមកិច្ចការដែលភ្ជាប់ជាមួយវារួចហើយ។'},
   linkTo:{en:'Link to a rock / project',km:'ភ្ជាប់ទៅថ្មធំ / គម្រោង'}, linkTeam:{en:'Whose rocks and projects',km:'ថ្មធំ និងគម្រោងរបស់អ្នកណា'}, linkNone:{en:'No rocks or projects here yet.',km:'មិនទាន់មានថ្មធំ ឬគម្រោងនៅទីនេះទេ។'},
   linkOther:{en:'This belongs to {team}. The task counts toward their work.',km:'នេះជារបស់ {team}។ កិច្ចការនេះរាប់ចូលការងាររបស់ពួកគេ។'},
+  nWhat:{en:'What needs doing?',km:'ត្រូវធ្វើអ្វី?'}, nToday:{en:'Today',km:'ថ្ងៃនេះ'}, nTomorrow:{en:'Tomorrow',km:'ថ្ងៃស្អែក'}, nNextWk:{en:'Next week',km:'សប្តាហ៍ក្រោយ'}, nPick:{en:'Pick a day',km:'ជ្រើសថ្ងៃ'}, nTime:{en:'Time',km:'ម៉ោង'},
   fDesc:{en:'Description',km:'ការពិពណ៌នា'}, fDate:{en:'Deadline',km:'ថ្ងៃកំណត់'}, fWho:{en:'Who (one or more people)',km:'អ្នកណា (ម្នាក់ ឬច្រើននាក់)'},
   addTaskP:{en:'Add a task…',km:'បន្ថែមកិច្ចការ…'}, who:{en:'Who',km:'អ្នកណា'}, byWhen:{en:'By when',km:'ត្រឹមពេលណា'}, everyone:{en:'Everyone else',km:'អ្នកផ្សេងទៀត'},
   hereAt:{en:'You’re looking at',km:'អ្នកកំពុងមើល'}, hereBack:{en:'Back to the task',km:'ត្រឡប់ទៅកិច្ចការ'},
@@ -825,3 +826,96 @@ document.addEventListener('click', function(e){
   if(el.hasAttribute('data-g4weekall')){ gpTap(); T.weekAll=el.getAttribute('data-g4weekall')==='1'; render(); return; }
   if((a=el.getAttribute('data-g4goal'))){ e.preventDefault(); e.stopPropagation(); g4GoalToggle_(a); return; }
 }, true);
+
+/* ---- The lists slide (Dec 2026, Andrew: "I like how you did it with the sliding effect, going through the different projects with
+   the tasks. Can you add that sliding effect into the tasks with the lists in the other view") ----
+   The Tasks tab's lists sit side by side in one row that the finger moves (the browser's own scrolling, snapping to a list), as the
+   simple view's board slides between projects. The open list is the real one; the two on each side are pictures of theirs (no ids,
+   no data- attributes, inert), so nothing on the page can find or press them; lists further off are empty until they are near.
+   When the row comes to rest on another list, that list is opened (gptGoList_) and the row is drawn again around it.
+   The row has NO id on purpose: render() puts back the scroll of anything with an id after bind(), which would undo a tab's jump. */
+var G4_SLIDE_NEAR=2;
+function g4SlideGhost_(L){
+  var k={ list:S.gptList, done:S.gptDoneOpen, slide:S.gtSlide }, h='';
+  S.gptList=L.id; S.gptDoneOpen=false; S.gtSlide=null;
+  try { h=gtListHtml_(L); } catch(e){ h=''; }
+  S.gptList=k.list; S.gptDoneOpen=k.done; S.gtSlide=k.slide;
+  return h.replace(/\sid="[^"]*"/g, '').replace(/\sdata-([a-z0-9]+)=/g, ' data-x$1=');
+}
+function g4SlideHtml_(lists, L){
+  if(!L || !lists || lists.length<2 || !g4Open4_()) return gtListHtml_(L);
+  var at=-1; lists.forEach(function(x, i){ if(x.id===L.id) at=i; }); if(at<0) return gtListHtml_(L);
+  return '<div class="g4Slide" data-g4slide="1">'+lists.map(function(x, i){
+    if(i===at) return '<div class="g4Pane on" data-g4pane="'+esc(x.id)+'">'+gtListHtml_(x)+'</div>';
+    return '<div class="g4Pane'+(Math.abs(i-at)>G4_SLIDE_NEAR ? ' far' : '')+'" data-g4pane="'+esc(x.id)+'" inert aria-hidden="true">'+(Math.abs(i-at)>G4_SLIDE_NEAR ? '' : g4SlideGhost_(x))+'</div>'; }).join('')+'</div>';
+}
+function g4SlideBind_(){
+  var row=document.querySelector('.g4Slide'); if(!row) return;
+  var panes=[].slice.call(row.children), on=row.querySelector('.g4Pane.on'); if(!on || !panes.length) return;
+  var left=function(p){ return p.offsetLeft-panes[0].offsetLeft; };
+  /* the row is as tall as its tallest list: the ones beside are cut to the open one's height (or the screen's), so a short list isn't followed by an empty page */
+  row.style.setProperty('--g4ph', Math.max(on.offsetHeight, window.innerHeight-Math.max(0, row.getBoundingClientRect().top)-96)+'px');
+  row.scrollLeft=left(on);
+  var touch=false, tm=0, tries=0, cur=on.getAttribute('data-g4pane');
+  var near=function(){ var x=row.scrollLeft, best=panes[0], bd=1e9; panes.forEach(function(p){ var d=Math.abs(left(p)-x); if(d<bd){ bd=d; best=p; } }); return { p:best, d:bd }; };
+  var rest=function(){ clearTimeout(tm); tm=setTimeout(function(){
+    if(touch || !document.body.contains(row)) return;
+    var n=near(), id=n.p.getAttribute('data-g4pane');
+    if(n.d>3 && tries++<12){ rest(); return; }   // still gliding to its place
+    if(id && id!==S.gptList){ gpTap(); gptGoList_(id, ''); } }, 110); };
+  row.addEventListener('scroll', function(){
+    var id=near().p.getAttribute('data-g4pane');
+    if(id!==cur){ cur=id; document.querySelectorAll('.gtTab[data-gptlist]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-gptlist')===id); }); }   // the tab follows while it slides
+    tries=0; rest(); }, { passive:true });
+  row.addEventListener('touchstart', function(){ touch=true; clearTimeout(tm); }, { passive:true });
+  var up=function(){ touch=false; tries=0; rest(); };
+  row.addEventListener('touchend', up, { passive:true }); row.addEventListener('touchcancel', up, { passive:true });
+}
+
+/* ---- Add a task, the simple view's way (Dec 2026, Andrew: "I like the layout of when you add a task in the simple view. Can we kind of
+   utilize that part into … the 4 tabs … when you type text into it, it kind of brings it up out of the screen … still scroll in the back
+   behind it … keeping [the link to a rock or a project]") ----
+   One pop-up at the TOP of what is on screen (.gtSheet.g4New: --vvTop / --vvH from the keyboard watcher, 11-bind-boot.js), so the keyboard
+   never covers it or pushes it off: a big line for the task, the day as pills (Today · Tomorrow · Next week · 📅 a day from the calendar,
+   then a time), who it is for, the link to a rock or project, a line of details, Save. The ids are the old form's (#gptAddInput,
+   #gptAddDue, #gptAddTime, #gtNewNotes, #gptAddBtn, #gtNewScrim, people picker 'new'), so 12-tasks.js binds and saves it unchanged. */
+function g4Day_(n){ var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function g4NewDays_(){ return [[g4Day_(0), 'nToday'], [g4Day_(1), 'nTomorrow'], [g4Day_(7), 'nNextWk']]; }
+function g4NewHtml_(N, L, asks){
+  var days=g4NewDays_(), isPill=days.some(function(d){ return d[0]===N.due; }), own=N.due && !isPill;
+  var lab=function(k){ return '<span class="g4FL">'+esc(g4_(k))+'</span>'; };
+  return '<div class="scrim" id="gtNewScrim"></div><div class="gtSheet g4New" id="gtNew" role="dialog" aria-label="'+esc(t('New task'))+'">'+
+    '<div class="g4NewTop"><b>'+esc(t('New task'))+'</b>'+(L ? '<span class="g4NewIn">'+(L.scope!=='personal' && g4Dot_(L.dept) ? g4Dot_(L.dept) : '')+esc(gptIsMain_(L) ? t('Inbox') : gptChipName_(L))+'</span>' : '')+
+      '<button class="g4NewX" id="g4NewX" aria-label="'+esc(g4_('cancel'))+'">✕</button></div>'+
+    (asks ? '<p class="hint gtAsks">🤝 '+esc(gpT('A request to {name} — they say whether they can take it on.',{name:t(L.ministry||L.dept)}))+'</p>' : '')+
+    '<input type="text" id="gptAddInput" class="gtNewTitle g4NewTitle" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="'+esc(g4_('nWhat'))+'" aria-label="'+esc(g4_('nWhat'))+'" value="'+esc(N.title||'')+'">'+
+    lab('fDate')+'<div class="g4NewDays" id="g4NewDays">'+days.map(function(d){ return '<button type="button" class="g4Pill'+(N.due===d[0]?' on':'')+'" data-g4nday="'+d[0]+'" aria-pressed="'+(N.due===d[0])+'">'+esc(g4_(d[1]))+'</button>'; }).join('')+
+      '<label class="g4Pill g4PillIn'+(own?' on':'')+'" id="g4NewPick"><span id="g4NewPickL">📅 '+esc(own ? gptWhen_({ due:N.due }) : g4_('nPick'))+'</span><input type="date" id="gptAddDue" value="'+esc(N.due||'')+'" aria-label="'+esc(t('Set date'))+'"></label>'+
+      '<label class="g4Pill g4PillIn'+(N.time?' on':'')+'" id="g4NewTimeP"'+(N.due?'':' hidden')+'><span id="g4NewTimeL">🕒 '+esc(N.time ? g4NewTime_(N.time) : g4_('nTime'))+'</span><input type="time" id="gptAddTime" step="900" value="'+esc(N.time||'')+'" aria-label="'+esc(t('Set time'))+'"></label></div>'+
+    lab('fWho')+ppickHtml_({ key:'new', drop:true, people:ppickPeopleFor_(L), chosen:N.whos, multi:true, placeholder:t('Type a name to give it to them'),
+      onPick:function(id){ N.whos.push(id); render(); }, onRemove:function(id){ N.whos=N.whos.filter(function(x){ return x!==id; }); render(); } })+
+    g4PartHtml_(N)+
+    lab('fDesc')+'<textarea id="gtNewNotes" rows="1" maxlength="2000" placeholder="'+esc(t('Add details'))+'">'+esc(N.notes||'')+'</textarea>'+
+    '<div class="g4NewFoot"><button class="btn g4NewSave" id="gptAddBtn"'+(N.saving?' disabled':'')+'>'+esc(N.saving ? t('Saving…') : t('Save'))+'</button></div></div>';
+}
+function g4NewTime_(hm){ return typeof calTime_==='function' ? calTime_(hm) : hm; }
+/* a day or a time picked: the pills are painted again where they are, never a redraw, so the keyboard and what is being typed stay */
+function g4NewPaint_(){
+  var N=S.gtNew, box=document.getElementById('g4NewDays'); if(!N || !box) return;
+  var isPill=false; box.querySelectorAll('[data-g4nday]').forEach(function(b){ var on=b.getAttribute('data-g4nday')===N.due; if(on) isPill=true; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  var own=!!N.due && !isPill, p=document.getElementById('g4NewPick'), pl=document.getElementById('g4NewPickL'), d=document.getElementById('gptAddDue');
+  if(p) p.classList.toggle('on', own); if(pl) pl.textContent='📅 '+(own ? gptWhen_({ due:N.due }) : g4_('nPick')); if(d && d.value!==(N.due||'')) d.value=N.due||'';
+  var tp=document.getElementById('g4NewTimeP'), tl=document.getElementById('g4NewTimeL'), ti=document.getElementById('gptAddTime');
+  if(tp){ tp.hidden=!N.due; tp.classList.toggle('on', !!N.time); } if(tl) tl.textContent='🕒 '+(N.time ? g4NewTime_(N.time) : g4_('nTime')); if(ti && ti.value!==(N.time||'')) ti.value=N.time||'';
+}
+(function(){
+  document.addEventListener('click', function(e){
+    var el=e.target.closest ? e.target.closest('[data-g4nday],#g4NewX') : null; if(!el || !S.gtNew) return;
+    if(el.id==='g4NewX'){ S.gtNew=null; render(); return; }
+    var d=el.getAttribute('data-g4nday'), N=S.gtNew; gpTap(); N.due=N.due===d ? '' : d; if(!N.due) N.time=''; g4NewPaint_();
+  });
+  /* after 12-tasks.js's own handlers have taken the new day or time */
+  document.addEventListener('change', function(e){ var id=e.target && e.target.id; if((id==='gptAddDue' || id==='gptAddTime') && document.getElementById('g4NewDays')) setTimeout(g4NewPaint_, 0); });
+  document.addEventListener('input', function(e){ var id=e.target && e.target.id; if((id==='gptAddDue' || id==='gptAddTime') && document.getElementById('g4NewDays')) setTimeout(g4NewPaint_, 0); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && S.gtNew && document.querySelector('.g4New')){ S.gtNew=null; render(); } });
+})();

@@ -4060,6 +4060,26 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
 - **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks/Projects · Issues inline, the size of the list tabs (17px icons, counts after the
   word); the calendar, What's what and light / dark are quiet line icons at the right end of the ← My Home line (`.g4Tools`, absolutely placed above
   the row; the appearance one is `data-gptheme`, so `bindGptTheme_` runs it).
+- **The lists slide** (Dec 2026, Andrew: "I like … the sliding effect, going through the different projects with the tasks [in the simple view]. Can
+  you add that … into the tasks with the lists in the other view"; end of 90-gptabs.js): the Tasks tab's lists sit side by side in one row the finger
+  moves (`g4SlideHtml_(lists, L)` from `gptPageHtml_`: `.g4Slide[data-g4slide]`, a pane a list `.g4Pane[data-g4pane=listId]`; the browser's own
+  scrolling with scroll-snap, one list a swipe). The open list is the real one (`.g4Pane.on`); the `G4_SLIDE_NEAR` (2) lists each side are pictures of
+  theirs (`g4SlideGhost_`: `gtListHtml_` with every id taken out and every `data-…` renamed `data-x…`, `inert`), further ones empty. When the row comes to
+  rest on another list that list is opened (`g4SlideBind_` → `gptGoList_`), its tab following as it slides; a tab still jumps straight there. **The row
+  has no id on purpose** — render() puts back the scroll of anything with an id after bind(), which would undo a tab's jump. The older swipe (touchend →
+  next list) stands down while the row is there. **A test must look inside `.g4Pane.on`** for a class selector (a `.gtItem` or `.g4Link` beside it is a picture).
+- **Add a task, the simple view's way** (Andrew: "I like the layout of when you add a task in the simple view … when you type text into it, it kind of
+  brings it up out of the screen … keeping [the link to a rock or a project]"): in the four tabs `gtNewHtml_` hands over to `g4NewHtml_` (`.gtSheet.g4New`,
+  still `#gtNew`): a pop-up at the TOP of what is on screen — `top: var(--vvTop)`, `max-height: var(--vvH)`, which the keyboard watcher (11-bind-boot.js
+  `kbVar`) sets to where the visible part starts and how tall it is while a keyboard is up — so the keyboard never covers it or pushes it off. A big line
+  for the task (`#gptAddInput`), the day as pills (`#g4NewDays`: `[data-g4nday]` Today · Tomorrow · Next week, `#g4NewPick` with the calendar's own
+  `#gptAddDue` laid invisibly over it, then `#g4NewTimeP` / `#gptAddTime` once there is a day — painted in place by `g4NewPaint_`, never a redraw, so
+  typing and the keyboard stay), who (the people picker as a drop-down: `ppickHtml_`'s new `drop: true`), the link (`g4PartHtml_`, as before), details
+  (`#gtNewNotes`), Save stuck to its foot (`#gptAddBtn`), ✕ (`#g4NewX`) / Esc / the dim to close. The old ids, so 12-tasks.js binds and saves it unchanged.
+- **☆ in the Inbox too** (Andrew: "in the inbox would be another place where you can … star … your big 3 weekly goals"): the Inbox's open tasks carry the
+  same ☆ / ★ as This week (`gtListHtml_` passes `{star:true}` for the main list while the four tabs are on; `g4StarHtml_`, `[data-g4goal]`, three goals at most).
+- **A pop-up is open: the page behind stays still** (Andrew: "you can still scroll in the back behind it"; for every `.gtSheet` and `.g4Box`, everyone):
+  `html:has(.gtSheet) { overflow-y:hidden }`, the dim behind a sheet is `touch-action:none`, and a sheet is `overscroll-behavior:contain`.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)
