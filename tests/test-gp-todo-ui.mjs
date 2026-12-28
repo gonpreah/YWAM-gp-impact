@@ -116,8 +116,8 @@ await n.context().close();
 /* projects: new, with a priority, then a rock */
 await act(p, '#gdTabs [data-gdv="projects"]'); ok('Projects: Inbox, given to others and the rocks', /Inbox/.test(await p.innerText('#gdPage')) && !!(await p.$('#gdGiven')) && /girls’ football/.test(await p.innerText('#gdPage')));
 await act(p, '[data-gda="newp"]'); await p.fill('#gdPName', 'Paint the goal posts'); await act(p, '[data-gda="pgo"]'); await w(p, 300); await shot(p, '2-priority');
-await act(p, '[data-gda="setpr"][data-gdv="high"]'); let pj = mem.projects.projects.find((q) => q.title === 'Paint the goal posts');
-ok('a new project, High', !!pj && pj.pri === 'high' && pj.owner === 'dara' && /High/.test(await p.innerText('.gdFlag')), pj);
+await act(p, '#gdSheet [data-gda="setpr"][data-gdv="high"]'); let pj = mem.projects.projects.find((q) => q.title === 'Paint the goal posts');
+ok('a new project, High', !!pj && pj.pri === 'high' && pj.owner === 'dara' && /High/.test(await p.innerText('.gdPD .on')), pj);
 await act(p, '#gdPage .gdAdd'); await p.fill('#gdQ', 'Buy paint'); await act(p, '#gdQGo'); await w(p, 300);
 ok('a task added on its page is in it, mine', T('Buy paint').projId === pj.id && T('Buy paint').assignees.join() === 'dara', T('Buy paint'));
 /* assign from the task */
@@ -127,17 +127,18 @@ await p.fill('#gdSubIn', 'Ask the price'); await act(p, '[data-gda="subadd"]'); 
 await act(p, '#gdSheet [data-gda="close"]:last-child'); ok('its people are on the page to narrow it by', (await p.$$('#gdWho button')).length === 3);
 await act(p, '#gdWho [data-gdid="kim"]'); ok('one person’s tasks', (await p.$$('#gdPage .gdTask')).length === 1); await act(p, '#gdWho [data-gdid=""]');
 await act(p, '.gdHd .gdStar'); await w(p, 300); ok('a project can be in my top 3', goals('dara').some((g) => g.ref === 'project|' + pj.id));
-await act(p, '.gdFlag'); await act(p, '[data-gdv="rock"]'); await w(p, 700);
+await act(p, '#gdPage .gdPD [data-gdv="rock"]'); await w(p, 700);
 let rk = mem.rocks.rocks.find((r) => r.title === 'Paint the goal posts');
 ok('raised to Rock: a rock of this quarter, its task with it', !!rk && rk.q === q && T('Buy paint').rockId === rk.id && !mem.projects.projects.some((y) => y.id === pj.id), rk);
 ok('… and my top 3 follows it', goals('dara').some((g) => rk && g.ref === 'rock|' + rk.id), goals('dara'));
-ok('… the page is the rock’s', /Rock/.test(await p.innerText('.gdFlag')) && /Buy paint/.test(await p.innerText('#gdPage')));
+ok('Rock is in sight on a project’s page, first', (await p.$$eval('#gdPage .gdPD button', (b) => b.map((x) => x.innerText.replace(/[^A-Za-z]/g, '')))).join() === 'Rock,High,Normal,Later'); await shot(p, '7-rock');
+ok('… the page is the rock’s', /Rock/.test(await p.innerText('.gdPD .on')) && /Buy paint/.test(await p.innerText('#gdPage')));
 /* the limit */
 const four = ['a', 'b'].map((i) => rock('rx' + i, 'Youth Education', 'Sports', 'kim', 'Rock ' + i, 'on', '')); mem.rocks.rocks.push(...four);
 await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => !S.bootStale && S.me && S.me.id); await p.evaluate(() => { S.view = 'tasks'; S.gptPageScope = null; gdT_().v = 'projects'; render(); }); await p.waitForSelector('#gdPage .gdRock');
-await act(p, '[data-gda="newp"]'); await p.fill('#gdPName', 'One too many'); await act(p, '[data-gda="pgo"]'); await w(p, 300); await act(p, '[data-gda="setpr"][data-gdv="rock"]');
+await act(p, '[data-gda="newp"]'); await p.fill('#gdPName', 'One too many'); await act(p, '[data-gda="pgo"]'); await w(p, 300); await act(p, '#gdSheet [data-gda="setpr"][data-gdv="rock"]');
 ok('a fifth rock for the team is refused', !mem.rocks.rocks.some((r) => r.title === 'One too many') && !!(await p.$('[data-gda="setpr"]')));
-await act(p, '[data-gda="setpr"][data-gdv="later"]');
+await act(p, '#gdSheet [data-gda="setpr"][data-gdv="later"]');
 /* delete a project */
 await act(p, '#gdPage .gdAdd'); await p.fill('#gdQ', 'Left behind'); await act(p, '#gdQGo'); await w(p, 300);
 await act(p, '[data-gda="delp"]'); await w(p, 400);
@@ -164,7 +165,7 @@ await act(p, '[data-gdissue="' + is('The balls keep going flat').id + '"] [data-
 x = T('Buy a better pump');
 ok('an issue becomes a task: what we will do, due in 7 days, for who', !!x && x.due === D(7) && x.assignees.includes('kim') && is('The balls keep going flat').status === 'solved', [x, is('The balls keep going flat')]);
 await act(p, '[data-gdissue="' + is('Nobody books the field').id + '"] [data-gda="iproj"]'); await w(p, 500);
-ok('an issue becomes a project, and asks how important', mem.projects.projects.some((y) => y.title === 'Nobody books the field') && !!(await p.$('[data-gda="setpr"]')) && is('Nobody books the field').status === 'became'); await act(p, '[data-gda="setpr"][data-gdv="normal"]');
+ok('an issue becomes a project, and asks how important', mem.projects.projects.some((y) => y.title === 'Nobody books the field') && !!(await p.$('[data-gda="setpr"]')) && is('Nobody books the field').status === 'became'); await act(p, '#gdSheet [data-gda="setpr"][data-gdv="normal"]');
 /* stuck */
 await act(p, '#gdTabs [data-gdv="today"]'); await act(p, '#gdPage .gdTask [data-gdid="' + T('Buy whistles').id + '"].gdB'); await act(p, '[data-gda="stuck"]'); await w(p, 700);
 ok('a stuck task makes an issue, and says it is stuck', mem.projects.issues.some((y) => y.title === 'Stuck: Buy whistles') && T('Buy whistles').stage === 'stuck');

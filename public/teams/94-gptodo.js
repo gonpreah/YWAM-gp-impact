@@ -31,7 +31,7 @@ var GD_TX={
   dOfN:{en:'{d} of {n} done',km:'រួច {d} ក្នុង {n}'}, on:{en:'on track',km:'ដើរតាមផែនការ'}, off:{en:'off track',km:'មិនតាមផែនការ'}, dn:{en:'done',km:'រួចរាល់'}, nobody:{en:'Nobody yet',km:'មិនទាន់មាននរណា'}, inRock:{en:'Part of {name}',km:'ជាផ្នែកនៃ {name}'}, inside:{en:'Projects in this rock',km:'គម្រោងក្នុងថ្មធំនេះ'},
   addT:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, addToday:{en:'Add a task for today',km:'បន្ថែមកិច្ចការថ្ងៃនេះ'}, newP:{en:'New project',km:'គម្រោងថ្មី'}, pName:{en:'What is the project?',km:'គម្រោងអ្វី?'}, team:{en:'Whose project?',km:'គម្រោងរបស់អ្នកណា?'}, me:{en:'Just mine',km:'របស់ខ្ញុំ'}, whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams and mine',km:'ក្រុមខ្ញុំ និងខ្ញុំ'},
   doneN:{en:'Done ({n})',km:'រួចរាល់ ({n})'}, doneP:{en:'Finished projects ({n})',km:'គម្រោងដែលរួច ({n})'}, finish:{en:'Finish this project',km:'បញ្ចប់គម្រោងនេះ'}, reopen:{en:'Open it again',km:'បើកឡើងវិញ'}, finished:{en:'Project finished. Well done!',km:'គម្រោងរួចរាល់។ ល្អណាស់!'}, everyone:{en:'Everyone',km:'ទាំងអស់គ្នា'}, noT:{en:'Nothing to do here.',km:'គ្មានអ្វីត្រូវធ្វើនៅទីនេះទេ។'}, back:{en:'Projects',km:'គម្រោង'},
-  prQ:{en:'How important is this project?',km:'គម្រោងនេះសំខាន់ប៉ុណ្ណា?'}, prRock:{en:'Rock',km:'ថ្មធំ'}, prRockS:{en:'One of the quarter’s 3 or 4 biggest things. It shows at every L10.',km:'រឿងធំមួយក្នុង ៣ ឬ ៤ នៃត្រីមាស។ បង្ហាញរាល់កិច្ចប្រជុំ L10។'}, prHigh:{en:'High',km:'ខ្ពស់'}, prHighS:{en:'Important, but not a rock.',km:'សំខាន់ ប៉ុន្តែមិនមែនថ្មធំ។'}, prNormal:{en:'Normal',km:'ធម្មតា'}, prNormalS:{en:'Moving along.',km:'កំពុងដំណើរការ។'}, prLater:{en:'Later',km:'ពេលក្រោយ'}, prLaterS:{en:'A good idea for another time.',km:'គំនិតល្អសម្រាប់ពេលផ្សេង។'},
+  unRock:{en:'Make this rock an ordinary project? Its tasks stay.',km:'ធ្វើថ្មធំនេះជាគម្រោងធម្មតាទេ? កិច្ចការរបស់វានៅដដែល។'}, prQ:{en:'How important is this project?',km:'គម្រោងនេះសំខាន់ប៉ុណ្ណា?'}, prRock:{en:'Rock',km:'ថ្មធំ'}, prRockS:{en:'One of the quarter’s 3 or 4 biggest things. It shows at every L10.',km:'រឿងធំមួយក្នុង ៣ ឬ ៤ នៃត្រីមាស។ បង្ហាញរាល់កិច្ចប្រជុំ L10។'}, prHigh:{en:'High',km:'ខ្ពស់'}, prHighS:{en:'Important, but not a rock.',km:'សំខាន់ ប៉ុន្តែមិនមែនថ្មធំ។'}, prNormal:{en:'Normal',km:'ធម្មតា'}, prNormalS:{en:'Moving along.',km:'កំពុងដំណើរការ។'}, prLater:{en:'Later',km:'ពេលក្រោយ'}, prLaterS:{en:'A good idea for another time.',km:'គំនិតល្អសម្រាប់ពេលផ្សេង។'},
   nowRock:{en:'Now a rock. It will be at the next L10.',km:'ឥឡូវជាថ្មធំ។ វានឹងនៅកិច្ចប្រជុំ L10 បន្ទាប់។'}, notRock:{en:'Not a rock any more. It is a project now.',km:'មិនមែនថ្មធំទៀតទេ។ ឥឡូវជាគម្រោង។'}, max:{en:'This team already has {n} rocks this quarter. Lower one first.',km:'ក្រុមនេះមានថ្មធំ {n} ហើយក្នុងត្រីមាសនេះ។ បន្ថយមួយសិន។'}, learnR:{en:'This one stays a rock until its tasks are done.',km:'មួយនេះនៅជាថ្មធំរហូតដល់កិច្ចការរួច។'},
   qPh:{en:'What needs doing?',km:'ត្រូវធ្វើអ្វី?'}, qTry:{en:'Try: Call the printer tomorrow p1 #booklet @dara',km:'សាក៖ ទូរស័ព្ទទៅរោងពុម្ព ថ្ងៃស្អែក p1 #គម្រោង @dara'}, save:{en:'Add task',km:'បន្ថែមកិច្ចការ'}, saving:{en:'Saving…',km:'កំពុងរក្សាទុក…'}, where:{en:'Project',km:'គម្រោង'}, day:{en:'Day',km:'ថ្ងៃ'}, time:{en:'Time',km:'ម៉ោង'}, prio:{en:'Priority',km:'អាទិភាព'}, who:{en:'Who does it?',km:'អ្នកណាធ្វើ?'}, whoPh:{en:'Type a name…',km:'វាយឈ្មោះ…'}, whoNote:{en:'They get it in their Inbox, with an alert on their phone.',km:'គេទទួលបានក្នុងប្រអប់សំបុត្រ ជាមួយការជូនដំណឹងលើទូរស័ព្ទ។'},
   p1:{en:'Urgent',km:'បន្ទាន់'}, p2:{en:'Important',km:'សំខាន់'}, p3:{en:'Soon',km:'ឆាប់ៗ'}, p4:{en:'Normal',km:'ធម្មតា'}, added:{en:'Task added.',km:'បានបន្ថែមកិច្ចការ។'}, addedFor:{en:'Task given to {name}.',km:'បានឲ្យកិច្ចការទៅ {name}។'}, need:{en:'Write it first.',km:'សូមសរសេរសិន។'}, notSaved:{en:'Could not save. Try again.',km:'រក្សាទុកមិនបាន។ សូមព្យាយាមម្ដងទៀត។'},
@@ -106,6 +106,8 @@ function gdHue_(id){ if(!id) return 'cal-teal';
   for(i=0;i<id.length;i++) n=(n*31+id.charCodeAt(i))%9973; return 'cal-'+GD_HUES[n%GD_HUES.length]; }
 function gdTaskHue_(x){ var L=gptListById_(x.listId); return gdHue_(x.projId || x.rockId || (gdMine_(x) ? '' : (L && L.id))); }
 function gdPriDots_(v, attr){ return '<div class="gdF"><span>'+esc(gd_('prio'))+'</span><div class="gdDots" role="radiogroup" aria-label="'+esc(gd_('prio'))+'">'+[1,2,3,4].map(function(n){ var on=(v||4)===n; return '<button class="gdDot p'+n+(on?' on':'')+'" data-gda="'+attr+'" data-gdi="'+n+'" role="radio" aria-checked="'+on+'"><i aria-hidden="true"></i>'+esc(gd_('p'+n))+'</button>'; }).join('')+'</div></div>'; }
+/* a project's own, in sight on its page (Uriah: "it looks like the rock level priority got taken off"): Rock on top, then High, Normal, Later */
+function gdProjDots_(cur, key, can){ return '<div class="gdDots gdPD" role="radiogroup" aria-label="'+esc(gd_('prQ'))+'">'+[['rock','Rock',''],['high','High','p1'],['normal','Normal','p3'],['later','Later','p4']].map(function(v){ var on=cur===v[0]; return '<button class="gdDot '+(v[2]||'rk')+(on?' on':'')+'" data-gda="setpr" data-gdkey="'+esc(key)+'" data-gdv="'+v[0]+'" role="radio" aria-checked="'+on+'"'+(can?'':' disabled')+'><i aria-hidden="true">'+(v[2]?'':'🪨')+'</i>'+esc(gd_('pr'+v[1]))+'</button>'; }).join('')+'</div>'; }
 function gdIco_(k, id){ return k==='rock' ? '<span aria-hidden="true">🪨</span> ' : k==='project' ? '<span class="gdHash '+gdHue_(id)+'" aria-hidden="true">#</span> ' : ''; }
 var GD_STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg>';
 function gdTop_(){ var r=goalsForWeek(thisWeek()); return ((r && r.items)||[]).filter(function(i){ return i && i.text; }); }
@@ -205,11 +207,11 @@ function gdBoardHtml_(){
 function gdOneHtml_(key){
   var T=gdT_(), p=ppickSplit_(key), k=p[0], r=k==='rock' ? rkFind_(p[1]) : null, y=k==='project' ? gdProj_(p[1]) : null, L=k==='list' ? gptListById_(p[1]) : null;
   if((k==='rock' && !r) || (k==='project' && !y) || (k==='list' && !L)){ T.at=''; return gdProjHtml_(); }
-  var z=r||y, all=gdIn_(key), g=z ? gdProg_(k, z.id) : null, it=r ? pjRockItem_(r) : y ? pjProjItem_(y) : null, pr=r ? 'Rock' : y ? { high:'High', normal:'Normal', later:'Later' }[gdPri_(y)] : '';
+  var z=r||y, all=gdIn_(key), g=z ? gdProg_(k, z.id) : null, it=r ? pjRockItem_(r) : y ? pjProjItem_(y) : null, pr=r ? 'rock' : y ? gdPri_(y) : '';
   var h='<button class="linkbtn gdBack" data-gda="back">‹ '+esc(gd_('back'))+'</button><div class="gdHd"><h1 class="gdH1">'+(r ? '🪨 ' : y ? '<span class="gdHash '+gdHue_(y.id)+'">#</span> ' : '')+esc(z ? z.title : k==='given' ? gd_('given') : L ? gptTitle_(L) : gd_('inbox'))+'</h1>'+(z ? gdStarHtml_(k+'|'+z.id) : '')+'</div>';
   if(z){ var up=y && y.rockId ? rkFind_(y.rockId) : null;
     h+='<p class="gdLead">'+esc(pjTeamName_(z)+' · '+(z.owner ? firstName_(staffName_(z.owner))||'' : gd_('nobody'))+(g.n ? ' · '+gd_('dOfN',{ d:g.done, n:g.n }) : ''))+(up ? ' · 🪨 '+esc(gd_('inRock',{ name:up.title })) : '')+'</p>'+gdBar_(g.pct)+
-      '<div class="gdActs gdPr"><button class="gdFlag'+(r?' rk':'')+'" data-gda="prio" data-gdkey="'+esc(key)+'"'+(it.can ? '' : ' disabled')+'>'+GD_PR_IC[pr.toLowerCase()]+' '+esc(gd_('pr'+pr))+' ▾</button>'+
+      gdProjDots_(pr, key, it.can)+'<div class="gdActs gdPr">'+
       (it.can ? '<button class="gdPill" data-gda="edit" data-gdkey="'+esc(key)+'">✏️ '+esc(gd_('editP'))+'</button>' : '')+(y && it.can && g.n && g.done===g.n && y.status!=='done' ? '<button class="gdPill pri" data-gda="finish">✓ '+esc(gd_('finish'))+'</button>' : '')+(y && y.status==='done' ? '<button class="gdPill" data-gda="reopen">'+esc(gd_('reopen'))+'</button>' : '')+(it.can && !(r && r.learn) ? '<button class="gdPill del" data-gda="delp" data-gdkey="'+esc(key)+'">🗑 '+esc(gd_('del'))+'</button>' : '')+'</div>'; }
   else h+='<p class="gdLead">'+esc(k==='given' ? gd_('givenLead') : k==='in' ? gd_('inboxLead') : '')+'</p>';
   /* whose tasks: tap a face to see one person's */
@@ -336,14 +338,15 @@ function gdQuickGo_(){
     function(){ H.busy=false; });
 }
 function gdListOf_iss_(i){ if(i.dept===ME_ROCK) return gptMain_(); return ((S.gpt||{}).lists||[]).filter(function(L){ return L.canEdit && L.campus===i.campus && L.dept===i.dept && (i.ministry && i.level!=='dept' ? L.scope==='ministry' && L.ministry===i.ministry : L.scope==='dept'); })[0] || gptMain_(); }
-function gdSetPri_(v){
-  var T=gdT_(), H=T.sheet, p=ppickSplit_(H.key), Q=rkQ_('now');
+function gdSetPri_(v, key){   // from the sheet, or straight from the project's page (key)
+  var T=gdT_(), H=T.sheet && T.sheet.k==='prio' ? T.sheet : { key:key||'' }, p=ppickSplit_(H.key), Q=rkQ_('now');
   if(p[0]==='project'){ var y=gdProj_(p[1]); if(!y) return;
     if(v!=='rock') return pjCall_('saveProject', { id:y.id, pri:v }, function(){ T.sheet=null; });
     var n=y.dept===ME_ROCK ? 0 : rocksAll_().filter(function(r){ return r.year===Q.year && r.q===Q.q && r.status!=='done' && rkKey_(r.campus, r.dept, r.ministry)===rkKey_(y.campus, y.dept, y.ministry); }).length;
     if(n>=GD_ROCKS){ showMsg(gd_('max',{ n:n })); return; }
     return pjCall_('projConvert', { kind:'project', id:y.id, to:'rock', year:Q.year, q:Q.q }, function(d){ gdBecame_(H.key, d); showMsg(gd_('nowRock')); }); }
   var r=rkFind_(p[1]); if(!r || v==='rock'){ T.sheet=null; render(); return; } if(r.learn){ showMsg(gd_('learnR')); return; }
+  if(!T.sheet && !gpAsk_(gd_('unRock'))) return;
   pjCall_('projConvert', { kind:'rock', id:r.id, to:'project' }, function(d){ gdBecame_(H.key, d); showMsg(gd_('notRock')); if(v!=='normal' && d.made) setTimeout(function(){ pjCall_('saveProject', { id:d.made.id, pri:v }); }, 0); });
 }
 function gdBecame_(key, d){   // a project is a rock now, or the other way: its page, its tasks and my top 3 follow
@@ -397,7 +400,7 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='delp'){ var dk=ppickSplit_(key), dy=pjFind_(dk[0], dk[1]); if(!dy || !gpAsk_(gd_('delPQ',{ t:dy.title }))) return;   // its tasks stay in their lists, on their own
       return pjCall_(dk[0]==='rock' ? 'deleteRock' : 'deleteProject', dk[1], function(){ T.at=''; T.sheet=null; ((S.gpt||{}).tasks||[]).forEach(function(y){ if(dk[0]==='rock' ? y.rockId===dk[1] : y.projId===dk[1]){ y.projId=''; y.rockId=''; } });
         showMsg(gd_('delGone')); if(gdTopHas_(key)) setTimeout(function(){ gdGoals_(gdTop_().filter(function(g){ return g.ref!==key; })); }, 0); }); }
-    if(a==='prio') return gdOpenSheet_({ k:'prio', key:key }); if(a==='setpr') return gdSetPri_(v); if(a==='edit') return gdOpenSheet_({ k:'edit', key:key });
+    if(a==='prio') return gdOpenSheet_({ k:'prio', key:key }); if(a==='setpr') return gdSetPri_(v, key); if(a==='edit') return gdOpenSheet_({ k:'edit', key:key });
     if(a==='ego'){ var z=pjFind_.apply(null, ppickSplit_(H.key)), nt=String(H.text==null ? '' : H.text).trim(); if(z && nt && nt!==z.title) return pjSave_(z, { title:nt }, function(){ T.sheet=null; }); T.sheet=null; render(); return; }
     if(a==='finish' || a==='reopen'){ var pid=ppickSplit_(T.at)[1]; return pjCall_('saveProject', { id:pid, status:a==='finish' ? 'done' : 'todo' }, function(){ if(a==='finish'){ if(typeof gpConfetti==='function') gpConfetti(); showMsg(gd_('finished')); T.at=''; } }); }
     if(a==='newp') return gdOpenSheet_({ k:'newp', text:'' }, 'gdPName'); if(a==='pgo') return gdNewProj_();

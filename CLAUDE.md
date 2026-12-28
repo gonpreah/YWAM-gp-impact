@@ -9359,7 +9359,8 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   solve, swap, pick3).
 - **Board is not a Kanban**: one column a project (`gdCols_`, `[data-gdcol]`), swiped; Inbox, rocks, High / Normal / Later, then each team list's tasks
   with no project. A task is held (380 ms) or dragged with a mouse into another column (`gdDrag_` → `gdPut_`, which also moves it to that team's list).
-- **A project's priority**: Rock · High · Normal · Later (`pri` on a project; Rock = `projConvert` both ways), four rocks a team (`GD_ROCKS`, on the page). A
+- **A project's priority**: Rock · High · Normal · Later (`pri` on a project; Rock = `projConvert` both ways), four rocks a team (`GD_ROCKS`, on the page). All four are in
+  sight on a project's page (`gdProjDots_`, `.gdPD`; Uriah: "it looks like the rock level priority got taken off"); taking a rock down there asks first. A
   task's `pri` 1–3 (4 = none). Those two fields are all that is new in the store.
 - **Top 3 = this week's weekly goals with `ref`** (`gdStar_`, `gdGoals_`): private as weekly goals are. Quick add reads day, time, p1–p3, #project, @name
   (`gdParse_`). Assigning is saveGpTask's own (campus people, an alert to each); "Given to others" and the faces on a project's page.
