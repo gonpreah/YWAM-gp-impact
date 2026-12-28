@@ -11664,29 +11664,42 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
   const items = (Array.isArray(data.items) ? data.items : []).map(function (x) { return cleanOrItem_(x, trip); }).filter(Boolean);
   if (items.length > OR_MAX.items) return { ok: false, err: 'too_many' };
   const seen = {}; items.forEach(function (x) { if (seen[x.id]) x.id = orId_('ov'); seen[x.id] = 1; });
+  /* Dec 2026, Andrew: "some issues with adding things for teams schedules". The page sends the team's whole list, and it used to
+     replace what was stored — so a visit someone else added (or this person, on another phone or in another team's copy) since this
+     page loaded was wiped by the next save. `base` = the ids the page had: a stored visit it never saw is kept; one it saw and left
+     out was taken away on purpose. A page that sends no `base` (an older copy) replaces the list as before. */
+  const base = Array.isArray(data.base) ? data.base.map(function (x) { return String(x || ''); }).slice(0, 2000) : null;
   const now = new Date().toISOString();
+  let finalItems = items;
   const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
     const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
     const cur = d.scheds[tripId] || null;
     if (!cur && Object.keys(d.scheds).length >= OR_MAX.scheds) return { abort: true, ok: false, err: 'too_many' };
+    const list = items.slice();
+    if (base && cur && Array.isArray(cur.items)) {
+      const known = {}, mine = {}; base.forEach(function (id) { known[id] = 1; }); list.forEach(function (x) { mine[x.id] = 1; });
+      cur.items.forEach(function (x) { if (x && x.id && !known[x.id] && !mine[x.id]) list.push(x); });
+    }
+    if (list.length > OR_MAX.items) return { abort: true, ok: false, err: 'too_many' };
+    finalItems = list;
     const groups = Array.isArray(data.groups) ? cleanOrGroups_(data.groups) : ((cur && Array.isArray(cur.groups)) ? cur.groups : []);   // not sent: kept
     const gids = {}; groups.forEach(function (g) { gids[g.id] = 1; });
-    items.forEach(function (x) { if (x.group && !gids[x.group]) delete x.group; });   // a group taken away: its visits are the whole team's
-    const sc = { items: items, groups: groups, note: orTxt_(data.note, 600), pub: cur && cur.pub ? cur.pub : null, at: now, by: a.s.id, byName: a.s.name || '' };
+    list.forEach(function (x) { if (x.group && !gids[x.group]) delete x.group; });   // a group taken away: its visits are the whole team's
+    const sc = { items: list, groups: groups, note: orTxt_(data.note, 600), pub: cur && cur.pub ? cur.pub : null, at: now, by: a.s.id, byName: a.s.name || '' };
     if (cur && cur.coord) sc.coord = cur.coord;   // asked / transport marks stay with their visits
     if (action === 'publish') {
-      if (!items.length) return { abort: true, ok: false, err: 'empty' };
-      sc.pub = { items: items, groups: groups, note: sc.note, at: now, by: a.s.id, byName: a.s.name || '' };
+      if (!list.length) return { abort: true, ok: false, err: 'empty' };
+      sc.pub = { items: list, groups: groups, note: sc.note, at: now, by: a.s.id, byName: a.s.name || '' };
     }
     if (action === 'unpublish') sc.pub = null;
-    sc.changed = !!sc.pub && (JSON.stringify(sc.pub.items) !== JSON.stringify(items) || (sc.pub.note || '') !== sc.note || JSON.stringify(sc.pub.groups || []) !== JSON.stringify(groups));
-    if (!items.length && !groups.length && !sc.pub && !sc.note) delete d.scheds[tripId]; else d.scheds[tripId] = sc;
+    sc.changed = !!sc.pub && (JSON.stringify(sc.pub.items) !== JSON.stringify(list) || (sc.pub.note || '') !== sc.note || JSON.stringify(sc.pub.groups || []) !== JSON.stringify(groups));
+    if (!list.length && !groups.length && !sc.pub && !sc.note) delete d.scheds[tripId]; else d.scheds[tripId] = sc;
     return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
   if (action !== 'save') {
     try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }
-    if (action === 'publish') try { await orTellLeaders_(a.campus, trip, items, a.s.id); } catch (e) { console.error('outreach: push', e); }
+    if (action === 'publish') try { await orTellLeaders_(a.campus, trip, finalItems, a.s.id); } catch (e) { console.error('outreach: push', e); }
   }
   return orBoardOut_(a);
 }
@@ -12477,11 +12490,24 @@ const HOSP_AWAY_DAYS = 60;
 async function hospAway_(campus) {
   const today = baseToday_(), until = addDays_(today, HOSP_AWAY_DAYS), staff = {};
   (await getStaff_()).forEach(function (r) { if (r && r.active && !r.archived && !isApplicant_(r) && r.campus === campus) staff[r.id] = r; });
-  return (await getTrips_()).filter(function (t) {
-    return t && staff[t.staffId] && (t.status === 'approved' || t.status === 'noted') && t.to >= today && t.from <= until;
-  }).map(function (t) {
-    return { staffId: t.staffId, name: staff[t.staffId].name || '', from: t.from, to: t.to, type: leaveTypeOf_(t) };
-  }).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+  /* Dec 2026, Andrew: someone's "back" day didn't match their leave. A change of dates is a NEW request, so a person can have two
+     that run on from each other (or one still waiting for their mentor): each person's requests that overlap or follow on the next
+     day are one time away, and one still waiting is shown (marked) rather than left out */
+  const rows = (await getTrips_()).filter(function (t) {
+    return t && staff[t.staffId] && (t.status === 'approved' || t.status === 'noted' || t.status === 'pending') && isDate_(t.from) && isDate_(t.to) && t.to >= today && t.from <= until;
+  }).sort(function (a, b) { return a.staffId < b.staffId ? -1 : a.staffId > b.staffId ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+  const out = [];
+  rows.forEach(function (t) {
+    const last = out[out.length - 1], wait = t.status === 'pending';
+    if (last && last.staffId === t.staffId && t.from <= addDays_(last.to, 1)) {
+      if (t.to > last.to) last.to = t.to;
+      if (wait) last.wait = true;
+      last.parts++;
+      return;
+    }
+    out.push({ staffId: t.staffId, name: staff[t.staffId].name || '', from: t.from, to: t.to, type: leaveTypeOf_(t), wait: wait, parts: 1 });
+  });
+  return out.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
 }
 async function getHospitality(username, pin) {
   const a = await hospAuth_(username, pin); if (a.out) return a.out;

@@ -20,7 +20,7 @@
 
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
-var PENDING_KM = {
+var PENDING_KM = {"away until {date}":"នៅឆ្ងាយរហូតដល់ {date}","Not approved yet — these dates may change":"មិនទាន់អនុម័តនៅឡើយ — កាលបរិច្ឆេទទាំងនេះអាចផ្លាស់ប្តូរ","You are changing":"អ្នកកំពុងកែប្រែ","You are adding":"អ្នកកំពុងបន្ថែម","What — not chosen yet":"អ្វី — មិនទាន់ជ្រើសរើសនៅឡើយ","Step {n} of {m}":"ជំហានទី {n} នៃ {m}","When":"ពេលណា","Which team is this for?":"នេះសម្រាប់ក្រុមណា?","What are they doing?":"តើពួកគេធ្វើអ្វី?","When is it?":"តើវានៅពេលណា?","Who goes, and anything to add":"អ្នកណាទៅ និងអ្វីដែលត្រូវបន្ថែម","{min} runs {when}.":"{min} ដំណើរការ {when}។","How many on each was set with what they are doing.":"ចំនួនមនុស្សសម្រាប់នីមួយៗ ត្រូវបានកំណត់រួចនៅពេលជ្រើសអ្វីដែលពួកគេធ្វើ។","Still saving — one moment.":"កំពុងរក្សាទុក — សូមរង់ចាំបន្តិច។","Could not save — check your connection and tap Save again. What you typed is still here.":"មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយចុចរក្សាទុកម្តងទៀត។ អ្វីដែលអ្នកបានវាយនៅដដែល។",
   "No goals for this week yet — tap to set three.": "មិនទាន់មានគោលដៅសម្រាប់សប្តាហ៍នេះទេ — ចុចដើម្បីកំណត់បី។",
   // SR Hospitality: ＋ Mattresses, Pick for me, how to read the beds (Dec 2026) — drafts
   "Pick for me": "ជ្រើសឲ្យខ្ញុំ",
