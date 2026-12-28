@@ -190,14 +190,18 @@ if (savedCalls.length) {
     savedCalls[0][2] === 'Skills Training' && savedCalls[0][3] === 'HR', JSON.stringify(savedCalls[0]));
 }
 
-// the profile: where you serve, to read — set by an admin or the quarter's structure (Nov 2026)
+// the profile: the main ministry is yours to change (Dec 2026); campus and other ministries to read
 await p.evaluate(() => { S.view = 'profile'; render(); });
 await p.waitForTimeout(300);
-ok('the profile shows the main ministry and the other ministries, to read', /Main ministry/.test(await p.$eval('#profPlace', e => e.textContent)) && /HR/.test(await p.$eval('#profPlaceOthers', e => e.textContent)) && !(await p.$('#p_ministries')) && !(await p.$('#p_dept')) && !(await p.$('#p_campus')));
-ok('… and says who changes it', /structure|admin/i.test(await p.$eval('#profPlaceHint', e => e.textContent)));
+ok('the profile has the main ministry to change, the other ministries to read', /Main ministry/.test(await p.$eval('#profPlace', e => e.textContent)) && /HR/.test(await p.$eval('#profPlaceOthers', e => e.textContent)) && !(await p.$('#p_ministries')) && !!(await p.$('select#p_dept')) && !!(await p.$('select#p_ministry')) && !(await p.$('select#p_campus')));
+ok('… and says what an admin still sets', /admin/i.test(await p.$eval('#profPlaceHint', e => e.textContent)));
 await p.click('#saveProfBtn');
 await p.waitForTimeout(600);
-ok('saving the profile sends no campus, department or ministries', profileSaves.length === 1 && !('ministries' in profileSaves[0]) && !('dept' in profileSaves[0]) && !('campus' in profileSaves[0]), JSON.stringify(profileSaves));
+ok('saving it unchanged sends no campus, department or ministries', profileSaves.length === 1 && !('ministries' in profileSaves[0]) && !('dept' in profileSaves[0]) && !('campus' in profileSaves[0]), JSON.stringify(profileSaves));
+await p.evaluate(() => { S.view = 'profile'; render(); }); await p.waitForTimeout(300);
+const other = await p.evaluate(() => { const m = document.getElementById('p_ministry'); return [...m.options].map((o) => o.value).find((v) => v && v !== S.me.ministry); });
+await p.selectOption('#p_ministry', other); await p.click('#saveProfBtn'); await p.waitForTimeout(600);
+ok('picking another main ministry saves it', profileSaves.length === 2 && profileSaves[1].ministry === other && !!profileSaves[1].dept && !('campus' in profileSaves[1]), JSON.stringify(profileSaves[1]));
 ok('no console/page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 
 // an admin: every ministry on the campus, as Department / Ministry dropdowns

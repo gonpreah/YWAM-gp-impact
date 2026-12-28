@@ -2502,12 +2502,12 @@ async function updateProfile_(s, payload) {
     const idx = rows.findIndex(function (r) { return r.id === s.id; });
     if (idx === -1) return { abort: true, ok: false };
     const rec = rows[idx];
-    /* Where someone serves is not theirs to change (Nov 2026, Andrew: "instead of edit profile details of the individual,
-       have that in the admin section … the ministry will change based on where they are according to the structure that
-       leadership team sets quarterly"): campus, department, ministry, title and other ministries are set by an admin
-       (adminUpdateStaff) or by the quarter's structure (applyStructure). The person picks them once, as a first guess,
-       in the steps after sign-up (setupTodo) or while their account waits for an admin (awaiting). */
-    if (!(setupDue_(rec) || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; }
+    /* The main department and ministry are the person's own to change again (Dec 2026, Uriah: "take off the lock on their profile
+       that makes it to where the staff can't change their job position"; Nov 2026 had left them to an admin and the quarter's
+       structure). A move INTO Campus Leadership still waits for an admin (below). Campus and other ministries stay an admin's or
+       the structure's, except in the steps after sign-up (setupTodo) or while the account waits (awaiting). */
+    const placeWas = (rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || '');
+    if (!(setupDue_(rec) || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.ministries; }
     if (payload.name !== undefined) { const nm = String(payload.name || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (nm) rec.name = nm; }
     if (payload.campus !== undefined && CAMPUS_IDS_.indexOf(payload.campus) > -1) rec.campus = payload.campus;   // a real campus or nothing
     /* Moving yourself INTO Campus Leadership waits for an admin (Oct 2026, Uriah) — the
@@ -2531,6 +2531,8 @@ async function updateProfile_(s, payload) {
       // Campus Leadership picks its own title (Oct 2026): International or National Campus Director
       if (payload.cdKind !== undefined) rec.cdKind = CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '';
     }
+    /* moved themself: an admin's hold on the old place no longer says where they are */
+    if (placeWas !== (rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || '')) { const ov = adminSetOf_(rec); if (ov.main) { ov.main = null; adminSetPut_(rec, ov); } }
     if (payload.cancelCltRequest) delete rec.cltRequest;
     if (payload.setupDone && setupDue_(rec)) { delete rec.setupTodo; rec.setupDone = new Date().toISOString(); }   // the steps after sign-up are done (22-setup.js)
     if (payload.birthday !== undefined) rec.birthday = cleanBirthday_(payload.birthday);

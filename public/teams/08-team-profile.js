@@ -786,8 +786,8 @@ function applyTheme(v){
 /* Every position you hold, together: your campus role, the ministries you lead, your
    YWAM GP places and your seat on the Advisory Board. The campus role is yours to change
    below; the YWAM GP and board places an admin sets, on your account (Admin → Positions). */
-/* Where someone serves is set by an admin or the quarter's structure, not on their own profile (Nov 2026, Andrew) —
-   updateProfile ignores it once the steps after sign-up are done. Shown here to read. */
+/* The main department and ministry are yours to change (Dec 2026, Uriah: "take off the lock"); campus and other ministries an admin or the
+   quarter's structure sets, so they show here to read. A move into Campus Leadership waits for an admin (updateProfile). */
 function profPlaceLocked_(){ return !(S.me && S.me.setupTodo); }
 function profPlaceHtml_(){
   var c=(CAMPUSES.filter(function(x){ return x.id===S.me.campus; })[0]||{}).name||S.me.campus||'—';
@@ -796,10 +796,11 @@ function profPlaceHtml_(){
   return '<div class="profPlace" id="profPlace">'+cltRequestBannerHtml_()+
     row(t('Campus'), c, 'profPlaceCampus')+
     (gpHomeIs_(S.me) ? '<p class="hint" id="profGpHome" style="margin:6px 0 0">🌏 '+esc(gpT('{where}. Your job is YWAM GP itself, so there is no campus ministry to choose. An admin sets this on your account.',{where:gpHomeLine_(S.me)}))+'</p>' :
-      row(t('Main department'), S.me.dept ? t(S.me.dept) : '', 'profPlaceDept')+
-      row(t('Main ministry'), S.me.ministry ? (orgTitleOf_(S.me) && S.me.dept===BL_DEPT ? orgTitleText_(orgTitleOf_(S.me)) : t(S.me.ministry)) : '', 'profPlaceMin')+
+      '<input type="hidden" id="p_campus" value="'+esc(S.me.campus||'')+'"><label class="f">'+esc(t('Main department'))+'</label><select id="p_dept">'+(deptsFor(S.me.campus).indexOf(S.me.dept)>-1 ? '' : '<option value="">'+esc(t('— choose —'))+'</option>')+
+        deptsFor(S.me.campus).map(function(d){ return '<option value="'+esc(d)+'"'+(S.me.dept===d?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select>'+
+      '<label class="f">'+esc(t('Main ministry'))+'</label><select id="p_ministry"></select><div class="hint">'+esc(t('The one My Ministry opens on.'))+'</div>'+
       (others.length ? row(t('Other ministries'), others.join(' · '), 'profPlaceOthers') : ''))+
-    '<p class="hint" id="profPlaceHint" style="margin:6px 0 0">🔒 '+esc(t('Where you serve is set each quarter by your campus leadership’s structure, or by an admin. If it’s wrong, ask an admin.'))+'</p></div>';
+    '<p class="hint" id="profPlaceHint" style="margin:8px 0 0">'+esc(gpHomeIs_(S.me) ? t('An admin sets your campus.') : t('Moving into Campus Leadership waits for an admin’s yes. An admin sets your campus and any other ministries.'))+'</p></div>';
 }
 function myPositionsHtml_(){
   var me=S.me, O=S.org||{}, rows=[];

@@ -855,6 +855,11 @@ in the leadership My Ministry, and it shows in Team → Structure … profile fa
 leadership etc. Once a person makes their profile the ministry will change based on where they are according to the
 structure that leadership team sets quarterly. But also, as admin, you can override to custom add people in ministries and
 it won't affect the structure."
+- **Your own main department and ministry are open again** (Dec 2026, Uriah: "take off the lock on their profile that makes it to where the
+  staff can't change their job position"; this replaces the next line for those two). Profile & settings has the two pickers (`#p_dept`,
+  `#p_ministry` in `#profPlace`), sent only when changed; `updateProfile_` takes them and lets go of an admin's hold (`adminSet.main`).
+  Still waiting for an admin: a move INTO Campus Leadership (`cltRequest`). Still an admin's or the structure's: campus and other
+  ministries. Making a quarter live, or Apply again, puts people back where the structure has them (its list is shown first).
 - **Not on your own profile**: `updateProfile_` ignores campus, dept, ministry, cdKind and ministries unless the account
   is still in the steps after sign-up (`setupTodo`) or waiting for an admin (`awaiting`) — the one time someone picks, as a
   first guess. Profile & settings shows them to read (`profPlaceHtml_`, `#profPlace`, `#profPlaceCampus` / `Dept` / `Min` /

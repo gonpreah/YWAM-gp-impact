@@ -48,16 +48,18 @@ async function call(fn, args) {
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('ok   ' + n); } else { fail++; console.log('FAIL ' + n + (x !== undefined ? '  → ' + x : '')); } };
 
-console.log('=== nobody moves themselves ===');
+console.log('=== your own main ministry is yours to change; the rest is not ===');
 let r = await call('updateProfile', ['rith', '1234', { campus: 'siemreap', dept: 'Skills Training', ministry: 'Finances', ministries: ['Youth Education|YDC'], name: 'Rith S.' }]);
 ok('a set-up profile saves the rest (the name) …', r.ok && prof('a').name === 'Rith S.');
-ok('… but not campus, department, ministry or other ministries', prof('a').campus === 'poipet' && prof('a').ministry === 'Cafe' && !(prof('a').ministries || []).length, JSON.stringify([prof('a').campus, prof('a').dept, prof('a').ministry, prof('a').ministries]));
-r = await call('fin2Get', ['rith', '1234', 'poipet']);
-ok('so a Cafe member can’t reach the finance tool by ticking Finances', r.ok === false || !r.canEdit, JSON.stringify(r).slice(0, 80));
+ok('… and the main department and ministry (Dec 2026, Uriah), but not campus or other ministries', prof('a').campus === 'poipet' && prof('a').ministry === 'Finances' && !(prof('a').ministries || []).length, JSON.stringify([prof('a').campus, prof('a').dept, prof('a').ministry, prof('a').ministries]));
+await call('updateProfile', ['rith', '1234', { dept: 'Community Service', ministry: 'Cafe' }]);
+ok('… and back again', prof('a').ministry === 'Cafe' && prof('a').dept === 'Community Service');
 r = await call('updateProfile', ['newp', '1234', { campus: 'poipet', dept: 'Youth Education', ministry: 'YDC', setupDone: true }]);
 ok('a new person picks theirs once, in the steps after sign-up', r.ok && prof('n').ministry === 'YDC' && !prof('n').setupTodo);
 r = await call('updateProfile', ['newp', '1234', { dept: 'Youth Education', ministry: 'Worship' }]);
-ok('… and not afterwards', prof('n').ministry === 'YDC');
+ok('… and can change it later', prof('n').ministry === 'Worship'); await call('updateProfile', ['newp', '1234', { dept: 'Youth Education', ministry: 'YDC' }]);
+r = await call('updateProfile', ['newp', '1234', { dept: 'Campus Leadership', ministry: 'Campus Director' }]);
+ok('… but Campus Leadership waits for an admin', r.cltPending === true && prof('n').dept === 'Youth Education' && !!prof('n').cltRequest); await call('updateProfile', ['newp', '1234', { cancelCltRequest: true }]);
 
 console.log('=== an admin’s placements stand apart from the structure ===');
 const st = await call('getStructure', ['vanna', '1234', 'poipet']);

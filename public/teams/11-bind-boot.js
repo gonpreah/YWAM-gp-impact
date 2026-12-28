@@ -1998,7 +1998,10 @@ function bind(){
       joined:document.getElementById('p_joined').value.trim(),
       debt:S.profile&&S.profile.debt?true:false
     };
-    if(document.getElementById('p_dept')){   // only while setting up — afterwards an admin or the structure sets it (profPlaceLocked_)
+    if(document.getElementById('profPlace')){   // only what changed: saving a phone number moves nobody
+      if(document.getElementById('p_dept')){ var np=minSelValue_('p_ministry','p_dept'), nd=document.getElementById('p_dept').value;
+        if(nd && (nd!==(S.me.dept||'') || np.ministry!==(S.me.ministry||'') || (np.cdKind!==undefined && np.cdKind!==(myCdKind_()||'')))){ payload.dept=nd; payload.ministry=np.ministry; if(np.cdKind!==undefined) payload.cdKind=np.cdKind; } }
+    } else if(document.getElementById('p_dept')){   // the steps after sign-up
       payload.campus=document.getElementById('p_campus').value; payload.dept=document.getElementById('p_dept').value;
       payload.ministry=minSelValue_('p_ministry','p_dept').ministry;
       payload.ministries=[].map.call(document.querySelectorAll('[data-pmin]:checked'), function(c){ return c.getAttribute('data-pmin'); });

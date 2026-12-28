@@ -171,7 +171,7 @@ const main = (page) => page.$eval('#main', e => e.innerText);
   ok('choosing National Campus Director saves it', d.ministry === 'Campus Director' && d.cdKind === 'national', d.ministry + '/' + d.cdKind);
   const { ctx, page } = await open('dara');
   await page.evaluate(() => { S.view = 'profile'; render(); }); await page.waitForTimeout(600);
-  ok('… and the profile shows it, to read — no picker there any more', /National Campus Director/.test(await page.$eval('#profPlaceMin', (e) => e.textContent)) && !(await page.$('#p_ministry')));
+  ok('… and the profile has it picked, theirs to change', /National Campus Director/.test(await page.$eval('#p_ministry', (e) => e.selectedOptions[0].textContent)));
   await ctx.close();
   await call('adminUpdateStaff', ['uriah', '1234', 'st3', { dept: 'Campus Leadership', ministry: 'Community Service', cdKind: '' }]);
   const d2 = mem.staff.find((r) => r.id === 'st3');

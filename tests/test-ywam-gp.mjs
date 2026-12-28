@@ -117,10 +117,9 @@ ok('an admin removes a board member', r.body.ok && r.body.board.length === 2);
 r = await call('getYwamGp', ['mary', '4321']);
 ok('… whose login then stops working', r.body.ok === false);
 
-/* ---------- Campus Leadership picks its own title — once, in the steps after sign-up (Nov 2026: afterwards an admin or
-   the quarter's structure sets where someone serves; Profile & settings only shows it) ---------- */
+/* ---------- Campus Leadership picks its own title, on their own profile (open again since Dec 2026) ---------- */
 r = await call('updateProfile', ['vanna', '1234', { dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }]);
-ok('a set-up profile can’t change its own title any more', mem.staff.find((x) => x.id === 'st_pp').cdKind !== 'national');
+ok('a Campus Leadership member can change their own title', mem.staff.find((x) => x.id === 'st_pp').cdKind === 'national');
 mem.staff.forEach((x) => { if (x.id === 'st_pp' || x.id === 'st_cafe') x.setupTodo = true; });   // the steps after sign-up
 r = await call('updateProfile', ['vanna', '1234', { dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }]);
 let g = await call('getYwamGp', ['kanha', '1234']);

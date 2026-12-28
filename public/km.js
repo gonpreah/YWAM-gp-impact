@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "An admin sets your campus.": "អ្នកគ្រប់គ្រងកំណត់ទីតាំងរបស់អ្នក។",
+  "Moving into Campus Leadership waits for an admin’s yes. An admin sets your campus and any other ministries.": "ការផ្លាស់ចូលក្រុមដឹកនាំទីតាំង រង់ចាំអ្នកគ្រប់គ្រងយល់ព្រម។ អ្នកគ្រប់គ្រងកំណត់ទីតាំង និងការបម្រើផ្សេងទៀតរបស់អ្នក។",
   "The meeting has ended. Here is its record.": "កិច្ចប្រជុំបានបញ្ចប់ហើយ។ នេះជាកំណត់ត្រារបស់វា។",
   "A meeting was already held today. Start another one?": "ថ្ងៃនេះបានប្រជុំរួចហើយ។ ចាប់ផ្តើមមួយទៀតឬ?",
   'Here now · {n}': 'នៅទីនេះឥឡូវ · {n}',
