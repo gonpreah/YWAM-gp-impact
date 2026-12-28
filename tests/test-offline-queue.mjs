@@ -12,11 +12,13 @@
    go dark, the same as the "no bars" scenario being described. */
 import { PUBLIC, CHROMIUM, openHealth } from './env.mjs';
 import { chromium } from 'playwright';
+import { pinAll } from './clock.mjs';
+/* one fixed moment (a Friday in Cambodia, mid-November): on the real clock, 28-31 December are week 1 of the next year, where there is
+   no "last week" to compare with and this week's goals start empty (Dec 2026). */
+await pinAll(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-20T10:00:00+07:00');
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pinAll } from './clock.mjs';
-await pinAll('2026-12-16T10:00:00+07:00');   // one fixed scenario, not the week the year turns (28 Dec is week 1 of the next)
 
 const ROOT = PUBLIC;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };

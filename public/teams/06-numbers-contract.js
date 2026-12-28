@@ -2020,7 +2020,8 @@ function hospAwayHtml_(H){
   var now=A.filter(function(a){ return a.from<=today; }), soon=A.filter(function(a){ return a.from>today; });
   var line=function(a){ var bed=hospBedOf_(H, a.staffId), d=new Date(a.to+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+1);
     return '<div class="hospAwayRow" data-hospaway="'+esc(a.staffId)+'"><b>'+esc(a.name)+'</b> <span class="rowSub">· '+esc(whosAwayLabel_(a))+'</span>'+
-      '<div class="rowSub">'+esc(a.from<=today ? gpT('Back {date}',{date:hospDate_(d.toISOString().slice(0,10))}) : hospDate_(a.from)+' → '+hospDate_(a.to))+(bed ? ' · 🛏 '+esc(bed) : '')+'</div></div>'; };
+      '<div class="rowSub">'+esc(a.from<=today ? gpT('Back {date}',{date:hospDate_(d.toISOString().slice(0,10))})+' · '+gpT('away until {date}',{date:hospDate_(a.to)}) : hospDate_(a.from)+' → '+hospDate_(a.to))+(bed ? ' · 🛏 '+esc(bed) : '')+'</div>'+
+      (a.wait ? '<div class="rowSub hospAwayWait">⏳ '+esc(t('Not approved yet — these dates may change'))+'</div>' : '')+'</div>'; };
   return '<div class="card slim hospAway" id="hospAway"><b>🧳 '+esc(t('Staff away'))+'</b>'+
     '<div class="hospWeekPart">'+esc(t('Off base now'))+' · '+now.length+'</div>'+(now.length ? now.map(line).join('') : '<p class="sub" style="margin:2px 0">'+esc(t('Everyone is on base.'))+'</p>')+
     (soon.length ? '<div class="hospWeekPart">'+esc(t('Coming up'))+' · '+soon.length+'</div>'+soon.map(line).join('') : '')+'</div>';

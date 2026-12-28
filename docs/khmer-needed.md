@@ -11115,7 +11115,44 @@ the points under your name on My Home.
 
 The Weekly goals widget on My Home's card, when the week has none.
 
-## 313. The morning chores and the cooking schedule (Dec 2026)
+
+## §311 Outreach schedule, one step at a time; Staff away (Dec 2026)
+
+The outreach visit form now goes step by step (team, what, when, details) with a summary on top; SR Hospitality's Staff away joins follow-on leave and marks one still waiting.
+
+- away until {date} → នៅឆ្ងាយរហូតដល់ {date}
+- Not approved yet — these dates may change → មិនទាន់អនុម័តនៅឡើយ — កាលបរិច្ឆេទទាំងនេះអាចផ្លាស់ប្តូរ
+- You are changing → អ្នកកំពុងកែប្រែ
+- You are adding → អ្នកកំពុងបន្ថែម
+- What — not chosen yet → អ្វី — មិនទាន់ជ្រើសរើសនៅឡើយ
+- Step {n} of {m} → ជំហានទី {n} នៃ {m}
+- When → ពេលណា
+- Which team is this for? → នេះសម្រាប់ក្រុមណា?
+- What are they doing? → តើពួកគេធ្វើអ្វី?
+- When is it? → តើវានៅពេលណា?
+- Who goes, and anything to add → អ្នកណាទៅ និងអ្វីដែលត្រូវបន្ថែម
+- {min} runs {when}. → {min} ដំណើរការ {when}។
+- How many on each was set with what they are doing. → ចំនួនមនុស្សសម្រាប់នីមួយៗ ត្រូវបានកំណត់រួចនៅពេលជ្រើសអ្វីដែលពួកគេធ្វើ។
+- Still saving — one moment. → កំពុងរក្សាទុក — សូមរង់ចាំបន្តិច។
+- Could not save — check your connection and tap Save again. What you typed is still here. → មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយចុចរក្សាទុកម្តងទៀត។ អ្វីដែលអ្នកបានវាយនៅដដែល។
+
+
+## §312 Admin → Leave: change or remove a request (Dec 2026)
+
+- Change this request → កែប្រែសំណើនេះ
+- Changed by {name} → កែប្រែដោយ {name}
+- Kind of leave → ប្រភេទច្បាប់
+- They are told on their phone when the days, kind or status change. → ពួកគេនឹងទទួលបានដំណឹងនៅលើទូរស័ព្ទ នៅពេលថ្ងៃ ប្រភេទ ឬស្ថានភាពផ្លាស់ប្តូរ។
+- Remove this request → លុបសំណើនេះ
+- Pick both days. → សូមជ្រើសរើសថ្ងៃទាំងពីរ។
+- The last day must be on or after the first. → ថ្ងៃចុងក្រោយត្រូវតែនៅថ្ងៃដំបូង ឬក្រោយនោះ។
+- That is longer than leave can be. → នោះវែងជាងរយៈពេលច្បាប់ដែលអនុញ្ញាត។
+- That request isn’t there any more. → សំណើនោះមិនមានទៀតទេ។
+- Leave request changed → បានកែប្រែសំណើសុំច្បាប់
+- Leave request removed → បានលុបសំណើសុំច្បាប់
+- Remove this leave request? It is gone for good. → លុបសំណើសុំច្បាប់នេះឬ? វានឹងបាត់ជារៀងរហូត។
+
+## 314. The morning chores and the cooking schedule (Dec 2026)
 
 How the base's own chores and meals read when the app is in Khmer, on the schedule, My Home and the shared picture. Check the everyday words for cleaning. The first is the link under the verse of the day.
 

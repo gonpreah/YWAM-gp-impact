@@ -6,6 +6,10 @@
    underneath. Nothing about any one person is on a slide. */
 import { PUBLIC, CHROMIUM, openHealth } from './env.mjs';
 import { chromium } from 'playwright';
+import { pinAll } from './clock.mjs';
+/* one fixed moment (a Friday in Cambodia, mid-November): on the real clock, 28-31 December are week 1 of the next year, where there is
+   no "last week" to compare with and this week's goals start empty (Dec 2026). */
+await pinAll(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-20T10:00:00+07:00');
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

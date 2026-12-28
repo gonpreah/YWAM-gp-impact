@@ -21,7 +21,35 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
-  /* the cooking schedule and the morning chores (§313) */
+  /* from the live branch: outreach schedule steps and staff away */
+  "Change this request": "កែប្រែសំណើនេះ",
+  "Changed by {name}": "កែប្រែដោយ {name}",
+  "Kind of leave": "ប្រភេទច្បាប់",
+  "They are told on their phone when the days, kind or status change.": "ពួកគេនឹងទទួលបានដំណឹងនៅលើទូរស័ព្ទ នៅពេលថ្ងៃ ប្រភេទ ឬស្ថានភាពផ្លាស់ប្តូរ។",
+  "Remove this request": "លុបសំណើនេះ",
+  "Pick both days.": "សូមជ្រើសរើសថ្ងៃទាំងពីរ។",
+  "The last day must be on or after the first.": "ថ្ងៃចុងក្រោយត្រូវតែនៅថ្ងៃដំបូង ឬក្រោយនោះ។",
+  "That is longer than leave can be.": "នោះវែងជាងរយៈពេលច្បាប់ដែលអនុញ្ញាត។",
+  "That request isn’t there any more.": "សំណើនោះមិនមានទៀតទេ។",
+  "Leave request changed": "បានកែប្រែសំណើសុំច្បាប់",
+  "Leave request removed": "បានលុបសំណើសុំច្បាប់",
+  "Remove this leave request? It is gone for good.": "លុបសំណើសុំច្បាប់នេះឬ? វានឹងបាត់ជារៀងរហូត។",
+  "away until {date}": "នៅឆ្ងាយរហូតដល់ {date}",
+  "Not approved yet — these dates may change": "មិនទាន់អនុម័តនៅឡើយ — កាលបរិច្ឆេទទាំងនេះអាចផ្លាស់ប្តូរ",
+  "You are changing": "អ្នកកំពុងកែប្រែ",
+  "You are adding": "អ្នកកំពុងបន្ថែម",
+  "What — not chosen yet": "អ្វី — មិនទាន់ជ្រើសរើសនៅឡើយ",
+  "Step {n} of {m}": "ជំហានទី {n} នៃ {m}",
+  "When": "ពេលណា",
+  "Which team is this for?": "នេះសម្រាប់ក្រុមណា?",
+  "What are they doing?": "តើពួកគេធ្វើអ្វី?",
+  "When is it?": "តើវានៅពេលណា?",
+  "Who goes, and anything to add": "អ្នកណាទៅ និងអ្វីដែលត្រូវបន្ថែម",
+  "{min} runs {when}.": "{min} ដំណើរការ {when}។",
+  "How many on each was set with what they are doing.": "ចំនួនមនុស្សសម្រាប់នីមួយៗ ត្រូវបានកំណត់រួចនៅពេលជ្រើសអ្វីដែលពួកគេធ្វើ។",
+  "Still saving — one moment.": "កំពុងរក្សាទុក — សូមរង់ចាំបន្តិច។",
+  "Could not save — check your connection and tap Save again. What you typed is still here.": "មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយចុចរក្សាទុកម្តងទៀត។ អ្វីដែលអ្នកបានវាយនៅដដែល។",
+  /* the cooking schedule and the morning chores (§314) */
   "Photo Release Form": "ទម្រង់អនុញ្ញាតឱ្យប្រើប្រាស់រូបថត",
   "Accident Waiver and Release of Liability Form": "ទម្រង់លើកលែង និងដោះលែងពីការទទួលខុសត្រូវចំពោះគ្រោះថ្នាក់",
   "Liability Release Waiver": "លិខិតលើកលែង និងដោះលែងពីការទទួលខុសត្រូវ",

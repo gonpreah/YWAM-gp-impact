@@ -4,7 +4,7 @@ import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { pinNodeClock } from './clock.mjs';
-pinNodeClock('2026-12-16T10:00:00+07:00');   // well inside a year: these fixtures are 'yesterday' and 'last week', which on 28 December are another week year
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: the days around 28–31 Dec are the next week year, and its weeks and years read wrong then
 
 const TMP = tmpDir('csauto');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });

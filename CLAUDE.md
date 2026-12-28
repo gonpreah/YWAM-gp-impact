@@ -2051,6 +2051,24 @@ schedules move into the app (nothing is written to Google).
   list a "Now · 2:15 PM" line between what has happened and what is next (`#toNowRow`; things already over are greyed, `.toVisit.past`);
   both move once a minute without a redraw (`toNowTick_`). Khmer §239.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
+- **One step a screen, and saves that don't get lost** (Dec 2026, Andrew: "on the phone … the scrolling part allows you to scroll sideways … the
+  layout of the input is a bit too much … a step by step thing … first for what team, and then rest of the info … make it clear to what you're
+  inputting"; "some issues with adding things for teams schedules"). This replaces the one long form described above.
+  - **The form** (`orFormHtml_`, `#orForm[data-orfcur]`): steps `orFSteps_` — 👥 team (only in the calendar's sheet, new, more than one team here
+    that day: `orFHere_`, big buttons `.orTeamBig[data-orfteam]`, a tap goes on) · 🏛 what (kind, then the tiles or the title) · 📅 when (all day,
+    days, times, "{ministry} runs …" `#orFRuns`, repeat, the clashes) · ✏️ details (who goes, how many, note, also add to). On top, always, what is
+    being put in (`#orFSum`: the team (+ the other teams it is also added to), what, when — each `[data-orfstep]`, a tap back to that step) and the
+    steps (`#orFProg`). `#orFTitle` "Step n of m". At the foot `#orFNav`: ‹ Back (`#orfBack`) or Cancel, Next › (`#orfNext`, refuses a step not
+    filled in: no ministry or title, an end before the start), and Save (`#orfSave`) on the last step — on every step for a visit opened again.
+    Values are kept on `S.or.form` as typed (`keepTyped`), so moving between steps loses nothing. The sheet hides anything wider than the phone.
+    tests/test-outreach-ui.mjs moves the form to a field's step by itself before touching it (`orAutoStep`, `OR_STEP_OF`) — a new field of the
+    form needs its selector there.
+  - **Saving** (`orSaveTo_`): its own flag (`S.or.saving`; it used the app-wide `S.busy`, so a Save tapped while anything else was on its way did
+    nothing, silently); the button reads "Saving…"; a new visit gets its id on the page (`orNewId_`), so one automatic retry after a dropped
+    connection, or `busy` from the store, never makes it twice; a failure says so and leaves the form open as typed. **Server** (`outreachSaveSched`):
+    the page also sends `base` — the visit ids it knew — and a stored visit it never saw (someone else's, or another phone's, added since it loaded)
+    is kept instead of wiped; one it saw and left out goes. Without `base` (an older page) the list is replaced as before.
+  - Khmer §311.
 - **Repeat, like Google Calendar** (Dec 2026, Andrew: "choose the days of the week and if its recurring or not … custom choose the days"):
   the visit form's 🔁 Repeat (`orRepeatHtml_`, `#orRepeat`) is always under the day and time — Does not repeat · Every day · **Every weekday
   (Mon–Fri)** · **Pick the days** (`[data-orfreq="none|daily|weekdays|weekly"]`), the days as round buttons Mon–Sun (`.orDayDot[data-orfday]`),
@@ -2251,6 +2269,10 @@ not beta. This replaces the tabs and the Overview described below where they dif
   type; never the reason or the cover). The Overview ends with **🧳 Staff away** (`hospAwayHtml_`, `#hospAway`, `[data-hospaway]`): off
   base now with the day they are back, then coming up, each with the bed they hold if any (`hospBedOf_`, a booking with their
   `staffId`) — beds that may be free. Khmer §201.
+- **Staff away joins follow-on leave** (Dec 2026, Andrew: "it says that bunnall will come back Jan 1, but that doesn't line up with his leave
+  request"): a change of dates is a new request, so `hospAway_` joins each person's requests that overlap or follow on the next day into one time
+  away (`parts`), and includes one still waiting for a mentor (`wait`, "⏳ Not approved yet — these dates may change"). The row says "Back {date} ·
+  away until {date}". tests/test-hospitality.mjs.
 - **A school is a group, like a team** (Nov 2026, Andrew: "treating the schools as a team … the hospitality team also knows …
   there is a DTS group that they need to book"): `schoolGroups_(campus)` — each DTS school with dates (`dtsDb`) and its
   students accepted or here (m / f from the application, each with the day they arrive — `dts.arrive`, set on the student's
@@ -4768,6 +4790,13 @@ then `adminRowBodyHtml_` (reset PIN, edit profile, mentor, admin access, danger 
 every id and data- attribute unchanged, so `bindAdmin()`'s handlers carry over. The old
 layout — every tool behind a chip row, every account an accordion in one long list — is
 gone; don't bring the accordions back (`adminAcc` in state is unused).
+
+**An admin changes any leave request** (Dec 2026, Andrew: "as admin, you can make edits and changes to the leave requests"): every row on Admin →
+Leave has ✏️ Change this request (`[data-adminleaveedit]` → `#admLeaveForm` in its place, `S.adminLeaveEdit`, `admLeaveEditHtml_` /
+`bindAdmLeaveEdit_`): the days, kind, status (approved · waiting · noted · declined), reason and cover → `adminSaveTrip(user, pin, tripId, x)`
+(admins only; days and work days counted again; a new status records who decided; `editedBy` / `editedAt`, shown as "Changed by …"; the
+person is pushed `leaveEdit` when the days, kind or status change), and **Remove this request** (asked first) → `adminDeleteTrip`.
+tests/test-admin-leave.mjs, test-admin-leave-page.mjs. Khmer §312.
 
 **Every staff record carries its own id, or gets one** (`ensureStaffIds_`, applied in
 `getStaff_` and inside `mutateStaff_`): accounts from before the Netlify backend had none,
