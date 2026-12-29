@@ -207,6 +207,8 @@ function rkProjectsHtml_(r, can){
   var h='<div class="rkProjects" data-rkprojects="'+esc(r.id)+'">'+(list.length ? '<span class="rkProjHead">🔨 '+esc(gpT('Projects ({n})',{n:list.length}))+'</span>' : '');
   list.forEach(function(c){ var tk=leadTasks_(c), td=tk.filter(function(x){ return x.done; }).length, fin=c.col===done;
     h+='<button class="rkProj'+(fin?' done':'')+'" data-rkproj="'+esc(c.id)+'"><span class="rkProjName">'+(fin?'✓ ':'')+esc(c.title)+'</span>'+(c.owner ? '<small>👤 '+esc(firstName_(staffName_(c.owner)||''))+'</small>' : '')+(tk.length ? '<small>☑ '+td+'/'+tk.length+'</small>' : '')+'</button>'; });
+  if(typeof lkOn_==='function' && lkOn_()){ pjNeed_(); ((pjT_().d||{}).projects||[]).filter(function(p){ return !p.lead && p.rockId===r.id; }).forEach(function(p){   // the shared ones, as in GP Tasks
+    h+='<button class="rkProj'+(p.status==='done'?' done':'')+'" data-gda="go" data-gdkey="project|'+esc(p.id)+'"><span class="rkProjName">'+(p.status==='done'?'✓ ':'')+esc(p.title)+'</span>'+(p.taskN ? '<small>☑ '+p.taskDone+'/'+p.taskN+'</small>' : '')+'</button>'; }); }
   if(can) h+='<button class="linkbtn inline rkProjAdd" data-rkprojadd="'+esc(r.id)+'">＋ '+esc(t('Project'))+'</button>';
   return h+'</div>';
 }

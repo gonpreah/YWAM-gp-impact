@@ -58,7 +58,7 @@ function calHomeOn_(){ return typeof featureOn_==='function' && typeof BETA_C!==
 function gptPjRow_(){ return typeof pjOn_==='function' && pjOn_() && !(typeof g4On_==='function' && g4On_()); }
 function ctSegHtml_(on){
   if(gpTasksApp_()) return '';   // the tasks app has Tasks and Calendar in its bottom bar
-  if(typeof gdOn_==='function' && gdOn_()) return gdSegHtml_(on);   // beta 'gptodo': Today · Upcoming · Projects · Issues (94-gptodo.js)
+  if(typeof gdOn_==='function' && gdOn_()) return gdSegHtml_(on);   // beta 'gptodo': Inbox · Projects · Issues (94-gptodo.js)
   var gdt=typeof gdTryHtml_==='function' ? gdTryHtml_() : '';
   if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on)+(typeof gdOpen_==='function' && gdOpen_() ? '' : gdt);   // beta 'gptabs': Tasks · Projects · Issues (90-gptabs.js) — no "back to the GP Tasks everyone has" bar here (Dec 2026, Andrew: "this is in beta mode so no need for that"); the Beta view switch goes back
   if(typeof pjOn_==='function' && pjOn_() && !(on==='calendar' && calHomeOn_())) return '<div class="ctRow">'+pjSegHtml_(on)+gptThemeBtnHtml_()+'</div>'+gdt;   // in beta: Calendar | Tasks | Projects | Issues, one row (71-projects.js)
@@ -834,6 +834,8 @@ function gptNotifItems_(){
   (I.notices||[]).forEach(function(n){
     var who=firstName_(gptPerson_(n.by).name);
     var text = n.kind==='assigned' ? (n.from ? gpT('{from} gave you a task: {title}',{from:t(n.from), title:n.title}) : gpT('{name} gave you a task: {title}',{name:who, title:n.title}))
+      : n.kind==='remind' ? gpT('{name} is reminding you: {title}',{name:who, title:n.title})
+      : n.kind==='top3' ? gpT('{name} asks you to put this in your top 3: {title}',{name:who, title:n.title})
       : n.kind==='request' ? gpT('{from} is asking {list} for help: {title}',{from:t(n.from||who), list:n.list, title:n.title})
       : gpT('{name} can’t take on: {title}',{name:who, title:n.title});
     out.push({ when:n.at, text:text, actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gogptasks="1">'+esc(t('Open'))+'</button>' });

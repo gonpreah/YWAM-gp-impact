@@ -212,7 +212,7 @@ for (const dark of [false, true]) {
     await shot(page, 'reader-listening' + T);
     await page.click('#bibMark'); await page.waitForTimeout(700);
     ok('marking it is the own-pace tick, and doesn\'t stop the listening', JSON.stringify(mem.bibleRead.people.st4.own.JHN) === '[4]' && await page.evaluate(() => BIBA.on && !BIBA.el.paused));
-    await page.click('#bibAudPlay'); ok('… pause', await page.evaluate(() => BIBA.el.paused) && (await page.getAttribute('#bibAudPlay', 'aria-label')) === 'Play');
+    await page.click('#bibAudPlay'); await page.waitForFunction(() => document.querySelector('#bibAudPlay').getAttribute('aria-label') === 'Play', null, { timeout: 3000 }).catch(() => {}); ok('… pause', await page.evaluate(() => BIBA.el.paused) && (await page.getAttribute('#bibAudPlay', 'aria-label')) === 'Play');
     await page.click('#bibNextPart'); await page.waitForSelector('#bibText'); ok('the next chapter, the old one no longer playing', /John 5/.test(await txt(page, '#bibRef')) && await page.evaluate(() => !BIBA.on) && !!(await page.$('#bibListen')));
     audioDown = true; await page.click('#bibListen'); await page.waitForSelector('#bibListen', { timeout: 8000 }); await page.waitForTimeout(300); ok('a recording that can\'t be had: the button comes back', await page.evaluate(() => !BIBA.on)); audioDown = false;
     await page.click('#bibBack'); ok('back: John\'s chapters, 4 ticked', await page.$eval('[data-bibrch="JHN|4"]', (b) => b.classList.contains('on') && /read/.test(b.getAttribute('aria-label'))) && /1 of 21/.test(await txt(page, '.bibChHead')));

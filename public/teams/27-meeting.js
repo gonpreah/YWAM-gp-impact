@@ -75,10 +75,11 @@ var LM_TOPICS=[{ id:'issue', icon:'⚠️', name:'Issue' }, { id:'event', icon:'
   { id:'project', icon:'🔨', name:'Project' }, { id:'other', icon:'💬', name:'Other' }];
 function lmTopicOf_(id){ return LM_TOPICS.filter(function(x){ return x.id===id; })[0] || null; }
 function lmTopicTag_(c){ var k=c && c.type!=='project' ? lmTopicOf_(c.topic) : null; return k ? '<span class="lmTopicTag" data-lmtopictag="'+k.id+'">'+k.icon+' '+esc(t(k.name))+'</span>' : ''; }
-function lmKindChipsHtml_(on, attr){ return '<div class="chips lmKinds" role="group" aria-label="'+esc(t('What is it about?'))+'">'+LM_TOPICS.map(function(x){
+function lmKindChipsHtml_(on, attr){ if(typeof lkOn_==='function' && lkOn_()) return ''; return '<div class="chips lmKinds" role="group" aria-label="'+esc(t('What is it about?'))+'">'+LM_TOPICS.map(function(x){
   return '<button class="hospChip'+(on===x.id?' on':'')+'" '+attr+'="'+x.id+'" aria-pressed="'+(on===x.id)+'">'+x.icon+' '+esc(t(x.name))+'</button>'; }).join('')+'</div>'; }
 /* what goes where — said once, folded, on the meeting's page and above the board */
 function lmWhatHtml_(){
+  if(typeof lkOn_==='function' && lkOn_()) return lkWhatHtml_();
   var row=function(icon, name, say){ return '<li><b>'+icon+' '+esc(t(name))+'</b> — '+esc(t(say))+'</li>'; };
   return '<details class="card lmWhat" id="lmWhat"'+(lmT_().what?' open':'')+'><summary class="goalCardTitle">❓ '+esc(t('Agenda items, projects, tasks: what goes where?'))+'</summary><ul class="lmWhatList">'+
     row('🗒️', 'Agenda items', 'Anything we need to talk about or decide together: a problem, an event coming up, base finances, a school, staff, the structure. Add them any day of the week; at the meeting we pick the three that matter most.')+
@@ -216,7 +217,9 @@ function lmHubHtml_(){
   h+=row('data-lmsec="score"', '📊', t('Scorecard'), shown.length ? gpT('{d} of {n} on track last week',{d:on, n:has||shown.length})+(lg.length ? ' · '+gpT('{n} ministries in the league',{n:lg.length}) : '') : t('No numbers yet'));
   h+=row('data-lmsec="rocks"', '🪨', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
   h+=row('data-leadtab="board" data-lmfilter="agenda"', '🗒️', t('Agenda'), gpT('{n} items',{n:lmIssues_().length}));
-  if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));
+  if(!br && typeof lkOn_==='function' && lkOn_()){ var nP=S.gpt && pjT_().d ? pjT_().d.projects.filter(function(p){ return p.campus===S.me.campus && p.dept===BL_DEPT && p.status!=='done' && p.id!=='lc:'+M.todoCard; }).length : null;
+    h+=row('data-leadtab="board" data-lmfilter="project"', '🧩', lk_('board'), nP==null ? '' : lk_('boardSay',{ r:lmRocks_('now').length, p:nP })); lkNeed_(); }
+  else if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));
   h+=row('data-lmsec="todos"', '☑️', t('Tasks'), tw.total ? gpT('{d} of {n} done since last time',{d:tw.done, n:tw.total}) : t('Nothing due'));
   h+=row('data-lmsec="headlines"', '📣', t('Headlines'), (M.headlines||[]).length ? gpT('{n} this week',{n:M.headlines.length}) : t('None yet'));
   if(!br) h+=row('data-leadtab="tues"', '🎤', t('Who leads each week'), leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'));
@@ -477,6 +480,7 @@ function lmCheckinHtml_(){
     '<p class="hint" style="margin:8px 0 0">'+esc(gpT('{n} here',{n:here.length}))+'</p></div>';
 }
 function lmIssuesHtml_(){
+  if(typeof lkOn_==='function' && lkOn_()) return lkAgendaHtml_(true);
   var M=lmM_(), r=M.run, T=lmT_(), issues=lmIssues_(), top=(r.top||[]).filter(function(id){ return issues.some(function(c){ return c.id===id; }); });
   var cur=r.issue && issues.filter(function(c){ return c.id===r.issue; })[0], h='<div id="lmIssues">';
   if(cur){
@@ -490,7 +494,7 @@ function lmIssuesHtml_(){
     var tasks=leadTasks_(cur);
     if(tasks.length) h+='<ul class="lbTopics lmIssueTodos">'+tasks.map(function(tk){ return '<li>☑️ '+esc(tk.text)+(tk.owner ? ' — '+esc(lmFirst_(tk.owner)) : '')+'</li>'; }).join('')+'</ul>';
     h+=lmTodoAddHtml_('itodo', cur.id)+
-      '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmSolve">✓ '+esc(t('Decided — write it on the card'))+'</button><button class="btn ghost" id="lmIssueBack">'+esc(t('Not today — back to the list'))+'</button></div>'+(!brOn_() && typeof gdMeetBtnsHtml_==='function' ? gdMeetBtnsHtml_(cur) : '')+'</div>';
+      '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmSolve">✓ '+esc(t('Decided — write it on the card'))+'</button><button class="btn ghost" id="lmIssueBack">'+esc(t('Not today — back to the list'))+'</button></div>'+'</div>';
   } else {
     h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">'+esc(t('The agenda'))+'</div><span class="hint">'+esc(gpT('{n} picked of 3',{n:top.length}))+'</span></div>'+
       '<p class="hint" style="margin:0 0 6px">'+esc(t('Tap the three that matter most, in order. Then work on number 1.'))+'</p>';
