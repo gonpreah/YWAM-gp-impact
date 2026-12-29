@@ -9152,6 +9152,8 @@ const PUSH_TEXT = {
   somdSigned: { en: '{name} signed off your project. Well done!', km: '{name} បានបញ្ជាក់គម្រោងរបស់អ្នក។ ធ្វើបានល្អ!' },
   big3: { en: '{name} put this in your big 3 goals: {title}', km: '{name} បានដាក់នេះក្នុងគោលដៅធំទាំង ៣ របស់អ្នក៖ {title}' },
   projYours: { en: '{name} moved a project to you: {title}', km: '{name} បានប្ដូរគម្រោងមួយមកអ្នក៖ {title}' },
+  taskRemind: { en: '{name} is reminding you: {title}', km: '{name} កំពុងរំលឹកអ្នក៖ {title}' },
+  taskTop3: { en: '{name} asks you to put this in your top 3 this week: {title}', km: '{name} សុំឲ្យអ្នកដាក់វាក្នុងអាទិភាព ៣ សប្ដាហ៍នេះ៖ {title}' },
   taskAssigned: { en: '{name} gave you a task: {title}', km: '{name} បានផ្តល់ភារកិច្ចមួយដល់អ្នក៖ {title}' },
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
   issueUp: { en: '{name} ({from}) pushed an issue up to you: {title}', km: '{name} ({from}) បានបញ្ជូនបញ្ហាមួយមកអ្នក៖ {title}' },
@@ -9430,6 +9432,7 @@ async function runReminders(now) {
   return requestScope.run(new Map(), async function () {
     const at = now || new Date();
     try { await uoSweep_(); } catch (e) { /* the next hour */ }
+    for (const c of CAMPUS_IDS_) { try { await leadCardsIn_(c); } catch (e) { console.error('lead cards', e); } }   // the meeting board's projects are the shared ones
     try { await hospLeftSweep_(); } catch (e) { console.error('hosp left sweep', e); }   // teams that have gone home free their beds
     try { await myDebtSync_(); } catch (e) { /* the next hour */ }
     try { await twRun_(); } catch (e) { /* the next hour */ }
@@ -15683,6 +15686,10 @@ async function leadMeetTodo(username, pin, x) {
   const r = await saveLeadTask(username, pin, cardId, { text: text, owner: typeof x.owner === 'string' && ids[x.owner] != null ? x.owner : '',
     due: isoDate_(x.due) || addDays_(baseToday_(), 7), meeting: meet.run ? meet.run.date : '' });
   if (!r || !r.ok) return r || { ok: false };
+  if (x.projId && !x.rockId && !a.board) {   // a meeting task for one of leadership's shared projects (Dec 2026)
+    const p = (await getProj_()).projects.find(function (y) { return y.id === x.projId; });
+    if (p && p.status !== 'done' && projTeam_(a.s, p)) { const g = await getGpt_(), gt = g.tasks.find(function (y) { return y.leadId === r.saved.id; }); if (gt) { gt.projId = p.id; delete gt.rockId; await writeJSON('gpTasks', g); } }
+  }
   if (x.rockId && !a.board && ((meet.run && meet.run.l10) || await betaOk_(a.s, 'rocktasks'))) {   // a meeting task for a rock: its GP task carries the rock
     const rock = await rockForTask_(a.s, x.rockId);
     if (rock) { const g = await getGpt_(), gt = g.tasks.find(function (y) { return y.leadId === r.saved.id; }); if (gt) { gt.rockId = rock.id; await writeJSON('gpTasks', g); await rockTasksSync_(g, [rock.id]); } }
@@ -27453,7 +27460,7 @@ async function adminSampleProjects(username, pin, op) {
 function gptTaskOut_(t) {
   const w = t.learn ? learnText_(t) : { title: t.title, notes: t.notes || '' };
   return { id: t.id, listId: t.listId, title: w.title, km: t.km || undefined, notes: w.notes, due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
-    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, photo: !!t.photo, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
+    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, photo: !!t.photo, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, nudge: t.nudge || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
 function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'object' && Array.isArray(f.keys) ? { keys: f.keys.slice(0, 200) } : null; }
@@ -27511,6 +27518,8 @@ async function gpTaskInfo_(s) {
   d.tasks.forEach(function (t) {
     const L = byId[t.listId];
     if (t.status === 'request' && L && L.scope !== 'personal' && gptIn_(s, L) && t.created > since) notices.push({ kind: 'request', id: t.id, title: t.title, at: t.created, by: t.by, from: t.from ? t.from.label : '', list: L.title });
+    const nd = !t.done && (t.nudge || {})[s.id];
+    if (nd && nd.at > since && (t.assignees || []).indexOf(s.id) > -1) notices.push({ kind: nd.ask ? 'top3' : 'remind', id: t.id, title: t.title, at: nd.at, by: nd.by, list: L ? L.title : '' });
     if (t.status === 'declined' && t.by === s.id && (t.updated || '') > since) notices.push({ kind: 'declined', id: t.id, title: t.title, at: t.updated, by: t.decidedBy || '', list: L ? L.title : '' });
   });
   /* My Home's three horizons (teams/56-home.js): the open tasks that are theirs — given to them, or in their Inbox — dated up to a
@@ -27794,7 +27803,7 @@ async function getWorkScore(username, pin, campus) {
   });
   const cols = Array.isArray(board.cols) && board.cols.length ? board.cols : LEAD_DEFAULT.cols, over = {}; cols.forEach(function (c) { if (c.done) over[c.id] = 1; });
   (Array.isArray(board.cards) ? board.cards : []).forEach(function (c) {
-    if (!c || c.type !== 'project' || c.todoCard) return; const tk = c.tasks || [], to = over[c.col] ? pnpDay_(c.doneAt || c.updated) || today : '';
+    if (!c || c.type !== 'project' || c.todoCard || c.toProj) return; const tk = c.tasks || [], to = over[c.col] ? pnpDay_(c.doneAt || c.updated) || today : '';
     put('p', LEADERSHIP_DEPT, '', { from: pnpDay_(c.created) || to || W[WSC_WEEKS - 1].mon, to: to, fin: true, due: c.due, st: c.col === (cols[0] || {}).id ? 'todo' : 'doing', pct: tk.length ? 100 * tk.filter(function (y) { return y.done; }).length / tk.length : null });
   });
   got[2].forEach(function (r) {   // a rock runs for its own quarter: not finished by its last day, it stops being counted (carried on, it is a new one)
@@ -27830,6 +27839,7 @@ async function getRocksNow(username, pin) {
    sees it). Who sees it never widens to the department's other ministries: it is still its own team's, and Campus Leadership's. */
 const PROJ_MAX = { title: 120, note: 1200, projects: 6000, issues: 4000, openTeam: 60 };
 const PROJ_STATUS = ['todo', 'doing', 'stuck', 'done'];
+const PROJ_PRI = ['urgent', 'high', 'soon', 'later'];   // 'later' is from before Dec 2026 and reads as Normal
 function projFix_(d) {
   ['projects', 'issues'].forEach(function (k) {
     if (!Array.isArray(d[k])) d[k] = [];
@@ -27855,7 +27865,7 @@ function projLeadCards_(d, campus) {
   cols.forEach(function (c) { if (c.done) done[c.id] = 1; });
   const issues = [], projects = [];
   (Array.isArray(d.cards) ? d.cards : []).forEach(function (c) {
-    if (!c || c.todoCard || !c.title) return;
+    if (!c || c.todoCard || !c.title || c.toProj) return;
     const base = { id: 'lc:' + c.id, lead: true, campus: campus, dept: LEADERSHIP_DEPT, ministry: '', title: c.title, note: c.notes || '', by: c.createdBy || '', at: c.created || '' };
     if (c.type === 'project') {
       if (done[c.col] && String(c.doneAt || '') < new Date(Date.now() - 90 * 864e5).toISOString()) return;
@@ -27864,6 +27874,39 @@ function projLeadCards_(d, campus) {
     } else if (!done[c.col] && c.topic === 'issue') issues.push(Object.assign(base, { status: 'open' }));   // only the agenda's issues — never its events, finances, schools… (Dec 2026, Andrew)
   });
   return { issues: issues, projects: projects };
+}
+/* The meeting board's own projects become the shared ones (30 Dec 2026, Uriah: "don't make two separate boards … no disconnect or gap between
+   the meeting projects and tasks and our current GP tasks"). Once per campus, from the hourly run: every open project card, and every open
+   agenda card that is really work — it has tasks, or someone has it under way — is a project of the leadership team, with its owner, day,
+   notes, rock and tasks. The card stays on the board, marked `toProj` (its tasks are still the ones the meeting checks), and is not drawn
+   again as a project. An issue stays on the agenda. Each part may run twice and changes nothing the second time. */
+async function leadCardsIn_(campus) {
+  if (((await readJSON('projects', {})).leadIn || {})[campus]) return 0;
+  const b = await getLeadDoc_(campus), first = (b.cols[0] || {}).id, over = {}; b.cols.forEach(function (c) { if (c.done) over[c.id] = 1; });
+  const cards = b.cards.filter(function (c) { return c && c.title && !c.todoCard && !over[c.col] && (c.type === 'project' || (c.topic !== 'issue' && ((c.tasks || []).length > 0 || (c.owner && c.col !== first)))); });
+  const n = meetNow_(), rocks = (await getRocks_()).filter(function (r) { return r && r.campus === campus && Number(r.year) === Number(n.year) && Number(r.q) === Number(n.q); }), staff = await getStaff_(), now = new Date().toISOString(), made = {}, inRock = {};
+  const w = await mutateKey_('projects', {}, function (d) {
+    projFix_(d); d.leadIn = d.leadIn && typeof d.leadIn === 'object' ? d.leadIn : {}; if (d.leadIn[campus]) return { abort: true, ok: false };
+    cards.forEach(function (c) {
+      let p = d.projects.find(function (x) { return x.fromCard === c.id; });
+      if (!p) {
+        const own = staff.find(function (s) { return s.id === c.owner && s.active !== false && !s.archived; }), low = String(c.title).trim().toLowerCase();
+        const r = rocks.find(function (x) { return x.id === c.rockId; }) || rocks.find(function (x) { return x.dept === LEADERSHIP_DEPT && !x.ministry && String(x.title).trim().toLowerCase() === low; });
+        p = { id: meetId_('pj_'), campus: campus, dept: LEADERSHIP_DEPT, ministry: '', by: c.createdBy || '', at: c.created || now, owner: own ? own.id : '', title: String(c.title).slice(0, PROJ_MAX.title), updated: now, updatedBy: c.createdBy || '',
+          note: String(c.notes || '').slice(0, PROJ_MAX.note), due: isDate_(c.due) ? c.due : '', status: c.col === first ? 'todo' : 'doing', fromCard: c.id };
+        if (r) p.rockId = r.id;
+        d.projects.push(p);
+      }
+      made[c.id] = p.id; if (p.rockId) inRock[p.rockId] = 1;
+    });
+    d.leadIn[campus] = now; return { ok: true };
+  });
+  if (!w || !w.ok) return 0;
+  const of = {}; cards.forEach(function (c) { (c.tasks || []).forEach(function (t) { of[t.id] = made[c.id]; }); });
+  await mutateKey_('gpTasks', {}, function (d) { let hit = false; (Array.isArray(d.tasks) ? d.tasks : []).forEach(function (t) { if (t.leadId && of[t.leadId] && !t.projId && !t.rockId) { t.projId = of[t.leadId]; hit = true; } }); return hit ? { ok: true } : { abort: true, ok: true }; });
+  await mutateKey_(leadKey_(campus), {}, function (d) { (Array.isArray(d.cards) ? d.cards : []).forEach(function (c) { if (made[c.id]) { c.toProj = made[c.id]; c.type = 'project'; } }); return { ok: true }; });
+  if (Object.keys(inRock).length) await rockTasksSync_(await getGpt_(), Object.keys(inRock));
+  return cards.length;
 }
 /* an issue the leadership team has: open until its card is finished on the board, then settled, with the line saying how */
 function projFromCard_(x, d) {
@@ -27977,7 +28020,9 @@ async function saveProject(username, pin, x) {
     if (prev && prev.km && title !== prev.title) delete rec.km;
     if (x.note !== undefined || !prev) rec.note = String(x.note == null ? '' : x.note).trim().slice(0, PROJ_MAX.note);
     if (x.due !== undefined || !prev) rec.due = isDate_(x.due) ? x.due : '';
-    if (x.pri !== undefined) { if (['high', 'later'].indexOf(x.pri) > -1) rec.pri = x.pri; else delete rec.pri; }   // High or Later; none = Normal; the most important of all is a rock (teams/94-gptodo.js)
+    if (x.time !== undefined || !prev) rec.time = rec.due ? gptTime_(x.time) : '';
+    if (!rec.due || !rec.time) delete rec.time;
+    if (x.pri !== undefined) { if (PROJ_PRI.indexOf(x.pri) > -1) rec.pri = x.pri; else delete rec.pri; }   // urgent, high = Important, soon; none = Normal; the most important of all is a rock (teams/94-gptodo.js)
     if (x.rockId !== undefined) { if (rockFor) rec.rockId = rockFor.id; else delete rec.rockId; }   // part of a rock (GP Tasks' four tabs, Dec 2026)
     rec.status = PROJ_STATUS.indexOf(x.status) > -1 ? x.status : (prev ? prev.status : 'todo');
     if (rec.status === 'done') { if (!prev || prev.status !== 'done') rec.doneAt = now; } else delete rec.doneAt;
@@ -28698,6 +28743,35 @@ async function fileGpTask(username, pin, id, listId) {
   if (to) t.filed[s.id] = { list: to.id, order: d.tasks.filter(function (y) { return y.listId === to.id; }).length }; else delete t.filed[s.id];
   await writeJSON('gpTasks', d);
   return getGpTasks(username, pin);
+}
+/* A task I gave someone (Dec 2026, Andrew): "Remind" — their phone and their bell, once a day each — and "Put in their top 3": straight in while
+   they have a free place this week, else they are asked and choose what makes room (a goal they wrote is never moved). `nudge[staffId]` on the
+   task = {by, at, remind: day, top3: day, ask: 1 while they still have to choose}; 'no' is the person's own "Not this week". */
+async function gpTaskNudge(username, pin, id, who, kind) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const d = await getGpt_(), t = d.tasks.find(function (y) { return y.id === id; }); who = String(who || '');
+  if (!t || t.done || t.status === 'request' || t.status === 'declined' || (t.assignees || []).indexOf(who) === -1) return { ok: false, err: 'not_found' };
+  const today = baseToday_(), now = new Date().toISOString(), was = (t.nudge || {})[who] || {};
+  if (kind === 'no') {
+    if (who !== s.id) return { ok: false, err: 'not_authorized' };
+    if (was.ask) { t.nudge[who] = Object.assign({}, was); delete t.nudge[who].ask; await writeJSON('gpTasks', d); }
+    return getGpTasks(username, pin);
+  }
+  if (['remind', 'top3'].indexOf(kind) === -1) return { ok: false, err: 'bad_kind' };
+  if (who === s.id || (t.by !== s.id && !gptEdits_(s, d.lists.find(function (l) { return l.id === t.listId; })))) return { ok: false, err: 'not_authorized' };
+  if (was[kind] === today) return Object.assign(await getGpTasks(username, pin), { did: 'already' });
+  const n = Object.assign({}, was, { by: s.id, at: now }); n[kind] = today;
+  let did = 'reminded';
+  if (kind === 'top3') {
+    const w = await big3Set_(s, Object.assign({}, t, { assignees: [who] }), true, true);
+    if (w && w.ok) { did = 'added'; n.at = was.at || ''; n.by = was.by || s.id; }
+    else if (w && w.err === 'goals_full') { did = 'asked'; n.ask = 1; }
+    else return w || { ok: false, err: 'busy' };
+  }
+  t.nudge = Object.assign({}, t.nudge, { [who]: n });
+  await writeJSON('gpTasks', d);
+  if (did !== 'added') await pushNow_(who, did === 'asked' ? 'taskTop3' : 'taskRemind', { name: s.name, title: t.title }, 'teams.html?view=tasks');
+  return Object.assign(await getGpTasks(username, pin), { did: did });
 }
 /* Sharing a whole list (Oct 2026, Uriah: "share the whole list, so we can both be using it together"):
    the owner names the people; they see it as a tab, add, tick off and give out tasks in it like the
@@ -30396,7 +30470,7 @@ function demoStore_(data) {
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
 /* Admin → User view (Dec 2026) signs in to the same made-up campus as its ministry leader or its Campus Director */
 const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
-const DEMO_WRITES = ['saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
+const DEMO_WRITES = ['saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'gpTaskNudge', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchFirework', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
@@ -35318,6 +35392,7 @@ const HANDLERS = {
   getLangLevels: function (a) { return getLangLevels(a[0], a[1], a[2]); },
   orderGpTasks: function (a) { return orderGpTasks(a[0], a[1], a[2], a[3]); },
   fileGpTask: function (a) { return fileGpTask(a[0], a[1], a[2], a[3]); },
+  gpTaskNudge: function (a) { return gpTaskNudge(a[0], a[1], a[2], a[3], a[4]); },
   shareGpTaskList: function (a) { return shareGpTaskList(a[0], a[1], a[2], a[3]); },
   setMinistryLeader: function (a) { return setMinistryLeader(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveGpListOrder: function (a) { return saveGpListOrder(a[0], a[1], a[2]); },

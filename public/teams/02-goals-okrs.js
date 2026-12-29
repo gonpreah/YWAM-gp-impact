@@ -37,6 +37,7 @@ function smartYear_(){ if(S.smartYear!=null) return S.smartYear; var d=new Date(
    four steps are quarterly steps. Words inline {en, km}; the Khmer is a draft. */
 var AG_IC={ Faith:'🙏', Health:'💪', Finance:'💰', Language:'🗣️', Skills:'🛠️', Fun:'🎉' };
 var AG_TX={
+  edit:{en:'Change my goal',km:'កែគោលដៅ'}, moreW:{en:'Add why, and a step each quarter',km:'បន្ថែមហេតុផល និងជំហានរៀងរាល់ត្រីមាស'}, moreE:{en:'Add why',km:'បន្ថែមហេតុផល'}, say:{en:'Say it',km:'និយាយ'}, stop:{en:'Stop',km:'ឈប់'}, talk:{en:'Listening… tap ⏹ when you’re done.',km:'កំពុងស្ដាប់… ចុច ⏹ ពេលនិយាយចប់។'}, hearing:{en:'Writing it down…',km:'កំពុងសរសេរ…'}, far:{en:'How far along?',km:'ដល់ណាហើយ?'},
   sum:{en:'{n} goals · {d} finished',km:'គោលដៅ {n} · សម្រេច {d}'}, sum1:{en:'1 goal · {d} finished',km:'គោលដៅ ១ · សម្រេច {d}'}, none:{en:'What do you hope is true a year from now? Start with one goal. One or two you finish are better than ten you forget.',km:'តើអ្នកសង្ឃឹមថានឹងមានអ្វីប្រែប្រួលក្នុងមួយឆ្នាំទៀត? ចាប់ផ្តើមពីគោលដៅមួយ។ គោលដៅមួយឬពីរដែលសម្រេចបាន ល្អជាងដប់ដែលភ្លេច។'},
   next:{en:'Next: {t}',km:'បន្ទាប់៖ {t}'}, late:{en:'late',km:'យឺត'}, doneG:{en:'Finished! 🎉',km:'សម្រេចហើយ! 🎉'}, plan:{en:'No steps yet. Tap to plan it.',km:'មិនទាន់មានជំហាន។ ចុចដើម្បីរៀបផែនការ។'}, allDone:{en:'Every step done',km:'រួចគ្រប់ជំហាន'},
   add:{en:'New goal',km:'គោលដៅថ្មី'}, more:{en:'Parts of life with no goal yet',km:'ផ្នែកនៃជីវិតដែលមិនទាន់មានគោលដៅ'},
@@ -63,13 +64,19 @@ function agRowHtml_(g){
   return '<div class="agRow'+(full ? ' full' : '')+'" data-goalrow="'+esc(g.id)+'"><button class="agMain" data-agopen="'+esc(g.id)+'" aria-expanded="false">'+gpRingHtml(g.pct, 'sm', g.title)+'<span class="agTx"><b>'+esc(g.title)+'</b><small>'+(AG_IC[g.category]||'')+' '+esc(t(g.category))+
     (full ? ' · '+esc(ag_('doneG')) : !st && !(g.steps||[]).length && !g.tasksTotal ? ' · '+esc(ag_('plan')) : !st && !left ? ' · '+esc(ag_('allDone')) : '')+'</small></span></button>'+
     (st && !full ? '<div class="agNext"><button class="tkCheck" data-stepdone="'+esc(g.id)+'|'+esc(st.id)+'" aria-label="'+esc(t('Done'))+': '+esc(st.title)+'"></button><span>'+esc(ag_('next', { t:stepLabel_(st)+' · '+st.title }))+(agLate_(g, st) ? ' <b class="agLate">'+esc(ag_('late'))+'</b>' : '')+'</span></div>' : '')+'</div>'; }
+function agBox_(D, f, id, max, ph){   // a line to write or to say (Gemini writes it down, tidied)
+  var M=(S.agMic||{}).mic, me=M && M.f===f, can=typeof lgMicOk_==='function' && lgMicOk_();
+  return '<div class="agBox"><textarea rows="1" id="'+id+'" data-agf="'+f+'" maxlength="'+max+'" placeholder="'+esc(ph||'')+'">'+esc(D[f]||'')+'</textarea>'+(can ? '<button class="agMic'+(me && M.mr ? ' on' : '')+'" data-agmic="'+f+'"'+(me && M.hearing || (M && !me) ? ' disabled' : '')+' aria-label="'+esc(ag_(me && M.mr ? 'stop' : 'say'))+'">'+(me && M.hearing ? '<span class="spin">✨</span>' : me && M.mr ? '⏹' : '🎙')+'</button>' : '')+'</div>'+
+    (me ? '<p class="agHear">'+esc(ag_(M.hearing ? 'hearing' : 'talk'))+'</p>' : '');
+}
 function agFormHtml_(D){
-  var ideas=AG_IDEAS[D.cat]||[], lab=function(n, k, id, o){ return '<label class="f agQ"'+(id ? ' for="'+id+'"' : '')+'><i>'+n+'</i> '+esc(ag_(k))+(o ? ' <small>'+esc(ag_('opt'))+'</small>' : '')+'</label>'; };
-  return '<section class="card agForm" id="agForm"><h3>🎯 '+esc(ag_('add'))+' · '+smartYear_()+'</h3>'+lab(1, 'q1')+'<div class="catChips" role="group">'+SMART_CATEGORIES.map(function(c){ return '<button class="catChip'+(D.cat===c ? ' on' : '')+'" data-agcat="'+c+'" aria-pressed="'+(D.cat===c)+'">'+AG_IC[c]+' '+esc(t(c))+'</button>'; }).join('')+'</div>'+
-    lab(2, 'q2', 'ag_title')+'<input type="text" id="ag_title" data-agf="title" maxlength="200" value="'+esc(D.title)+'" placeholder="'+esc(ag_('q2p'))+'">'+
-    '<div class="agIdeas"><small>'+esc(ag_('ideas'))+'</small>'+ideas.map(function(x, i){ return '<button data-agidea="'+i+'">'+esc(LANG==='km' ? x.km : x.en)+'</button>'; }).join('')+'</div>'+
-    lab(3, 'q3', 'ag_m', 1)+'<input type="text" id="ag_m" data-agf="m" maxlength="300" value="'+esc(D.m)+'" placeholder="'+esc(ag_('q3p'))+'">'+lab(4, 'q4', 'ag_r', 1)+'<input type="text" id="ag_r" data-agf="r" maxlength="300" value="'+esc(D.r)+'">'+
-    lab(5, 'q5', '', 1)+'<p class="hint" style="margin:0 0 6px">'+esc(ag_('q5h'))+'</p>'+[1,2,3,4].map(function(q){ return '<label class="agStep"><span>'+esc(ag_('by'+q))+'</span><input type="text" data-agf="q'+q+'" maxlength="200" value="'+esc(D['q'+q]||'')+'"></label>'; }).join('')+
+  var ideas=D.id ? [] : AG_IDEAS[D.cat]||[], more=D.more || D.r || [1,2,3,4].some(function(q){ return D['q'+q]; });
+  return '<section class="card agForm" id="agForm"><h3>🎯 '+esc(ag_(D.id ? 'edit' : 'add'))+' · '+smartYear_()+'</h3><div class="catChips" role="group" aria-label="'+esc(ag_('q1'))+'">'+SMART_CATEGORIES.map(function(c){ return '<button class="catChip'+(D.cat===c ? ' on' : '')+'" data-agcat="'+c+'" aria-pressed="'+(D.cat===c)+'">'+AG_IC[c]+' '+esc(t(c))+'</button>'; }).join('')+'</div>'+
+    '<label class="f agQ" for="ag_title">'+esc(ag_('q2'))+'</label>'+agBox_(D, 'title', 'ag_title', 200, ag_('q2p'))+
+    (ideas.length && !D.title ? '<div class="agIdeas">'+ideas.map(function(x, i){ return '<button data-agidea="'+i+'">'+esc(LANG==='km' ? x.km : x.en)+'</button>'; }).join('')+'</div>' : '')+
+    '<label class="f agQ" for="ag_m">'+esc(ag_('q3'))+'</label>'+agBox_(D, 'm', 'ag_m', 300, ag_('q3p'))+
+    (more ? '<label class="f agQ" for="ag_r">'+esc(ag_('q4'))+'</label>'+agBox_(D, 'r', 'ag_r', 300, '')+(D.id ? '' : '<label class="f agQ">'+esc(ag_('q5'))+'</label>'+[1,2,3,4].map(function(q){ return '<label class="agStep" for="ag_q'+q+'"><span>'+esc(ag_('by'+q))+'</span></label>'+agBox_(D, 'q'+q, 'ag_q'+q, 200, ''); }).join('')) :
+      '<button class="linkbtn inline agMore" id="agMore">＋ '+esc(ag_(D.id ? 'moreE' : 'moreW'))+'</button>')+
     '<button class="btn" id="agSave">'+esc(ag_('save'))+'</button><button class="btn ghost" id="agCancel">'+esc(ag_('cancel'))+'</button></section>';
 }
 /* --- the Goals & Tasks page (Oct 2026, Uriah) ---
@@ -79,17 +86,6 @@ function agFormHtml_(D){
    lead up to it, ticked off as they're done. ✅ Tasks: a Google-Tasks-like
    list — add a line and press Enter, tick it off, give it a date, link it
    to a goal — so the goal's progress follows what actually gets done. */
-var SMART_HELP = [
-  ['s','Specific','Say exactly what you will do — who, what, where. “Read the whole New Testament” rather than “read more”.'],
-  ['m','Measurable','How will you know it’s done? A number or a clear finish line: “27 books, one every two weeks”.'],
-  ['a','Achievable','Stretching but possible with the time and resources you have. What makes this doable for you?'],
-  ['r','Relevant','Why this, why now? How does it serve your walk with God, your ministry, your family?'],
-  ['t','Time-bound','By when? Give it a deadline, then break the year into quarterly and monthly steps.']
-];
-var SMART_PLACEHOLDER = {
-  s:'What exactly will you do?', m:'How will you know it’s done? A number, a finish line.',
-  a:'What makes it doable for you this year?', r:'Why this, why now?', t:'By when? e.g. by 30 November'
-};
 function tkToday_(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function tkAddDays_(iso, n){ var d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function tkDateLabel_(iso){
@@ -129,7 +125,7 @@ function goalTasksHtml_(g){
   var open=all.filter(function(x){ return !x.done; }), done=all.filter(function(x){ return x.done; });
   var row=function(x){ return S.taskEdit===x.id && S.taskEditDraft ? taskFormHtml_(S.taskEditDraft) : taskRowHtml_(x, true); };
   var dr=(S.goalTaskDraft||{})[g.id]||{title:'', due:''};
-  var h='<div class="stepsHead">'+esc(t('Tasks for this goal'))+'</div><div class="tkList goalTasks" data-goaltasklist="'+esc(g.id)+'">'+open.map(row).join('');
+  var h='<div class="tkList goalTasks" data-goaltasklist="'+esc(g.id)+'">'+open.map(row).join('');
   h+='<div class="stepAdd"><input type="text" maxlength="200" data-goaltasknew="'+esc(g.id)+'" value="'+esc(dr.title)+'" placeholder="'+esc(t('Add a task for this goal'))+'" autocomplete="off">'+
     '<button class="btn small" data-goaltaskadd="'+esc(g.id)+'">'+esc(t('Add'))+'</button></div>'+
     '<div class="stepAdd"><input type="date" data-goaltaskdue="'+esc(g.id)+'" value="'+esc(dr.due)+'" aria-label="'+esc(t('Due date'))+'"></div>';
@@ -141,20 +137,6 @@ function goalTasksHtml_(g){
   return h+'</div>';
 }
 
-function smartHelpHtml_(){
-  var h='<button class="card homeFold slim" id="smartHelpToggle"><span style="flex:1"><b>'+esc(t('What is a SMART goal?'))+'</b>'+
-    (S.smartHelpOpen?'':'<span class="pmeta" style="display:block">'+esc(t('Specific · Measurable · Achievable · Relevant · Time-bound'))+'</span>')+'</span>'+
-    '<span class="chev">'+(S.smartHelpOpen?'▴':'▾')+'</span></button>';
-  if(!S.smartHelpOpen) return h;
-  h+='<div class="card smartHelp">';
-  h+='<p class="sub" style="margin:0 0 10px">'+esc(t('A SMART goal is written so clearly that you can tell, any month of the year, whether you are on track. Five short answers do it:'))+'</p>';
-  SMART_HELP.forEach(function(r){
-    h+='<div class="smartRow"><b class="smartLetter">'+r[0].toUpperCase()+'</b><span><b>'+esc(t(r[1]))+'</b> — '+esc(t(r[2]))+'</span></div>';
-  });
-  h+='<p class="sub" style="margin:10px 0 0">'+esc(t('Then break the year down: what has to be true by the end of each quarter, and what gets done each month? Tick the steps off as you go and the goal’s progress follows.'))+'</p>';
-  return h+'</div>';
-}
-
 function goalsTabHtml_(){
   var year=smartYear_(), mine=agIn_(year), full=mine.filter(function(g){ return g.pct>=100; }).length, avg=mine.length ? Math.round(mine.reduce(function(a, g){ return a+Math.min(100, g.pct); }, 0)/mine.length) : 0;
   var h='<div class="hero agHero"><div class="yearPick"><button class="yearBtn" id="smartPrevYear" aria-label="'+esc(t('Previous year'))+'">‹</button><span class="yearNum">'+year+'</span><button class="yearBtn" id="smartNextYear" aria-label="'+esc(t('Next year'))+'">›</button></div>'+
@@ -162,13 +144,13 @@ function goalsTabHtml_(){
   if(S.agNew) return h+agFormHtml_(S.agNew);
   /* finished ones last, each part of life together */
   mine.slice().sort(function(a, b){ return (a.pct>=100)-(b.pct>=100) || SMART_CATEGORIES.indexOf(a.category)-SMART_CATEGORIES.indexOf(b.category); }).forEach(function(g){
-    if(S.smartDraft && S.smartDraft.id===g.id) h+='<div class="card">'+smartGoalFormHtml(S.smartDraft)+'</div>'; else h+=S.agOpen===g.id ? smartGoalCardHtml_(g) : agRowHtml_(g); });
+    h+=S.agOpen===g.id ? smartGoalCardHtml_(g) : agRowHtml_(g); });
   h+='<button class="btn" id="smartNewBtn" style="margin-top:8px">＋ '+esc(ag_('add'))+'</button>';
   var empty=SMART_CATEGORIES.filter(function(c){ return !mine.some(function(g){ return g.category===c; }); });
   if(mine.length && empty.length) h+='<p class="hint agMoreH">'+esc(ag_('more'))+'</p><div class="catChips">'+empty.map(function(c){ return '<button class="catChip" data-agnew="'+c+'">'+AG_IC[c]+' '+esc(t(c))+'</button>'; }).join('')+'</div>';
   var old=agIn_(year-1).filter(function(g){ return g.pct<100 && !mine.some(function(x){ return x.title===g.title; }); });
   if(old.length) h+='<section class="card" id="agCarry"><b>'+esc(ag_('carry', { y:year-1 }))+'</b><p class="sub" style="margin:2px 0 6px">'+esc(ag_('carryS'))+'</p>'+old.map(function(g){ return '<div class="agOld"><span>'+(AG_IC[g.category]||'')+' '+esc(g.title)+' <small>'+g.pct+'%</small></span><button class="btn small ghost" data-agbring="'+esc(g.id)+'">'+esc(ag_('bring', { y:year }))+'</button></div>'; }).join('')+'</section>';
-  return h+smartHelpHtml_()+'<p class="hint">🔒 '+esc(ag_('priv'))+'</p>';
+  return h+'<p class="hint">🔒 '+esc(ag_('priv'))+'</p>';
 }
 
 function smartProgressLine_(g){
@@ -186,16 +168,13 @@ function smartGoalCardHtml_(g){
   h+='<div class="smartActions"><span class="smartPct">'+esc(smartProgressLine_(g))+'</span>'+
     '<button class="linkbtn inline" data-smartedit="'+esc(g.id)+'">'+esc(t('Edit'))+'</button>'+
     '<button class="danger" data-smartdel="'+esc(g.id)+'">'+esc(t('Delete'))+'</button></div>';
-  var sm=g.smart||{}, filled=SMART_HELP.filter(function(r){ return sm[r[0]]; });
-  if(filled.length){
-    h+='<div class="smartGrid">'+filled.map(function(r){
-      return '<div class="smartRow"><b class="smartLetter" title="'+esc(t(r[1]))+'">'+r[0].toUpperCase()+'</b><span>'+esc(sm[r[0]])+'</span></div>';
-    }).join('')+'</div>';
-  }
+  /* the finish line and why; an older goal's other answers under them */
+  var sm=g.smart||{}, says=[['finish',sm.m],['why',sm.r],['',sm.s],['',sm.a],['',sm.t]].filter(function(x){ return x[1]; });
+  if(says.length) h+='<div class="agSays">'+says.map(function(x){ return '<p>'+(x[0] ? '<small>'+(x[0]==='finish'?'🏁 ':'💛 ')+esc(ag_(x[0]))+'</small>' : '')+esc(x[1])+'</p>'; }).join('')+'</div>';
+  if(!(g.steps||[]).length && !g.tasksTotal) h+='<div class="agPct" role="group" aria-label="'+esc(ag_('far'))+'"><small>'+esc(ag_('far'))+'</small>'+[0,25,50,75,100].map(function(n){ return '<button class="'+(Math.round(g.pct/25)*25===n?'on':'')+'" data-agpct="'+esc(g.id)+'|'+n+'">'+n+'%</button>'; }).join('')+'</div>';
   /* the steps that lead up to it */
   var steps=stepsSorted_(g.steps);
   h+='<div class="stepsHead">'+esc(t('Steps to get there'))+'</div>';
-  if(!steps.length) h+='<p class="hint" style="margin:0 0 6px">'+esc(t('Break it down: what must be true by the end of each quarter, and what gets done each month?'))+'</p>';
   steps.forEach(function(st){
     h+='<div class="stepRow'+(st.done?' done':'')+'">'+
       '<button class="tkCheck'+(st.done?' on':'')+'" data-stepdone="'+esc(g.id)+'|'+esc(st.id)+'" aria-label="'+esc(t(st.done?'Not done yet':'Done'))+'">'+(st.done?'✓':'')+'</button>'+
@@ -217,35 +196,8 @@ function smartGoalCardHtml_(g){
     h+='<button class="linkbtn inline stepNew" data-stepnew="'+esc(g.id)+'">+ '+esc(t('Add a quarterly or monthly step'))+'</button>';
   }
   /* its own tasks, right here */
-  h+=goalTasksHtml_(g);
+  h+='<details class="agTasks" data-agtasks="'+esc(g.id)+'"'+((S.agTasksOpen||{})[g.id]?' open':'')+'><summary>'+esc(t('Tasks for this goal'))+(g.tasksTotal ? ' · '+g.tasksTotal : '')+'</summary>'+goalTasksHtml_(g)+'</details>';
   return h+'</div>';
-}
-
-function smartGoalFormHtml(draft){
-  var g=draft.id ? goalById_(draft.id) : null;
-  var auto=g && ((g.steps||[]).length || g.tasksTotal);
-  var sm=draft.smart||{};
-  var h='<div class="smartGoal">'+
-    '<label class="f">'+esc(t('Goal'))+'</label>'+
-    '<input type="text" id="sg_title" maxlength="200" value="'+esc(draft.title||'')+'" placeholder="'+esc(t('What are you aiming for this year?'))+'">'+
-    '<label class="f">'+esc(t('Detail (optional)'))+'</label>'+
-    '<input type="text" id="sg_meta" maxlength="200" value="'+esc(draft.meta||'')+'" placeholder="'+esc(t('e.g. Measurable · by Dec 2026'))+'">';
-  h+='<div class="stepsHead" style="margin-top:14px">'+esc(t('Write it as a SMART goal'))+'</div>';
-  SMART_HELP.forEach(function(r){
-    h+='<label class="f smartF" for="sg_'+r[0]+'"><b class="smartLetter">'+r[0].toUpperCase()+'</b> '+esc(t(r[1]))+'</label>'+
-      '<textarea id="sg_'+r[0]+'" maxlength="300" rows="2" placeholder="'+esc(t(SMART_PLACEHOLDER[r[0]]))+'">'+esc(sm[r[0]]||'')+'</textarea>';
-  });
-  if(auto){
-    h+='<p class="hint" style="margin-top:12px">'+esc(gpT('Progress follows your steps and tasks: {pct}%',{pct:g.pct}))+'</p>';
-  } else {
-    h+='<label class="f">'+esc(t('Progress'))+'</label>'+
-      '<input type="number" id="sg_pct" min="0" max="100" placeholder="0" value="'+(draft.pct ? draft.pct : '')+'"> %'+
-      '<p class="hint">'+esc(t('Once the goal has steps or tasks, progress follows what you tick off.'))+'</p>';
-  }
-  h+='<button class="btn" id="smartSaveBtn">'+esc(t(draft.id?'Save changes':'Add goal'))+'</button>'+
-    '<button class="btn ghost" id="smartCancelBtn">'+esc(t('Cancel'))+'</button>'+
-  '</div>';
-  return h;
 }
 
 /* ✅ Tasks — the Google-Tasks-like list. */

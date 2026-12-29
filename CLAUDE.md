@@ -3540,6 +3540,21 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   tasks"); ids, keys and handlers keep `todo` (`data-lmtodoadd`, `leadMeetTodo`, `run.todos`, `sec:'todos'`). The Khmer is the same words
   under the new English keys (PENDING_KM). Where the notes in this file say "to-do", read "task".
 
+## Leadership: one board, one agenda (teams/96-leadkan.js, Dec 2026, Andrew) — for everyone in Campus Leadership
+"Agenda items could be stuff that we talk about … we could push them into a project or a rock if we need to … agenda items won't show up in the projects, in the GP
+tasks, but the projects that we do make in the leadership Kanban board will show up in the projects." Wherever GP Tasks is Inbox · Projects · Issues (`lkOn_()` = `gdBeta_()`,
+never the Advisory Board's room); it replaces what the meeting and Kanban notes below say where they differ.
+- **The Board** (Meeting → Board, the L10's side, `lkHtml_`, `#lkBoard`): only **rocks and projects**, each lane To do · Doing · Done, and they are GP Tasks' very own (`saveRock` / `saveProject`),
+  so one moved here moves there. Leadership team's first, a drop-down for every team or one department (`#lkTeam`). A tap opens it in its place (`gdOneHtml_`; `gdGo_('projects', …)` stays on the
+  page while `lkHere_()`); ＋ New is GP Tasks' New sheet. Old project cards of the meeting board (`lead: true`) still show and open as they did; a new one is always a shared project (`lkHtml_`
+  turns a project `S.leadForm` into the New sheet). Under it, leadership's tasks in no project (`#lkOther`).
+- **The Agenda** (`lkAgendaHtml_`, `#lkAgenda`; the same board cards that aren't projects): one line to add, no "what is it about". A tap: what did we decide, then **Talked about it · Give a task · Make
+  a project · Make a rock** (`[data-lkbec]` → `lkSettle_` → leadMeetSolve, so the meeting's record says what came of it). In the meeting it is the agenda part in place of ranking three and
+  Identify / Discuss / Solve. It never shows in GP Tasks — except one tagged `issue` (raised on the Issues page, or put there by an off-track number or rock), which Issues shows leaders.
+- **A one-off task** (`lkGiveHtml_`, under the L10's Rocks & projects and the agenda): what, who, by which day — it lands in their Inbox, the next meeting starts by checking it.
+- The L10's Rocks & projects takes leadership's shared projects too (`lkRunItems_`); a task given out there carries the project (`leadMeetTodo {projId}`).
+- GP Tasks' sheets are drawn once on the page by `lkHost_()`. Words {en, km} in `LK_TX`, Khmer a draft. tests/test-lead-kan-ui.mjs (`LK_SHOTS=<folder>`). sw.js SHELL v106.
+
 ## The L10 meeting — in beta, part `l10` (teams/94-l10.js; api.js L10_ORDER, Dec 2026, Andrew)
 "Let's push the L10 meeting structure onto the beta" — from the preview he approved (artifact "L10 meeting"). The same leadership meeting
 (27-meeting.js: its store, handlers, clocks, ratings, record), in another order, on one page, with the Kanban beside it.
@@ -9538,6 +9553,19 @@ the tax certificate. The documents themselves are uploaded in the app, never com
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
 ## GP Tasks, the simple way — in beta, part `gptodo` (teams/94-gptodo.js, Dec 2026, Uriah)
+**Now three tabs, for everyone (29 Dec 2026, Andrew, from his mock-up; this replaces what is below where they differ)**: **Inbox · Projects · Issues** (`T.v`), one ＋ that
+adds what the page is about (`gdPlus_`, `#gdPlus`: Task / Project / List / Issue).
+- **Inbox** (`T.iv`): Today | This week | Given to others. My top 3 on top (blue, no gold); tasks with no day under them, so nothing is buried. Given to others: **Remind** and **Put in their top 3**
+  (`gpTaskNudge(user, pin, taskId, who, 'remind'|'top3'|'no')`, once a day each; a free place → straight in through `big3Set_`, three already → they are asked
+  and choose, "Not this week" is theirs alone; `nudge[staffId]` on the task, the bell and a push `taskRemind` / `taskTop3`).
+- **Projects** (`T.kt` Team | Mine, then what to show `T.show` / `T.pf`): rocks first, then projects, then each team's other tasks; in the department's colour (`gdD-*`). Board (swiped, the default) | List
+  (each drops down, `T.exp`) | **Kanban**, for Campus Leadership and admins (`gdKanHtml_`: To do · Doing · Done). Mine = my own lists, and those shared with me.
+  It opens on **the ones I'm in** (lead, or have an open task in); my team's others are one line under them, **From my team (n)** (`gdTheirsHtml_`, `#gdTheirs`) → All (Uriah: mine first).
+- **New** asks Project | Rock | List; **Edit** has the name, Project | Rock, who leads, whose it is, finish by (day and time), priority, notes. A project can move to another team I may add to
+  (`saveProject {dept, ministry}` on an old one; its open tasks follow to that team's list, `projListFollow_`), never someone else's work into my private list.
+- **Priority**, tasks and projects alike: Urgent · Important · Soon · Normal (a project's `pri` urgent | high | soon | none; 'later' from before reads Normal). Rock is a kind, not a priority.
+- Leaving the page with a sheet open closes it (bindGd_). The old names in links (today, upcoming, in, given) still land (`gdGo_`).
+
 "Clone todoist format … as a beta option … projects being able to prioritize up to rocks at top priority … issues being able to change into tasks and
 moved into projects or made as new projects … tasks or projects … into my weekly top 3 … assign tasks to people … a spot to delete the tasks and
 projects." The way Todoist works, in our own look and words. Tried first as a clickable example.
@@ -9566,11 +9594,6 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   with no way back on the page** (Uriah: "don't give the option to go back just push the new one"): Andrew's four tabs are still a beta part, opened
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
   A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
-
-## GP Tasks → Projects: mine first, my team's folded (teams/94-gptodo.js, Dec 2026, Uriah)
-"I don't love it when they come up on my page … just because it's on leadership team?" In "My teams and mine", what I lead or have an open task in
-shows (`gdMineP_`); the rest of my teams' rocks and projects fold under **From my team (n)** (`gdTheirs_`, `#gdTheirs`, `#gdTheirsIn`, `S.gd.th`), on the
-list and the board alike; open by itself only when nothing is mine. Picking one team in the drop-down shows all of its as before.
 
 ## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew) — in beta, part `guide`
 **In beta** (Uriah: "beta the app guide … it doesn't really work very well yet"): `guOn_()` asks `featureOn_('guide')`. Until it is opened to

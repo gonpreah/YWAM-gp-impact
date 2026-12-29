@@ -194,6 +194,32 @@ rk = r.rocks.find((x) => x.fromRock === 'rk_old');
 ok('carried into this quarter with its open task; the old one stays as history', rk && rk.q === 4 && rk.taskN === 1 && r.rocks.some((x) => x.id === 'rk_old'), r);
 ok('carried once', (await call('projConvert', [...P('cam'), { kind: 'rock', id: 'rk_old', to: 'project' }])).err === 'gone');
 
+console.log('=== whose it is, how urgent, and a nudge (Dec 2026) ===');
+r = await call('saveProject', [...P('oli'), { title: 'Garden wall', dept: 'Community Service', ministry: 'Cafe', pri: 'urgent', due: '2026-12-01', time: '15:00' }]);
+const wall = pj(r, 'Garden wall'); ok('urgent, with a day and a time', wall && wall.pri === 'urgent' && wall.time === '15:00', r);
+r = await call('saveGpTask', [...P('oli'), { title: 'Buy bricks', projId: wall.id, assignees: ['st_c'] }]);
+const brick = mem.gpTasks.tasks.find((t) => t.title === 'Buy bricks'), before = brick.listId;
+r = await call('saveProject', [...P('oli'), { id: wall.id, dept: 'Community Service', ministry: 'Evangelism' }]);
+const list = () => mem.gpTasks.lists.find((l) => l.id === mem.gpTasks.tasks.find((t) => t.id === brick.id).listId);
+ok('moved to another team, its task goes with it', r.ok && pj(r, 'Garden wall').ministry === 'Evangelism' && list().ministry === 'Evangelism' && list().id !== before, r);
+ok('its name, day and priority stay', pj(r, 'Garden wall').pri === 'urgent' && pj(r, 'Garden wall').due === '2026-12-01');
+r = await call('saveProject', [...P('cam'), { title: 'Cam’s own job' }]); const own = pj(r, 'Cam’s own job').id;
+r = await call('saveProject', [...P('cam'), { id: own, dept: 'Youth Education', ministry: 'GP Media' }]);
+ok('never into a team I’m not in', r.ok === false && r.err === 'not_authorized' && mem.projects.projects.find((x) => x.id === own).ministry === 'Cafe', r);
+r = await call('saveProject', [...P('oli'), { id: own, dept: '_me' }]);
+ok('taken off the team, someone’s work is that person’s, never the mover’s (30 Dec 2026)', r.ok && mem.projects.projects.find((x) => x.id === own).owner !== 'st_o' && !(r.projects || []).some((x) => x.id === own), mem.projects.projects.find((x) => x.id === own));
+{ const o0 = mem.projects.projects.find((x) => x.id === own); Object.assign(o0, { dept: 'Community Service', ministry: 'Cafe' }); }
+const nud = () => (mem.gpTasks.tasks.find((t) => t.id === brick.id).nudge || {}).st_c || {};
+r = await call('gpTaskNudge', [...P('oli'), brick.id, 'st_c', 'remind']); ok('reminded', r.did === 'reminded' && !!nud().remind, r);
+r = await call('gpTaskNudge', [...P('oli'), brick.id, 'st_c', 'remind']); ok('once a day', r.did === 'already', r);
+ok('not by somebody else', (await call('gpTaskNudge', [...P('mia'), brick.id, 'st_c', 'remind'])).ok === false);
+ok('not someone it isn’t given to', (await call('gpTaskNudge', [...P('oli'), brick.id, 'st_m', 'remind'])).err === 'not_found');
+r = await call('gpTaskNudge', [...P('oli'), brick.id, 'st_c', 'top3']);
+ok('a free place: it goes straight into their top 3', r.did === 'added' && mem.goals.some((g) => g.staffId === 'st_c' && JSON.stringify(g).includes('task|' + brick.id)), r);
+ok('“not this week” is only theirs to say', (await call('gpTaskNudge', [...P('oli'), brick.id, 'st_c', 'no'])).err === 'not_authorized');
+ok('an applicant never', (await call('gpTaskNudge', [...P('appy'), brick.id, 'st_c', 'remind'])).ok === false);
+await call('deleteProject', [...P('cam'), own]);
+
 console.log('=== deleting ===');
 const cm = pj(await call('getProjects', P('cam')), 'New patio').id;
 r = await call('deleteProject', [...P('mia'), cm]); ok('not by another ministry', r.ok === false);
@@ -211,6 +237,18 @@ ok('gone, its task kept on its own', r.ok && !pj(r, 'New patio') && mem.gpTasks.
   await call('saveGpTask', ['cam', '1234', { id: one.id, title: 'My own words', assignees: ['st_c'] }]); const o2 = mem.gpTasks.tasks.find((t) => t.id === one.id); ok('… worded by them, it is theirs', o2.title === 'My own words' && !o2.km && o2.assignees[0] === 'st_c');
   await call('deleteProject', ['cam', '1234', cs[1].id]); await call('adminSampleProjects', ['ada', '1234', 'make']); ok('one they deleted does not come back', !mem.projects.projects.some((p) => p.id === cs[1].id));
   const rm = await call('adminSampleProjects', ['ada', '1234', 'remove']); ok('remove takes away what nobody touched, and leaves what they did', rm.ok && mem.projects.projects.filter((p) => p.sample).map((p) => p.id).join() === cs[0].id && mem.gpTasks.tasks.filter((t) => t.projId === cs[0].id).length === 4, [rm, mem.projects.projects.filter((p) => p.sample).map((p) => p.id)]); }
+console.log('=== the meeting board’s projects are the shared ones ===');
+{ const D = P('dee'); let q = await call('saveLeadRock', [...D, { title: 'Staff Offsite', owner: 'st_o', status: 'on' }]); const rk = q.rocks.find((x) => x.title === 'Staff Offsite').id;
+  const card = async (o) => (await call('saveLeadCard', [...D, o])).saved.id;
+  const c1 = await card({ title: 'Staff Offsite', type: 'agenda', topic: 'event', col: 'doing', due: '2026-12-29', owner: 'st_o' }), c2 = await card({ title: 'Legal documents', type: 'agenda', col: 'doing', owner: 'st_c' }), c3 = await card({ title: 'Just talk about it', type: 'agenda', col: 'agenda' }), c4 = await card({ title: 'A real issue', type: 'agenda', topic: 'issue', col: 'doing', owner: 'st_o' });
+  await call('saveLeadTask', [...D, c1, { text: 'Book the place', owner: 'st_o' }]); await call('saveLeadTask', [...D, c1, { text: 'Tell everyone', owner: 'st_o', done: true }]);
+  await (await import(TMP + '/api.js')).runReminders(); const doc = mem['leadBoard:siemreap'], cd = (id) => doc.cards.find((c) => c.id === id), pr = (t) => mem.projects.projects.find((x) => x.title === t && x.fromCard);
+  ok('work on the board is a leadership project, with its owner, day and the rock of the same name', pr('Staff Offsite') && pr('Staff Offsite').owner === 'st_o' && pr('Staff Offsite').due === '2026-12-29' && pr('Staff Offsite').status === 'doing' && pr('Staff Offsite').rockId === rk && !!pr('Legal documents'), pr('Staff Offsite'));
+  ok('what is only to talk about, and an issue, stay on the agenda', !pr('Just talk about it') && !pr('A real issue') && !cd(c3).toProj && cd(c4).type === 'agenda');
+  ok('its tasks are under it in GP Tasks', mem.gpTasks.tasks.filter((x) => x.projId === pr('Staff Offsite').id).length === 2, mem.gpTasks.tasks.filter((x) => x.leadId));
+  ok('the card keeps its tasks for the meeting, and is not a second project', cd(c1).toProj === pr('Staff Offsite').id && cd(c1).tasks.length === 2 && (await call('getProjects', D)).projects.filter((x) => x.title === 'Staff Offsite').length === 1);
+  const n0 = mem.projects.projects.length; await (await import(TMP + '/api.js')).runReminders(); ok('the next hour changes nothing', mem.projects.projects.length === n0);
+}
 console.log('=== moving a project to another team, or to its owner alone ===');
 { const row = (id) => mem.projects.projects.find((x) => x.id === id), task = (t) => mem.gpTasks.tasks.find((x) => x.title === t), listOf = (t) => mem.gpTasks.lists.find((l) => l.id === task(t).listId);
   r = await call('saveProject', [...P('dee'), { ...CAFE, title: 'Mover', owner: 'st_c' }]); const m = pj(r, 'Mover').id;
