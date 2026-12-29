@@ -173,7 +173,9 @@ const drag = async (page, fromSel, toSel) => {
   const b1 = await blocks(page);
   ok('a row can go anywhere — dragged onto the apps, it goes above them, to the very top of the card; saved', b1[0] === 'row:' + last && lay('st5').order[0] === 'row:' + last, JSON.stringify(b1));
   ok('… the apps and widgets have a grip to move the whole group by', (await page.$$('.dashBlock[data-dashblock="apps"] .dashGrip, .dashBlock[data-dashblock="widgets"] .dashGrip')).length === 2);
+  const vp0 = page.viewportSize(); await page.setViewportSize({ width: vp0.width, height: 1500 }); await page.waitForTimeout(150);   // the apps are taller now: both ends of this drag must be on the screen
   await drag(page, '.dashBlock[data-dashblock="widgets"] .dashGrip', '.dashBlock[data-dashblock="row:' + last + '"]');
+  await page.setViewportSize(vp0);
   const b2 = await blocks(page);
   ok('… dragging the widgets by their grip moves the whole group up, saved', b2[0] === 'widgets' && lay('st5').order[0] === 'widgets', JSON.stringify(b2));
   await drag(page, '.dashItem[data-dashw="habits"]', '.dashRow[data-dashrow="base"]');
