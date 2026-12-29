@@ -338,7 +338,12 @@ const BROWSER = [
 }
 
 const only = process.argv[2];
-const files = only === 'server' ? SERVER : only === 'browser' ? BROWSER : SERVER.concat(BROWSER);
+/* `browser 2/4` (or GP_SHARD=2/4): the second of four groups of the browser tests, so CI can run the groups side by side
+   (every fourth file, which spreads the long ones about evenly). Together the groups are exactly the BROWSER list. */
+const shard = /^(\d+)\/(\d+)$/.exec(String(process.argv[3] || process.env.GP_SHARD || ''));
+if ((process.argv[3] || process.env.GP_SHARD) && (!shard || +shard[1] < 1 || +shard[1] > +shard[2])) { console.log('FAIL bad shard: ' + (process.argv[3] || process.env.GP_SHARD)); process.exit(1); }
+const part = function (l) { return shard ? l.filter(function (f, i) { return i % +shard[2] === +shard[1] - 1; }) : l; };
+const files = only === 'server' ? SERVER : only === 'browser' ? part(BROWSER) : SERVER.concat(BROWSER);
 
 let haveBrowser = true;
 try { await import('playwright'); } catch (e) { haveBrowser = false; }

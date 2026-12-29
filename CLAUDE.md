@@ -7490,7 +7490,9 @@ copy of anything.
   checks — `server tests` (seconds, no install) and `browser tests` (Playwright +
   Chromium) — on every PR and every push to `main`. Both are the ones to require in
   branch protection. A green CI is not permission to skip running the suite locally:
-  a merge here is a production deploy. The browser job has a 90-minute limit (Dec 2026: main ran ~59 minutes and a PR was cut off at 60; Oct 2026:
+  a merge here is a production deploy. **The browser tests run as four groups side by side** (Dec 2026, Andrew: "can you make them push faster"):
+  job `browser-part` (matrix 1–4, `node tests/run-all.mjs browser n/4` — every fourth file of the BROWSER list), and `browser tests` is a small last job that
+  passes only when all four did, so the required check's name is unchanged. (Before:) The browser job has a 90-minute limit (Dec 2026: main ran ~59 minutes and a PR was cut off at 60; Oct 2026:
   the suite passed 25 minutes and every run was cut off as "cancelled" — raise the limit
   again before the suite reaches it, a cancelled job is not a failed test).
 - **Netlify:** push to `main` → auto-deploy (GitHub integration on the `transcendent-crostata-c9b7f4`
