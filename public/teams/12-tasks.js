@@ -233,7 +233,7 @@ function gptPageHtml_(scope, embedded){
   if(pjs && !S.gtMenu) h+=pjLookHtml_();
   if(pjx) return h+pjTabListHtml_(pjx)+(pjCanAdd_(pjx) && !S.gtMenu && !pjT_().sheet && !pjT_().addOpen ? '<button class="gtFab" id="gtAdd" aria-label="'+esc(t('Add a task'))+'">'+GPT_SVG.plus+'</button>'+gvFabHtml_() : '')+(S.gv ? gvHtml_() : '')+(S.gtNew ? gtNewHtml_() : '')+(S.gptOpen ? gtDetailHtml_() : '')+(pjT_().addOpen ? '<div class="scrim" id="pjAddScrim"></div>'+pjAddHtml_(pjTeams_(), false) : '')+pjSheetHtml_();
   var L=gptListById_(S.gptList);
-  h+=gtListHtml_(L);
+  h+= g4l && typeof g4SlideHtml_==='function' ? g4SlideHtml_(lists, L) : gtListHtml_(L);   // the beta: the lists side by side, slid between with a finger (90-gptabs.js)
   if(!embedded) h+=gtGetAppLinkHtml_();   // the main app: GP Tasks as an app of its own
   /* add: the round ＋ on the page; inside My Ministry, a plain row */
   var canAdd=L.canEdit || L.scope!=='personal';
@@ -344,9 +344,11 @@ function gtListHtml_(L){
   if(!open.length) h+='<div class="gtEmpty small"><div class="gtEmptyIc">'+GPT_SVG.tasks+'</div><p>'+esc(g4mOn ? g4_('mNone') : t('No tasks yet.'))+'</p></div>';
   /* small dividers by day (Andrew, Oct 2026: "like today, tomorrow, and then the date and day, like in
      Google Tasks") — a list with no dates at all stays plain */
+  if(slim) open=open.slice().sort(function(a, b){ return String(a.due||'9999').localeCompare(String(b.due||'9999')) || String(a.time||'99').localeCompare(String(b.time||'99')); });   // by day, then time; the rest as it was
   var groups=gptDayGroups_(open, L), plain = groups.length===1 && !groups[0].key;
+  var g4star=slim && gptIsMain_(L);   // the beta's Inbox: ☆ makes a task one of this week's three goals, as in This week (90-gptabs.js)
   h+='<div class="gtOpen" data-gptorder="'+esc(L.id)+'">'+groups.map(function(g){
-    return (plain ? '' : '<div class="gtDay'+(g.key==='late'?' late':'')+'" data-gptday="'+esc(g.key)+'">'+esc(g.label)+'</div>')+g.items.map(function(x){ return gtItemHtml_(x, L); }).join(''); }).join('')+'</div>';
+    return (plain ? '' : '<div class="gtDay'+(g.key==='late'?' late':'')+'" data-gptday="'+esc(g.key)+'">'+esc(g.label)+'</div>')+g.items.map(function(x){ var dy=!!g.key && g.key!=='late' && g.key!=='req'; return gtItemHtml_(x, L, g4star ? { star:true, day:dy } : { day:dy }); }).join(''); }).join('')+'</div>';
   if(done.length) h+='<button class="gtDoneHead" id="gptDoneToggle" aria-expanded="'+(S.gptDoneOpen?'true':'false')+'">'+esc(gpT('Completed ({n})',{n:done.length}))+' <span>'+(S.gptDoneOpen?'⌃':'⌄')+'</span></button>'+
     (S.gptDoneOpen ? '<div class="gtDone">'+done.map(function(x){ return gtItemHtml_(x, L); }).join('')+'</div>'+(L.canEdit ? '<button class="linkbtn inline" id="gptClearDone">'+esc(t('Clear completed'))+'</button>' : '') : '');
   return h+'</div>';
@@ -378,7 +380,7 @@ function gptWeekHtml_(L){
     h+='<div class="gtDay'+(d<today?' late':'')+(d===today?' today':'')+'" data-gptweekday="'+esc(d)+'">'+esc(gptDayLabel_(d))+
       (items.length>1 ? ' <span class="gtDayN'+(items.length>=4?' many':'')+'">'+esc(gpT('{n} tasks',{n:items.length}))+'</span>' : '')+'</div>';
     if(!items.length){ h+='<p class="pmeta gtWeekFree">'+esc(t('Nothing due'))+'</p>'; return; }
-    h+=items.map(function(x){ return gtItemHtml_(x, L, { noDrag:true, star:!!g4w, clash: !!(x.time && times[x.time]>1) }); }).join('');
+    h+=items.map(function(x){ return gtItemHtml_(x, L, { noDrag:true, star:!!g4w, day:true, clash: !!(x.time && times[x.time]>1) }); }).join('');
   });
   return h+'</div>';
 }
@@ -386,17 +388,20 @@ function gptWeekHtml_(L){
 function gtItemHtml_(x, L, opt){
   opt=opt||{};
   var req=x.status==='request', dec=x.status==='declined', canDrag=!opt.noDrag && L && L.canEdit && !req && !dec && !x.done && (x.listId===L.id || L.scope==='personal');
+  if(canDrag && !S.gptScope && typeof g4Open4_==='function' && g4Open4_()) canDrag=false;   // the four tabs: no dots to arrange by — tasks sit by their day and time on their own (Dec 2026, Andrew)
   var showList=x.listId!==L.id, SL=showList ? gptListById_(x.listId) : L;   // the list it is really in
   var chips=[];
-  if(x.due) chips.push('<span class="gtChip'+(gptOverdue_(x)?' late':'')+'">'+GPT_SVG.clock+esc(gptWhen_(x))+'</span>');
-  x.assignees.forEach(function(id){ chips.push('<span class="gtChip who">'+GPT_SVG.person+esc(firstName_(gptPerson_(id).name))+'</span>'); });
+  var g4day=opt.day && typeof g4Open4_==='function' && g4Open4_();   // the four tabs: it sits under its day's own heading, so the day isn't said again — only a time, when it has one (Dec 2026, Andrew)
+  if(x.due && !(g4day && !x.time)) chips.push('<span class="gtChip'+(gptOverdue_(x)?' late':'')+'">'+GPT_SVG.clock+esc(g4day ? calTime_(x.time) : gptWhen_(x))+'</span>');
+  var g4f=typeof g4WhoChip_==='function' && g4LinkOn_();   // the four tabs: a face and a name, not an icon in an outline (90-gptabs.js)
+  x.assignees.forEach(function(id){ chips.push(g4f ? g4WhoChip_(id) : '<span class="gtChip who">'+GPT_SVG.person+esc(firstName_(gptPerson_(id).name))+'</span>'); });
   if(x.from && x.from.label && x.by!==S.me.id) chips.push('<span class="gtChip from">'+esc(gpT('from {who}',{who:t(x.from.label)}))+'</span>');
   if(showList && SL) chips.push('<span class="gtChip list">'+gptIc_(SL.scope==='personal' ? 'person' : 'team')+esc(gptChipName_(SL))+'</span>');
   if(req) chips.push('<span class="gtChip req">'+esc(x.by===S.me.id ? gpT('Asked — waiting for {name}',{name:t((SL&&(SL.ministry||SL.dept))||'')}) : t('Request'))+'</span>');
   if(dec) chips.push('<span class="gtChip late">'+esc(t('They can’t take it on'))+'</span>');
   if(opt.clash) chips.push('<span class="gtChip late gtClash">⚠️ '+esc(t('Same time as another'))+'</span>');
   var pjo=typeof pjOn_==='function' && pjOn_();
-  if(x.stage && !x.done && pjo) chips.push('<span class="gtChip pjStg pj-'+esc(x.stage)+'"><i class="rtDot pj-'+esc(x.stage)+'"></i>'+esc(pj_(x.stage))+'</span>');
+  if(x.stage && !x.done && pjo && !(typeof g4NoStages_==='function' && g4NoStages_())) chips.push('<span class="gtChip pjStg pj-'+esc(x.stage)+'"><i class="rtDot pj-'+esc(x.stage)+'"></i>'+esc(pj_(x.stage))+'</span>');
   var g4l=!opt.noPart && typeof g4LinkOn_==='function' && g4LinkOn_();   // GP Tasks' four tabs: the rock and project go on a line of their own under the task (90-gptabs.js)
   if(!opt.noPart && !g4l && (pjo || typeof rtChipHtml_==='function')){ var rtc=pjo ? pjChipHtml_(x) : rtChipHtml_(x); if(rtc) chips.push(rtc); }
   var subs=x.subs||[], subsDone=subs.filter(function(s){ return s.done; }).length;
@@ -408,8 +413,9 @@ function gtItemHtml_(x, L, opt){
     '<button class="gtCheck'+(x.done?' on':'')+'" data-gptdone="'+esc(x.id)+'"'+(req||dec?' disabled':'')+' aria-label="'+esc(x.done ? t('Mark not done') : t('Mark done'))+'">'+(x.done?'✓':'')+'</button>'+
     '<button class="gtMain" data-gptopen="'+esc(x.id)+'"><span class="gtT">'+esc(x.title)+'</span>'+
       (x.notes ? '<span class="gtNotes">'+esc(String(x.notes).split('\n')[0].slice(0,80))+'</span>' : '')+
-      (chips.length ? '<span class="gtChips">'+chips.join('')+'</span>' : '')+'</button>'+
-    (canDrag ? '<span class="gtGrip" data-gptgrip="'+esc(x.id)+'" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>' : '')+(opt.star ? g4StarHtml_(x) : '')+'</div>'+(g4l ? g4LinkHtml_(x) : '')+
+      (chips.length && !g4l ? '<span class="gtChips">'+chips.join('')+'</span>' : '')+'</button>'+
+    (canDrag ? '<span class="gtGrip" data-gptgrip="'+esc(x.id)+'" aria-label="'+esc(t('Drag to move'))+'">'+GPT_SVG.grip+'</span>' : '')+(opt.star ? g4StarHtml_(x) : '')+'</div>'+(g4l ? g4RowMetaHtml_(x, L, chips) : '')+   // the four tabs: when, who and what it is part of on ONE line under the task (90-gptabs.js)
+
     (subs.length && !x.done ? '<div class="gtSubs">'+subs.map(function(s){ return '<div class="gtSub'+(s.done?' done':'')+'"><button class="gtCheck small'+(s.done?' on':'')+'" data-gptsubtick="'+esc(x.id)+'|'+esc(s.id)+'" aria-label="'+esc(s.done ? t('Mark not done') : t('Mark done'))+'">'+(s.done?'✓':'')+'</button><span>'+esc(s.text)+'</span></div>'; }).join('')+'</div>' : '')+
     (answer ? '<div class="gtReq">'+esc(gpT('{name} is asking for help.',{name:firstName_(gptPerson_(x.by).name)}))+
       ' <button class="btn small" data-gptaccept="'+esc(x.id)+'">'+esc(t('We’ll do it'))+'</button><button class="btn small ghost" data-gptdecline="'+esc(x.id)+'">'+esc(t('Can’t'))+'</button></div>' : '')+'</div>';
@@ -423,6 +429,7 @@ function gtNewHtml_(){
   var g4f=function(k){ return g4n ? '<span class="g4FL">'+esc(g4_(k))+'</span>' : ''; };
   var whoName=N.whos.map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ');
   var asks=L && !L.canEdit;
+  if(g4n && typeof g4NewHtml_==='function') return g4NewHtml_(N, L, asks);   // the beta: the simple view's layout, as a pop-up at the top of the screen (90-gptabs.js)
   return '<div class="scrim" id="gtNewScrim"></div><div class="gtSheet" id="gtNew" role="dialog" aria-label="'+esc(t('New task'))+'">'+
     (asks ? '<p class="hint gtAsks">🤝 '+esc(gpT('A request to {name} — they say whether they can take it on.',{name:t(L.ministry||L.dept)}))+'</p>' : '')+
     '<input type="text" id="gptAddInput" class="gtNewTitle" maxlength="200" placeholder="'+esc(t('New task'))+'" value="'+esc(N.title||'')+'">'+
@@ -447,7 +454,7 @@ function gtDetailHtml_(){
   return '<div class="scrim" id="gtDetScrim"></div><div class="gtSheet gtDetail" id="gtDetail" role="dialog" aria-label="'+esc(x.title)+'">'+
     '<div class="gtDetTop"><button class="gtTool" id="gptClose" aria-label="'+esc(t('Close'))+'">←</button><span class="gtDetList">'+esc(L ? gptChipName_(L) : '')+'</span>'+
       ((canAll || x.by===S.me.id) ? '<button class="gtTool" id="gptDelete" aria-label="'+esc(t('Delete'))+'">🗑</button>' : '')+'</div>'+
-    (x.status!=='request' && canEdit && typeof pjOn_==='function' && pjOn_() ? '<div class="pjStatus" id="gtStage" role="group" aria-label="'+esc(pj_('where'))+'">'+PJ_COLS.map(function(c){ var on=(x.done ? 'done' : x.stage||'todo')===c; return '<button class="pjSt pj-'+c+(on?' on':'')+'" data-pjtstage="'+c+'|'+esc(x.id)+'" aria-pressed="'+on+'">'+esc(pj_(c))+'</button>'; }).join('')+'</div>' : '')+
+    (x.status!=='request' && canEdit && typeof pjOn_==='function' && pjOn_() && !(typeof g4NoStages_==='function' && g4NoStages_()) ? '<div class="pjStatus" id="gtStage" role="group" aria-label="'+esc(pj_('where'))+'">'+PJ_COLS.map(function(c){ var on=(x.done ? 'done' : x.stage||'todo')===c; return '<button class="pjSt pj-'+c+(on?' on':'')+'" data-pjtstage="'+c+'|'+esc(x.id)+'" aria-pressed="'+on+'">'+esc(pj_(c))+'</button>'; }).join('')+'</div>' : '')+
     '<textarea class="gtDetTitle" data-gptd="title" rows="1" maxlength="200"'+ro+'>'+esc(D.title)+'</textarea>'+
     '<label class="gtLine">'+gptIc_('details')+'<textarea data-gptd="notes" rows="2" maxlength="2000" placeholder="'+esc(t('Add details'))+'"'+ro+'>'+esc(D.notes||'')+'</textarea></label>'+
     '<div class="gtLine">'+gptIc_('clock')+'<span class="gtWhen"><input type="date" data-gptd="due" value="'+esc(D.due||'')+'" aria-label="'+esc(t('Set date'))+'"'+(canEdit?'':' disabled')+'><input type="time" data-gptd="time" value="'+esc(D.time||'')+'" step="900" aria-label="'+esc(t('Set time'))+'"'+(D.due && canEdit ? '' : ' disabled')+'></span>'+(D.due ? '' : '<span class="gtHint">'+esc(t('Set date and time'))+'</span>')+'</div>'+
@@ -617,6 +624,7 @@ function bindGpTasks_(){
     tabsBox.addEventListener('scroll', function(){ S.gtTabsScroll=tabsBox.scrollLeft; }, { passive:true });
   }
   S.gtSlide=null;
+  if(typeof g4SlideBind_==='function') g4SlideBind_();   // the beta's row of lists: put it on the open list, follow the finger (90-gptabs.js)
   /* slide sideways on the list for the next or the previous one */
   /* anywhere on the page, not just the card (Andrew, Oct 2026) — but not from the row of tabs (it scrolls
      sideways itself), a grip, a sheet, the wheel or a field */
@@ -627,10 +635,11 @@ function bindGpTasks_(){
        doesn't work"), and a touch the browser cancels still counts */
     var go=function(dx){
       if(Math.abs(dx)<50 || document.body.classList.contains('gtDragOn') || Date.now()-S.gtDragEnd<400) return;
+      if(document.querySelector('.g4Slide')) return;   // the beta's row of lists slides by itself (90-gptabs.js)
       if(document.getElementById('olTasks')){ olStep_(dx<0 ? 1 : -1); return; }   // every list a project (92-onelist.js)
       if(!S.gptScope && gptPjRow_()){ if(S.view==='tasks' || S.view==='projects') pjStep_(dx<0 ? 1 : -1, S.view==='projects'); return; }
       var ids=gptLists_(S.gptScope).map(function(L){ return L.id; }), at=ids.indexOf(S.gptList); if(at<0 || ids.length<2) return; var i=at+(dx<0 ? 1 : -1); if(i<0 || i>=ids.length) return; gpTap(); gptGoList_(ids[i], dx<0 ? 'L' : 'R'); };
-    swipeBox.addEventListener('touchstart', function(e){ var p=e.touches[0]; lock=''; sOn=!!p && e.touches.length===1 && !!document.querySelector('.gtBar') && !document.querySelector('.gtSheet, #gtWheel') && !(e.target.closest && e.target.closest('.gtTabs, .rtBoardWrap, .pjList, [data-gptgrip], .gtSheet, .gtWheel, input, textarea, select')); if(p){ sx=lx=p.clientX; sy=p.clientY; } }, { passive:true });
+    swipeBox.addEventListener('touchstart', function(e){ var p=e.touches[0]; lock=''; sOn=!!p && e.touches.length===1 && !!document.querySelector('.gtBar') && !document.querySelector('.gtSheet, #gtWheel') && !(e.target.closest && e.target.closest('.gtTabs, .g4Slide, .rtBoardWrap, .pjList, [data-gptgrip], .gtSheet, .gtWheel, input, textarea, select')); if(p){ sx=lx=p.clientX; sy=p.clientY; } }, { passive:true });
     swipeBox.addEventListener('touchmove', function(e){ var p=e.touches[0]; if(!sOn || !p) return; lx=p.clientX; var dx=p.clientX-sx, dy=p.clientY-sy;
       if(!lock && (Math.abs(dx)>10 || Math.abs(dy)>10)) lock = Math.abs(dx)>Math.abs(dy)*1.2 ? 'h' : 'v';
       if(lock==='h' && e.cancelable) e.preventDefault(); }, { passive:false });
@@ -846,7 +855,7 @@ var PPICK={};
 var PPICK_KEEP={ 'new':1, share:1, sb:1, sbalso:1, pip:1 };
 function ppickHtml_(o){
   PPICK[o.key]=o; var st=S.ppick[o.key]||(S.ppick[o.key]={ q:'' }), chosen=o.chosen||[];
-  var inline=o.inline || PPICK_KEEP[o.key] || String(o.key).indexOf('ml')===0 || String(o.key).indexOf('ws.')===0;
+  var inline=!o.drop && (o.inline || PPICK_KEEP[o.key] || String(o.key).indexOf('ml')===0 || String(o.key).indexOf('ws.')===0);   // drop: a drop-down even for a key that is usually open (the beta's add-a-task)
   if(inline){
     var chips=chosen.map(function(id){ var p=gptPerson_(id); return '<span class="gtChip who">'+GPT_SVG.person+esc(p.name)+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('');
     var searching = o.multi || !chosen.length;

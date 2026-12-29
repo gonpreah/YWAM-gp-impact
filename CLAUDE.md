@@ -4060,6 +4060,56 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
 - **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks/Projects · Issues inline, the size of the list tabs (17px icons, counts after the
   word); the calendar, What's what and light / dark are quiet line icons at the right end of the ← My Home line (`.g4Tools`, absolutely placed above
   the row; the appearance one is `data-gptheme`, so `bindGptTheme_` runs it).
+- **The lists slide** (Dec 2026, Andrew: "I like … the sliding effect, going through the different projects with the tasks [in the simple view]. Can
+  you add that … into the tasks with the lists in the other view"; end of 90-gptabs.js): the Tasks tab's lists sit side by side in one row the finger
+  moves (`g4SlideHtml_(lists, L)` from `gptPageHtml_`: `.g4Slide[data-g4slide]`, a pane a list `.g4Pane[data-g4pane=listId]`; the browser's own
+  scrolling with scroll-snap, one list a swipe). The open list is the real one (`.g4Pane.on`); the `G4_SLIDE_NEAR` (2) lists each side are pictures of
+  theirs (`g4SlideGhost_`: `gtListHtml_` with every id taken out and every `data-…` renamed `data-x…`, `inert`), further ones empty. When the row comes to
+  rest on another list that list is opened (`g4SlideBind_` → `gptGoList_`), its tab following as it slides; a tab still jumps straight there. **The row
+  has no id on purpose** — render() puts back the scroll of anything with an id after bind(), which would undo a tab's jump. The older swipe (touchend →
+  next list) stands down while the row is there. **A test must look inside `.g4Pane.on`** for a class selector (a `.gtItem` or `.g4Link` beside it is a picture).
+- **Add a task, the simple view's way** (Andrew: "I like the layout of when you add a task in the simple view … when you type text into it, it kind of
+  brings it up out of the screen … keeping [the link to a rock or a project]"): in the four tabs `gtNewHtml_` hands over to `g4NewHtml_` (`.gtSheet.g4New`,
+  still `#gtNew`): a pop-up at the TOP of what is on screen — `top: var(--vvTop)`, `max-height: var(--vvH)`, which the keyboard watcher (11-bind-boot.js
+  `kbVar`) sets to where the visible part starts and how tall it is while a keyboard is up — so the keyboard never covers it or pushes it off. A big line
+  for the task (`#gptAddInput`), the day as pills (`#g4NewDays`: `[data-g4nday]` Today · Tomorrow · Next week, `#g4NewPick` with the calendar's own
+  `#gptAddDue` laid invisibly over it, then `#g4NewTimeP` / `#gptAddTime` once there is a day — painted in place by `g4NewPaint_`, never a redraw, so
+  typing and the keyboard stay), who (the people picker as a drop-down: `ppickHtml_`'s new `drop: true`), the link (`g4PartHtml_`, as before), details
+  (`#gtNewNotes`), Save stuck to its foot (`#gptAddBtn`), ✕ (`#g4NewX`) / Esc / the dim to close. The old ids, so 12-tasks.js binds and saves it unchanged.
+- **☆ in the Inbox too** (Andrew: "in the inbox would be another place where you can … star … your big 3 weekly goals"): the Inbox's open tasks carry the
+  same ☆ / ★ as This week (`gtListHtml_` passes `{star:true}` for the main list while the four tabs are on; `g4StarHtml_`, `[data-g4goal]`, three goals at most).
+- **A task is done or not** (Andrew: "the to do, doing, done thing … that's only for the projects and rocks, not for tasks … you just press the little
+  check button"): `G4_TASK_STAGES=false` / `g4NoStages_()` — in the four tabs a task's sheet has no `#gtStage`, its row no stage chip, and a project's
+  page is its tasks to tick (no List | Board of tasks, no ▶ Start). A rock's or project's own To do · Doing · Done is unchanged.
+- **The top row is a switch** (Andrew: "it looks like it's just one thing, not separated by the tasks, projects and rocks, and issues"): Tasks ·
+  Rocks/Projects · Issues sit in one rounded box, the open one a raised white pill (`.g4Slim .g4Seg`); the lists under it keep their underline, so the
+  two rows read as two levels.
+- **A task's row** (Andrew: "I really like the face … of the people assigned … if it's assigned to a rock or a project … integrated into that task.
+  And if it's not linked … a little thing that says you can link"): under the name is ONE line (`g4RowMetaHtml_` → `.g4Links.g4Meta`, in place of the
+  chips inside the row's button): when, its list, what it is part
+  of as a soft pill, and last, at the far right, who — a small face and a first name (`g4WhoChip_`, `.g4Whos .g4Who .avatar.g4Face`) — (`.g4Link.proj` blue, `.g4Link.rock` amber; `g4LinkInner_`). Part of nothing (main app, a task I may change): a quiet dashed
+  **🔗 Link to a rock / project** (`[data-g4linkadd]`) opening the new-task form's chooser in a small box (`#g4LinkBox`, `T.linkFor`, drawn into
+  `#g4PopRoot` by `g4PopDraw_`); a tap links it at once (`g4LinkPick_`). **No six dots**: tasks can't be dragged into an order in the four tabs —
+  they sit by day, then time (`gtListHtml_` while `slim`). A faint line sits between one task and the next (`.g4Pane .gtItem + .gtItem`; a single
+  list is wrapped in `.g4Pane.on.solo` too).
+- **☆ with three goals already** (Andrew: "a pop-up … this is full, and show your weekly goals"): `#g4SwapBox` (`T.swap`) lists the three; a tap on one
+  (`[data-g4swap]`) swaps this task in for it, "Keep my three" leaves them.
+- **Rocks/Projects → List is the simple view's board** (Andrew: "in the simple view … where the board is … take that exactly … where the list is"):
+  `g4ColsHtml_` draws 94-gptodo.js's own `gdBoardHtml_` inside `#g4RpList.g4ColsWrap` — a column a rock or project with its tasks, swiped, names on top
+  to jump, a task held or dragged into another column, ＋ Add a task, ＋ New project — with that file's own handlers and sheets (`gdSheetHtml_`, added by
+  `g4PageHtml_`). Ours: whose it shows follows `#g4Team`, which columns follow Both / Rocks / Projects (rocks and projects only — no Inbox
+  and no loose tasks: "inbox will just be where the tasks are"), and a column's head opens the four tabs' own page (`data-g4open`). `gdCols_` is swapped for the call and
+  put back. Without 94-gptodo.js (`g4ColsOk_`) the older list (`g4RpListHtml_`) draws.
+- **Rocks/Projects' filter is things to tap** (Andrew: "where it shows my teams and then both, when I click on it, nothing happens … a small checkbox
+  … view mine or view all … low key"): no drop-downs — Both · 🪨 Rocks · 📁 Projects are pills (`#g4ShowP [data-g4show]`), the three looks beside them,
+  and under them a quiet tick **Only mine** (`#g4OnlyMine`: `T.team` 'me' = what has my name on it; unticked 'mine' = all my teams'). Picking one team
+  alone is gone from this bar.
+- **The day isn't said twice** (Andrew: "don't show that date again because it's already in that thing above"): a task drawn under its day's own heading (a list's Today / Tomorrow / a day, and This week's days — `opt.day` on `gtItemHtml_`, four tabs only) has no day chip; only its time when it has one. Under Overdue, Requests and No date the day stays.
+- **A plain tap on the Rocks/Projects page redrew it** (`#g4Page` carries `data-g4part`, which the click listener took for a tab): every drop-down and tick shut under the finger. The listener now ignores the wrapper.
+- **No link hint on the rows** (Dec 2026, Andrew: "I don't want to keep always looking at it … not every task needs to be linked … my meetings"): `G4_ROW_LINK='none'` ('tiny' = a small ＋ on a team task's row, 'words' = the hint in words, as first built). The gold bar has its own line, **🔗 n not linked ›** (`.g4RlUnl[data-g4unl]`), counting only a TEAM list's open tasks on no rock or project (`g4LooseOk_`: never a personal list's, a 1-on-1's, or one said to be fine); a tap lists them (`#g4UnlBox`, `[data-g4unlrow]`, each with ＋ Link → the link box, back to the list after), ✕ (`#g4UnlX`), and **These are fine as they are** (`#g4UnlOk`: kept on the phone as `gp-g4-unlfine`, so they aren't counted again).
+- **✕ on the Lists sheet** (`#g4ListsX`, top corner, stuck in sight as the list scrolls): out in one tap, beside Done at the foot.
+- **A pop-up is open: the page behind stays still** (Andrew: "you can still scroll in the back behind it"; for every `.gtSheet` and `.g4Box`, everyone):
+  `html:has(.gtSheet) { overflow-y:hidden }`, the dim behind a sheet is `touch-action:none`, and a sheet is `overscroll-behavior:contain`.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)
@@ -6927,6 +6977,15 @@ has for YWAM Siem Reap and Poipet in 2027).
   the secret stays on the board so the team can show the QR again. The screens read `GET api?icw=<link>`, kept by Netlify's edge for 2 s
   (`icwBoardServe_`), so a room of phones costs about one call every 2 s. With `ANTHROPIC_API_KEY` each word gets its other language as it comes in
   (`icwTranslate_`, Haiku, 6.5 s, Khmer ⇄ English; shown in italics under it); without it, none.
+- **A room of 150** (Dec 2026, Andrew: "a test run … with up to 150 people"). A made-up room (150 phones on one Wi-Fi, a slow store, Claude's rate
+  limit) showed three things, fixed: (1) the 12-an-hour limit was per internet address, so on one Wi-Fi only 12 of 150 got a word in — it is per
+  phone now (the page's own random id, `gp-pray-dev`, sent as `dev`; the address + id + board + day hashed), with a room limit beside it
+  (`perRoom` 600 an hour an address); (2) each word waited up to 6.5 s on its translation — a word is saved first (`tr: ''`), then
+  `icwKick_` posts `{kind:'icw', id}` to voice-background.js → `runIcwTranslate`: one runner a board (lease `icwTr:<id>`), twelve words a
+  Claude call, three calls at once, two tries a word (`trN`), waits out a rate limit; (3) every write hit one blob — a board's words are kept
+  in eight parts (`icpWord:<id>:s<n>`, by the phone's id; `icwFull_` joins them, older boards' words stay in the main blob), the page sends a
+  one-time `rid` (the word's id: a resend answers `again`, never twice) and tries a `busy` or dropped send again by itself. After: 450 of 450
+  words in 30 s, slowest send 1.3 s, all translated. **A test reads a board's words from its parts**, not `icpWord:<id>.entries`.
 - tests/test-pray-words.mjs (server), tests/test-pray-words-ui.mjs (`PW_SHOTS=<folder>`). sw.js SHELL v101, `GP_MOVE_PAGES` has pray.html.
 
 ## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
@@ -8457,6 +8516,10 @@ personal budget … easy click here to pay the base, where it'll go to … ABA."
   balance. `myDebtSync_` (after `fin2Save`, and hourly) keeps the totals in `myDebt`; the boot sends each person only their own (`staffDebt`) →
   **Profile & settings → 🏦 Staff debt** (`mfDebtCardHtml_`, `#profDebt`), a tap opens Pay the base. With no row it says "no balance under your
   name", never "nothing owed". This replaces "reads only the rows linked" above.
+- **Each person's staff debt is in beta, part `staffdebt`** (29 Dec 2026, Andrew: "we're not fully finished with that yet … just not push it out
+  yet"): until an admin opens it, the boot sends no `staffDebt` (no card on Profile & settings; `mfDebtCardHtml_` also asks `featureOn_`), and My
+  finances' "owed" is only a row the office itself linked to the person (`debtRows_(…, strict)`, as before 24 Dec) — never one found by name.
+  Testers (admins, beta view on) see it as built. The department totals, the scorecards and the finance tool are unchanged.
 - **Pay the base**: the office (`finCanEdit_`) sets the base's ABA account name and number, the payment link ABA gives (https
   only, opened in ABA Mobile), a KHQR picture (shrunk on the phone, ≤400 KB) and a note — `basePaySave`, blob
   `basePay:<campus>`.settings. Staff see **Pay with ABA** (`#mfAbaLink`), the account with Copy, the QR with Save, the note.

@@ -285,7 +285,9 @@ await page.fill('#lmMsgText', 'Water off Thursday morning'); await page.press('#
 ok('what to tell our teams', /Water off Thursday morning/.test(await txt(page, '#lmMsgs')));
 ok('Tuesday’s staff meeting to plan, starting on the next Tuesday', !!(await page.$('#lmStaff')) && new Date((await page.$eval('[data-lmsp="date"]', e => e.value)) + 'T12:00:00').getDay() === 2);
 await page.fill('[data-lmsp="lead"]', 'Sopheap'); await page.fill('[data-lmsp="translate"]', 'Dara'); await page.fill('[data-lmsp="time"]', '8:00 am');
+for (let i = 0; i < 40 && ((mem['leadMeet:siemreap'].run.staffPlan || {}).time !== '8:00 am'); i++) await wait(page, 150);   // the boxes save 700 ms after the last key: wait for it, however slow the machine
 await page.fill('#lmSpAgText', 'Welcome new staff'); await page.press('#lmSpAgText', 'Enter'); await wait(page, 1200);
+for (let i = 0; i < 40 && !((mem['leadMeet:siemreap'].run.staffPlan || {}).agenda || []).length; i++) await wait(page, 150);
 const spText = await txt(page, '#lmSpText'), sp = mem['leadMeet:siemreap'].run.staffPlan || {};
 ok('… kept on the meeting as it is typed', sp.lead === 'Sopheap' && sp.translate === 'Dara' && (sp.agenda || []).join() === 'Welcome new staff', JSON.stringify(sp));
 ok('… and a message for the group chat: who leads, the agenda, and what we tell our teams as announcements', /Staff meeting — Tuesday/.test(spText) && /8:00 am/.test(spText) && /Leads: Sopheap/.test(spText) && /Translates: Dara/.test(spText) && /1\. Welcome new staff/.test(spText) && /Announcements[\s\S]*Water off Thursday morning/.test(spText), spText);

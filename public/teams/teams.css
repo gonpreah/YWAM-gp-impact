@@ -7910,8 +7910,9 @@ body.recapOn{ overflow:hidden; }
 .govChal .govField label { display:none; }
 .govSt { color:var(--muted); font-size:12px; min-height:14px; }
 /* documents */
-.aoDocBar { display:flex; gap:8px; }
-.aoDocBar input { flex:1; min-width:0; }
+.aoDocBar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.aoDocBar input { flex:1 1 170px; min-width:0; }
+.aoDocBar .btn { width:auto; flex:0 0 auto; margin:0; }   /* the button was full width, squeezing the search box to nothing */
 .aoDocs { display:flex; flex-direction:column; gap:8px; }
 .aoDoc { display:flex; gap:12px; align-items:flex-start; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
 .aoDocIc { font-size:24px; line-height:1; }
@@ -9835,3 +9836,103 @@ input[type=text].gdBig { padding:8px 0; border:0; border-bottom:2px solid var(--
 .g4KSlim .g4KRow { flex-wrap:wrap; } .g4KSlim .g4KRow select { flex:1 1 100%; } .g4KGo { flex:0 0 28px; width:28px; height:28px; }
 .g4RpOne .g4ShowSel { flex:0 0 82px; width:82px; max-width:82px; padding-left:9px; } .g4RpOne .g4TeamPick select { padding-left:9px; }
 .g4LkB { min-width:28px; padding:0 6px; } .g4LkB.on { padding:0 9px 0 7px; }
+
+/* GP Tasks' four tabs: the lists slide side by side (90-gptabs.js "The lists slide") */
+.g4Slide { display:flex; align-items:flex-start; gap:16px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scroll-behavior:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin:0 -16px; padding:0 16px; scroll-padding:0 16px; }
+.g4Slide::-webkit-scrollbar { display:none; }
+.g4Pane { flex:0 0 100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always; }
+.g4Pane:not(.on) { max-height:var(--g4ph, 100vh); overflow:hidden; }
+.g4Pane.far { min-height:120px; }
+
+/* GP Tasks' four tabs: add a task — a pop-up at the top of what is on screen, so the keyboard never covers it or pushes it off (90-gptabs.js) */
+.gtSheet.g4New { top:calc(var(--vvTop, 0px) + env(safe-area-inset-top) + 10px); bottom:auto; left:10px; right:10px; max-width:520px; translate:none; border-radius:20px; padding:12px 16px 0; gap:6px;
+  max-height:calc(var(--vvH, 100dvh) - env(safe-area-inset-top) - 20px); overscroll-behavior:contain; animation:g4NewIn .16s ease-out; }
+@keyframes g4NewIn { from { opacity:0; transform:translateY(-10px) scale(.98); } to { opacity:1; transform:none; } }
+body.gpMotion .gtSheet.g4New { animation:none; }
+.g4NewTop { display:flex; align-items:center; gap:8px; min-height:30px; } .g4NewTop b { font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.g4NewIn { display:inline-flex; align-items:center; gap:5px; min-width:0; padding:3px 9px; border-radius:99px; background:var(--surface2); font-size:12.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.g4NewX { margin-left:auto; flex:none; width:32px; height:32px; border:0; border-radius:50%; background:var(--surface2); color:var(--muted); font:inherit; font-size:15px; line-height:1; cursor:pointer; }
+input[type=text].g4NewTitle { width:100%; padding:8px 0 !important; border:0 !important; border-bottom:2px solid var(--border2) !important; border-radius:0 !important; background:none !important; font-size:19px !important; color:var(--ink); }
+input[type=text].g4NewTitle:focus { outline:none; border-bottom-color:var(--accent) !important; }
+.g4New .g4FL { margin:8px 0 2px; }
+.g4NewDays { display:flex; flex-wrap:wrap; gap:7px; }
+.g4Pill { position:relative; display:inline-flex; align-items:center; min-height:36px; padding:6px 13px; border:1px solid var(--border2); border-radius:99px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; white-space:nowrap; cursor:pointer; overflow:hidden; }
+.g4Pill.on { background:var(--ink); border-color:var(--ink); color:var(--bg); font-weight:600; }
+.g4Pill[hidden] { display:none; }
+.g4PillIn input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; padding:0; border:0; cursor:pointer; }
+.g4New textarea { min-height:40px; }
+.g4New .g4PartRow { margin-top:6px; }
+.g4NewFoot { position:sticky; bottom:0; z-index:2; margin:6px -16px 0; padding:10px 16px 12px; background:var(--surface); border-top:1px solid var(--line); border-radius:0 0 20px 20px; }
+.g4NewSave { width:100%; margin:0; border-radius:14px; font-size:16px; }
+
+/* a pop-up is open: the page behind it stays still (Dec 2026, Andrew: "you can still scroll in the back behind it") */
+html:has(.gtSheet), html:has(.g4Box) { overflow-y:hidden; }
+.scrim:has(+ .gtSheet), .g4Scrim { touch-action:none; }
+.gtSheet { overscroll-behavior:contain; }
+
+/* GP Tasks' four tabs: the top row is a switch, not another row of tabs (Dec 2026, Andrew: "it looks like it's just one thing, not separated by the
+   tasks, projects and rocks, and issues") — one rounded box with three places, the open one a raised white pill; the lists under it keep their underline */
+.g4Row.g4Slim { border-bottom:0; margin:2px 0 14px; }
+.g4Slim .g4Seg { display:flex; gap:3px; padding:3px; border-radius:14px; background:var(--surface2); overflow:visible; }
+.g4Slim .g4Tab { flex:1 1 auto; justify-content:center; min-height:38px; padding:6px 8px; margin:0; border:0; border-radius:11px; color:var(--muted); font-size:13.5px; font-weight:600; }
+.g4Slim .g4Tab.on { background:var(--surface); color:var(--ink); font-weight:700; box-shadow:0 1px 3px var(--shadowSoft), 0 0 0 1px var(--line); }
+.g4Slim .g4Tools { bottom:calc(100% + 5px); }
+@media (max-width:359px) { .g4Slim .g4Tab { padding:6px 5px; margin:0; font-size:13px; } }
+
+/* GP Tasks' four tabs: a task's row — when, who (a face and a name) and what it is part of on one line under its name (90-gptabs.js g4MetaHtml_) */
+.g4Links.g4Meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:0 8px 10px 44px; margin-top:-4px; }
+.g4Meta .gtChip { display:inline-flex; align-items:center; }
+.gtChip.who.g4Who { gap:5px; padding:0 6px 0 0; border:0; background:none; color:var(--ink); font-weight:600; }
+.avatar.g4Face { width:22px; height:22px; border-width:1px; flex:none; object-fit:cover; } .avatar.g4Face.ph { font-size:10px; color:var(--muted); display:inline-grid; place-items:center; }
+.g4Meta .g4Link { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:600; line-height:1.35; }
+.g4Meta .g4Link.proj { background:var(--accentSoft); color:var(--accent); }
+.g4Meta .g4Link.rock { background:var(--banner); color:var(--bannerInk); }
+.g4Meta .g4Link.add { padding:2px 9px; border:1px dashed var(--border2); background:none; color:var(--muted); font-weight:500; }
+/* the small boxes: link a task, and "your three goals are full" */
+.g4LinkBox .g4LinkFor, .g4SwapBox .sub { margin:0; overflow-wrap:anywhere; }
+.g4LinkBox .g4PartRow { margin:0; }
+.g4SwapRow { display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:9px 12px; border:1px solid var(--border2); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; text-align:left; cursor:pointer; }
+.g4SwapN { flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--surface2); font-size:12.5px; font-weight:700; }
+.g4SwapT { flex:1; min-width:0; overflow-wrap:anywhere; } .g4SwapP { flex:none; font-size:12.5px; color:var(--muted); }
+
+/* GP Tasks' four tabs: a faint line between one task and the next (Dec 2026, Andrew: "small … faint divider lines … which one you're looking at") */
+.g4Pane .gtItem + .gtItem { border-top:1px solid var(--line); }
+.g4Pane .gtWeek .gtItem + .gtItem { border-top:1px solid var(--line); }
+/* Rocks/Projects → List: the simple view's swiped board, inside the four tabs */
+.g4ColsWrap .gdJump { margin-top:2px; }
+.g4ColsWrap .gdColH { font-family:inherit; }
+/* a task's row: the star sits level with the name, and the line under the name sits close to it */
+.g4Pane .gtRow .g4Star { width:34px; height:34px; margin:-5px -4px 0 0; font-size:21px; }
+.g4Pane .gtRow { padding-bottom:6px; }
+.g4Pane .gtRow + .g4Meta { margin-top:-2px; }
+.g4Pane .gtRow:has(.g4Star) + .g4Meta { margin-top:-8px; }
+.g4Pane .gtItem:not(:has(.g4Meta)) .gtRow { padding-bottom:10px; }
+.g4LinkBox .g4PartL small { display:none; }
+.g4Meta .g4Whos { display:inline-flex; align-items:center; gap:8px; margin-left:auto; }
+
+/* GP Tasks' four tabs → Rocks/Projects: which to look through as pills, a quiet "Only mine" tick — no drop-downs (90-gptabs.js g4RpBarHtml_) */
+.g4RpBar.g4RpPills { display:block; margin:0 0 10px; }
+.g4RpPills .g4RpTop { display:flex; align-items:center; gap:8px; }
+.g4ShowP { flex:1 1 auto; min-width:0; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .g4ShowP::-webkit-scrollbar { display:none; }
+.g4ShowP .g4Pill { flex:none; min-height:34px; padding:5px 12px; font-size:13.5px; }
+.g4RpPills .g4LookI { flex:none; }
+.g4OnlyMine { display:inline-flex; align-items:center; gap:6px; margin:8px 0 0 2px; font-size:12.5px; color:var(--muted); cursor:pointer; }
+.g4OnlyMine input { width:15px; height:15px; margin:0; accent-color:var(--accent); }
+@media (max-width:420px) { .g4RpPills .g4LkB .g4LkW { display:none; } }
+
+/* the Lists sheet: ✕ in its top corner, in sight while the list scrolls */
+.g4ListsSheet .g4ListsTop { position:sticky; top:-16px; z-index:2; margin:-16px -16px 6px; padding:14px 16px 8px; background:var(--surface); border-radius:18px 18px 0 0; }
+
+.g4Meta .g4Link.add { display:inline-flex; align-items:center; gap:5px; }
+.g4Meta .g4Link.add .g4LinkPlus { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; background:var(--accent); color:var(--accentInk); font-size:11px; font-weight:800; line-height:1; }
+
+/* the gold bar says how many of the team's tasks aren't linked; a tap lists them (rows themselves stay clean) */
+.g4RlUnl { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px dashed color-mix(in srgb, var(--amber) 45%, transparent); padding:5px 10px 6px 34px; font:inherit; font-size:12px; color:var(--muted); cursor:pointer; }
+.g4RlUnl span { color:var(--accent); font-weight:700; }
+.g4UnlBox { max-height:min(78dvh, 560px); overflow:auto; overscroll-behavior:contain; }
+.g4UnlBox .g4NewTop { margin-bottom:4px; }
+.g4UnlRow { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+.g4UnlT { flex:1; min-width:0; font-size:14.5px; }
+.g4UnlT small { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
+.g4UnlRow .btn.small { flex:none; }
+.g4Meta .g4Link.add.tiny { padding:2px; border:0; }
