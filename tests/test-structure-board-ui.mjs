@@ -91,6 +91,10 @@ async function drag(page, fromSel, toSel) {
   await page.mouse.move(a.x, a.y); await page.mouse.down();
   await page.mouse.move(a.x, a.y - 30, { steps: 4 });
   await page.mouse.move(b.x, b.y, { steps: 12 });
+  for (let i = 0; i < 6; i++) {   // the board pans by itself while a face is carried past its edge: follow the box, as a person does
+    const c = await center(page, toSel); await page.mouse.move(c.x, c.y); await page.waitForTimeout(60);
+    const d = await center(page, toSel); if (Math.abs(d.x - c.x) < 2 && Math.abs(d.y - c.y) < 2) break;
+  }
   await page.mouse.up();
 }
 const settle = (page) => page.waitForTimeout(1100);
