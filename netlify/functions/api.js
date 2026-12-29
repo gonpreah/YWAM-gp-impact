@@ -23250,9 +23250,9 @@ async function somdSyncSafe_(campus) { try { return await somdSync_(campus); } c
    three issues about their ministry that only they see until they give one to their team. Nothing ticks itself: they do each thing and
    tick it. The page's guide (teams/75-learn.js) shows where each is done; a task carries `learn` = its step. {m} = their ministry. */
 const LEARN_STEPS = [   // key, week, English title and note, Khmer title and note
-  ['move', 1, 'Move this rock to Doing', 'Open it on the Projects board and tap Doing. Now anyone can see at a glance what is moving.', 'ផ្លាស់ថ្មធំនេះទៅ កំពុងធ្វើ', 'បើកវានៅលើក្តារគម្រោង ហើយចុច កំពុងធ្វើ។ ឥឡូវគេអាចឃើញភ្លាមថាអ្វីកំពុងដំណើរការ។'],
-  ['goals', 1, 'Add two more goals for this week', 'This rock is already one of your weekly goals. Write two more on My Home, and slide each one along as you go.', 'បន្ថែមគោលដៅពីរទៀតសម្រាប់សប្តាហ៍នេះ', 'ថ្មធំនេះជាគោលដៅប្រចាំសប្តាហ៍មួយរួចហើយ។ សរសេរពីរទៀតនៅទំព័រដើម ហើយអូសវាតាមការរីកចម្រើន។'],
-  ['task', 1, 'Add a task of your own, then tick it off', 'In GP Tasks tap ＋. Write something you really need to do this week and give it a day. Tick the circle when it is done.', 'បន្ថែមកិច្ចការផ្ទាល់ខ្លួនមួយ រួចគូសវា', 'ក្នុង GP Tasks ចុច ＋។ សរសេរអ្វីដែលអ្នកពិតជាត្រូវធ្វើសប្តាហ៍នេះ ហើយដាក់ថ្ងៃ។ គូសរង្វង់ពេលរួច។'],
+  ['move', 1, 'Open this rock in Projects', 'In GP Tasks tap Projects. Rocks come first: open this one. Its bar fills up as you tick the tasks under it.', 'បើកថ្មធំនេះក្នុង គម្រោង', 'ក្នុង GP Tasks ចុច គម្រោង។ ថ្មធំនៅខាងលើគេ៖ បើកមួយនេះ។ របាររបស់វាពេញឡើង ពេលអ្នកគូសកិច្ចការក្រោមវា។'],
+  ['goals', 1, 'Choose your top 3 for this week', 'This rock is already one of them. In GP Tasks, Today starts with your top 3: choose two more tasks or projects. The ☆ beside anything puts it there too.', 'ជ្រើសអាទិភាព ៣ សម្រាប់សប្តាហ៍នេះ', 'ថ្មធំនេះជាមួយក្នុងចំណោមនោះហើយ។ ក្នុង GP Tasks ទំព័រ ថ្ងៃនេះ ចាប់ផ្តើមដោយអាទិភាព ៣៖ ជ្រើសកិច្ចការ ឬគម្រោងពីរទៀត។ ☆ នៅក្បែរអ្វីមួយក៏ដាក់វានៅទីនោះដែរ។'],
+  ['task', 1, 'Add a task of your own, then tick it off', 'In GP Tasks tap ＋. Write something you really need to do this week, and its day (you can write “tomorrow”). Tap its circle when it is done.', 'បន្ថែមកិច្ចការផ្ទាល់ខ្លួនមួយ រួចគូសវា', 'ក្នុង GP Tasks ចុច ＋។ សរសេរអ្វីដែលអ្នកពិតជាត្រូវធ្វើសប្តាហ៍នេះ និងថ្ងៃរបស់វា (អាចសរសេរ «ថ្ងៃស្អែក»)។ ចុចរង្វង់របស់វាពេលរួច។'],
   ['home', 1, 'Make My Home yours', 'Tap the small ✎ on the big card. Move things around and add one thing you will use every day.', 'រៀបចំទំព័រដើមតាមចិត្តអ្នក', 'ចុច ✎ តូចលើកាតធំ។ រំកិលរបស់ផ្សេងៗ ហើយបន្ថែមអ្វីមួយដែលអ្នកនឹងប្រើរាល់ថ្ងៃ។'],
   ['verse', 1, 'Read the verse of the day', 'Open it on My Home, and leave a word of encouragement for the others.', 'អានខគម្ពីរប្រចាំថ្ងៃ', 'បើកវានៅទំព័រដើម ហើយសរសេរពាក្យលើកទឹកចិត្តដល់អ្នកដទៃ។'],
   ['habit', 1, 'Tick a habit', 'On My Home, tap a habit you did today. Do it again tomorrow and watch your streak grow.', 'គូសទម្លាប់មួយ', 'នៅទំព័រដើម ចុចទម្លាប់ដែលអ្នកបានធ្វើថ្ងៃនេះ។ ធ្វើម្តងទៀតថ្ងៃស្អែក ហើយមើលចំនួនថ្ងៃជាប់គ្នាកើនឡើង។'],
@@ -23262,11 +23262,11 @@ const LEARN_STEPS = [   // key, week, English title and note, Khmer title and no
   ['sched', 2, 'Find your name on the weekly schedules', 'Look at the cooking schedule and the morning chores for this week.', 'រកឈ្មោះអ្នកក្នុងកាលវិភាគប្រចាំសប្តាហ៍', 'មើលកាលវិភាគចម្អិនអាហារ និងការងារពេលព្រឹកសម្រាប់សប្តាហ៍នេះ។'],
   ['min', 2, 'Open every tool on the {m} page', 'On My Ministry, open each tab once. Ask your leader what each one is for.', 'បើកឧបករណ៍ទាំងអស់នៅទំព័រ {m}', 'នៅការបម្រើរបស់ខ្ញុំ បើកផ្ទាំងនីមួយៗម្តង។ សួរអ្នកដឹកនាំថាវាសម្រាប់អ្វី។'],
   ['score', 2, 'Read the {m} Scorecard', 'These numbers say whether the week went well. Find one you can help move.', 'អានតារាងពិន្ទុរបស់ {m}', 'លេខទាំងនេះប្រាប់ថាសប្តាហ៍ទៅល្អឬអត់។ រកមួយដែលអ្នកអាចជួយឲ្យកើន។'],
-  ['think', 2, 'Think through your three issues', 'They are waiting on your Issues list, about {m}. Write what you decide on each, turn it into a project, or give it to your team.', 'គិតអំពីបញ្ហាទាំងបីរបស់អ្នក', 'វារង់ចាំក្នុងបញ្ជីបញ្ហារបស់អ្នក អំពី {m}។ សរសេរអ្វីដែលអ្នកសម្រេច ប្រែវាទៅជាគម្រោង ឬប្រគល់ឲ្យក្រុម។'],
-  ['issue', 2, 'Raise one issue for {m}', 'Something is not working, or your team needs to decide something? Add it to Issues so it can be settled together.', 'លើកបញ្ហាមួយសម្រាប់ {m}', 'មានអ្វីមិនដំណើរការ ឬក្រុមត្រូវសម្រេចអ្វីមួយ? បន្ថែមវាទៅបញ្ហា ដើម្បីដោះស្រាយជាមួយគ្នា។'],
-  ['project', 2, 'Start a small project for {m}', 'Something you can finish in a few weeks. Give it at least three tasks. This can be the project your mentor signs off by day 90.', 'ចាប់ផ្តើមគម្រោងតូចមួយសម្រាប់ {m}', 'អ្វីដែលអ្នកអាចបញ្ចប់ក្នុងពីរបីសប្តាហ៍។ ដាក់កិច្ចការយ៉ាងតិចបី។ នេះអាចជាគម្រោងដែលអ្នកណែនាំបញ្ជាក់ត្រឹមថ្ងៃទី ៩០។'],
+  ['think', 2, 'Think through your three issues', 'They are in GP Tasks, on Issues, about {m}. Each one ends as a task, a new project, something for your team, or solved.', 'គិតអំពីបញ្ហាទាំងបីរបស់អ្នក', 'វានៅក្នុង GP Tasks ទំព័រ បញ្ហា អំពី {m}។ នីមួយៗក្លាយជាកិច្ចការ គម្រោងថ្មី រឿងសម្រាប់ក្រុម ឬដោះស្រាយរួច។'],
+  ['issue', 2, 'Raise one issue for {m}', 'Something is not working, or your team needs to decide something? On Issues tap Add an issue, then Give to my team, so it is settled together.', 'លើកបញ្ហាមួយសម្រាប់ {m}', 'មានអ្វីមិនដំណើរការ ឬក្រុមត្រូវសម្រេចអ្វីមួយ? នៅទំព័រ បញ្ហា ចុច បន្ថែមបញ្ហា រួច ឲ្យទៅក្រុមខ្ញុំ ដើម្បីដោះស្រាយជាមួយគ្នា។'],
+  ['project', 2, 'Start a small project for {m}', 'Something you can finish in a few weeks. On Projects tap New project, add at least three tasks, and open one to choose who does it. This can be the project your mentor signs off by day 90.', 'ចាប់ផ្តើមគម្រោងតូចមួយសម្រាប់ {m}', 'អ្វីដែលអ្នកអាចបញ្ចប់ក្នុងប៉ុន្មានសប្តាហ៍។ នៅទំព័រ គម្រោង ចុច គម្រោងថ្មី បន្ថែមកិច្ចការយ៉ាងតិចបី ហើយបើកមួយដើម្បីជ្រើសអ្នកធ្វើ។ វាអាចជាគម្រោងដែលអ្នកណែនាំរបស់អ្នកបញ្ជាក់ត្រឹមថ្ងៃទី ៩០។'],
   ['tests', 2, 'Take the tests: how God made you', 'Personality, Strengths and Energy at work. They help your team know you. You choose what others can see.', 'ធ្វើតេស្ត៖ របៀបដែលព្រះបានបង្កើតអ្នក', 'បុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង និងថាមពលពេលធ្វើការ។ វាជួយឲ្យក្រុមស្គាល់អ្នក។ អ្នកជ្រើសថាអ្នកដទៃអាចឃើញអ្វី។'],
-  ['rock', 3, 'Set a rock of your own', 'A rock is a big thing you want finished by the end of the quarter. Add one on the Projects board.', 'ដាក់ថ្មធំផ្ទាល់ខ្លួនមួយ', 'ថ្មធំ គឺជាកិច្ចការធំដែលអ្នកចង់បញ្ចប់មុនចុងត្រីមាស។ បន្ថែមមួយនៅលើក្តារគម្រោង។'],
+  ['rock', 3, 'Set a rock of your own', 'A rock is a big thing you want finished by the end of the quarter. On Projects make a new project, just yours, and when it asks how important it is, choose Rock.', 'ដាក់ថ្មធំផ្ទាល់ខ្លួនមួយ', 'ថ្មធំ គឺជាកិច្ចការធំដែលអ្នកចង់បញ្ចប់មុនចុងត្រីមាស។ នៅទំព័រ គម្រោង បង្កើតគម្រោងថ្មី របស់ខ្ញុំ ហើយពេលវាសួរថាសំខាន់ប៉ុណ្ណា ជ្រើស ថ្មធំ។'],
   ['meet', 3, 'Ask your mentor for a 1-on-1', 'On Mentorship. Answer the short check-in first, so your mentor knows how you are.', 'សុំជួប ១ ទល់ ១ ជាមួយអ្នកណែនាំ', 'នៅទំព័រការណែនាំ។ ឆ្លើយសំណួរខ្លីជាមុន ដើម្បីឲ្យអ្នកណែនាំដឹងថាអ្នកយ៉ាងណា។'],
   ['cal', 3, 'See what is coming up', 'Open the Calendar: the campus’s events, and your own tasks that have a day.', 'មើលអ្វីដែលនឹងមកដល់', 'បើកប្រតិទិន៖ កម្មវិធីរបស់សាខា និងកិច្ចការរបស់អ្នកដែលមានថ្ងៃ។'],
   ['book', 3, 'Read a book in the Library', 'Ten minutes. Tap a sentence you like to highlight it, and write a note.', 'អានសៀវភៅមួយក្នុងបណ្ណាល័យ', 'ដប់នាទី។ ចុចប្រយោគដែលអ្នកចូលចិត្តដើម្បីគូសពណ៌ ហើយសរសេរកំណត់ចំណាំ។'],
@@ -23282,6 +23282,25 @@ const LEARN_STEPS = [   // key, week, English title and note, Khmer title and no
   ['invite', 4, 'Invite someone to Community Night', 'Write down who you invited, and which night. Afterwards, say if they came.', 'អញ្ជើញម្នាក់មករាត្រីសហគមន៍', 'សរសេរថាអ្នកបានអញ្ជើញអ្នកណា និងយប់ណា។ ក្រោយមក ប្រាប់ថាគេបានមកឬអត់។'],
   ['prof', 4, 'Finish your profile', 'A clear photo, your phone number and your birthday. Turn on reminders there too if your phone offers them.', 'បញ្ចប់ប្រវត្តិរូបរបស់អ្នក', 'រូបថតច្បាស់ លេខទូរស័ព្ទ និងថ្ងៃកំណើត។ បើកការរំលឹកនៅទីនោះផង បើទូរស័ព្ទអ្នកមាន។'],
   ['teach', 4, 'Teach someone one thing you learned', 'The best way to know it well. When this is ticked, your first rock is done!', 'បង្រៀនគេម្នាក់នូវអ្វីមួយដែលអ្នកបានរៀន', 'នេះជារបៀបល្អបំផុតដើម្បីចេះច្បាស់។ ពេលគូសរួច ថ្មធំដំបូងរបស់អ្នកក៏រួចរាល់!']];
+/* Seven steps were written for the pages before GP Tasks became Today · Upcoming · Projects · Issues (Dec 2026, Uriah: "make sure the project list, to-do
+   list, aligns with how the new project and task list is laid out"). A rock made before keeps those words in the store and reads as the steps do now;
+   words somebody changed themselves are left alone. */
+const LEARN_WAS = {
+  move: ['Move this rock to Doing', 'Open it on the Projects board and tap Doing. Now anyone can see at a glance what is moving.', 'ផ្លាស់ថ្មធំនេះទៅ កំពុងធ្វើ', 'បើកវានៅលើក្តារគម្រោង ហើយចុច កំពុងធ្វើ។ ឥឡូវគេអាចឃើញភ្លាមថាអ្វីកំពុងដំណើរការ។'],
+  goals: ['Add two more goals for this week', 'This rock is already one of your weekly goals. Write two more on My Home, and slide each one along as you go.', 'បន្ថែមគោលដៅពីរទៀតសម្រាប់សប្តាហ៍នេះ', 'ថ្មធំនេះជាគោលដៅប្រចាំសប្តាហ៍មួយរួចហើយ។ សរសេរពីរទៀតនៅទំព័រដើម ហើយអូសវាតាមការរីកចម្រើន។'],
+  task: ['Add a task of your own, then tick it off', 'In GP Tasks tap ＋. Write something you really need to do this week and give it a day. Tick the circle when it is done.', 'បន្ថែមកិច្ចការផ្ទាល់ខ្លួនមួយ រួចគូសវា', 'ក្នុង GP Tasks ចុច ＋។ សរសេរអ្វីដែលអ្នកពិតជាត្រូវធ្វើសប្តាហ៍នេះ ហើយដាក់ថ្ងៃ។ គូសរង្វង់ពេលរួច។'],
+  think: ['Think through your three issues', 'They are waiting on your Issues list, about {m}. Write what you decide on each, turn it into a project, or give it to your team.', 'គិតអំពីបញ្ហាទាំងបីរបស់អ្នក', 'វារង់ចាំក្នុងបញ្ជីបញ្ហារបស់អ្នក អំពី {m}។ សរសេរអ្វីដែលអ្នកសម្រេច ប្រែវាទៅជាគម្រោង ឬប្រគល់ឲ្យក្រុម។'],
+  issue: ['Raise one issue for {m}', 'Something is not working, or your team needs to decide something? Add it to Issues so it can be settled together.', 'លើកបញ្ហាមួយសម្រាប់ {m}', 'មានអ្វីមិនដំណើរការ ឬក្រុមត្រូវសម្រេចអ្វីមួយ? បន្ថែមវាទៅបញ្ហា ដើម្បីដោះស្រាយជាមួយគ្នា។'],
+  project: ['Start a small project for {m}', 'Something you can finish in a few weeks. Give it at least three tasks. This can be the project your mentor signs off by day 90.', 'ចាប់ផ្តើមគម្រោងតូចមួយសម្រាប់ {m}', 'អ្វីដែលអ្នកអាចបញ្ចប់ក្នុងពីរបីសប្តាហ៍។ ដាក់កិច្ចការយ៉ាងតិចបី។ នេះអាចជាគម្រោងដែលអ្នកណែនាំបញ្ជាក់ត្រឹមថ្ងៃទី ៩០។'],
+  rock: ['Set a rock of your own', 'A rock is a big thing you want finished by the end of the quarter. Add one on the Projects board.', 'ដាក់ថ្មធំផ្ទាល់ខ្លួនមួយ', 'ថ្មធំ គឺជាកិច្ចការធំដែលអ្នកចង់បញ្ចប់មុនចុងត្រីមាស។ បន្ថែមមួយនៅលើក្តារគម្រោង។']
+};
+function learnText_(t) {   // {title, notes} as the step says it today
+  const w = LEARN_WAS[t.learn], now = w && LEARN_STEPS.find(function (x) { return x[0] === t.learn; }), out = { title: t.title, notes: t.notes || '' }; if (!now) return out;
+  const put = function (val, old, cur) { const i = old.indexOf('{m}'); if (i < 0) return val === old ? cur : null;
+    const a = old.slice(0, i), z = old.slice(i + 3); return val.length > a.length + z.length && val.startsWith(a) && val.endsWith(z) ? cur.split('{m}').join(val.slice(a.length, val.length - z.length)) : null; };
+  [['title', 0, 2], ['title', 2, 4], ['notes', 1, 3], ['notes', 3, 5]].forEach(function (p) { const v = put(String(out[p[0]] || ''), w[p[1]], now[p[2]]); if (v !== null) out[p[0]] = v; });
+  return out;
+}
 const LEARN_TITLE = { en: 'Learn the YWAM GP app', km: 'រៀនប្រើកម្មវិធី YWAM GP' };
 const LEARN_NOTE = { en: 'Your first rock. Do each task for real and tick it yourself. When they are all ticked, the rock is done. Every rock and project here runs this way.',
   km: 'ថ្មធំដំបូងរបស់អ្នក។ ធ្វើកិច្ចការនីមួយៗពិតៗ ហើយគូសវាដោយខ្លួនឯង។ ពេលគូសអស់ ថ្មធំក៏រួចរាល់។ ថ្មធំ និងគម្រោងទាំងអស់នៅទីនេះដំណើរការបែបនេះ។' };
@@ -26772,7 +26791,8 @@ function gptEdits_(s, L) { return !!L && (L.scope === 'personal' ? gptMember_(s,
 function gptLabel_(s) { return gptAll_(s) && deptOf_(s) === LEADERSHIP_DEPT ? LEADERSHIP_DEPT : (s.ministry || deptOf_(s) || ''); }
 function gptListOut_(L, s) { return { id: L.id, campus: L.campus, scope: L.scope, dept: L.dept || '', ministry: L.ministry || '', ownerId: L.ownerId || '', shared: !!L.shared, members: Array.isArray(L.members) ? L.members.slice() : [], title: L.title, color: L.color || '', order: L.order || 0, mine: gptIn_(s, L), canEdit: gptEdits_(s, L) }; }
 function gptTaskOut_(t) {
-  return { id: t.id, listId: t.listId, title: t.title, notes: t.notes || '', due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
+  const w = t.learn ? learnText_(t) : { title: t.title, notes: t.notes || '' };
+  return { id: t.id, listId: t.listId, title: w.title, notes: w.notes, due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
     assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
@@ -26841,7 +26861,7 @@ async function gpTaskInfo_(s) {
     const yes = (t.assignees || []).indexOf(s.id) > -1 || (inboxL && t.listId === inboxL.id && !(t.assignees || []).length) || (t.learn && t.by === s.id && t.due <= baseToday_());   // their first rock's tasks, as their day comes
     if (yes) seen[t.id] = 1; return yes;
   }).sort(function (a, b) { return ((a.due || '9999') + (a.time || '')).localeCompare((b.due || '9999') + (b.time || '')); }).slice(0, 40)
-    .map(function (t) { return { id: t.id, title: t.title, due: t.due, time: t.time || '', done: false }; });
+    .map(function (t) { return { id: t.id, title: t.learn ? learnText_(t).title : t.title, due: t.due, time: t.time || '', done: false }; });
   return { open: mine.length, inbox: inbox, due: mine.filter(function (t) { return t.due && t.due <= baseToday_(); }).length, notices: notices.slice(-30), todo: todo, inboxId: inboxL ? inboxL.id : '' };
 }
 async function saveGpTaskList(username, pin, list) {

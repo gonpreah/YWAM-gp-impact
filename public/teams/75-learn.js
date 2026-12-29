@@ -13,6 +13,8 @@ var LG2_TX={
   show:{en:'Show me',km:'បង្ហាញខ្ញុំ'}, done:{en:'I did it: tick it off',km:'រួចហើយ៖ ទៅគូសវា'}, stop:{en:'Close the guide',km:'បិទការណែនាំ'}, take:{en:'Take me there',km:'នាំខ្ញុំទៅ'}, away:{en:'This one is done on another page.',km:'មួយនេះធ្វើនៅទំព័រផ្សេង។'},
   tick:{en:'Now tick it yourself, right here.',km:'ឥឡូវគូសវាដោយខ្លួនឯង នៅទីនេះ។'}, ticked:{en:'{n} of {m} done. Next: {t}',km:'រួច {n} ក្នុង {m}។ បន្ទាប់៖ {t}'}, later:{en:'Later',km:'ពេលក្រោយ'}, all:{en:'All done! Your first rock is finished. 🎉',km:'រួចរាល់ទាំងអស់! ថ្មធំដំបូងរបស់អ្នកបានបញ្ចប់។ 🎉'},
   open:{en:'Open my rock',km:'បើកថ្មធំរបស់ខ្ញុំ'}, issues:{en:'My three issues',km:'បញ្ហាទាំងបីរបស់ខ្ញុំ'}, readyPre:{en:'Your first rock is ready: “Learn the YWAM GP app”. {n} steps you have already done are ticked.',km:'ថ្មធំដំបូងរបស់អ្នករួចរាល់៖ «រៀនប្រើកម្មវិធី YWAM GP»។ ជំហាន {n} ដែលអ្នកបានធ្វើរួចហើយ ត្រូវបានគូស។'}, making:{en:'Getting your first rock ready…',km:'កំពុងរៀបចំថ្មធំដំបូងរបស់អ្នក…'}, ready:{en:'🪨 Your first rock is ready: Learn the YWAM GP app',km:'🪨 ថ្មធំដំបូងរបស់អ្នករួចរាល់៖ រៀនប្រើកម្មវិធី YWAM GP'},
+  gCard:{en:'Tap your rock to open it',km:'ចុចថ្មធំរបស់អ្នកដើម្បីបើក'}, gBar:{en:'This is your rock. The bar fills as you tick its tasks, below.',km:'នេះជាថ្មធំរបស់អ្នក។ របារពេញឡើងពេលអ្នកគូសកិច្ចការខាងក្រោម។'}, gTop:{en:'Tap an empty place in your top 3',km:'ចុចកន្លែងទំនេរក្នុងអាទិភាព ៣'}, gPick:{en:'Pick what would make this a good week',km:'ជ្រើសអ្វីដែលធ្វើឲ្យសប្តាហ៍នេះល្អ'}, gFull:{en:'Your top 3 is full. Well done.',km:'អាទិភាព ៣ ពេញហើយ។ ល្អណាស់។'},
+  gTask:{en:'Write it with its day, like “Call the bank tomorrow”, then Add task',km:'សរសេរវាជាមួយថ្ងៃ ដូចជា «ទូរស័ព្ទទៅធនាគារ ថ្ងៃស្អែក» រួចបន្ថែមកិច្ចការ'}, gThink:{en:'Read it and think. Then tap what it becomes: a task, a project, for your team, or solved.',km:'អាន ហើយគិត។ បន្ទាប់មកចុចអ្វីដែលវាក្លាយជា៖ កិច្ចការ គម្រោង សម្រាប់ក្រុម ឬដោះស្រាយរួច។'}, gThinkNo:{en:'Your three issues are settled. Well done.',km:'បញ្ហាទាំងបីរបស់អ្នកដោះស្រាយរួចហើយ។ ល្អណាស់។'}, gIss:{en:'Tap Add an issue',km:'ចុច បន្ថែមបញ្ហា'}, gNewP:{en:'Tap New project',km:'ចុច គម្រោងថ្មី'}, gName:{en:'Name it, say whose it is, then New project',km:'ដាក់ឈ្មោះ ប្រាប់ថារបស់អ្នកណា រួចចុច គម្រោងថ្មី'}, gPri:{en:'Say how important it is',km:'ប្រាប់ថាវាសំខាន់ប៉ុណ្ណា'}, gThree:{en:'Type its tasks here, one after another: at least three. Tap one to choose who does it.',km:'វាយកិច្ចការនៅទីនេះ មួយៗបន្តគ្នា៖ យ៉ាងតិចបី។ ចុចមួយដើម្បីជ្រើសអ្នកធ្វើ។'}, gRock:{en:'Choose Rock',km:'ជ្រើស ថ្មធំ'}, gMine:{en:'Name it, choose Just mine, then New project',km:'ដាក់ឈ្មោះ ជ្រើស របស់ខ្ញុំ រួចចុច គម្រោងថ្មី'},
   card:{en:'Tap your rock to open it',km:'ចុចថ្មធំរបស់អ្នកដើម្បីបើក'}, doing:{en:'Tap Doing',km:'ចុច កំពុងធ្វើ'}, goalW:{en:'Write a goal here and add it. You can also pick one from your projects and tasks.',km:'សរសេរគោលដៅនៅទីនេះ ហើយបន្ថែម។ អ្នកក៏អាចជ្រើសពីគម្រោង និងកិច្ចការ។'}, goalB:{en:'Open Weekly goals',km:'បើកគោលដៅប្រចាំសប្តាហ៍'},
   plus:{en:'Tap ＋',km:'ចុច ＋'}, taskW:{en:'Write the task, give it a day, then Save',km:'សរសេរកិច្ចការ ដាក់ថ្ងៃ រួចរក្សាទុក'}, pencil:{en:'Tap the small ✎',km:'ចុច ✎ តូច'}, arrange:{en:'Drag things to where you want them. ＋ adds one. Then tap Done.',km:'អូសរបស់ទៅកន្លែងដែលអ្នកចង់បាន។ ＋ បន្ថែមមួយ។ បន្ទាប់មកចុច រួចរាល់។'}, pick:{en:'Pick something you will use',km:'ជ្រើសអ្វីដែលអ្នកនឹងប្រើ'},
   verse:{en:'Tap the verse',km:'ចុចខគម្ពីរ'}, word:{en:'Write a word of encouragement here',km:'សរសេរពាក្យលើកទឹកចិត្តនៅទីនេះ'}, habit:{en:'Tap a habit you did today',km:'ចុចទម្លាប់ដែលអ្នកបានធ្វើថ្ងៃនេះ'},
@@ -61,6 +63,18 @@ var LEARN_AT={
   plan:{ go:function(){ jpOpen_('plan'); }, view:'jobs', say:'jobs', at:[['[data-jpstep="1"]','jobs'],['#jpDone','jobs']] },
   invite:{ go:function(){ cniOpen_('mine'); }, view:'cninv', say:'guest', at:[['#cniNew','guest']] },
   teach:null };   // done with a person, not a page
+/* the same steps where GP Tasks is Today · Upcoming · Projects · Issues (teams/94-gptodo.js), which is what everyone has */
+function lgGd_(v){ return function(){ var T=gdT_(); T.look='list'; T.team='mine'; gdGo_(v); }; }
+var LEARN_GD={
+  move:{ go:lgGd_('projects'), view:'tasks', at:[[function(){ return '#gdPage[data-gdat="rock|'+lgRockId_()+'"] .gdBar'; },'gBar'],[function(){ return '[data-gdkey="rock|'+lgRockId_()+'"]'; },'gCard']] },
+  goals:{ go:lgGd_('today'), view:'tasks', at:[['#gdSheet [data-gda="star"]','gPick'],['[data-gda="pick3"]','gTop'],['#gdTop3','gFull']] },
+  task:{ go:lgGd_('today'), view:'tasks', at:[['#gdQ','gTask'],['#gdPlus','plus']] },
+  think:{ go:lgGd_('issues'), view:'tasks', say:'gThinkNo', at:[['#gdIIn','decide'],['[data-gdlearn] .gdActs','gThink']] },
+  issue:{ go:lgGd_('issues'), view:'tasks', at:[['#gdIIn','issue'],['[data-gda="newi"]','gIss']] },
+  project:{ go:lgGd_('projects'), view:'tasks', at:[['#gdPName','gName'],['#gdSheet .gdOpt[data-gda="setpr"]','gPri'],['#gdPage[data-gdat^="project|"] .gdAddIn','gThree'],['[data-gda="newp"]','gNewP']] },
+  rock:{ go:lgGd_('projects'), view:'tasks', at:[['#gdPName','gMine'],['#gdSheet [data-gda="setpr"][data-gdv="rock"]','gRock'],['[data-gda="newp"]','gNewP']] } };
+function lgGdOn_(){ return typeof gdOn_==='function' && gdOn_(); }
+function lgAt_(k){ return lgGdOn_() && LEARN_GD[k] ? LEARN_GD[k] : LEARN_AT[k]; }
 S.learn=null;   // the guide: {key, mode 'do' | 'tick'}
 
 /* ---------- making it, the first time ---------- */
@@ -100,9 +114,10 @@ function learnPlanHtml_(p){
 
 /* ---------- the guide ---------- */
 var _lgT=null;
-function learnShow_(key){ if(LEARN_AT[key]===undefined) return; S.learn={ key:key, mode:'do' }; if(learnPj_()) pjT_().sheet=null; S.gptOpen=null; if(!LEARN_AT[key]) return learnTick_(); LEARN_AT[key].go(); learnWatch_(); }
+function learnShow_(key){ if(LEARN_AT[key]===undefined) return; S.learn={ key:key, mode:'do' }; if(learnPj_()) pjT_().sheet=null; if(lgGdOn_()) gdT_().sheet=null; S.gptOpen=null; if(!lgAt_(key)) return learnTick_(); lgAt_(key).go(); learnWatch_(); }
 function learnTick_(){   // back to the rock, with the ring on this task's tick
   if(!S.learn) return; S.learn.mode='tick';
+  if(lgGdOn_()){ var rid=lgRockId_(); if(typeof evSheetClose_==='function') evSheetClose_(); if(!S.gpt && !S.gptLoading) gptLoad_(); gdT_().team='mine'; gdGo_(rid ? 'projects' : 'today', rid ? 'rock|'+rid : ''); learnWatch_(); return; }
   if(!learnPj_()){   // no Projects page for them: its own list in GP Tasks
     var y=learnTask_(S.learn.key); if(typeof evSheetClose_==='function') evSheetClose_(); S.gptPageScope=null; S.gptFrom='week'; S.view='tasks'; S.gptOpen=null; if(y) S.gptList=y.listId; if(!S.gpt && !S.gptLoading) gptLoad_(); render(); window.scrollTo(0,0); learnWatch_(); return; }
   var id=lgRockId_(), T=pjT_(); if(S.view!=='projects' || T.part!=='projects') pjOpen_('projects','me'); T.sheet=id ? { k:'rock', id:id } : null; T.f=null;
@@ -113,7 +128,7 @@ function lgSeen_(sel){ var l=document.querySelectorAll(typeof sel==='function' ?
 function learnFind_(){   // {el, say} for where they are now, or null when it is done elsewhere
   var G=S.learn, x, i, el; if(!G) return null;
   if(G.mode==='tick'){ x=learnTask_(G.key); el=x && (lgSeen_('[data-pjtick="'+x.id+'"]') || lgSeen_('[data-gptdone="'+x.id+'"]')); return el ? { el:el, say:'tick' } : null; }
-  x=LEARN_AT[G.key]; if(!x) return null; if(x.view && S.view!==x.view && (x.views||[]).indexOf(S.view)===-1) return null;
+  x=lgAt_(G.key); if(!x) return null; if(x.view && S.view!==x.view && (x.views||[]).indexOf(S.view)===-1) return null;
   for(i=0; i<x.at.length; i++){ el=lgSeen_(x.at[i][0]); if(el) return { el:el, say:x.at[i][1] }; }
   return x.say ? { el:null, say:x.say } : null;
 }

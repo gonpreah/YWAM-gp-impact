@@ -28,6 +28,7 @@ const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf
 const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
   mk({ id: 'lee', name: 'Lee Long', username: 'lee', created: '2026-01-05T03:00:00Z', dashLayout: { apps: [] }, libRead: { 'atomic-habits': '2026-11-01' } }),
+  mk({ id: 'gus', name: 'Gus Now', username: 'gus', created: '2026-01-05T03:00:00Z' }),
   mk({ id: 'pia', name: 'Pia Plain', username: 'pia', campus: 'poipet', created: '2026-01-05T03:00:00Z' })
 ];
 
@@ -92,5 +93,34 @@ ok('they tick one themselves', mine('lee').find((t) => t.id === t0.id).done === 
 ok('no script errors', !p._errs.length, p._errs); await p.context().close();
 p = await open('lee', true); await p.waitForTimeout(2500);
 ok('a second open makes nothing more', mine('lee').length === 27 && mem.rocks.rocks.filter((r) => r.id === 'rk_learn_lee').length === 1); await p.context().close();
+/* where GP Tasks is Today · Upcoming · Projects · Issues — what everyone has (Dec 2026, Uriah: "make sure the project list, to-do list, aligns
+   with how the new project and task list is laid out with issues and everything") */
+mem.beta = { open: { gptodo: { at: '', by: 'x' }, projects: { at: '', by: 'x' } } };
+p = await open('gus', true); await p.evaluate(() => { window.confirm = () => true; });
+await p.waitForFunction(() => S.learnG && S.learnG.made && S.gpt, null, { timeout: 15000 });
+ok('with Projects and Issues open: all 32 steps and three issues', mine('gus').length === 32 && mem.projects.issues.filter((i) => i.learn).length === 3, mine('gus').length);
+const say = () => p.evaluate(() => { const g = document.getElementById('learnGuide'); return g ? g.getAttribute('data-learnsay') + (g.firstChild.hidden ? '' : '*') : ''; }), rung = async (k, s) => { const o = await p.waitForFunction((x) => { const g = document.getElementById('learnGuide'); return g && g.getAttribute('data-learnsay') === x && !g.firstChild.hidden; }, s, { timeout: 5000 }).then(() => true, () => false); ok(k, o, await say()); };
+const go = (k) => p.evaluate((x) => { learnStop_(); learnShow_(x); }, k), id = (k) => mine('gus').find((t) => t.learn === k).id;
+await go('move'); await rung('the rock: ringed in the Projects list', 'gCard'); await p.click('[data-gdkey="rock|rk_learn_gus"]'); await rung('… and its bar once it is open', 'gBar');
+ok('each step on its page has Show me', (await p.$$('#gdTasks .learnShow')).length >= 30); if (process.env.GD_SHOTS) { fs.mkdirSync(process.env.GD_SHOTS, { recursive: true }); await p.screenshot({ path: process.env.GD_SHOTS + '/learn-rock.png' }); }
+await p.click('.learnBox [data-learn="tick"]'); await rung('… then back on the rock, ringing that task’s circle', 'tick'); await p.click('[data-gptdone="' + id('move') + '"]'); await p.waitForFunction(() => /^✓/.test(document.querySelector('.learnBox p').textContent)); await p.waitForTimeout(400);
+ok('they tick it there', mine('gus').find((t) => t.learn === 'move').done);
+await go('goals'); await rung('top 3: an empty place on Today', 'gTop'); await p.click('[data-gda="pick3"]'); await rung('… then what to put in it', 'gPick'); if (process.env.GD_SHOTS) await p.screenshot({ path: process.env.GD_SHOTS + '/learn-top3.png' });
+await p.evaluate(() => { learnStop_(); S.gpt.tasks.forEach((t) => { if (t.learn && !t.done) t.due = '2026-01-06'; }); gdGo_('today'); });
+ok('Today has the next three steps, not a pile of late ones', (await p.$$('#gdPage .gdTask')).length === 3 && !(await p.$('#gdPage .gdSec.late')), await p.innerText('#gdPage'));
+await go('task'); await rung('a task: the ＋', 'plus'); await p.click('#gdPlus'); await rung('… then the box', 'gTask');
+await go('think'); await rung('the three issues are on Issues, with what each can become', 'gThink'); if (process.env.GD_SHOTS) await p.screenshot({ path: process.env.GD_SHOTS + '/learn-issues.png' });
+await go('issue'); await rung('an issue: Add an issue', 'gIss'); await p.click('[data-gda="newi"]'); await rung('… then the box', 'issue');
+await go('project'); await rung('a project: New project', 'gNewP'); await p.click('[data-gda="newp"]'); await rung('… its name', 'gName'); await p.fill('#gdPName', 'A coaching day'); await p.click('[data-gda="pgo"]'); await rung('… how important', 'gPri'); await p.click('#gdSheet [data-gdv="high"]'); await rung('… and its tasks, typed on its page', 'gThree');
+await go('rock'); await p.click('[data-gda="newp"]'); await rung('a rock of their own: a project, just theirs', 'gMine'); await p.selectOption('#gdPTeam', 'me'); await p.fill('#gdPName', 'Read the whole Bible'); await p.click('[data-gda="pgo"]'); await rung('… raised to Rock', 'gRock'); await p.click('#gdSheet [data-gdv="rock"]'); await p.waitForTimeout(700);
+ok('… and it is one', mem.rocks.rocks.some((r) => r.title === 'Read the whole Bible' && r.owner === 'gus'));
+await p.evaluate(() => { learnStop_(); gdOpenSheet_({ k: 'task', id: S.gpt.tasks.find((t) => t.learn === 'issue').id }); }); ok('an open step has Show me in its sheet', !!(await p.$('#gdSheet .learnShow')));
+/* one made before keeps its old words in the store and reads as the steps do now; what somebody wrote stays */
+const old = (k, t, n) => { const r = mem.gpTasks.tasks.find((x) => x.learn === k && x.by === 'gus'); if (t) r.title = t; r.notes = n; return r.id; };
+const a1 = old('move', 'Move this rock to Doing', 'Open it on the Projects board and tap Doing. Now anyone can see at a glance what is moving.'), a2 = old('think', '', 'They are waiting on your Issues list, about Sports. Write what you decide on each, turn it into a project, or give it to your team.'), a3 = old('task', 'My own words', 'Mine too');
+const got = (await call('getGpTasks', 'gus', '1234')).tasks, g3 = (x) => got.find((t) => t.id === x);
+ok('a rock made before reads as the new steps', g3(a1).title === 'Open this rock in Projects' && /Rocks come first/.test(g3(a1).notes) && /on Issues, about Sports\./.test(g3(a2).notes), [g3(a1), g3(a2)]);
+ok('… words they changed are left alone', g3(a3).title === 'My own words' && g3(a3).notes === 'Mine too');
+ok('no script errors there', !p._errs.length, p._errs); await p.context().close();
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
