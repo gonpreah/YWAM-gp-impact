@@ -306,7 +306,8 @@ const UNPLACED = { id: 'k2', category: 'volunteer', name: 'Volunteer Example', f
   await page.click('#menuBtn'); await page.waitForTimeout(150);
   await page.click('[data-menu-item="hosp"]'); await page.waitForTimeout(500);
   await goTab(page, 'cal'); await page.waitForTimeout(200);
-  await page.click('[data-hospcalmode="cal"]'); await page.waitForTimeout(200);   // the Beds tab opens on Free beds (Nov 2026)
+  ok('the Beds tab opens on the bed board', (await page.$$('[data-hboard]')).length > 0 && !(await page.$('#hospFree')));
+  await page.click('[data-hospcalmode="cal"]'); await page.waitForTimeout(200);
   const cal = await page.evaluate(() => ({
     days: [].map.call(document.querySelectorAll('[data-hospday]'), d => d.dataset.hospday),
     today: (document.querySelector('.hospCalDay.today') || {}).dataset?.hospday,
@@ -334,10 +335,10 @@ const UNPLACED = { id: 'k2', category: 'volunteer', name: 'Volunteer Example', f
   const occ = () => page.$$eval('[data-hboard]', bs => Object.fromEntries(bs.map(b => [b.dataset.hboard, b.dataset.hmove || ''])));
   let o = await occ();
   ok('tonight: who is in which bed', o.m0 === 'k1' && o.m2 === 'k2' && o.m1 === '', JSON.stringify(o));
-  ok('people still without a bed wait at the top', /Volunteer Example ×2/.test(await page.$eval('.hospWait', e => e.textContent)));
+  ok('people still without a bed are the amber group on top', /Volunteer Example/.test(await page.$eval('[data-hospbhi="k2"]', e => e.textContent)) && /2 need a bed/.test(await page.$eval('[data-hospbhi="k2"] .hospNeed', e => e.textContent)) && await page.$eval('[data-hospbhi="k2"]', e => e.classList.contains('wait')));
   const col = await page.evaluate(() => {
     const c = id => document.querySelector('[data-hboard="' + id + '"]').className;
-    return { m0: c('m0'), m1: c('m1'), m2: c('m2'), f0: c('f0'), f3: c('f3'), key: !!document.getElementById('hospBedKey'),
+    return { m0: c('m0'), m1: c('m1'), m2: c('m2'), f0: c('f0'), f3: c('f3'), key: !!document.querySelector('#hospBoardSexF .hospChip.sx-m') && !!document.querySelector('#hospBoardSexF .hospChip.sx-f'),
       fam: hospBedSex_({ family: true, males: 1, females: 1 }, 'm0', { style: 'male' }),
       mixed: hospBedSex_({ males: 1, females: 1, bedNames: { f1: 'Fay' }, people: [{ name: 'Fay', sex: 'f' }] }, 'f1', { style: 'mixed' }),
       blue: getComputedStyle(document.querySelector('[data-hboard="m0"]')).borderColor };
@@ -353,15 +354,22 @@ const UNPLACED = { id: 'k2', category: 'volunteer', name: 'Volunteer Example', f
   await page.click('[data-hboard="m2"]'); await page.waitForTimeout(300);
   o = await occ();
   ok('tapping someone else’s bed swaps the two', o.m2 === 'k1' && o.m1 === 'k2', JSON.stringify(o));
-  await page.click('.hospWho[data-hmove="k2"]'); await page.waitForTimeout(150);
+  await page.click('[data-hospbhi="k2"]'); await page.waitForTimeout(150);
+  ok('tapping the amber group starts placing its people', /2 people still need a bed/.test(await page.$eval('#hospPlaceLeft', e => e.textContent)));
+  const before = sent.filter(b => b.fn === 'hospMoveBed').length;
   await page.click('[data-hboard="f0"]'); await page.waitForTimeout(300);
+  ok('three men never go into the women’s room: nothing is sent', sent.filter(b => b.fn === 'hospMoveBed').length === before && (await occ()).f0 === '');
+  await page.click('[data-hboard="m0"]'); await page.waitForTimeout(300);
   mv = sent.filter(b => b.fn === 'hospMoveBed').pop();
-  ok('someone waiting is put in a bed the same way', mv.args.slice(2).join() === 'k2,,f0' && (await occ()).f0 === 'k2');
+  ok('someone waiting is put in a free men’s bed with one tap', mv.args.slice(2).join() === 'k2,,m0' && (await occ()).m0 === 'k2');
+  ok('… and the group stays picked while someone still waits', /1 person still needs a bed/.test(await page.$eval('#hospPlaceLeft', e => e.textContent).catch(() => '')));
+  ok('… with a way back', !!(await page.$('#hospBoardUndo')));
+  await page.click('#hospMoveCancel'); await page.waitForTimeout(150);
   await page.click('[data-hboard="m2"]'); await page.waitForTimeout(150);
   await page.click('#hospMoveOff'); await page.waitForTimeout(300);
   mv = sent.filter(b => b.fn === 'hospMoveBed').pop();
   ok('Take off this bed frees it', mv.args.slice(2).join() === 'k1,m2,' && (await occ()).m2 === '');
-  await page.click('[data-hboard="f0"]'); await page.waitForTimeout(150);
+  await page.click('[data-hboard="m0"]'); await page.waitForTimeout(150);
   await page.click('#hospMoveCancel'); await page.waitForTimeout(150);
   ok('Cancel puts them down without a move', !(await page.$('#hospMoveBar')) && sent.filter(b => b.fn === 'hospMoveBed').length === 4);
   await page.click('#hospBoardNext'); await page.waitForTimeout(200);
@@ -419,6 +427,7 @@ console.log('=== desktop ===');
   ok('desktop: the bed picker fits', !(await overflow(page)) && (await page.$$('[data-hbed]')).length === 8);
   await page.click('#hospCancelBtn'); await page.waitForTimeout(150);
   await goTab(page, 'cal'); await page.waitForTimeout(150);
+  await page.click('[data-hospcalmode="free"]'); await page.waitForTimeout(150);
   ok('desktop: the calendar fits the page', !(await overflow(page)) && await page.$eval('.hospCalScroll', e => e.scrollWidth <= e.clientWidth + 1));
   await page.click('[data-hospcalmode="board"]'); await page.waitForTimeout(150);
   await page.dragAndDrop('[data-hboard="m0"]', '[data-hboard="m3"]'); await page.waitForTimeout(300);
@@ -606,14 +615,15 @@ console.log('=== staff beds ===');
   await goTab(page, 'cal'); await page.waitForTimeout(250);
   { const aw = await page.$eval('#hospAway', e => e.textContent);
     ok('Beds has the staff away: off base now (with the day they are back) and coming up', /Off base now · 1/.test(aw) && /Kim Example/.test(aw) && /On break/.test(aw) && /Back /.test(aw) && /Coming up · 1/.test(aw) && /Sok Away/.test(aw) && /Serving off campus/.test(aw), aw); }
-  ok('the Beds tab opens on Free beds: a row per room, 14 nights', !!(await page.$('#hospFree')) && (await page.$$('#hospFree thead th')).length === 15 && (await page.$$('[data-hospfreeroom]')).length === 2);
+  await page.click('[data-hospcalmode="free"]'); await page.waitForTimeout(200);
+  ok('Free beds: a row per room, 14 nights', !!(await page.$('#hospFree')) && (await page.$$('#hospFree thead th')).length === 15 && (await page.$$('[data-hospfreeroom]')).length === 2);
   const tonight = await page.$eval('.hospFreeAll [data-hospfreeday="' + day(0) + '"]', e => e.textContent);
   ok('… the whole base on top: 7 usable beds, the speaker in one — 6 free tonight', tonight === '6', tonight);
   ok('… each room’s own free beds: 101 has 3 of 4, 102 all 3', (await page.$eval('[data-hospfreeroom="r1"] [data-hospfreeday="' + day(0) + '"]', e => e.textContent)) === '3' && (await page.$eval('[data-hospfreeroom="r2"] [data-hospfreeday="' + day(0) + '"]', e => e.className)).includes('f-all'));
   ok('… and the people booked with no bed yet, under it', /Booked, no bed yet/.test(await page.$eval('#hospFree', e => e.textContent)));
   await page.click('[data-hospfreeroom="r1"] [data-hospfreeday="' + day(2) + '"]'); await page.waitForTimeout(250);
   ok('tapping a night opens the bed board for that night, said in words', (await page.evaluate(() => S.hospCalMode)) === 'board' && (await page.$eval('#hospBoardDay', i => i.value)) === day(2) && /Night of/.test(await page.$eval('.hospNightHead', e => e.textContent)));
-  ok('the board says who arrives that day, free beds by kind of room, and each room’s free count', /No Bed Guest/.test(await page.$eval('#hospComeGo', e => e.textContent)) && /free/.test(await page.$eval('#hospFreeBy', e => e.textContent)) && /of 4 free|of 3 free|Full/.test(await page.$eval('[data-hospboardroom="r1"]', e => e.textContent)));
+  ok('the board says who arrives that day, free beds by kind of room, and each room’s free count', /No Bed Guest/.test(await page.$eval('#hospComeGo', e => e.textContent)) && Number(await page.$eval('#hospBoardSexF [data-hospbsex="all"]', e => e.dataset.free)) > 0 && /of 4 free|of 3 free|Full/.test(await page.$eval('[data-hospboardroom="r1"]', e => e.textContent)));
   await page.check('#hospBoardOnlyFree'); await page.waitForTimeout(200);
   ok('… and can show only the rooms with a free bed', (await page.$$('[data-hospboardroom]')).length >= 1);
   // Rooms: fits more than its beds
@@ -769,6 +779,7 @@ console.log('=== staff beds ===');
   await page.click('#hospMatCancel'); await page.waitForTimeout(150);
   await page.evaluate(() => { S.hospForm = null; render(); }); await page.waitForTimeout(250);
   await page.click('[data-hosptab="beds"]'); await page.waitForTimeout(250);
+  await page.click('[data-hospcalmode="free"]'); await page.waitForTimeout(200);
   const how = await page.$eval('#hospFreeHow', e => e.textContent).catch(() => '');
   ok('Free beds says how to read it: green, yellow, grey, tap a box', /Green — the whole room is free/.test(how) && /Yellow/.test(how) && /Tap any box/.test(how), how);
   await shot(page, '9-free-key', '#hospFreeHow');

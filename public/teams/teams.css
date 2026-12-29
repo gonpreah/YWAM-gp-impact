@@ -9936,3 +9936,53 @@ html:has(.gtSheet), html:has(.g4Box) { overflow-y:hidden; }
 .g4UnlT small { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
 .g4UnlRow .btn.small { flex:none; }
 .g4Meta .g4Link.add.tiny { padding:2px; border:0; }
+
+/* ---- SR Hospitality: the bed board as the main place (Dec 2026) ---- */
+.hospHere { margin:0 0 10px; }
+.hospHereLab { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; margin:0 0 6px; font-size:14px; }
+.hospHereLab span { color:var(--muted); font-size:12.5px; }
+.hospHereRow { display:flex; gap:6px; overflow-x:auto; padding:2px 0 6px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+.hospHereChip { flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--border2); background:var(--surface); color:var(--ink); border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.hospHereChip b { font-weight:800; color:var(--muted); }
+.hospHereChip.wait { border-color:var(--amber); border-width:2px; background:color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.hospHereChip .hospNeed { background:var(--amber); color:var(--amberInk); border-radius:999px; padding:1px 8px; font-size:11.5px; font-weight:800; }
+.hospHereChip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.hospHereChip.on b { color:inherit; }
+.hospMoveBar.placing { border-color:var(--amber); position:sticky; top:6px; z-index:6; box-shadow:0 6px 18px rgba(0,0,0,.14); }
+.hospNeedSex { color:var(--muted); font-weight:700; margin-left:6px; }
+.hospOver { border-left:4px solid var(--bad); }
+.hospOver b { color:var(--bad); }
+.hospSexFilter { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; margin:0 0 8px; }
+.hospSexFilter .hospChip b { font-weight:800; opacity:.75; margin-left:2px; }
+.hospSexTog { display:inline-flex; border:1.5px solid var(--border2); border-radius:999px; overflow:hidden; vertical-align:middle; background:var(--surface); }
+.hospSexTog button { border:0; background:transparent; color:var(--muted); font:inherit; font-size:12px; font-weight:800; padding:4px 9px; min-height:30px; cursor:pointer; }
+.hospSexTog button + button { border-left:1.5px solid var(--border2); }
+.hospSexTog button.m.on { background:var(--bedM); color:var(--onBed); }
+.hospSexTog button.f.on { background:var(--bedF); color:var(--onBed); }
+.hospSexTog.unset { border-style:dashed; border-color:var(--amber); }
+.hospSexTog.big { display:flex; margin:0 0 10px; }
+.hospSexTog.big button { flex:1; font-size:14px; min-height:42px; }
+.hospStyleTag.st-unset { background:transparent; color:var(--amberDeep); border:1.5px dashed var(--amber); }
+.hospBoardName { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.hospBoardRoom.rs-m { border-top:3px solid var(--bedM); }
+.hospBoardRoom.rs-f { border-top:3px solid var(--bedF); }
+.hospPutRoom { width:auto; margin:0; flex:0 0 auto; }
+.hospBed.board.dim { opacity:.32; }
+.hospBed.board.hi { outline:3px solid var(--amber); outline-offset:1px; }
+.hospBed.board.later { border-style:dotted; cursor:not-allowed; }
+.hospBed.board.later small { color:var(--muted); }
+.hospBed.board.dbl { outline:3px solid var(--bad); outline-offset:1px; }
+.hospBedAsk { border-color:var(--amber); }
+.hospBedName { margin:8px 0 2px; }
+.hospBedName label.f { margin-top:0; }
+.hospBedNameRow { display:flex; gap:8px; align-items:center; }
+.hospBedNameRow input { flex:1 1 auto; min-width:0; }
+.hospBedNameRow .btn { width:auto; margin:0; flex:0 0 auto; }
+details.hospBoardHow { margin:0 0 8px; }
+details.hospBoardHow > summary { cursor:pointer; font-weight:700; font-size:13px; color:var(--muted); }
+details.hospBoardHow p { margin:6px 0 0; }
+.hospSexFilter .hospChip.sx-m { border-color:var(--bedM); } .hospSexFilter .hospChip.sx-f { border-color:var(--bedF); } .hospSexFilter .hospChip.sx-fam { border-color:var(--bedFam); }
+.hospSexFilter .hospChip.sx-m.on { background:var(--bedM); border-color:var(--bedM); color:var(--onBed); }
+.hospSexFilter .hospChip.sx-f.on { background:var(--bedF); border-color:var(--bedF); color:var(--onBed); }
+.hospSexFilter .hospChip.sx-fam.on { background:var(--bedFam); border-color:var(--bedFam); color:var(--onBed); }
+.hospSexFilter .hint { flex:1 1 100%; }

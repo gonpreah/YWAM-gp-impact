@@ -12043,9 +12043,13 @@ function cleanHospRoom_(r, d) {
     if (b.spot) bed.spot = true;   // an extra space past the beds — a mattress, a sofa (the room's "how many fit", Nov 2026)
     return bed;
   }).filter(Boolean);
+  // Men's or women's (Dec 2026, Andrew: "there is no way that we will put a boy and a girl together sharing a room"): a dorm is
+  // style male | female; a staff or guest room keeps its style and says which in `sex`. A couple's or family's room has none.
+  const style = HOSP_STYLES.indexOf(r.style) > -1 ? r.style : 'mixed';
+  const sex = style === 'male' ? 'm' : style === 'female' ? 'f' : style === 'couple' || style === 'family' ? '' : (r.sex === 'm' || r.sex === 'f' ? r.sex : '');
   return {
     id: str_(r.id, 60) || hospId_('hr'), buildingId: buildingId, name: name,
-    style: HOSP_STYLES.indexOf(r.style) > -1 ? r.style : 'mixed', notes: str_(r.notes, 300) || '', beds: beds
+    style: style, sex: sex, notes: str_(r.notes, 300) || '', beds: beds
   };
 }
 function cleanHospBooking_(k) {
@@ -12305,7 +12309,7 @@ async function hospRequests_(campus, bookings) {
       candidateId: t.candidateId || '', bookingId: booked[t.id] || '',
       people: teamPeople_(t.candidateId && byCand[t.candidateId]),
       leaders: t.candidateId && byCand[t.candidateId] ? teamLeadersN_(byCand[t.candidateId]) : 0,   // the leader and co-leaders, counted in the size
-      said: t.candidateId && byCand[t.candidateId] ? (function (v) { const n = Number(v); return v === '' || v == null || !isFinite(n) ? null : n; })(teamAnswers_(byCand[t.candidateId]).size) : null   // what the application said in total
+      said: t.candidateId && byCand[t.candidateId] ? (function (v) { const n = Number(v); return v === '' || v == null || !isFinite(n) || n < 1 ? null : n; })(teamAnswers_(byCand[t.candidateId]).size) : null   // what the application said in total (a nonsense total — "-4" — is nothing said)
     };
   }).concat(gone, (await schoolGroups_(campus, Object.keys(byCand).map(function (id) { return byCand[id]; }))).filter(function (g) {
     return g.school.to >= today && (g.accepted.length || g.applied || bookedSchool[g.school.id]);
@@ -12464,7 +12468,7 @@ async function hospTripMoved_(trip, prev, by, via) {
     if (nt <= nf) { nf = trip.from; nt = trip.to; }
     k.from = nf; k.to = nt;
     k.bedIds = (k.bedIds || []).filter(function (id) {
-      const held = d.bookings.some(function (o) { return o.id !== k.id && hospOverlap_(o, k) && (o.bedIds || []).indexOf(id) > -1; });
+      const held = d.bookings.some(function (o) { return o.id !== k.id && hospShare_(o, k, today) && (o.bedIds || []).indexOf(id) > -1; });   // from tonight on: nights gone by are over
       if (held) { dropped.push(hospBedName_(d, id)); if (k.bedNames) delete k.bedNames[id]; }
       return !held;
     });
@@ -12749,10 +12753,13 @@ async function hospSave(username, pin, kind, rec) {
     d.rooms.forEach(function (r) { r.beds.forEach(function (b) { beds[b.id] = b; }); });
     if (clean.bedIds.some(function (id) { return !beds[id]; })) return { ok: false, err: 'no_such_bed' };
     if (clean.bedIds.some(function (id) { return beds[id].out; })) return { ok: false, err: 'bed_out' };
+    // Only the nights from tonight on count (Dec 2026, Andrew: a team here since the 7th couldn't be saved, "blocked by BCS",
+    // because BCS slept in those beds until the 11th): nights gone by are over, as the bed board's moves already had it.
+    const tonight = baseToday_();
     const clash = d.bookings.find(function (o) {
-      return o.id !== clean.id && hospOverlap_(o, clean) && (o.bedIds || []).some(function (id) { return clean.bedIds.indexOf(id) > -1; });
+      return o.id !== clean.id && hospShare_(o, clean, tonight) && (o.bedIds || []).some(function (id) { return clean.bedIds.indexOf(id) > -1; });
     });
-    if (clash) return { ok: false, err: 'bed_taken', with: clash.name };
+    if (clash) return { ok: false, err: 'bed_taken', with: clash.name, bed: hospBedName_(d, clean.bedIds.filter(function (id) { return (clash.bedIds || []).indexOf(id) > -1; })[0]) };
     if (clean.tripId && d.bookings.some(function (o) { return o.id !== clean.id && o.tripId === clean.tripId; })) return { ok: false, err: 'already_booked' };
     if (clean.stayId && d.bookings.some(function (o) { return o.id !== clean.id && o.stayId === clean.stayId; })) return { ok: false, err: 'already_booked' };
     if (clean.schoolId && d.bookings.some(function (o) { return o.id !== clean.id && o.schoolId === clean.schoolId; })) return { ok: false, err: 'already_booked' };
@@ -21274,7 +21281,11 @@ function cleanAnswers_(answers, form, audience) {
     if (qq.type === 'stays') { const st = cleanStays_(v); if (st) out[qq.id] = st; return; }
     if (qq.type === 'people') { const pl = cleanPeople_(v); if (pl) out[qq.id] = pl; return; }
     if (qq.type === 'multi') { if (Array.isArray(v)) { const arr = v.map(function (x) { return String(str_(x, 300) || ''); }).filter(Boolean).slice(0, FORM_MAX_OPTIONS); if (arr.length) out[qq.id] = arr; } }
-    else { const str = String(v).trim().slice(0, ANSWER_MAX); if (str) out[qq.id] = str; }
+    else {
+      const str = String(v).trim().slice(0, ANSWER_MAX);
+      if (qq.type === 'number' && /^-/.test(str) && isFinite(Number(str))) return;   // a head count or an age is never below zero: "-4" is a slip, so it is not an answer (Dec 2026)
+      if (str) out[qq.id] = str;
+    }
   });
   return out;
 }

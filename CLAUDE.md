@@ -2280,6 +2280,39 @@ They left already … Cascades … 10 people … marked it as 11 … the booking
   `teamPeople_` counts a leader listed again among the members once (that was Cascades' 11).
 - tests/test-hosp-simple.mjs (server), tests/test-hosp-simple-ui.mjs (`HS_SHOTS=<folder>`). Khmer §315.
 
+## SR Hospitality: the bed board is the main place; men's and women's rooms (Dec 2026, Andrew)
+"It's still being blocked by BCS school … I like the bed board map because it visually shows us who's in what, and so that could be the
+main area where we can move people around … avoid overbooking or double booking" — and "I don't like the whole mixed dorm thing … there is
+no way that we will put a boy and a girl together … a toggle … filter". Live. (Where the notes below differ, this is how it is.)
+- **Nights gone by never block a bed**: `hospSave` (a booking) and `hospTripMoved_` ask `hospShare_(o, k, today)` — only nights from
+  tonight on — as the bed board's moves already did; the picker's `hospTaken_` and `hospFit_` likewise. Before, a team here since the 7th
+  that held one bed a school had slept in until the 11th could not be saved at all (`bed_taken`), nor pick any bed of that school's rooms.
+  `bed_taken` now also answers `bed` ("103 C"). **History stays true**: when two bookings hold one bed on a night (`hospNight_`'s `dbl`), the
+  stay that ended first is the one shown (the other took the bed once it was free); the calendar's bars are clipped the same way; only a
+  shared night still to come is a real double booking (`#hospBoardDbl`, `.hospBed.dbl`).
+- **The Beds tab opens on the bed board** (`hospCalTabHtml_`: Bed board · Free beds · Calendar). On top **Here this night** (`hospBoardWho_`,
+  `#hospBoardWho`, `[data-hospbhi]`): each team, school and guest with its head count, staff as one chip; a tap lights up that group's beds
+  (`S.hospBoardHi`, `.hi` / held others `.dim`). A group with people still without a bed is amber (`.wait`, "7 need a bed") and a tap starts
+  **placing** it (`S.hospMove={id, bed:''}`, `#hospMoveBar.placing`, `#hospPlaceLeft`): a free bed takes one person, **＋ Put n here** on a
+  room (`[data-hospputroom]`, `data-n`; `hospMoveMany`, one write) fills it, and the group stays picked until everyone has a bed. Every move
+  leaves **Undo** (`S.hospBoardDone`, `#hospBoardDone`, `#hospBoardUndo`). A free bed tapped with nobody picked asks **Who sleeps here?**
+  (`S.hospBedAsk`, `#hospBedAsk`: the groups waiting `[data-hospaskput]`, or `#hospAskNew` — a new booking with that bed and night). A bed
+  free that night but held later in the picked stay is dotted with who and when (`.later`, `hmvHolder_`) and can't be picked. A person picked
+  up can be named there (`#hospBedName`: the names of their list not yet in a bed `[data-hospbname]`, or typed — `hospSave`). More people
+  than beds that night: `#hospBoardOver`; Needs you lists such nights for the next 90 days (`hospOverNights_`, `[data-hospnight]` opens the
+  board on it). The old "No bed yet" card and `#hospFreeBy` are gone; the how-to is a fold (`#hospBoardHow`).
+- **No mixed dorms**: a room is men's or women's. `hospRS_(r)` → 'male' | 'female' | '' is the one reader (a dorm's style; a staff or guest
+  room's `sex` 'm' | 'f', kept by `cleanHospRoom_`; never for couple / family) — every place that asked `style==='male'` asks it. On the board
+  each such room has **♂ Men | ♀ Women** (`hospSexTogHtml_`, `[data-hosproomsex="roomId|m"]`; asked first when people sleep in it; dashed
+  until set), the rooms filter **All · ♂ Men · ♀ Women · Couple / family (· Not set)** with the free beds of each (`#hospBoardSexF`,
+  `[data-hospbsex]`, `S.hospBoardSex`; it is also the colour key), and `hospSexGuard_` stops a move that would put a man in a women's room or
+  the other way round (a named person by their list's sex, an all-men or all-women booking; placing by how many of each still wait —
+  `hospLeftBySex_`; an unset room counts as what its people are, `hospRoomSexNow_`). The room form has no "Mixed" (a room still mixed must
+  choose; staff / guest rooms get the same toggle, `[data-hrfsex]`). Old mixed rooms keep working until someone taps ♂ or ♀.
+- **A total below 1 is nothing said** (YWAM Santa Cruz's "-4"): `said` is null for it, `cleanAnswers_` drops a negative number answer, the
+  portal's number boxes have `min="0"`.
+- tests/test-hosp-board-ui.mjs (server and page; `HB_SHOTS=<folder>`), test-hospitality-page.mjs, test-team-count.mjs. Khmer §319.
+
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
 - **The Overview leads with what needs you** (`hospAttnHtml_`): the change cards (below), then `#hospAttn` "Needs you" —
   teams cancelled with beds still booked, requests waiting for beds, bookings in the next 14 days with beds to pick
