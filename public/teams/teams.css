@@ -9872,6 +9872,7 @@ input[type=text].gdBig { padding:8px 0; border:0; border-bottom:2px solid var(--
 #qaBar { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 6px; margin:0 0 12px; padding:4px 11px; } #qaBar:has(.qaItem:nth-child(7)) { grid-template-columns:repeat(4, minmax(0, 1fr)); }
 #qaBar .qaBtn { gap:6px; } #qaBar .qaIc { width:50px; height:50px; border-radius:14px; } #qaBar .qaIc svg { width:25px; height:25px; stroke-width:2.2; } #qaBar .qaIc .qaGl { width:28px; height:28px; stroke-width:0; } #qaBar .qaIc .findEmoji { font-size:25px; }
 #qaBar .qaLabel { font-size:12.5px; font-weight:600; color:var(--onDark); } #qaBar:has(.qaItem:nth-child(7)) .qaLabel { font-size:12px; }
+@media (max-width:350px) { #qaBar:has(.qaItem:nth-child(7)) { padding:22px 0 4px; gap:12px 2px; } #qaBar:has(.qaItem:nth-child(7)) .qaLabel { font-size:11px; } }
 /* the tiles' own colours: the brand's cobalt, marigold and ink, with the teal, plum and clay the app already uses beside them; the same in light and dark */
 .qc-cobalt { --qa1:#5B7BFF; --qa2:#1F44FF; } .qc-gold { --qa1:#FFCB5C; --qa2:#F29A0A; } .qc-ink { --qa1:#45403A; --qa2:#17150F; --qaInk:#FFCB5C; } .qc-sky { --qa1:#55BBDD; --qa2:#1A789A; } .qc-teal { --qa1:#35B08F; --qa2:#14705A; } .qc-plum { --qa1:#A578CC; --qa2:#6E4592; } .qc-clay { --qa1:#EE8A4C; --qa2:#B4501A; }
 .qaIc.qaApp, .qaPickRow .qaIc.qaApp { background:linear-gradient(160deg, var(--qa1), var(--qa2)); color:var(--qaInk, var(--pOnMark)); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 .5px rgba(255,255,255,.16), 0 3px 8px rgba(23,21,15,.22); }
