@@ -284,7 +284,10 @@ ok('Wrap up recaps the two new tasks', /New tasks · 2/.test(await txt(page, '#l
 await page.fill('#lmMsgText', 'Water off Thursday morning'); await page.press('#lmMsgText', 'Enter'); await wait(page, 800);
 ok('what to tell our teams', /Water off Thursday morning/.test(await txt(page, '#lmMsgs')));
 ok('Tuesday’s staff meeting to plan, starting on the next Tuesday', !!(await page.$('#lmStaff')) && new Date((await page.$eval('[data-lmsp="date"]', e => e.value)) + 'T12:00:00').getDay() === 2);
-await page.fill('[data-lmsp="lead"]', 'Sopheap'); await page.fill('[data-lmsp="translate"]', 'Dara'); await page.fill('[data-lmsp="time"]', '8:00 am');
+await page.fill('[data-lmsp="lead"]', 'Sopheap');
+for (let i = 0; i < 40 && ((mem['leadMeet:siemreap'].run.staffPlan || {}).lead !== 'Sopheap'); i++) await wait(page, 150);
+await wait(page, 600);   // that save's answer is back, so the meeting on the phone has been replaced since the boxes were drawn — what is typed next must not undo it (Dec 2026: a slow phone lost who leads)
+await page.fill('[data-lmsp="translate"]', 'Dara'); await page.fill('[data-lmsp="time"]', '8:00 am');
 for (let i = 0; i < 40 && ((mem['leadMeet:siemreap'].run.staffPlan || {}).time !== '8:00 am'); i++) await wait(page, 150);   // the boxes save 700 ms after the last key: wait for it, however slow the machine
 await page.fill('#lmSpAgText', 'Welcome new staff'); await page.press('#lmSpAgText', 'Enter'); await wait(page, 1200);
 for (let i = 0; i < 40 && !((mem['leadMeet:siemreap'].run.staffPlan || {}).agenda || []).length; i++) await wait(page, 150);

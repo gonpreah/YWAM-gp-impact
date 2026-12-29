@@ -646,3 +646,17 @@ and remembered it). Only that line changes; on **Done** the question (`bulkSameH
 **Pick which ones…** (`#bulkSamePickOn` → a ticked list of those lines, `[data-bulksamepick]`, `#bulkSamePicked`) and
 **Just this one** (`#bulkSameNo`). `bulkSamePool_` = the group's other lines ∪ the class's (`bulkSameClass_`). Writing
 "class X is Y" in the description box still sets a whole class, as asked there.
+
+## Other attachments (29 Dec 2026)
+Uriah: "a section at the bottom of the input … to input other PDFs and Excel sheets … accessed from the very bottom of the
+dashboard … other reports … not a normal part … PDF, JPEG, Excel … the leadership team or anyone can just view them".
+- **Input → 📎 Other attachments** (the last card, `attInHtml_`): a title, the date it is for, a note, then a file — PDF, photos,
+  Excel / CSV, Word, PowerPoint, Numbers / Pages, text; about 20 MB at most. The office removes one with ✕ (a second tap).
+- **Dashboard → 📎 Other attachments** (the very last section, `attDashHtml_`, in Live and Approved alike, only when there is
+  one): a tap opens it in a sheet with Open and ⬇ Download (a photo is shown there too).
+- **Never in the finance document, never part of History or Approve**: the list is `fin2att:<campus>`, each file in base64
+  parts `fin2attp:<id>:<n>` (≤ 3,000,000 characters a part, 10 parts), so a big file still goes up through normal requests.
+  `fin2AttUpload` (the office), `fin2AttGet` (whoever opens Finances — the office, Campus Leadership, the Advisory Board and
+  YWAM GP's own team, as `fin2Get`), `fin2AttEdit` (the office: rename or remove; removing deletes the parts). The list comes
+  with `fin2Get` (`att`). Only kinds of files people read are taken (by the file's ending).
+- In the demo a file stays on the page until it is reloaded.

@@ -3114,6 +3114,11 @@ before changing a rule, and change it in the same commit.**
   (`mfFinSupHtml_`, `#mfFinSup`, ‹ › and month chips `[data-mfsupm]`, both payouts of a month together, who gave what) and,
   only while they hold one, **🏦 Base money you're holding** (`mfHeldHtml_`, `#mfHeld`: advances not settled). Only their own;
   nothing reaches anyone else. tests/test-my-finance.mjs, test-fin2.mjs. Khmer §285.
+- **📎 Other attachments** (29 Dec 2026, Uriah: "other PDFs and Excel sheets … accessed from the very bottom of the dashboard"):
+  the last card on Input (`attInHtml_`: title, date, note, a file — PDF, photos, Excel / CSV, Word, PowerPoint, ≈20 MB) and the
+  very last section of the Dashboard (`attDashHtml_`, a tap opens it with Open / Download). Kept apart from the finance document:
+  `fin2att:<campus>` and the file in parts `fin2attp:<id>:<n>`; `fin2AttUpload` / `fin2AttEdit` the office, `fin2AttGet` and the
+  list on `fin2Get` (`att`) whoever reads Finances. tests/test-fin2-att.mjs, test-fin2-page.mjs.
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 
@@ -3797,7 +3802,8 @@ rocks." (This replaces what the two sections below say where they differ.)
   place (carried over from the last plan), who leads, translates and leads worship, the agenda (`#lmSpAgText` / `#lmSpAgAdd`,
   `[data-lmspdel]`, ≤15) and a note. Kept as `run.staffPlan` (`leadMeetUpdate({staffPlan})` → `cleanStaffPlan_`) and in the
   meeting's record (`leadMeetEnd` → `rec.staffPlan`). Typing never redraws: each box saves 700 ms after the last key
-  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` laid back over any answer in `lmApply_`). The message (`lmStaffText_`, `#lmSpText`)
+  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` — or the save on its way, `S.meetSpFly` — laid back over any answer in `lmApply_`; one save at a time; the boxes read
+  the meeting as it is now, `spRun()` — Dec 2026: an answer landing mid-typing used to wipe who leads). The message (`lmStaffText_`, `#lmSpText`)
   is the plan plus the meeting's "what to tell our teams" as the announcements → **Copy for the group chat** (`#lmSpCopy`),
   Share, Telegram (`#lmSpTg`); Past meetings show it with Copy (`[data-lmspcopy]`). Khmer §178.
 
