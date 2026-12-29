@@ -156,10 +156,8 @@ await page.waitForTimeout(400);
   await page.waitForTimeout(300);
   const sg = await page.$('[data-smartedit], #smartNewBtn, [data-sgedit]');
   if (sg) { await sg.click(); await page.waitForTimeout(350); }
-  const pct = await page.$('#sg_pct');
-  ok('an annual goal\'s progress box is empty, not 0',
-    !!pct && (await pct.inputValue()) === '' && (await pct.getAttribute('placeholder')) === '0',
-    pct ? 'value "' + (await pct.inputValue()) + '" placeholder "' + (await pct.getAttribute('placeholder')) + '"' : 'no #sg_pct');
+  /* since 30 Dec 2026 the form asks no percent at all: progress follows the steps, or five buttons */
+  ok('an annual goal\'s form has no number box to fill', !!(await page.$('#agForm')) && !(await page.$('#agForm input[type="number"]')));
 }
 
 /* (4. was the old dashboard's OKR box — the dashboard is gone, Oct 2026) */

@@ -156,7 +156,7 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   await page.click('#menuBtn'); await page.waitForTimeout(300);
   ok('☰ has Goals & Tasks, Mentorship and About me', !!(await page.$('[data-menu-item="goals"]')) && !!(await page.$('[data-menu-item="mentor"]')) && !!(await page.$('[data-menu-item="aboutme"]')));
   await page.click('[data-menu-item="goals"]'); await page.waitForTimeout(300);
-  ok('… Goals & Tasks opens the page, and ← My Home comes back', await page.evaluate(() => S.view === 'goals') && !!(await page.$('[data-smartcat]')) && !!(await page.$('#goalsBack')));
+  ok('… Goals & Tasks opens the page, and ← My Home comes back', await page.evaluate(() => S.view === 'goals') && !!(await page.$('#smartNewBtn')) && !!(await page.$('#goalsBack')));
   await page.click('#goalsBack'); await page.waitForTimeout(300);
   await page.click('#menuBtn'); await page.waitForTimeout(300);
   await page.$eval('[data-menu-item="aboutme"]', (b) => b.click()); await page.waitForTimeout(300);
