@@ -9565,7 +9565,9 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
   A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
 
-## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew)
+## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew) — in beta, part `guide`
+**In beta** (Uriah: "beta the app guide … it doesn't really work very well yet"): `guOn_()` asks `featureOn_('guide')`. Until it is opened to
+everyone, anyone without it still gets the starter rock (`learnAuto_()` in 75-learn.js, which replaced `LEARN_AUTO`).
 "The 32 step thing is quite a lot … make it more interactive … it actively shows you where to go in the app … start from the home, my home … when you
 complete the thing, let's do like confetti." This replaces the 32-task starter rock for everyone (`LEARN_AUTO=false` in 75-learn.js: `learnMake_` no
 longer makes it by itself — a first-90-days plan still makes its own; rocks already made stay as they are).

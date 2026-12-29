@@ -5,7 +5,7 @@
    thing to tap; as they tap, the ring moves on (the first of a step's `path` that is on screen, deepest first), until they are where the
    thing is done — then "You found it" and **Done**. A chapter finished, and the whole guide, pop confetti. Only which steps are done is
    kept (api.js guideSave, the boot's own card `guide`), with a copy on the phone so a tick is never lost with no signal.
-   It replaces the 32-task starter rock for anyone who doesn't have one yet (75-learn.js LEARN_AUTO); those rocks already made stay.
+   It replaces the 32-task starter rock for anyone who doesn't have one yet (75-learn.js learnAuto_); those rocks already made stay.
    One listener on the document; the card on My Home is put in after each render (guideAfterRender_). Words {en, km}; the Khmer is a draft. */
 var GU_TX={
   title:{en:'Learn the YWAM GP app',km:'រៀនប្រើកម្មវិធី YWAM GP'}, start:{en:'Start here',km:'ចាប់ផ្តើមនៅទីនេះ'},
@@ -61,7 +61,8 @@ var GUIDE=[
     { id:'top3', path:GU_TASKS, end:function(){ return guTasksOpen_(); }, endAt:'[data-gda="star"], [data-g4goal]', say:'eStar', sayNone:'eStarNone' } ] }
 ];
 S.guide=null;   // {id} while a step is being shown
-function guOn_(){ return !!(S.me && S.me.id && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.teamApp && !S.demo && !S.awaiting && !S.stuPreview && !S.tappPreview && !S.setupNow && !(typeof gpTasksApp_==='function' && gpTasksApp_()) &&
+/* In beta (Uriah, Dec 2026: "beta the app guide … it doesn't really work very well yet"): only while the part 'guide' is on. */
+function guOn_(){ return !!(typeof featureOn_==='function' && featureOn_('guide') && S.me && S.me.id && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.teamApp && !S.demo && !S.awaiting && !S.stuPreview && !S.tappPreview && !S.setupNow && !(typeof gpTasksApp_==='function' && gpTasksApp_()) &&
   !(typeof setupWanted_==='function' && setupWanted_()) && (!navigator.webdriver || lsGet('gp-guide-test'))); }
 function guSteps_(){ var a=[]; GUIDE.forEach(function(c){ c.steps.forEach(function(s){ a.push(s); }); }); return a; }
 function guStep_(id){ return guSteps_().filter(function(s){ return s.id===id; })[0]||null; }

@@ -164,7 +164,7 @@ try {
   ok('from 28 December: 2027 under the header, a party hat, and nothing of Christmas', L.ny && !L.xmas && L.year === '2027' && L.hat && L.wide <= 0, JSON.stringify(L));
   ok('… the first open of the day is a firework show over the page, taking no taps', L.sky && L.front && L.parts > 0 && L.taps === 'none', JSON.stringify(L));
   if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-light.png' });
-  await n.p.waitForTimeout(5200); L = await nyLook(n.p);
+  await n.p.waitForFunction(() => !document.getElementById('nySky').classList.contains('front'), null, { timeout: 25000 }).catch(() => 0); L = await nyLook(n.p);
   ok('… then it goes back behind the page', !L.front, JSON.stringify(L));
   await n.p.click('#nyYear'); await n.p.waitForTimeout(1200); L = await nyLook(n.p);
   ok('a tap on 2027 sets them off again', L.front && L.parts > 0, JSON.stringify(L));

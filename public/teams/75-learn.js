@@ -83,9 +83,11 @@ var _lgAsked={};
    the plan (somdLearn); everyone else through learnStart, which makes it with what they have already done ticked. */
 function learnOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.teamApp && !S.demo && !S.awaiting && !S.stuPreview && !S.tappPreview && !gpTasksApp_()); }
 function learnPj_(){ return typeof pjOn_==='function' && pjOn_(); }
-var LEARN_AUTO=false;   // Dec 2026, Andrew: the short guide (95-guide.js) replaces the 32-task starter rock for anyone who has none yet; a first-90-days plan still makes its own
+/* The short guide (95-guide.js) takes the place of the 32-task starter rock for whoever has the guide. While the guide is in beta everyone
+   else still gets the rock, or a new person would have neither; a first-90-days plan makes its own either way. */
+function learnAuto_(){ return !(typeof featureOn_==='function' && featureOn_('guide')); }
 function learnMake_(){
-  var g=soOn_() && S.somd && S.somd.mine, u=S.auth && S.auth.user, all=!g && learnOn_() && S.learnG && !S.learnG.made && (LEARN_AUTO || !!lsGet('gp-learn-test'));
+  var g=soOn_() && S.somd && S.somd.mine, u=S.auth && S.auth.user, all=!g && learnOn_() && S.learnG && !S.learnG.made && (learnAuto_() || !!lsGet('gp-learn-test'));
   if(g ? (!g.learn || g.learn.made) : !all) return; if(S.bootStale || S.offlineSince || !u || _lgAsked[u]) return;
   if(navigator.webdriver && !g && !lsGet('gp-learn-test')) return;   // a test browser: only the tests written for it
   _lgAsked[u]=1;

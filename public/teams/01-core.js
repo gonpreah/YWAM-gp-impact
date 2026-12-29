@@ -1335,7 +1335,7 @@ function render(){
   else if(S.view==='mentor') m.innerHTML=mentorHtml();
   else if(S.view==='oneonone') m.innerHTML=oneOnOneHtml();
   else if(S.view==='leave') m.innerHTML=leaveHtml();
-  else if(S.view==='guide' && typeof guideHtml_==='function') m.innerHTML=guideHtml_();   // Learn the YWAM GP app (95-guide.js)
+  else if(S.view==='guide' && typeof guideHtml_==='function' && guOn_()) m.innerHTML=guideHtml_();   // Learn the YWAM GP app (95-guide.js)
   else if(S.view==='goals') m.innerHTML=goalsPageHtml();
   else if(S.view==='aboutme'){ S.aboutCame=true; m.innerHTML=aboutPageHtml_(); }   // ☰ → About me (Dec 2026: it left My Home)
   else if(S.view==='ministry') m.innerHTML=myMinistryHtml();
