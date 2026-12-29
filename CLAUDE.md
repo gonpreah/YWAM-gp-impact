@@ -8857,6 +8857,24 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
 - **Structure is its own arrangement, separate from profiles** (`place` in each `structurePlans` row: `{staffId: {dept, ministry}}`): an admin taps "✏️ Arrange Q4 2026" on the current or next quarter, then drags a person (pointer events — mouse or finger; chips get `touch-action:none` while arranging) onto a ministry (`[data-drop="Dept|Ministry"]`), the Campus Director box or a department's Overseer spot, or taps them for the Move picker (`structMoveHtml_`). Each move saves at once via `saveStructurePlan(…, students, place)` — pass `null` for the part you are not changing; moving someone back to their profile's place drops them from the map; "Back to profiles" clears it. Profiles are never written. A quarter with no plan starts from the latest earlier arrangement (`planFor_` → `inherited`, `from`); students never carry over. The chart (`orgChartHtml_(campus, roster, students, place, arranging)`) and `saveStructure` both apply the arrangement; changing it updates a snapshot already saved. Leads (crowns) still come from profiles.
 - **A mentor looks back at any week** (`mentorHtml`, `S.menteeWeek`): a ‹ Week N › picker on the mentee page (opens on their newest check-in week; "Back to the latest check-in"; the list of weeks is tappable). The check-in (against the one before it), habits (that week's days against the week before), weekly goals and daily logs all follow the picked week; a week without one says so. The server already sent the whole year (`getMenteeLogs`).
 
+
+**The same day, part two (Uriah):**
+- **One set of projects.** GP Tasks' Board · List · **Kanban** is everyone's (it was leadership's), and leadership's board (96-leadkan.js, Andrew) shows the very same rocks and projects. `leadCardsIn_(campus)`
+  (hourly, once a campus — `projects.leadIn`) makes the meeting board's open project cards, and agenda cards that are really work (tasks on them, or someone has them under way), leadership's shared
+  projects: owner, day, notes, tasks (`projId`) and rock (its own, else a leadership rock of the same name). The card stays, marked `toProj`, so the meeting still checks its tasks; nothing draws it as a second
+  project. Issues and things only to talk about stay on the agenda.
+- **Move** (`↪` on a project's page, `gdMoveP_`, `H.k='mv'`, `#gdMvSel`): to another team I may add to, or to its owner alone (`saveProject {id, dept:'_me'}` → the OWNER's own, never the mover's; it leaves its
+  rock; the owner is pushed `projYours`). Its open tasks follow (`projListFollow_(s, id, pl, who)`). A rock stays with its team.
+- **Done never grows long**: a Kanban's Done column shows today's, three at most (`gdDoneCol_`, both boards), stamped as it lands (`gdStamp_`, `.gdJust`); the rest are on the 🏆 trophy shelf
+  (`H.k='shelf'`, by month, Put back).
+- **Finishing a task** (`gdTick_`): sparks (`gdSparks_`, outside the page), the words struck, the row slides off, then the page is drawn (`S.gdTickMs`, 620 ms; at once in a test browser). The last one due
+  today gets confetti.
+- **Annual Goals** (02-goals-okrs.js, `AG_*`): the year on one page, a line a goal with its next step to tick; late December opens on the year ahead; unfinished goals brought along with a tap. The form
+  (`agFormHtml_`, new and Edit alike) asks the goal and how I'll know; why and a step a quarter behind one line. Each box has 🎙 — `lgMic_(f, S.agMic, done)`, the life game's recorder, now usable by any page (Gemini
+  writes it down). The SMART letters and lesson are gone; old answers still show as plain lines. No steps → 0–100% buttons.
+- **My Home's apps**: 60px, four columns, a last row not full stands in the middle; habits and the campus's figures on the same columns.
+- **Khmer**: Campus Director is ប្រធានសាខា (Uriah chose it, 30 Dec 2026); campus stays មូលដ្ឋាន, director នាយក, department នាយកដ្ឋាន (`KM_HOUSE`). 360 reviews has a tile on Tests.
+
 ## Students in the GP app (Oct 2026)
 - **Profiles from SR Hospitality.** ☰ → Operations → 🎓 Students (`canStudents_`: admin, HR, Hospitality,
   portal staff) lists who is booked as `category:'student'` now (`studentsList`). **Make profile**

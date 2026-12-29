@@ -121,7 +121,7 @@ const drag = async (page, fromSel, toSel) => {
   ok('nothing wiggles yet', await page.$eval('.myHero', e => !e.classList.contains('dashEditing')) && await page.$eval('.dashItem', e => getComputedStyle(e).animationName === 'none'));
 
   { const tl = await page.$$eval('#qaBar .qaItem', els => els.map(e => { const i = e.querySelector('.qaIc'), r = i.getBoundingClientRect(), c = getComputedStyle(i); return { w: Math.round(r.width), bg: c.backgroundImage, ink: c.color }; }));
-    ok('each app is a coloured tile, 50px, its picture light on it (Dec 2026, Uriah)', tl.length > 4 && tl.every(x => x.w === 50 && /gradient/.test(x.bg)) && new Set(tl.map(x => x.bg)).size >= 5, JSON.stringify(tl.slice(0, 3)));
+    ok('each app is a coloured tile, 60px, its picture light on it (Dec 2026, Uriah)', tl.length > 4 && tl.every(x => x.w === 60 && /gradient/.test(x.bg)) && new Set(tl.map(x => x.bg)).size >= 5, JSON.stringify(tl.slice(0, 3)));
     ok('… and the ✎ covers none of them', await page.evaluate(() => { const p = document.getElementById('qaEditBtn').getBoundingClientRect(); return [...document.querySelectorAll('#qaBar .qaIc')].every(e => { const r = e.getBoundingClientRect(); return r.right <= p.left + 1 || r.top >= p.bottom - 1; }); })); }
   await page.click('#qaBar [data-qago="library"]'); await page.waitForTimeout(600);
   ok('a tap opens an app (Library)', await page.evaluate(() => S.view) === 'library');
