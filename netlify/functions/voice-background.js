@@ -5,7 +5,7 @@
    "Talk it through → tasks") signs the person in, asks Claude, and keeps the answer in `voiceJob:<id>` for them
    alone; the page asks voiceResult for it every two seconds. With {kind:'hear', id, spoke} it writes down the recording
    the page sent to voiceAudio instead (runVoiceHear: Gemini, the Wispr-Flow-style clean-up), answered the same way. */
-import { runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, runUofnJob, runCaptionJob } from './api.js';
+import { runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, runUofnJob, runCaptionJob, runIcwTranslate } from './api.js';
 
 export default async function (req) {
   if (req.method !== 'POST') return;
@@ -13,6 +13,7 @@ export default async function (req) {
   try { b = await req.json(); } catch (e) { return; }
   if (!b || typeof b !== 'object') return;
   try {
+    if (b.kind === 'icw') { await runIcwTranslate(String(b.id || '')); return; }   // the other language for the words on an intercession board (api.js "Words from the Lord"): no sign-in, it only fills in what is missing
     if (b.kind === 'bday') { await runBdayJob(String(b.id || '')); return; }   // birthdays from a team's passports (api.js "Birthdays from the passports"): a one-use job id, no sign-in
     if (b.kind === 'uofn') { await runUofnJob(String(b.user || ''), String(b.pin || ''), String(b.id || '')); return; }   // read a UofN transcript (api.js "Read my transcript")
     if (b.kind === 'coach') { await runCoachJob(String(b.user || ''), String(b.pin || ''), String(b.id || ''), b.payload && typeof b.payload === 'object' ? b.payload : {}); return; }   // the coach (api.js "The coach")

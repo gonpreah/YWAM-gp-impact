@@ -6977,6 +6977,15 @@ has for YWAM Siem Reap and Poipet in 2027).
   the secret stays on the board so the team can show the QR again. The screens read `GET api?icw=<link>`, kept by Netlify's edge for 2 s
   (`icwBoardServe_`), so a room of phones costs about one call every 2 s. With `ANTHROPIC_API_KEY` each word gets its other language as it comes in
   (`icwTranslate_`, Haiku, 6.5 s, Khmer ⇄ English; shown in italics under it); without it, none.
+- **A room of 150** (Dec 2026, Andrew: "a test run … with up to 150 people"). A made-up room (150 phones on one Wi-Fi, a slow store, Claude's rate
+  limit) showed three things, fixed: (1) the 12-an-hour limit was per internet address, so on one Wi-Fi only 12 of 150 got a word in — it is per
+  phone now (the page's own random id, `gp-pray-dev`, sent as `dev`; the address + id + board + day hashed), with a room limit beside it
+  (`perRoom` 600 an hour an address); (2) each word waited up to 6.5 s on its translation — a word is saved first (`tr: ''`), then
+  `icwKick_` posts `{kind:'icw', id}` to voice-background.js → `runIcwTranslate`: one runner a board (lease `icwTr:<id>`), twelve words a
+  Claude call, three calls at once, two tries a word (`trN`), waits out a rate limit; (3) every write hit one blob — a board's words are kept
+  in eight parts (`icpWord:<id>:s<n>`, by the phone's id; `icwFull_` joins them, older boards' words stay in the main blob), the page sends a
+  one-time `rid` (the word's id: a resend answers `again`, never twice) and tries a `busy` or dropped send again by itself. After: 450 of 450
+  words in 30 s, slowest send 1.3 s, all translated. **A test reads a board's words from its parts**, not `icpWord:<id>.entries`.
 - tests/test-pray-words.mjs (server), tests/test-pray-words-ui.mjs (`PW_SHOTS=<folder>`). sw.js SHELL v101, `GP_MOVE_PAGES` has pray.html.
 
 ## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
@@ -8507,6 +8516,10 @@ personal budget … easy click here to pay the base, where it'll go to … ABA."
   balance. `myDebtSync_` (after `fin2Save`, and hourly) keeps the totals in `myDebt`; the boot sends each person only their own (`staffDebt`) →
   **Profile & settings → 🏦 Staff debt** (`mfDebtCardHtml_`, `#profDebt`), a tap opens Pay the base. With no row it says "no balance under your
   name", never "nothing owed". This replaces "reads only the rows linked" above.
+- **Each person's staff debt is in beta, part `staffdebt`** (29 Dec 2026, Andrew: "we're not fully finished with that yet … just not push it out
+  yet"): until an admin opens it, the boot sends no `staffDebt` (no card on Profile & settings; `mfDebtCardHtml_` also asks `featureOn_`), and My
+  finances' "owed" is only a row the office itself linked to the person (`debtRows_(…, strict)`, as before 24 Dec) — never one found by name.
+  Testers (admins, beta view on) see it as built. The department totals, the scorecards and the finance tool are unchanged.
 - **Pay the base**: the office (`finCanEdit_`) sets the base's ABA account name and number, the payment link ABA gives (https
   only, opened in ABA Mobile), a KHQR picture (shrunk on the phone, ≤400 KB) and a note — `basePaySave`, blob
   `basePay:<campus>`.settings. Staff see **Pay with ABA** (`#mfAbaLink`), the account with Copy, the QR with Save, the note.

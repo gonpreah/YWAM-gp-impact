@@ -7910,8 +7910,9 @@ body.recapOn{ overflow:hidden; }
 .govChal .govField label { display:none; }
 .govSt { color:var(--muted); font-size:12px; min-height:14px; }
 /* documents */
-.aoDocBar { display:flex; gap:8px; }
-.aoDocBar input { flex:1; min-width:0; }
+.aoDocBar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.aoDocBar input { flex:1 1 170px; min-width:0; }
+.aoDocBar .btn { width:auto; flex:0 0 auto; margin:0; }   /* the button was full width, squeezing the search box to nothing */
 .aoDocs { display:flex; flex-direction:column; gap:8px; }
 .aoDoc { display:flex; gap:12px; align-items:flex-start; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
 .aoDocIc { font-size:24px; line-height:1; }

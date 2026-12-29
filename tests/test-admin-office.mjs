@@ -234,9 +234,11 @@ ok('a letter expiring within a year is flagged', /SVI/.test(await txt(page, '#ao
 await page.click('[data-aotick="2026-12|pay"]');
 await page.waitForFunction(() => S.ao.data.ticks['2026-12'] && S.ao.data.ticks['2026-12'].pay);
 ok('ticking an item saves it, with who', /Done by Vichet Admin/.test(await txt(page, '[data-aoitem="pay"]')));
+if (process.env.AO_SHOTS) await page.screenshot({ path: process.env.AO_SHOTS + '/ao-1-month.png', fullPage: true });
 await page.click('[data-aotab="year"]');
 ok('the year: twelve months and every month', (await page.$$('#aoYearTbl [data-aoyrow]')).length === 12 && /Q2 program report/.test(await txt(page, '#aoYearTbl')));
 ok('the five areas of compliance', /FPCS/.test(await txt(page, '#aoComply')) && /SICMS/.test(await txt(page, '#aoComply')));
+if (process.env.AO_SHOTS) await page.screenshot({ path: process.env.AO_SHOTS + '/ao-2-year.png', fullPage: true });
 await page.click('[data-aotab="reports"]');
 await page.waitForSelector('#govProgs');
 ok('reports open on this quarter (Q4 2026)', /Q4 2026/.test(await txt(page, '#govRange')));
@@ -255,6 +257,7 @@ ok('📋 From the campus’s own report: a figure typed saves as a number for th
 await page.click('[data-govper="y"]');
 await page.waitForFunction(() => S.gov.data && S.gov.data.from === '2026-01-01');
 ok('the year’s (annual) report', /Year 2026/.test(await txt(page, '#govRange')) && /Hope Team/.test(await page.innerHTML('#govSec_svi')));
+if (process.env.AO_SHOTS) await page.screenshot({ path: process.env.AO_SHOTS + '/ao-3-reports.png', fullPage: true });
 await page.click('[data-aotab="docs"]');
 await page.click('#aoDocAdd');
 await page.fill('#aodName', 'YDC MOU 2025'); await page.selectOption('#aodProg', 'ydc'); await page.selectOption('#aodKind', 'mou');
@@ -262,6 +265,7 @@ await page.setInputFiles('#aodFile', { name: 'mou.pdf', mimeType: 'application/p
 await page.click('#aodSave');
 await page.waitForFunction(() => (S.ao.data.docs || []).some(d => d.name === 'YDC MOU 2025'));
 ok('a document added with its file, under YDC', /YDC MOU 2025/.test(await txt(page, '#aoDocs')) && mem['adminDocs:siemreap'].docs.some(d => d.prog === 'ydc' && d.file));
+if (process.env.AO_SHOTS) await page.screenshot({ path: process.env.AO_SHOTS + '/ao-5-documents.png', fullPage: true });
 await page.click('[data-aodprog="svi"]');
 ok('filter by program', !/YDC MOU/.test(await txt(page, '#aoBody')));
 await page.click('[data-aotab="letters"]');
@@ -271,6 +275,7 @@ await page.waitForFunction(() => S.ao.data.letters.ydc.moeys && S.ao.data.letter
 ok('a letter’s date saved', mem['govReport:siemreap'].letters.ydc.moeys.date === '2025-05-01');
 ok('the YDC MOU shows under its program', /YDC MOU 2025/.test(await txt(page, '[data-aolet="ydc"]')));
 ok('the MOU is listed among the agreements', /YDC MOU 2025/.test(await txt(page, '#aoAgree')));
+if (process.env.AO_SHOTS) await page.screenshot({ path: process.env.AO_SHOTS + '/ao-6-letters.png', fullPage: true });
 await page.click('[data-aotab="staff"]');
 await page.waitForSelector('#aosList');
 ok('the Staff tab: everyone, with who is YAP', (await page.$$('[data-aosrow]')).length === 8 && /2/.test(await txt(page, '[data-aosgrp="yap"]')));
