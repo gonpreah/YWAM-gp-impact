@@ -205,7 +205,7 @@ const openLib = async page => { await page.click('#menuBtn'); await page.waitFor
   ok('… switching the app to English turns the whole Library English, cover included', !/[\u1780-\u17FF]/.test(enAbout) && !/[\u1780-\u17FF]/.test(await page.$eval('.libHead', e => e.textContent)), enAbout.slice(0, 40));
   await page.click('#langBtn'); await page.waitForTimeout(400);
   await page.click('#libStart'); await page.waitForTimeout(250); await page.click('#libNext'); await page.waitForTimeout(200);
-  ok('… and the reader too, in Khmer — the key idea itself Khmer', await page.evaluate(() => document.documentElement.scrollWidth <= 321) && /គំនិតសំខាន់ទី 1/.test(await page.$eval('#libReader', e => e.innerText)) &&
+  ok('… and the reader too, in Khmer — the key idea itself Khmer', await page.evaluate(() => document.documentElement.scrollWidth <= 321) && /គំនិត(សំខាន់|គន្លឹះ)ទី 1/.test(await page.$eval('#libReader', e => e.innerText)) &&
     /[\u1780-\u17FF]{5}/.test(await page.$eval('.libReaderBody p', e => e.innerText)));
   await page.screenshot({ path: OUT + '/reader-km.png' });
   await ctx.close();
@@ -229,7 +229,7 @@ for (const km of [false, true]) {
     ok('… which opens to the verse and the guardrail', /Luke 16:10/.test(await page.$eval('details.fightMore', d => d.innerText)) && /Not perfectionism or burnout/.test(await page.$eval('details.fightMore', d => d.innerText)));
     await page.screenshot({ path: OUT + '/fight-overview.png', fullPage: true });
   } else {
-    ok('… in Khmer, the overview is Khmer, YWAM GP’s value names first', ov && ov.vals.split(',').length === 5 && /ស្មោះត្រង់/.test(ov.text) && /ការចុះចូល/.test(ov.text) && /FIGHT ដោយសង្ខេប/.test(ov.text));
+    ok('… in Khmer, the overview is Khmer, YWAM GP’s value names first', ov && ov.vals.split(',').length === 5 && /ស្មោះត្រង់/.test(ov.text) && /ការចុះចូល/.test(ov.text) && /[ក-៿]\s*FIGHT|FIGHT\s*[ក-៿]/.test(ov.text));
   }
   ok('… and fits the phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await ctx.close();

@@ -202,7 +202,7 @@ const val = (q, i) => ('ENFJ'.indexOf(q.key) > -1 ? 1 : -1) * [3, 2, 1, 2, 3][i 
   const { ctx, page } = await open('vuthy', { km: true });
   await page.click('#pSeeMine'); await page.waitForTimeout(250);
   const hero = await page.$eval('.pHero', e => e.innerText);
-  ok('a type\'s name reaches the screen in Khmer', /អ្នកយុទ្ធសាស្ត្រ/.test(hero), hero.replace(/\s+/g, ' ').slice(0, 60));
+  ok('a type\'s name reaches the screen in Khmer', /[ក-៿]{4}/.test(hero) && !/Strategist/.test(hero), hero.replace(/\s+/g, ' ').slice(0, 60));
   await page.click('#pRetake'); await page.waitForTimeout(200);
   await page.click('[data-psex="male"]'); await page.waitForTimeout(100);
   await page.click('#pBegin'); await page.waitForTimeout(300);

@@ -64,7 +64,7 @@ function rootOf_(root) {
 
 /* The team's settled words. An answer that drops one its draft had is refused, and asked for again (Dec 2026: the first run turned the
    Advisory Board into a governing board, and rocks into three different things). */
-export const KM_HOUSE = [['Advisory Board', 'ក្រុមប្រឹក្សាយោបល់'], ['rock / rocks (a quarter’s priority)', 'ថ្មធំ'], ['scorecard', 'តារាងពិន្ទុ'], ['on track', 'ដើរតាមផែនការ'],
+export const KM_HOUSE = [['Campus Director', 'ប្រធានសាខា'], ['campus (our base)', 'មូលដ្ឋាន'], ['director (of a campus or a department)', 'នាយក'], ['department', 'នាយកដ្ឋាន'], ['Advisory Board', 'ក្រុមប្រឹក្សាយោបល់'], ['rock / rocks (a quarter’s priority)', 'ថ្មធំ'], ['scorecard', 'តារាងពិន្ទុ'], ['on track', 'ដើរតាមផែនការ'],
   ['off track', 'មិនដើរតាមផែនការ'], ['mentor', 'អ្នកណែនាំ'], ['Finances office', 'ការិយាល័យហិរញ្ញវត្ថុ'], ['ministry (a team’s work)', 'កិច្ចការបម្រើ']];
 export function houseOk(v, draft) { return !(/ប្រឹក្សាភិបាល/.test(String(v || '')) && !/ប្រឹក្សាភិបាល/.test(String(draft || ''))) && KM_HOUSE.every((h) => { const w = h[1].replace(/^ក្រុម/, ''); return !String(draft || '').includes(w) || String(v || '').includes(w); }); }
 
