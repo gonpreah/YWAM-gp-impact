@@ -83,7 +83,8 @@ mem.gpTasks = { lists: [
     { id: 'tk_net', listId: 'tl_sp', title: 'Buy the new nets', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), projId: 'pj_goals' },
     { id: 'tk_hang', listId: 'tl_sp', title: 'Hang the nets', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), projId: 'pj_goals' },
     { id: 'tk_ask', listId: 'tl_sp', title: 'Ask the school for a field', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), rockId: 'r1' },
-    { id: 'tk_own', listId: 'tl_kim', title: 'Call my mum', done: false, assignees: [], status: 'open', by: 'kim', created: now.toISOString() }] };
+    { id: 'tk_own', listId: 'tl_kim', title: 'Call my mum', done: false, assignees: [], status: 'open', by: 'kim', created: now.toISOString() },
+    { id: 'tk_cones', listId: 'tl_sp', title: 'Count the cones', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString() }] };
 mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
   { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() },
   { id: 'pj_kit', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Wash the kit', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
@@ -355,15 +356,18 @@ try {
     const mum = (mem.gpTasks.tasks || []).find((t) => t.title === 'Call my mum');
     const dayTwice = await page.evaluate(() => { let day = '', bad = [], n = 0; document.querySelectorAll('.g4Pane.on .gtOpen > *').forEach((el) => { if (el.classList.contains('gtDay')) { day = el.getAttribute('data-gptday') || ''; return; } if (!/^\d{4}-/.test(day)) return; n++; el.querySelectorAll('.g4Meta .gtChip:not(.who):not(.list):not(.from)').forEach((c) => { if (/Today|Tomorrow|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/.test(c.textContent)) bad.push(c.textContent); }); }); return { n, bad }; });
     ok('a task under its day’s heading doesn’t say the day again', dayTwice.n > 0 && !dayTwice.bad.length, JSON.stringify(dayTwice));
-    ok('a task part of nothing has a quiet “Link to a rock / project”', !!mum && /Link to a rock \/ project/.test(await txt(page, '.g4Pane.on [data-g4linkadd="' + mum.id + '"]')));
+    ok('a task part of nothing has no hint on its row — a personal one, or a team’s', !!mum && !(await page.$('.g4Pane.on [data-g4linkadd]')));
     await shot(page, '14d-rows');
-    await page.click('.g4Pane.on [data-g4linkadd="' + mum.id + '"]'); await page.waitForSelector('#g4LinkBox');
-    if (!(await page.$('#g4LinkBox [data-g4part2="rock|r1"]'))) { await page.evaluate(() => { const sel = document.getElementById('g4LinkTeam'); const o = [].find.call(sel.options, (x) => /Sports/.test(x.textContent)); sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(250); }
-    ok('… it opens a small box with the rocks and projects to choose from', /Call my mum/.test(await txt(page, '#g4LinkBox')) && !!(await page.$('#g4LinkBox [data-g4part2="rock|r1"]')) && !!(await page.$('#g4LinkBox [data-g4part2="project|pj_goals"]')));
+    ok('… the gold bar counts only the team’s unlinked tasks, never a personal one', /1 not linked/.test(await txt(page, '.g4Pane.on [data-g4unl]')), await txt(page, '.g4Pane.on #g4Rl'));
+    await page.click('.g4Pane.on [data-g4unl]'); await page.waitForSelector('#g4UnlBox');
+    ok('… a tap lists them, each with Link', /Count the cones/.test(await txt(page, '#g4UnlBox')) && !/Call my mum/.test(await txt(page, '#g4UnlBox')) && !!(await page.$('#g4UnlBox [data-g4linkadd="tk_cones"]')) && !!(await page.$('#g4UnlOk')));
+    await shot(page, '14e-notlinked');
+    await page.click('#g4UnlBox [data-g4linkadd="tk_cones"]'); await page.waitForSelector('#g4LinkBox');
+    ok('… Link opens a small box with the rocks and projects to choose from', /Count the cones/.test(await txt(page, '#g4LinkBox')) && !!(await page.$('#g4LinkBox [data-g4part2="rock|r1"]')) && !!(await page.$('#g4LinkBox [data-g4part2="project|pj_goals"]')));
     await shot(page, '14e-linkbox');
     await page.click('#g4LinkBox [data-g4part2="rock|r1"]'); await page.waitForTimeout(1300);
-    const mum2 = (mem.gpTasks.tasks || []).find((t) => t.id === mum.id);
-    ok('… one tap links it, and the row says so', mum2 && mum2.rockId === 'r1' && !mum2.projId && !(await page.$('#g4LinkBox')) && !!(await page.$('.g4Pane.on [data-gptitem="' + mum.id + '"] .g4Meta .g4Link.rock')) && !(await page.$('.g4Pane.on [data-g4linkadd="' + mum.id + '"]')));
+    const cones2 = (mem.gpTasks.tasks || []).find((t) => t.id === 'tk_cones');
+    ok('… one tap links it, the row says so and the bar stops counting it', cones2 && cones2.rockId === 'r1' && !cones2.projId && !(await page.$('#g4LinkBox')) && !(await page.$('#g4UnlBox')) && !!(await page.$('.g4Pane.on [data-gptitem="tk_cones"] .g4Meta .g4Link.rock')) && !(await page.$('.g4Pane.on [data-g4unl]')));
     // ---- ☆ with three goals already: a box lists them, one tap swaps this task in ----
     const stars = await page.$$eval('.g4Pane.on .gtOpen [data-g4goal]:not(.on)', (l) => l.map((x) => x.getAttribute('data-g4goal')));
     for (const id of stars.slice(0, 2)) { await page.click('.g4Pane.on .gtOpen [data-g4goal="' + id + '"]'); await page.waitForTimeout(900); }

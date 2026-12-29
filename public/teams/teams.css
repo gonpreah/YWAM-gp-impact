@@ -9924,3 +9924,14 @@ html:has(.gtSheet), html:has(.g4Box) { overflow-y:hidden; }
 
 .g4Meta .g4Link.add { display:inline-flex; align-items:center; gap:5px; }
 .g4Meta .g4Link.add .g4LinkPlus { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; background:var(--accent); color:var(--accentInk); font-size:11px; font-weight:800; line-height:1; }
+
+/* the gold bar says how many of the team's tasks aren't linked; a tap lists them (rows themselves stay clean) */
+.g4RlUnl { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px dashed color-mix(in srgb, var(--amber) 45%, transparent); padding:5px 10px 6px 34px; font:inherit; font-size:12px; color:var(--muted); cursor:pointer; }
+.g4RlUnl span { color:var(--accent); font-weight:700; }
+.g4UnlBox { max-height:min(78dvh, 560px); overflow:auto; overscroll-behavior:contain; }
+.g4UnlBox .g4NewTop { margin-bottom:4px; }
+.g4UnlRow { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+.g4UnlT { flex:1; min-width:0; font-size:14.5px; }
+.g4UnlT small { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
+.g4UnlRow .btn.small { flex:none; }
+.g4Meta .g4Link.add.tiny { padding:2px; border:0; }
