@@ -3813,6 +3813,10 @@ rocks." (This replaces what the two sections below say where they differ.)
   "n more ministries have no goals yet". The scorecard's own numbers stay the same quarter to quarter.
 - tests: test-lead-meeting, test-lead-board, test-rocks (server); test-lead-meeting-ui, test-lead-board-page, test-lead-roles-ui,
   test-rocks-ui, test-board-room-ui (pages). Khmer §173.
+- **A rocks lane on top of the Kanban** (Dec 2026, Andrew: "why aren't the rocks added in there?"; `leadRockLaneHtml_`, `#leadRockLane`, `LRK_TX`
+  inline Khmer, a draft): on the board's All and Projects views — not the Advisory Board's room, nor inside a running L10, which has its own
+  rocks part — leadership's own rocks this quarter (and last quarter's unfinished ones, `rkPrevOpen_`) in To do · Doing · Done, off track ones
+  in Doing. Hold and drag a card to move it (`leadRockMove_` → saveRock); a tap opens the Rocks tab. The cards' own columns are `.leadCardCols`.
 - **Meeting | Board** (Dec 2026, Andrew: "where's the kanban board? … good to look at not only when you start a meeting … in the
   meeting tab, there will be a tab that says board"): a switch on top of the Meeting tab (`leadSegHtml_`, `#leadSeg`,
   `[data-leadseg="meet|kanban"]`, a `ctSeg`), shown over the meeting's page but not inside one of its parts. Board is
