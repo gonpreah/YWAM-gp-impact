@@ -301,6 +301,7 @@ async function teamAsLive(page, n, reset) {
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i })) });
   const swipeDown = async (x, y) => { await T('touchStart', [[x, y]]); for (let i = 1; i <= 12; i++) await T('touchMove', [[x, y + i * 20]]); await T('touchEnd', []); await page.waitForTimeout(500); };
   const before = JSON.stringify(planOf() || null);
+  await page.setViewportSize({ width: 390, height: 1150 }); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);   // the whole board clear of the bottom bar, the page at its top
   const vb = await page.$eval('#sbView', v => { const r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 20, top: r.top }; });
   const y0 = await page.evaluate(() => S.sb.y);
   await swipeDown(vb.x, vb.y);
