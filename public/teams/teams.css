@@ -9972,6 +9972,10 @@ html:has(.gtSheet), html:has(.g4Box) { overflow-y:hidden; }
 .g4PriB { min-height:30px; padding:3px 12px; border:1px solid var(--border2); border-radius:999px; background:var(--surface); color:var(--muted); font:inherit; font-size:12.5px; cursor:pointer; }
 .g4PriB.on { background:var(--ink); border-color:var(--ink); color:var(--bg); font-weight:700; }
 .g4PriB.high.on { background:var(--bad); border-color:var(--bad); color:var(--bg); }
+/* room between a task's note and the line under it (Andrew: "this gap is way too small") */
+.g4Pane .gtRow + .g4Meta.g4Flow { margin-top:3px; } .g4Pane .gtRow:has(.g4Star) + .g4Meta.g4Flow { margin-top:-2px; }
+.g4Pane .gtRow:has(.gtNotes) + .g4Meta.g4Flow { margin-top:8px; } .g4Pane .gtRow:has(.gtNotes):has(.g4Star) + .g4Meta.g4Flow { margin-top:6px; }
+.g4Pane .gtItem .g4Meta.g4Flow { padding-bottom:12px; }
 .g4HelpBack { display:block; margin:10px auto 0; font-size:13px; color:var(--muted); }
 
 /* ---- SR Hospitality: the bed board as the main place (Dec 2026) ---- */

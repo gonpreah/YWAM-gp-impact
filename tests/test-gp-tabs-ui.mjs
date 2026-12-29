@@ -84,7 +84,7 @@ mem.gpTasks = { lists: [
     { id: 'tk_hang', listId: 'tl_sp', title: 'Hang the nets', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), projId: 'pj_goals' },
     { id: 'tk_ask', listId: 'tl_sp', title: 'Ask the school for a field', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), rockId: 'r1' },
     { id: 'tk_own', listId: 'tl_kim', title: 'Call my mum', done: false, assignees: [], status: 'open', by: 'kim', created: now.toISOString() },
-    { id: 'tk_cones', listId: 'tl_sp', title: 'Count the cones', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString() }] };
+    { id: 'tk_cones', listId: 'tl_sp', title: 'Count the cones', notes: 'All the sizes, before Friday.', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString() }] };
 mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
   { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() },
   { id: 'pj_kit', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Wash the kit', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
@@ -362,6 +362,7 @@ try {
         return { flow: m.classList.contains('g4Flow'), linkBox: kc.backgroundColor, chipBorder: cc ? cc.borderTopWidth : '0px', oneLine: Math.max(...tops) - Math.min(...tops) <= 3 && Math.abs(Math.round(w.top + w.height / 2) - tops[0]) <= 6, inside: L.getBoundingClientRect().right <= w.left + 1 }; });
       ok('… as one flowing line of quiet words — no boxes round the list or the rock — that never wraps under the face', flow.flow && /rgba\(0, 0, 0, 0\)|transparent/.test(flow.linkBox) && flow.chipBorder === '0px' && flow.oneLine && flow.inside, flow); }
     ok('no “back to the GP Tasks everyone has” bar in the four tabs', !(await page.$('.gdTry')));
+    { const gap = await page.$eval('.g4Pane.on [data-gptitem="tk_cones"]', (e) => Math.round(e.querySelector('.g4MetaL').getBoundingClientRect().top - e.querySelector('.gtNotes').getBoundingClientRect().bottom)); ok('… with room between a task’s note and that line', gap >= 8, gap); }
     const mum = (mem.gpTasks.tasks || []).find((t) => t.title === 'Call my mum');
     const dayTwice = await page.evaluate(() => { let day = '', bad = [], n = 0; document.querySelectorAll('.g4Pane.on .gtOpen > *').forEach((el) => { if (el.classList.contains('gtDay')) { day = el.getAttribute('data-gptday') || ''; return; } if (!/^\d{4}-/.test(day)) return; n++; el.querySelectorAll('.g4Meta .gtChip:not(.who):not(.list):not(.from)').forEach((c) => { if (/Today|Tomorrow|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/.test(c.textContent)) bad.push(c.textContent); }); }); return { n, bad }; });
     ok('a task under its day’s heading doesn’t say the day again', dayTwice.n > 0 && !dayTwice.bad.length, JSON.stringify(dayTwice));
