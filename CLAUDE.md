@@ -4161,6 +4161,9 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   - **A project's priority, optional**: High · Normal · Low on its page (`g4PriPickHtml_`, `#g4PriPick`, `[data-g4pri="id|high|low|"]` → `saveProject {pri}`; the
     server's own field, Low = `'later'`, Normal = none), a small tag on its board card (`g4PriTag_`, `.g4Pri.high|low`), and projects sit High → Normal → Low
     (`g4PriSort_`). Rocks have none: they are the top priority already.
+- **Delete, and no Timeline** (Dec 2026, Andrew: "how to delete a project?" · "let's get rid of the timeline view"): a project's and a rock's own page ends with
+  🗑 Delete this project / rock (`g4DelHtml_`, `#g4Del[data-g4del="project|id"]`, through gpAsk_ → `deleteProject` / `deleteRock`; only for someone who may change it;
+  its tasks stay in GP Tasks, unlinked). The Projects tab is Board | List only (`g4RpTimeHtml_` is left in the file, undrawn).
 - **Only the campus I'm in** (Dec 2026, Andrew: "can you just show siem reap if I'm in siem reap?"): `g4OtherCampus_(L)` — in the four tabs a team list of another
   campus (admins are sent both) is neither a tab (`gptLists_`) nor a row of the Lists sheet (`g4ListsRows_`), unless I'm in that team. Admin → Look at a campus shows
   the other one. Personal lists and tasks given to me are as before.

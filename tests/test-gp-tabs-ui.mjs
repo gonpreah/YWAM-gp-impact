@@ -123,9 +123,9 @@ try {
     ok('… and it is done on the server', mem.gpTasks.tasks.find((t) => t.id === 'tk_net').done === true);
     // Projects
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#g4Board', { timeout: 6000 });
-    ok('the second tab is just “Projects” and opens on the board, with Board first', /^\s*Projects\s*$/.test(await txt(page, '#g4Seg [data-g4part="rp"] .g4L')) && !(await page.$('#g4Seg .g4RpIc')) && !!(await page.$('[data-g4look="board"].on')) && (await page.$$eval('[data-g4look]', (b) => b.map((x) => x.getAttribute('data-g4look')).join())) === 'board,list,time');
+    ok('the second tab is just “Projects” and opens on the board, with Board first', /^\s*Projects\s*$/.test(await txt(page, '#g4Seg [data-g4part="rp"] .g4L')) && !(await page.$('#g4Seg .g4RpIc')) && !!(await page.$('[data-g4look="board"].on')) && (await page.$$eval('[data-g4look]', (b) => b.map((x) => x.getAttribute('data-g4look')).join())) === 'board,list');
     await page.click('[data-g4look="list"]'); await page.waitForSelector('#g4RpList');
-    ok('Projects: one quiet line on top — Only mine, and Board | List | Timeline; rocks and projects are both always there (no Both | Rocks | Projects)', !!(await page.$('#g4RpBar.g4RpLine #g4OnlyMine')) && !(await page.$('#g4RpBar select')) && !(await page.$('[data-g4show]')) && (await page.$$('#g4RpBar [data-g4look]')).length === 3);
+    ok('Projects: one quiet line on top — Only mine, and Board | List; rocks and projects are both always there (no Both | Rocks | Projects)', !!(await page.$('#g4RpBar.g4RpLine #g4OnlyMine')) && !(await page.$('#g4RpBar select')) && !(await page.$('[data-g4show]')) && (await page.$$('#g4RpBar [data-g4look]')).length === 2);
     await page.click('#g4OnlyMine'); await page.waitForTimeout(250);
     const om = await page.evaluate(() => ({ team: S.g4.team, on: document.getElementById('g4OnlyMine').checked, cols: [].map.call(document.querySelectorAll('#g4RpList .gdCol[data-gdcol]'), (c) => c.getAttribute('data-gdcol')) }));
     await page.click('#g4OnlyMine'); await page.waitForTimeout(250);
@@ -160,9 +160,7 @@ try {
     const sideways = () => page.evaluate(() => { const c = [...document.querySelectorAll('#g4Board .leadCols')]; return { page: document.documentElement.scrollWidth - innerWidth, cols: Math.max(0, ...c.map((x) => x.scrollWidth - x.clientWidth)) }; });
     { const w = await sideways(); ok('… an opened card never makes the board slide sideways: only up and down', w.page <= 1 && w.cols <= 1, w); }
     await shot(page, '3-board');
-    await page.click('[data-g4look="time"]'); await page.waitForSelector('#g4Tl');
-    ok('a timeline: this quarter’s weeks, a bar for each rock and project, and today', !!(await page.$('[data-g4tl="rock|r1"] .g4TlBar')) && !!(await page.$('[data-g4tl="project|pj_goals"] .g4TlBar')) && !!(await page.$('.g4TlNow')) && (await page.$$('.g4TlHead span')).length === 13);
-    await shot(page, '3b-timeline');
+    ok('no timeline: Board and List only', (await page.$$('[data-g4look]')).length === 2 && !(await page.$('[data-g4look="time"]')));
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
     await page.click('[data-g4card="project|pj_goals"] .g4KOpen'); await page.waitForSelector('#g4BackIn');
     { await page.click('[data-g4inlook="board"]').catch(() => {}); await page.waitForTimeout(250); const w = await sideways(); ok('… nor does a project’s own board', w.page <= 1 && w.cols <= 1, w); await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200); }
@@ -202,6 +200,17 @@ try {
     const ct = (mem.gpTasks.tasks || []).find((t) => t.title === 'Buy the chalk');
     ok('… the first task goes into it and the page stays on the project', ct && ct.projId === mp.id && (await page.evaluate(() => S.g4.open && S.g4.open.id)) === mp.id && /0 of 1 tasks done/.test(await txt(page, '#g4Cnt')));
     await page.click('#g4BackIn'); await page.waitForTimeout(300);
+    {   // a project is deleted from its own page
+      await page.click('#g4Plus'); await page.waitForSelector('#g4Box'); await page.fill('#g4BoxIn', 'Old banner'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
+      const ob = mem.projects.projects.find((p) => p.title === 'Old banner');
+      await page.fill('#g4TaskIn', 'Fold it'); await page.click('#g4TaskAdd'); await page.waitForTimeout(1200);
+      await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
+      await page.click('#g4Del'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForTimeout(1300);
+      const ft = (mem.gpTasks.tasks || []).find((t) => t.title === 'Fold it');
+      ok('a project is deleted from its own page, asked first; its task stays, no longer linked', !!ob && !mem.projects.projects.some((p) => p.id === ob.id) && !(await page.$('#g4BackIn')) && !!ft && !ft.projId, ft);
+      await page.evaluate(() => localStorage.removeItem('gp-ask-test'));
+      if (ft) { mem.gpTasks.tasks = mem.gpTasks.tasks.filter((t) => t.id !== ft.id); await page.evaluate((id) => { S.gpt.tasks = S.gpt.tasks.filter((t) => t.id !== id); render(); }, ft.id); }
+    }
     // ＋ another project
     await page.waitForSelector('#g4Plus');
     await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
