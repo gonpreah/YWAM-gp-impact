@@ -9658,8 +9658,8 @@ where they differ.)
 ## A project's page, the still sheet, and the learning rock on the new GP Tasks (29 Dec 2026, Uriah)
 "I don't like … the priorities right on the front page … in the details of the tasks, it wobbles … a little Todoisty, but mix it with the EOS" and "make sure the
 project list, to-do list, aligns with how the new project and task list is laid out with issues" (teams/94-gptodo.js, 75-learn.js, api.js).
-- **A project's page** (`gdOneHtml_`): one row of small pills — how important as a chip (`.gdPC`, a tap opens Rock · High · Normal · Later), a rock's **On track / Off
-  track** (`.gdTrk`), ✏️ Edit. Edit (`k:'edit'`, `[data-gde]`) saves name, notes, owner, finish-by and the rock it is part of in one go; Delete is at its foot. The next
+- **A project's page** (`gdOneHtml_`) has ✏️ Edit and 🗑 Delete, and no priorities on it. Edit is who and the name as before, with Rock · High · Normal · Later inside, the way a
+  task has its own (`gdProjDots_`; a choice leaves Edit open). The next
   task is typed straight in (`#gdAddIn`, Enter, the box waits for the next; the quick-add words work). Rows say "n late" and a project has its bar. A ticked task has Undo.
 - **Holding still**: `#gdSheet` slides straight up (`MV_SLIDE` in 91-motion.js) and nothing in it or on the page sinks when pressed; every box is 16px. `gdSave_` sends one save
   at a time and takes only the last answer (an earlier one put the old priority back for a moment); `gdAgain_` redraws only what an answer changed and never the box being typed in.
