@@ -222,6 +222,23 @@ section.sec{ padding:18px 0; border-bottom:1px solid var(--line); }
 /* Input tab */
 .inCard{ background:var(--surface); border-radius:16px; padding:16px; margin:16px 0; }
 .inCard h2{ margin:0 0 2px; font-size:17px; }
+.attForm{ display:grid; gap:6px; margin-bottom:6px; }
+.attForm label{ font-weight:600; font-size:13.5px; margin-top:6px; }
+.attForm label .ls{ font-weight:400; color:var(--muted); font-size:12px; }
+.attForm input[type=text], .attForm input[type=date]{ width:100%; padding:10px; font:inherit; border:1px solid color-mix(in srgb, var(--muted) 40%, transparent); border-radius:10px; background:var(--bg); color:var(--ink); box-sizing:border-box; }
+.attList{ display:grid; gap:8px; margin-top:12px; }
+.attRow{ display:flex; gap:8px; align-items:stretch; }
+.attMain{ flex:1; min-width:0; display:flex; gap:10px; align-items:center; text-align:left; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:12px; padding:10px 12px; cursor:pointer; font:inherit; }
+.inCard .attMain{ background:var(--bg); }
+.attIc{ font-size:22px; flex:none; }
+.attTx{ flex:1; min-width:0; overflow-wrap:anywhere; }
+.attTx b{ display:block; }
+.attNote{ display:block; font-size:12.5px; color:var(--muted); margin-top:2px; }
+.attGo{ flex:none; font-size:13px; font-weight:700; color:var(--accent); }
+.attDel{ flex:none; border:1px solid var(--line); background:var(--surface2); color:var(--ink); border-radius:12px; padding:0 12px; cursor:pointer; font-weight:700; }
+.attDel.sure{ background:var(--bad); color:#fff; border-color:var(--bad); }
+.attPrev{ display:block; max-width:100%; max-height:60vh; margin:8px auto; border-radius:10px; }
+a.btn{ text-decoration:none; display:inline-block; text-align:center; }
 .inLast{ font-size:12.5px; color:var(--muted); margin:0 0 14px; }
 .inRow{ display:grid; grid-template-columns:minmax(0,1fr) 150px; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
 .inRow:first-of-type{ border-top:0; }
@@ -1085,6 +1102,7 @@ function inputHtml(){
     h=h.replace(new RegExp('(<details class="inCard fold" id="'+x[0]+'"[^>]*><summary class="foldHead">)'), '$1'+dayTick_(x[1]));
   });
   h+=publishHtml_();
+  h+=attInHtml_();   /* Other attachments, at the very bottom (Dec 2026) */
   return h;
 }
 /* ---- Input: the allocations — every sub-fund's balance, in one form ---- */
@@ -3375,8 +3393,8 @@ function render(){ if(window.GP_FIN_APP) setTimeout(function(){ finStick_(); fin
   var p=document.getElementById('pane');
   if(S.tab==='dash'){ var undo=viewApply_(); S.liveDraw=isLive_();
     try { p.innerHTML = (!isLive_() && !reportDays_().length)
-      ? asOfBarHtml_()+'<section class="sec"><div class="emptyApproved"><b>Nothing approved yet.</b><br>Numbers reach this view when “Update and approve” is tapped on the Input tab. Until then, <button class="more" data-dashmode="live" style="padding:0">📡 Live</button> shows everything entered.</div></section>'+debtHtml()+advDashHtml_()
-      : asOfBarHtml_()+balancesHtml()+allocHtml()+debtHtml()+advDashHtml_()+flowHtml('inc')+flowHtml('exp')+nextHtml(); } finally { S.liveDraw=false; undo(); } }
+      ? asOfBarHtml_()+'<section class="sec"><div class="emptyApproved"><b>Nothing approved yet.</b><br>Numbers reach this view when “Update and approve” is tapped on the Input tab. Until then, <button class="more" data-dashmode="live" style="padding:0">📡 Live</button> shows everything entered.</div></section>'+debtHtml()+advDashHtml_()+attDashHtml_()
+      : asOfBarHtml_()+balancesHtml()+allocHtml()+debtHtml()+advDashHtml_()+flowHtml('inc')+flowHtml('exp')+nextHtml()+attDashHtml_(); } finally { S.liveDraw=false; undo(); } }
   else if(S.tab==='input') p.innerHTML=inputHtml();
   else if(S.tab==='mins') p.innerHTML=minsHtml_();
   else if(S.tab==='link') p.innerHTML=linkHtml_();
@@ -4314,11 +4332,111 @@ function finBoot_(){
     if(!d || !d.ok){ finMsg_(d && d.err==='not_authorized' ? 'Only the Finances office, Campus Leadership and the Advisory Board can open this.' : 'This couldn’t be opened — sign in to the YWAM GP app again.'); return; }
     FIN.rev=d.rev||0; FIN.campus=d.campus; FIN.canEdit=!!d.canEdit;
     SAMPLE_STAFF.length=0; (d.staff||[]).forEach(function(x){ SAMPLE_STAFF.push(x); });
+    ATT=Array.isArray(d.att) ? d.att : [];
     resetState_(); if(d.state) loadState_(d.state); refreshBal_();
     if(!FIN.canEdit){ document.body.classList.add('ro'); S.tab = S.tab==='mins' ? 'mins' : 'dash'; }   /* leadership: the Dashboard or Ministries, read-only */
     document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===S.tab); });
     render(); finStatus_();
   }).catch(function(){ finMsg_('No connection — try again when you are online.'); }); }
+/* ---- Other attachments (Dec 2026, Uriah: "a section at the bottom of the input … other PDFs and Excel sheets … accessed from
+   the very bottom of the dashboard … other reports … PDF, JPEG, Excel … the leadership team or anyone can just view them").
+   The office adds a file on Input (attInHtml_); everyone who opens Finances sees the list at the very bottom of the Dashboard
+   (attDashHtml_) and opens a file in a sheet (attOpen_). In Impact the files are kept on the server beside the finance document
+   (fin2AttUpload / fin2AttGet / fin2AttEdit in api.js), sent in parts so a big Excel or PDF still goes up; the list comes with
+   fin2Get (ATT). In the demo they are kept on this page only, until it is reloaded. Never in the saved state. */
+var ATT=[], ATT_DATA={};   /* ATT: [{id, title, name, mime, size, date, note, parts, at, byName}]; ATT_DATA: the demo's own files */
+var ATT_PART=2999996, ATT_MAX_PARTS=10;   /* the server takes up to 10 parts of 3,000,000 characters — about 22 MB of file */
+var ATT_ACCEPT='.pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.txt,.numbers,.pages';
+function attIcon_(a){ var m=a.mime||'', n=String(a.name||'').toLowerCase();
+  return m.indexOf('image/')===0 ? '🖼️' : m==='application/pdf' ? '📕' : /\.(xlsx|xls|csv|numbers)$/.test(n) ? '📊' : /\.(docx|doc|pages|txt)$/.test(n) ? '📝' : /\.(pptx|ppt)$/.test(n) ? '📽️' : '📎'; }
+function attSize_(b){ b=+b||0; return b>=1048576 ? (b/1048576).toFixed(1)+' MB' : b>=1024 ? Math.round(b/1024)+' KB' : b+' B'; }
+function attLine_(a){ return [esc(a.name), attSize_(a.size), a.date ? date(a.date) : '', a.byName ? 'added by '+esc(a.byName) : ''].filter(Boolean).join(' · '); }
+function attRowHtml_(a, edit){
+  var U=S.attDel===a.id;
+  return '<div class="attRow" data-attrow="'+esc(a.id)+'"><button class="attMain" data-attopen="'+esc(a.id)+'"><span class="attIc">'+attIcon_(a)+'</span>'+
+    '<span class="attTx"><b>'+esc(a.title||a.name)+'</b><span class="dsub">'+attLine_(a)+'</span>'+(a.note?'<span class="attNote">'+esc(a.note)+'</span>':'')+'</span>'+
+    '<span class="attGo">Open ›</span></button>'+
+    (edit ? '<button class="attDel'+(U?' sure':'')+'" data-attdel="'+esc(a.id)+'" aria-label="Remove '+esc(a.title||a.name)+'">'+(U?'Remove?':'✕')+'</button>' : '')+'</div>';
+}
+function attInHtml_(){
+  var open=S.foldOpen && S.foldOpen.att, F=S.attF||(S.attF={ title:'', date:'', note:'' }), B=S.attBusy;
+  var h='<details class="inCard fold" id="inAtt" data-fold="att"'+(open?' open':'')+'><summary class="foldHead"><span><b>📎 Other attachments</b><span class="dsub">'+
+    (ATT.length ? ATT.length+' file'+(ATT.length>1?'s':'')+' · shown at the bottom of the Dashboard' : 'Any other report — PDF, photo, Excel — for everyone to open')+'</span></span><span class="chev">▾</span></summary>'+
+    '<p class="inLast">For a report that isn’t one of our usual ones. Add the file here and it shows at the very bottom of the Dashboard, where leadership and anyone who opens Finances can open it.</p>'+
+    '<div class="attForm">'+
+      '<label for="attTitle">Title</label><input type="text" id="attTitle" data-attf="title" maxlength="120" placeholder="e.g. Audit 2026, Bank letter" value="'+esc(F.title)+'">'+
+      '<label for="attDate">Date it is for <span class="ls">(if it has one)</span></label><input type="date" id="attDate" data-attf="date" value="'+esc(F.date)+'">'+
+      '<label for="attNote">Note <span class="ls">(optional)</span></label><input type="text" id="attNote" data-attf="note" maxlength="400" placeholder="What it is, who it is from" value="'+esc(F.note)+'">'+
+      '<input type="file" id="attFile" accept="'+ATT_ACCEPT+'" hidden>'+
+      '<div class="inBtns"><button class="btn" id="attPick"'+(B?' disabled':'')+'>'+(B ? esc(B) : '📎 Choose a file and add it')+'</button></div>'+
+      '<p class="inTip" style="margin-top:8px">PDF, photos (JPEG, PNG), Excel or CSV, Word, PowerPoint — up to about 20 MB.</p>'+
+    '</div>';
+  h+= ATT.length ? '<div class="attList" id="attInList">'+ATT.map(function(a){ return attRowHtml_(a, true); }).join('')+'</div>' : '<p class="hint" id="attNone">Nothing added yet.</p>';
+  return h+'</details>';
+}
+function attDashHtml_(){
+  if(!ATT.length) return '';
+  return '<section class="sec" id="dashAtt"><div class="secHead"><h2>📎 Other attachments</h2></div>'+
+    '<p class="hint">Other reports the Finances office has added — tap one to open it.</p>'+
+    '<div class="attList">'+ATT.map(function(a){ return attRowHtml_(a, false); }).join('')+'</div></section>';
+}
+function attRead_(file){ return new Promise(function(ok, no){ var r=new FileReader(); r.onload=function(){ ok(String(r.result).split(',')[1]||''); }; r.onerror=no; r.readAsDataURL(file); }); }
+function attUpload_(file){
+  var F=S.attF||{}, ext=String(file.name||'').toLowerCase().split('.').pop();
+  if(ATT_ACCEPT.split(',').indexOf('.'+ext)<0){ toast('That kind of file can’t be added — PDF, photos, Excel, Word or PowerPoint'); return; }
+  if(file.size > ATT_PART*ATT_MAX_PARTS*3/4){ toast('That file is too big — about 20 MB at most'); return; }
+  var meta={ title:(F.title||'').trim(), date:F.date||'', note:(F.note||'').trim(), name:file.name, mime:file.type||'', size:file.size };
+  S.attBusy='Adding…'; render();
+  attRead_(file).then(function(b64){
+    var parts=[]; for(var i=0;i<b64.length;i+=ATT_PART) parts.push(b64.slice(i, i+ATT_PART));
+    if(!parts.length) throw new Error('empty');
+    if(!APP){   /* the demo: kept on this page */
+      var id='fa'+Date.now().toString(36); ATT_DATA[id]=b64;
+      ATT.unshift({ id:id, title:meta.title||meta.name.replace(/\.[^.]+$/,''), name:meta.name, mime:meta.mime, size:meta.size, date:meta.date, note:meta.note, parts:1, at:new Date().toISOString(), byName:'' });
+      return true;
+    }
+    var a=finAuth_(), upId='';
+    var step=function(n){ if(parts.length>1) S.attBusy='Adding… '+Math.round(n/parts.length*100)+'%'; render();
+      return api_('fin2AttUpload', [a.user, a.pin, FIN.campus, n===0?meta:null, n, parts.length, parts[n], upId]).then(function(d){
+        if(!d || !d.ok) throw new Error((d && d.err) || 'error');
+        upId=d.id; if(d.done){ ATT=d.att||ATT; return true; } return step(n+1); }); };
+    return step(0);
+  }).then(function(){ S.attBusy=''; S.attF={ title:'', date:'', note:'' }; render(); toast('📎 Added — it shows at the bottom of the Dashboard'); })
+  .catch(function(e){ S.attBusy=''; render(); var m=e && e.message;
+    toast(m==='bad_type' ? 'That kind of file can’t be added' : m==='too_large' ? 'That file is too big' : m==='too_many' ? 'There are too many attachments — remove an old one first' : m==='not_authorized' ? 'Only the Finances office can add attachments' : 'It couldn’t be added — check the connection and try again'); });
+}
+function attB64ToUrl_(b64, mime){ var bin=atob(b64), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type:mime||'application/octet-stream' })); }
+function attSheet_(html){ var el=document.getElementById('sheet'); el.innerHTML='<button class="x" id="sx" aria-label="Close">✕</button>'+html; document.body.classList.add('sheetOn'); document.getElementById('sx').onclick=closeSheet; }
+function attOpen_(id){
+  var a=ATT.filter(function(x){ return x.id===id; })[0]; if(!a) return;
+  var head='<h3>'+attIcon_(a)+' '+esc(a.title||a.name)+'</h3><p class="hint">'+attLine_(a)+'</p>'+(a.note?'<p class="hint">'+esc(a.note)+'</p>':'');
+  var show=function(b64){ var url=attB64ToUrl_(b64, a.mime);
+    attSheet_(head+(a.mime.indexOf('image/')===0 ? '<img class="attPrev" id="attPrev" src="'+url+'" alt="'+esc(a.title||a.name)+'">' : '')+
+      '<div class="inBtns"><a class="btn" id="attOpenLink" href="'+url+'" target="_blank" rel="noopener">Open</a><a class="btn ghost" id="attDown" href="'+url+'" download="'+esc(a.name)+'">⬇ Download</a></div>'+
+      '<p class="inTip" style="margin-top:10px">If it doesn’t open, tap Download and open it from your files.</p>'); };
+  if(!APP){ if(ATT_DATA[id]) show(ATT_DATA[id]); else toast('In the demo, files stay only until the page is reloaded'); return; }
+  attSheet_(head+'<p class="hint" id="attLoading">Opening…</p>');
+  var au=finAuth_(), got=[];
+  var get=function(n){ return api_('fin2AttGet', [au.user, au.pin, FIN.campus, id, n]).then(function(d){
+    if(!d || !d.ok) throw new Error((d && d.err) || 'error'); got.push(d.data); return n+1 < d.of ? get(n+1) : got.join(''); }); };
+  get(0).then(show).catch(function(){ attSheet_(head+'<p class="inErr" role="alert">⚠️ It couldn’t be opened — check the connection and try again.</p>'); });
+}
+function attRemove_(id){
+  if(S.attDel!==id){ S.attDel=id; render(); setTimeout(function(){ if(S.attDel===id){ S.attDel=null; if(S.tab==='input') render(); } }, 4000); return; }
+  S.attDel=null;
+  if(!APP){ ATT=ATT.filter(function(x){ return x.id!==id; }); delete ATT_DATA[id]; render(); toast('Removed'); return; }
+  var a=finAuth_();
+  api_('fin2AttEdit', [a.user, a.pin, FIN.campus, id, null]).then(function(d){
+    if(d && d.ok){ ATT=d.att||[]; render(); toast('Removed'); } else toast('It couldn’t be removed — try again'); })
+  .catch(function(){ toast('No connection — try again'); });
+}
+document.addEventListener('input', function(e){ var k=e.target.dataset && e.target.dataset.attf; if(!k) return; (S.attF||(S.attF={}))[k]=e.target.value; });
+document.addEventListener('change', function(e){ var k=e.target.dataset && e.target.dataset.attf; if(k){ (S.attF||(S.attF={}))[k]=e.target.value; return; }
+  if(e.target.id!=='attFile') return; var f=e.target.files && e.target.files[0]; e.target.value=''; if(f) attUpload_(f); });
+document.addEventListener('click', function(e){ var t=e.target.closest && e.target.closest('#attPick,[data-attopen],[data-attdel]'); if(!t) return;
+  if(t.id==='attPick'){ if(!S.attBusy){ var fi=document.getElementById('attFile'); if(fi) fi.click(); } return; }
+  if(t.dataset.attopen){ attOpen_(t.dataset.attopen); return; }
+  if(t.dataset.attdel){ attRemove_(t.dataset.attdel); } });
 /* ---- Bringing the demo's entries into Impact ----
    The demo (a page on claude.ai) and Impact are different websites, so the demo can't hand its
    entries over by itself: it copies them as text (📤 in its top bar), and Impact's Input takes

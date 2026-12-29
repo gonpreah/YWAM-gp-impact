@@ -4346,7 +4346,7 @@ function fin2Staff_(all, c) {   // who a name can be linked to: everyone on staf
 async function fin2Out_(s, c, d) {
   const edit = finCanEdit_(s);
   return { ok: true, campus: c, canEdit: edit, rev: d.rev || 0, state: d.state || null, savedAt: d.at || '', savedBy: d.byName || '',
-    staff: edit ? fin2Staff_(await getStaff_(), c) : [] };
+    staff: edit ? fin2Staff_(await getStaff_(), c) : [], att: fin2AttOut_(await fin2AttList_(c)) };
 }
 /* A new A/R Ageing report (or a changed one) writes each department's Staff Debt ($) this week, as the
    office used to type it on The numbers — the department pulse and leadership's pages read it from
@@ -4468,6 +4468,116 @@ async function fin2Save(username, pin, campus, state, rev) {
   try { await myDebtSync_(); } catch (e) { /* the hourly run does it */ }   // each person's own balance, on their profile
   await dtsAdvConvertSafe_(c);   // a DTS advance just settled: its logged spends become GPDTS expenses
   return fin2Out_(s, c, next);
+}
+/* ---- The finance tool's Other attachments (Dec 2026, Uriah: "a section at the bottom of the input … to input other
+   PDFs and Excel sheets … accessed from the very bottom of the dashboard … other reports … not a normal irregular part …
+   PDF, JPEG, Excel … the leadership team or anyone can just view them"). Any file the office adds by hand, kept beside
+   the finance document, never in it: the list is `fin2att:<campus>` = {list: [{id, title, name, mime, size, date, note,
+   parts, at, by, byName}]}, each file in base64 parts `fin2attp:<id>:<n>` (≤ FIN2ATT_PART characters, so a big Excel
+   or PDF still goes up through a normal request); a half-sent upload waits in `fin2attu:<id>` until its last part.
+   The office adds and removes (finCanEdit_); whoever opens the finance tool reads (fin2Get's rule: the office, Campus
+   Leadership, the Advisory Board and YWAM GP's own team). The list rides on fin2Get's answer (`att`). */
+const FIN2ATT_PART = 3000000, FIN2ATT_PARTS = 10, FIN2ATT_MAX = 200;
+const FIN2ATT_EXT = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+  heic: 'image/heic', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls: 'application/vnd.ms-excel',
+  csv: 'text/csv', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ppt: 'application/vnd.ms-powerpoint',
+  txt: 'text/plain', numbers: 'application/x-iwork-numbers-sffnumbers', pages: 'application/x-iwork-pages-sffpages' };
+function fin2AttKey_(c) { return 'fin2att:' + c; }
+function fin2AttMime_(name, mime) {   // only kinds of files people read: the type follows the name's ending
+  const ext = String(name || '').toLowerCase().split('.').pop();
+  return FIN2ATT_EXT[ext] || '';
+}
+async function fin2AttList_(c) {
+  const d = await readJSON(fin2AttKey_(c), {});
+  return Array.isArray(d.list) ? d.list : [];
+}
+function fin2AttOut_(list) {
+  return list.map(function (a) { return { id: a.id, title: a.title, name: a.name, mime: a.mime, size: a.size, date: a.date || '', note: a.note || '', parts: a.parts, at: a.at, byName: a.byName || '' }; });
+}
+/* who may read the attachments, and which campus — the same as fin2Get */
+async function fin2AttViewer_(username, pin, campus) {
+  const v = await boardViewer_(username, pin);
+  if (!v) return null;
+  const s = v.kind === 'staff' ? v.who : null, seat = boardSees_(v) || gpTeamSees_(s);
+  const other = CAMPUS_IDS_.indexOf(campus) > -1 && (!s || (campus !== s.campus && !s.isAdmin));
+  if (seat && (other || !s || !finCanView_(s))) return { c: CAMPUS_IDS_.indexOf(campus) > -1 ? campus : (s && CAMPUS_IDS_.indexOf(s.campus) > -1 ? s.campus : 'siemreap'), edit: false };
+  if (!s || !finCanView_(s)) return { err: 'not_authorized' };
+  return { c: finCampus_(s, campus), edit: finCanEdit_(s), s: s };
+}
+async function fin2AttUpload(username, pin, campus, meta, part, of, data, uploadId) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!finCanEdit_(s)) return { ok: false, err: 'not_authorized' };
+  const c = finCampus_(s, campus);
+  part = Number(part); of = Number(of);
+  if (!(of >= 1 && of <= FIN2ATT_PARTS) || !(part >= 0 && part < of) || part !== Math.floor(part) || of !== Math.floor(of)) return { ok: false, err: 'too_large' };
+  if (typeof data !== 'string' || !data.length || data.length > FIN2ATT_PART || !/^[A-Za-z0-9+/=]+$/.test(data)) return { ok: false, err: 'bad_file' };
+  let id, up;
+  if (part === 0) {
+    const m = meta && typeof meta === 'object' ? meta : {};
+    const name = str_(m.name, 160), mime = fin2AttMime_(name, m.mime);
+    if (!name || !mime) return { ok: false, err: 'bad_type' };
+    const title = str_(m.title, 120) || name.replace(/\.[^.]+$/, '');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(m.date || '')) ? String(m.date) : '';
+    if ((await fin2AttList_(c)).length >= FIN2ATT_MAX) return { ok: false, err: 'too_many' };
+    id = hrId_('fa');
+    up = { id: id, campus: c, by: s.id, at: new Date().toISOString(), of: of, got: 0,
+      meta: { title: title, name: name, mime: mime, size: Math.max(0, Math.round(Number(m.size) || 0)), date: date, note: str_(m.note, 400) } };
+  } else {
+    id = str_(uploadId, 40);
+    up = id ? await readJSON('fin2attu:' + id, null) : null;
+    if (!up || up.campus !== c || up.by !== s.id || up.of !== of) return { ok: false, err: 'not_found' };
+    if (up.got !== part) return { ok: false, err: 'out_of_order' };
+  }
+  await writeJSON('fin2attp:' + id + ':' + part, { d: data });
+  up.got = part + 1;
+  if (up.got < of) { await writeJSON('fin2attu:' + id, up); return { ok: true, id: id, next: up.got }; }
+  const rec = Object.assign({ id: id, parts: of, at: new Date().toISOString(), by: s.id, byName: s.name || '' }, up.meta);
+  let full = false;
+  await mutateKey_(fin2AttKey_(c), {}, function (d) {
+    const list = Array.isArray(d.list) ? d.list : [];
+    if (list.length >= FIN2ATT_MAX) { full = true; return d; }
+    list.unshift(rec); d.list = list; return d;
+  });
+  try { const st = store(); if (typeof st.delete === 'function') await st.delete('fin2attu:' + id); } catch (e) { /* only the note of a finished upload */ }
+  if (full) return { ok: false, err: 'too_many' };
+  return { ok: true, id: id, done: true, att: fin2AttOut_(await fin2AttList_(c)) };
+}
+async function fin2AttGet(username, pin, campus, id, part) {
+  const v = await fin2AttViewer_(username, pin, campus);
+  if (!v) return { ok: false };
+  if (v.err) return { ok: false, err: v.err };
+  const a = (await fin2AttList_(v.c)).filter(function (x) { return x.id === str_(id, 40); })[0];
+  if (!a) return { ok: false, err: 'not_found' };
+  const n = Math.floor(Number(part) || 0);
+  if (n < 0 || n >= a.parts) return { ok: false, err: 'not_found' };
+  const p = await readJSON('fin2attp:' + a.id + ':' + n, null);
+  if (!p || typeof p.d !== 'string') return { ok: false, err: 'not_found' };
+  return { ok: true, id: a.id, part: n, of: a.parts, name: a.name, mime: a.mime, data: p.d };
+}
+async function fin2AttEdit(username, pin, campus, id, rec) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!finCanEdit_(s)) return { ok: false, err: 'not_authorized' };
+  const c = finCampus_(s, campus), key = str_(id, 40);
+  let gone = null, found = false;
+  await mutateKey_(fin2AttKey_(c), {}, function (d) {
+    const list = Array.isArray(d.list) ? d.list : [];
+    const i = list.findIndex(function (x) { return x.id === key; });
+    if (i < 0) return d;
+    found = true;
+    if (rec === null) { gone = list[i]; list.splice(i, 1); }
+    else if (rec && typeof rec === 'object') {
+      if (rec.title !== undefined) list[i].title = str_(rec.title, 120) || list[i].name;
+      if (rec.note !== undefined) list[i].note = str_(rec.note, 400);
+      if (rec.date !== undefined) list[i].date = /^\d{4}-\d{2}-\d{2}$/.test(String(rec.date || '')) ? String(rec.date) : '';
+    }
+    d.list = list; return d;
+  });
+  if (!found) return { ok: false, err: 'not_found' };
+  if (gone) { try { const st = store(); if (typeof st.delete === 'function') for (let n = 0; n < gone.parts; n++) await st.delete('fin2attp:' + gone.id + ':' + n); } catch (e) { /* the list no longer names it */ } }
+  return { ok: true, att: fin2AttOut_(await fin2AttList_(c)) };
 }
 /* The PDF a report came from, kept so anyone who sees the numbers can open the page
    they came from. The ageing has names, so it is the office's alone. */
@@ -34126,6 +34236,9 @@ const HANDLERS = {
   saveQuarterStory: function (a) { return saveQuarterStory(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   fin2Get: function (a) { return fin2Get(a[0], a[1], a[2]); },
   fin2Save: function (a) { return fin2Save(a[0], a[1], a[2], a[3], a[4]); },
+  fin2AttUpload: function (a) { return fin2AttUpload(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
+  fin2AttGet: function (a) { return fin2AttGet(a[0], a[1], a[2], a[3], a[4]); },
+  fin2AttEdit: function (a) { return fin2AttEdit(a[0], a[1], a[2], a[3], a[4]); },
   demoCall: function (a) { return demoCall(a[0], a[1]); },
   adminMakeInvite: function (a) { return adminMakeInvite(a[0], a[1], a[2]); },
   adminAddStaff: function (a) { return adminAddStaff(a[0], a[1], a[2]); },
