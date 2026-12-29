@@ -266,11 +266,7 @@ console.log('=== Campus Leadership ===');
   const { ctx, page } = await open('ada');
   await page.evaluate(() => { S.mmBrowseDept = 'Youth Education'; S.mmBrowseMinistry = 'Sports'; S.mmTab = 'okr'; render(); });
   await page.waitForTimeout(300);
-  ok('an admin has “Every department’s rocks”, both campuses', !!(await page.$('#adminRocks')) && (await page.$$('[data-accbucket="adminRockAcc"]')).length >= 3);
-  await page.selectOption('#rkAdmCampus', 'poipet'); await page.waitForTimeout(200);
-  await page.selectOption('#rkAdmDept', 'Community Service');
-  await page.fill('#rkAdmTitle', 'An admin’s rock for Poipet'); await page.click('#rkAdmAdd'); await page.waitForTimeout(600);
-  ok('… and adds one for any campus and department', !!mem.rocks.rocks.find((r) => r.title === 'An admin’s rock for Poipet' && r.campus === 'poipet' && r.dept === 'Community Service'));
+  ok('an admin on a ministry’s page sees that ministry’s rocks alone', !(await page.$('#adminRocks')) && !(await page.$('#rkAdmAdd')));
   await ctx.close();
 }
 

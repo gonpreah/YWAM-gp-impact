@@ -4294,9 +4294,8 @@ the source and fails if the old words or the old page code come back.
   department", `[data-rkaddopen]`), a rock's form in its place (`#rkForm`: title, owner by the people picker `rko`, note,
   `#rkSave`, `#rkDel` through gpAsk_). Campus Leadership's tab: leadership's rocks by person, the team's first
   (`rkLeadGroupsHtml_`) — the same ones the meeting shows — and for a department's director that department's. Everyone
-  outside leadership: **Leadership's rocks** to read (`#leadRocks`, `[data-leadrocks]`). Admins: **Every department's
-  rocks**, both campuses, folded (`#adminRocks`, `S.adminRockAcc`, `#rkAdmCampus` / `#rkAdmDept` / `#rkAdmTitle` /
-  `#rkAdmAdd`). A teammate's page: `rocksPersonHtml_` (their focus, their own rocks, their ministry's). Leadership's
+  outside leadership: **Leadership's rocks** to read (`#leadRocks`, `[data-leadrocks]`). An admin sees no more than that on a ministry's page ("Every department's rocks"
+  was taken off, Andrew, 30 Dec 2026): each department's own are on Campus Leadership's tab, the other campus's through Admin → Look at a campus. A teammate's page: `rocksPersonHtml_` (their focus, their own rocks, their ministry's). Leadership's
   Overview tile (`rkLeadTile_`), the department pulse (`rkPulse_`: "3 / 4 on track"), the meeting notes' line
   (`leadRocksLineHtml_`), the quarter report (`rkReportHtml_`; a quarter from before rocks shows the objectives it had),
   Admin → Loose ends (this quarter's open rocks not updated in 30 days — `adminLooseEnds.rocks`). Drafts are in `S.rk`
