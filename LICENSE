@@ -27,6 +27,8 @@ These come with their own terms, or belong to someone else:
 
 - public/vendor/pdfjs/ — pdf.js, Apache License 2.0 (see its LICENSE file).
 - public/vendor/qrcode.js — qrcode-generator by Kazuhiko Arase, MIT.
+- public/bible/bsb/ — the Berean Standard Bible, dedicated to the public domain
+  by its publisher (https://berean.bible/terms.htm).
 - public/fonts/ — Koulen and Kantumruy Pro, SIL Open Font License 1.1
   (OFL-Koulen.txt, OFL-KantumruyPro.txt).
 - public/logo.js, the icons (public/*.png) and public/letterhead.jpg — YWAM GP's
@@ -38,3 +40,6 @@ These come with their own terms, or belong to someone else:
   are YWAM GP's own writing and are covered by the MIT licence above. Any Bible
   text the app shows comes from the ESV (through Crossway's API, with your own
   key and under Crossway's terms) or the Berean Standard Bible (public domain).
+  The Khmer verses of the day (VOTD_KM in netlify/functions/api.js) are quoted
+  from the Khmer Standard Version, copyright © 1997, 2005 United Bible Societies:
+  they are not covered by the MIT licence.

@@ -387,6 +387,17 @@ it everywhere `normRows_`/`normKey_` run (rows, OKR `metricKey`s, `leads`, `mini
 Education (Oct 2026). Move a ministry in taxonomy.js AND add it to `MINISTRY_MOVES`, or its
 history is orphaned (`test-numbers-people.mjs` §5 covers the move).
 
+## My Ministry looks like My Home (Dec 2026, Uriah: "I want the My Ministry to kind of feel like My Home … same little boxes … rounded edges … for all of the My Ministries")
+The last block of teams.css ("My Ministry like My Home") takes back "flat sections, not boxes" for every ministry: each section a rounded card,
+figures in small boxes (`.mmTile`), the tabs one rounded row (`.mmTabsBar .mmTabs`), the header the ministry's picture in a tile with its department
+under the name (`.mmNameSub`), Our tools as apps (`#mmTools .mmTool.qc-*`: a soft colour each, four across; the one-line description is for screen
+readers and the title). Attributes and ids are as they were. **Campus Leadership's Overview** (while `leadtiles` is on; `lwTilesHtml_`,
+06-numbers-contract.js): apps like My Home's (`#lwMore`, `LW_APP_G` / `LW_APP_C`; no Rocks — a link that asks for them still opens the page), the next
+meeting as one line that opens it (`#lbTues`), **Our people** (`lwPeopleHtml_`, `#lwPeople`, `[data-lwppl="leaders|mentors|roles"]`: clear leaders, who
+has a mentor, who has a ministry — a ring each, a tap lists who is missing; ＋ names a leader there; worked out from the roster), then Scorecard (the
+starred numbers) and Finance, then the departments' pulse. My scorecard, the glance tiles, and the Rocks and Meeting cards are gone from it
+(`leadBaseHtml_(pulse, slim)`).
+
 ## My Ministry — the shell (Oct 2026, Uriah: "so cluttered, a lot of boxes")
 - **Three tabs, a one-line header (Nov 2026, Uriah: "how can we simplify them?" — "Do all and keep improving")** — this replaces
   the header and the row of up to nine tabs described below for every ministry but Campus Leadership's rows and the
@@ -6459,6 +6470,21 @@ once a person a year on each phone (`gp-xmas-card`), for staff, students, teams 
 switched off with the look. Not under a test browser unless `gp-xmascard-test` is set.
 tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
 
+## The New Year look (20-game.js, after the Christmas look; Dec 2026, Uriah: "take the Christmas theme off and make it a New Year's theme with like fireworks and a little 2027 thing somewhere")
+From `NY_FROM` (28 Dec) to `NY_TO` (5 Jan), by the phone's date, every year (`nyYear_`): a gold year hung under the header (`#nyYear`, a tap
+sets off a show), a party hat in place of the Santa hat (`xmasHat_`), "Happy New Year" on 31 Dec – 2 Jan (`xmasGreeting_`), and fireworks on one
+canvas (`#nySky`, `nyStep_` runs only while something is in the air): quietly behind the page every few seconds, and a nine-rocket show over it
+(no taps taken) the day's first open (`gp-ny-day`). **A rocket** (`#nyRocket`, `nyRocket_`, ten a day a phone) climbs slowly over the page now and
+then: tapped it blows up (`nyPop_`) and about half hold 5 points (`catchFirework`, the server draws which, three a day, `holidayCatch.fire`);
+a tap on the empty page lights one there too.
+**Points for finishing** (same day, Uriah: "a lot of points for people who finish projects and tasks … one-on-one"): `GAME_PTS` task 10 (150 a week),
+project 50 (200), rock 75 (225) to its owner — else whoever finished it —, a 1-on-1 with its time set 15 and held 60, to both. Worked out from
+what is saved, as ever; `gameEarned_` (called from `run()`) asks the board again after such a save and floats "+60 ⭐" up. **My Home's dock is eight
+apps** (`QA_COMES5`: Projects — while that part is on — and the Bible join once, layout `v:5`), two rows of four.
+  None under reduced motion. The switch takes the Christmas one's place (`xmasSwitchHtml_` →
+`nySwitchHtml_`, `[data-ny-set]`, `gp-ny-off`). **Santa and the falling snowflakes now stop on 27 December too** (`HOLIDAY_TO` in api.js). Not
+under a test browser unless `gp-ny-test` is set. tests/test-xmas-ui.mjs.
+
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
 "There's like a little area that says view it as a guest … it shows a view of the app, but none of the real data … a
 mock-up … the library [real]." The sign-in and sign-up screens have **👀 Look around first** (`#toGuest`, `gpLookHtml_`,
@@ -6788,7 +6814,7 @@ running in that, just put it in the nearest one … they have to pay before they
   on schoolBoard). A student's page makes a link for their own parent (`#ydfStu`), for children already at YDC.
 - **Privacy (children)**: a parent reads only their own children, field by field (`yfKid_`) — never notes, faith, photo, village or anyone else.
   PINs PBKDF2, sessions and one-use links kept as hashes; five wrong PINs lock 15 minutes; `CLAUDE_KEY_NEVER` has the parents' calls.
-- tests/test-ydc-parents.mjs, test-ydc-parents-ui.mjs (`YDP_SHOTS=<folder>`). Khmer in `YDF_TX` and ydc.html is a draft (docs/khmer-needed.md §320). sw.js SHELL v106.
+- tests/test-ydc-parents.mjs, test-ydc-parents-ui.mjs (`YDP_SHOTS=<folder>`). Khmer in `YDF_TX` and ydc.html is a draft (docs/khmer-needed.md §321). sw.js SHELL v106.
 
 ## YDC's finances (teams/53-ydcfin.js; api.js "YDC Finance", Dec 2026, Uriah)
 "A finance page for our YDC … how many students total, and how much they paid, but we don't need to track their names … expenses,
@@ -8492,7 +8518,14 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
   Standard Version 2005 (85), from the YouVersion Platform with `GP_YOUVERSION_KEY` (`yvAsk_` / `yvWords_`; licences accepted there by whoever made the
   key), else the ESV, else the BSB. **Both are copyrighted: their words live only in the server's memory for the answer's own max-age, never in a blob
   (nor the backup), and always go with their copyright line.** The boot then carries no words (`yv`); the page asks once a day a language
-  (`votdFill_`), and its polls ask for the wall alone (`have`). bible.com links are the NIV's (`bibKmLink_` → KHSV). Khmer §306.
+  (`votdFill_`), and its polls ask for the wall alone (`have`). Khmer §306.
+- **The ESV first** (29 Dec 2026, "in ESV in English and in the Khmer 2005 version"; replaces the order above): English is the ESV with
+  `GP_ESV_KEY`, else the NIV with `GP_YOUVERSION_KEY`, else the BSB; Khmer is the KHSV, else those. bible.com links are in the version whose
+  words are shown (`bibleComLink_`: ESV 59, NIV 111, BSB 3034, KHSV 85). A tap on the verse always opens its chapter in the app in English.
+- **In Khmer it is the Khmer Standard Version 2005** (Dec 2026, Uriah): `VOTD_KM` in api.js, all 281 readings (325 verses), quoted within the Bible Society in
+  Cambodia's allowance (under 1,000 verses, under half of any book; https://ebible.org/khm/copyright.htm), the notice `VOTD_KM_NOTE` with it; the boot's
+  glance carries `km` for the strip. Not under this repo's licence. **Never add chapters** — that needs their written yes. **The ESV's words may not be
+  read or handled by any AI** (Crossway's permissions page): they come only through `GP_ESV_KEY`, or typed in by a person — never fetched or pasted by Claude.
 
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
 "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …
@@ -8509,8 +8542,23 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   (`bibleGlance_`, null until they read anything; `bibleRead` in BOOT_KEYS). Nobody else is sent it. A plan's day is days since
   its start + 1; the year plan offers "Start on 1 January" in December (else "Read with everyone — Day n") and "Start today".
 - **The words**: `bibleText(part)` — the ESV through the verse of the day's key, verse numbers and paragraphs kept, and at most
-  `BIBLE_CACHE_VERSES` (450) verses kept in `bibleText` for others reading the same day, as Crossway's terms ask; without a key
-  the reader says to read it in the Bible app (a link at the passage) and come back to tick it.
+  `BIBLE_CACHE_VERSES` (450) verses kept in `bibleText` for others reading the same day, as Crossway's terms ask (asked and
+  kept a chapter at a time, `bibleEsvPart_`).
+- **The whole Bible with no key: the Berean Standard Bible** (29 Dec 2026, "read all of the Bible in our app in Khmer or in English … with
+  audio versions like you have in the Bible app"): `public/bible/bsb/<BOOK>.json` (4.1 MB in all, one book loaded when it is opened, not
+  in sw.js's PRECACHE), **built, never edited**: `python3 scripts/build-bsb.py bsb_usfm.zip hays.html` from the publisher's own
+  download. "The Berean Bible and Majority Bible texts are officially dedicated to the public domain as of April 30, 2023. All uses
+  are freely permitted." (https://berean.bible/terms.htm). `bibWords_` (page) asks the server only when the boot says the site has
+  a key; without one an English chapter costs no call.
+- **The Read tab** (`bibReadTabHtml_`, `[data-bibtab="read"]`): books by testament (`[data-bibrbook]`) with a search (`#bibFind`, English or
+  Khmer names; "john 4" + Enter opens it), a book's chapters (`#bibRChs [data-bibrch]`, ✓ read), then the reader for the chapter with
+  ‹ › across books (`#bibPrevPart` / `#bibNextPart`); `#bibCarry` carries on (`gp-bib-at` on the phone). Marking is the own-pace tick.
+- **English | ខ្មែរ in the reader** (`[data-biblang]`, `gp-bib-lang`): Khmer words only from a licensed source (`bibleText(…, 'km', true)` →
+  `kmOn`); else `#bibNoKm` says they aren't in the app yet, with `#bibOpenKm` to the chapter in the Bible app.
+- **🎧 Listen** (`#bibListen` → `#bibAud`, `bibAud*_`, one `<audio>` outside the page: play / pause, ±15 s, a slider, speed `gp-bib-rate`): the
+  recording of the words shown, always streamed, never copied. BSB: Barry Hays, `https://openbible.com/audio/hays/` ("dedicated to the
+  public domain (CC0 1.0)", https://bereanbible.com/audio/). ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
+  api.esv.org redirects to, never the key. The NIV has none.
 - **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
   dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,
   "n days behind — catch up from Day d", own-pace progress) · Plans (tiles; a plan's page lists its days, `#bibStart`, Stop) ·
@@ -9538,7 +9586,14 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
   A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
 
-## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew)
+## GP Tasks → Projects: mine first, my team's folded (teams/94-gptodo.js, Dec 2026, Uriah)
+"I don't love it when they come up on my page … just because it's on leadership team?" In "My teams and mine", what I lead or have an open task in
+shows (`gdMineP_`); the rest of my teams' rocks and projects fold under **From my team (n)** (`gdTheirs_`, `#gdTheirs`, `#gdTheirsIn`, `S.gd.th`), on the
+list and the board alike; open by itself only when nothing is mine. Picking one team in the drop-down shows all of its as before.
+
+## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew) — in beta, part `guide`
+**In beta** (Uriah: "beta the app guide … it doesn't really work very well yet"): `guOn_()` asks `featureOn_('guide')`. Until it is opened to
+everyone, anyone without it still gets the starter rock (`learnAuto_()` in 75-learn.js, which replaced `LEARN_AUTO`).
 "The 32 step thing is quite a lot … make it more interactive … it actively shows you where to go in the app … start from the home, my home … when you
 complete the thing, let's do like confetti." This replaces the 32-task starter rock for everyone (`LEARN_AUTO=false` in 75-learn.js: `learnMake_` no
 longer makes it by itself — a first-90-days plan still makes its own; rocks already made stay as they are).
@@ -9709,3 +9764,12 @@ project list, to-do list, aligns with how the new project and task list is laid 
 - **Learn the YWAM GP app**: seven steps are written for Today · Upcoming · Projects · Issues; a rock made before keeps its words in the store and reads as the steps do now
   (`LEARN_WAS`, `learnText_` in gptTaskOut_), words someone changed are left alone. The guide's places there are `LEARN_GD` (`lgAt_`). A change to a step's words adds the old ones to
   `LEARN_WAS`. tests/test-gp-todo-ui.mjs, test-learn-all-ui.mjs.
+
+## My Home's apps are coloured tiles (29 Dec 2026, Uriah: "more on brand … that kind of iPhone app look with colors that match the app, not just white")
+Each quick app is a 50px gradient tile (`qaIconHtml_`, `.qaApp`, `.qc-*` in teams.css; `QA_COLOR` by id, else by a hash of the id) with a solid white picture of its own (`QA_GLYPH`) or its
+menu icon; the ink tile's is gold (`--qaInk`). The ＋ sheet shows the same tiles. tests/test-quick-apps-ui.mjs.
+
+## Practice projects for each ministry (29 Dec 2026, Uriah, for the staff training)
+`SMP` / `SMP_AS` in api.js: two small real projects of four tasks a ministry (English and Khmer), nobody on them, no day. `adminSampleProjects(user, pin, op)`, admins only: no op says where they would go, `make` makes them
+once for every ministry with someone in it (`smpMade`: one deleted never comes back), `remove` takes away those nobody touched. `km` on a task or project is its Khmer title, shown by `gdKm_` until someone words it
+themselves. Ticking one is never read into Accomplishments. The Khmer is a draft. tests/test-projects.mjs.

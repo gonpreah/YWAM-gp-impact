@@ -11432,7 +11432,16 @@ On SR Hospitality → Beds → Bed board: the groups on top, placing people, the
 - Women’s room → បន្ទប់ស្ត្រី
 - Not set → មិនទាន់កំណត់
 
-## 320. YDC for parents (Dec 2026) — draft Khmer to review
+## 320. New Year, and points for finishing things (Dec 2026)
+The board's "Where my points came from" list, on Team → This week. (The New Year look's own words are inline in 20-game.js, NY_TX.)
+- Projects finished → គម្រោងដែលបានបញ្ចប់
+- Rocks finished → ថ្មធំដែលបានបញ្ចប់
+- 1-on-1s with a time set → ជំនួប 1-on-1 ដែលបានកំណត់ពេល
+- Fireworks popped → កាំជ្រួចដែលបានបំផ្ទុះ
+- {n} when one holds points, up to {m} a day → {n} ពេលមួយណាមានពិន្ទុ រហូតដល់ {m} ក្នុងមួយថ្ងៃ
+- Finish a project → បញ្ចប់គម្រោងមួយ
+
+## 321. YDC for parents (Dec 2026) — draft Khmer to review
 - Parents → ឪពុកម្តាយ
 - Parents and enrollment → ឪពុកម្តាយ និងការចុះឈ្មោះ
 - Send parents this link, or let them scan it. They add their child, the child takes the level test and is put in the nearest class, and they pay. → ផ្ញើតំណនេះទៅឪពុកម្តាយ ឬឲ្យពួកគេស្កេន។ ពួកគេបន្ថែមកូន កូនធ្វើតេស្តកម្រិត រួចត្រូវបានដាក់ក្នុងថ្នាក់ជិតបំផុត ហើយពួកគេបង់ប្រាក់។
