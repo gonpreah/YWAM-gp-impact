@@ -34,7 +34,7 @@ function votdRef_(ref, link){
 }
 function votdStripHtml_(){
   if(!votdOn_()) return '';
-  var V=S.votd, words=V.text ? V.text : t('Tap to read today’s verse');
+  var V=S.votd, words=LANG==='km' && V.km ? V.km : V.text ? V.text : t('Tap to read today’s verse');
   return '<button class="votdStrip" id="votdStrip" data-votd="1"><span class="votdSpark" aria-hidden="true">✦</span>'+
     '<span class="votdStripTxt"><small>'+esc(t('Verse of the day'))+' · '+esc(votdRef_(V.ref, V.link))+(V.n ? ' · 💬 '+V.n : '')+'</small><span>'+esc(words)+'</span></span></button>';
 }
@@ -61,7 +61,7 @@ function votdReactsHtml_(rx, id, all){
 }
 function votdHtml_(){
   var P=S.votdPop||{}, D=P.d, V=S.votd||{};
-  var date=(D && D.date)||V.date, ref=(D && D.ref)||V.ref||'', text=(D ? D.text : V.text)||'', link=(D && D.link)||V.link||'', tr=(D ? D.tr : V.tr)||'';
+  var date=(D && D.date)||V.date, ref=(D && D.ref)||V.ref||'', km0=!D && LANG==='km' && V.km, text=(D ? D.text : km0 || V.text)||'', link=(D && D.link)||V.link||'', tr=(D ? D.tr : km0 ? 'KHSV' : V.tr)||'';
   var refShow=votdRef_(ref, link); if(P.ch) return votdChHtml_(P, D, date);
   var h='<div class="votdPop" role="dialog" aria-modal="true" aria-label="'+esc(t('Verse of the day'))+'">'+votdGlowHtml_(date)+
     '<button class="votdX" id="votdClose" aria-label="'+esc(t('Close'))+'">✕</button>'+

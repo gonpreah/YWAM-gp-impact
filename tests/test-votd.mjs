@@ -82,6 +82,14 @@ a = await call('getVerseOfDay', ['ana', '1234']);
 ok('… and the Bible app link is the ESV\'s', /\/bible\/59\/.*\.ESV$/.test(a.link) && /\/bible\/59\/.*\.ESV$/.test(a.chapter), a.link);
 ok('the words come from the ESV, tidied', a.text === 'These are the words of ' + asked[0].q + '.' && a.esv === true && a.tr === 'ESV', a.text);
 ok('the key went in the Authorization header, and the reference was asked plainly', asked.length === 1 && asked[0].auth === 'Token ESV-KEY' && asked[0].refs === 'false');
+{
+  const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8'), pick = (n) => { const i = src.indexOf('const ' + n + ' = {'); return JSON.parse(src.slice(i + 9 + n.length, src.indexOf('\n};', i) + 2).replace(/,\s*}$/, '}')); };
+  const E = pick('VOTD_BSB'), K = pick('VOTD_KM');
+  ok('every reading has its Khmer 2005 words: Khmer letters, no verse numbers', Object.keys(E).length === Object.keys(K).length && Object.keys(E).every((c) => /[\u1780-\u17B3]/.test(K[c] || '') && !/[0-9\u17E0-\u17E9]/.test(K[c])));
+  const verses = Object.keys(K).reduce((n, c) => { const m = /:(\d+)(?:-(\d+))?$/.exec(c); return n + (m[2] ? m[2] - m[1] + 1 : 1); }, 0);
+  ok('… and well under the 1,000 verses the Bible Society allows without asking', verses < 1000, String(verses));
+  const k = await call('getVerseOfDay', ['ana', '1234', 'km']); ok('a Khmer reader gets the Khmer Standard Version 2005, with its notice', k.tr === 'KHSV' && /[\u1780-\u17B3]/.test(k.text) && /United Bible Societies/.test(k.copyright), JSON.stringify([k.tr, k.text]));
+}
 ok('the copyright line comes with the words', /ESV® Bible/.test(a.copyright) && /Crossway/.test(a.copyright));
 await call('getVerseOfDay', ['bo', '1234']);
 ok('asked once a day: the second person reads what was kept', asked.length === 1 && mem.votdText[a.date] && mem.votdText[a.date].text === a.text);

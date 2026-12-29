@@ -40,3 +40,6 @@ These come with their own terms, or belong to someone else:
   are YWAM GP's own writing and are covered by the MIT licence above. Any Bible
   text the app shows comes from the ESV (through Crossway's API, with your own
   key and under Crossway's terms) or the Berean Standard Bible (public domain).
+  The Khmer verses of the day (VOTD_KM in netlify/functions/api.js) are quoted
+  from the Khmer Standard Version, copyright © 1997, 2005 United Bible Societies:
+  they are not covered by the MIT licence.

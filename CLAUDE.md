@@ -8497,6 +8497,10 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
 - **The ESV first** (29 Dec 2026, "in ESV in English and in the Khmer 2005 version"; replaces the order above): English is the ESV with
   `GP_ESV_KEY`, else the NIV with `GP_YOUVERSION_KEY`, else the BSB; Khmer is the KHSV, else those. bible.com links are in the version whose
   words are shown (`bibleComLink_`: ESV 59, NIV 111, BSB 3034, KHSV 85). A tap on the verse always opens its chapter in the app in English.
+- **In Khmer it is the Khmer Standard Version 2005** (Dec 2026, Uriah): `VOTD_KM` in api.js, all 281 readings (325 verses), quoted within the Bible Society in
+  Cambodia's allowance (under 1,000 verses, under half of any book; https://ebible.org/khm/copyright.htm), the notice `VOTD_KM_NOTE` with it; the boot's
+  glance carries `km` for the strip. Not under this repo's licence. **Never add chapters** — that needs their written yes. **The ESV's words may not be
+  read or handled by any AI** (Crossway's permissions page): they come only through `GP_ESV_KEY`, or typed in by a person — never fetched or pasted by Claude.
 
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
 "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …
