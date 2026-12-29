@@ -212,7 +212,7 @@ for (const dark of [false, true]) {
     await shot(page, 'reader-listening' + T);
     await page.click('#bibMark'); await page.waitForTimeout(700);
     ok('marking it is the own-pace tick, and doesn\'t stop the listening', JSON.stringify(mem.bibleRead.people.st4.own.JHN) === '[4]' && await page.evaluate(() => BIBA.on && !BIBA.el.paused));
-    await page.click('#bibAudPlay'); ok('… pause', await page.evaluate(() => BIBA.el.paused) && (await page.getAttribute('#bibAudPlay', 'aria-label')) === 'Play');
+    await page.click('#bibAudPlay'); await page.waitForFunction(() => document.querySelector('#bibAudPlay').getAttribute('aria-label') === 'Play', null, { timeout: 3000 }).catch(() => {}); ok('… pause', await page.evaluate(() => BIBA.el.paused) && (await page.getAttribute('#bibAudPlay', 'aria-label')) === 'Play');
     await page.click('#bibNextPart'); await page.waitForSelector('#bibText'); ok('the next chapter, the old one no longer playing', /John 5/.test(await txt(page, '#bibRef')) && await page.evaluate(() => !BIBA.on) && !!(await page.$('#bibListen')));
     audioDown = 'helloao'; await page.click('#bibListen'); await page.waitForFunction(() => !BIBA.wait && BIBA.el.currentTime > 0.2, null, { timeout: 8000 });
     ok('the first place has nothing: the same recording from the other', played.includes('https://openbible.com/audio/hays/BSB_43_Jhn_005_H.mp3')); await page.click('#bibAudX'); await page.waitForSelector('#bibListen');
