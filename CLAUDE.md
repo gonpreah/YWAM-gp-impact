@@ -9565,6 +9565,11 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
   A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
 
+## GP Tasks → Projects: mine first, my team's folded (teams/94-gptodo.js, Dec 2026, Uriah)
+"I don't love it when they come up on my page … just because it's on leadership team?" In "My teams and mine", what I lead or have an open task in
+shows (`gdMineP_`); the rest of my teams' rocks and projects fold under **From my team (n)** (`gdTheirs_`, `#gdTheirs`, `#gdTheirsIn`, `S.gd.th`), on the
+list and the board alike; open by itself only when nothing is mine. Picking one team in the drop-down shows all of its as before.
+
 ## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew) — in beta, part `guide`
 **In beta** (Uriah: "beta the app guide … it doesn't really work very well yet"): `guOn_()` asks `featureOn_('guide')`. Until it is opened to
 everyone, anyone without it still gets the starter rock (`learnAuto_()` in 75-learn.js, which replaced `LEARN_AUTO`).

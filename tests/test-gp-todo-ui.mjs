@@ -149,6 +149,16 @@ await act(p, '#gdPage [data-gda="edit"]'); await p.fill('#gdEName', 'One too man
 await act(p, '#gdPage [data-gda="delp"]'); await w(p, 400);
 ok('a project can be deleted; its tasks are kept', !mem.projects.projects.some((y) => /^One too many/.test(y.title)) && !!T('Left behind') && !T('Left behind').projId, T('Left behind'));
 
+/* mine first, my team's folded */
+{ mem.rocks.rocks.push(rock('rm1', 'Youth Education', 'Sports', 'dara', 'My very own rock', 'on', '')); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => !S.bootStale && S.me && S.me.id);
+  await p.evaluate(() => { S.view = 'tasks'; S.gptPageScope = null; gdT_().v = 'projects'; render(); }); await p.waitForSelector('#gdPage .gdRock');
+  const see = async () => p.innerText('#gdPage'); let tx = await see();
+  ok('only mine show; what others in my team lead is one folded line', /My very own rock/.test(tx) && !/Rock a/.test(tx) && /From my team \(\d+\)/.test(tx), tx.slice(0, 400)); await shot(p, '4a-mine');
+  await act(p, '#gdTheirs'); tx = await see(); ok('… a tap opens them', /Rock a/.test(tx) && !!(await p.$('#gdTheirsIn'))); await shot(p, '4b-team');
+  await act(p, '#gdTheirs'); await act(p, '[data-gda="look"][data-gdv="board"]');
+  ok('… and the board leaves them out the same way', !(await p.$('[data-gdcol="rock|rxa"]')) && !!(await p.$('[data-gdcol="rock|rm1"]'))); await act(p, '#gdTheirs'); ok('… until opened', !!(await p.$('[data-gdcol="rock|rxa"]')));
+  await act(p, '[data-gda="look"][data-gdv="list"]'); }
+
 /* the board */
 await act(p, '[data-gda="look"][data-gdv="board"]'); await shot(p, '4-board');
 ok('Board: a column a project, the Inbox first, rocks next', (await p.$$eval('.gdCol[data-gdcol]', (c) => c.map((e) => e.getAttribute('data-gdcol').split('|')[0]))).join().startsWith('in,rock'), await p.$$eval('.gdCol[data-gdcol]', (c) => c.map((e) => e.getAttribute('data-gdcol'))));
