@@ -28,6 +28,9 @@ const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = (o) => Object.assign({ active: true, campus: 'poipet', dept: 'Youth Education', ministry: 'Sports', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [mk({ id: 'nel', name: 'Nel Member', username: 'nel', mentorId: 'kim', mentorStatus: 'approved' }), mk({ id: 'kim', name: 'Kim Coach', username: 'kim', leads: ['Youth Education|Sports'] }), mk({ id: 'app', name: 'Ann Applicant', username: 'ann', kind: 'applicant' })];
+mem.staff.push(mk({ id: 'non', name: 'Non Mentor', username: 'non' }), mk({ id: 'pen', name: 'Pen Waiting', username: 'pen', mentorId: 'kim', mentorStatus: 'pending' }),
+  mk({ id: 'has', name: 'Has Asked', username: 'has', mentorId: 'kim', mentorStatus: 'approved' }), mk({ id: 'adm', name: 'Adm In', username: 'adm', isAdmin: true, mentorId: 'kim', mentorStatus: 'approved' }));
+mem.projects = { projects: [{ id: 'pj1', campus: 'poipet', dept: 'Youth Education', ministry: 'Sports', title: 'Paint the field', owner: 'has', status: 'todo', at: '2026-11-10T00:00:00Z' }], issues: [] };
 mem.beta = { open: { gptodo: { at: '', by: 'kim' }, guide: { at: '', by: 'kim' } } };
 const call = async (fn, args) => JSON.parse(await (await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {})).text());
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -93,6 +96,40 @@ ok('in beta: someone without it has no card, no page, and keeps the starter rock
 await p.evaluate(() => { localStorage.setItem('gp-beta-view', '1'); S.beta = Object.assign({}, S.beta, { tester: true }); render(); });
 ok('… and an admin with the Beta view on has it', await p.evaluate(() => !!document.getElementById('guCard') && !learnAuto_()));
 ok('nothing wider than the phone, no errors', !(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) && !errs.length, errs);
+
+console.log('=== other people, with real taps: what the ring is on must be what a finger hits ===');
+ok('(a 1-on-1 already asked for)', (await call('requestOneOnOne', ['has', '1234', 'kim', '', null])).ok);
+const WHO = [['non', 'en', 0, 390], ['pen', 'en', 0, 390], ['has', 'km', 0, 320], ['adm', 'en', 1, 390]];
+const SAY = { non: 'eAskNo', pen: 'eAskWait', has: 'eAskHas', adm: 'eAsk' };
+await Promise.all(WHO.map(async ([u, lang, beta, W]) => {
+  const c = await browser.newContext({ viewport: { width: W, height: 680 }, hasTouch: true, isMobile: true, timezoneId: 'Asia/Phnom_Penh' }); const q = await c.newPage(); q.on('pageerror', (e) => errs.push(u + ': ' + e.message));
+  await q.route('**fonts.g**', (x) => x.abort());
+  await q.addInitScript(([u, lang, beta]) => { localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); localStorage.setItem('gp-guide-test', '1'); localStorage.setItem('gp-lang', lang); localStorage.setItem('gp-beta-view', beta ? '1' : '0'); }, [u, lang, beta]);
+  await q.goto(BASE + '/teams.html'); await q.waitForFunction(() => !S.bootStale && S.me && S.me.id && document.querySelector('nav.bottom button'), null, { timeout: 40000 }); await q.waitForTimeout(700);
+  const bad = []; let said = '';
+  for (const s of steps) {
+    await q.evaluate((id) => guShow_(id), s.id); let end = false, trail = [];
+    for (let i = 0; i < 6 && !end; i++) {
+      await q.waitForTimeout(900);
+      const g = await q.evaluate(() => { const f = guFind_(); if (!f) return null; const o = { say: f.say, end: !!f.end };
+        if (f.el) { const r = f.el.getBoundingClientRect(); o.x = r.left + r.width / 2; o.y = Math.min(innerHeight - 6, Math.max(4, r.top + Math.min(r.height, 80) / 2)); const h = document.elementFromPoint(o.x, o.y); o.hit = !!h && (f.el.contains(h) || h.contains(f.el)); } return o; });
+      if (!g) { trail.push('LOST'); break; }
+      trail.push(g.say); end = g.end; if (g.end) { if (s.id === 'oneonone') said = g.say; break; }
+      if (!g.hit) { trail.push('covered'); break; }
+      await q.touchscreen.tap(g.x, g.y);
+    }
+    if (!end) bad.push(s.id + ': ' + trail.join(' > '));
+  }
+  ok(u + ' (' + lang + (beta ? ', Beta view' : '') + '): all ten steps reach the place', !bad.length, bad);
+  ok(u + ': the 1-on-1 step says how it stands', said === SAY[u], said);
+  if (u === 'has') {
+    await q.evaluate(() => guShow_('leave')); await q.waitForTimeout(800); await q.evaluate(() => guFind_().el.click()); await q.waitForTimeout(900);
+    const tall = await q.evaluate(() => document.querySelector('#guideRing .learnBox').getBoundingClientRect().height); await q.touchscreen.tap(W / 2, 300); await q.waitForTimeout(500);
+    ok('once they touch the page, the box is one line', await q.evaluate((t) => { const b = document.querySelector('#guideRing .learnBox'); return b.classList.contains('mini') && b.getBoundingClientRect().height < t * 0.6 && !!b.querySelector('[data-gu^="done"]'); }, tall));
+  }
+  await c.close();
+}));
+ok('no errors for any of them', !errs.length, errs);
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
