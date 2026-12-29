@@ -10204,6 +10204,10 @@ details.hospBoardHow p { margin:6px 0 0; }
 .guStep .guShow { width:auto; margin:0; white-space:nowrap; }
 .guRingRoot { position:fixed; inset:0; z-index:9000; pointer-events:none; }
 .guRingRoot .learnBox strong { color:var(--good); }
+.guRingRoot .learnBox.mini { display:flex; align-items:center; gap:10px; padding:7px 46px 7px 14px; }
+.guRingRoot .learnBox.mini b { flex:1; min-width:0; }
+.guRingRoot .learnBox.mini p { display:none; }
+.guRingRoot .learnBox.mini .learnBtns { flex:none; margin:0; }
 #guCheer { position:fixed; inset:0; z-index:9100; }
 .guCheerScrim { position:absolute; inset:0; background:rgba(0,0,0,.45); }
 .guCheerBox { position:absolute; left:24px; right:24px; top:28%; max-width:380px; margin:0 auto; background:var(--surface); color:var(--ink); border-radius:22px; padding:22px 18px; text-align:center; box-shadow:0 14px 40px rgba(0,0,0,.35); }
