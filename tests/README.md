@@ -34,6 +34,7 @@ than failing. Chromium is found automatically at the usual locations; set
 
 | File | What breaks if it fails |
 |---|---|
+| `test-ydc-parents.mjs`, `-ui.mjs` | A parent reads another family's child or a staff note; a child gets on a roll before the fee is in; a level goes to the wrong class; the link, QR, test, payment or the child's page stops working on a phone |
 | `test-library.mjs` | The Library's books (public/library.js): four shelves, unique ids, every field a page draws, 5–7 insights and 3 things to try, a five-minute length, valid ISBN-13 check digits, no long quotations |
 | `test-library-ui.mjs` | Menu → Library: the books load only when opened; every book on the shelf with its cover (a stand-in for Open Library) or a drawn one; shelves filter; a book page with every part; Mark as read sticks and shows on the shelf; Next book; covers blocked leaves nothing broken; Khmer at 320px; a failed load offers Try again |
 | `test-library-audio-ui.mjs` | Audio is off in the app for now (no 🎧, nothing fetched); switched on, the Library read aloud with the phone's voice (stood in by a recorder): 🎧 Listen on a book page opens the reader and reads the screen in order, the paragraph lit up; at a step's end it turns the page and reads on, stopping at the final summary; ⏸ stops and stays quiet when reading on by hand; Next while listening reads the new step; the speed steps 0.8–1.5× and is kept; closing stops the voice; a Khmer book with no Khmer voice says so and reads nothing; with one it reads Khmer |

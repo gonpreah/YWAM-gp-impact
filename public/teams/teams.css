@@ -10039,3 +10039,6 @@ details.hospBoardHow p { margin:6px 0 0; }
 .hospSexFilter .hospChip.sx-f.on { background:var(--bedF); border-color:var(--bedF); color:var(--onBed); }
 .hospSexFilter .hospChip.sx-fam.on { background:var(--bedFam); border-color:var(--bedFam); color:var(--onBed); }
 .hospSexFilter .hint { flex:1 1 100%; }
+.ydfRow { border-top:1px solid var(--line); padding:4px 0; } .ydfRow:first-of-type { border-top:0; }
+.ydfForm { padding:4px 0 14px; } .ydfForm .btn { margin-top:12px; }
+#ydfLink .btn, #ydfFams .btn { text-decoration:none; } #ydfPoster { margin-top:12px; } #ydfTodo li { margin:2px 0; }
