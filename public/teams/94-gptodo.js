@@ -29,7 +29,7 @@ var GD_TX={
   given:{en:'Given to others',km:'បានឲ្យគេ'}, givenSub:{en:'{n} you are waiting on',km:'កំពុងរង់ចាំ {n}'}, givenLead:{en:'Tasks you gave to someone else, so you can see if they are done.',km:'កិច្ចការដែលអ្នកបានឲ្យគេ រហូតដល់រួច។'}, noProj:{en:'{name}: not in a project',km:'{name}៖ មិនក្នុងគម្រោង'},
   list:{en:'List',km:'បញ្ជី'}, board:{en:'Board',km:'ក្ដារ'}, rocksQ:{en:'Rocks this quarter',km:'ថ្មធំត្រីមាសនេះ'}, rocksN:{en:'Rocks next quarter',km:'ថ្មធំត្រីមាសក្រោយ'}, highP:{en:'High priority',km:'អាទិភាពខ្ពស់'}, normalP:{en:'Normal priority',km:'អាទិភាពធម្មតា'}, laterP:{en:'Later',km:'ពេលក្រោយ'}, teams:{en:'Not in a project',km:'មិនក្នុងគម្រោង'},
   dOfN:{en:'{d} of {n} done',km:'រួច {d} ក្នុង {n}'}, on:{en:'on track',km:'ដើរតាមផែនការ'}, off:{en:'off track',km:'មិនតាមផែនការ'}, dn:{en:'done',km:'រួចរាល់'}, nobody:{en:'Nobody yet',km:'មិនទាន់មាននរណា'}, inRock:{en:'Part of {name}',km:'ជាផ្នែកនៃ {name}'}, inside:{en:'Projects in this rock',km:'គម្រោងក្នុងថ្មធំនេះ'},
-  addT:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, addToday:{en:'Add a task for today',km:'បន្ថែមកិច្ចការថ្ងៃនេះ'}, newP:{en:'New project',km:'គម្រោងថ្មី'}, pName:{en:'What is the project?',km:'គម្រោងអ្វី?'}, team:{en:'Whose project?',km:'គម្រោងរបស់អ្នកណា?'}, me:{en:'Just mine',km:'របស់ខ្ញុំ'}, whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams and mine',km:'ក្រុមខ្ញុំ និងខ្ញុំ'},
+  theirs:{en:'From my team ({n})',km:'ពីក្រុមរបស់ខ្ញុំ ({n})'}, addT:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, addToday:{en:'Add a task for today',km:'បន្ថែមកិច្ចការថ្ងៃនេះ'}, newP:{en:'New project',km:'គម្រោងថ្មី'}, pName:{en:'What is the project?',km:'គម្រោងអ្វី?'}, team:{en:'Whose project?',km:'គម្រោងរបស់អ្នកណា?'}, me:{en:'Just mine',km:'របស់ខ្ញុំ'}, whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams and mine',km:'ក្រុមខ្ញុំ និងខ្ញុំ'},
   doneN:{en:'Done ({n})',km:'រួចរាល់ ({n})'}, doneP:{en:'Finished projects ({n})',km:'គម្រោងដែលរួច ({n})'}, finish:{en:'Finish this project',km:'បញ្ចប់គម្រោងនេះ'}, reopen:{en:'Open it again',km:'បើកឡើងវិញ'}, finished:{en:'Project finished. Well done!',km:'គម្រោងរួចរាល់។ ល្អណាស់!'}, everyone:{en:'Everyone',km:'ទាំងអស់គ្នា'}, noT:{en:'Nothing to do here.',km:'គ្មានអ្វីត្រូវធ្វើនៅទីនេះទេ។'}, back:{en:'Projects',km:'គម្រោង'},
   addIn:{en:'Add a task…',km:'បន្ថែមកិច្ចការ…'}, addBtn:{en:'Add',km:'បន្ថែម'}, ticked:{en:'Done: {t}',km:'រួច៖ {t}'}, nLate:{en:'{n} late',km:'យឺត {n}'},
   pNm:{en:'Name',km:'ឈ្មោះ'}, krN:{en:'{n} key results from before',km:'លទ្ធផលសំខាន់ពីមុន {n}'}, krGo:{en:'Make them tasks',km:'ធ្វើវាជាកិច្ចការ'}, krMade:{en:'Now tasks under this rock.',km:'ឥឡូវជាកិច្ចការក្រោមថ្មធំនេះ។'},
@@ -194,8 +194,14 @@ function gdTryHtml_(){ return gdBeta_() && !gdOn_() ? '<button class="gdTry" dat
 function gdPlus_(){   // ＋ adds what this page is about
   var T=gdT_(), k=T.v==='issues' ? ['newi','issue',''] : T.v==='projects' && !T.at ? ['newp', T.kt==='own' ? 'listK' : 'project', ''] : ['quick','task', T.v==='projects' ? T.at : ''];
   return '<button class="gtFab gdFab" id="gdPlus" data-gda="'+k[0]+'" data-gdkey="'+esc(k[2])+'"><b aria-hidden="true">＋</b>'+esc(gd_(k[1]))+'</button>'; }
+/* mine first, my team's one tap away (Uriah, Dec 2026: "I don't love it when they come up on my page … just because it's on leadership team?"): the
+   page opens on the ones I'm in, and this line under them shows the rest */
+function gdTheirsHtml_(n){ var T=gdT_(), was=T.show, m; if(T.kt==='own' || T.pf || (was && was!=='in') || !n) return ''; T.show='all'; m=gdItems_().length-n; T.show=was; return m>0 ? '<button class="gdSec gdFold" id="gdTheirs" data-gda="show" data-gdv="all"><span>▸ '+esc(gd_('theirs',{ n:m }))+'</span></button>' : ''; }
+/* the practice projects (api.js adminSampleProjects) carry a Khmer title: read in the reader's language, until somebody words it themselves */
+function gdKm_(){ var km=LANG==='km', set=function(x, k, v){ var e='en_'+k; if(x[e]===undefined) x[e]=x[k]; x[k]=km && v ? v : x[e]; };
+  ((S.gpt||{}).tasks||[]).forEach(function(x){ if(x.km) set(x, 'title', x.km); }); ((pjT_().d||{}).projects||[]).forEach(function(p){ if(p.km){ set(p, 'title', p.km.title); set(p, 'note', p.km.note); } }); }
 function gdPageHtml_(){
-  gdEnter_(); var T=gdT_(); if(GD_VIEWS.indexOf(T.v)===-1) T.v='inbox';
+  gdEnter_(); gdKm_(); var T=gdT_(); if(GD_VIEWS.indexOf(T.v)===-1) T.v='inbox';
   var h='<div class="gdTopBar"><button class="linkbtn" data-gda="home" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(gd_('home'))+'</button></div>'+gdSegHtml_();
   pjNeed_(); if(!S.gpt && !S.gptLoading && !S.gptErr) setTimeout(function(){ if(!S.gpt && !S.gptLoading) gptLoad_(); }, 0);
   if(!S.gpt || !pjT_().d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr || pjT_().err ? gd_('failed') : gd_('loading'))+'</p></div>';
@@ -291,7 +297,7 @@ function gdProjHtml_(){
   if(L==='kanban') return h+gdKanHtml_(I.concat(gdItems_(true)), loose);
   if(!I.length && !gdGuItem_()) h+='<div class="gdCard" id="gdNothing"><p class="gdNone">'+esc(gd_(T.kt==='own' ? 'noOwn' : T.pf ? 'noMatch' : T.show && T.show!=='in' ? 'noProj0' : 'noIn'))+'</p>'+(T.kt!=='own' && (T.pf || !T.show || T.show==='in') ? '<button class="gdPill" data-gda="show" data-gdv="all">'+esc(gd_(pjLeads_() ? 'shAllL' : 'shAll'))+' ›</button>' : '')+'</div>';
   h+=L==='list' ? gdListHtml_(I) : (I.length || gdGuItem_() ? '<div class="gdCols" id="gdCols" data-noptr>'+(gdGuItem_() ? '<section class="gdCol gdD-sh gdGuCol"><button class="gdColH" data-gu="open"><b>🧭 '+esc(gd_('guide'))+'</b><small>'+esc(gd_('dOfN',{ d:guCount_(), n:guSteps_().length }))+'</small></button><div class="gdColB"><p class="gdNone">'+esc(gd_('guNext',{ t:gu_('s_'+guNext_().id) }))+'</p><button class="gdPill pri" data-gu="open">'+esc(gd_('guOpen'))+' ›</button></div></section>' : '')+I.map(gdColHtml_).join('')+'</div>' : '');
-  h+=gdLooseHtml_(loose);
+  h+=gdTheirsHtml_(I.length)+gdLooseHtml_(loose);
   var fin=gdItems_(true); if(fin.length){ var on=T.dn==='fin'; h+='<button class="gdSec gdFold" data-gda="fold" data-gdv="fin" aria-expanded="'+on+'"><span>'+(on ? '▾ ' : '▸ ')+esc(gd_('doneP',{ n:fin.length }))+'</span></button>'+(on ? fin.map(gdAcHtml_).join('') : ''); }
   return h;
 }
@@ -617,7 +623,7 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(nb){ H[nb]=v; if(nb==='time' && v && !H.due) H.due=todayStr(); render(); return; } if(eb){ ec[eb]=v; if(eb==='due' && !v) ec.time=''; return gdEdit_(ec); }
     if(i==='gdETeam'){ var ep=v==='me' ? [S.me.campus, ME_ROCK, ''] : v.split('|'); return gdEdit_({ campus:ep[0], dept:ep[1], ministry:ep[2]||'' }, function(){ showMsg(gd_('movedT')); T.kt=v==='me' ? 'own' : 'team'; gptLoad_(); }); }
     if(i==='gdQTo'){ H.to=v; render(); } if(i==='gdQDue') H.due=v; if(i==='gdQTime'){ H.time=v; if(v && !gdQ_().due) H.due=todayStr(); } if(i==='gdQStar') H.star=e.target.checked; if(i==='gdPTeam'){ H.team=v; render(); }
-    if(f && H.k==='task'){ var x=gdTask_(H.id), y={ id:H.id }; if(!x) return; if(f==='to') return gdPut_(H.id, v); y[f]=v; if(f==='title' && !v.trim()) return; x[f]=y[f]; if(f==='due' && !v) x.time=''; if(f!=='title' && f!=='notes') render(); gdSave_(y); } });
+    if(f && H.k==='task'){ var x=gdTask_(H.id), y={ id:H.id }; if(!x) return; if(f==='to') return gdPut_(H.id, v); y[f]=v; if(f==='title' && !v.trim()) return; x[f]=y[f]; if(f==='title') x.km=''; if(f==='due' && !v) x.time=''; if(f!=='title' && f!=='notes') render(); gdSave_(y); } });
   gdDrag_();
 }
 /* hold a task (or drag it with a mouse) into another column of the board */

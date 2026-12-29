@@ -854,7 +854,7 @@ function mmHeadHtml_(opts, sel, mine){
      until opened, flipped without a redraw). */
   var open=!!S.mmAboutOpen;
   return '<div class="mmHead'+(isBL?' leadBanner':'')+'" id="mmBanner">'+
-    '<div class="mmHeadRow"><button type="button" class="mmNameBtn" id="mmNameBtn" aria-expanded="'+open+'" aria-controls="mmAbout" title="'+esc(t('About this ministry'))+'"><span class="mmBannerEmoji" aria-hidden="true">'+emoji+'</span><span class="mmBannerName">'+esc(name)+'</span><span class="mmNameChev" aria-hidden="true">ⓘ</span></button>'+
+    '<div class="mmHeadRow"><button type="button" class="mmNameBtn" id="mmNameBtn" aria-expanded="'+open+'" aria-controls="mmAbout" title="'+esc(t('About this ministry'))+'"><span class="mmBannerEmoji" aria-hidden="true">'+emoji+'</span><span class="mmNameTx"><span class="mmNameLn"><span class="mmBannerName">'+esc(name)+'</span><span class="mmNameChev" aria-hidden="true">ⓘ</span></span><small class="mmNameSub">'+esc(isBL ? campusName(S.me.campus) : [t(sel.dept), leaders.length ? '👑 '+leaders.map(function(p){ return firstName_(p.name); }).join(', ') : ''].filter(Boolean).join(' · '))+'</small></span></button>'+
     (opts.length>1 ? '<button class="mmSwitch" id="mmSwitch" aria-haspopup="dialog">'+esc(t('Switch'))+' ▾</button>' : '')+'</div>'+
     '<div class="mmAbout" id="mmAbout"'+(open ? '' : ' hidden')+'><div class="rowSub">'+sub+(note ? '<span class="mmBannerNote">'+esc(note)+'</span>' : '')+'</div>'+(typeof qrMmLinkHtml_==='function' ? qrMmLinkHtml_(sel) : '')+'</div></div>';
 }
@@ -1011,8 +1011,9 @@ function mmPlanHtml_(sel, cur, keys, paneOf){
 }
 /* Our tools: one big button per tool page, each with its own attribute (data-cafetab, data-mmtab, an id) so the tool's handlers work as before */
 function mmToolsHtml_(tools){
-  return '<div class="mmTools" id="mmTools">'+tools.map(function(x){ var info=MM_TOOL_INFO[x[0]] || ['🧰',''];
-    return '<button type="button" class="mmTool" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'"><span class="mmToolIc" aria-hidden="true">'+info[0]+'</span><b>'+esc(x[1])+'</b>'+(info[1] ? '<small>'+esc(t(info[1]))+'</small>' : '')+'</button>'; }).join('')+'</div>';
+  var mmToolN_=0;   // the app look: a soft colour each, in turn
+  return '<div class="card mmTools" id="mmTools">'+tools.map(function(x){ var info=MM_TOOL_INFO[x[0]] || ['🧰',''];
+    return '<button type="button" class="mmTool qc-'+QA_COLORS[mmToolN_++ % QA_COLORS.length]+'"'+(info[1] ? ' title="'+esc(t(info[1]))+'"' : '')+' '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'"><span class="mmToolIc" aria-hidden="true">'+info[0]+'</span><b>'+esc(x[1])+'</b>'+(info[1] ? '<small>'+esc(t(info[1]))+'</small>' : '')+'</button>'; }).join('')+'</div>';
 }
 function mmToolBackHtml_(name){ return '<div class="mmToolBack"><button type="button" class="linkbtn" id="mmToolBack" data-mmtab="mmtools">← '+esc(t('Our tools'))+'</button><b>'+esc(name)+'</b></div>'; }
 /* after a draw: a section asked for from elsewhere (S.mmTab='okr' — the bell, a link, search) is scrolled to, once */
@@ -1091,7 +1092,7 @@ function myMinistryHtml(){
       var tiles=typeof featureOn_==='function' && featureOn_('leadtiles');
       if(!tiles) h+=mmTabsHtml_(tabList.map(function(k){ return [k, TABS[k], 'data-lwtab']; }), lwt, 'lwSeg'+(tabList.length>6 ? ' lwSeg4' : ''));   // seven tabs: two rows of four, not a third row
       else if(lwt!=='base') h+='<div class="mmToolBack lwTileBack" id="lwTileBack"><button class="linkbtn" data-lwtab="base">← '+esc(TABS.base)+'</button><b>'+esc(TABS[lwt])+'</b></div>';
-      if(R.focus && !(tiles && lwt!=='base')) h+='<p class="hint lwFocus">'+esc(t(R.focus))+'</p>';
+      if(R.focus && !tiles) h+='<p class="hint lwFocus">'+esc(t(R.focus))+'</p>';
       var pane;
       if(lwt==='week') pane=lwHtml_();
       // the base's finances: the finance tool's Dashboard (public/finance.html, teams/09-finance.js)
@@ -1103,7 +1104,7 @@ function myMinistryHtml(){
       else if(lwt==='struct') pane=sbLeadHtml_();   // the quarter's structure as a whiteboard tree (teams/23-structure.js)
       else if(lwt==='vision') pane=visionBodyHtml_();   // our vision, one plan for all of YWAM GP (teams/58-vision.js)
       else if(lwt==='okrs') pane=rocksTabHtml_({ dept:BL_DEPT, min:'' });   // leadership's rocks — the ones the meeting shows — and (admins) every department's
-      else if(lwt==='base') pane=(tiles ? lwTilesHtml_(tabList, TABS) : lwStarLineHtml_())+leadBaseHtml_(ph);   // the role's own numbers (Dec 2026, Uriah: the leadership-team card at the foot isn't needed)
+      else if(lwt==='base') pane=(tiles ? lwTilesHtml_(tabList, TABS)+leadBaseHtml_(ph, true) : lwStarLineHtml_()+leadBaseHtml_(ph));   // the role's own numbers (Dec 2026, Uriah: the leadership-team card at the foot isn't needed)
       else pane=leadSectionHtml_();
       return h+'<div class="mmPane'+(tiles?' lwTilesOn':'')+'">'+pane+'</div></div>';
     }
@@ -3763,7 +3764,11 @@ var LWB_TX={ glance:{en:'Our team at a glance',km:'ក្រុមយើងម�
   projects:{en:'{n} projects',km:'គម្រោង {n}'}, noProject:{en:'No project yet',km:'មិនទាន់មានគម្រោង'}, a_sdev:{en:'Fridays',km:'ថ្ងៃសុក្រ'}, a_cnrota:{en:'Rota',km:'វេន'},
   fin:{en:'Finance',km:'ហិរញ្ញវត្ថុ'}, finLiquid:{en:'Cash and bank',km:'សាច់ប្រាក់ និងធនាគារ'}, finRec:{en:'Reconciled',km:'បានផ្ទៀងផ្ទាត់'}, finNotRec:{en:'Not yet',km:'មិនទាន់'}, finDebt:{en:'Staff debt',km:'បំណុលបុគ្គលិក'}, finOwing:{en:'Staff who owe',km:'បុគ្គលិកដែលជំពាក់'},
   finNone:{en:'The Finances office hasn’t entered balances yet',km:'ការិយាល័យហិរញ្ញវត្ថុមិនទាន់បញ្ចូលសមតុល្យ'}, finAsOf:{en:'As of {d}',km:'គិតត្រឹម {d}'}, finOpen:{en:'Open the dashboard',km:'បើកផ្ទាំងព័ត៌មាន'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'},
-  more:{en:'More',km:'ផ្សេងទៀត'}, plus:{en:'+{n} more',km:'+{n} ទៀត'} };
+  more:{en:'More',km:'ផ្សេងទៀត'}, plus:{en:'+{n} more',km:'+{n} ទៀត'}, a_dmeet:{en:'Dept meeting',km:'ប្រជុំផ្នែក'},
+  ledBy:{en:'{who} leads',km:'{who} ដឹកនាំ'}, ledNone:{en:'Nobody leading yet',km:'មិនទាន់មានអ្នកដឹកនាំ'},
+  p_title:{en:'Our people',km:'មនុស្សរបស់យើង'}, p_men:{en:'Has a mentor',km:'មានអ្នកណែនាំ'}, p_role:{en:'Has a ministry',km:'មានការបម្រើ'}, p_miss:{en:'{n} to go',km:'នៅសល់ {n}'}, p_all:{en:'All set',km:'គ្រប់ហើយ'},
+  p_noLead:{en:'These ministries need a leader',km:'ការបម្រើទាំងនេះត្រូវការអ្នកដឹកនាំ'}, p_who:{en:'Show all {n} and who leads',km:'បង្ហាញទាំង {n} និងអ្នកដឹកនាំ'}, p_noMen:{en:'They need a mentor',km:'ពួកគេត្រូវការអ្នកណែនាំ'},
+  p_noMin:{en:'They need a clear ministry',km:'ពួកគេត្រូវការការបម្រើច្បាស់លាស់'}, p_goMen:{en:'Set mentors',km:'កំណត់អ្នកណែនាំ'}, p_goStruct:{en:'Place them on the structure',km:'ដាក់ពួកគេក្នុងរចនាសម្ព័ន្ធ'} };
 function lwb_(k, v){ var x=LWB_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||''); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 /* the team's scorecard for the tile: with the stars on, only what the leaders starred */
 function lwbScore_(){ var L=S.leadScore||{}, rows=(L.score||[]), wk=L.weeks||[], last=wk[1]||wk[0];
@@ -3807,33 +3812,69 @@ function lwTilesHtml_(tabList, TABS){
         '<span class="msStrip" aria-hidden="true">'+wk.map(function(k){ var v=x.m.vals ? x.m.vals[k] : null, o=hit(x.m, v); return '<i class="'+(o===true?'on':o===false?'off':v!=null?'had':'')+'"></i>'; }).join('')+'</span></div>'; }).join('')+more(sc.length-N)
     : plain(lwb_('scoreNone')+' — '+lwb_('scoreHow'));
   var scH=card('score', '📊', had.length ? lwb_('onTarget',{d:on, n:had.length}) : '', scB, '');
-  /* rocks: leadership's own and the ones leaders starred */
-  var rk=rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.year===Q.year && r.q===Q.q && ((r.dept===BL_DEPT && !r.ministry) || r.star); });
-  var cards=(S.lead && S.lead.cards) || [];
-  var rkB=rk.length ? rk.slice(0,N).map(function(r){ var pc=rockPctOf_(r), np=cards.filter(function(c){ return c.rockId===r.id; }).length, st=r.status==='done' ? 'done' : r.status==='off' ? 'off' : 'on';
-      return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName">'+(r.star?'★ ':'')+esc(r.title)+'</span><span class="lwoPill '+st+'">'+esc(st==='done' ? t('Done') : st==='off' ? t('Off track') : t('On track'))+'</span></div>'+
-        '<span class="lwoBar"><i style="width:'+pc+'%"></i></span><div class="lwoRowSub">'+pc+'%'+(r.owner ? ' · '+esc(firstName_(staffName_(r.owner)||'')) : '')+(ready ? ' · '+esc(np ? lwb_('projects',{n:np}) : lwb_('noProject')) : '')+'</div></div>'; }).join('')+more(rk.length-N)
-    : plain(lwb_('rocksNone'));
-  var rkH=card('rocks', '🪨', rk.length ? lwb_('rocksOn',{d:rkOnTrack_(rk), n:rk.length}) : 'Q'+Q.q, rkB, '');
   /* the meeting: when, and what is on its agenda */
   var day=''; try { day=leadDayDate_(leadTuesdays_(1)[0]); } catch(e){}
   var ag=ready ? lmIssues_() : [], going=!!(S.meet && S.meet.run);
-  var mtB=!ready ? plain(lwb_('loading')) : ag.length ? ag.slice(0,N).map(function(c){ return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName">'+(typeof lmTopicTag_==='function' ? lmTopicTag_(c) : '')+esc(c.title)+'</span>'+(c.owner ? '<span class="lwoRowBy">'+esc(firstName_(staffName_(c.owner)||''))+'</span>' : '')+'</div></div>'; }).join('')+more(ag.length-N) : plain(lwb_('meetNone'));
-  var mtH=card('meet', '🧩', going ? '▶ '+lwb_('meetOn') : day, mtB, ready && ag.length ? lwb_('meetSub',{n:ag.length}) : '');
+  var fac=''; try { var ftr=S.lead ? leadTuesFor_(leadTuesdays_(1)[0]) : null; fac=leadTuesWho_(ftr && ftr.facilitator); } catch(e){}
+  /* the next meeting: one line, and a tap opens it (Dec 2026, Uriah: "next meeting isn't clickable, so I don't even know what to do") */
+  var mtH='<button type="button" class="card lwNext" id="lbTues" data-lwbig="meet" onclick="lwbGo_(\'meet\')"><span class="lwNextIc" aria-hidden="true">'+(going ? '▶' : '🗓️')+'</span><span class="lwNextTx"><b>'+esc(going ? lwb_('meetOn') : gpT('Next meeting · {day} {date}',{day:lmDayName_(), date:hospDate_(leadTuesdays_(1)[0])}))+'</b>'+
+    '<small>'+esc([fac ? lwb_('ledBy',{who:fac}) : S.lead ? lwb_('ledNone') : '', ready ? (ag.length ? lwb_('meetSub',{n:ag.length}) : lwb_('meetNone')) : lwb_('loading')].filter(Boolean).join(' · '))+'</small></span><span class="lwCardGo" aria-hidden="true">›</span></button>';
   /* finance: what the office last entered, totals only */
   var F=S.meet ? S.meet.fin : null, usd=function(n){ return '$'+Math.round(Number(n)||0).toLocaleString('en-US'); }, fl='';
   if(F && F.total!=null) fl+=kv(lwb_('finLiquid'), usd(F.total))+kv(lwb_('finRec'), F.reconciled ? hospDate_(F.reconciled) : lwb_('finNotRec'), F.reconciled ? 'on' : 'off');
   if(F && F.debt!=null) fl+=kv(lwb_('finDebt'), usd(F.debt), F.debt>0 ? 'off' : 'on')+kv(lwb_('finOwing'), String(F.owing||0));
   var fnH=card('fin', '💵', F && F.asOf ? lwb_('finAsOf',{d:hospDate_(F.asOf)}) : '', !S.meet ? plain(lwb_('loading')) : fl || plain(lwb_('finNone')), '');
-  /* the page's other parts, as round icons like My Home's quick apps */
+  /* the page's parts, as My Home's apps are: coloured tiles in a card, two rows of four. No Rocks: they live on My Home and in Projects, and the
+     meeting has the team's (Dec 2026, Uriah). A link to the Rocks page still opens it. */
   var rest=tabList.filter(function(k){ return ['base','board','okrs','money'].indexOf(k)===-1; });
-  var IC={ dmeet:'🤝', vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', week:'✍️', mentors:'🧑‍🤝‍🧑' }, SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota') };
-  var apps=[['board','🧩',lwb_('meet'),'onclick="lwbGo_(\'meet\')"'],['okrs','🪨',lwb_('rocks'),'onclick="lwbGo_(\'rocks\')"'],['money','💵',lwb_('fin'),'onclick="lwbGo_(\'fin\')"']]
-    .concat(rest.map(function(k){ return [k, IC[k]||'▫️', SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }));
-  return '<div class="lwApps" id="lwMore" role="toolbar">'+apps.map(function(a){ return '<button class="lwApp" '+a[3]+' data-lwapp="'+a[0]+'"><span class="lwAppIc" aria-hidden="true">'+a[1]+'</span><span class="lwAppLab">'+esc(a[2])+'</span></button>'; }).join('')+'</div>'+
-    '<div class="hwSec lwBigHead"><b>'+esc(lwb_('glance'))+(typeof betaTag_==='function' ? betaTag_('leadtiles') : '')+'</b><span>'+esc(lwb_('tap'))+'</span></div>'+
-    '<div class="lwCards" id="lwTiles">'+scH+rkH+mtH+fnH+'</div>';
+  var SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota'), dmeet:lwb_('a_dmeet') };
+  var apps=[['board',lwb_('meet'),'onclick="lwbGo_(\'meet\')"'],['money',lwb_('fin'),'onclick="lwbGo_(\'fin\')"']]
+    .concat(rest.map(function(k){ return [k, SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }));
+  return '<div class="card lwHome"><div class="lwApps" id="lwMore" role="toolbar">'+apps.map(function(a){ return '<button class="lwApp" '+a[2]+' data-lwapp="'+a[0]+'"><span class="qaIc qaApp qc-'+(LW_APP_C[a[0]]||'cobalt')+'" aria-hidden="true">'+lwAppG_(a[0])+'</span><span class="lwAppLab">'+esc(a[1])+'</span></button>'; }).join('')+'</div></div>'+
+    mtH+lwPeopleHtml_()+'<div class="lwCards" id="lwTiles">'+scH+fnH+'</div>';
 }
+var LW_APP_C={ board:'cobalt', money:'teal', vision:'gold', struct:'plum', mentors:'ink', sdev:'clay', dmeet:'sky', cnrota:'plum', week:'gold' };
+var LW_APP_G=(function(){ var g=function(x){ return '<svg class="qaGl" viewBox="0 0 24 24" fill="currentColor">'+x+'</svg>'; }; return {
+  board:g('<path d="M5.500 3.500h13A2.500 2.500 0 0 1 21 6v7.500a2.500 2.500 0 0 1-2.500 2.500H13l-4.300 3.900a.8.8 0 0 1-1.300-.600V16H5.500A2.500 2.500 0 0 1 3 13.500V6a2.500 2.500 0 0 1 2.500-2.500Z"/>'),
+  vision:g('<path fill-rule="evenodd" d="M12 2.500a9.500 9.500 0 1 1 0 19 9.500 9.500 0 0 1 0-19Zm4.900 4.600-6.700 3-3 6.700 6.700-3 3-6.700ZM12 10.700a1.300 1.300 0 1 1 0 2.600 1.300 1.300 0 0 1 0-2.600Z"/>'),
+  struct:g('<rect x="8.500" y="2.500" width="7" height="6" rx="1.600"/><rect x="2" y="15.500" width="6" height="6" rx="1.600"/><rect x="9" y="15.500" width="6" height="6" rx="1.600"/><rect x="16" y="15.500" width="6" height="6" rx="1.600"/><path d="M12 8.500v7M5 15.500v-3.500h14v3.500" fill="none" stroke="currentColor" stroke-width="1.700"/>'),
+  dmeet:g('<circle cx="7.500" cy="7.500" r="3.300"/><circle cx="16.500" cy="7.500" r="3.300"/><path d="M1.500 18.500c0-3.500 2.600-5.700 6-5.700 1.700 0 3.300.6 4.500 1.600a7 7 0 0 1 4.500-1.600c3.400 0 6 2.200 6 5.700a1 1 0 0 1-1 1h-19a1 1 0 0 1-1-1Z"/>'),
+  cnrota:g('<path d="M20.700 14.600A9 9 0 0 1 9.400 3.300a.6.6 0 0 0-.8-.7A9.700 9.700 0 1 0 21.400 15.400a.6.6 0 0 0-.7-.8Z"/>') }; })();
+function lwAppG_(k){ return LW_APP_G[k] || QA_GLYPH[{ money:'finance', mentors:'mentor', sdev:'library', week:'caltasks' }[k]] || ''; }   // My Home's own glyphs where it has one (19-ux.js, loaded later)
+/* Our people: everyone a mentor, a clear ministry, and every ministry a clear leader (Dec 2026, Uriah: "clear leaders … should be more
+   prominent … I want everyone to have a mentor and a clear ministry role"). Three boxes with a ring; a tap lists who is still missing, with
+   the way to set it. From the roster on the phone — nothing fetched. A department's director sees their department's. */
+function lwPeople_(){
+  var V=S.lwView, scope=V ? V.depts : leadScopeDepts_(), all=scope.length>1, depts=getDepartments(S.me.campus), rows=[];
+  scope.forEach(function(d){ Object.keys(depts[d]||{}).forEach(function(m){ rows.push({ dept:d, min:m, leaders:ministryLeaders_(S.me.campus, d, m) }); }); });
+  var ids={}; (S.roster||[]).forEach(function(p){ ids[p.id]=1; });
+  var ppl=(S.roster||[]).filter(function(p){ return p.campus===S.me.campus && (all || scope.indexOf(p.dept)>-1); }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+  return { rows:rows, noLead:rows.filter(function(r){ return !r.leaders.length; }), ppl:ppl, noMen:ppl.filter(function(p){ return !(p.mentorId && ids[p.mentorId]); }),
+    noMin:ppl.filter(function(p){ return !p.gpHome && !(p.dept && p.ministry); }), all:all };
+}
+function lwPeopleHtml_(){
+  var D=lwPeople_(), k=S.lwPpl===undefined ? 'leaders' : S.lwPpl, V=S.lwView; if(S.lbLeadPick) k='leaders';
+  var box=function(id, name, miss, of){ var ok=of-miss, pc=of ? Math.round(ok/of*100) : 0;
+    return '<button type="button" class="lwPBox'+(k===id?' on':'')+'" data-lwppl="'+id+'" aria-expanded="'+(k===id)+'"><span class="gRing lwPRing" style="'+gpRingVars(pc)+'"><span>'+ok+'</span></span><b>'+esc(name)+'</b><small class="'+(miss?'miss':'ok')+'">'+esc(!of ? '—' : miss ? lwb_('p_miss',{n:miss}) : '✓ '+lwb_('p_all'))+'</small></button>'; };
+  var h='<div class="card lwPeople" id="lwPeople"><div class="lwCardHead"><span class="lwCardT">👥 '+esc(lwb_('p_title'))+'</span></div><div class="lwPRow">'+
+    box('leaders', t('Clear leaders'), D.noLead.length, D.rows.length)+box('mentors', lwb_('p_men'), D.noMen.length, D.ppl.length)+(D.all ? box('roles', lwb_('p_role'), D.noMin.length, D.ppl.length) : '')+'</div>';
+  if(k==='leaders'){
+    var show=S.lwPplAll ? D.rows : D.noLead.length ? D.noLead.slice(0,6) : [], can=!V && (S.me.isAdmin || S.me.dept==='Campus Leadership');
+    h+='<div class="lwPList" id="lbLeaders">'+(D.noLead.length ? '<div class="lwPHead">'+esc(lwb_('p_noLead'))+'</div>' : '')+lbLeadRowsHtml_(show, can)+
+      (D.rows.length>show.length || S.lwPplAll ? '<button type="button" class="linkbtn lwPMore" data-lwpplall="1">'+esc(S.lwPplAll ? t('Show fewer') : lwb_('p_who',{n:D.rows.length}))+'</button>' : '')+'</div>';
+  } else if(k==='mentors' || k==='roles'){
+    var miss=k==='mentors' ? D.noMen : D.noMin, go=k==='mentors' ? 'mentors' : 'struct';
+    h+='<div class="lwPList"><div class="lwPHead">'+esc(miss.length ? lwb_(k==='mentors' ? 'p_noMen' : 'p_noMin') : '✓ '+lwb_('p_all'))+'</div>'+
+      (miss.length ? '<div class="lwPFaces">'+miss.slice(0,24).map(function(p){ return '<span class="lwPFace">'+avatarHtml(p,'sm')+'<span>'+esc(firstName_(p.name))+'</span></span>'; }).join('')+(miss.length>24 ? '<span class="lwPFace more">+'+(miss.length-24)+'</span>' : '')+'</div>' : '')+
+      (V ? '' : '<button type="button" class="btn ghost small" data-lwtab="'+go+'">'+esc(lwb_(k==='mentors' ? 'p_goMen' : 'p_goStruct'))+' ›</button>')+'</div>';
+  }
+  return h+'</div>';
+}
+document.addEventListener('click', function(e){
+  var b=e.target && e.target.closest ? e.target.closest('[data-lwppl],[data-lwpplall]') : null; if(!b) return;
+  gpTap(); if(b.hasAttribute('data-lwpplall')) S.lwPplAll=!S.lwPplAll; else { var k=b.getAttribute('data-lwppl'), was=S.lwPpl===undefined ? 'leaders' : S.lwPpl; S.lwPpl=was===k ? '' : k; S.lbLeadPick=null; }
+  render();
+});
 
 /* ================= SR Hospitality → 🔀 Move people (Dec 2026, Andrew) =================
    "We need to move people around to make space for other teams … even when we have current teams here right now, just

@@ -12,7 +12,7 @@
      answered "no" right here, as the student app's door does.
    - Making the link: the team's leader (in the portal), the portal and HR staff who work the team, Outreach Teams' people
      (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
-var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1,
+var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, bibleAudio:1, evMyRef:1,
   saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1, teamHuntTick:1, teamHuntPhoto:1, teamHuntPhotoGet:1,
   teamHuntGame:1, teamHuntGroups:1, teamHuntStart:1, teamHuntStop:1, teamHuntGameTick:1, teamHuntGamePhoto:1, teamHuntGamePhotoGet:1, cafeEventRsvp:1 };
 var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr','thunt','tchurch'];

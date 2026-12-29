@@ -28,7 +28,7 @@ const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = (o) => Object.assign({ active: true, campus: 'poipet', dept: 'Youth Education', ministry: 'Sports', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [mk({ id: 'nel', name: 'Nel Member', username: 'nel', mentorId: 'kim', mentorStatus: 'approved' }), mk({ id: 'kim', name: 'Kim Coach', username: 'kim', leads: ['Youth Education|Sports'] }), mk({ id: 'app', name: 'Ann Applicant', username: 'ann', kind: 'applicant' })];
-mem.beta = { open: { gptodo: { at: '', by: 'kim' } } };
+mem.beta = { open: { gptodo: { at: '', by: 'kim' }, guide: { at: '', by: 'kim' } } };
 const call = async (fn, args) => JSON.parse(await (await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {})).text());
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer(async (req, res) => {
@@ -88,6 +88,10 @@ for (const s of steps) {
 ok('all ten are kept on the server', Object.keys(mem.staff.find((x) => x.id === 'nel').guide.done).length === 10, mem.staff.find((x) => x.id === 'nel').guide);
 await p.evaluate(() => { guStop_(); S.view = 'week'; render(); }); await w();
 ok('finished: the card leaves My Home', !(await p.$('#guCard')));
+await p.evaluate(() => { S.me.guide = null; localStorage.removeItem('gp-guide'); S.beta = Object.assign({}, S.beta, { open: { gptodo: 1 }, tester: false }); render(); });
+ok('in beta: someone without it has no card, no page, and keeps the starter rock', await p.evaluate(() => { const a = !document.getElementById('guCard') && learnAuto_(); S.view = 'guide'; render(); const b = !document.getElementById('guPage'); S.view = 'week'; return a && b; }));
+await p.evaluate(() => { localStorage.setItem('gp-beta-view', '1'); S.beta = Object.assign({}, S.beta, { tester: true }); render(); });
+ok('… and an admin with the Beta view on has it', await p.evaluate(() => !!document.getElementById('guCard') && !learnAuto_()));
 ok('nothing wider than the phone, no errors', !(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) && !errs.length, errs);
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

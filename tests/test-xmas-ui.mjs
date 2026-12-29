@@ -149,6 +149,60 @@ try {
   s = await look(page);
   ok('a test browser without the flag sees the app as it always is', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
   await ctx.close();
+  // The New Year look: 28 December to 5 January
+  const mdNow = ymd(new Date()).slice(5), NY_LIVE = mdNow >= '12-28' || mdNow <= '01-05';   // the server here keeps the real date
+  const ny = async (now, o = {}) => {
+    const c = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: o.w || 390, height: 780 }, deviceScaleFactor: SHOTS ? 2 : 1, timezoneId: 'Asia/Phnom_Penh', reducedMotion: o.still ? 'reduce' : 'no-preference' }), p = await c.newPage();
+    p.on('pageerror', e => errors.push('NY ' + e.message)); await p.route('**fonts.g**', r => r.abort()); await pinClock(p, new Date(now));
+    await p.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'kanha', pin: '1234' })); localStorage.setItem('gp-xmas-test', '1'); localStorage.setItem('gp-ny-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); if (a.th) localStorage.setItem('gp-theme', a.th); }, o);
+    await p.goto(BASE + '/teams.html', { waitUntil: 'load' }); await p.waitForSelector('nav.bottom button', { timeout: 15000 }); await p.waitForTimeout(o.wait || 1500); return { c, p };
+  };
+  const nyLook = p => p.evaluate(() => { const y = document.getElementById('nyYear'), k = document.getElementById('nySky'); return { ny: document.body.classList.contains('ny'), xmas: document.body.classList.contains('xmas') || !!document.querySelector('#xmasSnow,#xmasLights,.xmasHatSvg'),
+    year: y ? y.textContent : '', hat: !!document.querySelector('.miniDashHead .nyHatSvg'), sky: !!k, taps: k ? getComputedStyle(k).pointerEvents : '', front: !!(k && k.classList.contains('front')), parts: _ny.parts.length, wide: document.documentElement.scrollWidth - innerWidth }; });
+  mem.beta = { open: { projects: { at: '2026-12-20', by: 'x' } } };
+  let n = await ny('2026-12-29T03:00:00Z', { wait: 2600 }), L = await nyLook(n.p);
+  ok('from 28 December: 2027 under the header, a party hat, and nothing of Christmas', L.ny && !L.xmas && L.year === '2027' && L.hat && L.wide <= 0, JSON.stringify(L));
+  ok('… the first open of the day is a firework show over the page, taking no taps', L.sky && L.front && L.parts > 0 && L.taps === 'none', JSON.stringify(L));
+  if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-light.png' });
+  await n.p.waitForFunction(() => !document.getElementById('nySky').classList.contains('front'), null, { timeout: 25000 }).catch(() => 0); L = await nyLook(n.p);
+  ok('… then it goes back behind the page', !L.front, JSON.stringify(L));
+  await n.p.click('#nyYear'); await n.p.waitForTimeout(1200); L = await nyLook(n.p);
+  ok('a tap on 2027 sets them off again', L.front && L.parts > 0, JSON.stringify(L));
+  await n.p.waitForTimeout(4500);
+  await n.p.evaluate(() => { S.nyRocketMs = 60; S.nyClimbMs = 60000; S.game.fire = { left: 3 }; window._rnd = Math.random; nyRocketNext_(); }); await n.p.waitForSelector('#nyRocket', { timeout: 4000 });
+  await n.p.evaluate(() => { const b = document.getElementById('nyRocket'); b.style.animation = 'none'; b.style.bottom = '300px'; S.nyRocketMs = 600000; });
+  if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-rocket.png' });
+  const rnd0 = Math.random; Math.random = () => 0.1;   // a lucky one (the server is in this process)
+  await n.p.click('#nyRocket'); await n.p.waitForTimeout(700); Math.random = rnd0;
+  const pop = await n.p.evaluate(() => ({ gone: !document.getElementById('nyRocket'), parts: _ny.parts.length, pop: (document.querySelector('.holPop') || {}).textContent || '', msg: (document.getElementById('msg') || {}).textContent || '', fire: S.game.me.parts.fire }));
+  ok('a rocket tapped blows up, and a lucky one gives points', pop.gone && pop.parts > 40 && (NY_LIVE ? /\+5/.test(pop.pop) && /lucky/.test(pop.msg) && pop.fire === 5 : true), JSON.stringify(pop));
+  await n.p.evaluate(() => { _ny.parts = []; document.getElementById('main').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 200, clientY: 400 })); });
+  ok('a tap on the empty page lights one there', await n.p.evaluate(() => _ny.parts.length > 30));
+  await n.p.click('#dashCustomizeBtn'); await n.p.waitForTimeout(200);
+  ok('one switch, the New Year one, beside light / dark', await n.p.locator('#dashCustom [data-ny-set]').count() === 2 && await n.p.locator('[data-xmas-set]').count() === 0);
+  await n.p.click('#dashCustom [data-ny-set="0"]'); await n.p.waitForTimeout(250); L = await nyLook(n.p);
+  ok('Off takes it all away', !L.ny && !L.year && !L.hat && !L.sky, JSON.stringify(L));
+  await n.p.reload({ waitUntil: 'load' }); await n.p.waitForSelector('nav.bottom button'); await n.p.waitForTimeout(900); L = await nyLook(n.p);
+  ok('… and stays off', !L.ny && !L.sky, JSON.stringify(L)); await n.c.close();
+  n = await ny('2027-01-01T03:00:00Z', { th: 'dark', wait: 2600 }); L = await nyLook(n.p);
+  ok('New Year’s Day: still 2027, and My Home says Happy New Year', L.year === '2027' && /Happy New Year/.test(await n.p.locator('.miniDashHead').innerText()), JSON.stringify(L));
+  if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-dark.png' }); await n.c.close();
+  n = await ny('2026-12-31T03:00:00Z', { km: true, w: 320, still: true }); L = await nyLook(n.p);
+  ok('in Khmer at 320px, reduced motion: the year, no fireworks', L.year === '2027' && !L.sky && L.wide <= 0 && /រីករាយឆ្នាំថ្មី/.test(await n.p.locator('.miniDashHead').innerText()), JSON.stringify(L));
+  const eight = await n.p.evaluate(() => { const its = [...document.querySelectorAll('#qaBar .qaItem')], tops = new Set(its.map(e => Math.round(e.getBoundingClientRect().top))); return { ids: its.map(e => e.getAttribute('data-qa')).join(), rows: tops.size,
+    over: its.some((e, i) => i % 4 < 3 && its[i + 1] && [...e.querySelectorAll('.qaLabel')].some(l => { const r = document.createRange(); r.selectNodeContents(l); const m = document.createRange(); m.selectNodeContents(its[i + 1].querySelector('.qaLabel')); return r.getBoundingClientRect().right > m.getBoundingClientRect().left; })) }; });
+  ok('eight apps, two rows of four, no name over the next even in Khmer at 320px', eight.ids === 'finance,library,khmer,leave,tests,mentor,projects,bible' && eight.rows === 2 && !eight.over, JSON.stringify(eight));
+  const hit = await n.p.evaluate(() => { const y = document.getElementById('nyYear').getBoundingClientRect(); return [...document.querySelectorAll('header button:not(#nyYear)')].filter(b => { const r = b.getBoundingClientRect(); return r.width && r.left < y.right && r.right > y.left && r.top < y.bottom && r.bottom - 6 > y.top; }).map(b => b.id); });
+  ok('… and it covers no header button', hit.length === 0, hit.join());
+  if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-km.png' }); await n.c.close();
+  delete mem.beta;
+  n = await ny('2027-01-06T03:00:00Z'); L = await nyLook(n.p); ok('after 5 January it is gone by itself', !L.ny && !L.year && !L.hat && !L.sky, JSON.stringify(L)); await n.c.close();
+  n = await ny('2026-12-27T03:00:00Z'); L = await nyLook(n.p); ok('on the 27th it is still Christmas, not New Year', !L.ny && L.xmas, JSON.stringify(L)); await n.c.close();
+  n = await ny('2027-01-06T03:00:00Z', { wait: 1200 });
+  await n.p.evaluate(() => { S.gameEarnMs = 50; const me = S.game.me; window._run = run; run = function (fn, a, ok2) { if (fn === 'getGame') return ok2(Object.assign({}, S.game, { me: Object.assign({}, me, { pts: me.pts + 60 }) })); return window._run.apply(null, arguments); }; gameEarned_('saveProject', ['', '', { id: 'x', status: 'done' }], { ok: true }); });
+  await n.p.waitForTimeout(250);
+  ok('finishing a project floats its points up at once', await n.p.evaluate(() => (document.querySelector('.holPop') || {}).textContent) === '+60 ⭐');
+  ok('… opening one or saving it unfinished asks nothing', await n.p.evaluate(() => { _gameEarnT = 0; gameEarned_('saveProject', ['', '', { id: 'x', status: 'doing' }], { ok: true }); gameEarned_('saveGpTask', ['', '', { id: 'x', title: 'a' }], { ok: true }); gameEarned_('saveProject', ['', '', { status: 'done' }], { ok: false }); return _gameEarnT === 0; })); await n.c.close();
   // Christmas Day: the whole screen, once a person
   const day = async (user, now, o = {}) => {
     const c = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 780 }, timezoneId: 'Asia/Phnom_Penh', reducedMotion: 'no-preference' }), p = await c.newPage();

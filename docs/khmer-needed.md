@@ -11431,3 +11431,12 @@ On SR Hospitality → Beds → Bed board: the groups on top, placing people, the
 - Choose… → ជ្រើសរើស…
 - Women’s room → បន្ទប់ស្ត្រី
 - Not set → មិនទាន់កំណត់
+
+## 320. New Year, and points for finishing things (Dec 2026)
+The board's "Where my points came from" list, on Team → This week. (The New Year look's own words are inline in 20-game.js, NY_TX.)
+- Projects finished → គម្រោងដែលបានបញ្ចប់
+- Rocks finished → ថ្មធំដែលបានបញ្ចប់
+- 1-on-1s with a time set → ជំនួប 1-on-1 ដែលបានកំណត់ពេល
+- Fireworks popped → កាំជ្រួចដែលបានបំផ្ទុះ
+- {n} when one holds points, up to {m} a day → {n} ពេលមួយណាមានពិន្ទុ រហូតដល់ {m} ក្នុងមួយថ្ងៃ
+- Finish a project → បញ្ចប់គម្រោងមួយ

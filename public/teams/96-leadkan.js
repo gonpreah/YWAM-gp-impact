@@ -75,6 +75,7 @@ function lkHtml_(){
   if(S.leadForm && S.leadForm.type==='project' && !S.leadForm.id){ var f=S.leadForm, r0=f.rockId && rkFind_(f.rockId); S.leadForm=null;
     G.sheet={ k:'newp', kind:'project', text:f.title||'', note:f.notes||'', due:f.due||'', rockId:f.rockId||'', team:r0 ? pjKey_(r0) : lkLeadTeam_() }; }
   if(!S.gpt || !pjT_().d || !S.lead) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr || pjT_().err || S.leadErr ? lk_('failed') : lk_('loading'))+'</p></div></div></div>';
+  gdKm_();
   if(T.open && G.at && (ppickSplit_(G.at)[0]==='rock' ? rkFind_(ppickSplit_(G.at)[1]) : gdProj_(ppickSplit_(G.at)[1]))) return h+gdOneHtml_(G.at)+'</div></div>';
   T.open=false;
   var deps=Object.keys(getDepartments(S.me.campus)).filter(function(d){ return d!==BL_DEPT; }), R=lkRocks_(), P=lkProjs_();

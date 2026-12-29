@@ -74,7 +74,7 @@ console.log('2. who is on it');
 ok('other campus, archived and applicants are not', !row('p1') && !row('ar') && !row('ap'));
 ok('an old step-off flag is not honoured: everyone is listed', !!row('h1') && row('h1').pts === P.open + P.habit, row('h1'));
 ok('books: a count this week and this year, never which', row('c1').books === 1 && row('c1').booksYear === 1 && row('c2').books === 0);
-ok('a book is 30 (Andrew, Nov 2026), still the biggest single thing; the everyday things as balanced', P.book === 30 && P.bookCap === 90 && P.habit === 3 && P.habitDayCap === 15 && P.oneOnOne === 20 && P.goalsSet === 15 && P.goalsPct === 25 && P.taskCap === 40 && P.santa === 5 && P.santaDayCap === 3 && P.santa * P.santaDayCap < P.book && ['open', 'habit', 'goalsSet', 'goalsPct', 'task', 'numbers', 'oneOnOne', 'holiday', 'santa'].every(k => P[k] < P.book), P);
+ok('a book is 30; a task 10, a project 50, a rock 75, a 1-on-1 set 15 and held 60 (Dec 2026, Uriah: "a lot of points for people who finish")', P.book === 30 && P.bookCap === 90 && P.habit === 3 && P.habitDayCap === 15 && P.task === 10 && P.project === 50 && P.rock === 75 && P.oneOnOneSet === 15 && P.oneOnOne === 60 && P.goalsSet === 15 && P.goalsPct === 25 && P.taskCap === 150 && P.santa === 5 && P.santaDayCap === 3 && P.santa * P.santaDayCap < P.book && ['open', 'habit', 'goalsSet', 'goalsPct', 'task', 'numbers', 'oneOnOneSet', 'holiday', 'santa', 'fire'].every(k => P[k] < P.book), P);
 ok('the streak bonus is in my parts; a 1-day streak gets none', g.me.parts.streak === Math.round(coraBase * P.streakBonus) && row('c2').streak === 1 && row('c2').pts === P.open + P.habitDayCap, [g.me.parts, row('c2')]);
 ok('active counts', g.of === 4 && g.active === 3 && g.activeToday === 3, [g.of, g.active, g.activeToday]);
 ok('a row is only id, points, streak, week, rank, book counts and the all-time points and place', g.people.every(p => Object.keys(p).sort().join() === 'all,allRank,books,booksYear,id,pts,rank,streak,week'), g.people[0]);
@@ -91,9 +91,45 @@ console.log('2b. the streak bonus comes and goes');
   mem.lastSeen = keep;
 }
 
+console.log('2b2. finishing things');
+{
+  const last = day(monday, -1) + 'T05:00:00Z', keep = [mem.projects, mem.rocks, mem.oneOnOnes, mem.gpTasks];
+  const me = async () => (await call('getGame', ['kanha', '1234', 'siemreap'])).me.parts;
+  mem.projects = { projects: [{ id: 'p1', campus: 'siemreap', owner: 'c2', status: 'done', doneAt: nowIso, updatedBy: 'c1' }, { id: 'p2', campus: 'siemreap', owner: '', status: 'done', doneAt: nowIso, updatedBy: 'c2' },
+    { id: 'p3', campus: 'siemreap', owner: 'c2', status: 'doing' }, { id: 'p4', campus: 'siemreap', owner: 'c2', status: 'done', doneAt: last }, { id: 'p5', campus: 'siemreap', owner: 'p1', status: 'done', doneAt: nowIso, updatedBy: 'c2' }], issues: [] };
+  mem.rocks = { seeded: true, rocks: [{ id: 'r1', campus: 'siemreap', dept: '_me', ministry: '', owner: 'c2', year: 2026, q: 4, title: 'x', status: 'done', pct: 100, doneAt: nowIso }, { id: 'r2', campus: 'siemreap', owner: 'c2', title: 'y', status: 'on', pct: 40 }] };
+  mem.oneOnOnes = [{ id: 'o1', fromId: 'c2', toId: 'c1', status: 'accepted', when: today + 'T09:00', whenAt: nowIso }, { id: 'o2', fromId: 'c2', toId: 'c1', status: 'pending', when: today + 'T10:00', whenAt: nowIso }, { id: 'o3', fromId: 'c3', toId: 'c2', status: 'held', heldOn: today }];
+  mem.gpTasks = { lists: [], tasks: [{ id: 't1', done: true, doneBy: 'c2', doneAt: nowIso, by: 'c2', created: nowIso }, { id: 't2', done: true, pre: true, doneBy: 'c2', doneAt: nowIso, by: 'c2', created: nowIso }] };
+  let p = await me();
+  ok('a project finished this week counts for its owner — or, with nobody on it, whoever finished it', p.projects === 2 * P.project, p);
+  ok('a rock finished, a task ticked (never a learning step marked as done before)', p.rocks === P.rock && p.tasks === P.task, p);
+  ok('a 1-on-1 with its time set, and one held; a request still waiting is nothing', p.ooSet === P.oneOnOneSet && p.oneOnOnes === P.oneOnOne, p);
+  mem.gpTasks.tasks = Array.from({ length: 40 }, (_, i) => ({ id: 'x' + i, done: true, doneBy: 'c2', doneAt: nowIso, by: 'c2', created: nowIso }));
+  mem.projects.projects = Array.from({ length: 9 }, (_, i) => ({ id: 'y' + i, campus: 'siemreap', owner: 'c2', status: 'done', doneAt: nowIso }));
+  p = await me(); ok('… each with its most for a week', p.tasks === P.taskCap && p.projects === P.projectCap, p);
+  [mem.projects, mem.rocks, mem.oneOnOnes, mem.gpTasks] = keep; ['projects', 'rocks', 'oneOnOnes'].forEach(k => { if (mem[k] === undefined) delete mem[k]; });
+}
+
+console.log('2b3. fireworks at New Year');
+{
+  const md = today.slice(5), rnd = Math.random;
+  const b0 = await call('getGame', ['kanha', '1234', 'siemreap']);
+  if (!(md >= '12-28' || md <= '01-05')) ok('out of season: none', (await call('catchFirework', ['kanha', '1234'])).err === 'season' && b0.fire === null);
+  else {
+    Math.random = () => 0.9; let c = await call('catchFirework', ['kanha', '1234']); Math.random = rnd;
+    ok('about half hold nothing: no points, and it isn’t counted', c.ok && c.pts === 0 && c.left === P.fireDayCap && !c.game, c);
+    ok('not two within seconds', (await call('catchFirework', ['kanha', '1234'])).err === 'soon');
+    for (let i = 0; i < 3; i++) { mem.holidayCatch.fireLast.c2 = 0; Math.random = () => 0.1; c = await call('catchFirework', ['kanha', '1234']); Math.random = rnd; }
+    ok('a lucky one is 5 points on the board at once', c.ok && c.pts === 5 && c.game.me.parts.fire === 3 * P.fire && c.left === 0, c && c.game && c.game.me);
+    mem.holidayCatch.fireLast.c2 = 0; ok('three a day, then no more', (await call('catchFirework', ['kanha', '1234'])).err === 'cap');
+    ok('an applicant or a wrong PIN gets none', !(await call('catchFirework', ['ann@e.com', '1234'])).ok && !(await call('catchFirework', ['kanha', '0000'])).ok);
+    delete mem.holidayCatch;
+  }
+}
+
 console.log('2c. the holiday catch');
 {
-  const md = today.slice(5), season = md >= '11-15' || md <= '01-06';
+  const md = today.slice(5), season = md >= '11-15' && md <= '12-27';
   const b0 = await call('getGame', ['kanha', '1234', 'siemreap']);
   if (!season) {
     ok('out of season: no catching, and the board says so', (await call('catchHoliday', ['kanha', '1234'])).err === 'season' && b0.holiday === null);
@@ -118,7 +154,7 @@ console.log('2c. the holiday catch');
 
 console.log('2d. Santa');
 {
-  const md = today.slice(5), season = md >= '11-15' || md <= '01-06';
+  const md = today.slice(5), season = md >= '11-15' && md <= '12-27';
   const b0 = await call('getGame', ['kanha', '1234', 'siemreap']);
   if (!season) {
     ok('out of season: no Santa, and the board says so', (await call('catchSanta', ['kanha', '1234'])).err === 'season' && b0.santa === null);

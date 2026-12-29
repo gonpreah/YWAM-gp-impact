@@ -23,6 +23,11 @@
 var PENDING_KM = {
   "{name} is reminding you: {title}": "{name} កំពុងរំលឹកអ្នក៖ {title}",
   "{name} asks you to put this in your top 3: {title}": "{name} សុំឲ្យអ្នកដាក់វាក្នុងអាទិភាព ៣៖ {title}",
+  "Rocks finished": "ថ្មធំដែលបានបញ្ចប់",
+  "1-on-1s with a time set": "ជំនួប 1-on-1 ដែលបានកំណត់ពេល",
+  "Fireworks popped": "កាំជ្រួចដែលបានបំផ្ទុះ",
+  "{n} when one holds points, up to {m} a day": "{n} ពេលមួយណាមានពិន្ទុ រហូតដល់ {m} ក្នុងមួយថ្ងៃ",
+  "Finish a project": "បញ្ចប់គម្រោងមួយ",
   "{from}: {n} more people than beds": "{from}៖ មនុស្សច្រើនជាងគ្រែ {n} នាក់",
   "{from} – {to}: up to {n} more people than beds": "{from} – {to}៖ មនុស្សច្រើនជាងគ្រែរហូតដល់ {n} នាក់",
   "Men or women?": "បុរស ឬស្ត្រី?",

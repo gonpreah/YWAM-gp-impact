@@ -77,7 +77,7 @@ const BASE = 'http://127.0.0.1:' + srv.address().port;
 let pass = 0, fail = 0; const errs = [];
 const ok = (n, c, x) => { if (c) { pass++; console.log('ok   ' + n); } else { fail++; console.log('FAIL ' + n + (x !== undefined ? '  → ' + JSON.stringify(x) : '')); } };
 const D = (n) => { const d = new Date(now.getTime() + 7 * 36e5 + n * 864e5); return d.toISOString().slice(0, 10); };
-mem.beta = { open: { gptodo: { at: '', by: 'ada' } } };   // opened to everyone, as the Beta page does
+mem.beta = { open: { guide: { at: '', by: 'ada' }, gptodo: { at: '', by: 'ada' } } };   // opened to everyone, as the Beta page does
 const browser = await chromium.launch(CHROMIUM);
 const open = async (who, o = {}) => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: o.w || 390, height: 800 }, timezoneId: 'Asia/Phnom_Penh' });
@@ -134,7 +134,8 @@ ok('full: their goals are left alone and they are asked', goals('kim').length ==
 await act(p, '#gdTabs [data-gdv="projects"]'); await shot(p, '5-projects');
 ok('one row: Team · Mine, what to show, Board · List — and no Kanban for staff', (await p.innerText('#gdPBar')).replace(/\s+/g, ' ').trim() === 'Team Mine I’m in ▾ Board List', await p.innerText('#gdPBar'));
 ok('Board first: a column a project, rocks first, the ones I’m in', (await p.$$eval('.gdCol[data-gdcol]', (c) => c.map((e) => e.getAttribute('data-gdcol')))).join() === 'rock|r1', await p.$$eval('.gdCol[data-gdcol]', (c) => c.map((e) => e.getAttribute('data-gdcol'))));
-await act(p, '#gdShow'); await shot(p, '6-show'); await act(p, '[data-gda="show"][data-gdv="all"]'); ok('All my teams shows the others too', (await p.$$('.gdCol[data-gdcol]')).length >= 3 && /All teams/.test(await p.innerText('#gdShow')));
+ok('… and the rest of my team’s are one line under them', /From my team \(\d+\)/.test(await p.innerText('#gdTheirs')));
+await act(p, '#gdShow'); await shot(p, '6-show'); await act(p, '#gdSheet [data-gda="show"][data-gdv="all"]'); ok('All my teams shows the others too', (await p.$$('.gdCol[data-gdcol]')).length >= 3 && /All teams/.test(await p.innerText('#gdShow')));
 await act(p, '#gdPlus'); await p.fill('#gdPName', 'Paint the goal posts'); await act(p, '#gdSheet [data-gda="npri"][data-gdi="2"]'); await act(p, '#gdSheet [data-gda="nday"][data-gdv="' + D(7) + '"]'); await p.fill('#gdPFirst', 'Buy paint\nSand the posts tomorrow'); await shot(p, '7-new'); await act(p, '[data-gda="pgo"]'); await w(p, 1200);
 let pj = mem.projects.projects.find((q) => q.title === 'Paint the goal posts');
 ok('a new project: Important, its day, its first tasks', !!pj && pj.pri === 'high' && pj.due === D(7) && pj.owner === 'dara' && !(await p.$('#gdSheet')) && T('Buy paint') && T('Buy paint').projId === pj.id && T('Buy paint').assignees.join() === 'dara' && T('Sand the posts').due === D(1), pj);
@@ -181,7 +182,7 @@ await go(p, 'projects'); ok('a team task in no project is in “Not in a project
 await act(p, '.gdLoose [data-gda="exp"]'); await act(p, '[data-gda="putin"]'); await act(p, '#gdSheet [data-gda="put"][data-gdkey="rock|r1"]'); await w(p, 500); ok('… Put in… moves it', T('Left behind').rockId === 'r1' && !(await p.$('.gdLoose')));
 
 /* the board and the list */
-await act(p, '#gdShow'); await act(p, '[data-gda="show"][data-gdv="all"]'); await act(p, '[data-gda="look"][data-gdv="board"]'); await shot(p, '12-board');
+await act(p, '#gdShow'); await act(p, '#gdSheet [data-gda="show"][data-gdv="all"]'); await act(p, '[data-gda="look"][data-gdv="board"]'); await shot(p, '12-board');
 await p.$eval('#gdCols', (e) => { e.scrollTo({ left: e.children[1].offsetLeft - e.offsetLeft - 4 }); }); await w(p, 400); const sx = await p.$eval('#gdCols', (e) => e.scrollLeft);
 await p.evaluate(() => render()); ok('a redraw keeps the place', sx > 50 && Math.abs((await p.$eval('#gdCols', (e) => e.scrollLeft)) - sx) < 20, sx);
 /* hold and drag into the next column (mouse) */
@@ -242,7 +243,7 @@ ok('opened to everyone: no way back on the page', !(await p.$('[data-gda="old"]'
 await p.context().close();
 
 /* a leader: another campus out of reach, up to the L10 */
-let o2 = await open('dee'); await o2.waitForSelector('#gdPage'); await act(o2, '#gdTabs [data-gdv="projects"]'); await act(o2, '[data-gda="look"][data-gdv="kanban"]'); await act(o2, '#gdShow'); await act(o2, '[data-gda="show"][data-gdv="all"]'); await shot(o2, '20-kanban');
+let o2 = await open('dee'); await o2.waitForSelector('#gdPage'); await act(o2, '#gdTabs [data-gdv="projects"]'); await act(o2, '[data-gda="look"][data-gdv="kanban"]'); await act(o2, '#gdShow'); await act(o2, '#gdSheet [data-gda="show"][data-gdv="all"]'); await shot(o2, '20-kanban');
 ok('leadership has a Kanban too: rocks on top, projects under, To do · Doing · Done', (await o2.$$('#gdKan [data-gdlane]')).length === 2 && (await o2.$$('#gdKan [data-gdlane="rock"] [data-gdkcol]')).length === 3 && /Open the new dorm/.test(await o2.innerText('#gdKan')));
 await o2.evaluate(() => gdKanMove_('rock|r4', 'doing')); await w(o2, 700); ok('… moving a card moves the rock', mem.rocks.rocks.find((r) => r.id === 'r4').stage === 'doing' && !!(await o2.$('[data-gdkcol="doing"] [data-gdk="rock|r4"]')));
 await o2.context().close();
@@ -257,7 +258,7 @@ o2 = await open('oli'); await o2.waitForSelector('#gdPage'); await act(o2, '#gdT
 /* an admin tester while it is still in beta keeps Andrew's four tabs until they try it */
 mem.beta = { open: {} }; { let a = await open('ada'); await a.waitForSelector('#g4Seg'); ok('in beta: the four tabs are what a tester sees, with a way to try this one', !!(await a.$('.gdTry')) && !(await a.$('#gdPage'))); await a.context().close();
   let k = await open('kim'); ok('in beta: nobody else has it', !(await k.$('#gdPage')) && !(await k.$('.gdTry'))); await k.context().close(); }
-mem.beta = { open: { gptodo: { at: '', by: 'ada' } } };
+mem.beta = { open: { guide: { at: '', by: 'ada' }, gptodo: { at: '', by: 'ada' } } };
 
 /* small, Khmer, dark: nothing wider than the phone, and readable */
 const lum = `(() => { const px = (c) => { const m = c.match(/[\\d.]+/g).map(Number); return c.startsWith('color(') ? m.map((v, i) => i < 3 ? v * 255 : v) : m; }, L = (c) => { const f = c.slice(0,3).map((v) => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }); return .2126*f[0]+.7152*f[1]+.0722*f[2]; }, bad = [];

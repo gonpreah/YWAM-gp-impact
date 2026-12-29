@@ -163,7 +163,7 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
   const { ctx, page } = await open('di', { ls: { 'gp-hol-test': '1' } });
   const line = await page.$eval('#gameHome', e => e.innerText);
   ok('on a 3-day streak: My Home says +20% streak bonus', /\+20% streak bonus/.test(line), line.replace(/\n/g, ' | '));
-  const md = today.slice(5), season = md >= '11-15' || md <= '01-06';
+  const md = today.slice(5), season = md >= '11-15' && md <= '12-27';
   if (!season) ok('out of season: nothing falls', await page.evaluate(() => !holOn_()));
   else {
     const before = await page.evaluate(() => S.game.me.pts);
@@ -197,7 +197,7 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
 }
 {
   const { ctx, page } = await open('di', { ls: { 'gp-santa-test': '1' } });
-  const md = today.slice(5), season = md >= '11-15' || md <= '01-06';
+  const md = today.slice(5), season = md >= '11-15' && md <= '12-27';
   if (!season) ok('out of season: no Santa', await page.evaluate(() => !santaOn_()));
   else {
     await page.evaluate(() => { S.santaFlyMs = 20000; });

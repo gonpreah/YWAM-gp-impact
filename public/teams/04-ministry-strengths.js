@@ -748,10 +748,21 @@ function leadDayDate_(date){ var day=leadMeetDay_(); return day===2 ? gpT('Tuesd
 function leadTuesdays_(n){ var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+((leadMeetDay_()-d.getDay()+7)%7)); var out=[]; for(var i=0;i<n;i++){ out.push(calIso_(d)); d.setDate(d.getDate()+7); } return out; }
 function leadTuesFor_(date){ return ((S.lead && S.lead.tues) || []).filter(function(x){ return x.date===date; })[0] || null; }
 function leadTuesWho_(p){ return p ? (p.id ? staffName_(p.id) : p.name) : ''; }
-function leadBaseHtml_(pulse){
+/* a line a ministry: who leads it, and ＋ to name its leader (the people picker); shared by Who leads what and Our people */
+function lbLeadRowsHtml_(rows, canSet){
+  return rows.map(function(r, i){
+      var key=r.dept+'|'+r.min, lock=canSet && !S.me.isAdmin && rightsLeadKeyClient_(key), picking=canSet && !lock && S.lbLeadPick===key;
+      return '<div class="cafeLine lbLeadRow"><span>'+esc(t(r.min))+'</span><span class="'+(r.leaders.length?'':'lbNone')+'">'+esc(r.leaders.length ? r.leaders.map(function(p){ return p.name; }).join(', ') : '—')+
+        (lock ? ' <span class="lbLeadLock" title="'+esc(t('Only an admin can choose this ministry’s leader — leading it opens more of the app.'))+'">🔒</span>' : canSet ? ' <button class="lbLeadAdd'+(picking?' on':'')+'" data-lbleadpick="'+esc(key)+'" aria-label="'+esc(t('Set the leader'))+'" aria-expanded="'+(picking?'true':'false')+'">'+(picking?'×':'＋')+'</button>' : '')+'</span></div>'+
+        (picking ? '<div class="lbLeadPick">'+ppickHtml_({ key:'ml'+i, people:lbLeadPeople_(r.dept, r.min), chosen:r.leaders.map(function(p){ return p.id; }), multi:true, placeholder:t('Type a name to make them a leader'),
+          onPick:function(id){ lbSetLeader_(r.dept, r.min, id, true); }, onRemove:function(id){ lbSetLeader_(r.dept, r.min, id, false); } })+'</div>' : ''); }).join('');
+}
+function lbPulseHtml_(pulse){ return '<div id="lbPulse"><details class="card lbPulseFold"'+(S.lbPulseOpen?' open':'')+'><summary class="goalCardTitle">📊 '+esc(t('Departments this week'))+'</summary>'+pulse+'</details></div>'; }
+function leadBaseHtml_(pulse, slim){   // slim: under the app tiles (lwTilesHtml_), which already have the scorecard, the meeting and the leaders
   var V=S.lwView;   // another leadership role's board (blViewOf_), or null for your own
   var depts=getDepartments(S.me.campus), rows=[], scope=V ? V.depts : leadScopeDepts_(), many=scope.length>1;
-  var h='<div id="leadBase">'+(!V && typeof dsHtml_==='function' ? lwFoldDs_(typeof msOn_==='function' && msOn_() ? msCardHtml_() : dsHtml_()) : '')+(typeof wscHtml_==='function' ? wscHtml_({ where:'over', dept:many ? '' : scope[0] }) : '')+(!many && pulse ? pulse : '');   // the Campus Directors' scorecard first (Dec 2026)
+  var h='<div id="leadBase">'+(!V && !slim && typeof dsHtml_==='function' ? lwFoldDs_(typeof msOn_==='function' && msOn_() ? msCardHtml_() : dsHtml_()) : '')+(typeof wscHtml_==='function' ? wscHtml_({ where:'over', dept:many ? '' : scope[0] }) : '')+(!many && pulse ? pulse : '');   // the Campus Directors' scorecard first (Dec 2026)
+  if(slim) return h+(pulse && many ? lbPulseHtml_(pulse) : '')+'</div>';
   scope.forEach(function(d){ Object.keys(depts[d]||{}).forEach(function(m){ rows.push({ dept:d, min:m, leaders:ministryLeaders_(S.me.campus, d, m) }); }); });
   var none=rows.filter(function(r){ return !r.leaders.length; });
   /* Numbers in this week, added up from the departments' pulse once it's here. */
@@ -811,15 +822,10 @@ function leadBaseHtml_(pulse){
   /* Who leads what: ＋ on a line opens a people search to name its leader (Andrew, Oct 2026) — your own
      board only; the leaders are the `leads` keys on their profiles, and × takes one off */
   var canSet=!V && (S.me.isAdmin || S.me.dept==='Campus Leadership');
-  h+='<details class="pulseMore" id="lbLeadsFold"'+((S.lbLeadsOpen || S.lbLeadPick) ? ' open' : '')+'><summary>'+esc(t('Who leads what'))+'</summary>'+rows.map(function(r, i){
-      var key=r.dept+'|'+r.min, lock=canSet && !S.me.isAdmin && rightsLeadKeyClient_(key), picking=canSet && !lock && S.lbLeadPick===key;
-      return '<div class="cafeLine lbLeadRow"><span>'+esc(t(r.min))+'</span><span class="'+(r.leaders.length?'':'lbNone')+'">'+esc(r.leaders.length ? r.leaders.map(function(p){ return p.name; }).join(', ') : '—')+
-        (lock ? ' <span class="lbLeadLock" title="'+esc(t('Only an admin can choose this ministry’s leader — leading it opens more of the app.'))+'">🔒</span>' : canSet ? ' <button class="lbLeadAdd'+(picking?' on':'')+'" data-lbleadpick="'+esc(key)+'" aria-label="'+esc(t('Set the leader'))+'" aria-expanded="'+(picking?'true':'false')+'">'+(picking?'×':'＋')+'</button>' : '')+'</span></div>'+
-        (picking ? '<div class="lbLeadPick">'+ppickHtml_({ key:'ml'+i, people:lbLeadPeople_(r.dept, r.min), chosen:r.leaders.map(function(p){ return p.id; }), multi:true, placeholder:t('Type a name to make them a leader'),
-          onPick:function(id){ lbSetLeader_(r.dept, r.min, id, true); }, onRemove:function(id){ lbSetLeader_(r.dept, r.min, id, false); } })+'</div>' : ''); }).join('')+
+  h+='<details class="pulseMore" id="lbLeadsFold"'+((S.lbLeadsOpen || S.lbLeadPick) ? ' open' : '')+'><summary>'+esc(t('Who leads what'))+'</summary>'+lbLeadRowsHtml_(rows, canSet)+
     '<p class="hint" style="margin:6px 0 0">'+esc(canSet ? t('Tap ＋ by a ministry to name its leader. It is the same leader as on their profile in Admin.') : t('A leader is set on each person’s profile by an admin.'))+'</p></details></details>';
   /* Each department's pulse last: one open for an overseer, folded for the Director. */
-  if(pulse && many) h+='<div id="lbPulse"><details class="card lbPulseFold"'+(S.lbPulseOpen?' open':'')+'><summary class="goalCardTitle">📊 '+esc(t('Departments this week'))+'</summary>'+pulse+'</details></div>';
+  if(pulse && many) h+=lbPulseHtml_(pulse);
   return h+'</div>';
 }
 /* The money ahead lives on the Finances tab now (teams/09-finance.js), signed in and
