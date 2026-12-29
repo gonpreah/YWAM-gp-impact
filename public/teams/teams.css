@@ -9839,3 +9839,5 @@ input[type=text].gdBig { padding:8px 0; border:0; border-bottom:2px solid var(--
 #qaBar { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 6px; margin:0 0 14px; padding:4px 0; } #qaBar:has(.qaItem:nth-child(7)) { grid-template-columns:repeat(4, minmax(0, 1fr)); }
 #qaBar .qaBtn { gap:7px; } #qaBar .qaIc { width:58px; height:58px; border-radius:18px; color:var(--onDark); } #qaBar .qaIc svg { width:29px; height:29px; stroke-width:2.4; } #qaBar .qaIc .findEmoji { font-size:28px; }
 #qaBar .qaLabel { font-size:13.5px; font-weight:700; color:var(--onDark); } #qaBar:has(.qaItem:nth-child(7)) .qaLabel { font-size:12.5px; }
+.gdNote { margin:10px 0 4px; font-size:14.5px; line-height:1.5; color:var(--muted); white-space:pre-line; overflow-wrap:anywhere; }
+.gdKr { margin:12px 0; padding:13px 15px; border-radius:16px; background:var(--banner); color:var(--bannerInk); font-size:14.5px; } .gdKr ul { margin:7px 0 11px; padding-left:18px; line-height:1.5; }

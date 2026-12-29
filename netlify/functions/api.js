@@ -3434,6 +3434,14 @@ function canWriteRock_(s, campus, dept, ministry) {
 }
 /* One rock in or changed. `x`: {id?, campus?, dept?, ministry?, title, owner, year, q, status, note}. A new rock
    with no place named is the caller's own campus and department's; an existing one stays where it is. */
+/* A rock that can still be worked on: this quarter's, the next's, and last quarter's while the new one is ROCK_PREV_WEEKS young — the page
+   still shows those, but nobody could change, delete or finish them (29 Dec 2026, Uriah: "when I delete a task or a project, it's not
+   allowing me"). One already done from an earlier quarter is history. `sync`: its tasks still count, done or not. */
+function rockLive_(r, sync) {
+  const n = meetNow_(), next = rockNext_(n), prev = n.q === 1 ? { year: n.year - 1, q: 4 } : { year: n.year, q: n.q - 1 };
+  if ((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q)) return true;
+  return r.year === prev.year && r.q === prev.q && ((n.week - 1) % 13) + 1 <= ROCK_PREV_WEEKS && (sync === true || r.status !== 'done');
+}
 function learnOpen_(r) { return !!(r && r.learn && r.taskN > (r.taskDone || 0)); }
 async function rockSave_(s, x, only) {
   x = x && typeof x === 'object' ? x : {};
@@ -3464,7 +3472,7 @@ async function rockSave_(s, x, only) {
     if (!canWriteRock_(s, campus, dept, ministry)) return { abort: true, ok: false, err: 'not_authorized' };
     let year = Number(x.year), q = Number(x.q);
     if (prev) {
-      if (!((prev.year === n.year && prev.q === n.q) || (prev.year === next.year && prev.q === next.q))) return { abort: true, ok: false, err: 'past' };   // an earlier quarter is history
+      if (!rockLive_(prev)) return { abort: true, ok: false, err: 'past' };   // an earlier quarter is history
       if (!((year === n.year && q === n.q) || (year === next.year && q === next.q))) { year = prev.year; q = prev.q; }
     } else if (!(year === next.year && q === next.q)) { year = n.year; q = n.q; }
     const who = typeof x.owner === 'string' && (inRoom ? inRoom[x.owner] != null : staff.some(function (p) { return p.id === x.owner && (gpRock ? (gpHome_(p) || gpRolesOf_(p).length > 0) : p.campus === campus) && p.active !== false && !p.archived && !isApplicant_(p); }));
@@ -3506,14 +3514,13 @@ function rockPct_(v, prev, status) {
   return was != null ? Math.round(was) : (status === 'done' ? 100 : 0);
 }
 async function rockDelete_(s, id, only) {
-  const n = meetNow_(), next = rockNext_(n);
   return rocksMutate_(function (d) {
     const i = d.rocks.findIndex(function (r) { return r.id === id; });
     if (i === -1 || (only && !only(d.rocks[i]))) return { abort: true, ok: false, err: 'not_found' };
     const r = d.rocks[i];
     if (!canWriteRock_(s, r.campus, r.dept, r.ministry || '') || (isMeRock_(r) && r.owner !== s.id)) return { abort: true, ok: false, err: 'not_authorized' };
     if (learnOpen_(r)) return { abort: true, ok: false, err: 'learn_open' };   // the first rock is finished, not dropped
-    if (!((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q))) return { abort: true, ok: false, err: 'past' };
+    if (!rockLive_(r)) return { abort: true, ok: false, err: 'past' };
     d.rocks.splice(i, 1);
     return { ok: true, rocks: d.rocks };
   });
@@ -26770,12 +26777,11 @@ async function rockTasksSync_(d, ids) {
     if (!Object.keys(want).length) return false;
     const inRock = {}; (await getProj_()).projects.forEach(function (p) { if (p.rockId && want[p.rockId]) inRock[p.id] = p.rockId; });   // a project that is part of the rock: its tasks count for the rock (Dec 2026)
     d.tasks.forEach(function (t) { const w = want[t.rockId || inRock[t.projId] || '']; if (!w || t.status === 'request' || t.status === 'declined') return; w.n++; if (t.done) w.done++; });
-    const n = meetNow_(), next = rockNext_(n);
     let hit = false;
     await rocksMutate_(function (R) {
       R.rocks.forEach(function (r) {
         const w = want[r.id]; if (!w) return;
-        if (!((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q))) return;
+        if (!rockLive_(r, true)) return;
         if (!w.n) { if (r.taskN) { delete r.taskN; delete r.taskDone; hit = true; } return; }
         const pct = Math.round(100 * w.done / w.n), st = pct >= 100 ? 'done' : (r.status === 'done' ? 'on' : (r.status || 'on'));
         if (r.taskN === w.n && r.taskDone === w.done && r.pct === pct && r.status === st) return;
@@ -26789,11 +26795,41 @@ async function rockTasksSync_(d, ids) {
 /* the rock a task may be put under: one the person can see, this quarter or next */
 async function rockForTask_(s, id) {
   const rid = str_(id, 120); if (!rid || boardScope.getStore()) return null;
-  const n = meetNow_(), next = rockNext_(n);
-  /* last quarter's unfinished rock, in the new quarter's first ROCK_PREV_WEEKS (the page's rkPrevOpen_): its work goes on */
-  const prev = n.q === 1 ? { year: n.year - 1, q: 4 } : { year: n.year, q: n.q - 1 }, early = ((n.week - 1) % 13) + 1 <= ROCK_PREV_WEEKS;
-  return rocksSeen_(s, await getRocks_()).find(function (r) { return r.id === rid && ((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q) ||
-    (early && r.status !== 'done' && r.year === prev.year && r.q === prev.q)); }) || null;
+  return rocksSeen_(s, await getRocks_()).find(function (r) { return r.id === rid && rockLive_(r); }) || null;
+}
+/* The key results an old objective's rock carries in its note ("• text — 60%", rocksSeed_) as real tasks under it (29 Dec 2026, Uriah: "they
+   used to be OKRs. And there were a bunch of key results that were really more like tasks"): 100% is done, part of the way is Doing with
+   how far in its notes, the rest to do; in the rock's team's list, to its owner. Those lines then leave the note. Once a rock. */
+const ROCK_KR_RE = /^\s*[•*-]\s+(.+?)(?:\s+[—–-]\s*(\d{1,3})\s*%)?\s*$/;
+async function rockNoteTasks(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s || boardScope.getStore()) return { ok: false };
+  const rock = await rockForTask_(s, id); if (!rock) return { ok: false, err: 'not_found' };
+  if (!canWriteRock_(s, rock.campus, rock.dept, rock.ministry || '')) return { ok: false, err: 'not_authorized' };
+  const krs = String(rock.note || '').split('\n').map(function (l) { return ROCK_KR_RE.exec(l); }).filter(Boolean).slice(0, 20);
+  if (!krs.length) return { ok: false, err: 'none' };
+  const now = new Date().toISOString();
+  const w = await mutateKey_('gpTasks', {}, function (d) {
+    if (!Array.isArray(d.lists)) d.lists = []; if (!Array.isArray(d.tasks)) d.tasks = [];
+    if (d.tasks.some(function (t) { return t.rockId === rock.id && t.kr; })) return { abort: true, ok: true };   // made already: only the note is left to tidy
+    const L = (isMeRock_(rock) || rock.campus === GP_CAMPUS ? gptMyList_(d, s) : gptMinList_(d, rock.campus, rock.dept, rock.dept === LEADERSHIP_DEPT ? '' : (rock.ministry || ''), s.id)).list;
+    if (!L) return { abort: true, ok: false, err: 'no_list' };
+    if (d.tasks.length + krs.length > GPT_MAX.tasks) return { abort: true, ok: false, err: 'too_many' };
+    let o = d.tasks.filter(function (t) { return t.listId === L.id; }).length;
+    krs.forEach(function (m) {
+      const pct = Math.min(100, Number(m[2]) || 0), t = { id: gptId_('tk'), listId: L.id, title: str_(m[1], GPT_MAX.title), notes: '', due: '', time: '', done: pct >= 100, doneAt: pct >= 100 ? now : '', doneBy: pct >= 100 ? s.id : '',
+        assignees: rock.owner ? [rock.owner] : [], assignedAt: rock.owner ? { [rock.owner]: now } : {}, status: 'open', from: null, created: now, by: s.id, updated: now, order: o++, rockId: rock.id, kr: true };
+      if (pct > 0 && pct < 100) { t.stage = 'doing'; t.notes = pct + '%'; }
+      d.tasks.push(t);
+    });
+    return { ok: true };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  await rocksMutate_(function (R) {
+    const r = R.rocks.find(function (y) { return y.id === rock.id; }); if (!r) return { abort: true, ok: true };
+    r.note = String(r.note || '').split('\n').filter(function (l) { return !ROCK_KR_RE.test(l); }).join('\n').trim(); r.updated = now; r.updatedBy = s.id; return { ok: true };
+  });
+  await rockTasksSync_(await getGpt_(), [rock.id]);
+  return Object.assign(await getGpTasks(username, pin), { rocks: rocksSeen_(s, await getRocks_()), made: krs.length });
 }
 const ROCK_PREV_WEEKS = 4;
 /* ==================== Projects & tasks, week by week — beta part 'workscore' (teams/89-workscore.js, Dec 2026, Uriah) ====================
@@ -29393,7 +29429,7 @@ function demoStore_(data) {
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
 /* Admin → User view (Dec 2026) signs in to the same made-up campus as its ministry leader or its Campus Director */
 const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
-const DEMO_WRITES = ['saveRock', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
+const DEMO_WRITES = ['saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
@@ -34051,6 +34087,7 @@ const HANDLERS = {
   recapSongSave: function (a) { return recapSongSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   saveEntries: function (a) { return saveEntries(a[0], a[1], a[2], a[3], a[4]); },
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
+  rockNoteTasks: function (a) { return rockNoteTasks(a[0], a[1], a[2]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },
   getWorkScore: function (a) { return getWorkScore(a[0], a[1], a[2]); },
   getRocksNow: function (a) { return getRocksNow(a[0], a[1]); },

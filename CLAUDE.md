@@ -9381,6 +9381,11 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
 - **Issues**: Make a task (what we will do, in 7 days; the task is made first, then the issue settled), New project, up a step (`issueMove`), Solved; a
   stuck task makes an issue. In the leadership meeting an issue on the table also has Make it a project / a rock (`gdMeetBtnsHtml_`).
 - **Deleting**: a task (its sheet), a project or a rock (its page; its tasks are kept).
+- **Last quarter's unfinished rocks** can be changed, deleted and worked on for the new quarter's first `ROCK_PREV_WEEKS` (4) weeks (`rockLive_`; they
+  were shown but answered `past`). **Key results an old objective left in a rock's note** ("• text — 60%") show on its page with **Make them tasks**
+  (`rockNoteTasks`, once a rock: 100% done, part way Doing with "70%" in its notes). tests/test-rock-left.mjs.
+- **`gpAsk_` and a page that redraws under the question** (19-ux.js): a button asked from that is no longer on the page is put back out of sight
+  to be pressed again, or a handler listening on the document never hears the Yes.
 - While on (`gdOn_`) it stands in for GP Tasks, Projects, Rocks & Projects and Issues wherever the app opens them (`gdTakes_`, `gdEnter_`). **Opened to everyone 29 Dec 2026,
   with no way back on the page** (Uriah: "don't give the option to go back just push the new one"): Andrew's four tabs are still a beta part, opened
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".

@@ -117,7 +117,10 @@ function gpAskReplay_(sheet){
   try { ne = /^key/.test(ev.type) ? new KeyboardEvent(ev.type, { key:ev.key, bubbles:true, cancelable:true }) : ev.type==='click' ? new MouseEvent('click', { bubbles:true, cancelable:true }) : new Event(ev.type, { bubbles:true, cancelable:true }); }
   catch(e){ return; }
   _gpAsk.passed=sheet.passed;
-  try { el.dispatchEvent(ne); } finally { _gpAsk.passed=null; }
+  /* the page may have drawn itself again while the question was up, and the button asked from is off the page: a handler that listens on the
+     document would never hear it (29 Dec 2026: deleting a task did nothing). So what it was in is put back, out of sight, for the moment */
+  var top=el, host=null; if(!el.isConnected){ while(top.parentNode && top.parentNode.nodeType===1) top=top.parentNode; host=document.createElement('div'); host.hidden=true; host.appendChild(top); document.body.appendChild(host); }
+  try { el.dispatchEvent(ne); } finally { _gpAsk.passed=null; if(host) host.remove(); }
 }
 function gpAskClose_(){ _gpAsk.sheet=null; var r=document.getElementById('askRoot'); if(r) r.remove(); }
 function gpAskOpen_(kind, msg, def, ev){
