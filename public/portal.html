@@ -2587,7 +2587,7 @@ function questionInputHtml_(q, v, prefix){
     return '<div class="optList">'+(q.options||[]).map(function(o){ var val=o.en||o.km; return '<label class="opt"><input type="checkbox" data-ans="'+esc(q.id)+'" data-multi="1" value="'+esc(val)+'"'+(arr.indexOf(val)>-1?' checked':'')+'> <span>'+esc(lt_(o))+'</span></label>'; }).join('')+'</div>';
   }
   var type = q.type==='date' ? 'date' : q.type==='number' ? 'number' : q.type==='email' ? 'email' : q.type==='phone' ? 'tel' : 'text';
-  return '<input type="'+type+'" data-ans="'+esc(q.id)+'" id="'+name+'" value="'+esc(v||'')+'"'+(q.type==='number'?' inputmode="numeric"':'')+'>';
+  return '<input type="'+type+'" data-ans="'+esc(q.id)+'" id="'+name+'" value="'+esc(v||'')+'"'+(q.type==='number'?' inputmode="numeric" min="0"':'')+'>';
 }
 function questionHtml_(q, v, prefix, missing){
   return '<div class="qBlock'+(missing?' missing':'')+'" data-qid="'+esc(q.id)+'"><div class="qLabel">'+esc(lt_(q.label))+(q.required?' <span class="req">*</span>':'')+'</div>'+
@@ -3803,7 +3803,7 @@ function teamHeadcount_(answers, members, fallback){
   return out;
 }
 /* the application's own total: "how many people in total, leaders included", else its men + women */
-function teamSaid_(a){ a=a||{}; var n=function(v){ return Number(v)||0; }; return n(a.size) || (n(a.males)+n(a.females)); }
+function teamSaid_(a){ a=a||{}; var n=function(v){ var x=Number(v)||0; return x>0 ? x : 0; }; return n(a.size) || (n(a.males)+n(a.females)); }   // a total below 1 ("-4") is nothing said
 function teamHeadLine_(hc, said){
   var n=Math.max(hc.total, said||0);
   var line=n===1 ? t('1 person') : gpT('{n} people, leaders included',{n:n});

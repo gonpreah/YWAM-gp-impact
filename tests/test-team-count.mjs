@@ -85,6 +85,12 @@ ok('the request has the team, with its size counting everyone', q && q.size === 
 ok('… what the application said in total', q && q.said === 6);
 ok('… how many lead it (the leader and two co-leaders)', q && q.leaders === 3);
 ok('… and the names listed', q && q.people.length === 9);
+/* a slip in the form: "-4" as the total (Dec 2026, YWAM Santa Cruz) is nothing said — never "their application says -4" */
+mem.candidates[0].portal.form.answers = Object.assign({}, ANS, { size: '-4' });
+{ const rr = await call('getHospitality', ['hana', '1234', 'siemreap']);
+  const qq = rr && rr.ok && (rr.requests || []).find(x => x.candidateId === 'cand_1');
+  ok('a total below 1 in the application is not passed on as what it said', qq && qq.said === null && qq.size === 9, qq && [qq.said, qq.size].join()); }
+mem.candidates[0].portal.form.answers = ANS;
 const q2 = r && r.ok && (r.requests || []).find(x => x.candidateId === 'cand_2');
 ok('a team that has said nothing yet is not given a made-up number', !q2 || !q2.size, q2 && q2.size);
 

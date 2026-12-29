@@ -100,6 +100,12 @@ body.tv { background:radial-gradient(1200px 700px at 15% 10%, #3a2c80 0%, transp
       post('info', {}).then(take, function(){ ERR = 'net'; render(); });
     }).then(function(){ if (after) after(); });
   }
+  /* this phone's own random id: the limit on how many words is a phone's, not the Wi-Fi's (a whole room shares one address) */
+  function rnd(n){ var d = '', a = new Uint8Array(n); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256); }
+    for (var j = 0; j < a.length; j++) d += ('0' + a[j].toString(16)).slice(-2); return d; }
+  function devId(){ var d = ''; try { d = localStorage.getItem('gp-pray-dev') || ''; } catch (e) {}
+    if (!/^[a-f0-9]{16,32}$/.test(d)){ d = rnd(12); try { localStorage.setItem('gp-pray-dev', d); } catch (e) {} }
+    return d; }
   function post(op, x){ return fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ fn:'icpWordPlay', args:[TOKEN, op, x] }) }).then(function(r){ return r.json(); }); }
   function take(d){
     if (d && d.ok && d.board){ B = d.board; ERR = ''; }
@@ -137,12 +143,23 @@ body.tv { background:radial-gradient(1200px 700px at 15% 10%, #3a2c80 0%, transp
     if (s) s.onclick = function(){
       if (busy) return; var text = (draft.text || '').trim(); if (text.length < 2){ ERR = 'empty'; render(); return; }
       busy = true; s.disabled = true; s.innerHTML = two('កំពុងផ្ញើ…', 'Sending…');
-      post('add', { text:text, name:(draft.name || '').trim(), website:(document.getElementById('website') || {}).value || '' }).then(function(d){
+      /* a whole room can press Send in the same few seconds: "busy" (or a lost connection) is asked again by itself, up to five times,
+         while the button still says Sending. The word carries its own one-time id, so asking twice never writes it twice. */
+      if (!draft.rid || draft.ridFor !== text){ draft.rid = rnd(5); draft.ridFor = text; }
+      var body = { text:text, name:(draft.name || '').trim(), dev:devId(), rid:draft.rid, website:(document.getElementById('website') || {}).value || '' }, tries = 0;
+      var done = function(d){
         busy = false;
-        if (d && d.ok){ if (d.mine){ mine[d.mine] = 1; try { localStorage.setItem('gp-pray-mine', JSON.stringify(mine)); } catch (e) {} } sent = true; draft.text = ''; ERR = ''; if (d.board) B = d.board; }
+        if (d && d.ok){ if (d.mine){ mine[d.mine] = 1; try { localStorage.setItem('gp-pray-mine', JSON.stringify(mine)); } catch (e) {} } sent = true; draft.text = ''; draft.rid = ''; ERR = ''; if (d.board) B = d.board; }
         else ERR = (d && d.err) || 'fail';
         render(); window.scrollTo(0, 0);
-      }, function(){ busy = false; ERR = 'fail'; render(); });
+      };
+      var go = function(){
+        post('add', body).then(function(d){
+          if (d && !d.ok && d.err === 'busy' && ++tries < 6){ setTimeout(go, 600 + Math.random() * 900); return; }
+          done(d);
+        }, function(){ if (++tries < 3){ setTimeout(go, 1200 + Math.random() * 800); return; } done(null); });
+      };
+      go();
     };
   }
   var draft = { text:'', name:'' }; try { draft.name = localStorage.getItem('gp-pray-name') || ''; } catch (e) {}

@@ -20,10 +20,13 @@ var G4_TX={
   listsHint:{en:'Tap <b>Lists</b> to choose which lists show in this row',km:'ចុច <b>បញ្ជី</b> ដើម្បីជ្រើសបញ្ជីដែលបង្ហាញក្នុងជួរនេះ'}, first:{en:'always first',km:'នៅមុខគេជានិច្ច'}, listsMore:{en:'More options',km:'ជម្រើសផ្សេងទៀត'}, listOpts:{en:'Rename, share, colour and delete are for the list that is open: {name}',km:'ប្ដូរឈ្មោះ ចែករំលែក ពណ៌ និងលុប គឺសម្រាប់បញ្ជីដែលកំពុងបើក៖ {name}'},
   preMine:{en:'Just mine',km:'តែរបស់ខ្ញុំ'}, preMin:{en:'My ministries',km:'ការបម្រើរបស់ខ្ញុំ'}, preAll:{en:'Everything',km:'ទាំងអស់'}, dcOn:{en:'Colour by department',km:'ពណ៌តាមនាយកដ្ឋាន'},
   mineOnly:{en:'Mine (personal)',km:'របស់ខ្ញុំ (ផ្ទាល់ខ្លួន)'}, rlTitle2:{en:'Q{q} rocks / projects',km:'ថ្មធំ / គម្រោង ត្រីមាស {q}'}, rlLoose:{en:'{n} not linked',km:'{n} មិនទាន់ភ្ជាប់'},
+  unlSub:{en:'Team tasks that aren’t part of a rock or project yet. Link the ones that belong to one — the rest are fine as they are.',km:'កិច្ចការក្រុមដែលមិនទាន់ជាផ្នែកនៃថ្មធំ ឬគម្រោង។ ភ្ជាប់អ្វីដែលត្រូវភ្ជាប់ — នៅសល់ទុកដូច្នេះក៏បាន។'}, unlLink:{en:'Link',km:'ភ្ជាប់'}, unlFine:{en:'These are fine as they are',km:'ទុកដូច្នេះក៏បាន'}, unlTiny:{en:'Link to a rock or project',km:'ភ្ជាប់ទៅថ្មធំ ឬគម្រោង'},
   rlRocks:{en:'Rocks · this quarter’s priorities',km:'ថ្មធំ · អាទិភាពនៃត្រីមាសនេះ'}, rlProjs:{en:'Projects on their own',km:'គម្រោងដាច់ដោយឡែក'}, addTaskT:{en:'＋ Task',km:'＋ កិច្ចការ'},
   rlTap2:{en:'Tap one to open it. ＋ Task adds a task that is already linked to it.',km:'ចុចមួយដើម្បីបើក។ ＋ កិច្ចការ បន្ថែមកិច្ចការដែលភ្ជាប់ជាមួយវារួចហើយ។'},
   linkTo:{en:'Link to a rock / project',km:'ភ្ជាប់ទៅថ្មធំ / គម្រោង'}, linkTeam:{en:'Whose rocks and projects',km:'ថ្មធំ និងគម្រោងរបស់អ្នកណា'}, linkNone:{en:'No rocks or projects here yet.',km:'មិនទាន់មានថ្មធំ ឬគម្រោងនៅទីនេះទេ។'},
   linkOther:{en:'This belongs to {team}. The task counts toward their work.',km:'នេះជារបស់ {team}។ កិច្ចការនេះរាប់ចូលការងាររបស់ពួកគេ។'},
+  nWhat:{en:'What needs doing?',km:'ត្រូវធ្វើអ្វី?'}, nToday:{en:'Today',km:'ថ្ងៃនេះ'}, nTomorrow:{en:'Tomorrow',km:'ថ្ងៃស្អែក'}, nNextWk:{en:'Next week',km:'សប្តាហ៍ក្រោយ'}, nPick:{en:'Pick a day',km:'ជ្រើសថ្ងៃ'}, nTime:{en:'Time',km:'ម៉ោង'},
+  linkFor:{en:'For “{t}”',km:'សម្រាប់ «{t}»'}, linked:{en:'Linked to {name}',km:'បានភ្ជាប់ទៅ {name}'}, swapT:{en:'Your three weekly goals are full',km:'គោលដៅប្រចាំសប្តាហ៍ទាំងបីរបស់អ្នកពេញហើយ'}, swapQ:{en:'Which one should make room for “{t}”?',km:'មួយណាគួរទុកកន្លែងឲ្យ «{t}»?'}, swapped:{en:'Swapped into this week’s goals ⭐',km:'បានប្តូរចូលគោលដៅសប្តាហ៍នេះ ⭐'}, swapKeep:{en:'Keep my three',km:'រក្សាទាំងបីរបស់ខ្ញុំ'},
   fDesc:{en:'Description',km:'ការពិពណ៌នា'}, fDate:{en:'Deadline',km:'ថ្ងៃកំណត់'}, fWho:{en:'Who (one or more people)',km:'អ្នកណា (ម្នាក់ ឬច្រើននាក់)'},
   addTaskP:{en:'Add a task…',km:'បន្ថែមកិច្ចការ…'}, who:{en:'Who',km:'អ្នកណា'}, byWhen:{en:'By when',km:'ត្រឹមពេលណា'}, everyone:{en:'Everyone else',km:'អ្នកផ្សេងទៀត'},
   hereAt:{en:'You’re looking at',km:'អ្នកកំពុងមើល'}, hereBack:{en:'Back to the task',km:'ត្រឡប់ទៅកិច្ចការ'},
@@ -45,9 +48,14 @@ var G4_TX={
   pPage:{en:'A job with a finish line. Its bar fills as its tasks are done.',km:'ការងារដែលមានទីបញ្ចប់។ របាររបស់វាពេញឡើងនៅពេលកិច្ចការរួច។'},
   rPage:{en:'One of this quarter’s big goals. Done when everything in it is done.',km:'គោលដៅធំមួយនៃត្រីមាសនេះ។ រួចនៅពេលអ្វីៗក្នុងវារួចរាល់។'},
   putRock:{en:'Part of a rock',km:'ជាផ្នែកនៃថ្មធំ'}, noneRock:{en:'Not part of a rock',km:'មិនមែនជាផ្នែកនៃថ្មធំ'},
-  rp:{en:'Rocks/Projects',km:'ថ្មធំ/គម្រោង'}, rpLead:{en:'Rocks are this quarter’s big priority projects. Projects are any other job with a finish line. Tasks go under either.',km:'ថ្មធំ គឺជាគម្រោងអាទិភាពធំៗនៃត្រីមាសនេះ។ គម្រោង គឺជាការងារផ្សេងទៀតដែលមានចំណុចបញ្ចប់។ កិច្ចការស្ថិតនៅក្រោមមួយណាក៏បាន។'},
+  rp:{en:'Projects',km:'គម្រោង'}, rpLead:{en:'Rocks are this quarter’s big priority projects. Projects are any other job with a finish line. Tasks go under either.',km:'ថ្មធំ គឺជាគម្រោងអាទិភាពធំៗនៃត្រីមាសនេះ។ គម្រោង គឺជាការងារផ្សេងទៀតដែលមានចំណុចបញ្ចប់។ កិច្ចការស្ថិតនៅក្រោមមួយណាក៏បាន។'},
   showWhat:{en:'Rocks, projects or both',km:'ថ្មធំ គម្រោង ឬទាំងពីរ'}, kDay:{en:'Day',km:'ថ្ងៃ'}, kTask:{en:'Task',km:'កិច្ចការ'},
   showAll:{en:'Both',km:'ទាំងពីរ'}, showR:{en:'Rocks',km:'ថ្មធំ'}, showP:{en:'Projects',km:'គម្រោង'}, timeline:{en:'Timeline',km:'តារាងពេលវេលា'},
+  onlyMine:{en:'Only mine',km:'តែរបស់ខ្ញុំ'},
+  laneR:{en:'This quarter’s priorities',km:'អាទិភាពនៃត្រីមាសនេះ'}, laneP:{en:'Everything else with a finish line',km:'អ្វីៗផ្សេងទៀតដែលមានទីបញ្ចប់'},
+  helpBack:{en:'Use the GP Tasks everyone has instead',km:'ប្រើ GP Tasks ដែលគ្រប់គ្នាមានវិញ'},
+  delP:{en:'Delete this project',km:'លុបគម្រោងនេះ'}, delR:{en:'Delete this rock',km:'លុបថ្មធំនេះ'}, deleted:{en:'Deleted — its tasks are still in GP Tasks',km:'បានលុប — កិច្ចការរបស់វានៅក្នុង GP Tasks'},
+  priL:{en:'Priority',km:'អាទិភាព'}, priHigh:{en:'High',km:'ខ្ពស់'}, priNormal:{en:'Normal',km:'ធម្មតា'}, priLow:{en:'Low',km:'ទាប'},
   whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams',km:'ក្រុមរបស់ខ្ញុំ'}, me:{en:'Just mine',km:'តែរបស់ខ្ញុំ'},
   onOwn:{en:'Projects on their own',km:'គម្រោងដោយឡែក'}, inRockN:{en:'{n} projects',km:'គម្រោង {n}'}, openIt:{en:'Open',km:'បើក'},
   noRP:{en:'Nothing here yet. Tap ＋ to add a rock or a project.',km:'មិនទាន់មានអ្វីនៅទីនេះទេ។ ចុច ＋ ដើម្បីបន្ថែមថ្មធំ ឬគម្រោង។'}, kindQ:{en:'What is it?',km:'វាជាអ្វី?'},
@@ -109,14 +117,13 @@ function g4Beta_(){ return typeof featureOn_==='function' && typeof BETA_C!=='un
 function g4On_(){ return !gpTasksApp_() && g4Beta_() && typeof pjOn_==='function' && pjOn_(); }
 /* the line under a task: both apps */
 function g4LinkOn_(){ return g4Beta_() && !!S.me && !S.guest && !S.student && !S.board && !S.teamApp; }
-function g4T_(){ return S.g4 || (S.g4={ part:'rp', show:lsGet('gp-g4-show')||'all', team:'mine', exp:'', look:['list','time'].indexOf(lsGet('gp-g4-look2'))>-1 ? lsGet('gp-g4-look2') : 'board', inLook:'list', open:null, help:false, box:null, t:{}, doneOpen:false, mini:null }); }
+function g4T_(){ return S.g4 || (S.g4={ part:'rp', show:'all', team:'mine', exp:'', look:lsGet('gp-g4-look2')==='list' ? 'list' : 'board', inLook:'list', open:null, help:false, box:null, t:{}, doneOpen:false, mini:null }); }
 
 /* ---------- the row of tabs ---------- */
 function g4IssueN_(){ return ((pjT_().d||{}).issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).length; }
 function g4SegHtml_(on){
   if(on==='projects' || on==='rocks') on='rp'; else if(on!=='calendar' && on!=='rp' && on!=='issues') on='tasks';
-  var olo=typeof olOn_==='function' && olOn_();   // beta 'onelist': the second tab is just Projects (92-onelist.js)
-  var tabs=[['tasks',g4Ico_('tasks',17),g4_('tasks'), S.gpt ? gptInboxCount_() : S.gpTaskInfo ? S.gpTaskInfo.inbox : 0],['rp',olo ? g4Ico_('projects',17) : '<span class="g4RpIc">'+g4Ico_('rocks',15)+g4Ico_('projects',15)+'</span>',olo ? g4_('projects') : g4_('rp'),0],['issues',g4Ico_('issues',17),g4_('issues'), g4IssueN_()]];
+  var tabs=[['tasks',g4Ico_('tasks',17),g4_('tasks'), S.gpt ? gptInboxCount_() : S.gpTaskInfo ? S.gpTaskInfo.inbox : 0],['rp',g4Ico_('projects',17),g4_('rp'),0],['issues',g4Ico_('issues',17),g4_('issues'), g4IssueN_()]];
   /* a slim row like the list tabs under it (Dec 2026, Andrew: "smaller … seamless with the layout"); the calendar, the help and light / dark are
      quiet line icons up beside ← My Home, so the row is the three tabs alone */
   var ln=function(d){ return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; }, th=gptThemeNow_();
@@ -133,7 +140,7 @@ function g4Go_(part){
   if(part==='tasks'){ S.gptPageScope=null; S.gptFrom='week'; S.wk=''; S.view='tasks'; }
   else if(part==='issues'){ var P=pjT_(); P.part='issues'; P.sheet=null; P.f=null; S.view='projects'; }
   else if(part==='calendar'){ S.view='calendar'; }
-  else { T.part='rp'; if(part==='rocks' || part==='projects') T.show=part; S.view='gp4'; }
+  else { T.part='rp'; S.view='gp4'; }
   S.pjHw=false; render(); window.scrollTo(0,0);
 }
 /* Projects' own page, opened from somewhere else (My Home's GP Tasks box, a Rocks tab): the Tasks tab for the box, Projects for the rest */
@@ -164,6 +171,11 @@ function g4Prog_(k, id){
     if(x) return { n:0, done:0, pct:rockPctOf_(x) }; return { n:0, done:0, pct:0 }; }
   return { n:n, done:d, pct:Math.round(100*d/n) };
 }
+/* A task is done or not — To do · Doing · Done is for rocks and projects only (Dec 2026, Andrew: "that's only for the projects and rocks, not for tasks …
+   you just press the little check button … and it's done"). So in the four tabs a task's sheet has no stage picker, its row no stage chip, and a
+   project's page is its tasks to tick, with no board of them. true brings the stages back. */
+var G4_TASK_STAGES=false;
+function g4NoStages_(){ return !G4_TASK_STAGES && g4On_(); }
 function g4Col_(p){ var g=g4Prog_('project', p.id), any=g4TasksOf_('project', p.id).some(function(t){ return !t.done && t.stage==='doing'; });
   if((g.n && g.done===g.n) || p.status==='done') return 'done'; if(g.done || any || p.status==='doing' || p.status==='stuck') return 'doing'; return 'todo'; }
 function g4Bar_(pct, cls){ return '<span class="g4Bar'+(cls?' '+cls:'')+'"><i style="width:'+Math.max(0, Math.min(100, pct))+'%"></i></span>'; }
@@ -184,7 +196,7 @@ function g4PageHtml_(){
   else h+=g4RpHtml_();
   h+='</div>';
   if(!T.open && !T.box) h+='<button class="gtFab" id="g4Plus" aria-label="'+esc(T.show==='rocks' ? g4_('newR') : g4_('newP'))+'">＋</button>';
-  return h+g4BoxHtml_();
+  return h+g4BoxHtml_()+(T.part==='rp' && !T.open && T.look==='list' && g4ColsOk_() ? gdSheetHtml_() : '');   // the swiped board's own sheets (94-gptodo.js)
 }
 function g4SegLook_(cur, attr){ return '<div class="ctSeg g4Look" role="group">'+['list','board'].map(function(v){ return '<button class="ctTab'+(cur===v?' on':'')+'" '+attr+'="'+v+'" aria-pressed="'+(cur===v)+'">'+esc(g4_(v))+'</button>'; }).join('')+'</div>'; }
 function g4ProjCardHtml_(p){
@@ -216,10 +228,13 @@ function g4RocksHtml_(){
 }
 /* The boards look and move like the leadership Kanban (Dec 2026, Andrew): its columns, small cards with a coloured edge, one line of
    who · when · ☑ n/m under the title; hold a card (or drag it with a mouse) to move it — teams/07-health-leave.js leadDrag_. */
-function g4LeadCols_(items, card){
-  return '<div class="g4LeadBoard" id="g4Board"><div class="leadCols" style="--leadN:3">'+['todo','doing','done'].map(function(c){ var l=items.filter(function(x){ return x.col===c; });
+function g4ColsOnly_(items, card, quiet){   // quiet: an empty column says nothing (a lane of the Projects board)
+  return '<div class="leadCols" style="--leadN:3">'+['todo','doing','done'].map(function(c){ var l=items.filter(function(x){ return x.col===c; });
     return '<div class="leadCol" data-g4col="'+c+'"><div class="leadColHead"><span>'+esc(g4_(c))+'</span><span class="leadColN">'+l.length+'</span></div>'+
-      l.map(card).join('')+(!l.length ? '<p class="hint leadEmpty">'+esc(t('Nothing here yet.'))+'</p>' : '')+'</div>'; }).join('')+'</div>'+
+      l.map(card).join('')+(!l.length && !quiet ? '<p class="hint leadEmpty">'+esc(t('Nothing here yet.'))+'</p>' : '')+'</div>'; }).join('')+'</div>';
+}
+function g4LeadCols_(items, card){
+  return '<div class="g4LeadBoard" id="g4Board">'+g4ColsOnly_(items, card)+
     '<p class="hint leadDragHint">'+esc(t('Tap a card to open it. Hold and drag it to move it.'))+'</p></div>';
 }
 function g4MetaHtml_(who, due, done, n, extra){
@@ -244,7 +259,7 @@ function g4BoardHtml_(items, tasks){
 }
 /* hold-and-drag on the beta boards; called from bind() after every render */
 function g4BoardDrag_(){
-  var b=document.querySelector('#g4Board .leadCols'); if(!b || typeof leadDrag_!=='function') return;
+  var gb=document.getElementById('g4Board'), b=gb && (gb.classList.contains('g4Lanes') ? gb : gb.querySelector('.leadCols')); if(!b || typeof leadDrag_!=='function') return;   // the Projects board is two lanes of columns
   leadDrag_(function(key, target, touch){
     var btn=target && target.closest ? target.closest('button,a') : null;
     if(btn){ if(touch) btn.click(); return; }   // a finger on a tick, Open ›, a title: do that (a mouse's own click already does)
@@ -266,7 +281,7 @@ function g4MoveTask_(id, col){
 }
 function g4TaskRowHtml_(x){
   var who=(x.assignees||[]).filter(function(id){ return id!==S.me.id; }).map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ');
-  var meta=[x.due ? '📅 '+gptWhen_(x) : '', who ? '👤 '+who : '', !x.done && x.stage==='doing' ? '▶ '+g4_('doing') : ''].filter(Boolean).join(' · ');
+  var meta=[x.due ? '📅 '+gptWhen_(x) : '', who ? '👤 '+who : '', G4_TASK_STAGES && !x.done && x.stage==='doing' ? '▶ '+g4_('doing') : ''].filter(Boolean).join(' · ');
   return '<div class="g4TRow'+(x.done?' done':'')+'" data-g4task="'+esc(x.id)+'"><button class="gtCheck'+(x.done?' on':'')+'" data-g4tick="'+esc(x.id)+'" aria-label="'+esc(x.done ? t('Mark not done') : t('Mark done'))+'">'+(x.done?'✓':'')+'</button>'+
     '<span class="g4RowT"><span>'+esc(x.title)+'</span>'+(meta ? '<small>'+esc(meta)+'</small>' : '')+'</span></div>';
 }
@@ -287,9 +302,9 @@ function g4ProjPageHtml_(p){
   var Q=rkQ_('now'), N=rkQ_('next'), choices=rocksAll_().filter(function(x){ return x.campus===p.campus && ((x.year===Q.year && x.q===Q.q) || (x.year===N.year && x.q===N.q)) && pjShown_(pjRockItem_(x), 'mine'); });
   var rk=r ? '<button class="g4Tag rockL" data-g4open="rock|'+esc(r.id)+'">'+esc(g4_('inRock',{name:r.title}))+' ›</button>' : '';
   var sel=G4_NEST && (choices.length || r) ? '<label class="g4RockPick"><span class="g4PickL">'+esc(g4_('putRock'))+'</span><select id="g4RockSel" aria-label="'+esc(g4_('putRock'))+'"><option value="">'+esc(g4_('noneRock'))+'</option>'+choices.map(function(x){ return '<option value="'+esc(x.id)+'"'+(p.rockId===x.id?' selected':'')+'>'+esc(x.title)+'</option>'; }).join('')+'</select></label>' : '';
-  var h=g4Head_(p.title, g4_('project'), 'proj', g4_('pPage'), g, rk)+sel+g4SegLook_(T.inLook, 'data-g4inlook');
-  if(T.inLook==='board') return h+g4BoardHtml_(l.map(function(x){ return { col:x.done ? 'done' : (x.stage==='doing' ? 'doing' : 'todo'), title:x.title, id:x.id, meta:x.due ? '📅 '+gptWhen_(x) : '' }; }), true)+'<p class="sub g4Note">'+esc(g4_('bNoteT'))+'</p>'+g4AddTaskHtml_('project|'+p.id);
-  return h+g4TaskListHtml_(l, 'project|'+p.id);
+  var h=g4Head_(p.title, g4_('project'), 'proj', g4_('pPage'), g, rk)+g4PriPickHtml_(p)+sel+(G4_TASK_STAGES ? g4SegLook_(T.inLook, 'data-g4inlook') : '');
+  if(G4_TASK_STAGES && T.inLook==='board') return h+g4BoardHtml_(l.map(function(x){ return { col:x.done ? 'done' : (x.stage==='doing' ? 'doing' : 'todo'), title:x.title, id:x.id, meta:x.due ? '📅 '+gptWhen_(x) : '' }; }), true)+'<p class="sub g4Note">'+esc(g4_('bNoteT'))+'</p>'+g4AddTaskHtml_('project|'+p.id);
+  return h+g4TaskListHtml_(l, 'project|'+p.id)+g4DelHtml_('project', p);
 }
 function g4RockPageHtml_(r){
   var T=g4T_(), g=g4Prog_('rock', r.id), ps=g4ProjsIn_(r.id), own=g4Tasks_().filter(function(t){ return t.rockId===r.id; }), rv=T.rv||'week'; if(!G4_NEST && rv==='proj') rv='week';
@@ -305,7 +320,13 @@ function g4RockPageHtml_(r){
     body+='<div class="g4Sec g4SecLink"><button class="g4Link proj" data-g4go="project|'+esc(p.id)+'">📁 '+esc(p.title)+'</button></div><div class="g4Tasks">'+l.map(g4TaskRowHtml_).join('')+'</div>'; });
   var o=own.filter(keep); if(o.length){ any=true; body+='<div class="g4Sec">'+esc(g4_('rockOwn'))+'</div><div class="g4Tasks">'+o.map(g4TaskRowHtml_).join('')+'</div>'; }
   h+='<div id="g4RockTasks">'+(any ? body : '<p class="sub g4Empty" id="g4WeekNone">'+esc(rv==='week' ? g4_('weekNone') : g4_('noTasks'))+'</p>')+'</div>';
-  return h+g4AddTaskHtml_('rock|'+r.id);
+  return h+g4AddTaskHtml_('rock|'+r.id)+g4DelHtml_('rock', r);
+}
+/* Delete a project or a rock from its own page (Dec 2026, Andrew: "in the projects, how to delete a project?"): a quiet button at the foot, asked first; its
+   tasks stay in GP Tasks, no longer linked. Only for someone who may change it. */
+function g4DelHtml_(k, x){
+  var it=k==='rock' ? pjRockItem_(x) : pjProjItem_(x); if(!it || !it.can) return '';
+  return '<div class="g4DelRow"><button class="linkbtn g4Del" id="g4Del" data-g4del="'+esc(k+'|'+x.id)+'">🗑 '+esc(g4_(k==='rock' ? 'delR' : 'delP'))+'</button></div>';
 }
 
 /* ---------- Rocks & Projects, one tab (Dec 2026, Andrew, after talking with Uriah: "rocks are projects, they're just bigger
@@ -319,24 +340,22 @@ function g4RpRocks_(){ var T=g4T_(), Q=rkQ_('now'), N=rkQ_('next');
 function g4RpProjs_(){ var T=g4T_(); return (((pjT_().d||{}).projects)||[]).filter(function(p){ return !p.lead && pjShown_(pjProjItem_(p), T.team); }); }
 function g4RockCol_(r){ var g=g4Prog_('rock', r.id); if(r.status==='done' || g.pct>=100) return 'done'; if(g.pct>0 || g.done || r.stage==='doing') return 'doing'; return 'todo'; }
 function g4RpBarHtml_(){
-  var T=g4T_(), teams=typeof pjTeams_==='function' ? pjTeams_() : [];
-  var sel='<label class="g4TeamPick"><span class="g4PickL">'+esc(g4_('whose'))+'</span><select id="g4Team" aria-label="'+esc(g4_('whose'))+'"><option value="mine"'+(T.team==='mine'?' selected':'')+'>'+esc(g4_('mine'))+'</option><option value="me"'+(T.team==='me'?' selected':'')+'>'+esc(g4_('me'))+'</option>'+
-    teams.map(function(o){ return '<option value="'+esc(o.key)+'"'+(T.team===o.key?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select></label>';
-  /* one line (Dec 2026, Andrew: "it just takes up a lot of space … more squished"): whose, which (a small drop-down), and how to look at it
-     (three small buttons; the one in use says its name) */
-  var show='<select class="g4ShowSel" id="g4ShowSel" aria-label="'+esc(g4_('showWhat'))+'">'+[['all',g4_('showAll')],['rocks',g4_('showR')],['projects',g4_('showP')]].map(function(x){ return '<option value="'+x[0]+'" data-g4show="'+x[0]+'"'+(T.show===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('')+'</select>';
+  var T=g4T_();
+  /* things to tap, not drop-downs (Dec 2026, Andrew: "where it shows my teams and then both, when I click on it, nothing happens … make it into just one …
+     where you can see which ones you want to look through. And a small checkbox … view mine or view all … low key"): Both · Rocks · Projects as pills, how to
+     look at it as three small buttons, and one quiet tick — Only mine (what has my name on it) or, unticked, all my teams' */
   var ic=function(d){ return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; };
-  var LK=[['board',ic('<rect x="4" y="5" width="4.5" height="14" rx="1.2"/><rect x="9.75" y="5" width="4.5" height="9" rx="1.2"/><rect x="15.5" y="5" width="4.5" height="12" rx="1.2"/>'),g4_('board')],['list',ic('<path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.6 7h.1M4.6 12h.1M4.6 17h.1"/>'),g4_('list')],['time',ic('<path d="M4 7h8M9 12h9M6 17h7"/>'),g4_('timeline')]];
+  var LK=[['board',ic('<rect x="4" y="5" width="4.5" height="14" rx="1.2"/><rect x="9.75" y="5" width="4.5" height="9" rx="1.2"/><rect x="15.5" y="5" width="4.5" height="12" rx="1.2"/>'),g4_('board')],['list',ic('<path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.6 7h.1M4.6 12h.1M4.6 17h.1"/>'),g4_('list')]];   // no Timeline (Dec 2026, Andrew: "let's get rid of the timeline view"); g4RpTimeHtml_ is left, undrawn
   var look='<div class="g4LookI" role="group">'+LK.map(function(v){ var w=String(v[2]).replace(/^[▦☰]\s*/, ''); return '<button class="g4LkB'+(T.look===v[0]?' on':'')+'" data-g4look="'+v[0]+'" aria-pressed="'+(T.look===v[0])+'" aria-label="'+esc(w)+'" title="'+esc(w)+'">'+v[1]+'<span class="g4LkW">'+esc(w)+'</span></button>'; }).join('')+'</div>';
-  return '<div class="g4RpBar g4RpSlim g4RpOne" id="g4RpBar">'+sel+show+look+'</div>';
+  var mine='<label class="g4OnlyMine"><input type="checkbox" id="g4OnlyMine"'+(T.team==='me'?' checked':'')+'><span>'+esc(g4_('onlyMine'))+'</span></label>';
+  return '<div class="g4RpBar g4RpLine" id="g4RpBar">'+mine+look+'</div>';   // one quiet line: the tick, and how to look at it (Dec 2026, Andrew: "make it smaller and just show both")
 }
 function g4RpHtml_(){
-  var T=g4T_(), rocks=T.show==='projects' ? [] : g4RpRocks_(), projs=T.show==='rocks' ? [] : g4RpProjs_();
+  var T=g4T_(), rocks=g4RpRocks_(), projs=g4PriSort_(g4RpProjs_());
   var h=g4HereHtml_()+g4RpBarHtml_();   // no sentence on top: ❓ What's what says it   // the tab is the title (Dec 2026, Andrew: not said twice)
-  if(!rocks.length && !projs.length) return h+'<p class="sub g4Empty" id="g4NoRP">'+esc(g4_('noRP'))+'</p>';
+  if(!rocks.length && !projs.length && !(T.look==='list' && g4ColsOk_())) return h+'<p class="sub g4Empty" id="g4NoRP">'+esc(g4_('noRP'))+'</p>';
   if(T.look==='board') return h+g4RpBoardHtml_(rocks, projs);
-  if(T.look==='time') return h+g4RpTimeHtml_(rocks, projs);
-  return h+g4RpListHtml_(rocks, projs);
+  return h+(g4ColsOk_() ? g4ColsHtml_() : g4RpListHtml_(rocks, projs));   // List = the simple view's swiped board, a column a rock or project (below)
 }
 function g4RpListHtml_(rocks, projs){
   var T=g4T_(), Q=rkQ_('now'), shownR={}, h='<div class="g4List" id="g4RpList">';
@@ -353,20 +372,39 @@ function g4RpListHtml_(rocks, projs){
   if(done.length) h+='<button class="linkbtn g4DoneT" data-g4doneopen="1">'+(T.doneOpen ? '▾ ' : '▸ ')+esc(g4_('doneN',{n:done.length}))+'</button>'+(T.doneOpen ? '<div class="g4List done">'+done.map(g4ProjCardHtml_).join('')+'</div>' : '');
   return h;
 }
-/* the board: rocks and projects in To do · Doing · Done; a tap on a card opens its tasks right there, to tick, with Open › for the rest */
+/* How important a project is — optional (Dec 2026, Andrew: "the rocks are high priority, and the projects, you can put as normal priority, low
+   priority. but these are optional"). The server's own field (saveProject pri: 'high' | 'later' | none = normal — the simple view's); here 'later' reads Low. */
+function g4PriOf_(p){ return p && p.pri==='high' ? 'high' : p && p.pri==='later' ? 'low' : ''; }
+function g4PriSort_(l){ var o={ high:0, '':1, low:2 }; return l.map(function(p, i){ return [p, i]; }).sort(function(a, b){ return o[g4PriOf_(a[0])]-o[g4PriOf_(b[0])] || a[1]-b[1]; }).map(function(x){ return x[0]; }); }
+function g4PriTag_(p){ var k=g4PriOf_(p); return k ? '<span class="g4Pri '+k+'" data-g4pritag="'+k+'">'+esc(g4_(k==='high' ? 'priHigh' : 'priLow'))+'</span>' : ''; }
+function g4PriPickHtml_(p){
+  if(!p.can && typeof pjProjItem_==='function' && !pjProjItem_(p).can) return g4PriTag_(p);
+  var k=g4PriOf_(p);
+  return '<div class="g4PriPick" id="g4PriPick" role="group" aria-label="'+esc(g4_('priL'))+'"><span class="g4PriL">'+esc(g4_('priL'))+'</span>'+[['high','priHigh'],['','priNormal'],['low','priLow']].map(function(x){
+    return '<button class="g4PriB '+(x[0]||'normal')+(k===x[0]?' on':'')+'" data-g4pri="'+esc(p.id)+'|'+x[0]+'" aria-pressed="'+(k===x[0])+'">'+esc(g4_(x[1]))+'</button>'; }).join('')+'</div>';
+}
+/* the board: rocks on top, projects under them (Dec 2026, Andrew: "in the kanban board, it shows rocks on top and projects below"), each in
+   To do · Doing · Done; a tap on a card opens its tasks right there, to tick, with Open › for the rest. Projects sit by how important they are. */
 function g4RpBoardHtml_(rocks, projs){
-  var T=g4T_(), items=rocks.map(function(r){ return { k:'rock', x:r, col:g4RockCol_(r) }; }).concat(projs.map(function(p){ return { k:'project', x:p, col:g4Col_(p) }; }));
-  return g4LeadCols_(items, function(i){
+  var T=g4T_();
+  var card=function(i){
     var key=i.k+'|'+i.x.id, g=g4Prog_(i.k, i.x.id), r=G4_NEST && i.k==='project' && i.x.rockId ? rkFind_(i.x.rockId) : null, open=T.exp===key;
     var tag=i.k==='rock' ? '<span class="leadRock">Q'+i.x.q+' · '+esc(pjTeamName_(i.x))+'</span>' : (r ? '<span class="leadRock" title="'+esc(r.title)+'">🪨 '+esc(r.title)+'</span>' : '<span class="leadRock">'+esc(pjTeamName_(i.x))+'</span>');
     var h='<div class="leadCard g4RpK '+(i.k==='rock'?'rock':'proj')+(open?' open':'')+'" data-g4card="'+esc(key)+'" data-g4drag="'+esc(key)+'">'+
-      '<button class="g4KHead" data-g4exp="'+esc(key)+'" aria-expanded="'+open+'"><span class="leadTitle">'+g4Ico_(i.k==='rock'?'rocks':'projects',14)+' '+esc(i.x.title)+'</span></button>'+
-      g4MetaHtml_(i.x.owner ? [i.x.owner] : [], i.k==='project' ? i.x.due : '', g.done, g.n, tag)+
+      '<button class="g4KHead" data-g4exp="'+esc(key)+'" aria-expanded="'+open+'"><span class="leadTitle">'+esc(i.x.title)+'</span></button>'+
+      g4MetaHtml_(i.x.owner ? [i.x.owner] : [], i.k==='project' ? i.x.due : '', g.done, g.n, (i.k==='project' ? g4PriTag_(i.x) : '')+tag)+
       '<span class="leadOkrLine"><span style="width:'+Math.max(0, Math.min(100, g.pct))+'%;background:'+(i.k==='rock' ? 'var(--amber)' : 'var(--accent)')+'"></span></span>';
     if(open){ var ts=g4TasksOf_(i.k, i.x.id).filter(function(t){ return !t.done; });
       h+='<div class="g4KTasks">'+(ts.length ? ts.slice(0, 8).map(g4TaskRowHtml_).join('') : '<p class="sub g4Empty">'+esc(g4_('noTasks'))+'</p>')+(ts.length>8 ? '<p class="sub">+'+(ts.length-8)+'</p>' : '')+
         g4KAddHtml_(i.k, i.x)+'<button class="linkbtn g4KOpen" data-g4open="'+esc(key)+'">'+esc(g4_('openIt'))+' ›</button></div>'; }
-    return h+'</div>'; });
+    return h+'</div>'; };
+  var lane=function(k, items, ic, title, sub, none){
+    return '<section class="g4Lane '+k+'" data-g4lane="'+k+'"><div class="g4LaneH"><span class="g4LaneT">'+g4Ico_(ic, 16)+'<b>'+esc(title)+'</b><span class="leadColN">'+items.length+'</span></span><small>'+esc(sub)+'</small></div>'+
+      (items.length ? g4ColsOnly_(items, card, true) : '<p class="sub g4Empty g4LaneNone">'+esc(none)+'</p>')+'</section>'; };
+  return '<div class="g4LeadBoard g4Lanes" id="g4Board">'+
+    lane('rock', rocks.map(function(r){ return { k:'rock', x:r, col:g4RockCol_(r) }; }), 'rocks', g4_('rocks'), g4_('laneR'), g4_('noR'))+
+    lane('project', projs.map(function(p){ return { k:'project', x:p, col:g4Col_(p) }; }), 'projects', g4_('projects'), g4_('laneP'), g4_('noP'))+
+    '<p class="hint leadDragHint">'+esc(t('Tap a card to open it. Hold and drag it to move it.'))+'</p></div>';
 }
 /* the timeline: this quarter's 13 weeks across; a rock runs the whole quarter, a project from the day it was made to its due day (or the
    quarter's end); a dot for each task with a day; today a red line */
@@ -405,17 +443,19 @@ function g4HelpHtml_(){
   var rows=[[g4Ico_('tasks',26),g4_('task'),g4_('hTask'),''],[g4Ico_('projects',26),g4_('projectW'),g4_('hProj'),'proj'],[g4Ico_('rocks',26),g4_('rockW'),g4_('hRock'),'rock'],[g4Ico_('score',26),g4_('scorecard'),g4_('hScore'),'score'],[g4Ico_('issues',26),g4_('issue'),g4_('hIssue'),'issue']];
   return '<div class="scrim g4Scrim" id="g4HelpScrim"></div><div class="g4Box g4Help" id="g4Help" role="dialog" aria-label="'+esc(g4_('help'))+'"><b class="g4BoxH">'+esc(g4_('help'))+'</b><p class="sub" style="margin:0">'+esc(g4_('hTop'))+'</p>'+
     rows.map(function(x){ return '<div class="g4HRow '+x[3]+'"><span class="g4HIc">'+x[0]+'</span><span><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></span></div>'; }).join('')+
-    '<button class="btn" id="g4HelpOk">'+esc(g4_('gotIt'))+'</button></div>';
+    '<button class="btn" id="g4HelpOk">'+esc(g4_('gotIt'))+'</button>'+
+    (typeof gdBeta_==='function' && gdBeta_() ? '<button class="linkbtn g4HelpBack" id="g4HelpBack" data-gda="try">'+esc(g4_('helpBack'))+'</button>' : '')+'</div>';   // the one way back to everyone's GP Tasks from here (the gold bar is gone)
 }
 
 /* ---------- the line under a task, in both apps ---------- */
-function g4LinkHtml_(x){
+function g4LinkInner_(x){
   if(!g4LinkOn_() || !x || (!x.projId && !x.rockId)) return '';
   var L=(S.gpt && S.gpt.links) || {}, P=x.projId ? (L.proj||{})[x.projId] : null, rid=G4_NEST ? (x.rockId || (P && P.rockId) || '') : (P ? '' : x.rockId||''), R=rid ? (L.rock||{})[rid] : null;
   if(!P && !R) return '';
   /* one line, the smaller first (Dec 2026, Andrew: "it shows … twice"): 📁 project › 🪨 rock */
-  return '<div class="g4Links">'+(P ? '<button class="g4Link proj" data-g4from="'+esc(x.id)+'" data-g4go="project|'+esc(x.projId)+'">📁 '+esc(P.title)+'</button>' : '')+(P && R ? '<span class="g4LinkSep" aria-hidden="true">›</span>' : '')+(R ? '<button class="g4Link rock" data-g4from="'+esc(x.id)+'" data-g4go="rock|'+esc(rid)+'">🪨 '+esc(R.title)+'</button>' : '')+'</div>';
+  return (P ? '<button class="g4Link proj" data-g4from="'+esc(x.id)+'" data-g4go="project|'+esc(x.projId)+'">📁 '+esc(P.title)+'</button>' : '')+(P && R ? '<span class="g4LinkSep" aria-hidden="true">›</span>' : '')+(R ? '<button class="g4Link rock" data-g4from="'+esc(x.id)+'" data-g4go="rock|'+esc(rid)+'">🪨 '+esc(R.title)+'</button>' : '')+'';
 }
+function g4LinkHtml_(x){ var h=g4LinkInner_(x); return h ? '<div class="g4Links">'+h+'</div>' : ''; }
 /* the separate app: a small sheet with its bar */
 function g4MiniHtml_(){
   var M=g4T_().mini; if(!M) return '';
@@ -481,22 +521,29 @@ function g4BoxGo_(){
 var _g4Bound=false;
 function g4Bind_(){ if(_g4Bound) return; _g4Bound=true;
   document.addEventListener('click', function(e){
-    var el=e.target.closest ? e.target.closest('[data-g4show],[data-g4exp],[data-g4boxkind],[data-g4part],[data-g4help],[data-g4open],[data-g4go],[data-g4look],[data-g4inlook],[data-g4doneopen],[data-g4tick],[data-g4mv],[data-g4rv],[data-g4rl],[data-g4rladd],[data-g4part2],#g4Plus,#g4Back,#g4BackIn,#g4BoxNo,#g4BoxScrim,#g4BoxGo,#g4HelpOk,#g4HelpScrim,#g4MiniOk,#g4MiniScrim,#g4TaskAdd,#g4NewInRock') : null;
-    if(!el) return; var T=g4T_(), a;
+    var el=e.target.closest ? e.target.closest('[data-g4show],[data-g4del],[data-g4pri],[data-g4exp],[data-g4boxkind],[data-g4part],[data-g4help],#g4HelpBack,[data-g4open],[data-g4go],[data-g4look],[data-g4inlook],[data-g4doneopen],[data-g4tick],[data-g4mv],[data-g4rv],[data-g4rl],[data-g4rladd],[data-g4part2],#g4Plus,#g4Back,#g4BackIn,#g4BoxNo,#g4BoxScrim,#g4BoxGo,#g4HelpOk,#g4HelpScrim,#g4MiniOk,#g4MiniScrim,#g4TaskAdd,#g4NewInRock') : null;
+    if(!el || el.id==='g4Page') return; var T=g4T_(), a;   // the page's own wrapper carries data-g4part too: a tap on nothing in particular must not redraw (it shut every drop-down and tick under the finger)
     if((a=el.getAttribute('data-g4part'))){ g4Go_(a); return; }
     if(el.hasAttribute('data-g4help')){ gpTap(); T.help=true; g4HelpDraw_(); return; }
+    if(el.id==='g4HelpBack'){ T.help=false; g4HelpDraw_(); return; }   // 94-gptodo.js's own listener then switches (data-gda="try")
     if(el.id==='g4HelpOk' || el.id==='g4HelpScrim'){ T.help=false; g4HelpDraw_(); return; }
     if((a=el.getAttribute('data-g4go'))){ e.preventDefault(); e.stopPropagation(); var pg=a.split('|'); g4Show_(pg[0], pg.slice(1).join('|'), el.getAttribute('data-g4from')||''); return; }
     if((a=el.getAttribute('data-g4open'))){ e.preventDefault(); e.stopPropagation(); var p=a.split('|'); T.here=null; g4Open_(p[0], p.slice(1).join('|')); return; }
-    if((a=el.getAttribute('data-g4look'))){ T.look=a; lsSet('gp-g4-look2', a); render(); return; }
+    if((a=el.getAttribute('data-g4look'))){ T.look=a==='list' ? 'list' : 'board'; lsSet('gp-g4-look2', a); render(); return; }
     if((a=el.getAttribute('data-g4show'))){ gpTap(); T.show=a; T.exp=''; lsSet('gp-g4-show', a); render(); return; }
+    if((a=el.getAttribute('data-g4pri'))!=null && el.hasAttribute('data-g4pri')){ var pq=a.split('|'), pp0=g4Proj_(pq[0]); if(!pp0) return; gpTap();
+      var nv=pq[1]==='high' ? 'high' : pq[1]==='low' ? 'later' : ''; if((pp0.pri||'')===nv) return; pp0.pri=nv; render();
+      run('saveProject',[S.auth.user,S.auth.pin,{ id:pp0.id, pri:nv||'normal' }],function(d){ if(d && d.ok) pjTake_(d); else g4Err_(d); render(); }, function(){ g4Err_(null); render(); }); return; }
+    if((a=el.getAttribute('data-g4del'))){ var dq=a.split('|'), dk=dq[0], did=dq.slice(1).join('|'), dx=dk==='rock' ? rkFind_(did) : g4Proj_(did); if(!dx) return;
+      if(!gpAsk_(pj_('delAsk',{title:dx.title}))) return;
+      pjCall_(dk==='rock' ? 'deleteRock' : 'deleteProject', did, function(){ T.open=null; T.exp=''; ((S.gpt||{}).tasks||[]).forEach(function(y){ if(dk==='rock' ? y.rockId===did : y.projId===did){ if(dk==='rock') y.rockId=''; else y.projId=''; } }); gptLoad_(); showMsg(g4_('deleted')); window.scrollTo(0,0); }); return; }
     if((a=el.getAttribute('data-g4exp'))){ gpTap(); T.exp=T.exp===a ? '' : a; render(); return; }
     if((a=el.getAttribute('data-g4boxkind'))){ if(T.box){ T.box.kind=a; var bi=document.getElementById('g4BoxIn'); if(bi) T.box.text=bi.value; render(); setTimeout(function(){ var n=document.getElementById('g4BoxIn'); if(n) n.focus(); }, 40); } return; }
     if((a=el.getAttribute('data-g4inlook'))){ T.inLook=a; render(); return; }
     if((a=el.getAttribute('data-g4rv'))){ gpTap(); T.rv=a; render(); return; }
     if(el.hasAttribute('data-g4rl')){ gpTap(); T.rl=!T.rl; lsSet('gp-g4-rl', T.rl ? '1' : ''); render(); return; }
     if((a=el.getAttribute('data-g4rladd'))){ e.preventDefault(); e.stopPropagation(); gpTap(); g4NewFor_(a); return; }
-    if((a=el.getAttribute('data-g4part2'))){ var N=S.gtNew; if(!N) return; gpTap(); if(a==='more'){ N.partMore=true; } else if(a==='none'){ N.link=null; } else { var pp=a.split('|'); N.link=(N.link && N.link.k===pp[0] && N.link.id===pp[1]) ? null : { k:pp[0], id:pp[1] }; } g4KeepNew_(); render(); return; }
+    if((a=el.getAttribute('data-g4part2'))){ var N=S.gtNew; if(!N){ g4LinkPick_(a); return; } gpTap(); if(a==='more'){ N.partMore=true; } else if(a==='none'){ N.link=null; } else { var pp=a.split('|'); N.link=(N.link && N.link.k===pp[0] && N.link.id===pp[1]) ? null : { k:pp[0], id:pp[1] }; } g4KeepNew_(); render(); return; }
     if(el.hasAttribute('data-g4doneopen')){ T.doneOpen=!T.doneOpen; render(); return; }
     if((a=el.getAttribute('data-g4tick'))){ var x=(S.gpt.tasks||[]).filter(function(y){ return y.id===a; })[0]; if(!x) return; gpTap(); x.done=!x.done; if(x.done){ g4Ticked_(a); if(typeof gpConfetti==='function') gpConfetti(); } render(); g4SaveTask_({ id:a, done:x.done }); return; }
     if((a=el.getAttribute('data-g4mv'))){ var q=a.split('|'), y=(S.gpt.tasks||[]).filter(function(z){ return z.id===q[0]; })[0]; if(!y) return; gpTap();
@@ -523,6 +570,7 @@ function g4Bind_(){ if(_g4Bound) return; _g4Bound=true;
     if(e.target.id==='g4BoxRock' && T.box){ T.box.rockId=e.target.value; return; }
     if(e.target.id==='g4PartSel' && S.gtNew){ var v2=e.target.value, q2=v2.split('|'); S.gtNew.link=v2 ? { k:q2[0], id:q2[1] } : null; g4KeepNew_(); render(); return; }
     if(e.target.id==='g4Team'){ T.team=e.target.value; T.exp=''; render(); return; }
+    if(e.target.id==='g4OnlyMine'){ gpTap(); T.team=e.target.checked ? 'me' : 'mine'; T.exp=''; render(); return; }
     if(e.target.id==='g4ShowSel'){ T.show=e.target.value; T.exp=''; lsSet('gp-g4-show', T.show); render(); return; }
     if(e.target.id==='g4RockSel' && T.open && T.open.k==='project'){ var id=T.open.id, v=e.target.value;
       run('saveProject',[S.auth.user,S.auth.pin,{ id:id, rockId:v }],function(d){ if(d && d.ok){ pjTake_(d); gptLoad_(); } else g4Err_(d); render(); }, function(){ g4Err_(null); render(); }); } });
@@ -598,10 +646,14 @@ function g4ListsBtnHtml_(){
 }
 /* once, under the row: what the Lists button is for */
 function g4ListsHintHtml_(){ return lsGet('gp-g4-lhint')==='1' || navigator.webdriver ? '' : '<button class="g4Hint" id="g4ListsHint">'+g4_('listsHint')+' <span aria-hidden="true">✕</span></button>'; }
+/* Only the campus I'm in (Dec 2026, Andrew: "can you just show siem reap if I'm in siem reap?"): an admin is sent both campuses' team lists, and the other
+   campus's showed as tabs and in the Lists sheet. In the four tabs a team list of another campus is left out — unless I'm in that team myself. To see
+   the other campus, Admin → Look at a campus (S.me.campus is then that one). Personal lists, and tasks given to me from anywhere, are as before. */
+function g4OtherCampus_(L){ return g4Open4_() && !!L && L.scope!=='personal' && !L.mine && !!L.campus && !!(S.me && S.me.campus) && L.campus!==S.me.campus; }
 function g4ListsRows_(){
   var G=S.gpt, mine=gptLists_(null), hide=g4HideGet_(), rows=mine.map(function(L){ return { L:L, on:gptIsMain_(L) || hide.indexOf(L.id)===-1, other:!!(G.canAll && L.scope!=='personal' && !L.mine) }; });
   if(G.canAll){ var have={}; mine.forEach(function(L){ have[L.id]=1; });
-    G.lists.filter(function(L){ return !L.onlyAssigned && L.scope!=='personal' && !L.mine && !have[L.id]; })
+    G.lists.filter(function(L){ return !L.onlyAssigned && L.scope!=='personal' && !L.mine && !have[L.id] && !g4OtherCampus_(L); })
       .sort(function(a, b){ return String(a.dept+a.ministry).localeCompare(String(b.dept+b.ministry)); }).forEach(function(L){ rows.push({ L:L, on:false, other:true }); }); }
   return rows;
 }
@@ -618,7 +670,8 @@ function g4ListsHtml_(){
   var opts=(L0 && L0.scope==='personal' && L0.ownerId===S.me.id && !isMain ? opt('gtShareList', '👥 '+esc((L0.members||[]).length ? t('Who this list is shared with…') : t('Share list with someone…'))) : '')+
     (own ? opt('gtRename', '✏️ '+esc(t('Rename list'))) : '')+(L0 && L0.canEdit ? opt('gtColor', '<span class="calDot cal-'+esc(L0.color||'task')+'"></span>'+esc(t('Colour on the calendar'))) : '')+
     opt('gptAskBtn', '🤝 '+esc(t('Ask another ministry for help')))+(own ? opt('gptListDelete', '🗑 '+esc(t('Delete the list'))) : '');
-  return '<div class="scrim" id="g4ListsScrim"></div><div class="gtSheet g4ListsSheet" id="g4ListsSheet" role="dialog" aria-label="'+esc(g4_('listsT'))+'"><p class="gtNewTitle" style="margin:0 0 6px"><b>'+esc(g4_('listsT'))+'</b></p>'+
+  return '<div class="scrim" id="g4ListsScrim"></div><div class="gtSheet g4ListsSheet" id="g4ListsSheet" role="dialog" aria-label="'+esc(g4_('listsT'))+'"><div class="g4NewTop g4ListsTop"><p class="gtNewTitle" style="margin:0"><b>'+esc(g4_('listsT'))+'</b></p><button class="g4NewX" id="g4ListsX" aria-label="'+esc(g4_('cancel'))+'">✕</button></div>'+   // ✕ in the corner: out in one tap, no scrolling to Done (Dec 2026, Andrew)
+    
     '<div class="campusSeg g4Pre" role="group">'+pre.map(function(x){ return '<button class="campusBtn'+(cur===x[0]?' on':'')+'" data-g4pre="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+
     '<p class="pmeta" style="margin:8px 2px 2px">'+esc(g4_('listsHow'))+'</p>'+
     '<div class="g4LRows" id="g4LRows">'+rows.map(row).join('')+'</div>'+
@@ -650,11 +703,12 @@ function g4RockLineHtml_(){
   if(!rocks.length && !projs.length) return '';
   var T=g4T_(); if(T.rl===undefined) T.rl=lsGet('gp-g4-rl')==='1';
   var L=gptListById_(S.gptList), need=rocks.filter(function(r){ return !g4WeekN_('rock', r.id); }), Q=rkQ_('now');
-  var loose=L ? gptTasksIn_(L).filter(function(x){ return !x.done && x.status!=='request' && !x.projId && !x.rockId; }).length : 0;
+  var loose=g4LooseList_(L).length;   // only a team's tasks count: nobody is nagged about their own errands or a 1-on-1 (Dec 2026, Andrew)
+  var unl=loose ? '<button class="g4RlUnl" data-g4unl="1">🔗 '+esc(g4_('rlLoose',{n:loose}))+' <span aria-hidden="true">›</span></button>' : '';
   var head='<button class="g4RlHead" data-g4rl="1" aria-expanded="'+(T.rl?'true':'false')+'">'+g4Ico_('rocks',16)+'<span class="g4RlT"><b>'+esc(g4_('rlTitle2',{q:Q.q}))+'</b><span class="g4RlN">'+(rocks.length+projs.length)+'</span>'+
     (need.length ? '<span class="g4RlWarn">· '+esc(need.length===1 ? g4_('rlNeed1') : g4_('rlNeed',{n:need.length}))+'</span>' : '')+
-    (loose ? '<span class="g4RlLoose">· 🔗 '+esc(g4_('rlLoose',{n:loose}))+'</span>' : '')+'</span><span class="g4RlCar" aria-hidden="true">'+(T.rl ? '▴' : '▾')+'</span></button>';
-  if(!T.rl) return '<div class="g4Rl slim" id="g4Rl">'+head+'</div>';
+    '</span><span class="g4RlCar" aria-hidden="true">'+(T.rl ? '▴' : '▾')+'</span></button>';
+  if(!T.rl) return '<div class="g4Rl slim" id="g4Rl">'+head+unl+'</div>';
   var mineKey=g4TeamKeyOfList_(L), groups={}, order=[];
   var put=function(k, x){ var key=g4TeamKey_(x); if(!groups[key]){ groups[key]={ r:[], p:[] }; order.push(key); } groups[key][k].push(x); };
   rocks.forEach(function(r){ put('r', r); }); projs.forEach(function(p){ put('p', p); });
@@ -667,7 +721,7 @@ function g4RockLineHtml_(){
     return '<div class="g4RlGroup" data-g4rlgroup="'+esc(key)+'"><div class="g4RlGHead">'+g4Dot_(dept)+'<b>'+esc(g4TeamLabel_(key))+'</b>'+(dept && key.split('|')[2] ? '<small>'+esc(t(dept))+'</small>' : '')+'</div>'+
       (G.r.length ? '<div class="g4RlSec">'+esc(g4_('rlRocks'))+'</div>'+G.r.map(function(x){ return row('r', x); }).join('') : '')+
       (G.p.length ? '<div class="g4RlSec">'+esc(g4_('rlProjs'))+'</div>'+G.p.map(function(x){ return row('p', x); }).join('') : '')+'</div>'; }).join('');
-  return '<div class="g4Rl slim open" id="g4Rl">'+head+'<div class="g4RlBody">'+body+'<p class="sub g4RlTip">'+esc(g4_('rlTap2'))+'</p></div></div>';
+  return '<div class="g4Rl slim open" id="g4Rl">'+head+unl+'<div class="g4RlBody">'+body+'<p class="sub g4RlTip">'+esc(g4_('rlTap2'))+'</p></div></div>';
 }
 
 /* ---------- a new task: link to a rock / project, by ministry ---------- */
@@ -754,11 +808,11 @@ function g4HereHtml_(){
   /* an option in the Lists sheet: the sheet closes BEFORE the option's own handler draws what it opens */
   document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('.g4LOpt')) g4T_().lists=false; }, true);
   document.addEventListener('click', function(e){
-    var el=e.target.closest ? e.target.closest('#g4ListsBtn,#g4ListsHint,.g4LOpt,#g4ListsScrim,#g4ListsDone,[data-g4ltick],[data-g4pre],[data-g4kgo],#g4HereBack') : null; if(!el) return; var T=g4T_(), a;
+    var el=e.target.closest ? e.target.closest('#g4ListsBtn,#g4ListsHint,.g4LOpt,#g4ListsScrim,#g4ListsDone,#g4ListsX,[data-g4ltick],[data-g4pre],[data-g4kgo],#g4HereBack') : null; if(!el) return; var T=g4T_(), a;
     if(el.id==='g4ListsHint'){ lsSet('gp-g4-lhint','1'); el.remove(); return; }
     if(el.classList.contains('g4LOpt')) return;   // its own handler (12-tasks.js) opens what it opens
     if(el.id==='g4ListsBtn'){ gpTap(); lsSet('gp-g4-lhint','1'); T.lists=true; render(); return; }
-    if(el.id==='g4ListsScrim' || el.id==='g4ListsDone'){ T.lists=false; render(); return; }
+    if(el.id==='g4ListsScrim' || el.id==='g4ListsDone' || el.id==='g4ListsX'){ T.lists=false; render(); return; }
     if((a=el.getAttribute('data-g4ltick'))){ g4ListTick_(a); return; }
     if((a=el.getAttribute('data-g4pre'))){ g4ListsPre_(a); return; }
     if((a=el.getAttribute('data-g4kgo'))){ e.preventDefault(); e.stopPropagation(); g4KGo_(a); return; }
@@ -772,6 +826,7 @@ function g4HereHtml_(){
     if((a=x.getAttribute('data-g4kwho'))){ kSet(a, 'who', x.value); return; }
     if((a=x.getAttribute('data-g4kdue'))){ kSet(a, 'due', x.value); var dl=x.parentNode && x.parentNode.querySelector('[data-g4kduel]'); if(dl){ dl.textContent='📅 '+(x.value ? gptDateFmt_(x.value) : g4_('kDay')); x.parentNode.classList.toggle('has', !!x.value); } return; }
     if(x.id==='g4DcOn'){ lsSet('gp-g4-dcol', x.checked ? '1' : '0'); render(); return; }
+    if(x.id==='g4LinkTeam' && !S.gtNew && g4T_().linkFor){ g4T_().linkFor.linkTeam=x.value; g4T_().linkFor.partMore=false; g4PopDraw_(); return; }
     if(x.id==='g4LinkTeam' && S.gtNew){ S.gtNew.linkTeam=x.value; S.gtNew.partMore=false; g4KeepNew_(); render(); return; } });
   /* the six dots: hold one and drag the list up or down */
   document.addEventListener('pointerdown', function(e){
@@ -816,7 +871,8 @@ function g4StarHtml_(x){
 function g4GoalToggle_(id){
   if(S.busy) return; var x=((S.gpt||{}).tasks||[]).filter(function(y){ return y.id===id; })[0]; if(!x) return;
   var w=g4GoalItems_(), at=-1; w.forEach(function(g, i){ if(g.ref==='task|'+id) at=i; });
-  if(at>-1) w.splice(at, 1); else { if(w.length>=3){ showMsg(g4_('goalFull')); return; } w.push({ text:x.title, pct:0, metricKey:'', ref:'task|'+id }); }
+  if(at>-1) w.splice(at, 1); else { if(w.length>=3){ gpTap(); g4T_().swap={ id:id }; g4PopDraw_(); return; }   // full: which one makes room? (as the simple view asks)
+    w.push({ text:x.title, pct:0, metricKey:'', ref:'task|'+id }); }
   S.busy=true; gpTap(); gpSaveGoals_(thisWeek(), w, function(){ S.busy=false; showMsg(at>-1 ? g4_('goalOff') : g4_('goalAdded')); if(at===-1 && typeof gpConfetti==='function') gpConfetti(); render(); });
 }
 document.addEventListener('click', function(e){
@@ -825,3 +881,185 @@ document.addEventListener('click', function(e){
   if(el.hasAttribute('data-g4weekall')){ gpTap(); T.weekAll=el.getAttribute('data-g4weekall')==='1'; render(); return; }
   if((a=el.getAttribute('data-g4goal'))){ e.preventDefault(); e.stopPropagation(); g4GoalToggle_(a); return; }
 }, true);
+
+/* ---- The lists slide (Dec 2026, Andrew: "I like how you did it with the sliding effect, going through the different projects with
+   the tasks. Can you add that sliding effect into the tasks with the lists in the other view") ----
+   The Tasks tab's lists sit side by side in one row that the finger moves (the browser's own scrolling, snapping to a list), as the
+   simple view's board slides between projects. The open list is the real one; the two on each side are pictures of theirs (no ids,
+   no data- attributes, inert), so nothing on the page can find or press them; lists further off are empty until they are near.
+   When the row comes to rest on another list, that list is opened (gptGoList_) and the row is drawn again around it.
+   The row has NO id on purpose: render() puts back the scroll of anything with an id after bind(), which would undo a tab's jump. */
+var G4_SLIDE_NEAR=2;
+function g4SlideGhost_(L){
+  var k={ list:S.gptList, done:S.gptDoneOpen, slide:S.gtSlide }, h='';
+  S.gptList=L.id; S.gptDoneOpen=false; S.gtSlide=null;
+  try { h=gtListHtml_(L); } catch(e){ h=''; }
+  S.gptList=k.list; S.gptDoneOpen=k.done; S.gtSlide=k.slide;
+  return h.replace(/\sid="[^"]*"/g, '').replace(/\sdata-([a-z0-9]+)=/g, ' data-x$1=');
+}
+function g4SlideHtml_(lists, L){
+  if(!L || !lists || !g4Open4_()) return gtListHtml_(L);
+  if(lists.length<2) return '<div class="g4Pane on solo" data-g4pane="'+esc(L.id)+'">'+gtListHtml_(L)+'</div>';   // one list: nothing to slide to, the same wrapper
+  var at=-1; lists.forEach(function(x, i){ if(x.id===L.id) at=i; }); if(at<0) return gtListHtml_(L);
+  return '<div class="g4Slide" data-g4slide="1">'+lists.map(function(x, i){
+    if(i===at) return '<div class="g4Pane on" data-g4pane="'+esc(x.id)+'">'+gtListHtml_(x)+'</div>';
+    return '<div class="g4Pane'+(Math.abs(i-at)>G4_SLIDE_NEAR ? ' far' : '')+'" data-g4pane="'+esc(x.id)+'" inert aria-hidden="true">'+(Math.abs(i-at)>G4_SLIDE_NEAR ? '' : g4SlideGhost_(x))+'</div>'; }).join('')+'</div>';
+}
+function g4SlideBind_(){
+  var row=document.querySelector('.g4Slide'); if(!row) return;
+  var panes=[].slice.call(row.children), on=row.querySelector('.g4Pane.on'); if(!on || !panes.length) return;
+  var left=function(p){ return p.offsetLeft-panes[0].offsetLeft; };
+  /* the row is as tall as its tallest list: the ones beside are cut to the open one's height (or the screen's), so a short list isn't followed by an empty page */
+  row.style.setProperty('--g4ph', Math.max(on.offsetHeight, window.innerHeight-Math.max(0, row.getBoundingClientRect().top)-96)+'px');
+  row.scrollLeft=left(on);
+  var touch=false, tm=0, tries=0, cur=on.getAttribute('data-g4pane');
+  var near=function(){ var x=row.scrollLeft, best=panes[0], bd=1e9; panes.forEach(function(p){ var d=Math.abs(left(p)-x); if(d<bd){ bd=d; best=p; } }); return { p:best, d:bd }; };
+  var rest=function(){ clearTimeout(tm); tm=setTimeout(function(){
+    if(touch || !document.body.contains(row)) return;
+    var n=near(), id=n.p.getAttribute('data-g4pane');
+    if(n.d>3 && tries++<12){ rest(); return; }   // still gliding to its place
+    if(id && id!==S.gptList){ gpTap(); gptGoList_(id, ''); } }, 110); };
+  row.addEventListener('scroll', function(){
+    var id=near().p.getAttribute('data-g4pane');
+    if(id!==cur){ cur=id; document.querySelectorAll('.gtTab[data-gptlist]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-gptlist')===id); }); }   // the tab follows while it slides
+    tries=0; rest(); }, { passive:true });
+  row.addEventListener('touchstart', function(){ touch=true; clearTimeout(tm); }, { passive:true });
+  var up=function(){ touch=false; tries=0; rest(); };
+  row.addEventListener('touchend', up, { passive:true }); row.addEventListener('touchcancel', up, { passive:true });
+}
+
+/* ---- Add a task, the simple view's way (Dec 2026, Andrew: "I like the layout of when you add a task in the simple view. Can we kind of
+   utilize that part into … the 4 tabs … when you type text into it, it kind of brings it up out of the screen … still scroll in the back
+   behind it … keeping [the link to a rock or a project]") ----
+   One pop-up at the TOP of what is on screen (.gtSheet.g4New: --vvTop / --vvH from the keyboard watcher, 11-bind-boot.js), so the keyboard
+   never covers it or pushes it off: a big line for the task, the day as pills (Today · Tomorrow · Next week · 📅 a day from the calendar,
+   then a time), who it is for, the link to a rock or project, a line of details, Save. The ids are the old form's (#gptAddInput,
+   #gptAddDue, #gptAddTime, #gtNewNotes, #gptAddBtn, #gtNewScrim, people picker 'new'), so 12-tasks.js binds and saves it unchanged. */
+function g4Day_(n){ var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function g4NewDays_(){ return [[g4Day_(0), 'nToday'], [g4Day_(1), 'nTomorrow'], [g4Day_(7), 'nNextWk']]; }
+function g4NewHtml_(N, L, asks){
+  var days=g4NewDays_(), isPill=days.some(function(d){ return d[0]===N.due; }), own=N.due && !isPill;
+  var lab=function(k){ return '<span class="g4FL">'+esc(g4_(k))+'</span>'; };
+  return '<div class="scrim" id="gtNewScrim"></div><div class="gtSheet g4New" id="gtNew" role="dialog" aria-label="'+esc(t('New task'))+'">'+
+    '<div class="g4NewTop"><b>'+esc(t('New task'))+'</b>'+(L ? '<span class="g4NewIn">'+(L.scope!=='personal' && g4Dot_(L.dept) ? g4Dot_(L.dept) : '')+esc(gptIsMain_(L) ? t('Inbox') : gptChipName_(L))+'</span>' : '')+
+      '<button class="g4NewX" id="g4NewX" aria-label="'+esc(g4_('cancel'))+'">✕</button></div>'+
+    (asks ? '<p class="hint gtAsks">🤝 '+esc(gpT('A request to {name} — they say whether they can take it on.',{name:t(L.ministry||L.dept)}))+'</p>' : '')+
+    '<input type="text" id="gptAddInput" class="gtNewTitle g4NewTitle" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="'+esc(g4_('nWhat'))+'" aria-label="'+esc(g4_('nWhat'))+'" value="'+esc(N.title||'')+'">'+
+    lab('fDate')+'<div class="g4NewDays" id="g4NewDays">'+days.map(function(d){ return '<button type="button" class="g4Pill'+(N.due===d[0]?' on':'')+'" data-g4nday="'+d[0]+'" aria-pressed="'+(N.due===d[0])+'">'+esc(g4_(d[1]))+'</button>'; }).join('')+
+      '<label class="g4Pill g4PillIn'+(own?' on':'')+'" id="g4NewPick"><span id="g4NewPickL">📅 '+esc(own ? gptWhen_({ due:N.due }) : g4_('nPick'))+'</span><input type="date" id="gptAddDue" value="'+esc(N.due||'')+'" aria-label="'+esc(t('Set date'))+'"></label>'+
+      '<label class="g4Pill g4PillIn'+(N.time?' on':'')+'" id="g4NewTimeP"'+(N.due?'':' hidden')+'><span id="g4NewTimeL">🕒 '+esc(N.time ? g4NewTime_(N.time) : g4_('nTime'))+'</span><input type="time" id="gptAddTime" step="900" value="'+esc(N.time||'')+'" aria-label="'+esc(t('Set time'))+'"></label></div>'+
+    lab('fWho')+ppickHtml_({ key:'new', drop:true, people:ppickPeopleFor_(L), chosen:N.whos, multi:true, placeholder:t('Type a name to give it to them'),
+      onPick:function(id){ N.whos.push(id); render(); }, onRemove:function(id){ N.whos=N.whos.filter(function(x){ return x!==id; }); render(); } })+
+    g4PartHtml_(N)+
+    lab('fDesc')+'<textarea id="gtNewNotes" rows="1" maxlength="2000" placeholder="'+esc(t('Add details'))+'">'+esc(N.notes||'')+'</textarea>'+
+    '<div class="g4NewFoot"><button class="btn g4NewSave" id="gptAddBtn"'+(N.saving?' disabled':'')+'>'+esc(N.saving ? t('Saving…') : t('Save'))+'</button></div></div>';
+}
+function g4NewTime_(hm){ return typeof calTime_==='function' ? calTime_(hm) : hm; }
+/* a day or a time picked: the pills are painted again where they are, never a redraw, so the keyboard and what is being typed stay */
+function g4NewPaint_(){
+  var N=S.gtNew, box=document.getElementById('g4NewDays'); if(!N || !box) return;
+  var isPill=false; box.querySelectorAll('[data-g4nday]').forEach(function(b){ var on=b.getAttribute('data-g4nday')===N.due; if(on) isPill=true; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  var own=!!N.due && !isPill, p=document.getElementById('g4NewPick'), pl=document.getElementById('g4NewPickL'), d=document.getElementById('gptAddDue');
+  if(p) p.classList.toggle('on', own); if(pl) pl.textContent='📅 '+(own ? gptWhen_({ due:N.due }) : g4_('nPick')); if(d && d.value!==(N.due||'')) d.value=N.due||'';
+  var tp=document.getElementById('g4NewTimeP'), tl=document.getElementById('g4NewTimeL'), ti=document.getElementById('gptAddTime');
+  if(tp){ tp.hidden=!N.due; tp.classList.toggle('on', !!N.time); } if(tl) tl.textContent='🕒 '+(N.time ? g4NewTime_(N.time) : g4_('nTime')); if(ti && ti.value!==(N.time||'')) ti.value=N.time||'';
+}
+(function(){
+  document.addEventListener('click', function(e){
+    var el=e.target.closest ? e.target.closest('[data-g4nday],#g4NewX') : null; if(!el || !S.gtNew) return;
+    if(el.id==='g4NewX'){ S.gtNew=null; render(); return; }
+    var d=el.getAttribute('data-g4nday'), N=S.gtNew; gpTap(); N.due=N.due===d ? '' : d; if(!N.due) N.time=''; g4NewPaint_();
+  });
+  /* after 12-tasks.js's own handlers have taken the new day or time */
+  document.addEventListener('change', function(e){ var id=e.target && e.target.id; if((id==='gptAddDue' || id==='gptAddTime') && document.getElementById('g4NewDays')) setTimeout(g4NewPaint_, 0); });
+  document.addEventListener('input', function(e){ var id=e.target && e.target.id; if((id==='gptAddDue' || id==='gptAddTime') && document.getElementById('g4NewDays')) setTimeout(g4NewPaint_, 0); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && S.gtNew && document.querySelector('.g4New')){ S.gtNew=null; render(); } });
+})();
+
+/* ---- A task's row, the best of both views (Dec 2026, Andrew: "I really like the face showing up of the people assigned … if it's assigned to a
+   rock or a project … make it look clean … integrated into that task. And if it's not linked, a little thing that says you can link … when you
+   click to add to weekly goal … a pop-up … this is full, and show your weekly goals") ----
+   Under a task's name is ONE line (.g4Links.g4Meta, g4RowMetaHtml_, drawn by gtItemHtml_ in place of the chips inside the row's button): when it is due, who has it
+   — a small face and a first name (g4WhoChip_) — which list it is in, and what it is part of as a soft pill (📁 blue, 🪨 amber; a tap lights it up
+   on Rocks/Projects, as before). A task part of nothing has a quiet dashed "🔗 Link to a rock / project" there (main app, a task I may change):
+   it opens the new-task form's own chooser in a small box (g4LinkPopHtml_, T.linkFor) and a tap on a rock or project links it at once.
+   ☆ with three goals already: a box lists them and one tap swaps this task in for one (T.swap), instead of a message saying it is full. */
+var G4_ROW_LINK='none';   // 'none': rows stay clean, the gold bar says how many team tasks aren't linked · 'tiny': a small ＋ on a team task's row · 'words': the hint in words on every unlinked task (how it was)
+function g4UnlFine_(){ var T=g4T_(); if(!T.unlFine){ try{ T.unlFine=JSON.parse(lsGet('gp-g4-unlfine')||'{}')||{}; }catch(e){ T.unlFine={}; } } return T.unlFine; }
+function g4LooseOk_(x){
+  if(!x || x.done || x.status==='request' || x.status==='declined' || x.projId || x.rockId || x.ooId || x.learn || x.cnh) return false;
+  var SL=gptListById_(x.listId); if(!SL || !SL.scope || SL.scope==='personal') return false;   // a personal list's tasks (errands, a meeting with someone) never need a rock
+  return !g4UnlFine_()[x.id] && (typeof pjTaskItem_==='function' ? pjTaskItem_(x).can : true);
+}
+function g4LooseList_(L){ return L ? gptTasksIn_(L).filter(g4LooseOk_) : []; }
+function g4WhoChip_(id){ var p=gptPerson_(id); return '<span class="gtChip who g4Who">'+avatarHtml(p, 'g4Face')+'<span>'+esc(firstName_(p.name))+'</span></span>'; }
+function g4RowMetaHtml_(x, L, chips){
+  var link=g4LinkInner_(x), add='';
+  if(!link && g4On_() && !S.gptPageScope && G4_ROW_LINK==='tiny' && g4LooseOk_(x))
+    add='<button class="g4Link add tiny" data-g4linkadd="'+esc(x.id)+'" aria-label="'+esc(g4_('unlTiny'))+'" title="'+esc(g4_('unlTiny'))+'"><span class="g4LinkPlus" aria-hidden="true">＋</span></button>';
+  else if(!link && g4On_() && !S.gptPageScope && G4_ROW_LINK==='words' && !x.done && x.status!=='request' && x.status!=='declined' && (typeof pjTaskItem_==='function' ? pjTaskItem_(x).can : !!(L && L.canEdit)))
+    add='<button class="g4Link add" data-g4linkadd="'+esc(x.id)+'"><span class="g4LinkPlus" aria-hidden="true">＋</span>'+esc(g4_('linkTo'))+'</button>';   // a ＋: add it to a rock or project from the row, without opening the task (Dec 2026, Andrew)
+  var who=chips.filter(function(c){ return c.indexOf('g4Who')>-1; }), rest=chips.filter(function(c){ return c.indexOf('g4Who')===-1; });   // the face and name last, at the far right (Andrew)
+  /* one flowing line, no boxes (Dec 2026, Andrew: "make it flow better together"): when · which list · what it is part of, as quiet words with a dot between,
+     cut short with … before it would wrap; who has it stays at the far right */
+  return chips.length || link || add ? '<div class="g4Links g4Meta g4Flow"><span class="g4MetaL">'+rest.join('')+link+add+'</span>'+(who.length ? '<span class="g4Whos">'+who.join('')+'</span>' : '')+'</div>' : '';
+}
+function g4PopHtml_(){
+  var T=g4T_(), h='';
+  if(T.linkFor){ var x=((S.gpt||{}).tasks||[]).filter(function(y){ return y.id===T.linkFor.id; })[0];
+    if(!x) T.linkFor=null; else h+='<div class="scrim g4Scrim" id="g4LinkScrim"></div><div class="g4Box g4LinkBox" id="g4LinkBox" role="dialog" aria-label="'+esc(g4_('linkTo'))+'"><p class="sub g4LinkFor">'+esc(g4_('linkFor',{t:x.title}))+'</p>'+g4PartHtml_(T.linkFor)+'<div class="g4BoxBtns"><button class="btn ghost" id="g4LinkNo">'+esc(g4_('cancel'))+'</button></div></div>'; }
+  if(T.unl && !T.linkFor){ var UL=g4LooseList_(gptListById_(S.gptList));
+    if(!UL.length) T.unl=false; else h+='<div class="scrim g4Scrim" id="g4UnlScrim"></div><div class="g4Box g4UnlBox" id="g4UnlBox" role="dialog" aria-label="'+esc(g4_('rlLoose',{n:UL.length}))+'"><div class="g4NewTop"><b class="g4BoxH">🔗 '+esc(g4_('rlLoose',{n:UL.length}))+'</b><button class="g4NewX" id="g4UnlX" aria-label="'+esc(g4_('cancel'))+'">✕</button></div><p class="sub">'+esc(g4_('unlSub'))+'</p>'+
+      UL.map(function(u){ var SL=gptListById_(u.listId); return '<div class="g4UnlRow" data-g4unlrow="'+esc(u.id)+'"><span class="g4UnlT">'+esc(u.title)+'<small>'+esc(SL ? gptChipName_(SL) : '')+(u.due ? ' · '+esc(gptWhen_(u)) : '')+'</small></span><button class="btn small" data-g4linkadd="'+esc(u.id)+'"><span aria-hidden="true">＋</span> '+esc(g4_('unlLink'))+'</button></div>'; }).join('')+
+      '<div class="g4BoxBtns"><button class="btn ghost" id="g4UnlOk">'+esc(g4_('unlFine'))+'</button></div></div>'; }
+  if(T.swap){ var y=((S.gpt||{}).tasks||[]).filter(function(z){ return z.id===T.swap.id; })[0], w=g4GoalItems_();
+    if(!y || w.length<3) T.swap=null; else h+='<div class="scrim g4Scrim" id="g4SwapScrim"></div><div class="g4Box g4SwapBox" id="g4SwapBox" role="dialog" aria-label="'+esc(g4_('swapT'))+'"><b class="g4BoxH">⭐ '+esc(g4_('swapT'))+'</b><p class="sub">'+esc(g4_('swapQ',{t:y.title}))+'</p>'+
+      w.map(function(g, i){ return '<button class="g4SwapRow" data-g4swap="'+i+'"><span class="g4SwapN">'+(i+1)+'</span><span class="g4SwapT">'+esc(g.text)+'</span><span class="g4SwapP">'+(+g.pct||0)+'%</span></button>'; }).join('')+
+      '<div class="g4BoxBtns"><button class="btn ghost" id="g4SwapNo">'+esc(g4_('swapKeep'))+'</button></div></div>'; }
+  return h;
+}
+function g4PopDraw_(){ var root=document.getElementById('g4PopRoot'); if(!root){ root=document.createElement('div'); root.id='g4PopRoot'; document.body.appendChild(root); } root.innerHTML=g4PopHtml_(); }
+function g4LinkPick_(a){
+  var T=g4T_(), F=T.linkFor; if(!F) return; gpTap();
+  if(a==='more'){ F.partMore=true; g4PopDraw_(); return; }
+  var pp=a.split('|'), y=((S.gpt||{}).tasks||[]).filter(function(z){ return z.id===F.id; })[0]; if(!y || pp.length<2) return;
+  var it=(pp[0]==='project' ? g4Projects_() : g4Rocks_('now')).filter(function(q){ return q.id===pp[1]; })[0];
+  y.projId=pp[0]==='project' ? pp[1] : ''; y.rockId=pp[0]==='rock' ? pp[1] : '';
+  T.linkFor=null; g4PopDraw_(); render();
+  g4SaveTask_({ id:y.id, projId:y.projId, rockId:y.rockId }, function(){ showMsg(g4_('linked',{name:(pp[0]==='rock' ? '🪨 ' : '📁 ')+(it ? it.title : '')})); });
+}
+(function(){
+  document.addEventListener('click', function(e){
+    var el=e.target.closest ? e.target.closest('[data-g4linkadd],[data-g4unl],#g4UnlX,#g4UnlScrim,#g4UnlOk,#g4LinkNo,#g4LinkScrim,[data-g4swap],#g4SwapNo,#g4SwapScrim') : null; if(!el) return; var T=g4T_(), a;
+    if((a=el.getAttribute('data-g4linkadd'))){ e.preventDefault(); e.stopPropagation(); var y=((S.gpt||{}).tasks||[]).filter(function(z){ return z.id===a; })[0]; if(!y) return; gpTap(); T.linkFor={ id:y.id, listId:y.listId, link:null, linkTeam:'', partMore:false }; g4PopDraw_(); return; }
+    if(el.id==='g4LinkNo' || el.id==='g4LinkScrim'){ T.linkFor=null; g4PopDraw_(); return; }
+    if(el.hasAttribute('data-g4unl')){ e.preventDefault(); e.stopPropagation(); gpTap(); T.unl=true; g4PopDraw_(); return; }
+    if(el.id==='g4UnlX' || el.id==='g4UnlScrim'){ T.unl=false; g4PopDraw_(); return; }
+    if(el.id==='g4UnlOk'){ var F=g4UnlFine_(); g4LooseList_(gptListById_(S.gptList)).forEach(function(u){ F[u.id]=1; }); lsSet('gp-g4-unlfine', JSON.stringify(F)); T.unl=false; g4PopDraw_(); render(); return; }
+    if(el.id==='g4SwapNo' || el.id==='g4SwapScrim'){ T.swap=null; g4PopDraw_(); return; }
+    if((a=el.getAttribute('data-g4swap'))!=null && T.swap){
+      var x=((S.gpt||{}).tasks||[]).filter(function(z){ return z.id===T.swap.id; })[0], w=g4GoalItems_(), i=+a; T.swap=null; g4PopDraw_();
+      if(!x || !w[i] || S.busy) return; w[i]={ text:x.title, pct:0, metricKey:'', ref:'task|'+x.id };
+      S.busy=true; gpTap(); gpSaveGoals_(thisWeek(), w, function(){ S.busy=false; showMsg(g4_('swapped')); if(typeof gpConfetti==='function') gpConfetti(); render(); }); }
+  }, true);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ var T=g4T_(); if(T.linkFor || T.swap || T.unl){ T.linkFor=null; T.swap=null; T.unl=false; g4PopDraw_(); } } });
+})();
+
+/* ---- Rocks/Projects → List is the simple view's board (Dec 2026, Andrew: "in the simple view, in the project section where the board is, I like
+   the way that is set up … take that exactly and add that into the 4 tabs in the projects and rocks … where the list is") ----
+   Not a copy: 94-gptodo.js's own gdBoardHtml_ is drawn here — a column a rock or project with its tasks under it, swiped sideways, the row of names on
+   top to jump, a task held (or dragged with a mouse) into another column, ＋ Add a task in each, ＋ New project at the end — with its own handlers
+   ([data-gda], gdDrag_, bindGd_) and sheets (gdSheetHtml_, appended by g4PageHtml_). Three things are ours: whose it shows follows this tab's Whose
+   picker (gdT_().team), which columns follow Both / Rocks / Projects — rocks and projects only, never the Inbox or a list's loose tasks — and a column's
+   head opens the rock's or project's page in the four tabs (data-g4open) instead of the simple view's. If 94-gptodo.js is ever taken out, the
+   older list (g4RpListHtml_) draws again. */
+function g4ColsOk_(){ return typeof gdBoardHtml_==='function' && typeof gdCols_==='function' && typeof gdSheetHtml_==='function' && typeof gdT_==='function'; }
+function g4ColsHtml_(){
+  var T=g4T_(), real=gdCols_, h='';
+  gdT_().team=T.team; gdT_().v='projects';   // its board, not its Today: a task added from a column gets no day by itself
+  gdCols_=function(){ return real().filter(function(c){ return c.k==='rock' ? T.show!=='projects' : c.k==='project' && T.show!=='rocks'; }); };   // rocks and projects only: no Inbox, no loose tasks — those are the Tasks tab's (Andrew)
+  try { h=gdBoardHtml_(); } catch(e){ h=''; } finally { gdCols_=real; }
+  if(!h) return g4RpListHtml_(T.show==='projects' ? [] : g4RpRocks_(), T.show==='rocks' ? [] : g4RpProjs_());
+  h=h.replace(/data-gda="go" data-gdkey="(rock|project)\|([^"]*)"/g, 'data-g4open="$1|$2"').replace(/data-gda="go" data-gdkey="[^"]*"/g, 'data-gda="none"');
+  return '<div class="g4ColsWrap" id="g4RpList">'+h+'</div>';
+}

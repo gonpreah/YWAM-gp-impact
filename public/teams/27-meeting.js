@@ -130,7 +130,7 @@ function lmApply_(d){
   if(!('fin' in d) && S.meet && S.meet.fin) m.fin=S.meet.fin;   // only getLeadMeeting carries the finance glance
   m.minutes=m.minutes||{}; S.meet=m; rocksFromMeet_(m); if(typeof rocksStarsFromMeet_==='function') rocksStarsFromMeet_(m);   // leadership's rocks are the app's rocks (teams/28-rocks.js)
   if(S.meetPend && m.run) Object.assign(m.run, S.meetPend);   // taps not sent yet stay on screen
-  if(S.meetSpPend && m.run) m.run.staffPlan=S.meetSpPend;       // so does a staff-meeting plan still being typed
+  var spKeep=S.meetSpPend||S.meetSpFly; if(spKeep && m.run) m.run.staffPlan=spKeep;       // so does a staff-meeting plan still being typed, or on its way (Dec 2026: an earlier answer landing mid-typing wiped who leads)
   if(d.now) S.meetSkew=Date.now()-Date.parse(d.now);
 }
 var LM_ERR={ too_many:'That’s the most this list can hold.', no_meeting:'The meeting has already ended.', bad_decision:'Write the decision first.', linked:'This number fills itself in.',
@@ -591,12 +591,12 @@ function lmSpChanged_(p){
 }
 function lmSpSend_(){
   if(!S.meetSpPend) return;
-  if(S.meetBusy){ clearTimeout(S.meetSpT); S.meetSpT=setTimeout(lmSpSend_, 300); return; }
-  var p=S.meetSpPend; S.meetSpPend=null;
-  run('leadMeetUpdate',[S.auth.user,S.auth.pin,{ staffPlan:p }],function(d){
+  if(S.meetBusy || S.meetSpFly){ clearTimeout(S.meetSpT); S.meetSpT=setTimeout(lmSpSend_, 300); return; }   // one save at a time, so an older answer can't land last
+  var p=S.meetSpPend; S.meetSpPend=null; S.meetSpFly=p;
+  run('leadMeetUpdate',[S.auth.user,S.auth.pin,{ staffPlan:p }],function(d){ S.meetSpFly=null;
     if(d && d.ok) lmApply_(d);   // no redraw: whoever is typing keeps their place
     else { if(!S.meetSpPend) S.meetSpPend=p; showMsg(t((d && LM_ERR[d.err]) || 'Could not save')); } },
-    function(){ if(!S.meetSpPend) S.meetSpPend=p; showMsg(t('No connection — try again when you are online.')); });
+    function(){ S.meetSpFly=null; if(!S.meetSpPend) S.meetSpPend=p; showMsg(t('No connection — try again when you are online.')); });
 }
 
 /* ---------- binding ---------- */
@@ -749,12 +749,13 @@ function bindMeeting_(){
   id('lmMsgAdd', function(){ var v=(T.d.msg||'').trim(); if(!v) return; lmCall_('leadMeetUpdate',[{ messages:(r.messages||[]).concat([v]) }], function(){ T.d.msg=''; }); });
   enter('lmMsgText', 'lmMsgAdd');
   if(document.getElementById('lmStaff') && r){
-    root.querySelectorAll('[data-lmsp]').forEach(function(el){ el.oninput=function(){ var p=lmSpPlan_(r); p[el.getAttribute('data-lmsp')]=el.value; lmSpChanged_(p); }; });
-    id('lmSpAgAdd', function(){ var v=(T.d.spag||'').trim(); if(!v) return; var p=lmSpPlan_(r); if(p.agenda.length>=15){ showMsg(t('That is as many as it can hold.')); return; } p.agenda.push(v); T.d.spag=''; lmSpChanged_(p); render(); });
+    var spRun=function(){ return (S.meet && S.meet.run) || r; };   // the meeting as it is now — an answer may have replaced it since this was drawn
+    root.querySelectorAll('[data-lmsp]').forEach(function(el){ el.oninput=function(){ var p=lmSpPlan_(spRun()); p[el.getAttribute('data-lmsp')]=el.value; lmSpChanged_(p); }; });
+    id('lmSpAgAdd', function(){ var v=(T.d.spag||'').trim(); if(!v) return; var p=lmSpPlan_(spRun()); if(p.agenda.length>=15){ showMsg(t('That is as many as it can hold.')); return; } p.agenda.push(v); T.d.spag=''; lmSpChanged_(p); render(); });
     enter('lmSpAgText', 'lmSpAgAdd');
-    on('[data-lmspdel]', function(b){ var p=lmSpPlan_(r); p.agenda.splice(Number(b.getAttribute('data-lmspdel')),1); lmSpChanged_(p); render(); });
-    id('lmSpCopy', function(){ gpCopyText_(lmStaffText_(lmSpPlan_(r), r.messages)); });
-    id('lmSpShare', function(){ try { navigator.share({ text:lmStaffText_(lmSpPlan_(r), r.messages) }).catch(function(){}); } catch(e){} });
+    on('[data-lmspdel]', function(b){ var p=lmSpPlan_(spRun()); p.agenda.splice(Number(b.getAttribute('data-lmspdel')),1); lmSpChanged_(p); render(); });
+    id('lmSpCopy', function(){ gpCopyText_(lmStaffText_(lmSpPlan_(spRun()), spRun().messages)); });
+    id('lmSpShare', function(){ try { navigator.share({ text:lmStaffText_(lmSpPlan_(spRun()), spRun().messages) }).catch(function(){}); } catch(e){} });
   }
   on('[data-lmmsgdel]', function(b){ var list=(r.messages||[]).slice(); list.splice(Number(b.getAttribute('data-lmmsgdel')),1); lmCall_('leadMeetUpdate',[{ messages:list }]); });
   root.querySelectorAll('[data-lmrate]').forEach(function(el){ el.onchange=function(){ var pid=el.getAttribute('data-lmrate'), x={}; x[pid]=el.value; lmCall_('leadMeetUpdate',[pid===S.me.id ? { rating:el.value } : { ratings:x }]); }; });

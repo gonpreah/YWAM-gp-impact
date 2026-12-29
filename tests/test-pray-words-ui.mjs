@@ -78,9 +78,10 @@ await shot(tv, '4-big-screen');
 await p.click('[data-icw="refresh"]'); await p.waitForTimeout(700);
 ok('the team sees the words come in', /3 words/.test(await txt(p, '#icwN')));
 await p.click('#icwWords summary'); await p.waitForTimeout(200);
-const river = mem['icpWord:' + id].entries.find((e) => /river/.test(e.text)).id;
+const words = () => Object.keys(mem).filter((k) => k.indexOf('icpWord:' + id) === 0).reduce((all, k) => all.concat(mem[k].entries || []), []);   // the board's words are kept in parts
+const river = words().find((e) => /river/.test(e.text)).id;
 await p.click('[data-icw="hide|' + river + '|1"]'); await p.waitForTimeout(700);
-ok('hidden from the screen, still in the team’s list', mem['icpWord:' + id].entries.find((e) => e.id === river).hidden === true && /Hidden from the screen/.test(await txt(p, '#icwWords')));
+ok('hidden from the screen, still in the team’s list', words().find((e) => e.id === river).hidden === true && /Hidden from the screen/.test(await txt(p, '#icwWords')));
 await tv.waitForTimeout(4600); ok('… gone from the big screen', !/river flowing/.test(await txt(tv, '#feed')));
 await p.click('#icwOpenBtn'); await p.waitForTimeout(700);
 ok('writing closed: the card says so', mem['icpWord:' + id].open === false && /Writing is closed/.test(await txt(p, '#icwClosed')));

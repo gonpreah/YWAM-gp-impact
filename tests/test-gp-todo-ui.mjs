@@ -187,7 +187,7 @@ ok('opened to everyone: no way back on the page', !(await p.$('[data-gda="old"]'
 { const o = await open('nel', { gd: '0' }); await o.waitForSelector('#gdPage'); ok('… and one who went back before has it again', true); await o.context().close();
   const n = await open('nel', { gd: '4' }); await n.waitForSelector('#gdPage'); ok('… nobody but a tester can be on the four tabs', true); await n.context().close();
   const a = await open('ada'); await a.waitForSelector('#gdPage'); await a.evaluate(() => { S.view = 'beta'; render(); }); await act(a, '[data-betago="gptabs"]');
-  ok('an admin opens Andrew’s four tabs from the Beta page', !!(await a.$('#g4Seg')) && !(await a.$('#gdPage'))); await act(a, '.gdTry'); ok('… and comes back to everyone’s', !!(await a.$('#gdPage'))); await a.context().close(); }
+  ok('an admin opens Andrew’s four tabs from the Beta page', !!(await a.$('#g4Seg')) && !(await a.$('#gdPage'))); await act(a, '[data-g4help]'); await act(a, '#g4HelpBack'); ok('… and comes back to everyone’s (from ❓ What’s what — the four tabs have no gold bar)', !!(await a.$('#gdPage'))); await a.context().close(); }
 await p.context().close();
 
 /* a leader: another campus out of reach, up to the L10 */

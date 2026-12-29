@@ -2280,6 +2280,39 @@ They left already … Cascades … 10 people … marked it as 11 … the booking
   `teamPeople_` counts a leader listed again among the members once (that was Cascades' 11).
 - tests/test-hosp-simple.mjs (server), tests/test-hosp-simple-ui.mjs (`HS_SHOTS=<folder>`). Khmer §315.
 
+## SR Hospitality: the bed board is the main place; men's and women's rooms (Dec 2026, Andrew)
+"It's still being blocked by BCS school … I like the bed board map because it visually shows us who's in what, and so that could be the
+main area where we can move people around … avoid overbooking or double booking" — and "I don't like the whole mixed dorm thing … there is
+no way that we will put a boy and a girl together … a toggle … filter". Live. (Where the notes below differ, this is how it is.)
+- **Nights gone by never block a bed**: `hospSave` (a booking) and `hospTripMoved_` ask `hospShare_(o, k, today)` — only nights from
+  tonight on — as the bed board's moves already did; the picker's `hospTaken_` and `hospFit_` likewise. Before, a team here since the 7th
+  that held one bed a school had slept in until the 11th could not be saved at all (`bed_taken`), nor pick any bed of that school's rooms.
+  `bed_taken` now also answers `bed` ("103 C"). **History stays true**: when two bookings hold one bed on a night (`hospNight_`'s `dbl`), the
+  stay that ended first is the one shown (the other took the bed once it was free); the calendar's bars are clipped the same way; only a
+  shared night still to come is a real double booking (`#hospBoardDbl`, `.hospBed.dbl`).
+- **The Beds tab opens on the bed board** (`hospCalTabHtml_`: Bed board · Free beds · Calendar). On top **Here this night** (`hospBoardWho_`,
+  `#hospBoardWho`, `[data-hospbhi]`): each team, school and guest with its head count, staff as one chip; a tap lights up that group's beds
+  (`S.hospBoardHi`, `.hi` / held others `.dim`). A group with people still without a bed is amber (`.wait`, "7 need a bed") and a tap starts
+  **placing** it (`S.hospMove={id, bed:''}`, `#hospMoveBar.placing`, `#hospPlaceLeft`): a free bed takes one person, **＋ Put n here** on a
+  room (`[data-hospputroom]`, `data-n`; `hospMoveMany`, one write) fills it, and the group stays picked until everyone has a bed. Every move
+  leaves **Undo** (`S.hospBoardDone`, `#hospBoardDone`, `#hospBoardUndo`). A free bed tapped with nobody picked asks **Who sleeps here?**
+  (`S.hospBedAsk`, `#hospBedAsk`: the groups waiting `[data-hospaskput]`, or `#hospAskNew` — a new booking with that bed and night). A bed
+  free that night but held later in the picked stay is dotted with who and when (`.later`, `hmvHolder_`) and can't be picked. A person picked
+  up can be named there (`#hospBedName`: the names of their list not yet in a bed `[data-hospbname]`, or typed — `hospSave`). More people
+  than beds that night: `#hospBoardOver`; Needs you lists such nights for the next 90 days (`hospOverNights_`, `[data-hospnight]` opens the
+  board on it). The old "No bed yet" card and `#hospFreeBy` are gone; the how-to is a fold (`#hospBoardHow`).
+- **No mixed dorms**: a room is men's or women's. `hospRS_(r)` → 'male' | 'female' | '' is the one reader (a dorm's style; a staff or guest
+  room's `sex` 'm' | 'f', kept by `cleanHospRoom_`; never for couple / family) — every place that asked `style==='male'` asks it. On the board
+  each such room has **♂ Men | ♀ Women** (`hospSexTogHtml_`, `[data-hosproomsex="roomId|m"]`; asked first when people sleep in it; dashed
+  until set), the rooms filter **All · ♂ Men · ♀ Women · Couple / family (· Not set)** with the free beds of each (`#hospBoardSexF`,
+  `[data-hospbsex]`, `S.hospBoardSex`; it is also the colour key), and `hospSexGuard_` stops a move that would put a man in a women's room or
+  the other way round (a named person by their list's sex, an all-men or all-women booking; placing by how many of each still wait —
+  `hospLeftBySex_`; an unset room counts as what its people are, `hospRoomSexNow_`). The room form has no "Mixed" (a room still mixed must
+  choose; staff / guest rooms get the same toggle, `[data-hrfsex]`). Old mixed rooms keep working until someone taps ♂ or ♀.
+- **A total below 1 is nothing said** (YWAM Santa Cruz's "-4"): `said` is null for it, `cleanAnswers_` drops a negative number answer, the
+  portal's number boxes have `min="0"`.
+- tests/test-hosp-board-ui.mjs (server and page; `HB_SHOTS=<folder>`), test-hospitality-page.mjs, test-team-count.mjs. Khmer §319.
+
 ## SR Hospitality, cleaned up (Nov 2026, Andrew: "clean up some things and make it easy and clear to see")
 - **The Overview leads with what needs you** (`hospAttnHtml_`): the change cards (below), then `#hospAttn` "Needs you" —
   teams cancelled with beds still booked, requests waiting for beds, bookings in the next 14 days with beds to pick
@@ -3114,6 +3147,11 @@ before changing a rule, and change it in the same commit.**
   (`mfFinSupHtml_`, `#mfFinSup`, ‹ › and month chips `[data-mfsupm]`, both payouts of a month together, who gave what) and,
   only while they hold one, **🏦 Base money you're holding** (`mfHeldHtml_`, `#mfHeld`: advances not settled). Only their own;
   nothing reaches anyone else. tests/test-my-finance.mjs, test-fin2.mjs. Khmer §285.
+- **📎 Other attachments** (29 Dec 2026, Uriah: "other PDFs and Excel sheets … accessed from the very bottom of the dashboard"):
+  the last card on Input (`attInHtml_`: title, date, note, a file — PDF, photos, Excel / CSV, Word, PowerPoint, ≈20 MB) and the
+  very last section of the Dashboard (`attDashHtml_`, a tap opens it with Open / Download). Kept apart from the finance document:
+  `fin2att:<campus>` and the file in parts `fin2attp:<id>:<n>`; `fin2AttUpload` / `fin2AttEdit` the office, `fin2AttGet` and the
+  list on `fin2Get` (`att`) whoever reads Finances. tests/test-fin2-att.mjs, test-fin2-page.mjs.
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 
@@ -3797,7 +3835,8 @@ rocks." (This replaces what the two sections below say where they differ.)
   place (carried over from the last plan), who leads, translates and leads worship, the agenda (`#lmSpAgText` / `#lmSpAgAdd`,
   `[data-lmspdel]`, ≤15) and a note. Kept as `run.staffPlan` (`leadMeetUpdate({staffPlan})` → `cleanStaffPlan_`) and in the
   meeting's record (`leadMeetEnd` → `rec.staffPlan`). Typing never redraws: each box saves 700 ms after the last key
-  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` laid back over any answer in `lmApply_`). The message (`lmStaffText_`, `#lmSpText`)
+  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` — or the save on its way, `S.meetSpFly` — laid back over any answer in `lmApply_`; one save at a time; the boxes read
+  the meeting as it is now, `spRun()` — Dec 2026: an answer landing mid-typing used to wipe who leads). The message (`lmStaffText_`, `#lmSpText`)
   is the plan plus the meeting's "what to tell our teams" as the announcements → **Copy for the group chat** (`#lmSpCopy`),
   Share, Telegram (`#lmSpTg`); Past meetings show it with Copy (`[data-lmspcopy]`). Khmer §178.
 
@@ -4060,6 +4099,74 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
 - **A slim top row** (`g4SegHtml_`, `.g4Row.g4Slim`): Tasks · Rocks/Projects · Issues inline, the size of the list tabs (17px icons, counts after the
   word); the calendar, What's what and light / dark are quiet line icons at the right end of the ← My Home line (`.g4Tools`, absolutely placed above
   the row; the appearance one is `data-gptheme`, so `bindGptTheme_` runs it).
+- **The lists slide** (Dec 2026, Andrew: "I like … the sliding effect, going through the different projects with the tasks [in the simple view]. Can
+  you add that … into the tasks with the lists in the other view"; end of 90-gptabs.js): the Tasks tab's lists sit side by side in one row the finger
+  moves (`g4SlideHtml_(lists, L)` from `gptPageHtml_`: `.g4Slide[data-g4slide]`, a pane a list `.g4Pane[data-g4pane=listId]`; the browser's own
+  scrolling with scroll-snap, one list a swipe). The open list is the real one (`.g4Pane.on`); the `G4_SLIDE_NEAR` (2) lists each side are pictures of
+  theirs (`g4SlideGhost_`: `gtListHtml_` with every id taken out and every `data-…` renamed `data-x…`, `inert`), further ones empty. When the row comes to
+  rest on another list that list is opened (`g4SlideBind_` → `gptGoList_`), its tab following as it slides; a tab still jumps straight there. **The row
+  has no id on purpose** — render() puts back the scroll of anything with an id after bind(), which would undo a tab's jump. The older swipe (touchend →
+  next list) stands down while the row is there. **A test must look inside `.g4Pane.on`** for a class selector (a `.gtItem` or `.g4Link` beside it is a picture).
+- **Add a task, the simple view's way** (Andrew: "I like the layout of when you add a task in the simple view … when you type text into it, it kind of
+  brings it up out of the screen … keeping [the link to a rock or a project]"): in the four tabs `gtNewHtml_` hands over to `g4NewHtml_` (`.gtSheet.g4New`,
+  still `#gtNew`): a pop-up at the TOP of what is on screen — `top: var(--vvTop)`, `max-height: var(--vvH)`, which the keyboard watcher (11-bind-boot.js
+  `kbVar`) sets to where the visible part starts and how tall it is while a keyboard is up — so the keyboard never covers it or pushes it off. A big line
+  for the task (`#gptAddInput`), the day as pills (`#g4NewDays`: `[data-g4nday]` Today · Tomorrow · Next week, `#g4NewPick` with the calendar's own
+  `#gptAddDue` laid invisibly over it, then `#g4NewTimeP` / `#gptAddTime` once there is a day — painted in place by `g4NewPaint_`, never a redraw, so
+  typing and the keyboard stay), who (the people picker as a drop-down: `ppickHtml_`'s new `drop: true`), the link (`g4PartHtml_`, as before), details
+  (`#gtNewNotes`), Save stuck to its foot (`#gptAddBtn`), ✕ (`#g4NewX`) / Esc / the dim to close. The old ids, so 12-tasks.js binds and saves it unchanged.
+- **☆ in the Inbox too** (Andrew: "in the inbox would be another place where you can … star … your big 3 weekly goals"): the Inbox's open tasks carry the
+  same ☆ / ★ as This week (`gtListHtml_` passes `{star:true}` for the main list while the four tabs are on; `g4StarHtml_`, `[data-g4goal]`, three goals at most).
+- **A task is done or not** (Andrew: "the to do, doing, done thing … that's only for the projects and rocks, not for tasks … you just press the little
+  check button"): `G4_TASK_STAGES=false` / `g4NoStages_()` — in the four tabs a task's sheet has no `#gtStage`, its row no stage chip, and a project's
+  page is its tasks to tick (no List | Board of tasks, no ▶ Start). A rock's or project's own To do · Doing · Done is unchanged.
+- **The top row is a switch** (Andrew: "it looks like it's just one thing, not separated by the tasks, projects and rocks, and issues"): Tasks ·
+  Rocks/Projects · Issues sit in one rounded box, the open one a raised white pill (`.g4Slim .g4Seg`); the lists under it keep their underline, so the
+  two rows read as two levels.
+- **A task's row** (Andrew: "I really like the face … of the people assigned … if it's assigned to a rock or a project … integrated into that task.
+  And if it's not linked … a little thing that says you can link"): under the name is ONE line (`g4RowMetaHtml_` → `.g4Links.g4Meta`, in place of the
+  chips inside the row's button): when, its list, what it is part
+  of as a soft pill, and last, at the far right, who — a small face and a first name (`g4WhoChip_`, `.g4Whos .g4Who .avatar.g4Face`) — (`.g4Link.proj` blue, `.g4Link.rock` amber; `g4LinkInner_`). Part of nothing (main app, a task I may change): a quiet dashed
+  **🔗 Link to a rock / project** (`[data-g4linkadd]`) opening the new-task form's chooser in a small box (`#g4LinkBox`, `T.linkFor`, drawn into
+  `#g4PopRoot` by `g4PopDraw_`); a tap links it at once (`g4LinkPick_`). **No six dots**: tasks can't be dragged into an order in the four tabs —
+  they sit by day, then time (`gtListHtml_` while `slim`). A faint line sits between one task and the next (`.g4Pane .gtItem + .gtItem`; a single
+  list is wrapped in `.g4Pane.on.solo` too).
+- **☆ with three goals already** (Andrew: "a pop-up … this is full, and show your weekly goals"): `#g4SwapBox` (`T.swap`) lists the three; a tap on one
+  (`[data-g4swap]`) swaps this task in for it, "Keep my three" leaves them.
+- **Rocks/Projects → List is the simple view's board** (Andrew: "in the simple view … where the board is … take that exactly … where the list is"):
+  `g4ColsHtml_` draws 94-gptodo.js's own `gdBoardHtml_` inside `#g4RpList.g4ColsWrap` — a column a rock or project with its tasks, swiped, names on top
+  to jump, a task held or dragged into another column, ＋ Add a task, ＋ New project — with that file's own handlers and sheets (`gdSheetHtml_`, added by
+  `g4PageHtml_`). Ours: whose it shows follows `#g4Team`, which columns follow Both / Rocks / Projects (rocks and projects only — no Inbox
+  and no loose tasks: "inbox will just be where the tasks are"), and a column's head opens the four tabs' own page (`data-g4open`). `gdCols_` is swapped for the call and
+  put back. Without 94-gptodo.js (`g4ColsOk_`) the older list (`g4RpListHtml_`) draws.
+- **Rocks/Projects' filter is things to tap** (Andrew: "where it shows my teams and then both, when I click on it, nothing happens … a small checkbox
+  … view mine or view all … low key"): no drop-downs — Both · 🪨 Rocks · 📁 Projects are pills (`#g4ShowP [data-g4show]`), the three looks beside them,
+  and under them a quiet tick **Only mine** (`#g4OnlyMine`: `T.team` 'me' = what has my name on it; unticked 'mine' = all my teams'). Picking one team
+  alone is gone from this bar.
+- **The day isn't said twice** (Andrew: "don't show that date again because it's already in that thing above"): a task drawn under its day's own heading (a list's Today / Tomorrow / a day, and This week's days — `opt.day` on `gtItemHtml_`, four tabs only) has no day chip; only its time when it has one. Under Overdue, Requests and No date the day stays.
+- **A plain tap on the Rocks/Projects page redrew it** (`#g4Page` carries `data-g4part`, which the click listener took for a tab): every drop-down and tick shut under the finger. The listener now ignores the wrapper.
+- **No link hint on the rows** (Dec 2026, Andrew: "I don't want to keep always looking at it … not every task needs to be linked … my meetings"): `G4_ROW_LINK='none'` ('tiny' = a small ＋ on a team task's row, 'words' = the hint in words, as first built). The gold bar has its own line, **🔗 n not linked ›** (`.g4RlUnl[data-g4unl]`), counting only a TEAM list's open tasks on no rock or project (`g4LooseOk_`: never a personal list's, a 1-on-1's, or one said to be fine); a tap lists them (`#g4UnlBox`, `[data-g4unlrow]`, each with ＋ Link → the link box, back to the list after), ✕ (`#g4UnlX`), and **These are fine as they are** (`#g4UnlOk`: kept on the phone as `gp-g4-unlfine`, so they aren't counted again).
+- **✕ on the Lists sheet** (`#g4ListsX`, top corner, stuck in sight as the list scrolls): out in one tap, beside Done at the foot.
+- **A pop-up is open: the page behind stays still** (Andrew: "you can still scroll in the back behind it"; for every `.gtSheet` and `.g4Box`, everyone):
+  `html:has(.gtSheet) { overflow-y:hidden }`, the dim behind a sheet is `touch-action:none`, and a sheet is `overscroll-behavior:contain`.
+- **Round 6** (Dec 2026, Andrew: "make it flow better together … that gold back to GP tasks everyone has, get rid of that … just the name projects … rocks on
+  top and projects below … projects, you can put as normal priority, low priority. but these are optional"; this replaces the notes above where they differ):
+  - **A task's line is one flowing line** (`g4RowMetaHtml_` → `.g4Meta.g4Flow`: `.g4MetaL` = when · list · 🪨 / 📁 link as quiet words with a dot between, no
+    pills or outlines, the link cut with … before it wraps; `.g4Whos` at the far right).
+  - **No "← Back to the GP Tasks everyone has" bar** in the four tabs (`ctSegHtml_` no longer adds `gdTryHtml_()` there); the Beta view switch is the way back.
+  - **The second tab is "Projects"** (`G4_TX.rp`, one icon) and always shows rocks and projects: no Both · Rocks · Projects pills (`T.show` is always 'all');
+    the bar is one line (`#g4RpBar.g4RpLine`: Only mine, and Board | List | Timeline).
+  - **The board is two lanes** (`g4RpBoardHtml_`, `#g4Board.g4Lanes`, `section.g4Lane[data-g4lane="rock"|"project"]`, each its own To do · Doing · Done from
+    `g4ColsOnly_`): 🪨 Rocks on top, 📁 Projects under. `g4BoardDrag_` hands `leadDrag_` the whole board, so a card drops on any column.
+  - **A project's priority, optional**: High · Normal · Low on its page (`g4PriPickHtml_`, `#g4PriPick`, `[data-g4pri="id|high|low|"]` → `saveProject {pri}`; the
+    server's own field, Low = `'later'`, Normal = none), a small tag on its board card (`g4PriTag_`, `.g4Pri.high|low`), and projects sit High → Normal → Low
+    (`g4PriSort_`). Rocks have none: they are the top priority already.
+- **Delete, and no Timeline** (Dec 2026, Andrew: "how to delete a project?" · "let's get rid of the timeline view"): a project's and a rock's own page ends with
+  🗑 Delete this project / rock (`g4DelHtml_`, `#g4Del[data-g4del="project|id"]`, through gpAsk_ → `deleteProject` / `deleteRock`; only for someone who may change it;
+  its tasks stay in GP Tasks, unlinked). The Projects tab is Board | List only (`g4RpTimeHtml_` is left in the file, undrawn).
+- **Only the campus I'm in** (Dec 2026, Andrew: "can you just show siem reap if I'm in siem reap?"): `g4OtherCampus_(L)` — in the four tabs a team list of another
+  campus (admins are sent both) is neither a tab (`gptLists_`) nor a row of the Lists sheet (`g4ListsRows_`), unless I'm in that team. Admin → Look at a campus shows
+  the other one. Personal lists and tasks given to me are as before.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)
@@ -6931,6 +7038,15 @@ has for YWAM Siem Reap and Poipet in 2027).
   the secret stays on the board so the team can show the QR again. The screens read `GET api?icw=<link>`, kept by Netlify's edge for 2 s
   (`icwBoardServe_`), so a room of phones costs about one call every 2 s. With `ANTHROPIC_API_KEY` each word gets its other language as it comes in
   (`icwTranslate_`, Haiku, 6.5 s, Khmer ⇄ English; shown in italics under it); without it, none.
+- **A room of 150** (Dec 2026, Andrew: "a test run … with up to 150 people"). A made-up room (150 phones on one Wi-Fi, a slow store, Claude's rate
+  limit) showed three things, fixed: (1) the 12-an-hour limit was per internet address, so on one Wi-Fi only 12 of 150 got a word in — it is per
+  phone now (the page's own random id, `gp-pray-dev`, sent as `dev`; the address + id + board + day hashed), with a room limit beside it
+  (`perRoom` 600 an hour an address); (2) each word waited up to 6.5 s on its translation — a word is saved first (`tr: ''`), then
+  `icwKick_` posts `{kind:'icw', id}` to voice-background.js → `runIcwTranslate`: one runner a board (lease `icwTr:<id>`), twelve words a
+  Claude call, three calls at once, two tries a word (`trN`), waits out a rate limit; (3) every write hit one blob — a board's words are kept
+  in eight parts (`icpWord:<id>:s<n>`, by the phone's id; `icwFull_` joins them, older boards' words stay in the main blob), the page sends a
+  one-time `rid` (the word's id: a resend answers `again`, never twice) and tries a `busy` or dropped send again by itself. After: 450 of 450
+  words in 30 s, slowest send 1.3 s, all translated. **A test reads a board's words from its parts**, not `icpWord:<id>.entries`.
 - tests/test-pray-words.mjs (server), tests/test-pray-words-ui.mjs (`PW_SHOTS=<folder>`). sw.js SHELL v101, `GP_MOVE_PAGES` has pray.html.
 
 ## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
@@ -7390,7 +7506,9 @@ copy of anything.
   checks — `server tests` (seconds, no install) and `browser tests` (Playwright +
   Chromium) — on every PR and every push to `main`. Both are the ones to require in
   branch protection. A green CI is not permission to skip running the suite locally:
-  a merge here is a production deploy. The browser job has a 90-minute limit (Dec 2026: main ran ~59 minutes and a PR was cut off at 60; Oct 2026:
+  a merge here is a production deploy. **The browser tests run as four groups side by side** (Dec 2026, Andrew: "can you make them push faster"):
+  job `browser-part` (matrix 1–4, `node tests/run-all.mjs browser n/4` — every fourth file of the BROWSER list), and `browser tests` is a small last job that
+  passes only when all four did, so the required check's name is unchanged. (Before:) The browser job has a 90-minute limit (Dec 2026: main ran ~59 minutes and a PR was cut off at 60; Oct 2026:
   the suite passed 25 minutes and every run was cut off as "cancelled" — raise the limit
   again before the suite reaches it, a cancelled job is not a failed test).
 - **Netlify:** push to `main` → auto-deploy (GitHub integration on the `transcendent-crostata-c9b7f4`
@@ -8461,6 +8579,10 @@ personal budget … easy click here to pay the base, where it'll go to … ABA."
   balance. `myDebtSync_` (after `fin2Save`, and hourly) keeps the totals in `myDebt`; the boot sends each person only their own (`staffDebt`) →
   **Profile & settings → 🏦 Staff debt** (`mfDebtCardHtml_`, `#profDebt`), a tap opens Pay the base. With no row it says "no balance under your
   name", never "nothing owed". This replaces "reads only the rows linked" above.
+- **Each person's staff debt is in beta, part `staffdebt`** (29 Dec 2026, Andrew: "we're not fully finished with that yet … just not push it out
+  yet"): until an admin opens it, the boot sends no `staffDebt` (no card on Profile & settings; `mfDebtCardHtml_` also asks `featureOn_`), and My
+  finances' "owed" is only a row the office itself linked to the person (`debtRows_(…, strict)`, as before 24 Dec) — never one found by name.
+  Testers (admins, beta view on) see it as built. The department totals, the scorecards and the finance tool are unchanged.
 - **Pay the base**: the office (`finCanEdit_`) sets the base's ABA account name and number, the payment link ABA gives (https
   only, opened in ABA Mobile), a KHQR picture (shrunk on the phone, ≤400 KB) and a note — `basePaySave`, blob
   `basePay:<campus>`.settings. Staff see **Pay with ABA** (`#mfAbaLink`), the account with Copy, the QR with Save, the note.
