@@ -32,6 +32,7 @@ const mem={};
 export function getStore(){ return {
   get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
   setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
 };}
 export const __mem=mem;`);
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
@@ -166,7 +167,26 @@ ok('a cash advance is saved as cash', await page.evaluate(() => ADVANCES[0].kind
 const outTxt = await page.$eval('#inAdv', e => e.innerText);
 ok('Out now shows them apart: Cash advances, ABA advances', !!(await page.$('[data-advgroup="cash"]')) && !!(await page.$('[data-advgroup="aba"]')) && /ABA advance · Kitchen joint ABA/.test(outTxt), outTxt.slice(0, 200));
 ok('a joint ABA used before is offered again', await page.evaluate(() => { advForm_().kind = 'aba'; render(); return !!document.querySelector('[data-advto="Kitchen joint ABA"]'); }));
+/* Other attachments (Dec 2026): any other report added on Input, shown at the very bottom of the Dashboard */
+await page.evaluate(() => { S.tab = 'input'; render(); });
+ok('Input ends with Other attachments', await page.evaluate(() => { const c = [...document.querySelectorAll('#pane .inCard')]; return c.length && c[c.length - 1].id === 'inAtt' && /Other attachments/.test(c[c.length - 1].innerText); }));
+await page.click('#inAtt summary'); await page.fill('#attTitle', 'Audit letter'); await page.fill('#attNote', 'From the auditor');
+await page.setInputFiles('#attFile', { name: 'audit.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made up') });
+await page.waitForTimeout(1500);
+ok('a PDF is added and listed', /Audit letter/.test(await page.$eval('#inAtt', e => e.innerText)) && (mem['fin2att:siemreap'] || {}).list && mem['fin2att:siemreap'].list.length === 1);
+ok('… kept apart from the finance document', !JSON.stringify(doc().state || {}).includes('Audit letter'));
+await page.setInputFiles('#attFile', { name: 'tool.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') });
+await page.waitForTimeout(500);
+ok('a program is turned away', mem['fin2att:siemreap'].list.length === 1);
+await page.evaluate(() => { S.tab = 'dash'; render(); });
+ok('the office sees it at the very bottom of the Dashboard', await page.evaluate(() => { const secs = [...document.querySelectorAll('#pane section.sec')]; return secs.length && secs[secs.length - 1].id === 'dashAtt'; }));
 await ctx.close();
+({ ctx, page } = await open('mark', ''));
+ok('Campus Leadership sees Other attachments at the bottom of the Dashboard', /Audit letter/.test(await page.$eval('#dashAtt', e => e.innerText).catch(() => '')) && !(await page.$('#dashAtt [data-attdel]')));
+await page.click('#dashAtt [data-attopen]'); await page.waitForTimeout(800);
+ok('… and opens it', !!(await page.$('#attOpenLink')) && !!(await page.$('#attDown')));
+await ctx.close();
+
 
 /* 5. leadership: read-only */
 ({ ctx, page } = await open('mark', ''));

@@ -41,6 +41,7 @@ const SERVER = [
   'test-job-plan.mjs',       // the year's plan: a 1st and 2nd choice each quarter, EOS's three questions, the commitment; everyone's plans only for Campus Leadership, HR and admins
   'test-p360.mjs',           // 360 reviews: answers kept with no name, counts not who, results only closed and from 3+, comments shuffled, plan and quarterly reviews the person's own
   'test-fin2.mjs',           // the finance tool's records: only the office saves, leadership reads, a save from an older copy is refused
+  'test-fin2-att.mjs',       // the finance tool's Other attachments: the office adds files in parts, leadership opens them, others refused
   'test-finance.mjs',        // the finance tool: only the Finances office saves; leadership sees debt as totals only; shape checks; names matched; dept staff debt follows
   'test-qbo.mjs',            // QuickBooks: only the office connects; single-use state; tokens never leave the server or reach the backup; P&L + ageing come in as an upload's would; refresh, reconnect, Location, disconnect, nightly
   'test-finance-parse.mjs',  // finance.js reads the three reports (made-up PDFs' text): P&L lines and totals, the Burn Rate's tables, the ageing buckets, a spreadsheet paste
