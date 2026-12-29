@@ -356,7 +356,22 @@ function qaChosen_(){
   return dashLayout_().apps.filter(function(id){ return by[id]; }).map(function(id){ return by[id]; });
 }
 function qaIds_(){ return qaChosen_().map(function(p){ return p.id; }); }
-function qaIconHtml_(p){ return '<span class="qaIc">'+(p.icon || '•')+'</span>'; }
+/* Each app is a coloured tile, like an iPhone's own (Dec 2026, Uriah: "more on brand … a little cooler … that kind of iPhone app look with colors that match
+   the app, not just white … not so big, but not so small as they were"): a soft gradient in the app's own colours (.qc-* in teams.css) with a white
+   picture on it. The usual ones have a solid picture of their own (QA_GLYPH); any other keeps its menu icon, and one that is an emoji keeps that. */
+var QA_COLOR={ finance:'teal', library:'cobalt', khmer:'plum', leave:'gold', tests:'clay', mentor:'ink', caltasks:'sky', bible:'gold', health:'teal', evqr:'ink', jobs:'plum', goals:'gold', sched:'teal', base:'cobalt', ywamgp:'ink', admin:'ink', hr:'plum' };
+var QA_COLORS=['cobalt','teal','plum','gold','clay'];
+function qaColor_(id){ if(QA_COLOR[id]) return QA_COLOR[id]; var n=0; for(var i=0;i<id.length;i++) n+=id.charCodeAt(i); return QA_COLORS[n%QA_COLORS.length]; }
+var QA_GLYPH=(function(){ var g=function(x){ return '<svg class="qaGl" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+x+'</svg>'; }; return {
+  finance:g('<path d="M4.6 5h12.2A2.2 2.2 0 0 1 19 7.2V8H6.2a1 1 0 0 0 0 2H19.4A2.1 2.1 0 0 1 21.5 12v6.4a2.1 2.1 0 0 1-2.1 2.1H5A2.5 2.5 0 0 1 2.5 18V7.1A2.1 2.1 0 0 1 4.6 5Zm12.7 8.9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill-rule="evenodd"/>'),
+  library:g('<path d="M11.2 6.3C9.300 4.900 6.700 4.300 3.500 4.400a1 1 0 0 0-1 1v11.700a1 1 0 0 0 1 1c3 0 5.500.5 7.700 1.900Zm1.600 0v13.700c2.200-1.400 4.700-1.900 7.700-1.900a1 1 0 0 0 1-1V5.400a1 1 0 0 0-1-1c-3.200-.1-5.800.5-7.700 1.900Z"/>'),
+  khmer:g('<path d="M5 3.500h9A2.500 2.500 0 0 1 16.500 6v4.500A2.500 2.500 0 0 1 14 13H8.500l-3.300 2.700a.7.7 0 0 1-1.200-.500V12.800A2.500 2.500 0 0 1 2.500 10.500V6A2.500 2.500 0 0 1 5 3.500Z"/><path d="M18.300 8.500h.700A2.500 2.500 0 0 1 21.500 11v4.500a2.500 2.500 0 0 1-1.500 2.300v2.100a.7.7 0 0 1-1.200.500L15.700 18H11a2.500 2.500 0 0 1-2.300-1.500l1-.8H14.600a3.700 3.700 0 0 0 3.700-3.700Z"/>'),
+  leave:g('<circle cx="12" cy="12" r="4.700"/><path d="M12 1.800v2.700M12 19.500v2.700M1.800 12h2.700M19.500 12h2.700M4.800 4.800l1.900 1.900M17.300 17.300l1.900 1.900M19.200 4.800l-1.900 1.900M6.700 17.300l-1.900 1.900" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/>'),
+  tests:g('<path d="M13.700 2.300 4.900 13a.9.9 0 0 0 .7 1.500h4.900l-1 6.800a.7.7 0 0 0 1.200.500l8.500-10.700a.9.9 0 0 0-.7-1.500h-4.800l1.200-6.800a.7.7 0 0 0-1.200-.500Z"/>'),
+  mentor:g('<circle cx="8.300" cy="7.700" r="3.700"/><path d="M1.800 18.500c0-3.600 2.900-5.800 6.500-5.800s6.500 2.200 6.500 5.800a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1Z"/><path d="M18.600 5.200l1 2.100 2.300.300-1.700 1.600.4 2.300-2-1.100-2 1.100.4-2.300-1.700-1.600 2.300-.300Z"/>'),
+  caltasks:g('<path d="M7.500 2.300a1 1 0 0 1 1 1V4h7v-.700a1 1 0 0 1 2 0V4H18a3 3 0 0 1 3 3v11.500a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h.5v-.700a1 1 0 0 1 1-1Zm8.900 8.800a1.100 1.100 0 0 0-1.600 0L11 14.900l-1.800-1.800a1.100 1.100 0 0 0-1.600 1.600l2.600 2.600a1.100 1.100 0 0 0 1.600 0l4.600-4.600a1.100 1.100 0 0 0 0-1.600Z" fill-rule="evenodd"/>'),
+  bible:g('<path d="M6.500 2.500H18A1.500 1.500 0 0 1 19.500 4v13a1 1 0 0 1-1 1H6.800a1.100 1.100 0 0 0 0 2.200H18.500a.7.7 0 0 1 0 1.400H6.700A2.700 2.700 0 0 1 4 18.900V5a2.500 2.500 0 0 1 2.500-2.500Zm4.700 3.200v2.200H9v1.800h2.200v4.600H13V9.700h2.200V7.900H13V5.700Z" fill-rule="evenodd"/>') }; })();
+function qaIconHtml_(p){ return '<span class="qaIc qaApp qc-'+qaColor_(p.id)+'">'+(QA_GLYPH[p.id] || p.icon || '•')+'</span>'; }
 function dashX_(kind, id, label){ return '<button class="qaX" data-dashrm="'+kind+':'+esc(id)+'" aria-label="'+esc(gpT('Take {name} off',{name:label}))+'">×</button>'; }
 
 /* ---- the widgets ---- */

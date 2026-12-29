@@ -9668,3 +9668,7 @@ project list, to-do list, aligns with how the new project and task list is laid 
 - **Learn the YWAM GP app**: seven steps are written for Today · Upcoming · Projects · Issues; a rock made before keeps its words in the store and reads as the steps do now
   (`LEARN_WAS`, `learnText_` in gptTaskOut_), words someone changed are left alone. The guide's places there are `LEARN_GD` (`lgAt_`). A change to a step's words adds the old ones to
   `LEARN_WAS`. tests/test-gp-todo-ui.mjs, test-learn-all-ui.mjs.
+
+## My Home's apps are coloured tiles (29 Dec 2026, Uriah: "more on brand … that kind of iPhone app look with colors that match the app, not just white")
+Each quick app is a 50px gradient tile (`qaIconHtml_`, `.qaApp`, `.qc-*` in teams.css; `QA_COLOR` by id, else by a hash of the id) with a solid white picture of its own (`QA_GLYPH`) or its
+menu icon; the ink tile's is gold (`--qaInk`). The ＋ sheet shows the same tiles. tests/test-quick-apps-ui.mjs.
