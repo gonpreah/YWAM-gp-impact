@@ -637,10 +637,14 @@ function g4ListsBtnHtml_(){
 }
 /* once, under the row: what the Lists button is for */
 function g4ListsHintHtml_(){ return lsGet('gp-g4-lhint')==='1' || navigator.webdriver ? '' : '<button class="g4Hint" id="g4ListsHint">'+g4_('listsHint')+' <span aria-hidden="true">✕</span></button>'; }
+/* Only the campus I'm in (Dec 2026, Andrew: "can you just show siem reap if I'm in siem reap?"): an admin is sent both campuses' team lists, and the other
+   campus's showed as tabs and in the Lists sheet. In the four tabs a team list of another campus is left out — unless I'm in that team myself. To see
+   the other campus, Admin → Look at a campus (S.me.campus is then that one). Personal lists, and tasks given to me from anywhere, are as before. */
+function g4OtherCampus_(L){ return g4Open4_() && !!L && L.scope!=='personal' && !L.mine && !!L.campus && !!(S.me && S.me.campus) && L.campus!==S.me.campus; }
 function g4ListsRows_(){
   var G=S.gpt, mine=gptLists_(null), hide=g4HideGet_(), rows=mine.map(function(L){ return { L:L, on:gptIsMain_(L) || hide.indexOf(L.id)===-1, other:!!(G.canAll && L.scope!=='personal' && !L.mine) }; });
   if(G.canAll){ var have={}; mine.forEach(function(L){ have[L.id]=1; });
-    G.lists.filter(function(L){ return !L.onlyAssigned && L.scope!=='personal' && !L.mine && !have[L.id]; })
+    G.lists.filter(function(L){ return !L.onlyAssigned && L.scope!=='personal' && !L.mine && !have[L.id] && !g4OtherCampus_(L); })
       .sort(function(a, b){ return String(a.dept+a.ministry).localeCompare(String(b.dept+b.ministry)); }).forEach(function(L){ rows.push({ L:L, on:false, other:true }); }); }
   return rows;
 }

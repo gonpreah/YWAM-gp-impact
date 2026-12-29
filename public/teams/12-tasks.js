@@ -134,6 +134,7 @@ function gptLists_(scope){
   if(scope) return lists.filter(function(L){ return L.dept===scope.dept && (scope.min ? L.scope==='ministry' && L.ministry===scope.min : L.scope==='dept'); });
   /* Campus Leadership and admins: only your own by default (Andrew, Oct 2026: "why are there random
      ministries I'm not part of on my list?") — other ministries' lists only once ticked in ⋮ */
+  if(typeof g4OtherCampus_==='function') lists=lists.filter(function(L){ return !g4OtherCampus_(L); });   // the four tabs: only the campus I'm in (90-gptabs.js)
   var f=(G.filter && G.filter.keys) || [];
   if(G.canAll) lists=lists.filter(function(L){ return L.scope==='personal' || L.mine || f.indexOf(gptKeyOf_(L))>-1; });
   var main=gptMain_(), ord=G.listOrder||[];

@@ -4161,6 +4161,9 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   - **A project's priority, optional**: High · Normal · Low on its page (`g4PriPickHtml_`, `#g4PriPick`, `[data-g4pri="id|high|low|"]` → `saveProject {pri}`; the
     server's own field, Low = `'later'`, Normal = none), a small tag on its board card (`g4PriTag_`, `.g4Pri.high|low`), and projects sit High → Normal → Low
     (`g4PriSort_`). Rocks have none: they are the top priority already.
+- **Only the campus I'm in** (Dec 2026, Andrew: "can you just show siem reap if I'm in siem reap?"): `g4OtherCampus_(L)` — in the four tabs a team list of another
+  campus (admins are sent both) is neither a tab (`gptLists_`) nor a row of the Lists sheet (`g4ListsRows_`), unless I'm in that team. Admin → Look at a campus shows
+  the other one. Personal lists and tasks given to me are as before.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)
