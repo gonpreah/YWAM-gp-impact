@@ -9602,8 +9602,11 @@ longer makes it by itself — a first-90-days plan still makes its own; rocks al
 - **Ten steps in four chapters** (`GUIDE`; the server's `GUIDE_STEPS` holds the same ids): Your people (find your mentor, ask for a mentor, ask for a
   1-on-1) · Your week (weekly goals, chores and cooking) · Our base (team and structure, the leave form) · Tasks and projects (add a task, open a
   project, star a top 3).
-- **A card on top of My Home** (`guideCardHtml_`, `#guCard`, put in by `guideAfterRender_()` after every render): n / 10, the next step, **▶ Show me**
-  (`[data-gu="show|id"]`), Hide (for today). It opens the list (`S.view='guide'`, `guideHtml_`, `#guPage`, `[data-guch]`, `[data-gustep]`).
+- **Where it lives** (Andrew, 30 Dec 2026: "I don't like the little bar on the home page … move that into our weekly goal, and in projects that little card"): no card on My
+  Home. **Weekly goals** has it as a first row (`guGoalRow_`, `#guGoal`; the Beta view's goals box a line, `.hwGu`; ✕ takes it out of the goals and GP Tasks' top 3,
+  `gp-gd-noguide`). **GP Tasks → Projects**, Team and Mine: its own card first, all ten steps on it (`guProjCol_` on the Board, `guProjLine_` dropping down in the List,
+  `#gdGuide`, `[data-guln]`). **A ring** (`guRing_`, n/10) fills a little with each step, from where it was. All of it goes once the ten are done. The page with the chapters
+  (`S.view='guide'`, `guideHtml_`, `#guPage`) opens from any of them.
 - **Show me** (`guShow_`): goes to My Home first, then rings each thing to tap in turn (`#guideRing`, the learn ring's own CSS; each step's `path` is
   [selector, words]); the person taps the real thing. On the last screen: "🎉 You found it!", what to do there, **Done ✓** (`[data-gu="done|id"]`).
   "I know this one ✓" ticks without walking; lost → "Take me to My Home". A chapter's last step brings confetti and a cheer (`#guCheer`).

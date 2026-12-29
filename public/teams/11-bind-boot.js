@@ -1230,7 +1230,6 @@ function bind(){
   }
   bindUx_();
   bindSetup_();   // a new account's first steps (22-setup.js)
-  if(typeof guideAfterRender_==='function') guideAfterRender_();   // the guide's card on My Home (95-guide.js)
   bindOnboard_(); bindTourAgain_(); tourAfterRender_();   // Getting set up and the tour (42-tour.js)
   bindAwaiting_();
   bindTeamAppLink_();   // a team's app link on the Teams Database card (43-teamapp.js)

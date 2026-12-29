@@ -6,7 +6,7 @@
    thing is done — then "You found it" and **Done**. A chapter finished, and the whole guide, pop confetti. Only which steps are done is
    kept (api.js guideSave, the boot's own card `guide`), with a copy on the phone so a tick is never lost with no signal.
    It replaces the 32-task starter rock for anyone who doesn't have one yet (75-learn.js learnAuto_); those rocks already made stay.
-   One listener on the document; the card on My Home is put in after each render (guideAfterRender_). Words {en, km}; the Khmer is a draft. */
+   One listener on the document; Words {en, km}; the Khmer is a draft. */
 var GU_TX={
   title:{en:'Learn the YWAM GP app',km:'រៀនប្រើកម្មវិធី YWAM GP'}, start:{en:'Start here',km:'ចាប់ផ្តើមនៅទីនេះ'},
   sub:{en:'{n} of {m} steps done. Go in order, or jump to what you need. Each step shows you where to tap.',km:'រួច {n} ក្នុង {m} ជំហាន។ ធ្វើតាមលំដាប់ ឬលោតទៅអ្វីដែលអ្នកត្រូវការ។ ជំហាននីមួយៗបង្ហាញកន្លែងដែលត្រូវចុច។'},
@@ -68,7 +68,7 @@ var GUIDE=[
     { id:'leave', path:[['[data-qago="leave"], [data-menu-item="leave"]:not([hidden])','tLeave']], end:function(){ return S.view==='leave'; }, endAt:'#lv_from', say:'eLeave' } ] },
   { id:'tasks', ic:'✅', steps:[
     { id:'task', path:GU_TASKS.concat([['#gdTabs [data-gdv="inbox"]:not(.on)','tInbox'],['#gdPlus[data-gda="quick"], #gtAdd, #g4Plus','tPlus']]), end:function(){ return guTasksOpen_() && !!guSeen_('#gdQ, #gptAddInput'); }, endAt:'#gdQ, #gptAddInput', say:'eTask' },
-    { id:'project', path:GU_TASKS.concat([['#gdTabs [data-gdv="projects"], [data-pjpart="projects"], [data-g4part="rp"]','tProj']]), end:function(){ return (S.view==='tasks' && S.gd && S.gd.v==='projects' && typeof gdOn_==='function' && gdOn_()) || S.view==='projects' || (S.view==='gp4'); }, endAt:'.gdCol, .gdAc', say:'eProj', sayNone:'eProjNone' },
+    { id:'project', path:GU_TASKS.concat([['#gdTabs [data-gdv="projects"], [data-pjpart="projects"], [data-g4part="rp"]','tProj']]), end:function(){ return (S.view==='tasks' && S.gd && S.gd.v==='projects' && typeof gdOn_==='function' && gdOn_()) || S.view==='projects' || (S.view==='gp4'); }, endAt:'.gdCol:not(.gdGuCol), .gdAc:not(.gdGuAc)', say:'eProj', sayNone:'eProjNone' },
     { id:'top3', path:GU_TASKS.concat([['#gdTabs [data-gdv="inbox"]:not(.on)','tInbox']]), end:function(){ return guTasksOpen_() && !guSeen_('#gdTabs [data-gdv="inbox"]:not(.on)'); }, endAt:'[data-gda="star"], [data-g4goal]', say:'eStar', sayNone:'eStarNone' } ] }
 ];
 S.guide=null;   // {id} while a step is being shown
@@ -86,14 +86,25 @@ function guSave_(){ var m=guDoneMap_(), ids=Object.keys(m), u=S.auth.user; lsSet
 function guSeen_(sel){ if(!sel) return null; var l=document.querySelectorAll(sel), i, b; for(i=0; i<l.length; i++){ b=l[i].getBoundingClientRect(); if(b.width>4 && b.height>4 && !l[i].closest('[hidden]')) return l[i]; } return null; }
 
 /* ---------- the page and the card ---------- */
-function guideCardHtml_(){
-  var n=guCount_(), m=guSteps_().length, nx=guNext_();
-  return '<div class="guCard" id="guCard"><button class="guCardMain" data-gu="open"><span class="guIc">🧭</span><span class="guCardT"><b>'+esc(gu_('start'))+': '+esc(gu_('title'))+'</b><small>'+esc(nx ? gu_('next',{t:gu_('s_'+nx.id)}) : gu_('finished'))+'</small></span><span class="guN">'+n+' / '+m+'</span></button>'+
-    '<div class="guBar"><i style="width:'+Math.round(100*n/m)+'%"></i></div>'+(nx ? '<div class="guCardBtns"><button class="btn small" data-gu="show|'+nx.id+'">▶ '+esc(gu_('show'))+'</button><button class="linkbtn inline" data-gu="hide">'+esc(gu_('hide'))+'</button></div>' : '')+'</div>';
+/* The ring fills up a little with each step, from where it was last drawn. In GP Tasks' Projects it heads the guide's own card, beside the rocks
+   and projects, with every step on it; in the weekly goals it is a row (Andrew, 30 Dec 2026: "I don't like the bar on the home page … move that into
+   our weekly goal, and in projects that little card"). There is no card of its own on My Home. */
+var _guWas=null, _guWasT=null;
+function guRing_(size){
+  var n=guCount_(), m=guSteps_().length, C=113.1, from=C*(1-(_guWas===null ? n : _guWas)/m), to=C*(1-n/m);
+  if(_guWas===null) _guWas=n; else if(_guWas!==n && !_guWasT) _guWasT=setTimeout(function(){ _guWasT=null; _guWas=guCount_(); }, 1500);
+  return '<span class="guRing'+(n ? '' : ' none')+'" style="width:'+size+'px;height:'+size+'px;--ga:'+from.toFixed(1)+';--gb:'+to.toFixed(1)+'" role="img" aria-label="'+esc(gu_('of',{ n:n, m:m }))+'"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle class="f" cx="22" cy="22" r="18" transform="rotate(-90 22 22)"/></svg><b>'+n+'<i>/'+m+'</i></b></span>';
 }
+function guStepsHtml_(){ var done=guDoneMap_(), nx=guNext_(); return guSteps_().map(function(s){ var d=!!done[s.id];
+  return '<div class="guLn'+(d ? ' done' : nx===s ? ' nx' : '')+'" data-guln="'+s.id+'"><button class="guTick" data-gu="tick|'+s.id+'" role="checkbox" aria-checked="'+d+'" aria-label="'+esc(gu_('s_'+s.id))+'">'+(d ? '✓' : '')+'</button><button class="guLnT" data-gu="show|'+s.id+'">'+esc(gu_('s_'+s.id))+'</button>'+(nx===s ? '<button class="gdPill pri" data-gu="show|'+s.id+'">▶ '+esc(gu_('show'))+'</button>' : '')+'</div>'; }).join(''); }
+function guSub_(){ var nx=guNext_(); return nx ? gu_('next',{ t:gu_('s_'+nx.id) }) : gu_('finished'); }
+function guProjCol_(){ return '<section class="gdCol gdD-sh gdGuCol" id="gdGuide"><button class="gdColH guColH" data-gu="open">'+guRing_(46)+'<span><b>🧭 '+esc(gu_('title'))+'</b><small>'+esc(guSub_())+'</small></span></button><div class="gdColB">'+guStepsHtml_()+'</div></section>'; }
+function guProjLine_(){ var o=!!S.guList; return '<section class="gdAc gdD-sh gdGuAc'+(o ? ' open' : '')+'" id="gdGuide"><button class="gdAcH" data-gu="list" aria-expanded="'+o+'">'+guRing_(40)+'<span class="b"><b>🧭 '+esc(gu_('title'))+'</b><small>'+esc(guSub_())+'</small></span><span class="cv" aria-hidden="true">▾</span></button>'+(o ? '<div class="gdAcB">'+guStepsHtml_()+'</div>' : '')+'</section>'; }
+function guGoalOn_(){ return guOn_() && !!guNext_() && lsGet('gp-gd-noguide')!==S.auth.user; }
+function guGoalRow_(){ var nx=guNext_(); if(!guGoalOn_()) return ''; return '<div class="guGoal" id="guGoal"><button class="guGoalB" data-gu="open">'+guRing_(44)+'<span><b>🧭 '+esc(gu_('title'))+'</b><small>'+esc(guSub_())+'</small></span></button><button class="gdPill pri" data-gu="show|'+nx.id+'">▶ '+esc(gu_('show'))+'</button><button class="guGoalX" data-gu="hide" aria-label="'+esc(gu_('hide'))+'">✕</button></div>'; }
 function guideHtml_(){
   var n=guCount_(), m=guSteps_().length, done=guDoneMap_(), op=(S.guOpen=S.guOpen||{}), nx=guNext_();
-  var h='<div id="guPage"><button class="linkbtn" data-gu="home" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(gu_('back'))+'</button><h2 class="guH">🧭 '+esc(gu_('title'))+'</h2><p class="sub">'+esc(gu_('sub',{n:n, m:m}))+'</p><div class="guBar big"><i style="width:'+Math.round(100*n/m)+'%"></i></div>';
+  var h='<div id="guPage"><button class="linkbtn" data-gu="home" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(gu_('back'))+'</button><div class="guTop">'+guRing_(64)+'<h2 class="guH">🧭 '+esc(gu_('title'))+'</h2></div><p class="sub">'+esc(gu_('sub',{n:n, m:m}))+'</p>';
   GUIDE.forEach(function(c, ci){
     var d=c.steps.filter(function(s){ return done[s.id]; }).length, open=op[c.id]!==undefined ? op[c.id] : (nx ? c.steps.indexOf(nx)>-1 : ci===0);
     h+='<section class="guCh'+(d===c.steps.length ? ' full' : '')+'" data-guch="'+c.id+'"><button class="guChH" data-gu="ch|'+c.id+'" aria-expanded="'+(open?'true':'false')+'"><span>'+c.ic+' '+(ci+1)+'. '+esc(gu_('c_'+c.id))+'</span><span class="guChN">'+esc(gu_('of',{n:d, m:c.steps.length}))+' '+(open?'▾':'▸')+'</span></button>';
@@ -102,13 +113,6 @@ function guideHtml_(){
     h+='</section>'; });
   return h+'</div>';
 }
-function guideAfterRender_(){   // My Home leads with the card until the guide is finished (or hidden for today)
-  var old=document.getElementById('guCard'); if(old) old.remove();
-  if(S.view!=='week' || !guOn_() || !guNext_() || (guLocal_()||{}).hide===todayStr()) return;
-  var m=document.getElementById('main'); if(!m || !m.firstChild) return;
-  var d=document.createElement('div'); d.innerHTML=guideCardHtml_(); m.insertBefore(d.firstChild, m.firstChild);
-}
-
 /* ---------- the ring ---------- */
 var _guT=null;
 function guShow_(id){ var s=guStep_(id); if(!s) return; S.guide={ id:id }; S.gptOpen=null; S.menuOpen=false; S.bellOpen=false; if(typeof renderMenu==='function') renderMenu();
@@ -172,7 +176,8 @@ document.addEventListener('click', function(e){
   else if(a[0]==='home'){ S.view='week'; render(); window.scrollTo(0,0); }
   else if(a[0]==='ch'){ var o=(S.guOpen=S.guOpen||{}), was=b.getAttribute('aria-expanded')==='true'; o[a[1]]=!was; render(); }
   else if(a[0]==='tick'){ if(guDoneMap_()[a[1]]) guMark_(a[1], false); else guDone_(a[1]); render(); }
-  else if(a[0]==='done'){ guDone_(a[1]); if(S.guide){ S.guide.after=a[1]; var rr=document.getElementById('guideRing'); if(rr) rr.removeAttribute('data-k'); guDraw_(); } if(S.view==='week' || S.view==='guide') render(); }
-  else if(a[0]==='hide'){ var l=guLocal_()||{ u:S.auth.user, done:Object.keys(guDoneMap_()) }; l.hide=todayStr(); lsSet('gp-guide', JSON.stringify(l)); render(); }
+  else if(a[0]==='done'){ guDone_(a[1]); if(S.guide){ S.guide.after=a[1]; var rr=document.getElementById('guideRing'); if(rr) rr.removeAttribute('data-k'); guDraw_(); } if(S.view==='week' || S.view==='guide' || S.view==='tasks' || S.view==='projects') render(); }
+  else if(a[0]==='hide'){ lsSet('gp-gd-noguide', S.auth.user); render(); }   // out of my goals and top 3; it stays in Projects
+  else if(a[0]==='list'){ S.guList=!S.guList; render(); }
   else if(a[0]==='cheer'){ S.guCheer=null; guCheerDraw_(); }
 }, true);

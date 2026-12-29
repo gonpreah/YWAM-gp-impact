@@ -223,7 +223,7 @@ function gdAgain_(){
 function gdTop3Html_(){
   var it=gdTop_(), gu=gdGuTop_(), n=it.length+(gu?1:0), h='<section class="gdTop3" id="gdTop3"><h3>'+esc(gd_('top'))+' <span>'+esc(gd_('topN',{ n:n }))+'</span></h3>';
   if(gu){ var gc=guCount_(), gm=guSteps_().length;
-    h+='<div class="gdT3" data-gdt3="g"><span class="gdRing" style="background:conic-gradient(var(--good) '+Math.round(360*gc/gm)+'deg, transparent 0)" aria-hidden="true"></span><button class="b" data-gu="open"><b>🧭 '+esc(gd_('guide'))+'</b><small>'+esc(gd_('guSub',{ d:gc, n:gm, t:gu_('s_'+guNext_().id) }))+' ›</small></button><button class="gdStar on" data-gda="guoff" aria-pressed="true" aria-label="'+esc(gd_('topRm'))+'">'+GD_STAR+'</button></div>'; }
+    h+='<div class="gdT3" data-gdt3="g">'+guRing_(40)+'<button class="b" data-gu="open"><b>🧭 '+esc(gd_('guide'))+'</b><small>'+esc(gd_('guSub',{ d:gc, n:gm, t:gu_('s_'+guNext_().id) }))+' ›</small></button><button class="gdStar on" data-gda="guoff" aria-pressed="true" aria-label="'+esc(gd_('topRm'))+'">'+GD_STAR+'</button></div>'; }
   for(var i=0;i<it.length;i++){ var g=it[i];
     var p=ppickSplit_(g.ref||''), x=p[0]==='task' ? gdTask_(p[1]) : null, y=p[0]==='project' ? gdProj_(p[1]) : p[0]==='rock' ? rkFind_(p[1]) : null, dn=x ? x.done : goalItemPct(g)>=100, G=y ? gdProg_(p[0], y.id) : null;
     var hm=x && gdHomeName_(x), sub=x ? [gptWhen_(x), hm ? (hm.k==='rock' ? '🪨 ' : '📁 ')+hm.title : ''].filter(Boolean).join(' · ') || gd_('task') : y ? gd_(p[0])+(G.n ? ' · '+gd_('dOfN',{ d:G.done, n:G.n }) : '') : gd_('own');
@@ -286,7 +286,7 @@ function gdProjBar_(){
     (own ? '<span class="gdShow"></span>' : '<button class="gdShow" id="gdShow" data-gda="filt"><span>'+esc(gdShowName_())+'</span> <i aria-hidden="true">▾</i></button>')+
     '<span class="gdSeg gdLook" role="group">'+lk.map(function(v){ return '<button class="'+(L===v?'on':'')+'" data-gda="look" data-gdv="'+v+'" aria-pressed="'+(L===v)+'">'+esc(gd_(v))+'</button>'; }).join('')+'</span></div>';
 }
-function gdGuItem_(){ return gdT_().kt==='own' && gdGuide_(); }
+function gdGuItem_(){ var T=gdT_(); return gdGuide_() && !T.pf && (T.kt==='own' || !T.show || T.show==='in' || T.show==='all'); }   // the guide is one of my projects
 function gdSubLine_(i){   // whose it is, how far, by when
   var y=i.y, g=gdProg_(i.k, y.id), op;
   if(i.k==='list'){ op=gdIn_(i.key).filter(function(x){ return !x.done; }).length; return ((y.members||[]).length ? '<em>'+esc(gd_('sharedW',{ name:[y.ownerId].concat(y.members).filter(function(id){ return id!==S.me.id; }).map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ') }))+'</em>' : esc(gd_('onlyYou')))+' · '+esc(gd_('nOpen',{ n:op }))+gdLateN_(i.key); }
@@ -295,8 +295,8 @@ function gdSubLine_(i){   // whose it is, how far, by when
 function gdProjHtml_(){
   var T=gdT_(), L=gdLook_(), h=gdProjBar_(), I=gdItems_(), loose=gdLoose_();
   if(L==='kanban') return h+gdKanHtml_(I.concat(gdItems_(true)), loose);
-  if(!I.length && !gdGuItem_()) h+='<div class="gdCard" id="gdNothing"><p class="gdNone">'+esc(gd_(T.kt==='own' ? 'noOwn' : T.pf ? 'noMatch' : T.show && T.show!=='in' ? 'noProj0' : 'noIn'))+'</p>'+(T.kt!=='own' && (T.pf || !T.show || T.show==='in') ? '<button class="gdPill" data-gda="show" data-gdv="all">'+esc(gd_(pjLeads_() ? 'shAllL' : 'shAll'))+' ›</button>' : '')+'</div>';
-  h+=L==='list' ? gdListHtml_(I) : (I.length || gdGuItem_() ? '<div class="gdCols" id="gdCols" data-noptr>'+(gdGuItem_() ? '<section class="gdCol gdD-sh gdGuCol"><button class="gdColH" data-gu="open"><b>🧭 '+esc(gd_('guide'))+'</b><small>'+esc(gd_('dOfN',{ d:guCount_(), n:guSteps_().length }))+'</small></button><div class="gdColB"><p class="gdNone">'+esc(gd_('guNext',{ t:gu_('s_'+guNext_().id) }))+'</p><button class="gdPill pri" data-gu="open">'+esc(gd_('guOpen'))+' ›</button></div></section>' : '')+I.map(gdColHtml_).join('')+'</div>' : '');
+  if(!I.length && !(gdGuItem_() && T.kt==='own')) h+='<div class="gdCard" id="gdNothing"><p class="gdNone">'+esc(gd_(T.kt==='own' ? 'noOwn' : T.pf ? 'noMatch' : T.show && T.show!=='in' ? 'noProj0' : 'noIn'))+'</p>'+(T.kt!=='own' && (T.pf || !T.show || T.show==='in') ? '<button class="gdPill" data-gda="show" data-gdv="all">'+esc(gd_(pjLeads_() ? 'shAllL' : 'shAll'))+' ›</button>' : '')+'</div>';
+  h+=L==='list' ? gdListHtml_(I) : (I.length || gdGuItem_() ? '<div class="gdCols" id="gdCols" data-noptr>'+(gdGuItem_() ? guProjCol_() : '')+I.map(gdColHtml_).join('')+'</div>' : '');
   h+=gdTheirsHtml_(I.length)+gdLooseHtml_(loose);
   var fin=gdItems_(true); if(fin.length){ var on=T.dn==='fin'; h+='<button class="gdSec gdFold" data-gda="fold" data-gdv="fin" aria-expanded="'+on+'"><span>'+(on ? '▾ ' : '▸ ')+esc(gd_('doneP',{ n:fin.length }))+'</span></button>'+(on ? fin.map(gdAcHtml_).join('') : ''); }
   return h;
@@ -311,9 +311,9 @@ function gdAcHtml_(i){
     (op ? '<div class="gdAcB">'+(l.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'<div class="gdAcF">'+gdAddRow_(i.key)+'<button class="linkbtn inline" data-gda="go" data-gdkey="'+esc(i.key)+'">'+esc(gd_('details'))+' ›</button></div></div>' : '')+'</section>'; }
 function gdListHtml_(I){
   var of=function(f){ return I.filter(f); }, sec=function(t1, l){ return l.length ? '<div class="gdGh">'+t1+'</div>'+l.map(gdAcHtml_).join('') : ''; };
-  if(gdT_().kt==='own') return (gdGuItem_() ? '<section class="gdAc gdD-sh"><button class="gdAcH" data-gu="open"><span class="b"><b>🧭 '+esc(gd_('guide'))+'</b><small>'+esc(gd_('dOfN',{ d:guCount_(), n:guSteps_().length }))+'</small></span><span class="cv" aria-hidden="true">›</span></button></section>' : '')+
+  if(gdT_().kt==='own') return (gdGuItem_() ? guProjLine_() : '')+
     sec('🔒 '+esc(gd_('onlyMe')), of(function(i){ return i.k!=='list' || !(i.y.members||[]).length; }))+sec('👥 '+esc(gd_('sharedH')), of(function(i){ return i.k==='list' && (i.y.members||[]).length; }));
-  return sec('🪨 '+esc(gd_('rocksH')), of(function(i){ return i.k==='rock'; }))+sec('📁 '+esc(gd_('projects')), of(function(i){ return i.k==='project'; }));
+  return (gdGuItem_() ? guProjLine_() : '')+sec('🪨 '+esc(gd_('rocksH')), of(function(i){ return i.k==='rock'; }))+sec('📁 '+esc(gd_('projects')), of(function(i){ return i.k==='project'; }));
 }
 function gdLooseHtml_(ls){
   var T=gdT_(); if(!ls.length) return ''; T.exp=T.exp||{};
