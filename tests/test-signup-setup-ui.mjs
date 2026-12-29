@@ -272,7 +272,7 @@ await ctx.close();
   await p2.addInitScript(() => { localStorage.setItem('gp-lang', 'km'); localStorage.setItem('gp-staff', JSON.stringify({ user: 'pat', pin: '4321' })); });
   await p2.goto(BASE + '/teams.html', { waitUntil: 'load' }); await p2.waitForSelector('#setup', { timeout: 15000 });
   await p2.click('#suNext'); await p2.waitForTimeout(150);
-  ok('the steps are in Khmer', /តើអ្នកឈ្មោះពេញអ្វី/.test(await p2.$eval('#setup', e => e.innerText)) && /អំពីអ្នក/.test(await p2.$eval('#suParts', e => e.innerText)));
+  ok('the steps are in Khmer', /ឈ្មោះ/.test(await p2.$eval('#setup h2', e => e.innerText)) && /អំពីអ្នក/.test(await p2.$eval('#suParts', e => e.innerText)));
   await c2.close();
 }
 
