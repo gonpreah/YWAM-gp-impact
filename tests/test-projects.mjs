@@ -211,5 +211,21 @@ ok('gone, its task kept on its own', r.ok && !pj(r, 'New patio') && mem.gpTasks.
   await call('saveGpTask', ['cam', '1234', { id: one.id, title: 'My own words', assignees: ['st_c'] }]); const o2 = mem.gpTasks.tasks.find((t) => t.id === one.id); ok('… worded by them, it is theirs', o2.title === 'My own words' && !o2.km && o2.assignees[0] === 'st_c');
   await call('deleteProject', ['cam', '1234', cs[1].id]); await call('adminSampleProjects', ['ada', '1234', 'make']); ok('one they deleted does not come back', !mem.projects.projects.some((p) => p.id === cs[1].id));
   const rm = await call('adminSampleProjects', ['ada', '1234', 'remove']); ok('remove takes away what nobody touched, and leaves what they did', rm.ok && mem.projects.projects.filter((p) => p.sample).map((p) => p.id).join() === cs[0].id && mem.gpTasks.tasks.filter((t) => t.projId === cs[0].id).length === 4, [rm, mem.projects.projects.filter((p) => p.sample).map((p) => p.id)]); }
+console.log('=== moving a project to another team, or to its owner alone ===');
+{ const row = (id) => mem.projects.projects.find((x) => x.id === id), task = (t) => mem.gpTasks.tasks.find((x) => x.title === t), listOf = (t) => mem.gpTasks.lists.find((l) => l.id === task(t).listId);
+  r = await call('saveProject', [...P('dee'), { ...CAFE, title: 'Mover', owner: 'st_c' }]); const m = pj(r, 'Mover').id;
+  r = await call('saveGpTask', [...P('dee'), { projId: m, title: 'Mover task' }]); ok('its task starts in the Cafe’s list', r.ok && listOf('Mover task').ministry === 'Cafe', r);
+  r = await call('saveProject', [...P('cam'), { id: m, campus: 'siemreap', dept: 'Youth Education', ministry: 'GP Media' }]); ok('someone can’t move it to a team that isn’t theirs', r.err === 'not_authorized' && row(m).ministry === 'Cafe', r);
+  r = await call('saveProject', [...P('mia'), { id: m, dept: '_me' }]); ok('nor touch another team’s', r.err === 'not_found', r);
+  r = await call('saveProject', [...P('dee'), { id: m, campus: 'siemreap', dept: 'Youth Education', ministry: 'GP Media' }]);
+  ok('a leader moves it to another team, name, owner and tasks with it', r.ok && row(m).dept === 'Youth Education' && row(m).ministry === 'GP Media' && row(m).title === 'Mover' && row(m).owner === 'st_c' && listOf('Mover task').ministry === 'GP Media', row(m));
+  ok('the new team sees it', !!pj(await call('getProjects', P('mia')), 'Mover'));
+  r = await call('saveProject', [...P('dee'), { id: m, dept: '_me' }]);
+  ok('… or to its owner alone', r.ok && row(m).dept === '_me' && row(m).owner === 'st_c' && row(m).campus === 'siemreap' && !row(m).rockId && !pj(r, 'Mover'), row(m));
+  ok('the task is in the owner’s own list', listOf('Mover task').scope === 'personal' && listOf('Mover task').ownerId === 'st_c', listOf('Mover task'));
+  ok('only the owner sees it now', !!pj(await call('getProjects', P('cam')), 'Mover') && !pj(await call('getProjects', P('mia')), 'Mover') && !pj(await call('getProjects', P('dee')), 'Mover') && !pj(await call('getProjects', P('ada')), 'Mover'));
+  r = await call('saveProject', [...P('dee'), { id: m, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe' }]); ok('and nobody can pull it back out of their list', r.err === 'not_found', r);
+  r = await call('saveProject', [...P('cam'), { id: m, ...CAFE }]); ok('the owner can give it back to the team', r.ok && row(m).ministry === 'Cafe' && row(m).owner === 'st_c' && listOf('Mover task').ministry === 'Cafe', row(m));
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

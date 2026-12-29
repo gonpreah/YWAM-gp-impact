@@ -239,5 +239,12 @@ for (const [lang, theme, wd] of [['en', 'light', 390], ['km', 'light', 320], ['k
   await z.evaluate(() => gdGo_('projects', 'rock|r3')); await w(z); await shot(z, '8-key-results'); ok('a rock shows the key results left in its notes', (await z.$$('.gdKr li')).length === 4);
   await act(z, '[data-gda="krs"]'); await w(z, 700); ok('… and makes them tasks at a tap', !(await z.$('.gdKr')) && !!T('Worship') && T('Worship').rockId === 'r3' && T('YDC').done && (await z.$$('#gdPage .gdTask')).length >= 3); await shot(z, '9-key-tasks');
   await act(z, '#gdPage [data-gda="delp"]'); await z.waitForSelector('#askYes'); await z.evaluate(() => render()); await act(z, '#askYes'); await w(z, 600); ok('… and a rock too', !mem.rocks.rocks.some((q) => q.id === 'r3')); await z.context().close(); }
+/* a project to another team, or to its owner alone (30 Dec 2026) */
+{ const z = await open('dee'); await z.waitForSelector('#gdPage'); await z.evaluate(() => pjCall_('saveProject', { title:'Paint the hall', campus:'siemreap', dept:'Youth Education', ministry:'Sports', owner:'dara' })); await w(z, 700);
+  const P0 = () => mem.projects.projects.find((q) => q.title === 'Paint the hall'); await z.evaluate((id) => gdGo_('projects', 'project|' + id), P0().id); await w(z);
+  await act(z, '#gdPage [data-gda="mv"]'); await z.waitForSelector('#gdMvSel'); await w(z, 300); await shot(z, '10-move'); ok('Move offers its owner alone and the other teams', /Just Dara/.test(await z.$eval('#gdSheet', (e) => e.innerText)) && (await z.$$('#gdMvSel option')).length > 8);
+  await z.selectOption('#gdMvSel', 'siemreap|Community Service|Cafe'); await w(z, 700); ok('… picked, it is that team’s', P0().ministry === 'Cafe' && P0().owner === 'dara' && !(await z.$('#gdMvSel')), P0());
+  await z.evaluate(() => localStorage.setItem('gp-ask-test', '1')); await act(z, '#gdPage [data-gda="mv"]'); await act(z, '#gdSheet [data-gdv="me"]'); await z.waitForSelector('#askYes'); await act(z, '#askYes'); await w(z, 700);
+  ok('… and to its owner alone, after asking', P0().dept === '_me' && P0().owner === 'dara' && !(await z.evaluate(() => gdT_().at)), P0()); await z.context().close(); }
 ok('no script errors', !errs.length, errs.slice(0, 4));
 await browser.close(); srv.close(); console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

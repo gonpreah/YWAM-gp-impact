@@ -28,7 +28,50 @@ function phaseBanner(phase, wk){
   return '';
 }
 
-function smartYear_(){ return S.smartYear==null ? new Date().getFullYear() : S.smartYear; }
+/* from the middle of December the page opens on the year ahead: that is what people are planning */
+function smartYear_(){ if(S.smartYear!=null) return S.smartYear; var d=new Date(); return d.getFullYear()+(d.getMonth()===11 && d.getDate()>=15 ? 1 : 0); }
+/* ---------- Annual Goals, made easier (30 Dec 2026, Uriah: "improve the annual goals") ----------
+   The year on one page: how far along it is, every goal of every part of life as one line — its ring, its name and the NEXT step, ticked
+   right there — and a tap opens the rest. A new goal is one short card (AG): which part of life, the goal (with ideas to tap), the finish line, why,
+   and a step a quarter. Last year's unfinished goals come along with one tap. Same data as before: the finish line is SMART's m, why its r, the
+   four steps are quarterly steps. Words inline {en, km}; the Khmer is a draft. */
+var AG_IC={ Faith:'🙏', Health:'💪', Finance:'💰', Language:'🗣️', Skills:'🛠️', Fun:'🎉' };
+var AG_TX={
+  sum:{en:'{n} goals · {d} finished',km:'គោលដៅ {n} · សម្រេច {d}'}, sum1:{en:'1 goal · {d} finished',km:'គោលដៅ ១ · សម្រេច {d}'}, none:{en:'What do you hope is true a year from now? Start with one goal. One or two you finish are better than ten you forget.',km:'តើអ្នកសង្ឃឹមថានឹងមានអ្វីប្រែប្រួលក្នុងមួយឆ្នាំទៀត? ចាប់ផ្តើមពីគោលដៅមួយ។ គោលដៅមួយឬពីរដែលសម្រេចបាន ល្អជាងដប់ដែលភ្លេច។'},
+  next:{en:'Next: {t}',km:'បន្ទាប់៖ {t}'}, late:{en:'late',km:'យឺត'}, doneG:{en:'Finished! 🎉',km:'សម្រេចហើយ! 🎉'}, plan:{en:'No steps yet. Tap to plan it.',km:'មិនទាន់មានជំហាន។ ចុចដើម្បីរៀបផែនការ។'}, allDone:{en:'Every step done',km:'រួចគ្រប់ជំហាន'},
+  add:{en:'New goal',km:'គោលដៅថ្មី'}, more:{en:'Parts of life with no goal yet',km:'ផ្នែកនៃជីវិតដែលមិនទាន់មានគោលដៅ'},
+  q1:{en:'Which part of life?',km:'ផ្នែកណានៃជីវិត?'}, q2:{en:'My goal',km:'គោលដៅរបស់ខ្ញុំ'}, q2p:{en:'One thing you want to do this year',km:'រឿងមួយដែលអ្នកចង់ធ្វើឆ្នាំនេះ'}, ideas:{en:'Ideas',km:'គំនិត'},
+  q3:{en:'How will I know it’s done?',km:'តើខ្ញុំដឹងថាសម្រេចដោយរបៀបណា?'}, q3p:{en:'A number or a finish line',km:'ចំនួន ឬចំណុចបញ្ចប់'}, q4:{en:'Why does it matter to me?',km:'ហេតុអ្វីវាសំខាន់សម្រាប់ខ្ញុំ?'}, q5:{en:'One step each quarter',km:'មួយជំហានក្នុងមួយត្រីមាស'},
+  q5h:{en:'Only fill in what you know now. You can add the rest later.',km:'បំពេញតែអ្វីដែលអ្នកដឹងឥឡូវនេះ។ អ្នកអាចបន្ថែមនៅពេលក្រោយ។'}, by1:{en:'By the end of March',km:'ត្រឹមចុងខែមីនា'}, by2:{en:'By the end of June',km:'ត្រឹមចុងខែមិថុនា'}, by3:{en:'By the end of September',km:'ត្រឹមចុងខែកញ្ញា'}, by4:{en:'By the end of December',km:'ត្រឹមចុងខែធ្នូ'},
+  opt:{en:'optional',km:'មិនបង្ខំ'}, save:{en:'Save my goal',km:'រក្សាទុកគោលដៅ'}, cancel:{en:'Cancel',km:'បោះបង់'}, need:{en:'Write your goal first.',km:'សូមសរសេរគោលដៅជាមុន។'},
+  carry:{en:'Not finished in {y}',km:'មិនទាន់សម្រេចក្នុងឆ្នាំ {y}'}, carryS:{en:'Bring one along if it still matters.',km:'យកមកជាមួយ បើវានៅតែសំខាន់។'}, bring:{en:'＋ Bring to {y}',km:'＋ យកទៅ {y}'}, finish:{en:'Finish line',km:'ចំណុចបញ្ចប់'}, why:{en:'Why',km:'ហេតុផល'}, close:{en:'Close',km:'បិទ'},
+  priv:{en:'Only you see these, and your mentor.',km:'មានតែអ្នក និងអ្នកណែនាំរបស់អ្នកប៉ុណ្ណោះដែលឃើញ។'} };
+var AG_IDEAS={
+  Faith:[{en:'Read the whole Bible',km:'អានព្រះគម្ពីរទាំងមូល'},{en:'Pray with someone every week',km:'អធិស្ឋានជាមួយនរណាម្នាក់រៀងរាល់សប្តាហ៍'},{en:'Lead one friend to Jesus',km:'នាំមិត្តម្នាក់មករកព្រះយេស៊ូវ'}],
+  Health:[{en:'Exercise three times a week',km:'ហាត់ប្រាណបីដងក្នុងមួយសប្តាហ៍'},{en:'Sleep before 10:30 pm',km:'ចូលគេងមុនម៉ោង ១០:៣០ យប់'},{en:'Run 5 km without stopping',km:'រត់ ៥ គ.ម. ដោយមិនឈប់'}],
+  Finance:[{en:'Clear my staff debt',km:'សងបំណុលបុគ្គលិករបស់ខ្ញុំឲ្យអស់'},{en:'Find three new monthly supporters',km:'រកអ្នកគាំទ្រប្រចាំខែថ្មីបីនាក់'},{en:'Save a little every month',km:'សន្សំបន្តិចរៀងរាល់ខែ'}],
+  Language:[{en:'Hold a 10-minute talk in Khmer',km:'សន្ទនាជាភាសាខ្មែរ ១០ នាទី'},{en:'Study English three hours a week',km:'រៀនភាសាអង់គ្លេសបីម៉ោងក្នុងមួយសប្តាហ៍'},{en:'Learn 500 new words',km:'រៀនពាក្យថ្មី ៥០០'}],
+  Skills:[{en:'Finish one UofN school',km:'បញ្ចប់សាលា UofN មួយ'},{en:'Read one book a month',km:'អានសៀវភៅមួយក្បាលក្នុងមួយខែ'},{en:'Train someone to do my job',km:'បង្រៀនម្នាក់ឲ្យធ្វើការងាររបស់ខ្ញុំ'}],
+  Fun:[{en:'A family day out every month',km:'ដើរលេងជាមួយគ្រួសាររៀងរាល់ខែ'},{en:'Visit a province I have never seen',km:'ទៅលេងខេត្តដែលមិនធ្លាប់ទៅ'},{en:'Learn a song on the guitar',km:'រៀនលេងហ្គីតាមួយបទ'}] };
+function ag_(k, v){ var x=AG_TX[k], s=LANG==='km' ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
+function agIn_(y){ return (S.smartGoals||[]).filter(function(g){ return Number(g.year)===Number(y); }); }
+/* the step to do next: the earliest in the year not ticked (a quarter counts by its last month) */
+function agNext_(g){ var m=function(st){ return st.kind==='quarter' ? st.period*3 : st.period; }; return (g.steps||[]).filter(function(st){ return !st.done; }).sort(function(a, b){ return m(a)-m(b) || (a.kind==='month' ? -1 : 1); })[0]||null; }
+function agLate_(g, st){ var d=new Date(), y=Number(g.year), last=st.kind==='quarter' ? st.period*3 : st.period; return d.getFullYear()>y || (d.getFullYear()===y && d.getMonth()+1>last); }
+function agRowHtml_(g){
+  var st=agNext_(g), full=g.pct>=100, left=(S.tasks||[]).filter(function(x){ return x.goalId===g.id && !x.done; }).length;
+  return '<div class="agRow'+(full ? ' full' : '')+'" data-goalrow="'+esc(g.id)+'"><button class="agMain" data-agopen="'+esc(g.id)+'" aria-expanded="false">'+gpRingHtml(g.pct, 'sm', g.title)+'<span class="agTx"><b>'+esc(g.title)+'</b><small>'+(AG_IC[g.category]||'')+' '+esc(t(g.category))+
+    (full ? ' · '+esc(ag_('doneG')) : !st && !(g.steps||[]).length && !g.tasksTotal ? ' · '+esc(ag_('plan')) : !st && !left ? ' · '+esc(ag_('allDone')) : '')+'</small></span></button>'+
+    (st && !full ? '<div class="agNext"><button class="tkCheck" data-stepdone="'+esc(g.id)+'|'+esc(st.id)+'" aria-label="'+esc(t('Done'))+': '+esc(st.title)+'"></button><span>'+esc(ag_('next', { t:stepLabel_(st)+' · '+st.title }))+(agLate_(g, st) ? ' <b class="agLate">'+esc(ag_('late'))+'</b>' : '')+'</span></div>' : '')+'</div>'; }
+function agFormHtml_(D){
+  var ideas=AG_IDEAS[D.cat]||[], lab=function(n, k, id, o){ return '<label class="f agQ"'+(id ? ' for="'+id+'"' : '')+'><i>'+n+'</i> '+esc(ag_(k))+(o ? ' <small>'+esc(ag_('opt'))+'</small>' : '')+'</label>'; };
+  return '<section class="card agForm" id="agForm"><h3>🎯 '+esc(ag_('add'))+' · '+smartYear_()+'</h3>'+lab(1, 'q1')+'<div class="catChips" role="group">'+SMART_CATEGORIES.map(function(c){ return '<button class="catChip'+(D.cat===c ? ' on' : '')+'" data-agcat="'+c+'" aria-pressed="'+(D.cat===c)+'">'+AG_IC[c]+' '+esc(t(c))+'</button>'; }).join('')+'</div>'+
+    lab(2, 'q2', 'ag_title')+'<input type="text" id="ag_title" data-agf="title" maxlength="200" value="'+esc(D.title)+'" placeholder="'+esc(ag_('q2p'))+'">'+
+    '<div class="agIdeas"><small>'+esc(ag_('ideas'))+'</small>'+ideas.map(function(x, i){ return '<button data-agidea="'+i+'">'+esc(LANG==='km' ? x.km : x.en)+'</button>'; }).join('')+'</div>'+
+    lab(3, 'q3', 'ag_m', 1)+'<input type="text" id="ag_m" data-agf="m" maxlength="300" value="'+esc(D.m)+'" placeholder="'+esc(ag_('q3p'))+'">'+lab(4, 'q4', 'ag_r', 1)+'<input type="text" id="ag_r" data-agf="r" maxlength="300" value="'+esc(D.r)+'">'+
+    lab(5, 'q5', '', 1)+'<p class="hint" style="margin:0 0 6px">'+esc(ag_('q5h'))+'</p>'+[1,2,3,4].map(function(q){ return '<label class="agStep"><span>'+esc(ag_('by'+q))+'</span><input type="text" data-agf="q'+q+'" maxlength="200" value="'+esc(D['q'+q]||'')+'"></label>'; }).join('')+
+    '<button class="btn" id="agSave">'+esc(ag_('save'))+'</button><button class="btn ghost" id="agCancel">'+esc(ag_('cancel'))+'</button></section>';
+}
 /* --- the Goals & Tasks page (Oct 2026, Uriah) ---
    Annual goals open into a page of their own, with two tabs. 🎯 Goals: the
    year and category, each goal written out as a SMART goal with a plain
@@ -113,29 +156,19 @@ function smartHelpHtml_(){
 }
 
 function goalsTabHtml_(){
-  var year=smartYear_(), cat=S.smartCategory||'Faith';
-  var h='<div class="card">';
-  h+='<div class="yearPick"><button class="yearBtn" id="smartPrevYear" aria-label="'+esc(t('Previous year'))+'">‹</button>'+
-     '<span class="yearNum">'+year+'</span>'+
-     '<button class="yearBtn" id="smartNextYear" aria-label="'+esc(t('Next year'))+'">›</button></div>';
-  h+='<div class="catChips">'+SMART_CATEGORIES.map(function(c){
-    var n=S.smartGoals.filter(function(g){ return Number(g.year)===Number(year) && g.category===c; }).length;
-    return '<button class="catChip'+(cat===c?' on':'')+'" data-smartcat="'+c+'">'+esc(t(c))+(n?' · '+n:'')+'</button>';
-  }).join('')+'</div>';
-  h+='</div>';
-  h+=smartHelpHtml_();
-
-  var mine=S.smartGoals.filter(function(g){ return Number(g.year)===Number(year) && g.category===cat; });
-  if(!mine.length && !(S.smartDraft && !S.smartDraft.id)){
-    h+='<div class="card"><p class="sub" style="margin:4px 0 0">'+esc(t('No goals set for this category yet.'))+'</p></div>';
-  }
-  mine.forEach(function(g){
-    if(S.smartDraft && S.smartDraft.id===g.id){ h+='<div class="card">'+smartGoalFormHtml(S.smartDraft)+'</div>'; return; }
-    h+=smartGoalCardHtml_(g);
-  });
-  if(S.smartDraft && !S.smartDraft.id) h+='<div class="card">'+smartGoalFormHtml(S.smartDraft)+'</div>';
-  else if(!S.smartDraft) h+='<button class="btn ghost" id="smartNewBtn" style="margin-top:4px">+ '+esc(t('New goal'))+'</button>';
-  return h;
+  var year=smartYear_(), mine=agIn_(year), full=mine.filter(function(g){ return g.pct>=100; }).length, avg=mine.length ? Math.round(mine.reduce(function(a, g){ return a+Math.min(100, g.pct); }, 0)/mine.length) : 0;
+  var h='<div class="hero agHero"><div class="yearPick"><button class="yearBtn" id="smartPrevYear" aria-label="'+esc(t('Previous year'))+'">‹</button><span class="yearNum">'+year+'</span><button class="yearBtn" id="smartNextYear" aria-label="'+esc(t('Next year'))+'">›</button></div>'+
+    '<div class="agHeroIn">'+(mine.length ? gpRingHtml(avg, 'lg', t('Annual Goals')) : '')+'<p>'+(mine.length ? '<b>'+esc(ag_(mine.length===1 ? 'sum1' : 'sum', { n:mine.length, d:full }))+'</b>' : esc(ag_('none')))+'</p></div></div>';
+  if(S.agNew) return h+agFormHtml_(S.agNew);
+  /* finished ones last, each part of life together */
+  mine.slice().sort(function(a, b){ return (a.pct>=100)-(b.pct>=100) || SMART_CATEGORIES.indexOf(a.category)-SMART_CATEGORIES.indexOf(b.category); }).forEach(function(g){
+    if(S.smartDraft && S.smartDraft.id===g.id) h+='<div class="card">'+smartGoalFormHtml(S.smartDraft)+'</div>'; else h+=S.agOpen===g.id ? smartGoalCardHtml_(g) : agRowHtml_(g); });
+  h+='<button class="btn" id="smartNewBtn" style="margin-top:8px">＋ '+esc(ag_('add'))+'</button>';
+  var empty=SMART_CATEGORIES.filter(function(c){ return !mine.some(function(g){ return g.category===c; }); });
+  if(mine.length && empty.length) h+='<p class="hint agMoreH">'+esc(ag_('more'))+'</p><div class="catChips">'+empty.map(function(c){ return '<button class="catChip" data-agnew="'+c+'">'+AG_IC[c]+' '+esc(t(c))+'</button>'; }).join('')+'</div>';
+  var old=agIn_(year-1).filter(function(g){ return g.pct<100 && !mine.some(function(x){ return x.title===g.title; }); });
+  if(old.length) h+='<section class="card" id="agCarry"><b>'+esc(ag_('carry', { y:year-1 }))+'</b><p class="sub" style="margin:2px 0 6px">'+esc(ag_('carryS'))+'</p>'+old.map(function(g){ return '<div class="agOld"><span>'+(AG_IC[g.category]||'')+' '+esc(g.title)+' <small>'+g.pct+'%</small></span><button class="btn small ghost" data-agbring="'+esc(g.id)+'">'+esc(ag_('bring', { y:year }))+'</button></div>'; }).join('')+'</section>';
+  return h+smartHelpHtml_()+'<p class="hint">🔒 '+esc(ag_('priv'))+'</p>';
 }
 
 function smartProgressLine_(g){
@@ -148,7 +181,7 @@ function smartProgressLine_(g){
 
 function smartGoalCardHtml_(g){
   var h='<div class="card smartCard" data-goalcard="'+esc(g.id)+'">';
-  h+='<div class="smartTitle">'+esc(g.title)+'</div>'+(g.meta?'<div class="smartMeta">'+esc(g.meta)+'</div>':'');
+  h+='<button class="agMain" data-agopen="'+esc(g.id)+'" aria-expanded="true" aria-label="'+esc(ag_('close')+': '+g.title)+'"><span class="agTx"><b class="smartTitle">'+esc(g.title)+'</b><small>'+(AG_IC[g.category]||'')+' '+esc(t(g.category))+'</small></span><span class="chev">▴</span></button>'+(g.meta?'<div class="smartMeta">'+esc(g.meta)+'</div>':'');
   h+='<div class="bar"><div class="barFill'+(g.pct>=100?' done':'')+'" style="width:'+g.pct+'%"></div></div>';
   h+='<div class="smartActions"><span class="smartPct">'+esc(smartProgressLine_(g))+'</span>'+
     '<button class="linkbtn inline" data-smartedit="'+esc(g.id)+'">'+esc(t('Edit'))+'</button>'+
@@ -158,8 +191,6 @@ function smartGoalCardHtml_(g){
     h+='<div class="smartGrid">'+filled.map(function(r){
       return '<div class="smartRow"><b class="smartLetter" title="'+esc(t(r[1]))+'">'+r[0].toUpperCase()+'</b><span>'+esc(sm[r[0]])+'</span></div>';
     }).join('')+'</div>';
-  } else {
-    h+='<p class="hint" style="margin:8px 0 0">'+esc(t('Not written as a SMART goal yet — tap Edit to fill in the five answers.'))+'</p>';
   }
   /* the steps that lead up to it */
   var steps=stepsSorted_(g.steps);

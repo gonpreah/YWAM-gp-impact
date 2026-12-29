@@ -9151,6 +9151,7 @@ const PUSH_TEXT = {
   somdAdd: { en: '{name} started your 90-day plan. Open it to see your first steps.', km: '{name} បានចាប់ផ្តើមផែនការ ៩០ ថ្ងៃរបស់អ្នក។ បើកវាដើម្បីមើលជំហានដំបូង។' },
   somdSigned: { en: '{name} signed off your project. Well done!', km: '{name} បានបញ្ជាក់គម្រោងរបស់អ្នក។ ធ្វើបានល្អ!' },
   big3: { en: '{name} put this in your big 3 goals: {title}', km: '{name} បានដាក់នេះក្នុងគោលដៅធំទាំង ៣ របស់អ្នក៖ {title}' },
+  projYours: { en: '{name} moved a project to you: {title}', km: '{name} បានប្ដូរគម្រោងមួយមកអ្នក៖ {title}' },
   taskAssigned: { en: '{name} gave you a task: {title}', km: '{name} បានផ្តល់ភារកិច្ចមួយដល់អ្នក៖ {title}' },
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
   issueUp: { en: '{name} ({from}) pushed an issue up to you: {title}', km: '{name} ({from}) បានបញ្ជូនបញ្ហាមួយមកអ្នក៖ {title}' },
@@ -27931,15 +27932,34 @@ async function projOwner_(s, pl, id, was) {
   if (id === was) return was;   // someone who has since left keeps it until it is given to another
   return (await getStaff_()).some(function (p) { return p.id === id && p.active !== false && !p.archived && !isApplicant_(p) && (pl.campus === GP_CAMPUS ? (gpHome_(p) || gpRolesOf_(p).length > 0) : p.campus === pl.campus); }) ? id : '';
 }
+/* a project moved: its open tasks go to the new team's list (or its owner's own list) with it. Written as Andrew's branch has it, plus `who` */
+async function projListFollow_(s, id, pl, who) {
+  const d = await getGpt_(), own = pl.dept === PERSONAL_ROCK_DEPT || pl.campus === GP_CAMPUS, me = who || s;
+  const L = (own ? gptMyList_(d, me) : gptMinList_(d, pl.campus, pl.dept, pl.dept === LEADERSHIP_DEPT ? '' : (pl.ministry || ''), s.id)).list; if (!L) return;
+  const now = new Date().toISOString(); let n = 0;
+  d.tasks.forEach(function (t) {
+    if (t.projId !== id || t.listId === L.id) return;
+    const from = d.lists.find(function (l) { return l.id === t.listId; });
+    if (from && from.scope === 'personal' && from.ownerId !== s.id) return;   // someone else's own list keeps what is in it
+    if (from && from.scope === 'personal' && !own && !(t.assignees || []).length) { t.assignees = [s.id]; t.assignedAt = Object.assign({}, t.assignedAt, { [s.id]: now }); }
+    t.listId = L.id; n++;
+  });
+  if (n) await writeJSON('gpTasks', d);
+}
 async function saveProject(username, pin, x) {
   const a = await projAuth_(username, pin); if (a.out) return a.out;
   const s = a.s; x = x && typeof x === 'object' ? x : {};
   const id = str_(x.id, 60) || '', prev0 = id ? (await getProj_()).projects.find(function (p) { return p.id === id; }) : null;
   if (id && (!prev0 || !projTeam_(s, prev0))) return { ok: false, err: 'not_found' };
-  const pl = prev0 || projPlace_(s, x);
-  if (!prev0 && !projPlaceOk_(s, pl)) return { ok: false, err: 'not_authorized' };
+  /* whose it is can change (30 Dec 2026, Uriah: "move projects to other teams or just to their individual owner"): to another team I may add to, or
+     off the team's list to the one who owns it — theirs alone from then on; its open tasks go with it */
+  const to = prev0 && x.dept !== undefined ? projPlace_(s, x) : null, move = !!to && ['campus', 'dept', 'ministry'].some(function (k) { return (to[k] || '') !== (prev0[k] || ''); });
+  const pl = move ? to : (prev0 || projPlace_(s, x));
+  if ((!prev0 || move) && !projPlaceOk_(s, pl)) return { ok: false, err: 'not_authorized' };
+  const alone = move && pl.dept === PERSONAL_ROCK_DEPT ? (await getStaff_()).find(function (p) { return p.id === (prev0.owner || s.id) && p.active !== false && !p.archived && !isApplicant_(p); }) : null;
+  if (move && pl.dept === PERSONAL_ROCK_DEPT) { if (!alone) return { ok: false, err: 'no_owner' }; pl.campus = alone.campus; }
   if (prev0 && prev0.km) { if (x.title === prev0.km.title) x.title = prev0.title; if (x.note === prev0.km.note) x.note = prev0.note; }   // read in Khmer, sent back as it was
-  const owner = x.owner === undefined ? (prev0 ? prev0.owner || '' : s.id) : await projOwner_(s, pl, x.owner, prev0 && prev0.owner);
+  const owner = alone ? alone.id : x.owner === undefined ? (prev0 ? prev0.owner || '' : s.id) : await projOwner_(s, pl, x.owner, prev0 && prev0.owner);
   const title = x.title === undefined && prev0 ? prev0.title : dutyText_(x.title, PROJ_MAX.title); if (!title) return { ok: false, err: 'bad_title' };
   const now = new Date().toISOString(), rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
   const rockFor = x.rockId ? await rockForTask_(s, x.rockId) : null;
@@ -27953,6 +27973,7 @@ async function saveProject(username, pin, x) {
     if (!prev && (d.projects.length >= PROJ_MAX.projects || d.projects.filter(function (p) { return p.status !== 'done' && p.campus === pl.campus && p.dept === pl.dept && (p.ministry || '') === pl.ministry && (pl.dept !== PERSONAL_ROCK_DEPT || p.owner === s.id); }).length >= PROJ_MAX.openTeam)) return { abort: true, ok: false, err: 'too_many' };
     const rec = Object.assign({}, prev || { id: meetId_('pj_'), campus: pl.campus, dept: pl.dept, ministry: pl.ministry || '', by: s.id, at: now }, { owner: owner, title: title, updated: now, updatedBy: s.id });
     if (!prev && rid) rec.rid = rid;
+    if (prev && move) { rec.campus = pl.campus; rec.dept = pl.dept; rec.ministry = pl.ministry || ''; if (alone) delete rec.rockId; }   // on its own, it is no part of a team's rock
     if (prev && prev.km && title !== prev.title) delete rec.km;
     if (x.note !== undefined || !prev) rec.note = String(x.note == null ? '' : x.note).trim().slice(0, PROJ_MAX.note);
     if (x.due !== undefined || !prev) rec.due = isDate_(x.due) ? x.due : '';
@@ -27963,6 +27984,11 @@ async function saveProject(username, pin, x) {
     if (i > -1) d.projects[i] = rec; else d.projects.push(rec);
     return { ok: true, saved: rec.id, rockId: rec.rockId || '' };
   });
+  if (w && w.ok && move) {
+    await projListFollow_(s, w.saved, pl, alone);
+    if (alone && rockWas) await rockTasksSync_(await getGpt_(), [rockWas]);
+    if (alone && alone.id !== s.id) await pushNow_(alone.id, 'projYours', { name: s.name, title: title }, 'teams.html?view=tasks');
+  }
   if (w && w.ok && x.rockId !== undefined) { const ids = [rockWas, w.rockId].filter(function (v, i, a) { return v && a.indexOf(v) === i; }); if (ids.length) await rockTasksSync_(await getGpt_(), ids); }
   return w && w.ok ? projOut_(s, Object.assign({ saved: w.saved }, x.rockId !== undefined ? { rocks: rocksSeen_(s, await getRocks_()) } : {})) : (w || { ok: false, err: 'busy' });
 }

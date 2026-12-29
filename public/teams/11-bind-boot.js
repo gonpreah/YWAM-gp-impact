@@ -1462,21 +1462,25 @@ function bind(){
   var ggm=document.getElementById('goGoalsFromMe');
   if(ggm) ggm.onclick=function(){ gpTap(); S.view='goals'; S.goalsTab='goals'; render(); };
   var gb=document.getElementById('goalsBack');
-  if(gb) gb.onclick=function(){ S.view='week'; S.smartDraft=null; S.taskEdit=null; render(); };
+  if(gb) gb.onclick=function(){ S.view='week'; S.smartDraft=null; S.agNew=null; S.taskEdit=null; render(); };
   document.querySelectorAll('[data-gtab]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.goalsTab=b.getAttribute('data-gtab'); S.smartDraft=null; S.taskEdit=null; S.stepAdd=null; render(); };
   });
   var sht=document.getElementById('smartHelpToggle');
   if(sht) sht.onclick=function(){ gpTap(); S.smartHelpOpen=!S.smartHelpOpen; render(); };
   var spy=document.getElementById('smartPrevYear');
-  if(spy) spy.onclick=function(){ S.smartYear=smartYear_()-1; S.smartDraft=null; S.stepAdd=null; render(); };
+  if(spy) spy.onclick=function(){ S.smartYear=smartYear_()-1; S.agNew=null; S.agOpen=''; S.smartDraft=null; S.stepAdd=null; render(); };
   var sny=document.getElementById('smartNextYear');
-  if(sny) sny.onclick=function(){ S.smartYear=smartYear_()+1; S.smartDraft=null; S.stepAdd=null; render(); };
-  document.querySelectorAll('[data-smartcat]').forEach(function(b){
-    b.onclick=function(){ gpTap(); S.smartCategory=b.getAttribute('data-smartcat'); S.smartDraft=null; S.stepAdd=null; render(); };
-  });
+  if(sny) sny.onclick=function(){ S.smartYear=smartYear_()+1; S.agNew=null; S.agOpen=''; S.smartDraft=null; S.stepAdd=null; render(); };
+  var agStart=function(cat){ S.agNew={ cat:cat, title:'', m:'', r:'' }; S.agOpen=''; S.smartDraft=null; S.stepAdd=null; render(); var f=document.getElementById('agForm'); if(f) f.scrollIntoView({ block:'start' }); };
+  document.querySelectorAll('[data-agnew]').forEach(function(b){ b.onclick=function(){ gpTap(); agStart(b.getAttribute('data-agnew')); }; });
+  document.querySelectorAll('[data-agopen]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-agopen'); S.agOpen=S.agOpen===id ? '' : id; S.stepAdd=null; S.taskEdit=null; render(); }; });
+  document.querySelectorAll('[data-agcat]').forEach(function(b){ b.onclick=function(){ gpTap(); S.agNew.cat=b.getAttribute('data-agcat'); render(); }; });
+  document.querySelectorAll('[data-agf]').forEach(function(el){ el.oninput=function(){ if(S.agNew) S.agNew[el.getAttribute('data-agf')]=el.value; }; });
+  document.querySelectorAll('[data-agidea]').forEach(function(b){ b.onclick=function(){ gpTap(); var x=(AG_IDEAS[S.agNew.cat]||[])[Number(b.getAttribute('data-agidea'))]; if(x) S.agNew.title=LANG==='km' ? x.km : x.en; render(); }; });
+  var agc=document.getElementById('agCancel'); if(agc) agc.onclick=function(){ S.agNew=null; render(); };
   var snb=document.getElementById('smartNewBtn');
-  if(snb) snb.onclick=function(){ S.smartDraft={ id:null, title:'', meta:'', pct:0, smart:{} }; S.stepAdd=null; render(); };
+  if(snb) snb.onclick=function(){ agStart(SMART_CATEGORIES.filter(function(c){ return !agIn_(smartYear_()).some(function(g){ return g.category===c; }); })[0]||'Faith'); };
   document.querySelectorAll('[data-smartedit]').forEach(function(b){
     b.onclick=function(){
       var g=goalById_(b.getAttribute('data-smartedit'));
@@ -1503,7 +1507,7 @@ function bind(){
     S.busy=true;
     run('saveSmartGoal',[S.auth.user,S.auth.pin,payload],function(r){
       S.busy=false;
-      if(r && r.ok){ S.smartGoals=r.smartGoals||[]; if(after) after(true); }
+      if(r && r.ok){ var was=payload.id && goalById_(payload.id), now2; S.smartGoals=r.smartGoals||[]; now2=payload.id && goalById_(payload.id); if(was && now2 && was.pct<100 && now2.pct>=100 && typeof gpConfetti==='function') gpConfetti(); if(after) after(true); }
       else { showMsg(t('That didn’t save — try again.')); if(after) after(false); }
       render();
     });
@@ -1511,6 +1515,15 @@ function bind(){
   function goalPayload_(g){
     return { id:g.id, year:g.year, category:g.category, title:g.title, meta:g.meta||'', pct:g.pctManual!=null?g.pctManual:g.pct, smart:g.smart||{}, steps:(g.steps||[]).slice() };
   }
+  var ags=document.getElementById('agSave');
+  if(ags) ags.onclick=function(){
+    var D=S.agNew, title=String(D.title||'').trim(); if(S.busy) return; if(!title){ showMsg(ag_('need')); var ti=document.getElementById('ag_title'); if(ti) ti.focus(); return; }
+    ags.disabled=true;
+    smartSend_({ year:smartYear_(), category:D.cat, title:title, meta:'', pct:0, smart:{ m:String(D.m||'').trim(), r:String(D.r||'').trim() }, steps:[1,2,3,4].filter(function(q){ return String(D['q'+q]||'').trim(); }).map(function(q){ return { kind:'quarter', period:q, title:String(D['q'+q]).trim(), done:false }; }) },
+      function(okk){ if(okk){ S.agNew=null; showMsg(t('Saved')); window.scrollTo(0,0); } });
+  };
+  document.querySelectorAll('[data-agbring]').forEach(function(b){ b.onclick=function(){ var g=goalById_(b.getAttribute('data-agbring')); if(!g || S.busy) return; gpTap(); b.disabled=true;
+    smartSend_({ year:smartYear_(), category:g.category, title:g.title, meta:'', pct:0, smart:g.smart||{}, steps:(g.steps||[]).filter(function(x){ return !x.done; }).map(function(x){ return { kind:x.kind, period:x.period, title:x.title, done:false }; }) }, function(okk){ if(okk) showMsg(t('Saved')); }); }; });
   var ssb=document.getElementById('smartSaveBtn');
   if(ssb) ssb.onclick=function(){
     if(S.busy) return;
