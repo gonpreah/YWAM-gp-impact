@@ -74,6 +74,7 @@ try {
   await page.click('[data-ydfset="on"]'); await page.waitForSelector('#ydfUrl'); await page.waitForSelector('#ydfQr svg', { timeout: 8000 });
   const url = await page.$eval('#ydfUrl', e => e.value);
   ok('opened: a link, its QR code, Telegram and a poster', /\/ydc\.html\?c=siemreap$/.test(url) && /^https:\/\/t\.me\/share\/url\?url=http/.test(await page.$eval('#ydfTg', e => e.href)) && /poster=1/.test(await page.$eval('#ydfPoster', e => e.href)), url);
+  ok('the poster button is clear of the QR code', await page.evaluate(() => document.querySelector('#ydfPoster').getBoundingClientRect().top >= document.querySelector('#ydfQr svg').getBoundingClientRect().bottom + 4));
   await page.click('#ydfPay summary'); await page.fill('#ydfp_name', 'YDC SIEM REAP'); await page.fill('#ydfp_acct', '000 123 456'); await page.click('#ydfPaySave'); await wait(page);
   ok('how to pay is saved', mem['ydcFam:' + KEY].pay.acct === '000 123 456'); await shot(page, 's1-parents-tab');
 

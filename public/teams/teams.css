@@ -10107,7 +10107,7 @@ details.hospBoardHow p { margin:6px 0 0; }
 .hospSexFilter .hint { flex:1 1 100%; }
 .ydfRow { border-top:1px solid var(--line); padding:4px 0; } .ydfRow:first-of-type { border-top:0; }
 .ydfForm { padding:4px 0 14px; } .ydfForm .btn { margin-top:12px; }
-#ydfLink .btn, #ydfFams .btn { text-decoration:none; } #ydfPoster { margin-top:12px; } #ydfTodo li { margin:2px 0; }
+#ydfLink .btn, #ydfFams .btn { text-decoration:none; } #ydfPoster { display:flex; width:fit-content; margin:16px auto 0; } #ydfTodo li { margin:2px 0; }
 
 /* ---------- My Ministry like My Home (Dec 2026, Uriah: "I want My Ministry to feel like My Home … the nice, squared rounded edges … do that for
    all of the My Ministries") ---------- every section a rounded card on the page's paper, figures in little boxes, the tabs one rounded row,
