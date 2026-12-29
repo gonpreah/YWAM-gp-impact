@@ -1390,7 +1390,7 @@ function selfStaff_(s, extra) {
   return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
     onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {},
     { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } },
-    s.homeCampus ? { homeCampus: s.homeCampus } : {}, extra || {});
+    s.homeCampus ? { homeCampus: s.homeCampus } : {}, { guide: guideOut_(s) }, extra || {});
 }
 /* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
    logs in, will you then ask her the login questions … or are you drawing already information from the application?"):
@@ -28069,6 +28069,24 @@ async function saveDashLayout(username, pin, layout) {
   });
   return r && r.ok ? { ok: true, dashLayout: clean } : { ok: false };
 }
+/* The guide, "Learn the YWAM GP app" (teams/95-guide.js, Dec 2026, Andrew): ten steps in four chapters, each walked from My Home with
+   a ring on what to tap. Only which steps are done is kept, on the person's own record; their own boot card carries it. */
+const GUIDE_STEPS = ['mentor', 'askmentor', 'oneonone', 'goals', 'sched', 'team', 'leave', 'task', 'project', 'top3'];
+function guideOut_(s) { const d = (s.guide && s.guide.done) || {}, out = {}; GUIDE_STEPS.forEach(function (k) { if (d[k]) out[k] = String(d[k]).slice(0, 10); }); return { done: out }; }
+async function guideSave(username, pin, done) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const want = {}; (Array.isArray(done) ? done : []).forEach(function (k) { if (GUIDE_STEPS.indexOf(k) > -1) want[k] = 1; });
+  const today = baseToday_();
+  let out = null;
+  const r = await mutateStaff_(function (rows) {
+    const rec = rows.find(function (x) { return x.id === s.id; }); if (!rec) return { abort: true, ok: false };
+    const was = (rec.guide && rec.guide.done) || {}, now = {};
+    GUIDE_STEPS.forEach(function (k) { if (want[k]) now[k] = was[k] || today; });
+    rec.guide = { done: now, at: new Date().toISOString() }; out = guideOut_(rec);
+    return { ok: true };
+  });
+  return r && r.ok ? { ok: true, guide: out } : { ok: false };
+}
 async function saveGpTaskFilter(username, pin, keys) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   const clean = Array.isArray(keys) ? keys.map(function (k) { return str_(k, 170); }).filter(Boolean).slice(0, 200) : null;
@@ -34528,6 +34546,7 @@ const HANDLERS = {
   secretSantaGlance: function (a) { return secretSantaGlance(a[0], a[1]); },
   saveQuickApps: function (a) { return saveQuickApps(a[0], a[1], a[2]); },
   saveDashLayout: function (a) { return saveDashLayout(a[0], a[1], a[2]); },
+  guideSave: function (a) { return guideSave(a[0], a[1], a[2]); },
   markSeen: function (a) { return markSeen(a[0], a[1], a[2]); },
   hrArchiveMany: function (a) { return hrArchiveMany(a[0], a[1], a[2], a[3]); },
   saveMyKpiDay: function (a) { return saveMyKpiDay(a[0], a[1], a[2], a[3]); },
