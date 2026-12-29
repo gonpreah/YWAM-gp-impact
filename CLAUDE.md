@@ -387,6 +387,17 @@ it everywhere `normRows_`/`normKey_` run (rows, OKR `metricKey`s, `leads`, `mini
 Education (Oct 2026). Move a ministry in taxonomy.js AND add it to `MINISTRY_MOVES`, or its
 history is orphaned (`test-numbers-people.mjs` §5 covers the move).
 
+## My Ministry looks like My Home (Dec 2026, Uriah: "I want the My Ministry to kind of feel like My Home … same little boxes … rounded edges … for all of the My Ministries")
+The last block of teams.css ("My Ministry like My Home") takes back "flat sections, not boxes" for every ministry: each section a rounded card,
+figures in small boxes (`.mmTile`), the tabs one rounded row (`.mmTabsBar .mmTabs`), the header the ministry's picture in a tile with its department
+under the name (`.mmNameSub`), Our tools as apps (`#mmTools .mmTool.qc-*`: a soft colour each, four across; the one-line description is for screen
+readers and the title). Attributes and ids are as they were. **Campus Leadership's Overview** (while `leadtiles` is on; `lwTilesHtml_`,
+06-numbers-contract.js): apps like My Home's (`#lwMore`, `LW_APP_G` / `LW_APP_C`; no Rocks — a link that asks for them still opens the page), the next
+meeting as one line that opens it (`#lbTues`), **Our people** (`lwPeopleHtml_`, `#lwPeople`, `[data-lwppl="leaders|mentors|roles"]`: clear leaders, who
+has a mentor, who has a ministry — a ring each, a tap lists who is missing; ＋ names a leader there; worked out from the roster), then Scorecard (the
+starred numbers) and Finance, then the departments' pulse. My scorecard, the glance tiles, and the Rocks and Meeting cards are gone from it
+(`leadBaseHtml_(pulse, slim)`).
+
 ## My Ministry — the shell (Oct 2026, Uriah: "so cluttered, a lot of boxes")
 - **Three tabs, a one-line header (Nov 2026, Uriah: "how can we simplify them?" — "Do all and keep improving")** — this replaces
   the header and the row of up to nine tabs described below for every ministry but Campus Leadership's rows and the
