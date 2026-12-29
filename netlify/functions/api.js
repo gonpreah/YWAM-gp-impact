@@ -27769,11 +27769,11 @@ async function saveDashLayout(username, pin, layout) {
   let clean = null;
   if (layout && typeof layout === 'object') {
     clean = {
-      apps: cleanIds_(layout.apps, /^[a-z][a-z0-9:-]{0,39}$/, 10) || [],
+      apps: cleanIds_(layout.apps, /^[a-z][a-z0-9:-]{0,39}$/, 12) || [],
       widgets: cleanIds_(layout.widgets, /^[a-z]{2,20}$/, 8) || [],
       rows: cleanIds_(layout.rows, /^[a-z]{2,20}$/, 6) || [],
       order: cleanIds_(layout.order, /^(apps|widgets|row:[a-z]{2,20})$/, 10) || [],   // the blocks, any way round (Nov 2026)
-      v: layout.v === 2 || layout.v === 3 ? layout.v : undefined   // 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
+      v: layout.v === 2 || layout.v === 3 || layout.v === 4 ? layout.v : undefined   // 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
     };
     if (!clean.v) delete clean.v;
   }

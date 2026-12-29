@@ -235,18 +235,22 @@ try {
   { await call('saveDashLayout', ['dara', '1234', null]);
     const l = await open('dara');
     const ids = () => l.page.$$eval('#qaBar .qaItem[data-qa]', els => els.map(e => e.getAttribute('data-qa')));
+    ok('Strengths and Mentorship are on the dock to start with', (await ids()).join().endsWith('tests,mentor'), (await ids()).join());
     ok('GP Calendar/Tasks isn’t on the dock to start with', !(await ids()).includes('caltasks'));
     await l.page.click('#qaEditBtn'); await l.page.waitForTimeout(300);
     await l.page.click('#qaAdd'); await l.page.waitForSelector('#qaAddSheet');
     await l.page.click('#qaAddSheet [data-qapick="a:caltasks"]'); await l.page.waitForTimeout(600);
     await l.page.click('#qaDone'); await l.page.waitForTimeout(900);
     const st = mem.staff.find(x => x.id === 'st3').dashLayout || {};
-    ok('… added from ＋, it shows and is saved', (await ids()).includes('caltasks') && (st.apps || []).includes('caltasks') && st.v === 3, JSON.stringify(st));
+    ok('… added from ＋, it shows and is saved', (await ids()).includes('caltasks') && (st.apps || []).includes('caltasks') && st.v === 4, JSON.stringify(st));
     await l.ctx.close();
     const l2 = await open('dara');
     ok('… and is still there next time', (await l2.page.$$eval('#qaBar .qaItem[data-qa]', els => els.map(e => e.getAttribute('data-qa')))).includes('caltasks'));
     await l2.page.click('#qaEditBtn'); await l2.page.waitForTimeout(300);
     ok('… with a ✕ to take it off again', !!(await l2.page.$('.qaItem[data-qa="caltasks"] .qaX')));
+    await l2.page.$eval('.qaItem[data-qa="mentor"] .qaX', (b) => b.click()); await l2.page.click('#qaDone'); await l2.page.waitForTimeout(900);
+    ok('Mentorship can be taken off, and stays off', !(mem.staff.find(x => x.id === 'st3').dashLayout.apps).includes('mentor') && !(await l2.page.$('.qaItem[data-qa="mentor"]')));
+    await l2.page.click('#qaBar [data-qago="tests"]'); await l2.page.waitForTimeout(500); ok('Strengths opens Tests & strengths', await l2.page.evaluate(() => S.view) === 'tests');
     await l2.ctx.close(); }
   /* two things missing from a profile, asked for on My Home (22-setup.js) */
   { const me = mem.staff.find(x => x.id === 'st3'); me.staffType = ''; me.country = '';
