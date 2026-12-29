@@ -13086,6 +13086,7 @@ function whoNames_(k) {
   Object.keys(k.bedNames || {}).forEach(function (b) { const n = dutyText_(k.bedNames[b], 120); if (n && names.indexOf(n) === -1) names.push(n); });
   return names;
 }
+const WHOS_COMING = 45;
 async function getWhosHere(username, pin, campus) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
@@ -13106,6 +13107,7 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   const staff = all.filter(function (r) { return !skip(r) && !offBase(r); }).map(function (r) { return { id: r.id, away: away[r.id] || null }; });
   const srMin = all.filter(skip).length, minStaff = all.filter(offBase).length;
   const groups = { team: [], student: [], volunteer: [], guest: [], speaker: [] };
+  const coming = [];   // teams booked to come in the next WHOS_COMING days: their name, dates and how many, no names
   let beds = null;   // SR Hospitality tonight: { total, filled } — every booking, whoever it is for
   if (campus === 'siemreap' || (await readJSON(hospKey_(campus), null))) {
     const d = await getHosp_(campus), trips = await getTeamTrips_(), cands = await getCandidates_();
@@ -13116,6 +13118,10 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
     if (total) beds = { total: total, filled: Math.min(filled, total) };
     d.bookings.forEach(function (k) {
       if (!k || WHOS_KINDS.indexOf(k.category) === -1) return;
+      if (k.category === 'team' && k.from && k.from > today && k.from <= addDays_(today, WHOS_COMING)) {
+        const tr = k.tripId ? trips.find(function (t) { return t.id === k.tripId; }) : null;
+        coming.push({ name: (tr && tr.name) || k.name, from: k.from, to: k.to || '', count: Math.max(Number(k.count) || 0, (k.bedIds || []).length) });
+      }
       if (!(k.from && k.from <= today && (k.permanent || (k.to && k.to > today)))) return;
       const n = Math.max(Number(k.count) || 0, (k.bedIds || []).length);
       if (k.category === 'team') {
@@ -13131,7 +13137,7 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   }
   const others = WHOS_KINDS.reduce(function (sum, kind) { return sum + groups[kind].reduce(function (a, g) { return a + g.count; }, 0); }, 0);
   const staffHere = staff.filter(function (x) { return !x.away; }).length;
-  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere, srMin: srMin, minStaff: minStaff,
+  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, coming: coming.sort(function (a, b) { return a.from < b.from ? -1 : 1; }), count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere, srMin: srMin, minStaff: minStaff,
     beds: beds, capacity: beds ? Math.round(beds.filled / beds.total * 100) : null };
 }
 async function whosHereTeamPhotos(username, pin, candidateId) {
@@ -27446,7 +27452,7 @@ async function adminSampleProjects(username, pin, op) {
 function gptTaskOut_(t) {
   const w = t.learn ? learnText_(t) : { title: t.title, notes: t.notes || '' };
   return { id: t.id, listId: t.listId, title: w.title, km: t.km || undefined, notes: w.notes, due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
-    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
+    assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, photo: !!t.photo, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
 function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'object' && Array.isArray(f.keys) ? { keys: f.keys.slice(0, 200) } : null; }
@@ -28490,6 +28496,9 @@ const GPT_STAGES = ['todo', 'doing', 'stuck'];
 async function saveGpTask(username, pin, task) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   const x = task && typeof task === 'object' ? task : {};
+  /* a photo with a new task (Ask Technical, Dec 2026): its own blob, taskPh:<task id>; the task only says it has one */
+  const photo = !x.id && x.photo != null && x.photo !== '' ? x.photo : null;
+  if (photo !== null && (typeof photo !== 'string' || photo.length > OPS_MAX.photo || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(photo))) return { ok: false, err: 'bad_photo' };
   const d = await getGpt_(), now = new Date().toISOString();
   const staff = await getStaff_(), onCampus = {};
   staff.forEach(function (r) { if (r.active !== false && !r.archived && !isApplicant_(r)) onCampus[r.id] = r; });
@@ -28540,6 +28549,7 @@ async function saveGpTask(username, pin, task) {
     t = { id: gptId_('tk'), listId: L.id, title: title, notes: '', due: '', time: '', done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {},
       status: asks ? 'request' : 'open', from: null, created: now, by: s.id, updated: now, order: d.tasks.filter(function (y) { return y.listId === L.id; }).length };
     if (rid) t.rid = rid;
+    if (photo) { t.photo = true; await writeJSON('taskPh:' + t.id, { data: photo }); }
     if (asks || (L.scope !== 'personal' && !gptIn_(s, L))) t.from = { id: s.id, label: gptLabel_(s) };
     d.tasks.push(t);
   } else if (!edits && !assigned && t.by !== s.id) return { ok: false, err: 'not_authorized' };
@@ -28609,10 +28619,19 @@ async function deleteGpTask(username, pin, id) {
   if (!(gptEdits_(s, L) || t.by === s.id)) return { ok: false, err: 'not_authorized' };
   d.tasks = d.tasks.filter(function (y) { return y.id !== id; });
   await writeJSON('gpTasks', d);
+  if (t.photo) { try { await store().delete('taskPh:' + t.id); } catch (e) { /* left behind, seen by nobody */ } }
   if (t.leadId) await leadDropTask_(L.campus, t.leadId);   // a board task: off the board too
   if (t.projId) return Object.assign(await getGpTasks(username, pin), { proj: await projOut_(s) });
   if (t.rockId) { await rockTasksSync_(d, [t.rockId]); return Object.assign(await getGpTasks(username, pin), { rocks: rocksSeen_(s, await getRocks_()) }); }
   return getGpTasks(username, pin);
+}
+/* the photo that came with a task: whoever may see the task — its list's people, the one who asked, and whoever it is given to */
+async function gpTaskPhoto(username, pin, id) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const d = await getGpt_(), t = d.tasks.find(function (y) { return y.id === String(id || ''); }), L = t && d.lists.find(function (l) { return l.id === t.listId; });
+  if (!t || !t.photo || !(t.by === s.id || (t.assignees || []).indexOf(s.id) > -1 || (L && gptSees_(s, L)))) return { ok: false, err: 'not_found' };
+  const p = await readJSON('taskPh:' + t.id, null);
+  return p && p.data ? { ok: true, data: p.data } : { ok: false, err: 'none' };
 }
 async function clearDoneGpTasks(username, pin, listId) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
@@ -28713,7 +28732,7 @@ async function saveDashLayout(username, pin, layout) {
       widgets: cleanIds_(layout.widgets, /^[a-z]{2,20}$/, 8) || [],
       rows: cleanIds_(layout.rows, /^[a-z]{2,20}$/, 6) || [],
       order: cleanIds_(layout.order, /^(apps|widgets|row:[a-z]{2,20})$/, 10) || [],   // the blocks, any way round (Nov 2026)
-      v: layout.v === 2 || layout.v === 3 || layout.v === 4 || layout.v === 5 || layout.v === 6 ? layout.v : undefined   // 6: they are off it again; 5: Projects and the Bible came with the dock, eight in two rows; 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
+      v: layout.v === 2 || layout.v === 3 || layout.v === 4 || layout.v === 5 || layout.v === 6 || layout.v === 7 ? layout.v : undefined   // 7: Ask Technical and Teams on campus came, those two off again; 5: Projects and the Bible came with the dock, eight in two rows; 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
     };
     if (!clean.v) delete clean.v;
   }
@@ -31887,7 +31906,7 @@ async function opsOut_(a, year) {
     doc.projects.forEach(function (p) { if (p.taskId) linked[p.taskId] = 1; });
     out.projects = doc.projects.filter(function (p) { return p.status !== 'done' || inY(p.doneOn); }).map(function (p) { return opsProjOut_(p, opsKind_(doc, p, T.tasks.find(function (t) { return t.id === p.taskId; }))); });
     out.tasks = T.tasks.filter(function (t) { return !linked[t.id] && (!t.done || inY(pnpDay_(t.doneAt))); })
-      .map(function (t) { return { id: t.id, title: t.title || '', due: t.due || '', done: !!t.done, doneOn: t.done ? pnpDay_(t.doneAt) : '', request: t.status === 'request', kind: opsKind_(doc, null, t), from: (t.from && t.from.label) || '' }; });
+      .map(function (t) { return { id: t.id, title: t.title || '', due: t.due || '', done: !!t.done, doneOn: t.done ? pnpDay_(t.doneAt) : '', request: t.status === 'request', kind: opsKind_(doc, null, t), from: (t.from && t.from.label) || '', notes: t.from ? t.notes || '' : '', askPhoto: !!t.photo }; });
     out.done = out.projects.filter(function (p) { return p.status === 'done'; }).length + out.tasks.filter(function (t) { return t.done; }).length;
     out.repairs = out.projects.concat(out.tasks).filter(function (x) { return (x.status === 'done' || x.done) && x.kind === 'repair'; }).length;
     out.hours = out.projects.reduce(function (s, p) { return s + (p.status === 'done' ? Number(p.hours) || 0 : 0); }, 0);
@@ -34963,6 +34982,7 @@ const HANDLERS = {
   cptSave: function (a) { return cptSave(a[0], a[1], a[2], a[3]); },
   cuhGet: function (a) { return cuhGet(a[0], a[1]); },
   cuhSave: function (a) { return cuhSave(a[0], a[1], a[2], a[3]); },
+  gpTaskPhoto: function (a) { return gpTaskPhoto(a[0], a[1], a[2]); },
   opsPhoto: function (a) { return opsPhoto(a[0], a[1], a[2], a[3], a[4]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },

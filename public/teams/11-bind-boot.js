@@ -1241,6 +1241,9 @@ function bind(){
   /* Who's here: Base's "On campus now" loads the count; the page loads team photos */
   if((S.view==='base' || S.view==='week') && !S.guest && !S.board && !S.student && S.me) whosHereLoad_();   // Base and My Home show the count
   [['goWhosHere','base'],['goWhosHereHome','week']].forEach(function(x){ var b=document.getElementById(x[0]); if(b) b.onclick=function(){ gpTap(); S.whosFrom=x[1]; S.view='whoshere'; render(); window.scrollTo(0,0); whosHereLoad_(true); }; });
+  if(S.view==='teamshere') bindTeamsHere_();
+  if(S.view==='base'){ var bfg=document.getElementById('baseFullGo'); if(bfg) bfg.onclick=function(){ gpTap(); S.baseFull=!S.baseFull; render(); };
+    var btg=document.getElementById('baseTeamsGo'); if(btg) btg.onclick=function(){ gpTap(); teamsHereOpen_(); }; }
   if(S.view==='whoshere'){ whosTeamPhotosLoad_(); var wb=document.getElementById('whosBack'); if(wb) wb.onclick=function(){ gpTap(); S.view=S.whosFrom==='week' ? 'week' : 'base'; render(); window.scrollTo(0,0); }; }
   /* a Leadership Development mentor answers a student */
   document.querySelectorAll('[data-stuaccept],[data-studecline]').forEach(function(b){ b.onclick=function(){

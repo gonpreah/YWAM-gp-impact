@@ -75,7 +75,7 @@ async function visit(p,label,act){
 let p;
 
 console.log('\nSTAFF PAGE (all tabs)');
-p=await mk(()=>localStorage.setItem('gp-staff',JSON.stringify({user:'sokha',pin:'1234'})));
+p=await mk(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })); localStorage.setItem('gp-base-full', '1'); });
 await p.goto('http://localhost:4414/teams.html'); await p.waitForSelector('nav.bottom button',{timeout:15000}); await p.waitForTimeout(900);
 /* the bottom bar since Oct 2026: My Home, My Ministry, Team, Health, Profile — Base and the Library are in the ☰ menu */
 for(const [tab,label] of [['week','My Home'],['ministry','My Ministry'],['team','Team'],['health','Health'],['profile','Profile']]){   // Health from ☰ since Dec 2026

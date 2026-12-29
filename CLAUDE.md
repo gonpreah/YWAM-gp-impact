@@ -9754,3 +9754,20 @@ menu icon; the ink tile's is gold (`--qaInk`). The ＋ sheet shows the same tile
 `SMP` / `SMP_AS` in api.js: two small real projects of four tasks a ministry (English and Khmer), nobody on them, no day. `adminSampleProjects(user, pin, op)`, admins only: no op says where they would go, `make` makes them
 once for every ministry with someone in it (`smpMade`: one deleted never comes back), `remove` takes away those nobody touched. `km` on a task or project is its Khmer title, shown by `gdKm_` until someone words it
 themselves. Ticking one is never read into Accomplishments. The Khmer is a draft. tests/test-projects.mjs.
+
+## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
+- **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
+  score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for
+  the board's sign-in and guests; Campus Leadership and admins have "See the year's numbers by ministry" (`#baseFullGo`, `S.baseFull`; tests of them set
+  `gp-base-full`). Don't put them back for everyone.
+- **🌏 Teams on campus** (`S.view='teamshere'`, `teamsHereHtml_`, ☰ and a default app in Siem Reap): only the outreach teams of getWhosHere, a big photo and
+  name each (`[data-thbig]` opens one), then `coming` (teams booked in the next `WHOS_COMING` 45 days: name, dates, how many).
+- **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
+  Projects and the Bible came off the defaults (still in ＋).
+- **Ask Technical takes a photo** (`#atPhoto`, shrunk on the phone): `saveGpTask {photo}` on a NEW task → blob `taskPh:<task id>`, `photo: true` on the task;
+  `gpTaskPhoto(user, pin, id)` for whoever may see the task; `taskPhotoBtn_(id)` (`[data-tkphoto]`, one listener, `#tkBig`) on Technical's requests and
+  Projects and on the task itself. Deleted with the task.
+- **Gemini's Khmer**: run 1's answers (16 Dec) had never been put into km.js; now they are. `KM_HOUSE` / `houseOk` (km-gemini-lib.js) hold the team's settled
+  words — an answer that drops one is refused. Run 2 (`KM_GEM_RUN` 2) also covers the newer screens' inline {en, km} words (`inlinePairs`); after it:
+  save `…/km-gemini?out=1`'s `out` as km-gemini.json, `node scripts/gemini-km.mjs --apply`, `node scripts/apply-km-inline.mjs`,
+  build-km-notes, build-tasks-page, the tests. Still unread by a native speaker.

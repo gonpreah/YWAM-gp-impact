@@ -72,7 +72,7 @@ async function open(file, wait, slow) {
   });
   await p.addInitScript(function () {
     try {
-      localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' }));
+      localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })); localStorage.setItem('gp-base-full', '1');
       sessionStorage.setItem('gp-skip-teams', '1');
     } catch (e) { }
   });

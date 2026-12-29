@@ -158,7 +158,7 @@ async function newPage(seed) {
 }
 
 /* ---------- the staff page's Base tab ---------- */
-const page = await newPage(() => localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })));
+const page = await newPage(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })); localStorage.setItem('gp-base-full', '1'); });
 await page.goto('http://localhost:4401/teams.html', { waitUntil: 'load' });
 await page.waitForSelector('.hero', { timeout: 15000 });
 await page.waitForTimeout(1200);

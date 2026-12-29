@@ -10209,3 +10209,22 @@ details.hospBoardHow p { margin:6px 0 0; }
 .guCheerIc { font-size:44px; }
 .guCheerBox b { display:block; font-size:20px; }
 .guCheerBox p { color:var(--muted); margin:6px 0 14px; }
+
+/* Teams on campus: a big face and a name each (01-core.js, Dec 2026) */
+.thTeam h3 { margin:0; } .thTeam .sub { margin:2px 0 12px; }
+.thGrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 10px; }
+@media (min-width:700px) { .thGrid { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
+.thP { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-align:center; min-width:0; display:block; width:100%; }
+button.thP { cursor:pointer; }
+.thPh { display:flex; align-items:center; justify-content:center; aspect-ratio:1; border-radius:18px; overflow:hidden; background:var(--surface2); margin:0 0 6px; }
+.thPh img { width:100%; height:100%; object-fit:cover; display:block; }
+.thIni { font-size:26px; font-weight:800; color:var(--muted); }
+.thP b { display:block; font-size:14px; line-height:1.25; overflow-wrap:anywhere; }
+.thP small { display:block; font-size:12px; color:var(--muted); }
+.thBig { position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.86); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:24px; color:var(--onDark); }
+.thBig img { width:min(100%, 420px); max-height:66vh; object-fit:contain; border-radius:20px; margin-bottom:8px; }
+.thBig b { font-size:22px; } .thBig .btn { width:auto; margin-top:12px; color:var(--onDark); }
+/* the photo with Ask Technical */
+.atCam { display:block; text-align:center; margin:10px 0; } .atShot { display:block; width:100%; max-height:220px; object-fit:cover; border-radius:14px; margin:10px 0 0; } .tkPhoto { width:auto; padding:6px 0; }
+/* the narrowest phones: a ministry's tabs keep their whole names */
+@media (max-width:350px) { .mmTabs .gtTab { font-size:12.5px; letter-spacing:0; padding-left:3px; padding-right:3px; } }
