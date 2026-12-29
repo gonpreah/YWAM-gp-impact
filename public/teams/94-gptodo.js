@@ -344,7 +344,7 @@ function gdDoneCol_(items, card){
 function gdShelfItems_(k){ var l=typeof lkHere_==='function' && lkHere_() ? (k==='rock' ? lkRocks_() : lkProjs_(true)).filter(function(i){ return lkCol_(i)==='done'; }) : gdItems_(true).filter(function(i){ return i.k===k; }); return l.sort(function(a, b){ return gdDoneDay_(b).localeCompare(gdDoneDay_(a)); }); }
 function gdShelfHtml_(k){
   var m='', h='<h3>🏆 '+esc(gd_('shelf'))+'</h3><p class="gdLead">'+esc(gd_('shelfW'))+'</p>';
-  gdShelfItems_(k).forEach(function(i){ var d=gdDoneDay_(i), mo=d.slice(0, 7); if(mo!==m){ m=mo; h+='<div class="gdGh">'+esc(mo ? monthName_(Number(mo.slice(5)))+' '+mo.slice(0, 4) : '')+'</div>'; }
+  gdShelfItems_(k).forEach(function(i){ var d=gdDoneDay_(i), mo=d.slice(0, 7); if(mo!==m){ m=mo; h+='<div class="gdGh">'+esc(mo ? t(KF_MONTHS[Number(mo.slice(5))-1])+' '+mo.slice(0, 4) : '')+'</div>'; }
     h+='<div class="gdShR"><button class="gdShT" data-gda="shgo" data-gdkey="'+esc(i.key)+'"><b>'+(i.k==='rock' ? '🪨' : '✓')+' '+esc(i.y.title)+'</b><small>'+esc([i.y.owner ? firstName_(staffName_(i.y.owner)) : '', pjTeamName_(i.y)].filter(Boolean).join(' · '))+'</small></button>'+(i.k==='card' ? '' : '<button class="linkbtn inline" data-gda="shback" data-gdkey="'+esc(i.key)+'">'+esc(gd_('putBack'))+'</button>')+'</div>'; });
   return h;
 }

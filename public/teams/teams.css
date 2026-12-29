@@ -10330,3 +10330,4 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 /* …and the habits and the campus's figures stand on the same four columns under them */
 .myHero #qaBar:has(.qaItem:nth-child(1)) { padding-top:16px; } .myHero .dashPencil { top:5px; right:5px; width:22px; height:22px; font-size:11px; }
 .myHero .dhSleek .dhGrid { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 0; margin:0 -6px; } .myHero .dhSleek .habitBtn.dhBtn { flex:0 0 25%; width:25%; align-items:center; } .homeBaseRow.four { gap:6px 0; margin:6px -6px 0; } .homeBaseRow.four > * { align-items:center; text-align:center; }
+.gdGone .gdT, .gdGone .b b { width:fit-content; max-width:100%; }
