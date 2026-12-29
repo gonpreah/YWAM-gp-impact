@@ -293,7 +293,7 @@ function gpBannerOpen_(){
    - Saved with `saveDashLayout` (`{apps, widgets, rows}`, on the staff record; the apps also as `quickApps`) a moment
      after each change (`dashSoon_`), and at once on Done. */
 // Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
-var QA_DEFAULT=['finance','evqr','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr: everyone's invite QR (Dec 2026, Andrew: "roll this out for everybody on our base") */
+var QA_DEFAULT=['finance','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr (the invite QR) came off the default dock (Dec 2026, Uriah); it is in ☰ and ＋ */
     QA_COMES=['tests','mentor'],   /* on everyone's card to start with too, but theirs to take off, and still in ☰ (Dec 2026, Uriah: "add to the apps the test and strengths page … the mentorship") */
     QA_MAX=12, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
@@ -326,6 +326,7 @@ function dashLayout_(){
   var focusHome=typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && hmOn_();
   DASH_LOCKED_APPS.forEach(function(id){ if(apps.indexOf(id)<0 && !(focusHome && id==='caltasks')) apps.push(id); });
   if(focusHome && !(L.v>=3)) apps=apps.filter(function(id){ return id!=='caltasks'; });
+  if(!(L.v>=4)) apps=apps.filter(function(id){ return id!=='evqr'; });   // Invite was on every dock, nobody's choice: off once
   if(!(L.v>=4)) QA_COMES.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });   // once: a layout saved since then is v 4
   var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });

@@ -235,7 +235,7 @@ try {
   { await call('saveDashLayout', ['dara', '1234', null]);
     const l = await open('dara');
     const ids = () => l.page.$$eval('#qaBar .qaItem[data-qa]', els => els.map(e => e.getAttribute('data-qa')));
-    ok('Strengths and Mentorship are on the dock to start with', (await ids()).join().endsWith('tests,mentor'), (await ids()).join());
+    ok('Strengths and Mentorship are on the dock to start with, Invite is not', (await ids()).join() === 'finance,library,khmer,leave,tests,mentor', (await ids()).join());
     ok('GP Calendar/Tasks isn’t on the dock to start with', !(await ids()).includes('caltasks'));
     await l.page.click('#qaEditBtn'); await l.page.waitForTimeout(300);
     await l.page.click('#qaAdd'); await l.page.waitForSelector('#qaAddSheet');

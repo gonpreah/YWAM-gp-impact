@@ -9835,3 +9835,7 @@ input[type=text].gdBig { padding:8px 0; border:0; border-bottom:2px solid var(--
 .g4KSlim .g4KRow { flex-wrap:wrap; } .g4KSlim .g4KRow select { flex:1 1 100%; } .g4KGo { flex:0 0 28px; width:28px; height:28px; }
 .g4RpOne .g4ShowSel { flex:0 0 82px; width:82px; max-width:82px; padding-left:9px; } .g4RpOne .g4TeamPick select { padding-left:9px; }
 .g4LkB { min-width:28px; padding:0 6px; } .g4LkB.on { padding:0 9px 0 7px; }
+/* My Home's apps, bigger and bolder (Dec 2026, Uriah): three across, four once there are more than six */
+#qaBar { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 6px; margin:0 0 14px; padding:4px 0; } #qaBar:has(.qaItem:nth-child(7)) { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+#qaBar .qaBtn { gap:7px; } #qaBar .qaIc { width:58px; height:58px; border-radius:18px; color:var(--onDark); } #qaBar .qaIc svg { width:29px; height:29px; stroke-width:2.4; } #qaBar .qaIc .findEmoji { font-size:28px; }
+#qaBar .qaLabel { font-size:13.5px; font-weight:700; color:var(--onDark); } #qaBar:has(.qaItem:nth-child(7)) .qaLabel { font-size:12.5px; }

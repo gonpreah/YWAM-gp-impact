@@ -157,7 +157,7 @@ await ctx.close();
 /* a staff member: ☰, the quick app, the sheet */
 ({ ctx, page: pg } = await open({ 'gp-staff': JSON.stringify({ user: 'cora', pin: '1234' }) }));
 await pg.goto(BASE + '/teams.html', { waitUntil: 'load' }); await pg.waitForSelector('nav.bottom button', { timeout: 15000 }); await pg.waitForTimeout(500);
-ok('My Home’s dock has Invite for everyone', !!(await pg.$('.qaItem [data-qa="evqr"], [data-qago="evqr"], [data-qa="evqr"]')), await pg.$$eval('[data-qa],[data-qago]', b => b.map(x => x.getAttribute('data-qa') || x.getAttribute('data-qago')).join()));
+ok('Invite is not on My Home’s dock to start with (Dec 2026, Uriah)', !(await pg.$('#qaBar [data-qago="evqr"]')));
 await pg.click('#menuBtn'); await pg.waitForSelector('.drawer');
 ok('… and ☰ has Invite QR', !!(await pg.$('.drawer [data-menu-item="evqr"]')));
 await pg.$eval('.drawer [data-menu-item="evqr"]', (b) => b.click()); await pg.waitForSelector('#evSheet svg.gpQr', { timeout: 10000 });

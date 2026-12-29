@@ -113,7 +113,7 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   ok('… and each thing once: no goals list (Weekly Goals is below), no day streak (the line above has it), no mentor row (Mentorship is in ☰), no days off (Leave is a quick app)',
     !/Plan the cafe menu/.test(card) && !/DAY STREAK/.test(card) && !/Mentor Mealea Sok/.test(card) && !/PERSONAL DAYS OFF/.test(card) && !/Health check-in/.test(card) && !(await page.$('#goMinistryFromMe')) && /🔥/.test(await page.$eval('#gameHome', e => e.innerText)));
   const tall = await page.$eval('.myHero', e => e.getBoundingClientRect().height);
-  ok('… so the card is short', tall < 560, Math.round(tall) + 'px');
+  ok('… so the card is short', tall < 600, Math.round(tall) + 'px');
   ok('… with the photo and colour option behind the gear', !!(await page.$('#dashCustomizeBtn')));
   await page.screenshot({ path: OUT + '/home-en.png', fullPage: true });
   await page.evaluate(() => window.scrollTo(0, 0)); await page.click('#dashCustomizeBtn'); await page.waitForTimeout(500);

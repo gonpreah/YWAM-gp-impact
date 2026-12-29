@@ -6155,6 +6155,8 @@ but you can't delete them."
   pointer events on the window, since moving the node can drop its pointer capture; the card is `touch-action:none` only
   while editing). While editing, a tap on the card's things does nothing, and the tap that ends a hold never opens what was
   held (`dashSwallow_`, a capturing click listener on the document).
+- **Bigger, bolder apps; Invite off the default dock** (Dec 2026, Uriah): three across, four past six (end of teams.css); Invite QR (`evqr`) is in ☰
+  and ＋, taken off everyone's dock once.
 - **Strengths and Mentorship came with the dock** (`QA_COMES`, Dec 2026, Uriah): after the locked ones, for everyone once (a layout saved since is `v: 4`),
   with a ✕ to take off, and still in ☰. Up to 12 apps (`QA_MAX`, and the server).
 - **Saved on the staff record** as `dashLayout` `{apps, widgets, rows}` by `saveDashLayout(user, pin, layout)`
