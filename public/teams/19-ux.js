@@ -117,7 +117,10 @@ function gpAskReplay_(sheet){
   try { ne = /^key/.test(ev.type) ? new KeyboardEvent(ev.type, { key:ev.key, bubbles:true, cancelable:true }) : ev.type==='click' ? new MouseEvent('click', { bubbles:true, cancelable:true }) : new Event(ev.type, { bubbles:true, cancelable:true }); }
   catch(e){ return; }
   _gpAsk.passed=sheet.passed;
-  try { el.dispatchEvent(ne); } finally { _gpAsk.passed=null; }
+  /* the page may have drawn itself again while the question was up, and the button asked from is off the page: a handler that listens on the
+     document would never hear it (29 Dec 2026: deleting a task did nothing). So what it was in is put back, out of sight, for the moment */
+  var top=el, host=null; if(!el.isConnected){ while(top.parentNode && top.parentNode.nodeType===1) top=top.parentNode; host=document.createElement('div'); host.hidden=true; host.appendChild(top); document.body.appendChild(host); }
+  try { el.dispatchEvent(ne); } finally { _gpAsk.passed=null; if(host) host.remove(); }
 }
 function gpAskClose_(){ _gpAsk.sheet=null; var r=document.getElementById('askRoot'); if(r) r.remove(); }
 function gpAskOpen_(kind, msg, def, ev){
@@ -293,8 +296,9 @@ function gpBannerOpen_(){
    - Saved with `saveDashLayout` (`{apps, widgets, rows}`, on the staff record; the apps also as `quickApps`) a moment
      after each change (`dashSoon_`), and at once on Done. */
 // Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
-var QA_DEFAULT=['finance','evqr','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr: everyone's invite QR (Dec 2026, Andrew: "roll this out for everybody on our base") */
-    QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
+var QA_DEFAULT=['finance','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr (the invite QR) came off the default dock (Dec 2026, Uriah); it is in ☰ and ＋ */
+    QA_COMES=['tests','mentor'],   /* on everyone's card to start with too, but theirs to take off, and still in ☰ (Dec 2026, Uriah: "add to the apps the test and strengths page … the mentorship") */
+    QA_MAX=12, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT.filter(function(id){ return id!=='caltasks'; });   // the calendar can come off (Dec 2026, Andrew: "i cant take out the calender thing")
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
@@ -303,7 +307,7 @@ var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (
 var DASH_ROW_EXTRA=['reading','gptasks','wgoals'];   // gptasks: the GP Tasks app as a widget (Dec 2026, Andrew)          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
-var QA_SHORT={ finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews', aboutme:'About me' };
+var QA_SHORT={ finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentorship', tests:'Strengths', p360:'360 reviews', aboutme:'About me' };
 function qaName_(p){ if(p.id==='caltasks' && calHomeOn_()) return t('Tasks'); return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
@@ -324,7 +328,9 @@ function dashLayout_(){
      Andrew: "I try to add GP tasks … and it doesn't show up"): a layout saved since then is v 3, and only an older one has it taken off */
   var focusHome=typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && hmOn_();
   DASH_LOCKED_APPS.forEach(function(id){ if(apps.indexOf(id)<0 && !(focusHome && id==='caltasks')) apps.push(id); });
-  if(focusHome && L.v!==3) apps=apps.filter(function(id){ return id!=='caltasks'; });
+  if(focusHome && !(L.v>=3)) apps=apps.filter(function(id){ return id!=='caltasks'; });
+  if(!(L.v>=4)) apps=apps.filter(function(id){ return id!=='evqr'; });   // Invite was on every dock, nobody's choice: off once
+  if(!(L.v>=4)) QA_COMES.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });   // once: a layout saved since then is v 4
   var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });
   WL.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
@@ -338,12 +344,12 @@ function dashLayout_(){
   /* the habits row came to a card already arranged (Dec 2026): it goes in under the widgets, not at the very bottom */
   if(order.length && order.indexOf('row:habits')<0){ var wi=order.indexOf('widgets'); order.splice(wi>-1 ? wi+1 : order.length, 0, 'row:habits'); }
   all.forEach(function(b){ if(order.indexOf(b)<0) order.push(b); });
-  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:3 };
+  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:4 };
 }
 function dashSet_(L){
   var rows=L.rows.slice(), order=L.order.filter(function(b){ return b.indexOf('row:')!==0 || rows.indexOf(b.slice(4))>-1; });
   rows.forEach(function(r){ if(order.indexOf('row:'+r)<0) order.push('row:'+r); });
-  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:3 }; S.me.quickApps=L.apps.slice(); dashSoon_();
+  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:4 }; S.me.quickApps=L.apps.slice(); dashSoon_();
 }
 function qaChosen_(){
   var cat=qaCatalog_(), by={}; cat.forEach(function(p){ by[p.id]=p; });

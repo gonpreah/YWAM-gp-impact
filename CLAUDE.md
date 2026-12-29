@@ -6262,6 +6262,10 @@ but you can't delete them."
   pointer events on the window, since moving the node can drop its pointer capture; the card is `touch-action:none` only
   while editing). While editing, a tap on the card's things does nothing, and the tap that ends a hold never opens what was
   held (`dashSwallow_`, a capturing click listener on the document).
+- **Bigger, bolder apps; Invite off the default dock** (Dec 2026, Uriah): three across, four past six (end of teams.css); Invite QR (`evqr`) is in ☰
+  and ＋, taken off everyone's dock once.
+- **Strengths and Mentorship came with the dock** (`QA_COMES`, Dec 2026, Uriah): after the locked ones, for everyone once (a layout saved since is `v: 4`),
+  with a ✕ to take off, and still in ☰. Up to 12 apps (`QA_MAX`, and the server).
 - **Saved on the staff record** as `dashLayout` `{apps, widgets, rows}` by `saveDashLayout(user, pin, layout)`
   (well-formed ids once each, 10 / 8 / 6 at most; null = the default; the apps also as `quickApps`, which the older
   `saveQuickApps` still writes) a moment after each change (`dashSoon_`) and at once on Done; the boot's own staff card
@@ -9499,6 +9503,11 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
 - **Issues**: Make a task (what we will do, in 7 days; the task is made first, then the issue settled), New project, up a step (`issueMove`), Solved; a
   stuck task makes an issue. In the leadership meeting an issue on the table also has Make it a project / a rock (`gdMeetBtnsHtml_`).
 - **Deleting**: a task (its sheet), a project or a rock (its page; its tasks are kept).
+- **Last quarter's unfinished rocks** can be changed, deleted and worked on for the new quarter's first `ROCK_PREV_WEEKS` (4) weeks (`rockLive_`; they
+  were shown but answered `past`). **Key results an old objective left in a rock's note** ("• text — 60%") show on its page with **Make them tasks**
+  (`rockNoteTasks`, once a rock: 100% done, part way Doing with "70%" in its notes). tests/test-rock-left.mjs.
+- **`gpAsk_` and a page that redraws under the question** (19-ux.js): a button asked from that is no longer on the page is put back out of sight
+  to be pressed again, or a handler listening on the document never hears the Yes.
 - While on (`gdOn_`) it stands in for GP Tasks, Projects, Rocks & Projects and Issues wherever the app opens them (`gdTakes_`, `gdEnter_`). **Opened to everyone 29 Dec 2026,
   with no way back on the page** (Uriah: "don't give the option to go back just push the new one"): Andrew's four tabs are still a beta part, opened
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
@@ -9661,3 +9670,17 @@ where they differ.)
 - **The books added since are recorded by themselves, once** (`bookAudioNew_`, hourly, flag `once:bookAudio3`): only books with no recording in a language
   (`job.onlyNew`, `job.has`); nothing already recorded is in the queue. It waits for a recording that is going; one stopped by hand is left.
 - tests/test-library-ui.mjs, test-library-club-ui.mjs, test-teach.mjs, test-book-audio.mjs. Khmer §315.
+
+## A project's page, the still sheet, and the learning rock on the new GP Tasks (29 Dec 2026, Uriah)
+"I don't like … the priorities right on the front page … in the details of the tasks, it wobbles … a little Todoisty, but mix it with the EOS" and "make sure the
+project list, to-do list, aligns with how the new project and task list is laid out with issues" (teams/94-gptodo.js, 75-learn.js, api.js).
+- **A project's page** (`gdOneHtml_`) has ✏️ Edit and 🗑 Delete, and no priorities on it. Edit is who and the name as before, with Rock · High · Normal · Later inside, the way a
+  task has its own (`gdProjDots_`; a choice leaves Edit open). The next
+  task is typed straight in (`#gdAddIn`, Enter, the box waits for the next; the quick-add words work). Rows say "n late" and a project has its bar. A ticked task has Undo.
+- **Holding still**: `#gdSheet` slides straight up (`MV_SLIDE` in 91-motion.js) and nothing in it or on the page sinks when pressed; every box is 16px. `gdSave_` sends one save
+  at a time and takes only the last answer (an earlier one put the old priority back for a moment); `gdAgain_` redraws only what an answer changed and never the box being typed in.
+- **Mine** (`gdMine_`) takes in a task with nobody on it in any personal list of my own, not just the Inbox (`gdInbox_`); so the learning steps come up on Today — the next
+  three (`learnTasks_`), never as late.
+- **Learn the YWAM GP app**: seven steps are written for Today · Upcoming · Projects · Issues; a rock made before keeps its words in the store and reads as the steps do now
+  (`LEARN_WAS`, `learnText_` in gptTaskOut_), words someone changed are left alone. The guide's places there are `LEARN_GD` (`lgAt_`). A change to a step's words adds the old ones to
+  `LEARN_WAS`. tests/test-gp-todo-ui.mjs, test-learn-all-ui.mjs.

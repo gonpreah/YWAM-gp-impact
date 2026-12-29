@@ -117,8 +117,10 @@ await n.context().close();
 await act(p, '#gdTabs [data-gdv="projects"]'); ok('Projects: Inbox, given to others and the rocks', /Inbox/.test(await p.innerText('#gdPage')) && !!(await p.$('#gdGiven')) && /girls’ football/.test(await p.innerText('#gdPage')));
 await act(p, '[data-gda="newp"]'); await p.fill('#gdPName', 'Paint the goal posts'); await act(p, '[data-gda="pgo"]'); await w(p, 300); await shot(p, '2-priority');
 await act(p, '#gdSheet [data-gda="setpr"][data-gdv="high"]'); let pj = mem.projects.projects.find((q) => q.title === 'Paint the goal posts');
-ok('a new project, High', !!pj && pj.pri === 'high' && pj.owner === 'dara' && /High/.test(await p.innerText('.gdPD .on')), pj);
-await act(p, '#gdPage .gdAdd'); await p.fill('#gdQ', 'Buy paint'); await act(p, '#gdQGo'); await w(p, 300);
+ok('a new project, High', !!pj && pj.pri === 'high' && pj.owner === 'dara' && !(await p.$('#gdSheet')), pj);
+ok('its page has Edit and Delete, and no row of priorities', !!(await p.$('#gdPage [data-gda="edit"]')) && !!(await p.$('#gdPage [data-gda="delp"]')) && !(await p.$('#gdPage .gdDots')) && !(await p.$('#gdPage [data-gda="prio"]')));
+await p.fill('#gdAddIn', 'Buy paint'); await p.press('#gdAddIn', 'Enter'); await w(p, 700);
+ok('typed straight in: it is there, and the box waits for the next with the keyboard still up', /Buy paint/.test(await p.innerText('#gdTasks')) && await p.evaluate(() => document.activeElement.id === 'gdAddIn' && document.activeElement.value === ''));
 ok('a task added on its page is in it, mine', T('Buy paint').projId === pj.id && T('Buy paint').assignees.join() === 'dara', T('Buy paint'));
 /* assign from the task */
 await act(p, '[data-gda="open"][data-gdid="' + T('Buy paint').id + '"]'); await p.click('[data-ppickq="gdt"]'); await p.fill('[data-ppickq="gdt"]', 'Kim'); await p.click('[data-ppicklist="gdt"] [data-ppickit]'); await w(p, 600); await shot(p, '3-task');
@@ -127,12 +129,13 @@ await p.fill('#gdSubIn', 'Ask the price'); await act(p, '[data-gda="subadd"]'); 
 await act(p, '#gdSheet [data-gda="close"]:last-child'); ok('its people are on the page to narrow it by', (await p.$$('#gdWho button')).length === 3);
 await act(p, '#gdWho [data-gdid="kim"]'); ok('one person’s tasks', (await p.$$('#gdPage .gdTask')).length === 1); await act(p, '#gdWho [data-gdid=""]');
 await act(p, '.gdHd .gdStar'); await w(p, 300); ok('a project can be in my top 3', goals('dara').some((g) => g.ref === 'project|' + pj.id));
-await act(p, '#gdPage .gdPD [data-gdv="rock"]'); await w(p, 700);
+await act(p, '#gdPage [data-gda="edit"]'); await shot(p, '6-edit'); ok('Edit has how important it is, as a task has', /High/.test(await p.innerText('#gdSheet .gdPD .on'))); await act(p, '#gdSheet [data-gda="setpr"][data-gdv="rock"]'); await w(p, 700);
+ok('… and stays open on the choice', /Rock/.test(await p.innerText('#gdSheet .gdPD .on'))); await act(p, '#gdSheet [data-gda="ego"]');
 let rk = mem.rocks.rocks.find((r) => r.title === 'Paint the goal posts');
 ok('raised to Rock: a rock of this quarter, its task with it', !!rk && rk.q === q && T('Buy paint').rockId === rk.id && !mem.projects.projects.some((y) => y.id === pj.id), rk);
 ok('… and my top 3 follows it', goals('dara').some((g) => rk && g.ref === 'rock|' + rk.id), goals('dara'));
-ok('Rock is in sight on a project’s page, first', (await p.$$eval('#gdPage .gdPD button', (b) => b.map((x) => x.innerText.replace(/[^A-Za-z]/g, '')))).join() === 'Rock,High,Normal,Later'); await shot(p, '7-rock');
-ok('… the page is the rock’s', /Rock/.test(await p.innerText('.gdPD .on')) && /Buy paint/.test(await p.innerText('#gdPage')));
+await shot(p, '7-rock');
+ok('… the page is the rock’s', /🪨/.test(await p.innerText('.gdHd')) && /Buy paint/.test(await p.innerText('#gdPage')));
 /* the limit */
 const four = ['a', 'b'].map((i) => rock('rx' + i, 'Youth Education', 'Sports', 'kim', 'Rock ' + i, 'on', '')); mem.rocks.rocks.push(...four);
 await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => !S.bootStale && S.me && S.me.id); await p.evaluate(() => { S.view = 'tasks'; S.gptPageScope = null; gdT_().v = 'projects'; render(); }); await p.waitForSelector('#gdPage .gdRock');
@@ -140,9 +143,11 @@ await act(p, '[data-gda="newp"]'); await p.fill('#gdPName', 'One too many'); awa
 ok('a fifth rock for the team is refused', !mem.rocks.rocks.some((r) => r.title === 'One too many') && !!(await p.$('[data-gda="setpr"]')));
 await act(p, '#gdSheet [data-gda="setpr"][data-gdv="later"]');
 /* delete a project */
-await act(p, '#gdPage .gdAdd'); await p.fill('#gdQ', 'Left behind'); await act(p, '#gdQGo'); await w(p, 300);
-await act(p, '[data-gda="delp"]'); await w(p, 400);
-ok('a project can be deleted; its tasks are kept', !mem.projects.projects.some((y) => y.title === 'One too many') && !!T('Left behind') && !T('Left behind').projId, T('Left behind'));
+await p.fill('#gdAddIn', 'Left behind'); await act(p, '[data-gda="linego"]'); await w(p, 300);
+await act(p, '#gdPage [data-gda="edit"]'); await p.fill('#gdEName', 'One too many, renamed'); await act(p, '#gdSheet [data-gda="setpr"][data-gdv="high"]'); await w(p, 300); await act(p, '#gdSheet [data-gda="ego"]'); await w(p, 300);
+{ const ed = mem.projects.projects.find((y) => y.title === 'One too many, renamed'); ok('Edit: a name typed before the priority was tapped is kept with it', !!ed && ed.pri === 'high' && !(await p.$('#gdSheet')), ed); }
+await act(p, '#gdPage [data-gda="delp"]'); await w(p, 400);
+ok('a project can be deleted; its tasks are kept', !mem.projects.projects.some((y) => /^One too many/.test(y.title)) && !!T('Left behind') && !T('Left behind').projId, T('Left behind'));
 
 /* the board */
 await act(p, '[data-gda="look"][data-gdv="board"]'); await shot(p, '4-board');
@@ -179,6 +184,13 @@ ok('a fourth swaps one out', goals('dara').length === 3 && goals('dara')[0].ref.
 /* delete a task */
 await act(p, '#gdTabs [data-gdv="projects"]'); await act(p, '[data-gdkey="in|"]'); await act(p, '.gdB[data-gdid="' + T('Left behind').id + '"]'); await act(p, '[data-gda="del"]'); await w(p, 400);
 ok('a task can be deleted', !T('Left behind') && !/Left behind/.test(await p.innerText('#gdPage')));
+/* the sheet holds still while it is used (Dec 2026, Uriah: "in the details of the tasks, it wobbles") */
+{ const id = T('Buy paint').id; await p.evaluate((x) => { localStorage.setItem('gp-motion-test', '1'); gdOpenSheet_({ k: 'task', id: x }); }, id); await w(p, 600);
+  const fs = await p.$$eval('#gdSheet input, #gdSheet textarea, #gdSheet select', (l) => l.map((e) => parseFloat(getComputedStyle(e).fontSize))); ok('every box is 16px or more, so an iPhone never zooms into one', fs.length > 4 && Math.min(...fs) >= 16, fs);
+  const r = await p.evaluate(async () => { let n = 0; const or = window.render; window.render = function () { n++; return or.apply(this, arguments); }; const s = () => document.getElementById('gdSheet'), at = () => { const b = s().getBoundingClientRect(); return [b.top, b.left, b.width, s().scrollTop].map(Math.round).join(); }; s().scrollTop = 60; const seen = new Set([at()]);
+    document.querySelector('#gdSheet .gdDot.p2').click(); document.querySelector('#gdSheet .gdDot.p1').click(); let bad = 0; const t0 = performance.now(); await new Promise((ok) => { const f = () => { seen.add(at()); if (!document.querySelector('#gdSheet .gdDot.p1').classList.contains('on')) bad++; performance.now() - t0 < 900 ? requestAnimationFrame(f) : ok(); }; f(); }); window.render = or; return { n, places: seen.size, bad, fits: s().scrollWidth <= s().clientWidth }; });
+  ok('two quick taps on the priority: one redraw each, the sheet never moves, and the first answer never puts the old one back', r.n === 2 && r.places === 1 && !r.bad && r.fits, r); ok('… the last one is kept', T('Buy paint').pri === 1);
+  await p.fill('#gdSheet textarea', 'Blue, not green'); await p.evaluate((x) => gdSave_({ id: x, due: '' }), id); await w(p, 500); ok('an answer coming in leaves what is being typed', (await p.$eval('#gdSheet textarea', (e) => e.value)) === 'Blue, not green'); await p.evaluate(() => { localStorage.removeItem('gp-motion-test'); gdT_().sheet = null; render(); }); }
 /* what else opens it lands here */
 await p.evaluate(() => pjOpen_('issues')); await w(p); ok('Issues opened from elsewhere lands on this Issues', !!(await p.$('#gdPage[data-gdv="issues"]')));
 await p.evaluate(() => { pjT_().sheet = { k: 'rock', id: 'r1' }; pjT_().part = 'projects'; S.view = 'projects'; render(); }); await w(p); ok('… a rock too', /girls’ football/.test(await p.innerText('.gdHd')));
@@ -208,8 +220,14 @@ mem.beta = { open: { gptodo: { at: '', by: 'ada' } } };
 const lum = `(() => { const px = (c) => { const m = c.match(/[\\d.]+/g).map(Number); return c.startsWith('color(') ? m.map((v, i) => i < 3 ? v * 255 : v) : m; }, L = (c) => { const f = c.slice(0,3).map((v) => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }); return .2126*f[0]+.7152*f[1]+.0722*f[2]; }, bad = [];
   document.querySelectorAll('#gdPage *, #gdSheet *, #gdTabs *').forEach((e) => { if (e.closest('.avatar,svg') || !e.offsetWidth || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return; let b = e, bg; while (b) { bg = px(getComputedStyle(b).backgroundColor); if (bg.length < 4 || bg[3] === 1) break; b = b.parentElement; } if (!b) return; const a = L(px(getComputedStyle(e).color)), c = L(bg), r = (Math.max(a, c)+.05)/(Math.min(a, c)+.05); if (r < 4.45) bad.push([e.className, e.textContent.slice(0, 20), +r.toFixed(2)]); }); return bad; })()`;
 for (const [lang, theme, wd] of [['en', 'light', 390], ['km', 'light', 320], ['km', 'dark', 390]]) { const s = await open('dara', { lang, theme, w: wd }); await s.waitForSelector('#gdPage .gdTop3'); const out = [], cr = [];
-  for (const [v, at, look, H2] of [['today'], ['upcoming'], ['projects'], ['projects', '', 'board'], ['projects', 'rock|r1'], ['issues'], ['today', '', '', 'quick'], ['today', '', '', 'task'], ['today', '', '', 'prio']]) { await s.evaluate(([v, at, look, h2]) => { const T = gdT_(); T.v = v; T.at = at || ''; T.look = look || 'list'; T.sheet = h2 === 'quick' ? { k: 'quick', text: '' } : h2 === 'task' ? { k: 'task', id: S.gpt.tasks.find((t) => t.by === S.me.id).id } : h2 === 'prio' ? { k: 'prio', key: 'rock|r1' } : null; render(); }, [v, at, look, H2]); await w(s, 120);
+  for (const [v, at, look, H2] of [['today'], ['upcoming'], ['projects'], ['projects', '', 'board'], ['projects', 'rock|r1'], ['issues'], ['today', '', '', 'quick'], ['today', '', '', 'task'], ['today', '', '', 'prio'], ['projects', 'rock|r1', '', 'edit']]) { await s.evaluate(([v, at, look, h2]) => { const T = gdT_(); T.v = v; T.at = at || ''; T.look = look || 'list'; T.sheet = h2 === 'quick' ? { k: 'quick', text: '' } : h2 === 'task' ? { k: 'task', id: S.gpt.tasks.find((t) => t.by === S.me.id).id } : h2 === 'prio' || h2 === 'edit' ? { k: h2, key: 'rock|r1' } : null; render(); }, [v, at, look, H2]); await w(s, 120);
     const ov = await s.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) out.push([v, look, H2, ov]); cr.push(...await s.evaluate(lum)); if (lang === 'km') await shot(s, 'km-' + theme + '-' + v + (look || '') + (H2 || '')); }
   ok(lang + ' ' + theme + ' ' + wd + ': nothing runs off the screen', !out.length, out); ok(lang + ' ' + theme + ' ' + wd + ': everything is readable', !cr.length, cr.slice(0, 6)); await s.context().close(); }
+/* the app's own "are you sure?" as a phone shows it, the page drawing itself again while it is up (29 Dec 2026: deleting did nothing) */
+{ const z = await open('dara'); await z.waitForSelector('#gdPage'); await z.evaluate(() => localStorage.setItem('gp-ask-test', '1')); await act(z, '#gdPlus'); await z.fill('#gdQ', 'Zap this'); await act(z, '#gdQGo'); await w(z, 600);
+  await act(z, '[data-gda="open"][data-gdid="' + T('Zap this').id + '"]'); await act(z, '[data-gda="del"]'); await z.waitForSelector('#askYes'); await z.evaluate(() => render()); await act(z, '#askYes'); await w(z, 500); ok('a task is deleted though the page redrew under the question', !T('Zap this'));
+  await z.evaluate(() => gdGo_('projects', 'rock|r3')); await w(z); await shot(z, '8-key-results'); ok('a rock shows the key results left in its notes', (await z.$$('.gdKr li')).length === 4);
+  await act(z, '[data-gda="krs"]'); await w(z, 700); ok('… and makes them tasks at a tap', !(await z.$('.gdKr')) && !!T('Worship') && T('Worship').rockId === 'r3' && T('YDC').done && (await z.$$('#gdPage .gdTask')).length >= 3); await shot(z, '9-key-tasks');
+  await act(z, '#gdPage [data-gda="delp"]'); await z.waitForSelector('#askYes'); await z.evaluate(() => render()); await act(z, '#askYes'); await w(z, 600); ok('… and a rock too', !mem.rocks.rocks.some((q) => q.id === 'r3')); await z.context().close(); }
 ok('no script errors', !errs.length, errs.slice(0, 4));
 await browser.close(); srv.close(); console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

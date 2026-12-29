@@ -11,6 +11,7 @@
 var MV_SHEETS='.gtSheet,.schedSheet,.askSheet,.lnSheet,.opsSheet,.orSheet,.hpSheet,.tQrSheet,.g4Box,.sbSheet,.huntShow,.scbPop,.gameIntro';
 var MV_SKIP='.drawer,.hwApp,.tourBubble,.libReader,.tchLayer,.recapRoot,.gtWheel,.hxOverlay,#xmasCard,.learnBox';
 var MV_SCRIM='.scrim,[class*="Scrim"],[id$="Scrim"]';
+var MV_SLIDE='#gdSheet';   // GP Tasks' sheets come straight up from the bottom: a tall one growing out of a thin row read as a wobble (Dec 2026, Uriah)
 var MV_PRESS='button,.btn,[role="button"],.qaItem,.gtTab,.drawerItem';
 var MV_OPEN_MS=360, MV_CLOSE_MS=230, MV_PAGE_MS=190, MV_PRESS_WAIT=90, MV_TAP_MS=900;
 var MV_EASE_OUT='cubic-bezier(.16,1,.3,1)', MV_EASE_IN='cubic-bezier(.4,0,.9,.4)', MV_SPRING='cubic-bezier(.34,1.56,.64,1)';
@@ -59,8 +60,9 @@ function mvOrigin_(){
 }
 function mvZoom_(el, from, opening){
   var r=el.getBoundingClientRect(); if(!r.width || !r.height) return null;
-  var tr, s0;
-  if(from && mvAddOk_()){
+  var tr, s0, slide=el.matches(MV_SLIDE);
+  if(slide) tr='translateY('+Math.round(Math.min(r.height, window.innerHeight))+'px)';
+  else if(from && mvAddOk_()){
     var c=mvCenter_(r), o=mvCenter_(from);
     s0=Math.max(.14, Math.min(.5, Math.max(from.width/r.width, from.height/r.height)));
     tr='translate('+Math.round(o.x-c.x)+'px,'+Math.round(o.y-c.y)+'px) scale('+s0.toFixed(3)+')';
@@ -70,6 +72,7 @@ function mvZoom_(el, from, opening){
     var k=[{transform:tr},{transform:'translate(0,0) scale(1)'}]; if(!opening) k.reverse();
     a=el.animate(k,{duration:dur, easing:ease, composite:'add', fill:opening?'none':'forwards'});
   }
+  if(slide) return a;
   var ko=opening ? [{opacity:0},{opacity:1,offset:.45},{opacity:1}] : [{opacity:1},{opacity:1,offset:.35},{opacity:0}];
   var b=el.animate(ko,{duration:dur, easing:'linear', fill:opening?'none':'forwards'});
   return a||b;
@@ -141,7 +144,7 @@ function mvPressDown_(e){
   var t=e.target && e.target.closest ? e.target.closest(MV_PRESS) : null;
   _mv.tap = t ? { el:t, rect:t.getBoundingClientRect(), at:Date.now() } : { el:null, rect:{ left:e.clientX-12, top:e.clientY-12, width:24, height:24 }, at:Date.now() };
   mvPressDrop_();
-  if(!t || t.disabled || (t.closest && t.closest('.mvGhost,.dashEditing,[data-noptr],.sbWrap,.orWkBox'))) return;
+  if(!t || t.disabled || (t.closest && t.closest('.mvGhost,.dashEditing,[data-noptr],.sbWrap,.orWkBox,#gdPage,#gdSheet'))) return;
   var w=t.offsetWidth||60, p={ el:t, a:null, s:1-Math.min(.045, 7/Math.max(w,1)), x:e.clientX, y:e.clientY, timer:0 };
   _mvPress=p;
   if(e.pointerType==='mouse') mvSink_(p);
