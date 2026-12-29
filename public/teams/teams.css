@@ -10227,4 +10227,4 @@ button.thP { cursor:pointer; }
 /* the photo with Ask Technical */
 .atCam { display:block; text-align:center; margin:10px 0; } .atShot { display:block; width:100%; max-height:220px; object-fit:cover; border-radius:14px; margin:10px 0 0; } .tkPhoto { width:auto; padding:6px 0; }
 /* the narrowest phones: a ministry's tabs keep their whole names */
-@media (max-width:350px) { .mmTabs .gtTab { font-size:12.5px; letter-spacing:0; padding-left:3px; padding-right:3px; } }
+@media (max-width:350px) { .mmPane .mmTabs, .mmTabsBar .mmTabs, .mmTabs.mmTop3 { display:flex; flex-wrap:nowrap; } .mmTabs .gtTab, .mmTabs.mmTop3 .gtTab { flex:1 1 auto; width:auto; min-width:min-content; font-size:12px; padding-left:2px; padding-right:2px; } .mmTabs.lwSeg { flex-wrap:wrap; } }

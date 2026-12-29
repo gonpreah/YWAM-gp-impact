@@ -1639,6 +1639,7 @@ function renderMenu(){
   var it=function(id, label){ return { id:id, icon:(id==='caltasks' && typeof calHomeOn_==='function' && calHomeOn_() ? IC.tasks : IC[id])||'', label:label }; };   // GP Tasks alone wears the Tasks page's own tick-in-a-circle   // an item with no icon of its own shows none — never "undefined"
   var hrN=(S.hrDue||0)+(S.hrFollowUps||0);
   IC.mediastory='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 10.5l5-3v9l-5-3"/></svg>';
+  IC.teamshere='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6"/><path d="M4.500 11.500a2.300 2.300 0 1 1 1-4.300M19.500 11.500a2.300 2.300 0 1 0-1-4.300"/></svg>';
   IC.asktech='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></svg>';   // a wrench: a work request for Technical
   IC.mycontract='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
   IC.base='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
@@ -1751,7 +1752,7 @@ function renderMenu(){
       else if(id==='teamshere'){ renderMenu(); teamsHereOpen_(); }
       else if(id==='asktech'){ renderMenu(); tdAskTechOpen_(); }   // a work request for Technical: a GP Task asked of it (31-today.js)
       else if(id==='khmer'){ khOpen_(); }
-      else if(id==='p360'){ S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); }
+      else if(id==='p360'){ S.p3From=''; S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); }
       else if(id==='jobs'){ jpOpen_('plan'); }
       else if(id==='tests'){ S.tests.mc=null; testsOpen_('home'); }
       else if(id==='uofn'){ uoOpen_('menu'); }
