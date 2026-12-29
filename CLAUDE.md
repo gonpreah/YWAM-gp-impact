@@ -6459,7 +6459,14 @@ tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
 From `NY_FROM` (28 Dec) to `NY_TO` (5 Jan), by the phone's date, every year (`nyYear_`): a gold year hung under the header (`#nyYear`, a tap
 sets off a show), a party hat in place of the Santa hat (`xmasHat_`), "Happy New Year" on 31 Dec – 2 Jan (`xmasGreeting_`), and fireworks on one
 canvas (`#nySky`, `nyStep_` runs only while something is in the air): quietly behind the page every few seconds, and a nine-rocket show over it
-(no taps taken) the day's first open (`gp-ny-day`). None under reduced motion. The switch takes the Christmas one's place (`xmasSwitchHtml_` →
+(no taps taken) the day's first open (`gp-ny-day`). **A rocket** (`#nyRocket`, `nyRocket_`, ten a day a phone) climbs slowly over the page now and
+then: tapped it blows up (`nyPop_`) and about half hold 5 points (`catchFirework`, the server draws which, three a day, `holidayCatch.fire`);
+a tap on the empty page lights one there too.
+**Points for finishing** (same day, Uriah: "a lot of points for people who finish projects and tasks … one-on-one"): `GAME_PTS` task 10 (150 a week),
+project 50 (200), rock 75 (225) to its owner — else whoever finished it —, a 1-on-1 with its time set 15 and held 60, to both. Worked out from
+what is saved, as ever; `gameEarned_` (called from `run()`) asks the board again after such a save and floats "+60 ⭐" up. **My Home's dock is eight
+apps** (`QA_COMES5`: Projects — while that part is on — and the Bible join once, layout `v:5`), two rows of four.
+  None under reduced motion. The switch takes the Christmas one's place (`xmasSwitchHtml_` →
 `nySwitchHtml_`, `[data-ny-set]`, `gp-ny-off`). **Santa and the falling snowflakes now stop on 27 December too** (`HOLIDAY_TO` in api.js). Not
 under a test browser unless `gp-ny-test` is set. tests/test-xmas-ui.mjs.
 

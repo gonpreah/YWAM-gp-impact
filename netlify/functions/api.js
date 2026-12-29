@@ -769,7 +769,7 @@ function verifiedTail_(s, allowApplicant) {
    health. A copy of the record, never the one from the list: nothing a handler writes can carry the campus back. Personal
    saves (their own check-in, leave, profile, points…) keep their own campus (VIEW_HOME_FNS). */
 const VIEW_HOME_FNS = new Set(['saveMyWeek', 'deleteMyWeek', 'saveTrip', 'requestTrip', 'updateProfile', 'adminUpdateStaff', 'markSeen',
-  'catchHoliday', 'catchSanta', 'savePrayer', 'votdComment', 'libNoteSave', 'jobPlanSave', 'saveMySupport', 'changePin',
+  'catchHoliday', 'catchSanta', 'catchFirework', 'savePrayer', 'votdComment', 'libNoteSave', 'jobPlanSave', 'saveMySupport', 'changePin',
   'staffLinkGoogle', 'saveDaily', 'saveGoals', 'saveMyHabits', 'secretSantaDraw', 'lifeGameSave', 'uofnSave']);
 function viewAs_(s) {
   const c = clientScope.getStore(), v = c && c.view, sc = requestScope.getStore();
@@ -23611,12 +23611,17 @@ async function adminFeatureUse(username, pin, campus) {
    at most 15 a day (5 a day until Andrew asked for him lower, Nov 2026 — with books at 30, 25 a day was nearly a book).
    Books back to 30 (bookCap three books, 90) — Andrew, Nov 2026: "Let's change the points for the books", after the
    rollout had made them 50. Still the biggest single thing. */
-const GAME_PTS = { open: 5, habit: 3, habitDayCap: 15, goalsSet: 15, goalsPct: 25, task: 5, taskCap: 40, numbers: 10, numbersCap: 20, book: 30, bookCap: 90, oneOnOne: 20,
-  streakMin: 3, streakBonus: 0.2, holiday: 5, holidayDayCap: 3, santa: 5, santaDayCap: 3 };
+const GAME_PTS = { open: 5, habit: 3, habitDayCap: 15, goalsSet: 15, goalsPct: 25, task: 10, taskCap: 150, project: 50, projectCap: 200, rock: 75, rockCap: 225, numbers: 10, numbersCap: 20, book: 30, bookCap: 90, oneOnOne: 60, oneOnOneSet: 15, oneOnOneSetCap: 60,
+  streakMin: 3, streakBonus: 0.2, holiday: 5, holidayDayCap: 3, santa: 5, santaDayCap: 3, fire: 5, fireDayCap: 3 };
+/* Dec 2026, Uriah: "a lot of points for people who finish projects and tasks … when people schedule a one-on-one, get points, and when
+   they complete one … a big chunk". A task 10 (it was 5), a project 50 and a rock 75 to whoever owns it, a 1-on-1 with its time set 15
+   and held 60 (it was 20), to both people. fire: a firework rocket tapped at New Year (catchFirework). */
 /* The holiday season (Nov 2026, Andrew: "every now and then a snowflake or a candy cane falls … tap it and get 5
    points"). Month-day on Cambodia's calendar, running over the new year. */
 const HOLIDAY_FROM = '11-15', HOLIDAY_TO = '12-27', HOLIDAY_GAP_MS = 30 * 1000, HOLIDAY_KEEP_DAYS = 60;
 const SANTA_GAP_MS = 60 * 1000;
+const FIRE_FROM = '12-28', FIRE_TO = '01-05', FIRE_GAP_MS = 15 * 1000;   // the New Year look's days (NY_FROM / NY_TO, 20-game.js)
+function fireSeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= FIRE_FROM || md <= FIRE_TO; }
 function holidaySeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= HOLIDAY_FROM && md <= HOLIDAY_TO; }   // Santa and the snowflakes go when Christmas does (Dec 2026)
 function gameDayOf_(when) {
   const t = Date.parse(when); if (isNaN(t)) return '';
@@ -23634,9 +23639,9 @@ function gameMonday_(today) {
    Monday of the week the board began). Points only, like the week's. */
 const GAME_FROM = '2026-11-16', GAME_READ_WEEKS = 8;
 async function gameSrc_() {
-  const [rec, daily, goals, entries, kpiDaily, gpt, oos, hol, bank] = await Promise.all([readJSON('lastSeen', {}), getDaily_(), getGoals_(),
-    readJSON('entries', []), readJSON('kpiDaily', []), readJSON('gpTasks', null), readJSON('oneOnOnes', []), readJSON('holidayCatch', {}), readJSON('gameWeeks', {})]);
-  return { rec: rec, daily: daily, goals: goals, entries: entries, kpiDaily: kpiDaily, gpt: gpt, oos: oos, hol: hol, bank: bank };
+  const [rec, daily, goals, entries, kpiDaily, gpt, oos, hol, bank, pj, rk] = await Promise.all([readJSON('lastSeen', {}), getDaily_(), getGoals_(),
+    readJSON('entries', []), readJSON('kpiDaily', []), readJSON('gpTasks', null), readJSON('oneOnOnes', []), readJSON('holidayCatch', {}), readJSON('gameWeeks', {}), readJSON('projects', {}), readJSON('rocks', {})]);
+  return { projects: (pj && Array.isArray(pj.projects)) ? pj.projects : [], rocks: (rk && Array.isArray(rk.rocks)) ? rk.rocks : [], rec: rec, daily: daily, goals: goals, entries: entries, kpiDaily: kpiDaily, gpt: gpt, oos: oos, hol: hol, bank: bank };
 }
 function gameBankWeeks_(bank) { return (bank && bank.weeks && typeof bank.weeks === 'object' && !Array.isArray(bank.weeks)) ? bank.weeks : {}; }
 /* The finished weeks from GAME_FROM up to (not including) the week starting `thisMonday`. */
@@ -23690,7 +23695,7 @@ function gameScore_(src, people, from, today) {
   const inWeek = function (d) { return isDate_(d) && d >= from && d <= today; };
   const ids = {}; people.forEach(function (x) { ids[x.id] = 1; });
   const used = {}, P = {};
-  const row = function (id) { return P[id] || (P[id] = { open: {}, habit: {}, goalsSet: 0, goalsPct: 0, task: 0, numbers: {}, book: 0, oneOnOne: 0, holiday: 0, santa: 0 }); };
+  const row = function (id) { return P[id] || (P[id] = { open: {}, habit: {}, goalsSet: 0, goalsPct: 0, task: 0, project: 0, rock: 0, numbers: {}, book: 0, oneOnOne: 0, ooSet: 0, holiday: 0, santa: 0, fire: 0 }); };
   const add = function (id, d) { if (!ids[id] || !isDate_(d) || d > today) return; (used[id] = used[id] || {})[d] = 1; };
   const days = (rec.days && typeof rec.days === 'object' && !Array.isArray(rec.days)) ? rec.days : {};
   const seen = (rec.seen && typeof rec.seen === 'object') ? rec.seen : {};
@@ -23727,7 +23732,19 @@ function gameScore_(src, people, from, today) {
   ((gpt && Array.isArray(gpt.tasks)) ? gpt.tasks : []).forEach(function (r) {
     if (!r) return;
     if (ids[r.by]) add(r.by, gameDayOf_(r.created));
-    if (r.done && ids[r.doneBy]) { const d = gameDayOf_(r.doneAt); add(r.doneBy, d); if (inWeek(d)) row(r.doneBy).task++; }
+    if (r.done && ids[r.doneBy]) { const d = gameDayOf_(r.doneAt); add(r.doneBy, d); if (inWeek(d) && !r.pre) row(r.doneBy).task++; }   // pre: a learning step already done before the app asked
+  });
+  /* a project or a rock finished: its owner's, else whoever finished it */
+  [['projects', 'project'], ['rocks', 'rock']].forEach(function (k) {
+    (Array.isArray(src[k[0]]) ? src[k[0]] : []).forEach(function (r) {
+      if (!r || r.status !== 'done') return;
+      const id = ids[r.owner] ? r.owner : (r.owner ? '' : r.updatedBy), d = gameDayOf_(r.doneAt);
+      if (id && ids[id] && inWeek(d)) row(id)[k[1]]++;
+    });
+  });
+  (Array.isArray(oos) ? oos : []).forEach(function (r) {   // a day and time set (and said yes to): both people
+    if (!r || !r.when || (r.status !== 'accepted' && r.status !== 'held') || !inWeek(gameDayOf_(r.whenAt))) return;
+    [r.fromId, r.toId].forEach(function (id) { if (ids[id]) row(id).ooSet++; });
   });
   (Array.isArray(oos) ? oos : []).forEach(function (r) {
     if (!r || r.status !== 'held' || !inWeek(String(r.heldOn || '').slice(0, 10))) return;
@@ -23743,18 +23760,25 @@ function gameScore_(src, people, from, today) {
     if (!ids[id] || !santas[id] || typeof santas[id] !== 'object') return;
     Object.keys(santas[id]).forEach(function (d) { if (inWeek(d)) row(id).santa += Math.max(0, Math.min(GAME_PTS.santaDayCap, Math.floor(Number(santas[id][d]) || 0))); });
   });
+  const fires = (hol.fire && typeof hol.fire === 'object' && !Array.isArray(hol.fire)) ? hol.fire : {};
+  Object.keys(fires).forEach(function (id) {
+    if (!ids[id] || !fires[id] || typeof fires[id] !== 'object') return;
+    Object.keys(fires[id]).forEach(function (d) { if (inWeek(d)) row(id).fire += Math.max(0, Math.min(GAME_PTS.fireDayCap, Math.floor(Number(fires[id][d]) || 0))); });
+  });
   const booksYear = {};
   people.forEach(function (x) {
     const read = cleanLibRead_(x.libRead);
     Object.keys(read).forEach(function (b) { if (inWeek(read[b])) row(x.id).book++; if (String(read[b] || '').slice(0, 4) === today.slice(0, 4)) booksYear[x.id] = (booksYear[x.id] || 0) + 1; });
   });
   const partsOf = function (id) {
-    const g = P[id]; if (!g) return { open: 0, habits: 0, goals: 0, tasks: 0, numbers: 0, books: 0, oneOnOnes: 0, holiday: 0, santa: 0 };
+    const g = P[id]; if (!g) return { open: 0, habits: 0, goals: 0, tasks: 0, projects: 0, rocks: 0, numbers: 0, books: 0, oneOnOnes: 0, ooSet: 0, holiday: 0, santa: 0, fire: 0 };
     let habits = 0; Object.keys(g.habit).forEach(function (d) { habits += Math.min(GAME_PTS.habitDayCap, g.habit[d] * GAME_PTS.habit); });
     return {
       open: Object.keys(g.open).length * GAME_PTS.open, habits: habits,
       goals: g.goalsSet ? GAME_PTS.goalsSet + Math.round(GAME_PTS.goalsPct * Math.max(0, Math.min(100, g.goalsPct)) / 100) : 0,
       tasks: Math.min(GAME_PTS.taskCap, g.task * GAME_PTS.task),
+      projects: Math.min(GAME_PTS.projectCap, g.project * GAME_PTS.project), rocks: Math.min(GAME_PTS.rockCap, g.rock * GAME_PTS.rock),
+      ooSet: Math.min(GAME_PTS.oneOnOneSetCap, g.ooSet * GAME_PTS.oneOnOneSet), fire: g.fire * GAME_PTS.fire,
       numbers: Math.min(GAME_PTS.numbersCap, Object.keys(g.numbers).length * GAME_PTS.numbers),
       books: Math.min(GAME_PTS.bookCap, g.book * GAME_PTS.book), oneOnOnes: g.oneOnOne * GAME_PTS.oneOnOne,
       holiday: g.holiday * GAME_PTS.holiday, santa: g.santa * GAME_PTS.santa
@@ -23774,7 +23798,7 @@ function gameScore_(src, people, from, today) {
     for (let i = 0; i < 7; i++) { const d = icsDay_(from, i); week += d > today ? '-' : (u[d] ? '1' : '0'); }
     return { id: x.id, pts: pts, streak: streak, week: week, parts: parts, books: (P[x.id] || {}).book || 0, booksYear: booksYear[x.id] || 0, dept: deptOf_(x) || '', ministry: x.ministry || '' };
   });
-  return { all: all, used: used, catches: catches, santas: santas };
+  return { all: all, used: used, catches: catches, santas: santas, fires: fires };
 }
 async function gameBoard_(s, staff, campus) {
   if (!s || isApplicant_(s)) return null;
@@ -23809,6 +23833,7 @@ async function gameBoard_(s, staff, campus) {
     activeToday: all.filter(function (p) { return (used[p.id] || {})[today]; }).length,
     me: mine ? { pts: mine.pts, streak: mine.streak, week: mine.week, parts: mine.parts, rank: mine.rank, all: mine.all, allRank: mine.allRank } : null,
     holiday: holidaySeason_(today) ? { left: Math.max(0, GAME_PTS.holidayDayCap - Math.floor(Number(((catches[s.id] || {})[today])) || 0)) } : null,
+    fire: fireSeason_(today) ? { left: Math.max(0, GAME_PTS.fireDayCap - Math.floor(Number(((sc.fires[s.id] || {})[today])) || 0)) } : null,
     santa: holidaySeason_(today) ? { left: Math.max(0, GAME_PTS.santaDayCap - Math.floor(Number(((santas[s.id] || {})[today])) || 0)) } : null
   };
 }
@@ -23835,6 +23860,30 @@ async function catchHoliday(username, pin) {
   });
   if (!res || !res.ok) return res || { ok: false };
   return { ok: true, left: res.left, pts: GAME_PTS.holiday, game: await gameBoard_(s, await getStaff_(), s.campus) };
+}
+/* A firework rocket tapped (New Year, Dec 2026, Uriah: "click on a firework and it blows up … and you get points for that
+   sometimes"): about half of them hold points. The server draws which, counts only those, and stops at fireDayCap a day.
+   holidayCatch.fire = { staffId: { 'YYYY-MM-DD': n } }, fireLast = { staffId: ms }. */
+async function catchFirework(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  const today = baseToday_();
+  if (!fireSeason_(today)) return { ok: false, err: 'season' };
+  const now = Date.now(), from = icsDay_(today, -HOLIDAY_KEEP_DAYS), lucky = Math.random() < 0.5;
+  const res = await mutateKey_('holidayCatch', {}, function (d) {
+    if (!d.fire || typeof d.fire !== 'object' || Array.isArray(d.fire)) d.fire = {};
+    if (!d.fireLast || typeof d.fireLast !== 'object' || Array.isArray(d.fireLast)) d.fireLast = {};
+    const mine = (d.fire[s.id] && typeof d.fire[s.id] === 'object') ? d.fire[s.id] : (d.fire[s.id] = {});
+    const n = Math.floor(Number(mine[today]) || 0);
+    if (n >= GAME_PTS.fireDayCap) return { abort: true, ok: false, err: 'cap', left: 0 };
+    if (now - (Number(d.fireLast[s.id]) || 0) < FIRE_GAP_MS) return { abort: true, ok: false, err: 'soon', left: GAME_PTS.fireDayCap - n };
+    d.fireLast[s.id] = now; if (lucky) mine[today] = n + 1;
+    Object.keys(mine).forEach(function (k) { if (!isDate_(k) || k < from) delete mine[k]; });
+    return { ok: true, left: GAME_PTS.fireDayCap - n - (lucky ? 1 : 0) };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  if (!lucky) return { ok: true, left: res.left, pts: 0 };
+  return { ok: true, left: res.left, pts: GAME_PTS.fire, game: await gameBoard_(s, await getStaff_(), s.campus) };
 }
 /* Santa caught (the page flies him across the screen when the app is opened, in the holiday season). Same line as
    the holiday catch: staff only, in season, santaDayCap a day, not two within SANTA_GAP_MS. Kept in holidayCatch
@@ -28324,7 +28373,7 @@ async function saveDashLayout(username, pin, layout) {
       widgets: cleanIds_(layout.widgets, /^[a-z]{2,20}$/, 8) || [],
       rows: cleanIds_(layout.rows, /^[a-z]{2,20}$/, 6) || [],
       order: cleanIds_(layout.order, /^(apps|widgets|row:[a-z]{2,20})$/, 10) || [],   // the blocks, any way round (Nov 2026)
-      v: layout.v === 2 || layout.v === 3 || layout.v === 4 ? layout.v : undefined   // 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
+      v: layout.v === 2 || layout.v === 3 || layout.v === 4 || layout.v === 5 ? layout.v : undefined   // 5: Projects and the Bible came with the dock, eight in two rows; 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
     };
     if (!clean.v) delete clean.v;
   }
@@ -29946,7 +29995,7 @@ const DEMO_USER = 'demo', DEMO_PIN = '0000';
 const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
 const DEMO_WRITES = ['saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
-  'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
+  'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchFirework', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
   'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
   'tickOneOnOneFollowUp', 'updateProfile', 'uploadPhoto', 'savePhotoThumb'];
@@ -34789,6 +34838,7 @@ const HANDLERS = {
   getGame: function (a) { return getGame(a[0], a[1], a[2]); },
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },
+  catchFirework: function (a) { return catchFirework(a[0], a[1]); },
   secretSantaDraw: function (a) { return secretSantaDraw(a[0], a[1]); },
   secretSantaWho: function (a) { return secretSantaWho(a[0], a[1], a[2]); },
   secretSantaPeople: function (a) { return secretSantaPeople(a[0], a[1], a[2], a[3]); },

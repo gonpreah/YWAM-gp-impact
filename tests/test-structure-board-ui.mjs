@@ -271,7 +271,9 @@ async function teamAsLive(page, n, reset) {
   ok('two fingers pinch to zoom — even when one lands on a face, which is not dragged', await page.evaluate(k => S.sb.k > k * 1.1, k0) && !((planOf().place.st1 || {}).dept || '').startsWith('_') && await page.$('[data-sbdrop="Campus Leadership|Campus Director"] [data-sbp="st1"]') !== null, String(await page.evaluate(() => S.sb.k)));
   await page.click('#sbFit'); await centerOn(page, '[data-sbdrop="Youth Education|GP Media"]');
   const f = await center(page, '#sbTrayFaces [data-sbp="st5"]'), tg = await center(page, '[data-sbdrop="Youth Education|GP Media"]');
-  await T('touchStart', [[f.x, f.y]]); for (let i = 1; i <= 10; i++) await T('touchMove', [[f.x + (tg.x - f.x) * i / 10, f.y + (tg.y - f.y) * i / 10]]); await T('touchEnd', []);
+  await T('touchStart', [[f.x, f.y]]); for (let i = 1; i <= 10; i++) await T('touchMove', [[f.x + (tg.x - f.x) * i / 10, f.y + (tg.y - f.y) * i / 10]]);
+  for (let i = 0; i < 6; i++) { const c = await center(page, '[data-sbdrop="Youth Education|GP Media"]'); await T('touchMove', [[c.x, c.y]]); await page.waitForTimeout(60); const d = await center(page, '[data-sbdrop="Youth Education|GP Media"]'); if (Math.abs(d.x - c.x) < 2 && Math.abs(d.y - c.y) < 2) break; }
+  await T('touchEnd', []);
   await settle(page);
   ok('a finger drags a face from the tray onto a ministry', planOf().place.st5 && planOf().place.st5.ministry === 'GP Media', JSON.stringify(planOf().place.st5));
   const x0 = await page.evaluate(() => S.sb.x), vb = await page.$eval('#sbView', v => { const r = v.getBoundingClientRect(); return { x: r.right - 12, y: r.top + 60 }; });

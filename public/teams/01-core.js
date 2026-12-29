@@ -386,6 +386,7 @@ function run(fn, args, onOk, onErr, again){
       setTimeout(function(){ run(fn, args, onOk, onErr, (again||0)+1); }, 500+Math.random()*1200*((again||0)+1));
       return d;
     }
+    if(typeof gameEarned_==='function'){ try{ gameEarned_(fn, args, d); }catch(e3){} }   // finished something: its points float up (20-game.js)
     return onOk ? onOk(d) : d; })
     .catch(function(e){
       done();

@@ -61,10 +61,14 @@ function gamePartsHtml_(me, G){
     ['✅', t('Habits ticked'), P.habits, gpT('{n} each, up to {m} a day',{n:G.pts.habit, m:G.pts.habitDayCap})],
     ['🗒️', t('Weekly goals'), P.goals, gpT('{n} for setting them, up to {m} more as they move',{n:G.pts.goalsSet, m:G.pts.goalsPct})],
     ['☑️', t('GP Tasks done'), P.tasks, gpT('{n} each, up to {m}',{n:G.pts.task, m:G.pts.taskCap})],
+    ['🗂️', t('Projects finished'), P.projects, gpT('{n} each, up to {m}',{n:G.pts.project, m:G.pts.projectCap})],
+    ['🪨', t('Rocks finished'), P.rocks, gpT('{n} each, up to {m}',{n:G.pts.rock, m:G.pts.rockCap})],
     ['📊', t('Ministry numbers entered'), P.numbers, gpT('{n} a day, up to {m}',{n:G.pts.numbers, m:G.pts.numbersCap})],
     ['📚', t('Books finished'), P.books, gpT('{n} each, up to {m}',{n:G.pts.book, m:G.pts.bookCap})],
+    ['📅', t('1-on-1s with a time set'), P.ooSet, gpT('{n} each, up to {m}',{n:G.pts.oneOnOneSet, m:G.pts.oneOnOneSetCap})],
     ['☕', t('1-on-1s held'), P.oneOnOnes, gpT('{n} each',{n:G.pts.oneOnOne})]
   ];
+  if(G.fire || P.fire) rows.push(['🎆', t('Fireworks popped'), P.fire, gpT('{n} when one holds points, up to {m} a day',{n:G.pts.fire, m:G.pts.fireDayCap})]);
   if(G.holiday || P.holiday) rows.push(['❄️', t('Snowflakes and candy canes caught'), P.holiday, gpT('{n} each, up to {m} a day',{n:G.pts.holiday, m:G.pts.holidayDayCap})]);
   if(G.santa || P.santa) rows.push(['🎅', t('Santa caught'), P.santa, gpT('{n} each time you catch him, up to {m} a day',{n:G.pts.santa, m:G.pts.santaDayCap})]);
   rows.push(['🔥', t('Streak bonus'), P.streak, gpT('+{n}% of the week while you are on a streak of {m} days or more',{n:Math.round(100*G.pts.streakBonus), m:G.pts.streakMin})]);
@@ -373,6 +377,7 @@ function gameIntroHtml_(){
     ['☕', t('Hold a 1-on-1'), P.oneOnOne],
     ['🗒️', t('Set your three weekly goals'), P.goalsSet],
     ['📊', t('Enter your ministry’s numbers'), P.numbers],
+    ['🗂️', t('Finish a project'), P.project],
     ['☑️', t('Finish a GP Task'), P.task],
     ['📱', t('Open the app'), P.open],
     ['✅', t('Tick a habit'), P.habit]
@@ -870,7 +875,10 @@ var NY_FROM='12-28', NY_TO='01-05', NY_EVERY_MS=[3500, 7000], NY_SHOW=9;
 var NY_TX={ look:{en:'🎆 New Year look', km:'🎆 រូបរាងឆ្នាំថ្មី'},
   hint:{en:'Fireworks, a party hat and {y} until 5 January.', km:'កាំជ្រួច មួកជប់លៀង និងលេខ {y} រហូតដល់ថ្ងៃទី ៥ មករា។'},
   happy:{en:'Happy New Year 🎆', km:'រីករាយឆ្នាំថ្មី 🎆'},
-  tap:{en:'{y} — see the fireworks', km:'{y} — មើលកាំជ្រួច'} };
+  tap:{en:'{y} — see the fireworks', km:'{y} — មើលកាំជ្រួច'},
+  pop:{en:'Pop the firework', km:'បំផ្ទុះកាំជ្រួច'},
+  won:{en:'You popped a lucky one! +{n} points', km:'អ្នកបំផ្ទុះត្រូវគ្រាប់សំណាង! +{n} ពិន្ទុ'},
+  none:{en:'Boom! No points in that one — catch the next', km:'ប៊ុម! គ្រាប់នេះគ្មានពិន្ទុទេ — ចាប់គ្រាប់បន្ទាប់ទៀត'} };
 function nyYear_(){ var d=String(todayStr()), y=Number(d.slice(0,4)); return d.slice(5,7)==='12' ? y+1 : y; }
 function nyTx_(k){ var o=NY_TX[k]; return ((typeof LANG!=='undefined' && LANG==='km') ? o.km : o.en).replace('{y}', nyYear_()); }
 function nySeason_(){
@@ -898,7 +906,7 @@ function nyApply_(){
   var on=nyOn_(), b=document.body; if(!b) return;
   b.classList.toggle('ny', on);
   var tag=document.getElementById('nyYear'), sky=document.getElementById('nySky'), hd=document.querySelector('header');
-  if(!on){ [tag, sky].forEach(function(x){ if(x) x.parentNode.removeChild(x); }); clearTimeout(_ny.t); _ny.t=0; _ny.parts=[]; return; }
+  if(!on){ [tag, sky].forEach(function(x){ if(x) x.parentNode.removeChild(x); }); clearTimeout(_ny.t); clearTimeout(_ny.rt); _ny.t=_ny.rt=0; _ny.parts=[]; nyRocketGone_(); return; }
   if(!tag && hd){
     tag=document.createElement('button'); tag.type='button'; tag.id='nyYear';
     tag.innerHTML=String(nyYear_()).split('').map(function(c){ return '<i>'+c+'</i>'; }).join('');
@@ -909,6 +917,7 @@ function nyApply_(){
   if(nyStill_()) return;
   if(!sky){ sky=document.createElement('canvas'); sky.id='nySky'; sky.setAttribute('aria-hidden','true'); b.insertBefore(sky, b.firstChild); }
   if(!_ny.t) nyNext_();
+  if(!_ny.rt) nyRocketNext_(true);
   /* The day's first look at the app itself (not the sign-in screen): a short show. */
   if(S.me && lsGet('gp-ny-day')!==todayStr()){ var sp=document.getElementById('splash');
     if(sp && !sp.classList.contains('gone')){ clearTimeout(_ny.wait); _ny.wait=setTimeout(nyApply_, 700); }
@@ -941,6 +950,92 @@ function nyShow_(){
   _ny.front=NY_SHOW; sky.classList.add('front');
   for(var i=0;i<NY_SHOW;i++) setTimeout(function(){ _ny.front--; if(document.getElementById('nySky')) nyFire_(); }, 380*i+(i%2)*140);
 }
+/* A firework right here, over the page: a tap's own. */
+function nyAt_(x, y, n){
+  var sky=document.getElementById('nySky'); if(!sky) return;
+  sky.classList.add('front');
+  for(var i=0;i<(n||1);i++) nyBurst_({ tx:x+(i ? (Math.random()-.5)*110 : 0), ty:y+(i ? (Math.random()-.5)*90 : 0), c:Math.floor(Math.random()*NY_COL.length) });
+  nyRun_();
+}
+/* Now and then a rocket climbs slowly over the page. Tapped, it blows up — and about half of them hold points (catchFirework: the
+   server draws which, three a day). At most NY_ROCKETS a day on a phone, so it stays a treat. */
+var NY_ROCKETS=10, NY_ROCKET_MS=[50000, 110000], NY_ROCKET_FIRST=[14000, 24000], NY_CLIMB_MS=7500;
+var NY_ROCKET='<svg viewBox="0 0 40 92" aria-hidden="true"><path d="M20 2 L31 24 H9 Z" fill="rgb(236,64,122)"/><rect x="10" y="23" width="20" height="33" rx="2" fill="rgb(31,68,255)"/>'+
+  '<path d="M10 33 L30 25 V33 L10 41 Z M10 49 L30 41 V49 L15 55.500 H10 Z" fill="rgb(255,196,64)"/><path d="M20 56 V84" stroke="rgb(150,104,60)" stroke-width="3" stroke-linecap="round"/>'+
+  '<g class="nyFlame"><path d="M13 57 Q11 68 16.500 77 Q17 70 20 66 Q23 70 23.500 77 Q29 68 27 57 Z" fill="rgb(255,150,30)"/><path d="M16.500 57 Q16 64 20 70 Q24 64 23.500 57 Z" fill="rgb(255,236,150)"/></g></svg>';
+function nyCount_(add){
+  var c={}; try { c=JSON.parse(lsGet('gp-ny-rockets')||'{}')||{}; } catch(e){}
+  if(c.d!==todayStr()) c={ d:todayStr(), n:0 };
+  if(add){ c.n++; lsSet('gp-ny-rockets', JSON.stringify(c)); }
+  return c.n;
+}
+function nyRocketNext_(first){
+  clearTimeout(_ny.rt); _ny.rt=0;
+  if(navigator.webdriver && !(S && S.nyRocketMs)) return;
+  if(!nyOn_() || nyCount_()>=NY_ROCKETS) return;
+  var r=first ? NY_ROCKET_FIRST : NY_ROCKET_MS;
+  _ny.rt=setTimeout(function(){
+    _ny.rt=0; var a=document.activeElement;
+    if(!nyOn_()) return;
+    if(document.hidden || !S.me || S.bellOpen || S.menuOpen || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) nyRocketNext_();
+    else nyRocket_();
+  }, (S && S.nyRocketMs) || (r[0]+Math.random()*(r[1]-r[0])));
+}
+function nyRocket_(){
+  if(_ny.rocket) return;
+  var b=document.createElement('button'); b.type='button'; b.id='nyRocket'; b.setAttribute('aria-label', nyTx_('pop')); b.innerHTML=NY_ROCKET;
+  b.style.left=(8+Math.random()*70)+'%'; b.style.animationDuration=((S && S.nyClimbMs) || NY_CLIMB_MS)+'ms';
+  b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); nyPop_(b); };
+  b.addEventListener('animationend', function(e){ if(e.target===b){ nyRocketGone_(); nyRocketNext_(); } });
+  document.body.appendChild(b); _ny.rocket=b; nyCount_(true);
+}
+function nyRocketGone_(){ var b=_ny.rocket; _ny.rocket=null; if(b && b.parentNode) b.parentNode.removeChild(b); }
+function nyPop_(b){
+  if(_ny.rocket!==b) return;
+  var r=b.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height*.3;
+  nyRocketGone_(); gpTap(); nyAt_(x, y, 4);
+  var F=S.game && S.game.ok && S.game.fire;
+  if(!gameOn_() || !F || !(F.left>0) || !S.auth || !S.auth.user || S.bootStale || S.offlineSince){ nyRocketNext_(); return; }
+  run('catchFirework',[S.auth.user,S.auth.pin],function(d){
+    if(d && d.ok){
+      if(d.game && d.game.ok) S.game=d.game; else F.left=d.left;
+      if(d.pts){ gamePop_(d.pts, x, y); showMsg(nyTx_('won').replace('{n}', d.pts)); holRefresh_(); } else showMsg(nyTx_('none'));
+    } else if(d && d.err==='cap') F.left=0;
+    nyRocketNext_();
+  },function(){ nyRocketNext_(); });
+}
+/* A tap on the empty page behind everything lights one there too (no points in those). */
+document.addEventListener('click', function(e){
+  var t0=e.target; if(!nyOn_() || !t0 || !(t0===document.body || t0===document.documentElement || t0.id==='main')) return;
+  nyAt_(e.clientX, e.clientY, 1);
+});
+/* "+60 ⭐" floating up from where it was earned (or the middle of the screen). */
+function gamePop_(n, x, y){
+  var p=document.createElement('div'); p.className='holPop'; p.textContent='+'+n+' ⭐';
+  p.style.left=Math.round(x===undefined ? window.innerWidth/2 : Math.max(40, Math.min(window.innerWidth-40, x)))+'px';
+  p.style.top=Math.round(y===undefined ? window.innerHeight*.36 : Math.max(80, y))+'px';
+  document.body.appendChild(p); setTimeout(function(){ if(p.parentNode) p.parentNode.removeChild(p); }, 1400);
+  return p;
+}
+/* Finishing something (a task, a project, a rock, a 1-on-1 set or held) shows its points at once: the board is asked again a moment
+   after the save, once for a run of ticks, and what it went up by floats up. Called from run() with every answer. */
+function gameEarned_(fn, args, d){
+  if(!d || d.ok===false || !S.game || !S.game.ok || !S.game.me || !gameOn_()) return;
+  var x=args && args[2];
+  var yes=fn==='saveGpTask' ? !!(x && x.done===true) : (fn==='saveProject' || fn==='saveRock') ? !!(x && x.status==='done')
+    : fn==='saveOneOnOneNotes' ? !!args[5] : fn==='respondToOneOnOne' ? args[3]===true : (fn==='logOneOnOne' || fn==='setOneOnOneTime');
+  if(!yes) return;
+  clearTimeout(_gameEarnT);
+  _gameEarnT=setTimeout(function(){
+    if(!S.game || !S.game.me) return; var was=S.game.me.pts, c=S.game.campus;
+    run('getGame',[S.auth.user,S.auth.pin,c],function(g){
+      if(!g || !g.ok || !g.me || c!==g.campus) return;
+      S.game=g; var up=g.me.pts-was; if(up>0){ var pop=gamePop_(up); if(up>=50 && typeof gpConfetti==='function') gpConfetti(pop); }
+      holRefresh_();
+    },function(){});
+  }, (S && S.gameEarnMs) || 1200);
+}
+var _gameEarnT=0;
 function nyRun_(){ if(!_ny.raf){ _ny.last=0; _ny.raf=requestAnimationFrame(nyStep_); } }
 function nyStep_(now){
   _ny.raf=0;
