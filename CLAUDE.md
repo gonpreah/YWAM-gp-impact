@@ -9488,6 +9488,18 @@ the tax certificate. The documents themselves are uploaded in the app, never com
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
 ## GP Tasks, the simple way — in beta, part `gptodo` (teams/94-gptodo.js, Dec 2026, Uriah)
+**Now three tabs, for everyone (29 Dec 2026, Andrew, from his mock-up; this replaces what is below where they differ)**: **Inbox · Projects · Issues** (`T.v`), one ＋ that
+adds what the page is about (`gdPlus_`, `#gdPlus`: Task / Project / List / Issue).
+- **Inbox** (`T.iv`): Today | This week | Given to others. My top 3 on top (blue, no gold); tasks with no day under them, so nothing is buried. Given to others: **Remind** and **Put in their top 3**
+  (`gpTaskNudge(user, pin, taskId, who, 'remind'|'top3'|'no')`, once a day each; a free place → straight in through `big3Set_`, three already → they are asked
+  and choose, "Not this week" is theirs alone; `nudge[staffId]` on the task, the bell and a push `taskRemind` / `taskTop3`).
+- **Projects** (`T.kt` Team | Mine, then what to show `T.show` / `T.pf`): rocks first, then projects, then each team's other tasks; in the department's colour (`gdD-*`). Board (swiped, the default) | List
+  (each drops down, `T.exp`) | **Kanban**, for Campus Leadership and admins (`gdKanHtml_`: To do · Doing · Done). Mine = my own lists, and those shared with me.
+- **New** asks Project | Rock | List; **Edit** has the name, Project | Rock, who leads, whose it is, finish by (day and time), priority, notes. A project can move to another team I may add to
+  (`saveProject {dept, ministry}` on an old one; its open tasks follow to that team's list, `projListFollow_`), never someone else's work into my private list.
+- **Priority**, tasks and projects alike: Urgent · Important · Soon · Normal (a project's `pri` urgent | high | soon | none; 'later' from before reads Normal). Rock is a kind, not a priority.
+- Leaving the page with a sheet open closes it (bindGd_). The old names in links (today, upcoming, in, given) still land (`gdGo_`).
+
 "Clone todoist format … as a beta option … projects being able to prioritize up to rocks at top priority … issues being able to change into tasks and
 moved into projects or made as new projects … tasks or projects … into my weekly top 3 … assign tasks to people … a spot to delete the tasks and
 projects." The way Todoist works, in our own look and words. Tried first as a clickable example.

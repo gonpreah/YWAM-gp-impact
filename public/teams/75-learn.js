@@ -63,16 +63,16 @@ var LEARN_AT={
   plan:{ go:function(){ jpOpen_('plan'); }, view:'jobs', say:'jobs', at:[['[data-jpstep="1"]','jobs'],['#jpDone','jobs']] },
   invite:{ go:function(){ cniOpen_('mine'); }, view:'cninv', say:'guest', at:[['#cniNew','guest']] },
   teach:null };   // done with a person, not a page
-/* the same steps where GP Tasks is Today · Upcoming · Projects · Issues (teams/94-gptodo.js), which is what everyone has */
-function lgGd_(v){ return function(){ var T=gdT_(); T.look='list'; T.team='mine'; gdGo_(v); }; }
+/* the same steps where GP Tasks is Inbox · Projects · Issues (teams/94-gptodo.js), which is what everyone has */
+function lgGd_(v, own){ return function(){ var T=gdT_(); T.look='board'; T.show='in'; T.pf=''; T.kt=own ? 'own' : 'team'; gdGo_(v); }; }
 var LEARN_GD={
-  move:{ go:lgGd_('projects'), view:'tasks', at:[[function(){ return '#gdPage[data-gdat="rock|'+lgRockId_()+'"] .gdBar'; },'gBar'],[function(){ return '[data-gdkey="rock|'+lgRockId_()+'"]'; },'gCard']] },
+  move:{ go:lgGd_('projects', true), view:'tasks', at:[[function(){ return '#gdPage[data-gdat="rock|'+lgRockId_()+'"] .gdBar'; },'gBar'],[function(){ return '[data-gdkey="rock|'+lgRockId_()+'"]'; },'gCard']] },
   goals:{ go:lgGd_('today'), view:'tasks', at:[['#gdSheet [data-gda="star"]','gPick'],['[data-gda="pick3"]','gTop'],['#gdTop3','gFull']] },
   task:{ go:lgGd_('today'), view:'tasks', at:[['#gdQ','gTask'],['#gdPlus','plus']] },
   think:{ go:lgGd_('issues'), view:'tasks', say:'gThinkNo', at:[['#gdIIn','decide'],['[data-gdlearn] .gdActs','gThink']] },
   issue:{ go:lgGd_('issues'), view:'tasks', at:[['#gdIIn','issue'],['[data-gda="newi"]','gIss']] },
-  project:{ go:lgGd_('projects'), view:'tasks', at:[['#gdPName','gName'],['#gdSheet .gdOpt[data-gda="setpr"]','gPri'],['#gdPage[data-gdat^="project|"] .gdAddIn','gThree'],['[data-gda="newp"]','gNewP']] },
-  rock:{ go:lgGd_('projects'), view:'tasks', at:[['#gdPName','gMine'],['#gdSheet [data-gda="setpr"][data-gdv="rock"]','gRock'],['[data-gda="newp"]','gNewP']] } };
+  project:{ go:lgGd_('projects'), view:'tasks', at:[['#gdPName','gName'],['#gdPage[data-gdat^="project|"] .gdAddIn','gThree'],['[data-gda="newp"]','gNewP']] },
+  rock:{ go:lgGd_('projects'), view:'tasks', at:[['#gdSheet [data-gda="nk"][data-gdv="rock"]:not(.on)','gRock'],['#gdPName','gMine'],['[data-gda="newp"]','gNewP']] } };
 function lgGdOn_(){ return typeof gdOn_==='function' && gdOn_(); }
 function lgAt_(k){ return lgGdOn_() && LEARN_GD[k] ? LEARN_GD[k] : LEARN_AT[k]; }
 S.learn=null;   // the guide: {key, mode 'do' | 'tick'}

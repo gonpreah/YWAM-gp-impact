@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "{name} is reminding you: {title}": "{name} កំពុងរំលឹកអ្នក៖ {title}",
+  "{name} asks you to put this in your top 3: {title}": "{name} សុំឲ្យអ្នកដាក់វាក្នុងអាទិភាព ៣៖ {title}",
   "{from}: {n} more people than beds": "{from}៖ មនុស្សច្រើនជាងគ្រែ {n} នាក់",
   "{from} – {to}: up to {n} more people than beds": "{from} – {to}៖ មនុស្សច្រើនជាងគ្រែរហូតដល់ {n} នាក់",
   "Men or women?": "បុរស ឬស្ត្រី?",
