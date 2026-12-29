@@ -7178,6 +7178,9 @@ const VOTD_TEXT_MAX = 280, VOTD_PER_DAY = 5, VOTD_DAY_MAX = 300, VOTD_KEEP_DAYS 
 const VOTD_COPYRIGHT = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
 function votdEsvKey_() { return process.env.GP_ESV_KEY || ''; }
 function votdEsvUrl_() { return (process.env.GP_ESV_URL || 'https://api.esv.org').replace(/\/+$/, ''); }
+/* a place on bible.com in the version whose words are shown: 'JHN.4' or 'JHN.4.7-9' */
+const BIBLE_COM = { ESV: 59, NIV: 111, BSB: 3034, KHSV: 85 };
+function bibleComLink_(at, tr) { const k = BIBLE_COM[tr] ? tr : 'BSB'; return 'https://www.bible.com/bible/' + BIBLE_COM[k] + '/' + at + '.' + k; }
 /* the day's verse: the day of the year on Cambodia's clock, through the list (a leap year's last day wraps round) */
 function votdFor_(date) {
   const d = date || baseToday_(), y = Number(d.slice(0, 4));
@@ -7186,8 +7189,8 @@ function votdFor_(date) {
   const m = /^(\S+) (\d+):([\d-]+)$/.exec(code), book = VOTD_BOOKS[m[1]];
   const single = { OBA: 1, PHM: 1, '2JN': 1, '3JN': 1, JUD: 1 }[m[1]];
   return { date: d, code: code, ref: single ? book + ' ' + m[3] : book + ' ' + m[2] + ':' + m[3],
-    esvQ: book + ' ' + m[2] + ':' + m[3], link: 'https://www.bible.com/bible/111/' + m[1] + '.' + m[2] + '.' + m[3] + '.NIV',
-    chapter: 'https://www.bible.com/bible/111/' + m[1] + '.' + m[2] + '.NIV', chapterPart: m[1] + ' ' + m[2], chapterRef: book + ' ' + m[2] };
+    esvQ: book + ' ' + m[2] + ':' + m[3], at: m[1] + '.' + m[2] + '.' + m[3],
+    chAt: m[1] + '.' + m[2], chapterPart: m[1] + ' ' + m[2], chapterRef: book + ' ' + m[2] };
 }
 /* the ESV's words for a reference, or '' — never throws, never waits more than eight seconds */
 async function votdEsvText_(q) {
@@ -7207,7 +7210,9 @@ async function votdEsvText_(q) {
    version, 2005"), from the YouVersion Platform with the base's own app key (GP_YOUVERSION_KEY in Netlify; both Bibles'
    licences are accepted there, by whoever makes the key). Both are under copyright, so: only what is asked for, a chapter or
    a passage at a time; the words live in this server's memory for as long as the answer's own Cache-Control allows and are
-   never written to our store (nor its backups); the version's copyright line always goes with them. */
+   never written to our store (nor its backups); the version's copyright line always goes with them.
+   29 Dec 2026 (the verse in "ESV in English and in the Khmer 2005 version"): in English the ESV is asked first (GP_ESV_KEY) and
+   this only when it has no words; in Khmer this is the only source. */
 const YV_BIBLES = { en: { id: 111, tr: 'NIV', code: 'NIV' }, km: { id: 85, tr: 'KHSV', code: 'KHSV' } };
 const yvKept_ = new Map();
 let yvRest_ = 0;   // told to slow down: ask nothing until then
@@ -7247,15 +7252,18 @@ async function yvWords_(R, lang, numbers) {
   else for (let c = R.c; c <= R.c2 && ids.length < 12; c++) ids.push(R.book + '.' + c);
   const got = await Promise.all(ids.map(function (id) { return yvAsk_('bibles/' + B.id + '/passages/' + id + '?format=' + (numbers ? 'html' : 'text')); }));
   if (got.some(function (x) { return !x || !x.content; })) return null;
-  const text = numbers ? got.map(function (x) { return yvPlain_(x.content); }).join('\n\n') : String(got[0].content).replace(/\s+/g, ' ').trim().slice(0, 1200);
+  const text = numbers ? got.map(function (x, i) { return (got.length > 1 ? '# ' + (R.c + i) + '\n\n' : '') + yvPlain_(x.content); }).join('\n\n') : String(got[0].content).replace(/\s+/g, ' ').trim().slice(0, 1200);
   const info = await yvAsk_('bibles/' + B.id), copy = String((info && (info.promotional_content || info.copyright)) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
   return text ? { text: text, tr: B.tr, copyright: copy || (B.tr === 'NIV' ? 'New International Version (NIV). © Biblica, Inc.' : 'Khmer Standard Version (KHSV) © Bible Society in Cambodia.') } : null;
 }
 function votdRefOf_(v) { return bibleRef_(v.code); }
-/* the verse's words: the NIV / the Khmer 2005, else the ESV, else the Berean Standard Bible (public domain) */
+/* the verse's words. English: the ESV, else the NIV, else the Berean Standard Bible (public domain). Khmer: the Khmer 2005,
+   else the English ones */
 async function votdWords_(v, lang) {
-  const y = await yvWords_(votdRefOf_(v), lang, false); if (y) return y;
-  const esv = await votdText_(v), text = esv || VOTD_BSB[v.code] || '';
+  const km = lang === 'km' ? await yvWords_(votdRefOf_(v), 'km', false) : null; if (km) return km;
+  const esv = await votdText_(v);
+  if (!esv && lang !== 'km') { const y = await yvWords_(votdRefOf_(v), 'en', false); if (y) return y; }
+  const text = esv || VOTD_BSB[v.code] || '';
   return { text: text, tr: esv ? 'ESV' : text ? 'BSB' : '', copyright: esv ? VOTD_COPYRIGHT : text ? VOTD_BSB_NOTE : '' };
 }
 /* who has read their Bible today (24 Dec 2026, Uriah: "have it show like who did the reading of the day"): active staff on
@@ -7304,10 +7312,16 @@ async function votdGlance_(s) {
 async function votdGlanceFor_() {
   const v = votdFor_(), cache = await readJSON('votdText', {}), wall = await readJSON('votdWall', { days: {} });
   const hit = cache[v.date], day = (wall.days || {})[v.date] || {};
-  if (yvOn_()) return { date: v.date, ref: v.ref, link: v.link, text: '', tr: '', esv: true, yv: true, n: (day.comments || []).length };   // the page asks for the words once, in its own language
   const esv = !!votdEsvKey_(), kept = hit && hit.code === v.code ? hit.text : '';
+  if (yvOn_()) return { date: v.date, ref: v.ref, link: bibleComLink_(v.at, esv ? 'ESV' : 'NIV'), text: kept, tr: kept ? 'ESV' : '', lang: kept ? 'en' : '', esv: true, yv: true, n: (day.comments || []).length };   // nothing kept, or a Khmer reader: the page asks for the words once, in its own language
   const text = kept || (esv ? '' : VOTD_BSB[v.code] || '');
-  return { date: v.date, ref: v.ref, link: v.link, text: text, tr: kept ? 'ESV' : text ? 'BSB' : '', esv: esv, n: (day.comments || []).length };
+  return { date: v.date, ref: v.ref, link: bibleComLink_(v.at, esv ? 'ESV' : 'BSB'), text: text, tr: kept ? 'ESV' : text ? 'BSB' : '', esv: esv, n: (day.comments || []).length };
+}
+/* its page on bible.com and its chapter's, in the version whose words are sent. whole: the chapter opens in the app — in
+   English always (the Berean Standard Bible is in public/bible/bsb) */
+function votdPlaces_(v, w, lang) {
+  return Object.assign(w ? { link: bibleComLink_(v.at, w.tr), chapter: bibleComLink_(v.chAt, w.tr) } : {},
+    { chapterPart: v.chapterPart, chapterRef: v.chapterRef, whole: lang !== 'km' || yvOn_() || !!votdEsvKey_() });
 }
 /* `have`: the page has the words already and only wants the wall (it asks every few seconds) */
 async function getVerseOfDay(username, pin, lang, have) {
@@ -7315,13 +7329,13 @@ async function getVerseOfDay(username, pin, lang, have) {
   if (!votdCan_(s)) return { ok: false };
   const v = votdFor_();
   const [w, wall, staff] = await Promise.all([have ? null : votdWords_(v, lang), readJSON('votdWall', { days: {} }), getStaff_()]);
-  return Object.assign({ ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterPart: v.chapterPart, chapterRef: v.chapterRef, whole: yvOn_() || !!votdEsvKey_(),
+  return Object.assign({ ok: true, date: v.date, ref: v.ref }, votdPlaces_(v, w, lang), {
     esv: yvOn_() || !!votdEsvKey_(), reacts: VOTD_REACTS, readers: await votdReaders_(s, staff) }, w || {}, votdWallOut_((wall.days || {})[v.date], s, staff));
 }
 /* the verse alone, with no wall — a short-term team's own app (Dec 2026): the encouragements are staff's */
 async function votdTeamOut_(lang) {
   const v = votdFor_(), w = await votdWords_(v, lang);
-  return Object.assign({ ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterPart: v.chapterPart, chapterRef: v.chapterRef, whole: yvOn_() || !!votdEsvKey_(),
+  return Object.assign({ ok: true, date: v.date, ref: v.ref }, votdPlaces_(v, w, lang), {
     esv: yvOn_() || !!votdEsvKey_(), reacts: [], comments: [], noWall: true }, w);
 }
 function votdKeep_(w) { const from = baseDayOffset_(-VOTD_KEEP_DAYS); w.days = w.days || {}; Object.keys(w.days).forEach(function (k) { if (k < from) delete w.days[k]; }); }
@@ -7387,15 +7401,17 @@ async function votdDelete(username, pin, id) {
    - Each person's reading: 'bibleRead' = { people: { staffId: { plans: { id: { start: 'YYYY-MM-DD', done: { day: 1 |
      [part indexes] }, at } }, own: { BOOK: [chapters] }, log: { date: ticks } } } }, written with mutateKey_. Their own
      only: nobody else is sent it (reading groups, step 3, will send ticks and streaks, never more).
-   - The words: bibleText(part) asks the ESV (the same key as the verse of the day) and keeps a few passages in
-     'bibleText' — never more than BIBLE_CACHE_VERSES verses in all, as Crossway's terms ask; without a key the page
-     shows the passage's link to the Bible app. */
+   - The words: bibleText(part) asks the ESV (the same key as the verse of the day), one chapter at a time, and keeps a few
+     chapters in 'bibleText' — never more than BIBLE_CACHE_VERSES verses in all, as Crossway's terms ask; without a key the
+     page reads the Berean Standard Bible (public domain), which it has whole, with its own recording — no call at all.
+   - Listening (29 Dec 2026): bibleAudio(part) gives the address of the ESV's own recording of a chapter; the phone streams
+     it from there, nothing of it passes through here or is kept. */
 const BIBLE_CH = (function () {
   const o = {}; 'GEN 50 EXO 40 LEV 27 NUM 36 DEU 34 JOS 24 JDG 21 RUT 4 1SA 31 2SA 24 1KI 22 2KI 25 1CH 29 2CH 36 EZR 10 NEH 13 EST 10 JOB 42 PSA 150 PRO 31 ECC 12 SNG 8 ISA 66 JER 52 LAM 5 EZK 48 DAN 12 HOS 14 JOL 3 AMO 9 OBA 1 JON 4 MIC 7 NAM 3 HAB 3 ZEP 3 HAG 2 ZEC 14 MAL 4 MAT 28 MRK 16 LUK 24 JHN 21 ACT 28 ROM 16 1CO 16 2CO 13 GAL 6 EPH 6 PHP 4 COL 4 1TH 5 2TH 3 1TI 6 2TI 4 TIT 3 PHM 1 HEB 13 JAS 5 1PE 5 2PE 3 1JN 5 2JN 1 3JN 1 JUD 1 REV 22'
     .split(' ').forEach(function (w, i, a) { if (i % 2 === 0) o[w] = Number(a[i + 1]); }); return o;
 })();
 const BIBLE_PLANS = { chron: 365, prayer: 7, unity: 7, humility: 5, gratitude: 7, identity: 7 };
-const BIBLE_PARTS_MAX = 6, BIBLE_LOG_DAYS = 400, BIBLE_CACHE_VERSES = 450, BIBLE_ESV_DAY = 400;
+const BIBLE_PARTS_MAX = 6, BIBLE_LOG_DAYS = 400, BIBLE_CACHE_VERSES = 450, BIBLE_ESV_DAY = 400, BIBLE_CHS_MAX = 12;
 /* a part: "BOOK c", "BOOK c-c2" or "BOOK c:v-v2" (v2 may be left out) — null when it isn't one */
 function bibleRef_(p) {
   const m = /^([1-3A-Z]{3}) (\d{1,3})(?:-(\d{1,3})|:(\d{1,3})(?:-(\d{1,3}))?)?$/.exec(String(p || ''));
@@ -7405,7 +7421,7 @@ function bibleRef_(p) {
   const name = VOTD_BOOKS[b], one = BIBLE_CH[b] === 1;
   const span = v ? c + ':' + v + (v2 !== v ? '-' + v2 : '') : (c2 !== c ? c + '-' + c2 : String(c));
   return { part: p, book: b, c: c, c2: c2, v: v, v2: v2, q: name + ' ' + span, ref: one && !v ? name : name + ' ' + span,
-    link: 'https://www.bible.com/bible/111/' + b + '.' + c + (v ? '.' + v + (v2 !== v ? '-' + v2 : '') : '') + '.NIV' };
+    at: b + '.' + c + (v ? '.' + v + (v2 !== v ? '-' + v2 : '') : '') };
 }
 function bibleRec_(r) {
   r = r && typeof r === 'object' ? r : {};
@@ -7430,7 +7446,7 @@ async function bibleAuth_(username, pin) {
 }
 async function getBible(username, pin) {
   const a = await bibleAuth_(username, pin); if (a.out) return a.out;
-  return { ok: true, today: baseToday_(), esv: !!votdEsvKey_(), me: bibleMine_(await readJSON('bibleRead', { people: {} }), a.s) };
+  return { ok: true, today: baseToday_(), esv: !!votdEsvKey_(), audio: bibleAudioOn_(), me: bibleMine_(await readJSON('bibleRead', { people: {} }), a.s) };
 }
 /* op: 'start' {plan, start}, 'stop' {plan}, 'tick' {plan, day, part (-1 = the whole day), parts (how many the day has), on},
    'own' {book, ch, on}. Every answer is the person's whole reading again. */
@@ -7480,32 +7496,67 @@ async function bibleSave(username, pin, op, x) {
   if (!res || !res.ok) return res || { ok: false };
   return getBible(username, pin);
 }
-/* the ESV's words for one part of a reading, kept for others reading the same day (never more than
-   BIBLE_CACHE_VERSES verses kept in all); without a key, or when it fails, only the reference and the link */
-async function bibleText(username, pin, part, lang) {
+/* the words of one part of a reading: in English the ESV's (bibleEsvPart_), else the NIV; in Khmer the Khmer 2005's, else the
+   English ones — unless `only`: then the page is told there are none (`kmOn` false: the app has no licence for them) and says so.
+   Without any, only the reference and the link: the page then shows the Berean Standard Bible
+   (public/bible/bsb, public domain — scripts/build-bsb.py), so English is never without words. `audio`: the ESV's recording can be asked for (bibleAudio) */
+async function bibleText(username, pin, part, lang, only) {
   const a = await bibleAuth_(username, pin); if (a.out) return a.out;
   const R = bibleRef_(part); if (!R) return { ok: false, err: 'bad_part' };
-  const out = { ok: true, part: R.part, ref: R.ref, link: R.link, text: '', esv: !!votdEsvKey_() || yvOn_() };
-  const y = await yvWords_(R, lang, true); if (y) return Object.assign(out, y);
-  if (!votdEsvKey_() || demoScope.getStore()) return out;
-  const cache = await readJSON('bibleText', { items: [], used: {} });
-  const hit = (cache.items || []).find(function (it) { return it.part === R.part; });
-  if (hit && hit.text) return Object.assign(out, { text: hit.text, copyright: VOTD_COPYRIGHT });
-  if (((cache.used || {})[baseToday_()] || 0) >= BIBLE_ESV_DAY) return Object.assign(out, { err: 'busy' });
-  const text = await bibleEsvPassage_(R.q);
-  if (!text) return out;
-  const verses = (text.match(/\[\d+\]/g) || []).length || 1;
-  if (verses <= BIBLE_CACHE_VERSES) {
-    await mutateKey_('bibleText', { items: [], used: {} }, function (c) {
-      if (!Array.isArray(c.items)) c.items = [];
-      if (!c.used || typeof c.used !== 'object') c.used = {};
-      const day = baseToday_(); c.used = { [day]: (Number(c.used[day]) || 0) + 1 };
-      c.items = c.items.filter(function (it) { return it.part !== R.part; });
-      c.items.unshift({ part: R.part, text: text, verses: verses });
-      let total = 0; c.items = c.items.filter(function (it) { total += it.verses || 1; return total <= BIBLE_CACHE_VERSES; });
-    });
+  const key = !!votdEsvKey_(), out = { ok: true, part: R.part, ref: R.ref, link: bibleComLink_(R.at, ''), text: '', esv: key || yvOn_(), audio: bibleAudioOn_() };
+  const with_ = function (w) { return Object.assign(out, w, { link: bibleComLink_(R.at, w.tr) }); };
+  if (lang === 'km') {
+    const km = await yvWords_(R, 'km', true); if (km) return with_(km);
+    if (only) return Object.assign(out, { kmOn: yvOn_() && !(Date.now() < (yvNo_[YV_BIBLES.km.id] || 0)) });
   }
-  return Object.assign(out, { text: text, copyright: VOTD_COPYRIGHT });
+  const e = await bibleEsvPart_(R); if (e.text) return with_({ text: e.text, tr: 'ESV', copyright: VOTD_COPYRIGHT });
+  if (lang !== 'km') { const y = await yvWords_(R, 'en', true); if (y) return with_(y); }
+  return e.err ? Object.assign(out, { err: e.err }) : out;
+}
+/* the ESV's words for a part, chapter by chapter, kept for others reading the same day (never more than BIBLE_CACHE_VERSES
+   verses kept in all, the newest first) */
+async function bibleEsvPart_(R) {
+  if (!votdEsvKey_() || demoScope.getStore() || R.c2 - R.c >= BIBLE_CHS_MAX) return { text: '' };
+  const want = R.v ? [R] : Array.from({ length: R.c2 - R.c + 1 }, function (_, i) { return bibleRef_(R.book + ' ' + (R.c + i)); });
+  const cache = await readJSON('bibleText', { items: [], used: {} }), texts = [], fresh = [];
+  for (const w of want) {
+    const hit = (cache.items || []).find(function (it) { return it.part === w.part; });
+    if (hit && hit.text) { texts.push(hit.text); continue; }
+    if (((cache.used || {})[baseToday_()] || 0) + fresh.length >= BIBLE_ESV_DAY) return { text: '', err: 'busy' };
+    const text = await bibleEsvPassage_(w.q); if (!text) return { text: '' };
+    texts.push(text); fresh.push({ part: w.part, text: text, verses: (text.match(/\[(?:\d+:)?\d+\]/g) || []).length || 1 });
+  }
+  if (fresh.length) await mutateKey_('bibleText', { items: [], used: {} }, function (c) {
+    if (!Array.isArray(c.items)) c.items = [];
+    if (!c.used || typeof c.used !== 'object') c.used = {};
+    const day = baseToday_(); c.used = { [day]: (Number(c.used[day]) || 0) + fresh.length };
+    c.items = fresh.concat(c.items.filter(function (it) { return !fresh.some(function (f) { return f.part === it.part; }); }));
+    let total = 0; c.items = c.items.filter(function (it) { total += it.verses || 1; return total <= BIBLE_CACHE_VERSES; });
+  });
+  return { text: texts.length > 1 ? texts.map(function (x, i) { return '# ' + (R.c + i) + '\n\n' + x; }).join('\n\n') : texts[0] };
+}
+/* the ESV read aloud: api.esv.org answers with a redirect to the recording, and only that address goes to the page — which
+   streams it from there. One chapter (or a passage in one) at a time; an address is remembered in memory for ten minutes so
+   a room listening together asks once. */
+const bibleAudioKept_ = new Map();
+function bibleAudioOn_() { return !!votdEsvKey_() && !demoScope.getStore(); }
+async function bibleAudio(username, pin, part) {
+  const a = await bibleAuth_(username, pin); if (a.out) return a.out;
+  const R = bibleRef_(part); if (!R || R.c2 !== R.c) return { ok: false, err: 'bad_part' };
+  if (!bibleAudioOn_()) return { ok: false, err: 'not_set_up' };
+  const hit = bibleAudioKept_.get(R.part);
+  if (hit && hit.until > Date.now()) return { ok: true, part: R.part, url: hit.url };
+  const key = votdEsvKey_();
+  try {
+    const r = await fetch(votdEsvUrl_() + '/v3/passage/audio/?q=' + encodeURIComponent(R.q), { redirect: 'manual', headers: { Authorization: 'Token ' + key }, signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+    if (r.body && r.body.cancel) r.body.cancel().catch(function () {});
+    if (r.status === 429) return { ok: false, err: 'limit' };
+    const loc = r.status >= 300 && r.status < 400 ? String(r.headers.get('location') || '') : '', u = loc ? new URL(loc, votdEsvUrl_()) : null;
+    if (!u || u.protocol !== 'https:' || u.username || u.password || u.href.indexOf(key) > -1) return { ok: false, err: 'no_audio' };
+    if (bibleAudioKept_.size > 200) bibleAudioKept_.delete(bibleAudioKept_.keys().next().value);
+    bibleAudioKept_.set(R.part, { url: u.href, until: Date.now() + 600000 });
+    return { ok: true, part: R.part, url: u.href };
+  } catch (e) { return { ok: false, err: 'no_audio' }; }
 }
 /* a passage with its verse numbers ("[12]") and its paragraphs (blank lines), poetry lines kept */
 async function bibleEsvPassage_(q) {
@@ -18629,10 +18680,10 @@ async function createApplicant_(payload, by) {
    - The view: teamCall, which knows only TEAM_APP_FNS, like the student app's door. The team's dates and people, its weekly
      numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
      outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
-const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, evMyRef: 1,
+const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, bibleAudio: 1, evMyRef: 1,
   saveMyPersonality: 1, saveMyGStrengths: 1, saveMyApest: 1, saveMyWEnergy: 1, teamTests: 1, teamHuntTick: 1, teamHuntPhoto: 1, teamHuntPhotoGet: 1,
   teamHuntGame: 1, teamHuntGroups: 1, teamHuntStart: 1, teamHuntStop: 1, teamHuntGameTick: 1, teamHuntGamePhoto: 1, teamHuntGamePhotoGet: 1, cafeEventRsvp: 1 };
-const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', evMyRef: 'invite',
+const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', bibleAudio: 'bible', evMyRef: 'invite',
   saveMyPersonality: 'tests', saveMyGStrengths: 'tests', saveMyApest: 'tests', saveMyWEnergy: 'tests', teamTests: 'tests',
   teamHuntTick: 'hunt', teamHuntPhoto: 'hunt', teamHuntPhotoGet: 'hunt', teamHuntGame: 'hunt', teamHuntGroups: 'hunt', teamHuntStart: 'hunt',
   teamHuntStop: 'hunt', teamHuntGameTick: 'hunt', teamHuntGamePhoto: 'hunt', teamHuntGamePhotoGet: 'hunt' };
@@ -18920,9 +18971,9 @@ async function teamCall(username, pin, fn, args) {
   }
   if (fn === 'teamHuntTick' || fn === 'teamHuntPhoto' || fn === 'teamHuntPhotoGet') return teamHunt_(a, fn, args);
   if (/^teamHunt(Game|Groups|Start|Stop|GameTick|GamePhoto|GamePhotoGet)$/.test(fn)) return teamHuntGame_(a, fn, args);
-  if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
+  if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText' || fn === 'bibleAudio') {   // their own reading plans, kept by their own id
     const me = { s: a.s }; BIBLE_VOUCHED.add(me);
-    return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : bibleText(me, null, args[0], args[1]);
+    return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : fn === 'bibleAudio' ? bibleAudio(me, null, args[0]) : bibleText(me, null, args[0], args[1], args[2]);
   }
   if (fn === 'getDuty') {   // a published week, to read, while the team is here
     const trip = await linkedTrip_(a.cand);
@@ -34590,7 +34641,8 @@ const HANDLERS = {
   votdDelete: function (a) { return votdDelete(a[0], a[1], a[2]); },
   getBible: function (a) { return getBible(a[0], a[1]); },
   bibleSave: function (a) { return bibleSave(a[0], a[1], a[2], a[3]); },
-  bibleText: function (a) { return bibleText(a[0], a[1], a[2], a[3]); },
+  bibleText: function (a) { return bibleText(a[0], a[1], a[2], a[3], a[4]); },
+  bibleAudio: function (a) { return bibleAudio(a[0], a[1], a[2]); },
   srqGet: function (a) { return srqGet(a[0], a[1], a[2], a[3]); },
   srqSave: function (a) { return srqSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   mbookGet: function (a) { return mbookGet(a[0], a[1], a[2], a[3]); },

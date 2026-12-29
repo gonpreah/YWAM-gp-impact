@@ -8482,7 +8482,10 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
   Standard Version 2005 (85), from the YouVersion Platform with `GP_YOUVERSION_KEY` (`yvAsk_` / `yvWords_`; licences accepted there by whoever made the
   key), else the ESV, else the BSB. **Both are copyrighted: their words live only in the server's memory for the answer's own max-age, never in a blob
   (nor the backup), and always go with their copyright line.** The boot then carries no words (`yv`); the page asks once a day a language
-  (`votdFill_`), and its polls ask for the wall alone (`have`). bible.com links are the NIV's (`bibKmLink_` → KHSV). Khmer §306.
+  (`votdFill_`), and its polls ask for the wall alone (`have`). Khmer §306.
+- **The ESV first** (29 Dec 2026, "in ESV in English and in the Khmer 2005 version"; replaces the order above): English is the ESV with
+  `GP_ESV_KEY`, else the NIV with `GP_YOUVERSION_KEY`, else the BSB; Khmer is the KHSV, else those. bible.com links are in the version whose
+  words are shown (`bibleComLink_`: ESV 59, NIV 111, BSB 3034, KHSV 85). A tap on the verse always opens its chapter in the app in English.
 
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
 "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …
@@ -8499,8 +8502,23 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   (`bibleGlance_`, null until they read anything; `bibleRead` in BOOT_KEYS). Nobody else is sent it. A plan's day is days since
   its start + 1; the year plan offers "Start on 1 January" in December (else "Read with everyone — Day n") and "Start today".
 - **The words**: `bibleText(part)` — the ESV through the verse of the day's key, verse numbers and paragraphs kept, and at most
-  `BIBLE_CACHE_VERSES` (450) verses kept in `bibleText` for others reading the same day, as Crossway's terms ask; without a key
-  the reader says to read it in the Bible app (a link at the passage) and come back to tick it.
+  `BIBLE_CACHE_VERSES` (450) verses kept in `bibleText` for others reading the same day, as Crossway's terms ask (asked and
+  kept a chapter at a time, `bibleEsvPart_`).
+- **The whole Bible with no key: the Berean Standard Bible** (29 Dec 2026, "read all of the Bible in our app in Khmer or in English … with
+  audio versions like you have in the Bible app"): `public/bible/bsb/<BOOK>.json` (4.1 MB in all, one book loaded when it is opened, not
+  in sw.js's PRECACHE), **built, never edited**: `python3 scripts/build-bsb.py bsb_usfm.zip hays.html` from the publisher's own
+  download. "The Berean Bible and Majority Bible texts are officially dedicated to the public domain as of April 30, 2023. All uses
+  are freely permitted." (https://berean.bible/terms.htm). `bibWords_` (page) asks the server only when the boot says the site has
+  a key; without one an English chapter costs no call.
+- **The Read tab** (`bibReadTabHtml_`, `[data-bibtab="read"]`): books by testament (`[data-bibrbook]`) with a search (`#bibFind`, English or
+  Khmer names; "john 4" + Enter opens it), a book's chapters (`#bibRChs [data-bibrch]`, ✓ read), then the reader for the chapter with
+  ‹ › across books (`#bibPrevPart` / `#bibNextPart`); `#bibCarry` carries on (`gp-bib-at` on the phone). Marking is the own-pace tick.
+- **English | ខ្មែរ in the reader** (`[data-biblang]`, `gp-bib-lang`): Khmer words only from a licensed source (`bibleText(…, 'km', true)` →
+  `kmOn`); else `#bibNoKm` says they aren't in the app yet, with `#bibOpenKm` to the chapter in the Bible app.
+- **🎧 Listen** (`#bibListen` → `#bibAud`, `bibAud*_`, one `<audio>` outside the page: play / pause, ±15 s, a slider, speed `gp-bib-rate`): the
+  recording of the words shown, always streamed, never copied. BSB: Barry Hays, `https://openbible.com/audio/hays/` ("dedicated to the
+  public domain (CC0 1.0)", https://bereanbible.com/audio/). ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
+  api.esv.org redirects to, never the key. The NIV has none.
 - **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
   dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,
   "n days behind — catch up from Day d", own-pace progress) · Plans (tiles; a plan's page lists its days, `#bibStart`, Stop) ·

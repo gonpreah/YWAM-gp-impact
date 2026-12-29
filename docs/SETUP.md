@@ -103,11 +103,12 @@ audio)
 - or `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` — Microsoft Azure Speech instead.
 
 **The Bible's words** (the verse of the day and the reading plans' reader)
-- `GP_YOUVERSION_KEY` — an app key from platform.youversion.com. With it the words are the NIV, and in Khmer
-  the Khmer Standard Version 2005. Make an app there, then accept the licence of those two Bibles for it.
+- Nothing is needed: the whole Berean Standard Bible (public domain) is in the app, with its recording streamed from
+  openbible.com.
+- `GP_ESV_KEY` — a key from api.esv.org. With it English is the ESV, read and heard.
+- `GP_YOUVERSION_KEY` — an app key from platform.youversion.com. With it Khmer is the Khmer Standard Version 2005, and
+  English the NIV when there is no ESV key. Make an app there, then accept the licence of those two Bibles for it.
   (`GP_YOUVERSION_URL` is only for the tests' stand-in.)
-- `GP_ESV_KEY` — a free key from api.esv.org, used when the one above isn't set. Without either, the verse of the day
-  uses the Berean Standard Bible, and a chapter opens on bible.com instead.
 
 **Emails to guests and speakers** (SR Hospitality's stay link: "we have your request", then "your room is booked")
 - `GP_EMAIL_KEY` — an API key from resend.com (free for up to 3,000 emails a month).

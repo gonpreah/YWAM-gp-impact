@@ -27,6 +27,8 @@ These come with their own terms, or belong to someone else:
 
 - public/vendor/pdfjs/ — pdf.js, Apache License 2.0 (see its LICENSE file).
 - public/vendor/qrcode.js — qrcode-generator by Kazuhiko Arase, MIT.
+- public/bible/bsb/ — the Berean Standard Bible, dedicated to the public domain
+  by its publisher (https://berean.bible/terms.htm).
 - public/fonts/ — Koulen and Kantumruy Pro, SIL Open Font License 1.1
   (OFL-Koulen.txt, OFL-KantumruyPro.txt).
 - public/logo.js, the icons (public/*.png) and public/letterhead.jpg — YWAM GP's

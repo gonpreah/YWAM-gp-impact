@@ -64,7 +64,7 @@ let a = await call('getVerseOfDay', ['ana', '1234']);
 const b0 = await call('getVerseOfDay', ['bo', '1234']);
 ok('staff read today\'s verse', a.ok === true && /^\d{4}-\d\d-\d\d$/.test(a.date) && /\d+:\d/.test(a.ref), a.ref);
 ok('the same verse for everyone, on both campuses', b0.ok === true && b0.ref === a.ref && b0.date === a.date);
-ok('with no key: the words from the Berean Standard Bible, and the Bible app link', a.text.length > 20 && a.tr === 'BSB' && a.esv === false && /^https:\/\/www\.bible\.com\/bible\/111\/[1-3A-Z]{3}\.\d+\.[\d-]+\.NIV$/.test(a.link) && /public domain/.test(a.copyright), a.text);
+ok('with no key: the words from the Berean Standard Bible, and the Bible app link', a.text.length > 20 && a.tr === 'BSB' && a.esv === false && /^https:\/\/www\.bible\.com\/bible\/3034\/[1-3A-Z]{3}\.\d+\.[\d-]+\.BSB$/.test(a.link) && /public domain/.test(a.copyright), a.text);
 const boot0 = await call('getMyBoot', ['ana', '1234']);
 ok('… and the boot\'s glance carries them, so the strip shows the verse at once', boot0.votd && boot0.votd.text === a.text && boot0.votd.tr === 'BSB', JSON.stringify(boot0.votd));
 ok('… nothing is kept for a text the app already has', !mem.votdText);
@@ -79,6 +79,7 @@ ok('a wrong PIN may not', (await call('getVerseOfDay', ['ana', '0000'])).ok === 
 console.log('\n=== with the key ===');
 process.env.GP_ESV_KEY = 'ESV-KEY';
 a = await call('getVerseOfDay', ['ana', '1234']);
+ok('… and the Bible app link is the ESV\'s', /\/bible\/59\/.*\.ESV$/.test(a.link) && /\/bible\/59\/.*\.ESV$/.test(a.chapter), a.link);
 ok('the words come from the ESV, tidied', a.text === 'These are the words of ' + asked[0].q + '.' && a.esv === true && a.tr === 'ESV', a.text);
 ok('the key went in the Authorization header, and the reference was asked plainly', asked.length === 1 && asked[0].auth === 'Token ESV-KEY' && asked[0].refs === 'false');
 ok('the copyright line comes with the words', /ESV® Bible/.test(a.copyright) && /Crossway/.test(a.copyright));
@@ -103,7 +104,10 @@ console.log('\n=== the NIV and the Khmer 2005 (a stand-in YouVersion) ===');
   await new Promise((r) => ys.listen(0, '127.0.0.1', r));
   process.env.GP_YOUVERSION_URL = 'http://127.0.0.1:' + ys.address().port; process.env.GP_YOUVERSION_KEY = 'YV-SECRET'; delete mem.votdText;
   let y = await call('getVerseOfDay', ['ana', '1234', 'en']);
-  ok('English: the NIV’s words, its own copyright line', y.tr === 'NIV' && /^Words of [0-9A-Z]{3}\.\d+\.[\d-]+ in 111\.$/.test(y.text) && y.copyright === '© for 111' && y.whole === true, JSON.stringify([y.tr, y.text, y.copyright]));
+  ok('English: the ESV is asked first, YouVersion not at all', y.tr === 'ESV' && yv.length === 0);
+  { const b = (await call('getMyBoot', ['ana', '1234'])).votd; ok('… and the boot carries the kept words, marked English', b.text === y.text && b.tr === 'ESV' && b.lang === 'en' && b.yv === true); }
+  delete process.env.GP_ESV_KEY; delete mem.votdText; y = await call('getVerseOfDay', ['ana', '1234', 'en']);
+  ok('no ESV key: the NIV’s words, its own copyright line, its own link', /bible\/111\/.*\.NIV$/.test(y.link) && y.tr === 'NIV' && /^Words of [0-9A-Z]{3}\.\d+\.[\d-]+ in 111\.$/.test(y.text) && y.copyright === '© for 111' && y.whole === true, JSON.stringify([y.tr, y.text, y.copyright]));
   y = await call('getVerseOfDay', ['ana', '1234', 'km']); ok('Khmer: the Khmer Standard Version 2005', y.tr === 'KHSV' && / in 85\.$/.test(y.text) && y.copyright === '© for 85');
   const n = yv.length; await call('getVerseOfDay', ['bo', '1234', 'en']); ok('asked again within the answer’s max-age: not sent again', yv.length === n && yv.every((x) => x.key === 'YV-SECRET'));
   y = await call('getVerseOfDay', ['ana', '1234', 'en', true]); ok('a page that has the words is sent only the wall', y.ok && y.text === undefined && Array.isArray(y.comments) && Array.isArray(y.readers));
@@ -112,10 +116,10 @@ console.log('\n=== the NIV and the Khmer 2005 (a stand-in YouVersion) ===');
   ok('the words are never kept in our store, nor the key sent to a page', !/in 111|in 85/.test(JSON.stringify(mem)) && !JSON.stringify(y).includes('YV-SECRET') && !JSON.stringify(await call('getMyBoot', ['ana', '1234'])).includes('YV-SECRET'));
   { const b = (await call('getMyBoot', ['ana', '1234'])).votd; ok('the boot asks nobody: the page fetches the words once', b.text === '' && b.yv === true && b.esv === true); }
   max = ''; const n1 = yv.length; await call('bibleText', ['ana', '1234', 'RUT 1', 'en']); await call('bibleText', ['ana', '1234', 'RUT 1', 'en']); ok('an answer that allows no keeping isn’t kept', yv.length - n1 >= 2);
-  refuse = 403; y = await call('bibleText', ['ana', '1234', 'RUT 2', 'en']); ok('a Bible we have no licence for: no crash, the way it was before', y.ok && y.tr !== 'NIV' && y.link === 'https://www.bible.com/bible/111/RUT.2.NIV');
+  refuse = 403; y = await call('bibleText', ['ana', '1234', 'RUT 2', 'en']); ok('a Bible we have no licence for: no crash, the way it was before', y.ok && y.tr !== 'NIV' && y.link === 'https://www.bible.com/bible/3034/RUT.2.BSB');
   const n2 = yv.length; await call('bibleText', ['ana', '1234', 'RUT 3', 'en']); ok('… and it isn’t asked over and over', yv.length === n2);
   refuse = 0; y = await call('bibleText', ['ana', '1234', 'RUT 3', 'km']); ok('… while the other Bible goes on', y.tr === 'KHSV');
-  delete process.env.GP_YOUVERSION_KEY; ys.close();
+  process.env.GP_ESV_KEY = 'ESV-KEY'; delete process.env.GP_YOUVERSION_KEY; ys.close();
 }
 console.log('\n=== who read today ===');
 {

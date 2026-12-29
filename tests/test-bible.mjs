@@ -61,9 +61,14 @@ fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
 for (const f of ['api.js', 'team-seed.js', 'portal-forms-default.js', 'legal-docs-default.js', 'legal-pdf.js', 'library-audio-lib.js'])
   fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
 
-const asked = [];
+const asked = [], heard = [];
 const srv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/v3/passage/audio/') {   // the real one answers with a redirect to the recording
+    const q = u.searchParams.get('q'); heard.push({ q, auth: req.headers.authorization, url: req.url });
+    if (q === 'John 7') return res.end('mp3'); if (q === 'John 8') { res.statusCode = 429; return res.end('{}'); }
+    res.statusCode = 302; res.setHeader('Location', q === 'John 5' ? 'http://audio.test/x.mp3' : q === 'John 6' ? 'https://audio.test/x.mp3?key=ESV-KEY' : 'https://audio.test/' + encodeURIComponent(q) + '.mp3'); return res.end();
+  }
   res.setHeader('content-type', 'application/json');
   asked.push({ q: u.searchParams.get('q'), auth: req.headers.authorization, nums: u.searchParams.get('include-verse-numbers') });
   if (req.headers.authorization !== 'Token ESV-KEY') { res.statusCode = 401; return res.end('{}'); }
@@ -141,11 +146,12 @@ ok('… and nobody else\'s boot has it', !JSON.stringify(await call('getMyBoot',
 
 console.log('\n=== the words ===');
 let w = await call('bibleText', ['ana', '1234', 'GEN 1-3']);
-ok('with no key: the reference and the Bible app link, no words', w.ok && w.text === '' && w.ref === 'Genesis 1-3' && w.link === 'https://www.bible.com/bible/111/GEN.1.NIV' && asked.length === 0);
+ok('with no key: the reference and the Bible app link, no words', w.ok && w.text === '' && w.ref === 'Genesis 1-3' && w.link === 'https://www.bible.com/bible/3034/GEN.1.BSB' && w.audio === false && asked.length === 0);
+ok('with no key: no ESV recording either', (await call('bibleAudio', ['ana', '1234', 'JHN 3'])).err === 'not_set_up');
 ok('a part that isn\'t one is refused', (await call('bibleText', ['ana', '1234', 'GEN 51'])).err === 'bad_part' && (await call('bibleText', ['ana', '1234', '<script>'])).err === 'bad_part' && (await call('bibleText', ['ana', '1234', 'MAT 6:9-2'])).err === 'bad_part');
 process.env.GP_ESV_KEY = 'ESV-KEY';
 w = await call('bibleText', ['ana', '1234', 'MAT 6:1-18']);
-ok('with the key: the ESV\'s words, verse numbers kept, the copyright line', /^\[1\] In the beginning of Matthew 6:1-18\./.test(w.text) && /Crossway/.test(w.copyright) && asked[0].nums === 'true' && w.link.endsWith('MAT.6.1-18.NIV'));
+ok('with the key: the ESV\'s words, verse numbers kept, the copyright line', /^\[1\] In the beginning of Matthew 6:1-18\./.test(w.text) && /Crossway/.test(w.copyright) && asked[0].nums === 'true' && w.link === 'https://www.bible.com/bible/59/MAT.6.1-18.ESV' && w.tr === 'ESV' && w.audio === true);
 await call('bibleText', ['bo', '1234', 'MAT 6:1-18']);
 ok('asked once: the second reader gets the kept words', asked.length === 1);
 ok('a one-chapter book reads by its name', (await call('bibleText', ['ana', '1234', 'JUD 1'])).ref === 'Jude');
@@ -153,6 +159,46 @@ await call('bibleText', ['ana', '1234', 'PSA 119']); await call('bibleText', ['a
 await call('bibleText', ['ana', '1234', 'PSA 119-119']);
 const kept = (mem.bibleText.items || []).reduce((n, it) => n + it.verses, 0);
 ok('never more than 450 verses kept, as Crossway asks', kept <= 450, kept);
+{
+  const n = asked.length; const g = await call('bibleText', ['ana', '1234', 'GEN 1-3']);
+  ok('a reading of three chapters is asked a chapter at a time, each headed', asked.slice(n).map((x) => x.q).join() === 'Genesis 1,Genesis 2,Genesis 3' && /^# 1\n\n\[1\]/.test(g.text) && /\n\n# 3\n\n/.test(g.text));
+  await call('bibleText', ['bo', '1234', 'GEN 2']); ok('… and each is kept for whoever reads it alone', asked.length === n + 3);
+  await call('bibleText', ['ana', '1234', 'GEN 1-50']); ok('half a book at once is never asked for', asked.length === n + 3);
+  const k = await call('bibleText', ['ana', '1234', 'JHN 4', 'km', true]);
+  ok('Khmer or nothing, with no licence: no English instead, and the page is told', k.ok && k.text === '' && k.kmOn === false && asked.length === n + 3);
+}
+
+console.log('\n=== listening ===');
+{
+  let s = await call('bibleAudio', ['ana', '1234', 'JHN 3']);
+  ok('the recording\'s own address, and nothing else', s.ok && s.url === 'https://audio.test/John%203.mp3' && Object.keys(s).sort().join() === 'ok,part,url', JSON.stringify(s));
+  ok('… asked with the key in the header, never in the address', heard.length === 1 && heard[0].auth === 'Token ESV-KEY' && heard[0].q === 'John 3' && !/ESV-KEY/.test(heard[0].url));
+  await call('bibleAudio', ['bo', '1234', 'JHN 3']); ok('… the next person\'s is remembered', heard.length === 1);
+  ok('one chapter at a time, and only a real one', (await call('bibleAudio', ['ana', '1234', 'JHN 3-4'])).err === 'bad_part' && (await call('bibleAudio', ['ana', '1234', 'JHN 22'])).err === 'bad_part' && (await call('bibleAudio', ['ana', '1234', 'https://x'])).err === 'bad_part' && heard.length === 1);
+  ok('an address that isn\'t https isn\'t passed on', (await call('bibleAudio', ['ana', '1234', 'JHN 5'])).err === 'no_audio');
+  ok('nor one carrying the key', (await call('bibleAudio', ['ana', '1234', 'JHN 6'])).err === 'no_audio');
+  ok('nor anything that is no redirect', (await call('bibleAudio', ['ana', '1234', 'JHN 7'])).err === 'no_audio');
+  ok('asked to slow down: said so', (await call('bibleAudio', ['ana', '1234', 'JHN 8'])).err === 'limit');
+  ok('not without signing in, nor for an applicant', !(await call('bibleAudio', ['ana', '0000', 'JHN 3'])).ok && !(await call('bibleAudio', ['appl', '1234', 'JHN 3'])).ok);
+  ok('nothing of it is kept in the store', !/audio\.test/.test(JSON.stringify(mem)));
+}
+
+console.log('\n=== the Berean Standard Bible in the app ===');
+{
+  const dir = REPO + '/public/bible/bsb/', files = fs.readdirSync(dir), bad2 = []; let verses = 0, big = 0;
+  B.books.forEach((b) => { const raw = fs.readFileSync(dir + b[0] + '.json', 'utf8'), J = JSON.parse(raw); big = Math.max(big, raw.length);
+    if (J.b !== b[0] || !/^BSB_\d\d_[A-Za-z0-9]+_$/.test(J.a) || J.c.length !== b[3]) bad2.push(b[0]);
+    J.c.forEach((c, i) => { const n = [...c.matchAll(/\[(\d+)\] /g)].map((m) => +m[1]); verses += n.length; if (!n.length || n.some((v, j) => j && v <= n[j - 1]) || /\\|[ \t]\n|<|\|/.test(c)) bad2.push(b[0] + ' ' + (i + 1)); }); });
+  ok('every book and chapter, verses in order, no markup left', files.length === 66 && !bad2.length, bad2.slice(0, 20).join());
+  ok('31,086 verses, as the publisher\'s file has', verses === 31086, verses);
+  ok('no book is big to load', big < 260000, big);
+  const at = (b, c) => JSON.parse(fs.readFileSync(dir + b + '.json', 'utf8')).c[c - 1];
+  ok('the words: John 11:35, Genesis 1:1', /\[35\] Jesus wept\./.test(at('JHN', 11)) && /^\[1\] In the beginning God created the heavens and the earth\./.test(at('GEN', 1)));
+  const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8'), day = JSON.parse('{' + /const VOTD_BSB = \{([\s\S]*?)\n\};/.exec(src)[1] + '}');
+  const flat = (x) => x.replace(/[^A-Za-z]/g, '').toLowerCase(), off = Object.keys(day).filter((k) => { const m = /^(\S+) (\d+):(\d+)/.exec(k); return !flat(at(m[1], +m[2])).includes(flat(day[k]).slice(0, 40)); });
+  ok('… the same Bible as the verse of the day\'s', off.length < 6, off.join(', '));
+  ok('sw.js doesn\'t download it for everyone', !/bible\/bsb/.test(fs.readFileSync(REPO + '/public/sw.js', 'utf8')));
+}
 ok('no answer carries the key', !JSON.stringify(w).includes('ESV-KEY'));
 
 srv.close();

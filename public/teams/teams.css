@@ -5256,8 +5256,42 @@ body.votdOn { overflow:hidden; }
 .bibText { font-family:Georgia, 'Times New Roman', serif; font-size:19px; line-height:1.65; color:var(--ink); }
 .bibText p { margin:0 0 1em; }
 .bibV { font-family:inherit; font-size:.62em; font-weight:700; color:var(--faint); vertical-align:super; line-height:0; margin-right:3px; }
-.bibReadBtns { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 8px; position:sticky; bottom:calc(76px + env(safe-area-inset-bottom,0px)); background:var(--bg); padding:8px 0; }
-.bibReadBtns .btn { width:auto; flex:1; margin:0; min-width:120px; text-align:center; text-decoration:none; }
+.bibReadBar { margin:12px 0 8px; position:sticky; bottom:calc(76px + env(safe-area-inset-bottom,0px)); background:var(--bg); padding:8px 0; box-shadow:0 26px 0 var(--bg); }   /* no words showing between it and the bottom bar */
+.bibReadBtns { display:flex; gap:8px; }
+.bibReadBtns .btn { width:auto; flex:1; margin:0; min-width:0; text-align:center; text-decoration:none; }
+.bibReadBtns .bibArrow { flex:0 0 52px; padding-left:0; padding-right:0; font-size:22px; line-height:1; }
+.bibTools { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 14px; }
+.bibTools .campusSeg { margin:0; }
+.bibLangSeg .campusBtn { font-size:14px; min-height:38px; }
+.bibListen { width:auto; margin:0; }
+.bibTr { font-family:inherit; font-size:12px; font-weight:700; color:var(--muted); vertical-align:middle; letter-spacing:0; }
+.bibNoText p { margin:0 0 12px; line-height:1.55; }
+.bibNoText .btn { margin:0 0 8px; text-decoration:none; text-align:center; display:block; box-sizing:border-box; }
+.bibOpenApp { display:inline-block; padding:8px 0; }
+.bibChNo { margin:22px 0 8px; font-size:15px; color:var(--muted); }
+.bibAud { display:flex; align-items:center; gap:6px; padding:8px; margin:0 0 8px; border:1px solid var(--border); border-radius:18px; background:var(--surface); }
+.bibAud .libPBtn { width:40px; height:40px; }
+.bibAud .bibAudPlay { background:var(--accent); color:var(--accentInk); border-color:var(--accent); font-size:14px; }
+.bibAud .libPRate { color:var(--accentInk); }
+.bibAud .libPTime { gap:6px; }
+@media (max-width:359px){ .bibAud { gap:4px; padding:7px 6px; } .bibAud .libPBtn { width:36px; height:36px; font-size:16px; } .bibAud .libPBtn small { bottom:3px; } .bibAud .libPRate { font-size:13px; } }
+.bibAud .bibAudX { width:26px; border-color:transparent; background:none; font-size:15px; color:var(--muted); }
+/* the Read tab */
+.bibCarry { margin:0 0 12px; }
+.bibFind { width:100%; box-sizing:border-box; margin:0; min-height:46px; border-radius:14px; border:1px solid var(--border2); background:var(--surface); color:var(--ink); padding:10px 14px; font:inherit; font-size:16px; }
+.bibRBooks { display:grid; grid-template-columns:repeat(auto-fill, minmax(136px,1fr)); gap:8px; }
+.bibRBook { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:48px; padding:8px 12px; border-radius:14px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font:inherit; font-size:15px; font-weight:700; line-height:1.25; text-align:left; cursor:pointer; }
+.bibRBook[hidden], .bibShelf[hidden] { display:none; }
+.bibRBook span { min-width:0; overflow-wrap:anywhere; }
+.bibRBook small { flex:none; color:var(--muted); font-size:12px; font-weight:700; }
+.bibRBook.done small { color:var(--good); font-size:15px; }
+.bibChHead h2 { margin:4px 0 2px; } .bibChHead .sub { margin:0 0 12px; }
+.bibChs.free { grid-template-columns:repeat(auto-fill, minmax(52px,1fr)); gap:8px; padding:0; border:0; }
+.bibChs.free .bibCh { position:relative; min-height:52px; background:var(--surface); }
+.bibChs.free .bibCh.on { background:var(--accent); }
+.bibCh i { position:absolute; top:3px; right:6px; font-style:normal; font-size:10px; }
+.bibCh.here { box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.votdFine a, .bibFine a { color:inherit; }
 .bibFine { font-size:11px; }
 @media (max-width:359px){ .bibPlanList { grid-template-columns:1fr; } .bibDot { width:22px; height:22px; } }
 /* ==================== SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026) ==================== */
