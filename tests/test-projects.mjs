@@ -200,5 +200,16 @@ r = await call('deleteProject', [...P('mia'), cm]); ok('not by another ministry'
 r = await call('deleteProject', [...P('cam'), cm]);
 ok('gone, its task kept on its own', r.ok && !pj(r, 'New patio') && mem.gpTasks.tasks.some((t) => t.id === wood && !t.projId && !t.rockId));
 
+/* two projects for each ministry to practise on (29 Dec 2026, Uriah) */
+{ const T0 = mem.gpTasks.tasks.length, look = await call('adminSampleProjects', ['ada', '1234']);
+  ok('samples: only an admin', (await call('adminSampleProjects', ['cam', '1234', 'make'])).err === 'not_authorized' && (await call('adminSampleProjects', ['appy', '1234', 'make'])).ok === false);
+  ok('… asked first, it says where they would go and makes nothing', look.ok && look.places.includes('siemreap|Community Service|Cafe') && look.places.includes('poipet|Community Service|Cafe') && look.places.includes('siemreap|Campus Leadership|') && !mem.gpTasks.tasks.some((t) => t.sample), look.places);
+  const mk = await call('adminSampleProjects', ['ada', '1234', 'make']); ok('two projects a ministry with someone in it, four tasks each', mk.ok && mk.projects === look.places.length * 2 && mk.tasks === mk.projects * 4 && mem.gpTasks.tasks.length === T0 + mk.tasks, mk);
+  ok('again makes nothing more', (await call('adminSampleProjects', ['ada', '1234', 'make'])).projects === 0);
+  const cam = await call('getProjects', ['cam', '1234']), cs = cam.projects.filter((p) => p.sample); ok('the Cafe sees its own two, with nobody on the tasks', cs.length === 2 && cs.every((p) => p.ministry === 'Cafe' && p.campus === 'siemreap' && p.taskN === 4) && mem.gpTasks.tasks.filter((t) => t.projId === cs[0].id).every((t) => !t.assignees.length && !t.due && t.km), cs);
+  const one = mem.gpTasks.tasks.find((t) => t.projId === cs[0].id); await call('saveGpTask', ['cam', '1234', { id: one.id, title: one.km }]); ok('its Khmer sent back as read changes nothing', mem.gpTasks.tasks.find((t) => t.id === one.id).title === one.title);
+  await call('saveGpTask', ['cam', '1234', { id: one.id, title: 'My own words', assignees: ['st_c'] }]); const o2 = mem.gpTasks.tasks.find((t) => t.id === one.id); ok('… worded by them, it is theirs', o2.title === 'My own words' && !o2.km && o2.assignees[0] === 'st_c');
+  await call('deleteProject', ['cam', '1234', cs[1].id]); await call('adminSampleProjects', ['ada', '1234', 'make']); ok('one they deleted does not come back', !mem.projects.projects.some((p) => p.id === cs[1].id));
+  const rm = await call('adminSampleProjects', ['ada', '1234', 'remove']); ok('remove takes away what nobody touched, and leaves what they did', rm.ok && mem.projects.projects.filter((p) => p.sample).map((p) => p.id).join() === cs[0].id && mem.gpTasks.tasks.filter((t) => t.projId === cs[0].id).length === 4, [rm, mem.projects.projects.filter((p) => p.sample).map((p) => p.id)]); }
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

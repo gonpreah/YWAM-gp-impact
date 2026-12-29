@@ -9672,3 +9672,8 @@ project list, to-do list, aligns with how the new project and task list is laid 
 ## My Home's apps are coloured tiles (29 Dec 2026, Uriah: "more on brand … that kind of iPhone app look with colors that match the app, not just white")
 Each quick app is a 50px gradient tile (`qaIconHtml_`, `.qaApp`, `.qc-*` in teams.css; `QA_COLOR` by id, else by a hash of the id) with a solid white picture of its own (`QA_GLYPH`) or its
 menu icon; the ink tile's is gold (`--qaInk`). The ＋ sheet shows the same tiles. tests/test-quick-apps-ui.mjs.
+
+## Practice projects for each ministry (29 Dec 2026, Uriah, for the staff training)
+`SMP` / `SMP_AS` in api.js: two small real projects of four tasks a ministry (English and Khmer), nobody on them, no day. `adminSampleProjects(user, pin, op)`, admins only: no op says where they would go, `make` makes them
+once for every ministry with someone in it (`smpMade`: one deleted never comes back), `remove` takes away those nobody touched. `km` on a task or project is its Khmer title, shown by `gdKm_` until someone words it
+themselves. Ticking one is never read into Accomplishments. The Khmer is a draft. tests/test-projects.mjs.

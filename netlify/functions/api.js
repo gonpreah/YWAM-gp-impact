@@ -26790,9 +26790,273 @@ function gptSees_(s, L) {
 function gptEdits_(s, L) { return !!L && (L.scope === 'personal' ? gptMember_(s, L) : (gptIn_(s, L) || (gptAll_(s) && (L.campus === s.campus || s.isAdmin)))); }
 function gptLabel_(s) { return gptAll_(s) && deptOf_(s) === LEADERSHIP_DEPT ? LEADERSHIP_DEPT : (s.ministry || deptOf_(s) || ''); }
 function gptListOut_(L, s) { return { id: L.id, campus: L.campus, scope: L.scope, dept: L.dept || '', ministry: L.ministry || '', ownerId: L.ownerId || '', shared: !!L.shared, members: Array.isArray(L.members) ? L.members.slice() : [], title: L.title, color: L.color || '', order: L.order || 0, mine: gptIn_(s, L), canEdit: gptEdits_(s, L) }; }
+/* ---- Two projects for each ministry to practise on (29 Dec 2026, Uriah: "sample projects with tasks that are specific to each ministry … generic examples of
+   simple projects and simple tasks that anyone in those ministries would need to do anyway"). Real, small work: two projects of four tasks, nobody on them and no
+   day, so giving them out is the practice. adminSampleProjects(user, pin, 'make') gives them to every ministry with someone in it on each campus, once (ids
+   smp_…; asking again makes only what a new ministry lacks, never one that was deleted — `smpMade`); 'remove' takes away the ones nobody has touched. A project or
+   task carries its Khmer title as `km`, shown to someone reading in Khmer until its title is changed. Ticking one is practice: it is never read into Accomplishments. */
+const SMP = {
+  'Cafe': [
+    ['Deep clean the cafe', 'សម្អាតហាងកាហ្វេឲ្យស្អាតល្អ', [
+      ['Clean inside the coffee machine and grinder', 'សម្អាតខាងក្នុងម៉ាស៊ីនកាហ្វេ និងម៉ាស៊ីនកិន'],
+      ['Empty and wipe the fridge', 'យករបស់ចេញ ហើយជូតទូទឹកកក'],
+      ['Throw out anything past its date', 'បោះចោលអ្វីដែលផុតកាលបរិច្ឆេទ'],
+      ['Wash the chairs, tables and windows', 'លាងកៅអី តុ និងបង្អួច']]],
+    ['Get the cafe ready for next month', 'រៀបចំហាងកាហ្វេសម្រាប់ខែក្រោយ', [
+      ['Count the beans, milk, cups and lids', 'រាប់គ្រាប់កាហ្វេ ទឹកដោះគោ កែវ និងគម្រប'],
+      ['Write the shopping list and order', 'សរសេរបញ្ជីទិញ ហើយកម្ម៉ង់'],
+      ['Fill the rota for the month', 'បំពេញកាលវិភាគវេនសម្រាប់ខែ'],
+      ['Choose one new drink to try', 'ជ្រើសភេសជ្ជៈថ្មីមួយដើម្បីសាក']]]],
+  'Culinary': [
+    ['Sort out the kitchen store room', 'រៀបចំឃ្លាំងផ្ទះបាយ', [
+      ['Take everything out and wipe the shelves', 'យករបស់ទាំងអស់ចេញ ហើយជូតធ្នើ'],
+      ['Throw out anything past its date', 'បោះចោលអ្វីដែលផុតកាលបរិច្ឆេទ'],
+      ['Put a label on every box', 'បិទស្លាកលើប្រអប់នីមួយៗ'],
+      ['Write what is running low', 'សរសេរអ្វីដែលជិតអស់']]],
+    ['Plan two weeks of meals', 'រៀបផែនការអាហារសម្រាប់ពីរសប្តាហ៍', [
+      ['Ask who cannot eat what', 'សួរថាអ្នកណាញ៉ាំអ្វីមិនបាន'],
+      ['Write the menu for each day', 'សរសេរមុខម្ហូបសម្រាប់ថ្ងៃនីមួយៗ'],
+      ['Work out what it will cost', 'គណនាថាត្រូវចំណាយប៉ុន្មាន'],
+      ['Put the menu on the kitchen wall', 'បិទមុខម្ហូបលើជញ្ជាំងផ្ទះបាយ']]]],
+  'Hospitality': [
+    ['Check every guest room', 'ពិនិត្យបន្ទប់ភ្ញៀវទាំងអស់', [
+      ['Check each fan, light and lock', 'ពិនិត្យកង្ហារ ភ្លើង និងសោនីមួយៗ'],
+      ['Count the sheets, pillows and towels', 'រាប់កម្រាលពូក ខ្នើយ និងកន្សែង'],
+      ['List what needs fixing and tell Technical', 'សរសេរអ្វីដែលត្រូវជួសជុល ហើយប្រាប់ផ្នែកបច្ចេកទេស'],
+      ['Buy what is missing', 'ទិញអ្វីដែលខ្វះ']]],
+    ['Make a welcome guests remember', 'ធ្វើការស្វាគមន៍ដែលភ្ញៀវចងចាំ', [
+      ['Write a short welcome card', 'សរសេរកាតស្វាគមន៍ខ្លីមួយ'],
+      ['Put water and a snack in each room', 'ដាក់ទឹក និងអាហារសម្រន់ក្នុងបន្ទប់នីមួយៗ'],
+      ['Print the Wi-Fi, meal times and house rules', 'បោះពុម្ព Wi-Fi ម៉ោងអាហារ និងវិន័យផ្ទះ'],
+      ['Ask three guests what we could do better', 'សួរភ្ញៀវបីនាក់ថាយើងអាចធ្វើអ្វីឲ្យប្រសើរ']]]],
+  'Technical': [
+    ['Walk the base and list repairs', 'ដើរជុំវិញមូលដ្ឋាន ហើយកត់ការជួសជុល', [
+      ['Check taps, toilets and drains', 'ពិនិត្យក្បាលរ៉ូប៊ីណេ បង្គន់ និងលូ'],
+      ['Check lights, plugs and fans', 'ពិនិត្យភ្លើង ព្រី និងកង្ហារ'],
+      ['Take a photo of each thing to fix', 'ថតរូបរបស់នីមួយៗដែលត្រូវជួសជុល'],
+      ['Choose the three to fix first', 'ជ្រើសបីដែលត្រូវជួសជុលមុនគេ']]],
+    ['Tidy the tool room', 'រៀបចំបន្ទប់ឧបករណ៍', [
+      ['Count the tools and write a list', 'រាប់ឧបករណ៍ ហើយសរសេរបញ្ជី'],
+      ['Give every tool its own place', 'ដាក់ឧបករណ៍នីមួយៗឲ្យមានកន្លែង'],
+      ['Make a sign-out sheet for borrowing', 'ធ្វើសន្លឹកចុះឈ្មោះខ្ចីឧបករណ៍'],
+      ['List broken or missing tools to replace', 'សរសេរឧបករណ៍ខូច ឬបាត់ដែលត្រូវទិញថ្មី']]]],
+  'Finances': [
+    ['Close the month', 'បិទបញ្ជីប្រចាំខែ', [
+      ['Collect every missing receipt', 'ប្រមូលវិក្កយបត្រដែលខ្វះទាំងអស់'],
+      ['Count the cash and check the bank', 'រាប់សាច់ប្រាក់ ហើយពិនិត្យធនាគារ'],
+      ['Settle the open advances', 'ទូទាត់ប្រាក់បុរេប្រទានដែលនៅសល់'],
+      ['Send the leaders a short summary', 'ផ្ញើសេចក្តីសង្ខេបខ្លីទៅអ្នកដឹកនាំ']]],
+    ['Make receipts easy for everyone', 'ធ្វើឲ្យវិក្កយបត្រងាយស្រួលសម្រាប់គ្រប់គ្នា', [
+      ['Write the steps on one page', 'សរសេរជំហានលើមួយទំព័រ'],
+      ['Put the page into Khmer and English', 'ដាក់ទំព័រនោះជាខ្មែរ និងអង់គ្លេស'],
+      ['Show it at a staff meeting', 'បង្ហាញវានៅកិច្ចប្រជុំបុគ្គលិក'],
+      ['Set one day each week to hand receipts in', 'កំណត់ថ្ងៃមួយរាល់សប្តាហ៍សម្រាប់ប្រគល់វិក្កយបត្រ']]]],
+  'HR': [
+    ['Bring staff files up to date', 'ធ្វើឲ្យឯកសារបុគ្គលិកទាន់សម័យ', [
+      ['List contracts ending in the next 90 days', 'សរសេរកិច្ចសន្យាដែលផុតក្នុង ៩០ ថ្ងៃខាងមុខ'],
+      ['Ask for papers that are missing', 'សុំឯកសារដែលនៅខ្វះ'],
+      ['Set a day to renew each contract', 'កំណត់ថ្ងៃបន្តកិច្ចសន្យានីមួយៗ'],
+      ['Check everyone has a mentor', 'ពិនិត្យថាគ្រប់គ្នាមានអ្នកណែនាំ']]],
+    ['Get ready for the next new staff', 'រៀបចំទទួលបុគ្គលិកថ្មីបន្ទាប់', [
+      ['Write a first-week plan', 'សរសេរផែនការសប្តាហ៍ដំបូង'],
+      ['Choose who will welcome them', 'ជ្រើសអ្នកដែលនឹងស្វាគមន៍ពួកគេ'],
+      ['Prepare the papers to sign', 'រៀបចំឯកសារសម្រាប់ចុះហត្ថលេខា'],
+      ['Ask the last new person what was hard', 'សួរអ្នកថ្មីចុងក្រោយថាអ្វីពិបាក']]]],
+  'Admin': [
+    ['Check every permit and its end date', 'ពិនិត្យលិខិតអនុញ្ញាត និងថ្ងៃផុតកំណត់', [
+      ['List each permit and when it ends', 'សរសេរលិខិតអនុញ្ញាតនីមួយៗ និងថ្ងៃផុត'],
+      ['Scan the ones we only have on paper', 'ស្កេនអ្វីដែលយើងមានតែលើក្រដាស'],
+      ['Choose the next one to renew', 'ជ្រើសមួយដែលត្រូវបន្តបន្ទាប់'],
+      ['Make the appointment', 'ណាត់ពេល']]],
+    ['Put our files in order', 'រៀបចំឯកសាររបស់យើង', [
+      ['Agree on the folders we need', 'យល់ព្រមលើថតឯកសារដែលត្រូវការ'],
+      ['Move old papers to one box', 'ដាក់ឯកសារចាស់ក្នុងប្រអប់មួយ'],
+      ['Give each file a clear name', 'ដាក់ឈ្មោះច្បាស់លើឯកសារនីមួយៗ'],
+      ['Show the team where things are', 'បង្ហាញក្រុមថារបស់នៅឯណា']]]],
+  '_school': [
+    ['Know every student', 'ស្គាល់សិស្សគ្រប់រូប', [
+      ['Bring the student list up to date', 'ធ្វើបញ្ជីសិស្សឲ្យទាន់សម័យ'],
+      ['Write down who has missed class', 'សរសេរអ្នកដែលអវត្តមាន'],
+      ['Visit or call two families', 'ទៅលេង ឬទូរស័ព្ទទៅគ្រួសារពីរ'],
+      ['Pray for each class by name', 'អធិស្ឋានឲ្យថ្នាក់នីមួយៗតាមឈ្មោះ']]],
+    ['Get the classrooms ready', 'រៀបចំថ្នាក់រៀន', [
+      ['Count the books, pens and boards', 'រាប់សៀវភៅ ប៊ិក និងក្តារ'],
+      ['Clean and fix the desks and chairs', 'សម្អាត និងជួសជុលតុ កៅអី'],
+      ['Plan next week’s lessons', 'រៀបមេរៀនសប្តាហ៍ក្រោយ'],
+      ['Make one new game or activity', 'បង្កើតល្បែង ឬសកម្មភាពថ្មីមួយ']]]],
+  'YDC': [
+    ['Start the next term well', 'ចាប់ផ្តើមវគ្គថ្មីឲ្យល្អ', [
+      ['Set the class times and teachers', 'កំណត់ម៉ោងរៀន និងគ្រូ'],
+      ['Give the level test to new students', 'ឲ្យសិស្សថ្មីធ្វើតេស្តកម្រិត'],
+      ['List who has not paid yet', 'សរសេរអ្នកដែលមិនទាន់បង់ប្រាក់'],
+      ['Invite five young people to join', 'អញ្ជើញយុវជនប្រាំនាក់មករៀន']]],
+    ['Plan a student fun night', 'រៀបចំរាត្រីកម្សាន្តសិស្ស', [
+      ['Pick a day and a place', 'ជ្រើសថ្ងៃ និងកន្លែង'],
+      ['Choose the games and music', 'ជ្រើសល្បែង និងតន្ត្រី'],
+      ['Ask someone to share their story', 'សុំនរណាម្នាក់ចែករំលែករឿងរបស់គេ'],
+      ['Tell every class', 'ប្រាប់គ្រប់ថ្នាក់']]]],
+  'Outreach Teams': [
+    ['Get ready for the next team', 'រៀបចំទទួលក្រុមបន្ទាប់', [
+      ['Check their dates and how many are coming', 'ពិនិត្យកាលបរិច្ឆេទ និងចំនួនមនុស្ស'],
+      ['Tell Hospitality what beds they need', 'ប្រាប់ផ្នែកបដិសណ្ឋារកិច្ចថាត្រូវការគ្រែប៉ុន្មាន'],
+      ['Draft their first-week schedule', 'ព្រាងកាលវិភាគសប្តាហ៍ដំបូង'],
+      ['Plan the welcome and base tour', 'រៀបចំការស្វាគមន៍ និងការដើរមើលមូលដ្ឋាន']]],
+    ['Keep in touch with past teams', 'រក្សាទំនាក់ទំនងជាមួយក្រុមមុនៗ', [
+      ['List the teams from this year', 'សរសេរក្រុមក្នុងឆ្នាំនេះ'],
+      ['Write one thank-you message', 'សរសេរសារអរគុណមួយ'],
+      ['Choose three photos to send', 'ជ្រើសរូបបីដើម្បីផ្ញើ'],
+      ['Ask if they would like to come again', 'សួរថាតើគេចង់មកម្តងទៀតទេ']]]],
+  'Evangelism': [
+    ['Plan one outreach this month', 'រៀបចំការផ្សាយដំណឹងល្អមួយក្នុងខែនេះ', [
+      ['Choose the place and day', 'ជ្រើសកន្លែង និងថ្ងៃ'],
+      ['Ask who will come', 'សួរថាអ្នកណានឹងមក'],
+      ['Prepare what we will share', 'រៀបចំអ្វីដែលយើងនឹងចែករំលែក'],
+      ['Pray together before we go', 'អធិស្ឋានជាមួយគ្នាមុនពេលទៅ']]],
+    ['Follow up with new friends', 'តាមដានមិត្តថ្មី', [
+      ['List the people we met lately', 'សរសេរមនុស្សដែលយើងបានជួបថ្មីៗ'],
+      ['Give each one someone to call them', 'ឲ្យម្នាក់ៗមានអ្នកទូរស័ព្ទទៅ'],
+      ['Invite them to Community Night', 'អញ្ជើញពួកគេមករាត្រីសហគមន៍'],
+      ['Help one of them find a church', 'ជួយម្នាក់រកព្រះវិហារ']]]],
+  'Community Night': [
+    ['Plan the next Community Night', 'រៀបចំរាត្រីសហគមន៍បន្ទាប់', [
+      ['Fill every place on the rota', 'បំពេញកន្លែងទាំងអស់លើកាលវិភាគ'],
+      ['Choose the theme and speaker', 'ជ្រើសប្រធានបទ និងអ្នកនិយាយ'],
+      ['Plan the games for the children', 'រៀបល្បែងសម្រាប់កុមារ'],
+      ['Set up and test the sound', 'រៀបចំ និងសាកសំឡេង']]],
+    ['Help first-time guests come back', 'ជួយភ្ញៀវថ្មីឲ្យត្រឡប់មកវិញ', [
+      ['Choose two people for the welcome team', 'ជ្រើសពីរនាក់សម្រាប់ក្រុមស្វាគមន៍'],
+      ['Write down each new guest', 'សរសេរភ្ញៀវថ្មីម្នាក់ៗ'],
+      ['Send them a message the next day', 'ផ្ញើសារទៅគេនៅថ្ងៃបន្ទាប់'],
+      ['Invite them to sit with someone they know', 'អញ្ជើញគេអង្គុយជាមួយអ្នកដែលគេស្គាល់']]]],
+  'Church Partnerships': [
+    ['Visit a partner church', 'ទៅលេងព្រះវិហារដៃគូ', [
+      ['Choose a church we have not seen lately', 'ជ្រើសព្រះវិហារដែលយើងមិនបានទៅយូរ'],
+      ['Call the pastor and set a day', 'ទូរស័ព្ទទៅគ្រូគង្វាល ហើយកំណត់ថ្ងៃ'],
+      ['Ask what they need and how to pray', 'សួរអ្វីដែលគេត្រូវការ និងអ្វីត្រូវអធិស្ឋាន'],
+      ['Tell the team what we heard', 'ប្រាប់ក្រុមអំពីអ្វីដែលយើងបានឮ']]],
+    ['Bring our church list up to date', 'ធ្វើបញ្ជីព្រះវិហារឲ្យទាន់សម័យ', [
+      ['Write each church and its pastor', 'សរសេរព្រះវិហារ និងគ្រូគង្វាលនីមួយៗ'],
+      ['Check the phone numbers', 'ពិនិត្យលេខទូរស័ព្ទ'],
+      ['Add when we last visited', 'បន្ថែមថ្ងៃដែលយើងទៅលេងចុងក្រោយ'],
+      ['Choose the next three to visit', 'ជ្រើសបីបន្ទាប់ដែលត្រូវទៅលេង']]]],
+  '_dts': [
+    ['Get ready for the next school', 'រៀបចំសម្រាប់សាលាបន្ទាប់', [
+      ['Follow up with everyone who has applied', 'តាមដានអ្នកដាក់ពាក្យទាំងអស់'],
+      ['Confirm the first two speakers', 'បញ្ជាក់គ្រូបង្រៀនពីរនាក់ដំបូង'],
+      ['Plan the first week', 'រៀបផែនការសប្តាហ៍ដំបូង'],
+      ['Check the classroom and dorms', 'ពិនិត្យថ្នាក់រៀន និងអន្តេវាសិកដ្ឋាន']]],
+    ['Care for every student', 'ថែទាំសិស្សគ្រប់រូប', [
+      ['Give each student a one-on-one leader', 'ឲ្យសិស្សម្នាក់ៗមានអ្នកដឹកនាំ ១ ទល់ ១'],
+      ['Set a time for the one-on-ones', 'កំណត់ពេលសម្រាប់ ១ ទល់ ១'],
+      ['Pray for each student by name', 'អធិស្ឋានឲ្យសិស្សម្នាក់ៗតាមឈ្មោះ'],
+      ['Talk as a team about who needs help', 'ពិភាក្សាជាក្រុមថាអ្នកណាត្រូវការជំនួយ']]]],
+  'Worship': [
+    ['Get this month’s sets ready', 'រៀបចំបទចម្រៀងសម្រាប់ខែនេះ', [
+      ['Fill the team for each service', 'បំពេញក្រុមសម្រាប់កម្មវិធីនីមួយៗ'],
+      ['Choose the songs', 'ជ្រើសបទចម្រៀង'],
+      ['Send the chords to the team', 'ផ្ញើអង្កត់ភ្លេងទៅក្រុម'],
+      ['Set one practice', 'កំណត់ការហាត់មួយ']]],
+    ['Look after our instruments', 'ថែទាំឧបករណ៍ភ្លេង', [
+      ['Test every cable and microphone', 'សាកខ្សែ និងមីក្រូហ្វូនទាំងអស់'],
+      ['Change old guitar strings', 'ប្តូរខ្សែហ្គីតាចាស់'],
+      ['List what is broken and what it costs', 'សរសេរអ្វីខូច និងតម្លៃ'],
+      ['Tidy the music room', 'រៀបចំបន្ទប់តន្ត្រី']]]],
+  'GP Media': [
+    ['Post every week this month', 'បង្ហោះរៀងរាល់សប្តាហ៍ក្នុងខែនេះ', [
+      ['Choose four ideas', 'ជ្រើសគំនិតបួន'],
+      ['Film the first one', 'ថតវីដេអូដំបូង'],
+      ['Write the words in Khmer and English', 'សរសេរពាក្យជាខ្មែរ និងអង់គ្លេស'],
+      ['See which post did best', 'មើលថាការបង្ហោះណាបានល្អជាងគេ']]],
+    ['Tell one ministry’s story', 'និទានរឿងរបស់ផ្នែកមួយ', [
+      ['Ask a ministry for a story', 'សុំរឿងពីផ្នែកមួយ'],
+      ['Ask permission to use names and photos', 'សុំការអនុញ្ញាតប្រើឈ្មោះ និងរូប'],
+      ['Film a short interview', 'ថតបទសម្ភាសខ្លី'],
+      ['Edit it and share it', 'កាត់ត ហើយចែករំលែក']]]],
+  'Sports': [
+    ['Plan a friendly game day', 'រៀបចំថ្ងៃប្រកួតមិត្តភាព', [
+      ['Book the field', 'កក់ទីលាន'],
+      ['Invite two teams', 'អញ្ជើញក្រុមពីរ'],
+      ['Find a referee and someone to share', 'រកអាជ្ញាកណ្តាល និងអ្នកចែករំលែក'],
+      ['Bring water and a first-aid box', 'យកទឹក និងប្រអប់សង្គ្រោះបឋម']]],
+    ['Check our sports gear', 'ពិនិត្យឧបករណ៍កីឡា', [
+      ['Count the balls, cones and shirts', 'រាប់បាល់ កោន និងអាវ'],
+      ['Pump up or throw out old balls', 'សប់ខ្យល់ ឬបោះចោលបាល់ចាស់'],
+      ['Wash the shirts', 'បោកអាវ'],
+      ['List what to buy', 'សរសេរអ្វីត្រូវទិញ']]]],
+  'Intercession': [
+    ['Plan a month of Wednesdays', 'រៀបចំថ្ងៃពុធសម្រាប់មួយខែ', [
+      ['Choose who leads each week', 'ជ្រើសអ្នកដឹកនាំសប្តាហ៍នីមួយៗ'],
+      ['Choose a focus for each week', 'ជ្រើសប្រធានបទសប្តាហ៍នីមួយៗ'],
+      ['Ask the ministries for prayer needs', 'សួរផ្នែកនានាអំពីតម្រូវការអធិស្ឋាន'],
+      ['Ask GP Music for a worship leader', 'សុំអ្នកដឹកនាំថ្វាយបង្គំពីតន្ត្រី GP']]],
+    ['Make a place to pray', 'រៀបចំកន្លែងអធិស្ឋាន', [
+      ['Choose a quiet corner', 'ជ្រើសជ្រុងស្ងាត់មួយ'],
+      ['Put up a map and prayer cards', 'បិទផែនទី និងកាតអធិស្ឋាន'],
+      ['Add a board for answered prayers', 'បន្ថែមក្តារសម្រាប់ចម្លើយអធិស្ឋាន'],
+      ['Tell everyone it is there', 'ប្រាប់គ្រប់គ្នាថាវានៅទីនោះ']]]],
+  'Campus Leadership': [
+    ['Get ready for the next L10 meeting', 'រៀបចំកិច្ចប្រជុំ L10 បន្ទាប់', [
+      ['Check your numbers for last week', 'ពិនិត្យលេខសប្តាហ៍មុន'],
+      ['Say if each rock is on track', 'ប្រាប់ថាថ្មធំនីមួយៗតាមផែនការឬអត់'],
+      ['Add one issue to talk about', 'បន្ថែមបញ្ហាមួយដើម្បីពិភាក្សា'],
+      ['Finish your tasks from last week', 'បញ្ចប់កិច្ចការពីសប្តាហ៍មុន']]],
+    ['Visit every ministry this month', 'ទៅលេងផ្នែកទាំងអស់ក្នុងខែនេះ', [
+      ['Choose who visits which ministry', 'ជ្រើសថាអ្នកណាទៅផ្នែកណា'],
+      ['Ask what is going well', 'សួរអ្វីដែលទៅល្អ'],
+      ['Ask what is in the way', 'សួរអ្វីដែលរារាំង'],
+      ['Thank one person by name', 'អរគុណម្នាក់ដោយហៅឈ្មោះ']]]]
+};
+const SMP_AS = { 'LTN': '_school', 'Ponlork School': '_school', 'Sry Noi': '_school', 'GP Education': '_school', 'DTS': '_dts', 'GPDTS': '_dts', 'DBS': '_dts', 'BCS': '_dts', 'SMS': '_dts', 'SOMD': '_dts' };
+const SMP_NOTE = { en: 'A project to practise on. Choose who does each task, give it a day, and tick it when it is done. Change or delete anything.', km: 'គម្រោងសម្រាប់ហាត់។ ជ្រើសអ្នកធ្វើកិច្ចការនីមួយៗ ដាក់ថ្ងៃ ហើយគូសពេលរួច។ អ្នកអាចកែ ឬលុបអ្វីក៏បាន។' };
+function smpPlaces_(staff) {   // each ministry with someone in it, on each campus: {campus, dept, ministry, owner}
+  const at = {};
+  staff.forEach(function (r) {
+    if (!r || r.active === false || r.archived || r.awaiting || isApplicant_(r) || gpHome_(r) || CAMPUS_IDS_.indexOf(r.campus) < 0) return;
+    if (deptOf_(r) === LEADERSHIP_DEPT) at[r.campus + '|' + LEADERSHIP_DEPT + '|'] = at[r.campus + '|' + LEADERSHIP_DEPT + '|'] || [];
+    const led = leadsOf_(r); [deptOf_(r) + '|' + (r.ministry || '')].concat(ministriesOf_(r), led).forEach(function (k) {
+      const p = String(k).split('|'); if (!p[1] || p[0] === LEADERSHIP_DEPT || !SMP[SMP_AS[p[1]] || p[1]]) return;
+      const key = r.campus + '|' + k; at[key] = at[key] || []; if (led.indexOf(k) > -1 && at[key].indexOf(r.id) < 0) at[key].push(r.id); });
+  });
+  return Object.keys(at).map(function (k) { const p = k.split('|'); return { campus: p[0], dept: p[1], ministry: p[2], owner: at[k].length === 1 ? at[k][0] : '' }; });
+}
+async function adminSampleProjects(username, pin, op) {
+  const s = await gptAuth_(username, pin); if (!s || !s.isAdmin) return { ok: false, err: 'not_authorized' };
+  const now = new Date().toISOString(), staff = await getStaff_(), P = [], T = [];
+  if (op === 'remove') {
+    let gone = {};
+    const tasks = (await getGpt_()).tasks, left = function (p) { const own = tasks.filter(function (t) { return t.projId === p.id; }); return p.updated === p.at && own.length === (p.smpN || 0) && own.every(function (t) { return t.sample && t.updated === t.created; }); };
+    const w = await mutateKey_('projects', {}, function (d) { projFix_(d); gone = {}; d.projects = d.projects.filter(function (p) { if (!p.sample || !left(p)) return true; gone[p.id] = 1; return false; }); return { ok: true }; });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    const g = await mutateKey_('gpTasks', {}, function (d) { d.tasks = (d.tasks || []).filter(function (t) { return !(t.sample && gone[t.projId]); }); return { ok: true }; });
+    return g && g.ok ? { ok: true, removed: Object.keys(gone).length } : (g || { ok: false, err: 'busy' });
+  }
+  smpPlaces_(staff).forEach(function (m) { (SMP[SMP_AS[m.ministry] || m.ministry || m.dept] || []).forEach(function (x, i) {
+    P.push({ m: m, x: x, id: 'smp_' + (m.campus + '_' + (m.ministry || m.dept)).toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + (i + 1) }); }); });
+  if (op !== 'make') return { ok: true, would: P.length, places: P.filter(function (p) { return /_1$/.test(p.id); }).map(function (p) { return p.m.campus + '|' + p.m.dept + '|' + p.m.ministry; }) };
+  let fresh = [];
+  const w = await mutateKey_('projects', {}, function (d) {
+    projFix_(d); if (!Array.isArray(d.smpMade)) d.smpMade = [];
+    fresh = P.filter(function (p) { return d.smpMade.indexOf(p.id) < 0; });
+    fresh.forEach(function (p) { d.smpMade.push(p.id); d.projects.push({ id: p.id, campus: p.m.campus, dept: p.m.dept, ministry: p.m.ministry, owner: p.m.owner, title: p.x[0], note: SMP_NOTE.en, km: { title: p.x[1], note: SMP_NOTE.km }, sample: true, smpN: p.x[2].length, due: '', status: 'todo', by: s.id, at: now, updated: now, updatedBy: s.id }); });
+    return { ok: true };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  if (fresh.length) {
+    const g = await mutateKey_('gpTasks', {}, function (d) {
+      if (!Array.isArray(d.lists)) d.lists = []; if (!Array.isArray(d.tasks)) d.tasks = [];
+      const had = {}; d.tasks.forEach(function (t) { if (t.sample) had[t.id] = 1; });
+      fresh.forEach(function (p) { const L = gptMinList_(d, p.m.campus, p.m.dept, p.m.ministry, s.id).list; if (!L) return;
+        p.x[2].forEach(function (t, i) { const id = p.id + '_t' + (i + 1); if (had[id]) return; T.push(id);
+          d.tasks.push({ id: id, listId: L.id, title: t[0], km: t[1], sample: true, notes: '', due: '', time: '', done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {}, status: 'open', from: null, created: now, by: s.id, updated: now, order: i, projId: p.id }); }); });
+      return { ok: true };
+    });
+    if (!g || !g.ok) return g || { ok: false, err: 'busy' };
+  }
+  return { ok: true, projects: fresh.length, tasks: T.length };
+}
 function gptTaskOut_(t) {
   const w = t.learn ? learnText_(t) : { title: t.title, notes: t.notes || '' };
-  return { id: t.id, listId: t.listId, title: w.title, notes: w.notes, due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
+  return { id: t.id, listId: t.listId, title: w.title, km: t.km || undefined, notes: w.notes, due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
     assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
@@ -27279,6 +27543,7 @@ async function saveProject(username, pin, x) {
   if (id && (!prev0 || !projTeam_(s, prev0))) return { ok: false, err: 'not_found' };
   const pl = prev0 || projPlace_(s, x);
   if (!prev0 && !projPlaceOk_(s, pl)) return { ok: false, err: 'not_authorized' };
+  if (prev0 && prev0.km) { if (x.title === prev0.km.title) x.title = prev0.title; if (x.note === prev0.km.note) x.note = prev0.note; }   // read in Khmer, sent back as it was
   const owner = x.owner === undefined ? (prev0 ? prev0.owner || '' : s.id) : await projOwner_(s, pl, x.owner, prev0 && prev0.owner);
   const title = x.title === undefined && prev0 ? prev0.title : dutyText_(x.title, PROJ_MAX.title); if (!title) return { ok: false, err: 'bad_title' };
   const now = new Date().toISOString(), rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
@@ -27293,6 +27558,7 @@ async function saveProject(username, pin, x) {
     if (!prev && (d.projects.length >= PROJ_MAX.projects || d.projects.filter(function (p) { return p.status !== 'done' && p.campus === pl.campus && p.dept === pl.dept && (p.ministry || '') === pl.ministry && (pl.dept !== PERSONAL_ROCK_DEPT || p.owner === s.id); }).length >= PROJ_MAX.openTeam)) return { abort: true, ok: false, err: 'too_many' };
     const rec = Object.assign({}, prev || { id: meetId_('pj_'), campus: pl.campus, dept: pl.dept, ministry: pl.ministry || '', by: s.id, at: now }, { owner: owner, title: title, updated: now, updatedBy: s.id });
     if (!prev && rid) rec.rid = rid;
+    if (prev && prev.km && title !== prev.title) delete rec.km;
     if (x.note !== undefined || !prev) rec.note = String(x.note == null ? '' : x.note).trim().slice(0, PROJ_MAX.note);
     if (x.due !== undefined || !prev) rec.due = isDate_(x.due) ? x.due : '';
     if (x.pri !== undefined) { if (['high', 'later'].indexOf(x.pri) > -1) rec.pri = x.pri; else delete rec.pri; }   // High or Later; none = Normal; the most important of all is a rock (teams/94-gptodo.js)
@@ -27890,7 +28156,7 @@ async function saveGpTask(username, pin, task) {
   } else if (!edits && !assigned && t.by !== s.id) return { ok: false, err: 'not_authorized' };
   /* the one who asked, its list's people, or whoever it is assigned to may change it;
      a request is only the asker's to word until the ministry takes it */
-  if (x.title !== undefined) t.title = str_(x.title, GPT_MAX.title) || t.title;
+  if (x.title !== undefined && !(t.km && x.title === t.km)) { const was = t.title; t.title = str_(x.title, GPT_MAX.title) || t.title; if (t.title !== was) delete t.km; }
   if (x.notes !== undefined) t.notes = str_(x.notes, GPT_MAX.notes) || '';
   if (x.subs !== undefined) t.subs = gptSubs_(x.subs, t.subs);
   if (x.due !== undefined) t.due = gptDue_(x.due);
@@ -33613,7 +33879,7 @@ async function twRun_(o) {
   const d0 = await getTw_(), touched = {};
   const byId = {}; g.tasks.forEach(function (t) { byId[t.id] = t; });
   const gone = Object.keys(d0.t).filter(function (id) { const t = byId[id]; return d0.t[id].src !== 'person' && (!t || !t.done); });
-  const fresh = g.tasks.filter(function (t) { return t.done && t.doneAt && t.doneAt >= since && !t.ooId && !t.learn && !t.cnh && !d0.t[t.id] && !d0.skip[t.id] && String(t.title || '').trim(); }).slice(0, TW_MAX.perRun);
+  const fresh = g.tasks.filter(function (t) { return t.done && t.doneAt && t.doneAt >= since && !t.ooId && !t.learn && !t.sample && !t.cnh && !d0.t[t.id] && !d0.skip[t.id] && String(t.title || '').trim(); }).slice(0, TW_MAX.perRun);
   const found = {};
   for (let i = 0; i < fresh.length; i += TW_MAX.batch) {
     const part = fresh.slice(i, i + TW_MAX.batch);
@@ -34339,6 +34605,7 @@ const HANDLERS = {
   recapSongSave: function (a) { return recapSongSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   saveEntries: function (a) { return saveEntries(a[0], a[1], a[2], a[3], a[4]); },
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
+  adminSampleProjects: function (a) { return adminSampleProjects(a[0], a[1], a[2]); },
   rockNoteTasks: function (a) { return rockNoteTasks(a[0], a[1], a[2]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },
   getWorkScore: function (a) { return getWorkScore(a[0], a[1], a[2]); },

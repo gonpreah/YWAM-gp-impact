@@ -145,8 +145,11 @@ function gdSegHtml_(on){
   return '<div class="gdTabs" id="gdTabs" role="tablist">'+GD_VIEWS.map(function(v){ var n=v==='today' ? late : v==='issues' && pjT_().d ? gdIssues_().length : 0; return '<button role="tab" class="'+(cur===v?'on':'')+'" aria-selected="'+(cur===v)+'" data-gda="tab" data-gdv="'+v+'">'+esc(gd_(v))+(n ? '<i>'+n+'</i>' : '')+'</button>'; }).join('')+'</div>';
 }
 function gdTryHtml_(){ return gdBeta_() && !gdOn_() ? '<button class="gdTry" data-gda="try">'+esc(gd_(gdOpen_() ? 'tryBack' : 'tryNew'))+'</button>' : ''; }
+/* the practice projects (api.js adminSampleProjects) carry a Khmer title: read in the reader's language, until somebody words it themselves */
+function gdKm_(){ var km=LANG==='km', set=function(x, k, v){ var e='en_'+k; if(x[e]===undefined) x[e]=x[k]; x[k]=km && v ? v : x[e]; };
+  ((S.gpt||{}).tasks||[]).forEach(function(x){ if(x.km) set(x, 'title', x.km); }); ((pjT_().d||{}).projects||[]).forEach(function(p){ if(p.km){ set(p, 'title', p.km.title); set(p, 'note', p.km.note); } }); }
 function gdPageHtml_(){
-  gdEnter_(); var T=gdT_();
+  gdEnter_(); gdKm_(); var T=gdT_();
   var h='<div class="gdTopBar"><button class="linkbtn" data-gda="home" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(gd_('home'))+'</button></div>'+gdSegHtml_();
   pjNeed_(); if(!S.gpt && !S.gptLoading && !S.gptErr) setTimeout(function(){ if(!S.gpt && !S.gptLoading) gptLoad_(); }, 0);
   if(!S.gpt || !pjT_().d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr || pjT_().err ? gd_('failed') : gd_('loading'))+'</p></div>';
@@ -462,7 +465,7 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
   document.addEventListener('change', function(e){ var T=gdT_(), H=T.sheet, i=e.target.id, v=e.target.value, f=e.target.getAttribute && e.target.getAttribute('data-gdf');
     if(i==='gdTeam'){ T.team=v; T.x=0; render(); return; } if(!H) return;
     if(i==='gdQTo'){ H.to=v; render(); } if(i==='gdQDue') H.due=v; if(i==='gdQTime'){ H.time=v; if(v && !gdQ_().due) H.due=todayStr(); } if(i==='gdQStar') H.star=e.target.checked; if(i==='gdPTeam') H.team=v;
-    if(f && H.k==='task'){ var x=gdTask_(H.id), y={ id:H.id }; if(!x) return; if(f==='to') return gdPut_(H.id, v); y[f]=v; if(f==='title' && !v.trim()) return; x[f]=y[f]; if(f==='due' && !v) x.time=''; if(f!=='title' && f!=='notes') render(); gdSave_(y); } });
+    if(f && H.k==='task'){ var x=gdTask_(H.id), y={ id:H.id }; if(!x) return; if(f==='to') return gdPut_(H.id, v); y[f]=v; if(f==='title' && !v.trim()) return; x[f]=y[f]; if(f==='title') x.km=''; if(f==='due' && !v) x.time=''; if(f!=='title' && f!=='notes') render(); gdSave_(y); } });
   gdDrag_();
 }
 /* hold a task (or drag it with a mouse) into another column of the board */
