@@ -15338,6 +15338,10 @@ async function leadMeetTodo(username, pin, x) {
   const r = await saveLeadTask(username, pin, cardId, { text: text, owner: typeof x.owner === 'string' && ids[x.owner] != null ? x.owner : '',
     due: isoDate_(x.due) || addDays_(baseToday_(), 7), meeting: meet.run ? meet.run.date : '' });
   if (!r || !r.ok) return r || { ok: false };
+  if (x.projId && !x.rockId && !a.board) {   // a meeting task for one of leadership's shared projects (Dec 2026)
+    const p = (await getProj_()).projects.find(function (y) { return y.id === x.projId; });
+    if (p && p.status !== 'done' && projTeam_(a.s, p)) { const g = await getGpt_(), gt = g.tasks.find(function (y) { return y.leadId === r.saved.id; }); if (gt) { gt.projId = p.id; delete gt.rockId; await writeJSON('gpTasks', g); } }
+  }
   if (x.rockId && !a.board && ((meet.run && meet.run.l10) || await betaOk_(a.s, 'rocktasks'))) {   // a meeting task for a rock: its GP task carries the rock
     const rock = await rockForTask_(a.s, x.rockId);
     if (rock) { const g = await getGpt_(), gt = g.tasks.find(function (y) { return y.leadId === r.saved.id; }); if (gt) { gt.rockId = rock.id; await writeJSON('gpTasks', g); await rockTasksSync_(g, [rock.id]); } }

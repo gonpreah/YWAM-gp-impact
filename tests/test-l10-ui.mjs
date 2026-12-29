@@ -26,7 +26,7 @@ for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
-mem.beta = { off: { myscore: true, meetfun: true } };   // this test is about the L10 structure alone
+mem.beta = { off: { myscore: true, meetfun: true, gptodo: true } };   // this test is about the L10 structure alone
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = o => Object.assign({ active: true, campus: 'siemreap', role: '', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id, google: { sub: 'g-' + o.id }, leads: [], ministries: [] }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [

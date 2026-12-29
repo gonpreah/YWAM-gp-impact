@@ -519,7 +519,8 @@ function leadSegHtml_(on){
   return '<div class="ctSeg lmSeg" id="leadSeg" role="tablist"><button class="ctTab'+(on==='meet'?' on':'')+'" data-leadseg="meet" role="tab" aria-selected="'+(on==='meet')+'">🧭 '+esc(br ? t('Board meeting') : t('Meeting'))+'</button>'+
     '<button class="ctTab'+(on==='kanban'?' on':'')+'" data-leadseg="kanban" role="tab" aria-selected="'+(on==='kanban')+'">🧩 '+esc(br ? t('Issues and Tasks') : t('Board'))+'</button></div>';
 }
-function leadSectionHtml_(){
+function leadSectionHtml_(){ return leadSectionIn_()+(typeof lkHost_==='function' ? lkHost_() : ''); }
+function leadSectionIn_(){
   /* Dec 2026 (Andrew: "the current navigation is cluttered … why is there board in the board tab … a 'start meeting'
      button on entry"): no row of tabs inside the tab. It opens on the meeting (teams/27-meeting.js) — Start, and its
      parts as rows; the Kanban's issues and projects, who leads each week and the notes each open from there with
@@ -530,7 +531,7 @@ function leadSectionHtml_(){
      to look at any day, not only once a meeting has started. Shown above the meeting's own page, not inside a part. */
   if(tab==='kanban') return leadSegHtml_('kanban')+leadBoardHtml_()+(br ? '' : lmWhatHtml_());
   if(tab==='meet') return (typeof lmT_==='function' && lmT_().sec ? '' : leadSegHtml_('meet'))+leadMeetHtml_();
-  var name = tab==='notes' ? t('Notes') : tab==='tues' ? t('Who leads each week') : S.leadFilter==='project' ? t('Projects') : S.leadFilter==='agenda' ? t('Agenda') : br ? t('Issues and Tasks') : t('Agenda and projects');
+  var name = tab==='notes' ? t('Notes') : tab==='tues' ? t('Who leads each week') : S.leadFilter==='project' ? (typeof lkOn_==='function' && lkOn_() ? lk_('board') : t('Projects')) : S.leadFilter==='agenda' ? t('Agenda') : br ? t('Issues and Tasks') : t('Agenda and projects');
   var back = S.leadBack==='okrs' && !br ? t('Rocks') : br ? t('Board meeting') : t('Meeting');
   return '<div class="lmBackRow"><button class="linkbtn lmBack" id="leadBack">← '+esc(back)+'</button><b>'+esc(name)+'</b></div>'+
     (tab==='notes' ? leadNotesHtml_() : tab==='tues' ? leadTuesHtml_() : leadBoardHtml_());
@@ -642,6 +643,7 @@ function leadRockMove_(id, to){
 }
 function leadRockOpen_(){ gpTap(); S.leadForm=null; S.lwTab='okrs'; lwTabKeep_('okrs'); render(); window.scrollTo(0,0); }
 function leadBoardHtml_(){
+  if(typeof lkOn_==='function' && lkOn_()) return S.leadTab==='board' && S.leadFilter==='agenda' ? lkAgendaHtml_() : lkHtml_();   // rocks and projects only, and the agenda on its own (96-leadkan.js)
   var h='<div id="leadBoard">';
   if(!S.lead){ return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p></div></div>'; }
   ['cols','areas','standing','cards'].forEach(function(k){ if(!Array.isArray(S.lead[k])) S.lead[k]=[]; });   // a board with nothing in it yet

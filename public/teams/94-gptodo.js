@@ -75,6 +75,7 @@ function gdEnter_(){   // whatever opened the page, in this one's terms
 function gdGo_(v, at){ var T=gdT_(), k=ppickSplit_(at||''), y;
   if(v==='today' || v==='upcoming' || k[0]==='in' || k[0]==='given'){ T.iv=k[0]==='given' ? 'given' : v==='upcoming' ? 'week' : 'today'; v='inbox'; at=''; }   // what Today, Upcoming, the Inbox and Given to others were before
   if(at){ y=k[0]==='rock' ? rkFind_(k[1]) : k[0]==='project' ? gdProj_(k[1]) : gptListById_(k[1]); if(y) T.kt=(k[0]==='list' ? y.scope==='personal' : gdOwn_(y)) ? 'own' : 'team'; }
+  if(v==='projects' && typeof lkHere_==='function' && lkHere_()){ T.v=v; T.at=at||''; T.sheet=null; T.face=''; lkT_().open=!!at; render(); return; }   // on leadership's board one opens, and closes, in its place
   T.v=v; T.at=at||''; T.sheet=null; T.dn=''; T.face=''; S.view='tasks'; S.gptPageScope=null; S.wk=''; render(); window.scrollTo(0,0); }
 
 /* ---------- what there is ---------- */
@@ -528,22 +529,19 @@ function gdNewProj_(){
   if(k==='list'){ var had={}; S.gpt.lists.forEach(function(L){ had[L.id]=1; }); H.busy=true; render();
     return gdRun_('saveGpTaskList', [{ title:n, scope:'personal' }], function(d){ var L=d.lists.filter(function(x){ return !had[x.id] && x.ownerId===S.me.id; })[0]; T.sheet=null; T.kt='own'; T.v='projects'; if(L) T.at='list|'+L.id; showMsg(gd_('lAdded')); if(L && (H.ww||[]).length) setTimeout(function(){ gdRun_('shareGpTaskList', [L.id, H.ww]); }, 0); }); }
   var x={ title:n, campus:p[0], dept:p[1], ministry:p[2]||'', owner:S.me.id, rid:H.rid||(H.rid=pjRid_()) }, Q=rkQ_('now'), rock=k==='rock';
-  if(rock){ x.year=Q.year; x.q=Q.q; x.status='on'; delete x.rid; } else { x.due=H.due||''; x.time=H.due ? H.time||'' : ''; x.pri=GD_PRIK[H.pri||4]; }
+  if(H.note) x.note=H.note;
+  if(rock){ x.year=Q.year; x.q=Q.q; x.status='on'; delete x.rid; } else { if(H.rockId) x.rockId=H.rockId; x.due=H.due||''; x.time=H.due ? H.time||'' : ''; x.pri=GD_PRIK[H.pri||4]; }
   pjCall_(rock ? 'saveRock' : 'saveProject', x, function(d){ var id=d.saved && (d.saved.id||d.saved), key=(rock ? 'rock|' : 'project|')+id; T.sheet=null; T.v='projects'; T.kt=tk==='me' ? 'own' : 'team'; T.at=key; T.exp[key]=true; showMsg(gd_(!rock ? 'pAdded' : tk==='me' ? 'rAddedMe' : 'rAdded'));
+    if(H.card && typeof lkSettle_==='function') setTimeout(function(){ lkSettle_(H.card, lk_(rock ? 'dRock' : 'dProj',{ t:n })); }, 0); else if(rock && S.meet && typeof lkMeet_==='function' && S.view==='ministry') lkMeet_();
     first.forEach(function(ti){ var r=gdParse_(ti), y={ title:r.title||ti, due:r.due, time:r.due ? r.time||'' : '', pri:r.pri||4, assignees:r.who.length ? r.who : [S.me.id], rid:pjRid_() }; y[rock ? 'rockId' : 'projId']=id; gdSave_(y); }); });
 }
-/* ---------- the leadership meeting: an issue on the table becomes a project or a rock ---------- */
-function gdMeetBtnsHtml_(c){ return gdBeta_() && c ? '<div class="btnRow" style="margin-top:8px" id="gdMeetMk"><button class="btn ghost small" data-gda="mk" data-gdv="project" data-gdid="'+esc(c.id)+'">'+esc(gd_('mkProj'))+'</button><button class="btn ghost small" data-gda="mk" data-gdv="rock" data-gdid="'+esc(c.id)+'">'+esc(gd_('mkRock'))+'</button></div>' : ''; }
-function gdMeetMake_(to, cid){ var c=((S.lead||{}).cards||[]).filter(function(x){ return x.id===cid; })[0], T=lmT_(), Q=rkQ_('now'); if(!c) return;
-  var x={ title:c.title, note:c.notes||'', campus:S.me.campus, dept:BL_DEPT, ministry:'', owner:c.owner||'', rid:'mk'+cid.replace(/[^a-z0-9]/gi,'').slice(0, 30) }; if(to==='rock'){ x.year=Q.year; x.q=Q.q; }
-  pjCall_(to==='rock' ? 'saveRock' : 'saveProject', x, function(){ var dec=(T.d['decision:'+cid]||'').trim(); setTimeout(function(){ lmCall_('leadMeetSolve',[{ cardId:cid, issue:T.d['identify:'+cid]||'', decision:gd_(to==='rock' ? 'mkRockD' : 'mkProjD')+(dec ? '. '+dec : '') }], function(){ delete T.d['decision:'+cid]; showMsg(gd_(to==='rock' ? 'mkRockD' : 'mkProjD')); window.scrollTo(0,0); }); }, 0); }); }
-
 /* ---------- binding: once, on the document ---------- */
 function gdJumpMark_(){ var c=document.getElementById('gdCols'), j=document.getElementById('gdJump'); if(!c) return; gdT_().x=c.scrollLeft; if(!j) return; var i=0, best=1e9;
   [].forEach.call(c.children, function(e, n){ var d=Math.abs(e.offsetLeft-c.offsetLeft-c.scrollLeft-4); if(d<best && n<j.children.length){ best=d; i=n; } });
   if([].some.call(j.children, function(e, n){ return e.classList.contains('on') && n===i; })) return; [].forEach.call(j.children, function(e, n){ e.classList.toggle('on', n===i); }); var b=j.children[i]; if(b) j.scrollLeft=b.offsetLeft-j.offsetLeft-60; }
 function bindGd_(){
-  if(S.gd && S.gd.sheet && ['tasks','projects','gp4'].indexOf(S.view)===-1) S.gd.sheet=null;   // left the page with a sheet up: it isn't waiting there next time
+  try{ bindLk_(); }catch(e){}   // leadership's board and agenda (96-leadkan.js)
+  if(S.gd && S.gd.sheet && ['tasks','projects','gp4'].indexOf(S.view)===-1 && !document.getElementById('lkHost')) S.gd.sheet=null;   // left the page with a sheet up: it isn't waiting there next time
   var kb=document.querySelector('#gdKan'), c=document.getElementById('gdCols');
   if(kb && typeof leadDrag_==='function') leadDrag_(function(key){ gdGo_('projects', key); }, gdKanMove_, { board:kb, card:'data-gdk', col:'data-gdkcol' });
   if(c){ c.onscroll=gdJumpMark_; if(gdT_().x && !c.scrollLeft){ c.style.scrollSnapType='none'; c.scrollLeft=gdT_().x; c.style.scrollSnapType=''; } gdJumpMark_(); } }
@@ -606,7 +604,6 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='iproj') return pjCall_('projConvert', { kind:'issue', id:id, to:'project' }, function(d){ T.v='projects'; T.at='project|'+d.made.id; T.sheet={ k:'prio', key:T.at }; showMsg(gd_('iNowP')); });
     if(a==='iup') return pjCall_('issueMove', id, function(){ showMsg(gd_('iSent')); }, v);
     if(a==='meet'){ if(gdMeets_()==='lead') msOpenMeet_(); else dmOpen_(''); return; }
-    if(a==='mk') return gdMeetMake_(v, id);
   }, true);
   document.addEventListener('input', function(e){ var H=gdT_().sheet; if(e.target.id==='gdAddIn'){ var LT=gdT_(); (LT.line=LT.line||{})[e.target.getAttribute('data-gdkey')]=e.target.value; return; } if(!H) return; var i=e.target.id;
     if(i==='gdQ'){ H.text=e.target.value; var g=document.getElementById('gdGot'); if(g) g.innerHTML=gdGotHtml_(); var q=gdQ_(), s=document.getElementById('gdQTo'); if(s) s.value=q.to; document.querySelectorAll('.gdDot[data-gda="qpri"]').forEach(function(b){ var on=Number(b.getAttribute('data-gdi'))===q.pri; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); document.querySelectorAll('[data-gda="qday"]').forEach(function(b){ b.classList.toggle('on', !!q.due && !q.time && b.getAttribute('data-gdv')===q.due); }); s=document.getElementById('gdQDue'); if(s) s.value=q.due; s=document.getElementById('gdQTime'); if(s) s.value=q.time||''; }

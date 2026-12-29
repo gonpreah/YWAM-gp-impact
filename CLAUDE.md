@@ -3529,6 +3529,21 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   tasks"); ids, keys and handlers keep `todo` (`data-lmtodoadd`, `leadMeetTodo`, `run.todos`, `sec:'todos'`). The Khmer is the same words
   under the new English keys (PENDING_KM). Where the notes in this file say "to-do", read "task".
 
+## Leadership: one board, one agenda (teams/96-leadkan.js, Dec 2026, Andrew) — for everyone in Campus Leadership
+"Agenda items could be stuff that we talk about … we could push them into a project or a rock if we need to … agenda items won't show up in the projects, in the GP
+tasks, but the projects that we do make in the leadership Kanban board will show up in the projects." Wherever GP Tasks is Inbox · Projects · Issues (`lkOn_()` = `gdBeta_()`,
+never the Advisory Board's room); it replaces what the meeting and Kanban notes below say where they differ.
+- **The Board** (Meeting → Board, the L10's side, `lkHtml_`, `#lkBoard`): only **rocks and projects**, each lane To do · Doing · Done, and they are GP Tasks' very own (`saveRock` / `saveProject`),
+  so one moved here moves there. Leadership team's first, a drop-down for every team or one department (`#lkTeam`). A tap opens it in its place (`gdOneHtml_`; `gdGo_('projects', …)` stays on the
+  page while `lkHere_()`); ＋ New is GP Tasks' New sheet. Old project cards of the meeting board (`lead: true`) still show and open as they did; a new one is always a shared project (`lkHtml_`
+  turns a project `S.leadForm` into the New sheet). Under it, leadership's tasks in no project (`#lkOther`).
+- **The Agenda** (`lkAgendaHtml_`, `#lkAgenda`; the same board cards that aren't projects): one line to add, no "what is it about". A tap: what did we decide, then **Talked about it · Give a task · Make
+  a project · Make a rock** (`[data-lkbec]` → `lkSettle_` → leadMeetSolve, so the meeting's record says what came of it). In the meeting it is the agenda part in place of ranking three and
+  Identify / Discuss / Solve. It never shows in GP Tasks — except one tagged `issue` (raised on the Issues page, or put there by an off-track number or rock), which Issues shows leaders.
+- **A one-off task** (`lkGiveHtml_`, under the L10's Rocks & projects and the agenda): what, who, by which day — it lands in their Inbox, the next meeting starts by checking it.
+- The L10's Rocks & projects takes leadership's shared projects too (`lkRunItems_`); a task given out there carries the project (`leadMeetTodo {projId}`).
+- GP Tasks' sheets are drawn once on the page by `lkHost_()`. Words {en, km} in `LK_TX`, Khmer a draft. tests/test-lead-kan-ui.mjs (`LK_SHOTS=<folder>`). sw.js SHELL v106.
+
 ## The L10 meeting — in beta, part `l10` (teams/94-l10.js; api.js L10_ORDER, Dec 2026, Andrew)
 "Let's push the L10 meeting structure onto the beta" — from the preview he approved (artifact "L10 meeting"). The same leadership meeting
 (27-meeting.js: its store, handlers, clocks, ratings, record), in another order, on one page, with the Kanban beside it.

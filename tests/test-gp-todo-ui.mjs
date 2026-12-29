@@ -251,7 +251,7 @@ o2 = await open('oli'); await o2.waitForSelector('#gdPage'); await act(o2, '#gdT
 /* the meeting: an issue on the table becomes a project */
 { let d = await open('dee'); const now2 = new Date().toISOString(); await d.evaluate(() => { S.view = 'ministry'; S.lwTab = 'board'; S.leadTab = 'meet'; S.mmBrowseDept = S.me.dept; S.mmBrowseMinistry = S.me.ministry; render(); }); await d.waitForSelector('#lmStart');
   await d.fill('#lmIssueText', 'The gate is left open').catch(() => {}); await d.click('#lmIssueAdd').catch(() => {}); await w(d, 900); await d.click('#lmStart'); await d.waitForSelector('#lmRun'); const c = (mem['leadBoard:siemreap'].cards || []).find((y) => y.title === 'The gate is left open');
-  await d.evaluate((id) => lmCall_('leadMeetUpdate', [{ part: 5, top: [id], issue: id }]), c && c.id); await d.waitForSelector('#gdMeetMk'); await act(d, '[data-gda="mk"][data-gdv="project"]'); await w(d, 1200);
+  await d.evaluate(() => lmCall_('leadMeetUpdate', [{ part: 5 }])); await d.waitForFunction(() => S.gpt && pjT_().d); await d.click('[data-lkopen="' + c.id + '"]'); await d.click('[data-lkbec="project|' + c.id + '"]'); await d.waitForSelector('#gdPName'); await act(d, '#gdSheet [data-gda="pgo"]'); await w(d, 1500);
   ok('in the L10 an issue on the table becomes a leadership project, and is on the record', mem.projects.projects.some((y) => y.title === 'The gate is left open' && y.dept === 'Campus Leadership') && (mem['leadMeet:siemreap'].run.solved || []).some((y) => /Now a project/.test(y.decision)), mem['leadMeet:siemreap'].run && mem['leadMeet:siemreap'].run.solved); await d.context().close(); }
 
 /* an admin tester while it is still in beta keeps Andrew's four tabs until they try it */

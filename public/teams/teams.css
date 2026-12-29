@@ -10139,3 +10139,17 @@ details.hospBoardHow p { margin:6px 0 0; }
 @media (max-width:359px) { .gdPBar { flex-wrap:wrap; } .gdPBar .gdShow { order:3; flex:1 0 100%; } .gdPBar .gdLook { margin-left:auto; } .gdSeg button { padding:5px 8px; font-size:12px; } .gdKinds .gdBox { padding:8px 7px; } .gdKinds .gdBox small { font-size:11.5px; } }
 /* A message or Undo sits above the wide ＋, never over it. */
 body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(safe-area-inset-bottom)); }
+
+/* ---- Leadership's board and agenda (96-leadkan.js, Dec 2026) ---- */
+.lkBar { display:flex; gap:10px; align-items:center; margin:4px 0 6px; } .lkBar select { flex:1 1 auto; min-width:0; max-width:320px; margin:0; } .lkBar .btn { flex:none; width:auto; margin:0 0 0 auto; }
+#lkBoard .leadCols { display:grid; grid-auto-flow:row; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-columns:unset; overflow-x:hidden; } #lkBoard .leadCol { min-height:74px; }
+#lkBoard .leadCard { border-left-color:var(--dc); } #lkBoard .leadMeta { flex-wrap:wrap; } .lkTeam { font-size:11.5px; color:var(--muted); } .lkNone { margin:0 2px 8px; }
+.lkOther { margin-top:12px; } .lkOther summary, .lkOld summary { cursor:pointer; font-weight:700; }
+#lkAgenda .lmAddRow { margin-bottom:8px; } .lkEvery { margin:0 0 8px; } .lkList { padding:4px 14px; }
+.lkItem { border-top:1px solid var(--border); } .lkItem:first-child { border-top:0; }
+.lkItemH, .lkOne { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:9px 0; background:none; border:0; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+.lkItemT { flex:1; min-width:0; } .lkItemT b { display:block; font-weight:600; font-size:15.5px; line-height:1.35; overflow-wrap:anywhere; } .lkItemT small, .lkOldR small { display:block; color:var(--muted); font-size:12.5px; }
+.lkDot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+.lkItemB { padding:0 0 12px 18px; } .lkItemB textarea, .lkItemB input { margin:0 0 8px; } .lkBec { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 8px; } .lkBec .btn { width:100%; margin:0; }
+.lkGive .btn { width:auto; margin:4px 0 0; } .lkGive .chips { flex-wrap:wrap; }
+.lkAdds { margin-top:12px; } .lkOne { font-weight:600; } .lkOldR { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:9px 0; border-top:1px solid var(--border); } .lkOldR .linkbtn { flex:none; } .lkOld { margin:12px 2px; }
