@@ -130,7 +130,7 @@ function lmApply_(d){
   if(!('fin' in d) && S.meet && S.meet.fin) m.fin=S.meet.fin;   // only getLeadMeeting carries the finance glance
   m.minutes=m.minutes||{}; S.meet=m; rocksFromMeet_(m); if(typeof rocksStarsFromMeet_==='function') rocksStarsFromMeet_(m);   // leadership's rocks are the app's rocks (teams/28-rocks.js)
   if(S.meetPend && m.run) Object.assign(m.run, S.meetPend);   // taps not sent yet stay on screen
-  if(S.meetSpPend && m.run) m.run.staffPlan=S.meetSpPend;       // so does a staff-meeting plan still being typed
+  if((S.meetSpPend || S.meetSpSent) && m.run) m.run.staffPlan=S.meetSpPend || S.meetSpSent;   // …or one on its way to the server: an older answer (the who's-here refresh) must not put the plan back as it was       // so does a staff-meeting plan still being typed
   if(d.now) S.meetSkew=Date.now()-Date.parse(d.now);
 }
 var LM_ERR={ too_many:'That’s the most this list can hold.', no_meeting:'The meeting has already ended.', bad_decision:'Write the decision first.', linked:'This number fills itself in.',
@@ -592,11 +592,12 @@ function lmSpChanged_(p){
 function lmSpSend_(){
   if(!S.meetSpPend) return;
   if(S.meetBusy){ clearTimeout(S.meetSpT); S.meetSpT=setTimeout(lmSpSend_, 300); return; }
-  var p=S.meetSpPend; S.meetSpPend=null;
-  run('leadMeetUpdate',[S.auth.user,S.auth.pin,{ staffPlan:p }],function(d){
+  var p=S.meetSpPend; S.meetSpPend=null; S.meetSpSent=p;
+  var landed=function(){ if(S.meetSpSent===p) S.meetSpSent=null; };
+  run('leadMeetUpdate',[S.auth.user,S.auth.pin,{ staffPlan:p }],function(d){ landed();
     if(d && d.ok) lmApply_(d);   // no redraw: whoever is typing keeps their place
     else { if(!S.meetSpPend) S.meetSpPend=p; showMsg(t((d && LM_ERR[d.err]) || 'Could not save')); } },
-    function(){ if(!S.meetSpPend) S.meetSpPend=p; showMsg(t('No connection — try again when you are online.')); });
+    function(){ landed(); if(!S.meetSpPend) S.meetSpPend=p; showMsg(t('No connection — try again when you are online.')); });
 }
 
 /* ---------- binding ---------- */
