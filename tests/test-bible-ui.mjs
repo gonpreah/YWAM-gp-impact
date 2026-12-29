@@ -92,7 +92,7 @@ async function open(user, opts) {
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   page.on('dialog', d => d.accept());
   await page.route('**fonts.g**', r => r.abort());
-  await page.route(/^https:\/\/(audio\.esv\.test|openbible\.com)\//, (r) => { played.push(r.request().url()); if (audioDown) return r.abort();
+  await page.route(/^https:\/\/(audio\.esv\.test|openbible\.com|audio\.bible\.helloao\.org)\//, (r) => { const au = r.request().url(); played.push(au); if (audioDown === true || (audioDown && au.includes(audioDown))) return r.abort();
     const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || ''), a = m ? +m[1] : 0, z = m && m[2] ? +m[2] : WAV.length - 1;
     return r.fulfill({ status: m ? 206 : 200, contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes', ...(m ? { 'Content-Range': 'bytes ' + a + '-' + z + '/' + WAV.length } : {}) }, body: WAV.subarray(a, z + 1) }); });
   page.on('request', (r) => { if (/functions\/api/.test(r.url())) { try { calls.push(JSON.parse(r.postData()).fn); } catch (e) {} } });
@@ -205,7 +205,7 @@ for (const dark of [false, true]) {
     ok('… its Bible app link is the same version\'s', (await page.$eval('#bibOpenApp', (a) => a.href)) === 'https://www.bible.com/bible/3034/JHN.4.BSB');
     await shot(page, 'reader' + T);
     await page.click('#bibListen'); await page.waitForFunction(() => !BIBA.wait && BIBA.el.currentTime > 0.2, null, { timeout: 8000 });
-    ok('Listen streams its recording', played.some((u) => u === 'https://openbible.com/audio/hays/BSB_43_Jhn_004_H.mp3') && !calls.includes('bibleAudio'));
+    ok('Listen streams its recording', played.some((u) => u === 'https://audio.bible.helloao.org/api/BSB/JHN/4/audio/hays.mp3') && !calls.includes('bibleAudio'));
     await page.click('#bibAudFwd'); await page.waitForTimeout(200); ok('… 15 seconds on', await page.evaluate(() => BIBA.el.currentTime >= 15));
     await page.click('#bibAudBack'); await page.waitForTimeout(100); ok('… and back', await page.evaluate(() => BIBA.el.currentTime < 5));
     await page.click('#bibAudRate'); ok('… faster', await page.evaluate(() => BIBA.el.playbackRate) === 1.25 && (await txt(page, '#bibAudRate')) === '1.25×');
@@ -214,6 +214,8 @@ for (const dark of [false, true]) {
     ok('marking it is the own-pace tick, and doesn\'t stop the listening', JSON.stringify(mem.bibleRead.people.st4.own.JHN) === '[4]' && await page.evaluate(() => BIBA.on && !BIBA.el.paused));
     await page.click('#bibAudPlay'); ok('… pause', await page.evaluate(() => BIBA.el.paused) && (await page.getAttribute('#bibAudPlay', 'aria-label')) === 'Play');
     await page.click('#bibNextPart'); await page.waitForSelector('#bibText'); ok('the next chapter, the old one no longer playing', /John 5/.test(await txt(page, '#bibRef')) && await page.evaluate(() => !BIBA.on) && !!(await page.$('#bibListen')));
+    audioDown = 'helloao'; await page.click('#bibListen'); await page.waitForFunction(() => !BIBA.wait && BIBA.el.currentTime > 0.2, null, { timeout: 8000 });
+    ok('the first place has nothing: the same recording from the other', played.includes('https://openbible.com/audio/hays/BSB_43_Jhn_005_H.mp3')); await page.click('#bibAudX'); await page.waitForSelector('#bibListen');
     audioDown = true; await page.click('#bibListen'); await page.waitForSelector('#bibListen', { timeout: 8000 }); await page.waitForTimeout(300); ok('a recording that can\'t be had: the button comes back', await page.evaluate(() => !BIBA.on)); audioDown = false;
     await page.click('#bibBack'); ok('back: John\'s chapters, 4 ticked', await page.$eval('[data-bibrch="JHN|4"]', (b) => b.classList.contains('on') && /read/.test(b.getAttribute('aria-label'))) && /1 of 21/.test(await txt(page, '.bibChHead')));
     await page.click('#bibBack'); ok('back again: the books, and Carry on', (await txt(page, '#bibCarry')).includes('Carry on: John 5'));

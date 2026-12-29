@@ -28713,7 +28713,7 @@ async function saveDashLayout(username, pin, layout) {
       widgets: cleanIds_(layout.widgets, /^[a-z]{2,20}$/, 8) || [],
       rows: cleanIds_(layout.rows, /^[a-z]{2,20}$/, 6) || [],
       order: cleanIds_(layout.order, /^(apps|widgets|row:[a-z]{2,20})$/, 10) || [],   // the blocks, any way round (Nov 2026)
-      v: layout.v === 2 || layout.v === 3 || layout.v === 4 || layout.v === 5 ? layout.v : undefined   // 5: Projects and the Bible came with the dock, eight in two rows; 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
+      v: layout.v === 2 || layout.v === 3 || layout.v === 4 || layout.v === 5 || layout.v === 6 ? layout.v : undefined   // 6: they are off it again; 5: Projects and the Bible came with the dock, eight in two rows; 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
     };
     if (!clean.v) delete clean.v;
   }

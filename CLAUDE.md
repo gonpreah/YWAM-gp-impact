@@ -8536,7 +8536,9 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   `kmOn`); else `#bibNoKm` says they aren't in the app yet, with `#bibOpenKm` to the chapter in the Bible app.
 - **🎧 Listen** (`#bibListen` → `#bibAud`, `bibAud*_`, one `<audio>` outside the page: play / pause, ±15 s, a slider, speed `gp-bib-rate`): the
   recording of the words shown, always streamed, never copied. BSB: Barry Hays, `https://openbible.com/audio/hays/` ("dedicated to the
-  public domain (CC0 1.0)", https://bereanbible.com/audio/). ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
+  public domain (CC0 1.0)", https://bereanbible.com/audio/). The same files are asked for first
+  from the Free Use Bible API (`BIB_HAYS`, audio.bible.helloao.org, many servers round the world), openbible.com when that gives nothing
+  in `BIB_AUD_WAIT` (`bibAudNext_`) — from openbible.com alone it didn't play on Uriah's phone. ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
   api.esv.org redirects to, never the key. The NIV has none.
 - **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
   dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,

@@ -298,7 +298,6 @@ function gpBannerOpen_(){
      after each change (`dashSoon_`), and at once on Done. */
 // Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
 var QA_DEFAULT=['finance','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr (the invite QR) came off the default dock (Dec 2026, Uriah); it is in ☰ and ＋ */
-    QA_COMES5=['projects','bible'],   /* eight apps, two rows of four (Dec 2026, Uriah: "rather than 6, you can put 8 apps"): theirs to take off too */
     QA_COMES=['tests','mentor'],   /* on everyone's card to start with too, but theirs to take off, and still in ☰ (Dec 2026, Uriah: "add to the apps the test and strengths page … the mentorship") */
     QA_MAX=12, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
@@ -333,7 +332,7 @@ function dashLayout_(){
   if(focusHome && !(L.v>=3)) apps=apps.filter(function(id){ return id!=='caltasks'; });
   if(!(L.v>=4)) apps=apps.filter(function(id){ return id!=='evqr'; });   // Invite was on every dock, nobody's choice: off once
   if(!(L.v>=4)) QA_COMES.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });   // once: a layout saved since then is v 4
-  if(!(L.v>=5)) QA_COMES5.forEach(function(id){ if(apps.indexOf(id)<0 && !(id==='projects' && apps.indexOf('caltasks')>-1) && apps.length<8) apps.push(id); });   // once, and only while it still fits two rows
+  if(L.v===5) apps=apps.filter(function(id){ return id!=='projects' && id!=='bible'; });   // on every dock for a night (Dec 2026, Uriah: "take off the Bible and projects on the default"): off once, still in ＋
   var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });
   WL.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
@@ -347,12 +346,12 @@ function dashLayout_(){
   /* the habits row came to a card already arranged (Dec 2026): it goes in under the widgets, not at the very bottom */
   if(order.length && order.indexOf('row:habits')<0){ var wi=order.indexOf('widgets'); order.splice(wi>-1 ? wi+1 : order.length, 0, 'row:habits'); }
   all.forEach(function(b){ if(order.indexOf(b)<0) order.push(b); });
-  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:5 };
+  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:6 };
 }
 function dashSet_(L){
   var rows=L.rows.slice(), order=L.order.filter(function(b){ return b.indexOf('row:')!==0 || rows.indexOf(b.slice(4))>-1; });
   rows.forEach(function(r){ if(order.indexOf('row:'+r)<0) order.push('row:'+r); });
-  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:5 }; S.me.quickApps=L.apps.slice(); dashSoon_();
+  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:6 }; S.me.quickApps=L.apps.slice(); dashSoon_();
 }
 function qaChosen_(){
   var cat=qaCatalog_(), by={}; cat.forEach(function(p){ by[p.id]=p; });
