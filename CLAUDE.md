@@ -6455,6 +6455,14 @@ once a person a year on each phone (`gp-xmas-card`), for staff, students, teams 
 switched off with the look. Not under a test browser unless `gp-xmascard-test` is set.
 tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
 
+## The New Year look (20-game.js, after the Christmas look; Dec 2026, Uriah: "take the Christmas theme off and make it a New Year's theme with like fireworks and a little 2027 thing somewhere")
+From `NY_FROM` (28 Dec) to `NY_TO` (5 Jan), by the phone's date, every year (`nyYear_`): a gold year hung under the header (`#nyYear`, a tap
+sets off a show), a party hat in place of the Santa hat (`xmasHat_`), "Happy New Year" on 31 Dec – 2 Jan (`xmasGreeting_`), and fireworks on one
+canvas (`#nySky`, `nyStep_` runs only while something is in the air): quietly behind the page every few seconds, and a nine-rocket show over it
+(no taps taken) the day's first open (`gp-ny-day`). None under reduced motion. The switch takes the Christmas one's place (`xmasSwitchHtml_` →
+`nySwitchHtml_`, `[data-ny-set]`, `gp-ny-off`). **Santa and the falling snowflakes now stop on 27 December too** (`HOLIDAY_TO` in api.js). Not
+under a test browser unless `gp-ny-test` is set. tests/test-xmas-ui.mjs.
+
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
 "There's like a little area that says view it as a guest … it shows a view of the app, but none of the real data … a
 mock-up … the library [real]." The sign-in and sign-up screens have **👀 Look around first** (`#toGuest`, `gpLookHtml_`,

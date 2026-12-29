@@ -23615,9 +23615,9 @@ const GAME_PTS = { open: 5, habit: 3, habitDayCap: 15, goalsSet: 15, goalsPct: 2
   streakMin: 3, streakBonus: 0.2, holiday: 5, holidayDayCap: 3, santa: 5, santaDayCap: 3 };
 /* The holiday season (Nov 2026, Andrew: "every now and then a snowflake or a candy cane falls … tap it and get 5
    points"). Month-day on Cambodia's calendar, running over the new year. */
-const HOLIDAY_FROM = '11-15', HOLIDAY_TO = '01-06', HOLIDAY_GAP_MS = 30 * 1000, HOLIDAY_KEEP_DAYS = 60;
+const HOLIDAY_FROM = '11-15', HOLIDAY_TO = '12-27', HOLIDAY_GAP_MS = 30 * 1000, HOLIDAY_KEEP_DAYS = 60;
 const SANTA_GAP_MS = 60 * 1000;
-function holidaySeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= HOLIDAY_FROM || md <= HOLIDAY_TO; }
+function holidaySeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= HOLIDAY_FROM && md <= HOLIDAY_TO; }   // Santa and the snowflakes go when Christmas does (Dec 2026)
 function gameDayOf_(when) {
   const t = Date.parse(when); if (isNaN(t)) return '';
   return new Date(t + 7 * 3600 * 1000).toISOString().slice(0, 10);

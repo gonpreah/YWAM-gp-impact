@@ -149,6 +149,39 @@ try {
   s = await look(page);
   ok('a test browser without the flag sees the app as it always is', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
   await ctx.close();
+  // The New Year look: 28 December to 5 January
+  const ny = async (now, o = {}) => {
+    const c = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: o.w || 390, height: 780 }, deviceScaleFactor: SHOTS ? 2 : 1, timezoneId: 'Asia/Phnom_Penh', reducedMotion: o.still ? 'reduce' : 'no-preference' }), p = await c.newPage();
+    p.on('pageerror', e => errors.push('NY ' + e.message)); await p.route('**fonts.g**', r => r.abort()); await pinClock(p, new Date(now));
+    await p.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'kanha', pin: '1234' })); localStorage.setItem('gp-xmas-test', '1'); localStorage.setItem('gp-ny-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); if (a.th) localStorage.setItem('gp-theme', a.th); }, o);
+    await p.goto(BASE + '/teams.html', { waitUntil: 'load' }); await p.waitForSelector('nav.bottom button', { timeout: 15000 }); await p.waitForTimeout(o.wait || 1500); return { c, p };
+  };
+  const nyLook = p => p.evaluate(() => { const y = document.getElementById('nyYear'), k = document.getElementById('nySky'); return { ny: document.body.classList.contains('ny'), xmas: document.body.classList.contains('xmas') || !!document.querySelector('#xmasSnow,#xmasLights,.xmasHatSvg'),
+    year: y ? y.textContent : '', hat: !!document.querySelector('.miniDashHead .nyHatSvg'), sky: !!k, taps: k ? getComputedStyle(k).pointerEvents : '', front: !!(k && k.classList.contains('front')), parts: _ny.parts.length, wide: document.documentElement.scrollWidth - innerWidth }; });
+  let n = await ny('2026-12-29T03:00:00Z', { wait: 2600 }), L = await nyLook(n.p);
+  ok('from 28 December: 2027 under the header, a party hat, and nothing of Christmas', L.ny && !L.xmas && L.year === '2027' && L.hat && L.wide <= 0, JSON.stringify(L));
+  ok('… the first open of the day is a firework show over the page, taking no taps', L.sky && L.front && L.parts > 0 && L.taps === 'none', JSON.stringify(L));
+  if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-light.png' });
+  await n.p.waitForTimeout(5200); L = await nyLook(n.p);
+  ok('… then it goes back behind the page', !L.front, JSON.stringify(L));
+  await n.p.click('#nyYear'); await n.p.waitForTimeout(1200); L = await nyLook(n.p);
+  ok('a tap on 2027 sets them off again', L.front && L.parts > 0, JSON.stringify(L));
+  await n.p.click('#dashCustomizeBtn'); await n.p.waitForTimeout(200);
+  ok('one switch, the New Year one, beside light / dark', await n.p.locator('#dashCustom [data-ny-set]').count() === 2 && await n.p.locator('[data-xmas-set]').count() === 0);
+  await n.p.click('#dashCustom [data-ny-set="0"]'); await n.p.waitForTimeout(250); L = await nyLook(n.p);
+  ok('Off takes it all away', !L.ny && !L.year && !L.hat && !L.sky, JSON.stringify(L));
+  await n.p.reload({ waitUntil: 'load' }); await n.p.waitForSelector('nav.bottom button'); await n.p.waitForTimeout(900); L = await nyLook(n.p);
+  ok('… and stays off', !L.ny && !L.sky, JSON.stringify(L)); await n.c.close();
+  n = await ny('2027-01-01T03:00:00Z', { th: 'dark', wait: 2600 }); L = await nyLook(n.p);
+  ok('New Year’s Day: still 2027, and My Home says Happy New Year', L.year === '2027' && /Happy New Year/.test(await n.p.locator('.miniDashHead').innerText()), JSON.stringify(L));
+  if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-dark.png' }); await n.c.close();
+  n = await ny('2026-12-31T03:00:00Z', { km: true, w: 320, still: true }); L = await nyLook(n.p);
+  ok('in Khmer at 320px, reduced motion: the year, no fireworks', L.year === '2027' && !L.sky && L.wide <= 0 && /រីករាយឆ្នាំថ្មី/.test(await n.p.locator('.miniDashHead').innerText()), JSON.stringify(L));
+  const hit = await n.p.evaluate(() => { const y = document.getElementById('nyYear').getBoundingClientRect(); return [...document.querySelectorAll('header button:not(#nyYear)')].filter(b => { const r = b.getBoundingClientRect(); return r.width && r.left < y.right && r.right > y.left && r.top < y.bottom && r.bottom - 6 > y.top; }).map(b => b.id); });
+  ok('… and it covers no header button', hit.length === 0, hit.join());
+  if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-km.png' }); await n.c.close();
+  n = await ny('2027-01-06T03:00:00Z'); L = await nyLook(n.p); ok('after 5 January it is gone by itself', !L.ny && !L.year && !L.hat && !L.sky, JSON.stringify(L)); await n.c.close();
+  n = await ny('2026-12-27T03:00:00Z'); L = await nyLook(n.p); ok('on the 27th it is still Christmas, not New Year', !L.ny && L.xmas, JSON.stringify(L)); await n.c.close();
   // Christmas Day: the whole screen, once a person
   const day = async (user, now, o = {}) => {
     const c = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 780 }, timezoneId: 'Asia/Phnom_Penh', reducedMotion: 'no-preference' }), p = await c.newPage();

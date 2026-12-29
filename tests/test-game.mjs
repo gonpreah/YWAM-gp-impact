@@ -93,7 +93,7 @@ console.log('2b. the streak bonus comes and goes');
 
 console.log('2c. the holiday catch');
 {
-  const md = today.slice(5), season = md >= '11-15' || md <= '01-06';
+  const md = today.slice(5), season = md >= '11-15' && md <= '12-27';
   const b0 = await call('getGame', ['kanha', '1234', 'siemreap']);
   if (!season) {
     ok('out of season: no catching, and the board says so', (await call('catchHoliday', ['kanha', '1234'])).err === 'season' && b0.holiday === null);
@@ -118,7 +118,7 @@ console.log('2c. the holiday catch');
 
 console.log('2d. Santa');
 {
-  const md = today.slice(5), season = md >= '11-15' || md <= '01-06';
+  const md = today.slice(5), season = md >= '11-15' && md <= '12-27';
   const b0 = await call('getGame', ['kanha', '1234', 'siemreap']);
   if (!season) {
     ok('out of season: no Santa, and the board says so', (await call('catchSanta', ['kanha', '1234'])).err === 'season' && b0.santa === null);
