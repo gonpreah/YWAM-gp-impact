@@ -9936,3 +9936,94 @@ html:has(.gtSheet), html:has(.g4Box) { overflow-y:hidden; }
 .g4UnlT small { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
 .g4UnlRow .btn.small { flex:none; }
 .g4Meta .g4Link.add.tiny { padding:2px; border:0; }
+
+/* ---- GP Tasks four tabs, round 6 (Dec 2026, Andrew: "make it flow better together … rocks on top and projects below") ---- */
+/* a task's line: when · list · what it is part of, as quiet words in one line; who has it at the far right */
+.g4Links.g4Meta.g4Flow { flex-wrap:nowrap; gap:10px; align-items:center; padding-bottom:9px; }
+.g4Flow .g4MetaL { flex:1 1 auto; min-width:0; display:flex; align-items:center; flex-wrap:nowrap; overflow:hidden; font-size:12.5px; line-height:1.5; color:var(--muted); }
+.g4Flow .g4MetaL > * { flex:0 0 auto; }
+.g4Flow .g4MetaL > * + *::before { content:'·'; margin:0 6px; color:var(--muted); font-weight:400; }
+.g4Flow .g4MetaL .gtChip { display:inline; padding:0; border:0; border-radius:0; background:none; font-size:12.5px; color:var(--muted); white-space:nowrap; }
+.g4Flow .g4MetaL .gtChip.late { color:var(--bad); } .g4Flow .g4MetaL .gtChip.req { color:var(--amberDeep, var(--ink)); }
+.g4Flow .g4MetaL .gtChip svg { width:12px; height:12px; margin-right:3px; vertical-align:-1.5px; }
+.g4Flow .g4MetaL .gtChip.list { flex:0 0 auto; max-width:46%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.g4Flow .g4MetaL .g4Link { flex:0 1 auto; min-width:2.5em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.g4Flow .g4MetaL .g4Link { display:block; max-width:none; padding:0; border-radius:0; background:none; font-size:12.5px; font-weight:600; line-height:1.5; }
+.g4Flow .g4MetaL .g4Link.proj { background:none; color:var(--accent); } .g4Flow .g4MetaL .g4Link.rock { background:none; color:var(--amberDeep, var(--ink)); }
+.g4Flow .g4Whos { flex:none; margin-left:auto; gap:6px; }
+.g4Flow .gtChip.who.g4Who { padding:0; font-size:12.5px; } .g4Flow .avatar.g4Face { width:20px; height:20px; }
+/* Projects: one quiet line on top — the tick, and how to look at it */
+.g4RpBar.g4RpLine { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:nowrap; margin:0 0 8px; }
+.g4RpLine .g4OnlyMine { margin:0 0 0 2px; } .g4RpLine .g4LookI { flex:none; }
+/* the board: rocks on top, projects under them */
+.g4Lanes .g4Lane + .g4Lane { margin-top:14px; }
+.g4LaneH { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 2px 6px; }
+.g4LaneT { display:inline-flex; align-items:center; gap:6px; font-size:14px; } .g4LaneT svg { flex:none; align-self:center; }
+.g4LaneH small { font-size:11.5px; color:var(--muted); text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.g4Lane.rock .g4LaneT b { color:var(--amberDeep, var(--ink)); }
+.g4Lanes .leadCol { min-height:64px; }
+.g4Lanes .g4LaneNone { margin:0 2px; padding:10px 12px; border:1px dashed var(--border2); border-radius:12px; font-size:13px; }
+/* a project's priority: optional */
+.g4Pri { flex:none; font-size:10.5px; font-weight:800; letter-spacing:.02em; padding:0 6px; border-radius:999px; line-height:1.6; }
+.g4Pri.high { background:color-mix(in srgb, var(--bad) 14%, var(--surface)); color:var(--bad); }
+.g4Pri.low { background:var(--surface2); color:var(--muted); }
+.g4PriPick { display:flex; align-items:center; gap:6px; margin:8px 0 2px; flex-wrap:wrap; }
+.g4PriL { font-size:12.5px; color:var(--muted); margin-right:2px; }
+.g4PriB { min-height:30px; padding:3px 12px; border:1px solid var(--border2); border-radius:999px; background:var(--surface); color:var(--muted); font:inherit; font-size:12.5px; cursor:pointer; }
+.g4PriB.on { background:var(--ink); border-color:var(--ink); color:var(--bg); font-weight:700; }
+.g4PriB.high.on { background:var(--bad); border-color:var(--bad); color:var(--bg); }
+/* room between a task's note and the line under it (Andrew: "this gap is way too small") */
+.g4Pane .gtRow + .g4Meta.g4Flow { margin-top:3px; } .g4Pane .gtRow:has(.g4Star) + .g4Meta.g4Flow { margin-top:-2px; }
+.g4Pane .gtRow:has(.gtNotes) + .g4Meta.g4Flow { margin-top:8px; } .g4Pane .gtRow:has(.gtNotes):has(.g4Star) + .g4Meta.g4Flow { margin-top:6px; }
+.g4Pane .gtItem .g4Meta.g4Flow { padding-bottom:12px; }
+.g4HelpBack { display:block; margin:10px auto 0; font-size:13px; color:var(--muted); }
+
+/* ---- SR Hospitality: the bed board as the main place (Dec 2026) ---- */
+.hospHere { margin:0 0 10px; }
+.hospHereLab { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; margin:0 0 6px; font-size:14px; }
+.hospHereLab span { color:var(--muted); font-size:12.5px; }
+.hospHereRow { display:flex; gap:6px; overflow-x:auto; padding:2px 0 6px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+.hospHereChip { flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--border2); background:var(--surface); color:var(--ink); border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.hospHereChip b { font-weight:800; color:var(--muted); }
+.hospHereChip.wait { border-color:var(--amber); border-width:2px; background:color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.hospHereChip .hospNeed { background:var(--amber); color:var(--amberInk); border-radius:999px; padding:1px 8px; font-size:11.5px; font-weight:800; }
+.hospHereChip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.hospHereChip.on b { color:inherit; }
+.hospMoveBar.placing { border-color:var(--amber); position:sticky; top:6px; z-index:6; box-shadow:0 6px 18px rgba(0,0,0,.14); }
+.hospNeedSex { color:var(--muted); font-weight:700; margin-left:6px; }
+.hospOver { border-left:4px solid var(--bad); }
+.hospOver b { color:var(--bad); }
+.hospSexFilter { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; margin:0 0 8px; }
+.hospSexFilter .hospChip b { font-weight:800; opacity:.75; margin-left:2px; }
+.hospSexTog { display:inline-flex; border:1.5px solid var(--border2); border-radius:999px; overflow:hidden; vertical-align:middle; background:var(--surface); }
+.hospSexTog button { border:0; background:transparent; color:var(--muted); font:inherit; font-size:12px; font-weight:800; padding:4px 9px; min-height:30px; cursor:pointer; }
+.hospSexTog button + button { border-left:1.5px solid var(--border2); }
+.hospSexTog button.m.on { background:var(--bedM); color:var(--onBed); }
+.hospSexTog button.f.on { background:var(--bedF); color:var(--onBed); }
+.hospSexTog.unset { border-style:dashed; border-color:var(--amber); }
+.hospSexTog.big { display:flex; margin:0 0 10px; }
+.hospSexTog.big button { flex:1; font-size:14px; min-height:42px; }
+.hospStyleTag.st-unset { background:transparent; color:var(--amberDeep); border:1.5px dashed var(--amber); }
+.hospBoardName { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.hospBoardRoom.rs-m { border-top:3px solid var(--bedM); }
+.hospBoardRoom.rs-f { border-top:3px solid var(--bedF); }
+.hospPutRoom { width:auto; margin:0; flex:0 0 auto; }
+.hospBed.board.dim { opacity:.32; }
+.hospBed.board.hi { outline:3px solid var(--amber); outline-offset:1px; }
+.hospBed.board.later { border-style:dotted; cursor:not-allowed; }
+.hospBed.board.later small { color:var(--muted); }
+.hospBed.board.dbl { outline:3px solid var(--bad); outline-offset:1px; }
+.hospBedAsk { border-color:var(--amber); }
+.hospBedName { margin:8px 0 2px; }
+.hospBedName label.f { margin-top:0; }
+.hospBedNameRow { display:flex; gap:8px; align-items:center; }
+.hospBedNameRow input { flex:1 1 auto; min-width:0; }
+.hospBedNameRow .btn { width:auto; margin:0; flex:0 0 auto; }
+details.hospBoardHow { margin:0 0 8px; }
+details.hospBoardHow > summary { cursor:pointer; font-weight:700; font-size:13px; color:var(--muted); }
+details.hospBoardHow p { margin:6px 0 0; }
+.hospSexFilter .hospChip.sx-m { border-color:var(--bedM); } .hospSexFilter .hospChip.sx-f { border-color:var(--bedF); } .hospSexFilter .hospChip.sx-fam { border-color:var(--bedFam); }
+.hospSexFilter .hospChip.sx-m.on { background:var(--bedM); border-color:var(--bedM); color:var(--onBed); }
+.hospSexFilter .hospChip.sx-f.on { background:var(--bedF); border-color:var(--bedF); color:var(--onBed); }
+.hospSexFilter .hospChip.sx-fam.on { background:var(--bedFam); border-color:var(--bedFam); color:var(--onBed); }
+.hospSexFilter .hint { flex:1 1 100%; }

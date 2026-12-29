@@ -373,7 +373,7 @@ function bindOpsDash_(){
     if(g==='chores'){ var k=document.getElementById('goSchedEdit'); if(k){ k.click(); return; } schedOpen_('chores', true, 'ministry'); return; }
     S.view='hosp'; S.hospTab=g; S.hospForm=null; render(); window.scrollTo(0,0); }; });
   /* the rows SR Booking draws open it where the job is done */
-  page.querySelectorAll('#opsAttn [data-hosptab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view='hosp'; S.hospTab=b.getAttribute('data-hosptab'); render(); window.scrollTo(0,0); }; });
+  page.querySelectorAll('#opsAttn [data-hosptab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view='hosp'; S.hospTab=b.getAttribute('data-hosptab'); if(b.getAttribute('data-hospnight')){ S.hospCalMode='board'; S.hospBoardDay=b.getAttribute('data-hospnight'); S.hospMove=null; } render(); window.scrollTo(0,0); }; });
   page.querySelectorAll('#opsAttn [data-hospedit]').forEach(function(b){ b.onclick=function(){
     var k=(S.hosp && S.hosp.bookings || []).filter(function(x){ return x.id===b.getAttribute('data-hospedit'); })[0]; if(!k) return;
     gpTap(); S.view='hosp'; S.hospTab='book'; S.hospForm=JSON.parse(JSON.stringify(k)); S.hospBedPick=null; render(); window.scrollTo(0,0); }; });

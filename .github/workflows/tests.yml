@@ -45,10 +45,17 @@ jobs:
       # temp directory, which is what makes them this cheap.
       - run: node tests/run-all.mjs server
 
-  browser:
-    name: browser tests
+  # The browser tests take about an hour one after another, so they run as four
+  # groups side by side (tests/run-all.mjs browser n/4). "browser tests" below is
+  # the one check branch protection asks for: it passes only when all four did.
+  browser-part:
+    name: browser tests ${{ matrix.part }}/4
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,14 +83,26 @@ jobs:
             console.log('chromium: ' + p);
             require('fs').appendFileSync(process.env.GITHUB_ENV, 'GP_CHROMIUM=' + p + '\n');
           }, e => { console.error('playwright missing: ' + e.message); process.exit(1); })"
-      - run: node tests/run-all.mjs browser
+      - run: node tests/run-all.mjs browser ${{ matrix.part }}/4
       # Screenshots the browser tests write while running. Only useful when
       # something failed, so they are not uploaded otherwise.
       - name: Upload screenshots from a failed run
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-screenshots
+          name: test-screenshots-${{ matrix.part }}
           path: /tmp/gp-impact-tests/out/
           if-no-files-found: ignore
           retention-days: 7
+
+  browser:
+    name: browser tests
+    runs-on: ubuntu-latest
+    needs: browser-part
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: All four groups passed
+        run: |
+          echo "groups: ${{ needs.browser-part.result }}"
+          test "${{ needs.browser-part.result }}" = "success"

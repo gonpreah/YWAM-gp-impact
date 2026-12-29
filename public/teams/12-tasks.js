@@ -60,7 +60,7 @@ function ctSegHtml_(on){
   if(gpTasksApp_()) return '';   // the tasks app has Tasks and Calendar in its bottom bar
   if(typeof gdOn_==='function' && gdOn_()) return gdSegHtml_(on);   // beta 'gptodo': Today · Upcoming · Projects · Issues (94-gptodo.js)
   var gdt=typeof gdTryHtml_==='function' ? gdTryHtml_() : '';
-  if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on)+gdt;   // beta 'gptabs': Tasks · Projects · Rocks · Issues (90-gptabs.js)
+  if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on)+(typeof gdOpen_==='function' && gdOpen_() ? '' : gdt);   // beta 'gptabs': Tasks · Projects · Issues (90-gptabs.js) — no "back to the GP Tasks everyone has" bar here (Dec 2026, Andrew: "this is in beta mode so no need for that"); the Beta view switch goes back
   if(typeof pjOn_==='function' && pjOn_() && !(on==='calendar' && calHomeOn_())) return '<div class="ctRow">'+pjSegHtml_(on)+gptThemeBtnHtml_()+'</div>'+gdt;   // in beta: Calendar | Tasks | Projects | Issues, one row (71-projects.js)
   if(!calHomeOn_()) return '<div class="ctRow"><div class="ctSeg" role="tablist"><button class="ctTab'+(on==='calendar'?' on':'')+'" data-cttab="calendar" role="tab">'+gptIc_('calendar')+' '+esc(t('Calendar'))+'</button>'+
     '<button class="ctTab'+(on==='tasks'?' on':'')+'" data-cttab="tasks" role="tab">'+gptIc_('tasks')+' '+esc(t('Tasks'))+gptBadge_(S.gpTaskInfo ? S.gpTaskInfo.inbox : 0)+'</button></div>'+gptThemeBtnHtml_()+'</div>';

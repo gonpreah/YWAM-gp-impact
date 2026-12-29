@@ -84,7 +84,7 @@ mem.gpTasks = { lists: [
     { id: 'tk_hang', listId: 'tl_sp', title: 'Hang the nets', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), projId: 'pj_goals' },
     { id: 'tk_ask', listId: 'tl_sp', title: 'Ask the school for a field', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString(), rockId: 'r1' },
     { id: 'tk_own', listId: 'tl_kim', title: 'Call my mum', done: false, assignees: [], status: 'open', by: 'kim', created: now.toISOString() },
-    { id: 'tk_cones', listId: 'tl_sp', title: 'Count the cones', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString() }] };
+    { id: 'tk_cones', listId: 'tl_sp', title: 'Count the cones', notes: 'All the sizes, before Friday.', done: false, assignees: ['kim'], status: 'open', by: 'kim', created: now.toISOString() }] };
 mem.projects = { issues: [{ id: 'is_w', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'No whistle', note: '', status: 'open', by: 'nel', at: now.toISOString() }], projects: [
   { id: 'pj_goals', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Fix the goal nets', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() },
   { id: 'pj_kit', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'kim', title: 'Wash the kit', note: '', status: 'todo', due: '', by: 'kim', at: now.toISOString() }] };
@@ -123,9 +123,9 @@ try {
     ok('… and it is done on the server', mem.gpTasks.tasks.find((t) => t.id === 'tk_net').done === true);
     // Projects
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#g4Board', { timeout: 6000 });
-    ok('Rocks/Projects opens on the board, with Board first', /Rocks\/Projects/.test(await txt(page, '#g4Seg [data-g4part="rp"]')) && !!(await page.$('[data-g4look="board"].on')) && (await page.$$eval('[data-g4look]', (b) => b.map((x) => x.getAttribute('data-g4look')).join())) === 'board,list,time');
+    ok('the second tab is just “Projects” and opens on the board, with Board first', /^\s*Projects\s*$/.test(await txt(page, '#g4Seg [data-g4part="rp"] .g4L')) && !(await page.$('#g4Seg .g4RpIc')) && !!(await page.$('[data-g4look="board"].on')) && (await page.$$eval('[data-g4look]', (b) => b.map((x) => x.getAttribute('data-g4look')).join())) === 'board,list,time');
     await page.click('[data-g4look="list"]'); await page.waitForSelector('#g4RpList');
-    ok('Rocks & Projects: whose (my teams, just mine, each team), Both | Rocks | Projects, List | Board | Timeline', !!(await page.$('#g4OnlyMine')) && !(await page.$('#g4RpBar select')) && (await page.$$('#g4ShowP button[data-g4show]')).length === 3 && (await page.$$('[data-g4look]')).length === 3);
+    ok('Projects: one quiet line on top — Only mine, and Board | List | Timeline; rocks and projects are both always there (no Both | Rocks | Projects)', !!(await page.$('#g4RpBar.g4RpLine #g4OnlyMine')) && !(await page.$('#g4RpBar select')) && !(await page.$('[data-g4show]')) && (await page.$$('#g4RpBar [data-g4look]')).length === 3);
     await page.click('#g4OnlyMine'); await page.waitForTimeout(250);
     const om = await page.evaluate(() => ({ team: S.g4.team, on: document.getElementById('g4OnlyMine').checked, cols: [].map.call(document.querySelectorAll('#g4RpList .gdCol[data-gdcol]'), (c) => c.getAttribute('data-gdcol')) }));
     await page.click('#g4OnlyMine'); await page.waitForTimeout(250);
@@ -142,24 +142,22 @@ try {
       await page.waitForTimeout(500); await shot(page, '2b-projects-col');
       await page.evaluate(() => { document.getElementById('gdCols').scrollTo({ left: 0 }); }); await page.waitForTimeout(300);
     }
-    await page.click('#g4ShowP [data-g4show="projects"]'); await page.waitForTimeout(300);
-    const cards = await page.$$eval('#g4RpList .gdCol[data-gdcol]', (c) => c.map((x) => x.getAttribute('data-gdcol')));
-    ok('Projects only: a column a project — no rocks, no Inbox', cards.indexOf('project|pj_goals') > -1 && cards.indexOf('project|pj_kit') > -1 && !cards.some((c) => /^(rock|in|list)\|/.test(c)), cards);
-    await page.click('#g4ShowP [data-g4show="all"]'); await page.waitForTimeout(200);
     await page.click('[data-g4look="board"]'); await page.waitForSelector('#g4Board');
-    const cols = await page.$$eval('#g4Board [data-g4col]', (c) => c.map((x) => x.getAttribute('data-g4col') + ':' + [...x.querySelectorAll('[data-g4card]')].map((k) => k.getAttribute('data-g4card')).join(' ')));
-    ok('… as a board: rocks and projects in To do · Doing · Done, moving along by themselves', /doing:[^;]*project\|pj_goals/.test(cols.join(';')) && /todo:[^;]*project\|pj_kit/.test(cols.join(';')) && /rock\|r1/.test(cols.join(';')), cols);
+    const cols = await page.$$eval('#g4Board [data-g4lane] [data-g4col]', (c) => c.map((x) => x.closest('[data-g4lane]').getAttribute('data-g4lane') + '/' + x.getAttribute('data-g4col') + ':' + [...x.querySelectorAll('[data-g4card]')].map((k) => k.getAttribute('data-g4card')).join(' ')));
+    ok('… as a board: rocks and projects in To do · Doing · Done, moving along by themselves', /project\/doing:[^;]*project\|pj_goals/.test(cols.join(';')) && /project\/todo:[^;]*project\|pj_kit/.test(cols.join(';')) && /rock\/[a-z]+:[^;]*rock\|r1/.test(cols.join(';')), cols);
+    const lanes = await page.evaluate(() => { const l = [...document.querySelectorAll('#g4Board [data-g4lane]')]; return { order: l.map((x) => x.getAttribute('data-g4lane')).join(), heads: l.map((x) => x.querySelector('.g4LaneH').textContent), rockTop: l[0].getBoundingClientRect().bottom <= l[1].getBoundingClientRect().top + 1, mixed: !!document.querySelector('[data-g4lane="rock"] [data-g4card^="project|"], [data-g4lane="project"] [data-g4card^="rock|"]') }; });
+    ok('… rocks on top, projects under them: two lanes, each with its own three columns', lanes.order === 'rock,project' && /Rocks/.test(lanes.heads[0]) && /Projects/.test(lanes.heads[1]) && lanes.rockTop && !lanes.mixed && cols.length === 6, lanes);
     ok('… drawn like the leadership Kanban: its columns, small cards with a coloured edge, who · when · ☑ n/m', !!(await page.$('#g4Board .leadCols .leadCol[data-g4col="todo"] .leadColHead .leadColN')) && !!(await page.$('#g4Board .leadCard[data-g4card="project|pj_goals"] .leadMeta .leadTaskCount')) && /Hold and drag/.test(await txt(page, '#g4Board .leadDragHint')));
     {   /* hold-and-drag (a mouse drag) moves a card to another column, as on the leadership board */
-      const from = await page.$('[data-g4card="project|pj_kit"] .leadMeta'), to = await page.$('#g4Board .leadCol[data-g4col="done"]');
+      const from = await page.$('[data-g4card="project|pj_kit"] .leadMeta'), to = await page.$('#g4Board [data-g4lane="project"] .leadCol[data-g4col="done"]');
       await page.evaluate(() => document.querySelector('#g4Board').scrollIntoView({ block: 'start' })); await page.waitForTimeout(200);
       const a = await from.boundingBox(), b = await to.boundingBox();
       await page.mouse.move(a.x + 8, a.y + 4); await page.mouse.down(); await page.mouse.move(a.x + 30, a.y + 20, { steps: 4 }); await page.mouse.move(b.x + b.width / 2, b.y + 60, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1200);
-      ok('… dragging a card onto Done moves it there (and saves it)', await page.$eval('#g4Board .leadCol[data-g4col="done"]', (c) => !!c.querySelector('[data-g4card="project|pj_kit"]')));
+      ok('… dragging a card onto Done moves it there (and saves it)', await page.$eval('#g4Board [data-g4lane="project"] .leadCol[data-g4col="done"]', (c) => !!c.querySelector('[data-g4card="project|pj_kit"]')));
     }
     await page.click('[data-g4exp="project|pj_goals"]'); await page.waitForTimeout(300);
     ok('… a tap on a card shows its tasks right there, to tick', /Hang the nets/.test(await txt(page, '[data-g4card="project|pj_goals"] .g4KTasks')) && !!(await page.$('[data-g4card="project|pj_goals"] [data-g4tick="tk_hang"]')));
-    const sideways = () => page.evaluate(() => { const c = document.querySelector('#g4Board .leadCols'); return { page: document.documentElement.scrollWidth - innerWidth, cols: c ? c.scrollWidth - c.clientWidth : 0 }; });
+    const sideways = () => page.evaluate(() => { const c = [...document.querySelectorAll('#g4Board .leadCols')]; return { page: document.documentElement.scrollWidth - innerWidth, cols: Math.max(0, ...c.map((x) => x.scrollWidth - x.clientWidth)) }; });
     { const w = await sideways(); ok('… an opened card never makes the board slide sideways: only up and down', w.page <= 1 && w.cols <= 1, w); }
     await shot(page, '3-board');
     await page.click('[data-g4look="time"]'); await page.waitForSelector('#g4Tl');
@@ -170,6 +168,11 @@ try {
     { await page.click('[data-g4inlook="board"]').catch(() => {}); await page.waitForTimeout(250); const w = await sideways(); ok('… nor does a project’s own board', w.page <= 1 && w.cols <= 1, w); await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200); }
     ok('a project’s page: its bar and its tasks — no rock to put it in', /Fix the goal nets/.test(await txt(page, '.g4H')) && !/Part of 🪨/.test(await txt(page, '#g4Page')) && !(await page.$('#g4RockSel')) && /1 of 2 tasks done · 50%/.test(await txt(page, '#g4Cnt')));
     await page.click('[data-g4inlook="list"]').catch(() => {}); await page.waitForTimeout(200);
+    ok('a project can have a priority — High · Normal · Low — and starts at Normal (it is optional)', (await page.$$eval('#g4PriPick [data-g4pri]', (b) => b.map((x) => x.textContent.trim() + (x.classList.contains('on') ? '*' : '')).join())) === 'High,Normal*,Low');
+    await page.click('#g4PriPick [data-g4pri="pj_goals|low"]'); await page.waitForTimeout(900);
+    ok('… Low is saved (the server’s “later”)', mem.projects.projects.find((p) => p.id === 'pj_goals').pri === 'later' && !!(await page.$('#g4PriPick [data-g4pri="pj_goals|low"].on')));
+    await page.click('#g4PriPick [data-g4pri="pj_goals|high"]'); await page.waitForTimeout(900);
+    ok('… and High', mem.projects.projects.find((p) => p.id === 'pj_goals').pri === 'high');
     await page.fill('#g4TaskIn', 'Paint the posts'); await page.press('#g4TaskIn', 'Enter'); await page.waitForTimeout(1200);
     const nt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Paint the posts');
     ok('… a task added there is part of the project, in the ministry’s list', nt && nt.projId === 'pj_goals' && nt.listId === 'tl_sp', nt);
@@ -178,17 +181,19 @@ try {
     ok('ticking one on the project’s page moves its bar', /2 of 3 tasks done · 67%/.test(await txt(page, '#g4Cnt')) && mem.gpTasks.tasks.find((t) => t.id === 'tk_hang').done);
     await shot(page, '4-project');
     // Rocks
-    await page.click('#g4BackIn'); await page.waitForTimeout(300);
-    await page.click('[data-g4look="list"]'); await page.click('#g4ShowP [data-g4show="rocks"]'); await page.waitForSelector('#g4RpList');
+    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.waitForSelector('#g4Board');
+    ok('… on the board a High project wears its tag; rocks wear none (they are the top priority already)', /High/.test(await txt(page, '[data-g4card="project|pj_goals"] .g4Pri.high')) && !(await page.$('[data-g4lane="rock"] .g4Pri')));
+    await shot(page, '3c-board-priority');
+    await page.click('[data-g4look="list"]'); await page.waitForSelector('#g4RpList');
     const rocks = await page.$$eval('#g4RpList .gdCol[data-gdcol]', (b) => b.map((x) => x.getAttribute('data-gdcol') + ' ' + x.textContent));
-    ok('Rocks only: this quarter’s, a column each', rocks.some((c) => /^rock\|r1 /.test(c) && /Start a girls’ football league/.test(c)) && !rocks.some((c) => /Wash the kit/.test(c)) && !rocks.some((c) => /^(project|in|list)\|/.test(c)), rocks.map((c) => c.slice(0, 60)));
+    ok('the list: this quarter’s rocks, a column each, and no Inbox', rocks.some((c) => /^rock\|r1 /.test(c) && /Start a girls’ football league/.test(c)) && !rocks.some((c) => /^(in|list)\|/.test(c)), rocks.map((c) => c.slice(0, 60)));
     await page.click('#g4RpList [data-g4open="rock|r1"]'); await page.waitForSelector('#g4BackIn');
     ok('a rock opens on This week, beside All tasks', !!(await page.$('[data-g4rv="week"].on')) && (await page.$$('[data-g4rv]')).length === 2);
     await page.click('[data-g4rv="all"]'); await page.waitForTimeout(200);
     ok('a rock’s page lists its own tasks, like a project’s', /Ask the school for a field/.test(await txt(page, '#g4Page')) && !/Fix the goal nets/.test(await txt(page, '#g4RockTasks')) && !(await page.$('#g4NewInRock')));
     await shot(page, '5-rock');
     // a new project opens on its own page, ready for its first task
-    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.click('#g4ShowP [data-g4show="all"]'); await page.waitForSelector('#g4Plus'); await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
+    await page.click('#g4BackIn'); await page.waitForTimeout(300); await page.waitForSelector('#g4Plus'); await page.click('#g4Plus'); await page.waitForSelector('#g4Box');
     ok('＋ makes a project or a rock — never a project inside a rock', (await page.$$('#g4Box [data-g4boxkind]')).length === 2 && !(await page.$('#g4BoxRock')));
     await page.fill('#g4BoxIn', 'Mark the pitch'); await page.click('#g4BoxGo'); await page.waitForTimeout(1200);
     const mp = mem.projects.projects.find((p) => p.title === 'Mark the pitch');
@@ -238,7 +243,7 @@ try {
     await page.click('#gptAddBtn'); await page.waitForTimeout(1300);
     const pt = (mem.gpTasks.tasks || []).find((t) => t.title === 'Order cones');
     ok('… saved, part of the project', pt && pt.projId === 'pj_goals' && pt.listId === 'tl_sp', pt);
-    const order = pt ? await page.$$eval('[data-gptitem="' + pt.id + '"] .g4Links > .g4Link', (l) => l.map((x) => x.className)) : [];
+    const order = pt ? await page.$$eval('[data-gptitem="' + pt.id + '"] .g4Links .g4Link', (l) => l.map((x) => x.className)) : [];
     ok('… and it says its project, the one thing it is linked to', order.length === 1 && /proj/.test(order[0] || ''), order);
     await page.click('#gtAdd'); await page.waitForSelector('#gtNew');
     ok('… and the next new task in this list starts on the project used last', !!(await page.$('#g4PartRow [data-g4part2="project|pj_goals"].on')));
@@ -286,7 +291,7 @@ try {
     await page.waitForTimeout(400);
     ok('a tab still jumps straight to its list, and it stays there', sl3.list === 'tl_sp' && sl3.at < 2 && (await page.evaluate(() => S.gptList)) === 'tl_sp', sl3);
     await page.click('#g4Seg [data-g4part="rp"]'); await page.waitForSelector('#g4RpBar'); await page.click('[data-g4look="list"]'); await page.waitForSelector('#g4RpList');
-    ok('Rocks & Projects: the tab is the title — no big heading saying it again', !(await page.$('#g4Page .g4H')) && !(await page.$('#g4Page .g4LeadTop')) && !!(await page.$('#g4RpBar.g4RpSlim')));
+    ok('Rocks & Projects: the tab is the title — no big heading saying it again', !(await page.$('#g4Page .g4H')) && !(await page.$('#g4Page .g4LeadTop')) && !!(await page.$('#g4RpBar.g4RpLine')));
     await page.click('#g4Seg [data-g4part="tasks"]'); await page.waitForTimeout(400);
     await page.click('[data-gptlist="tl_sp"]').catch(() => {}); await page.waitForTimeout(300);
     if (!(await page.$('#g4Rl.open'))) { await page.click('[data-g4rl]'); await page.waitForTimeout(200); }
@@ -353,6 +358,11 @@ try {
     ok('a task shows who has it as a face and a first name', row.face && /Kim/.test(row.who), row);
     { const far = await page.$eval('.g4Pane.on [data-gptitem="tk_ask"] .g4Meta', (m) => { const w = m.querySelector('.g4Whos').getBoundingClientRect(), r = m.getBoundingClientRect(), cs = getComputedStyle(m); return { last: m.lastElementChild.classList.contains('g4Whos'), gap: Math.round(r.right - parseFloat(cs.paddingRight) - w.right) }; }); ok('… the face and name come last, at the far right of the line', far.last && Math.abs(far.gap) <= 2, far); }
     ok('… and when, who and what it is part of sit on one line under its name', row.link && row.date && !row.chipsInBtn && !row.add, row);
+    { const flow = await page.$eval('.g4Pane.on [data-gptitem="tk_ask"] .g4Meta', (m) => { const L = m.querySelector('.g4MetaL'), k = L.querySelector('.g4Link'), c = L.querySelector('.gtChip'), kc = getComputedStyle(k), cc = c ? getComputedStyle(c) : null, tops = [...L.children].map((x) => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)), w = m.querySelector('.g4Whos').getBoundingClientRect();
+        return { flow: m.classList.contains('g4Flow'), linkBox: kc.backgroundColor, chipBorder: cc ? cc.borderTopWidth : '0px', oneLine: Math.max(...tops) - Math.min(...tops) <= 3 && Math.abs(Math.round(w.top + w.height / 2) - tops[0]) <= 6, inside: L.getBoundingClientRect().right <= w.left + 1 }; });
+      ok('… as one flowing line of quiet words — no boxes round the list or the rock — that never wraps under the face', flow.flow && /rgba\(0, 0, 0, 0\)|transparent/.test(flow.linkBox) && flow.chipBorder === '0px' && flow.oneLine && flow.inside, flow); }
+    ok('no “back to the GP Tasks everyone has” bar in the four tabs', !(await page.$('.gdTry')));
+    { const gap = await page.$eval('.g4Pane.on [data-gptitem="tk_cones"]', (e) => Math.round(e.querySelector('.g4MetaL').getBoundingClientRect().top - e.querySelector('.gtNotes').getBoundingClientRect().bottom)); ok('… with room between a task’s note and that line', gap >= 8, gap); }
     const mum = (mem.gpTasks.tasks || []).find((t) => t.title === 'Call my mum');
     const dayTwice = await page.evaluate(() => { let day = '', bad = [], n = 0; document.querySelectorAll('.g4Pane.on .gtOpen > *').forEach((el) => { if (el.classList.contains('gtDay')) { day = el.getAttribute('data-gptday') || ''; return; } if (!/^\d{4}-/.test(day)) return; n++; el.querySelectorAll('.g4Meta .gtChip:not(.who):not(.list):not(.from)').forEach((c) => { if (/Today|Tomorrow|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/.test(c.textContent)) bad.push(c.textContent); }); }); return { n, bad }; });
     ok('a task under its day’s heading doesn’t say the day again', dayTwice.n > 0 && !dayTwice.bad.length, JSON.stringify(dayTwice));
