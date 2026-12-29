@@ -4078,6 +4078,36 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
   (`#gtNewNotes`), Save stuck to its foot (`#gptAddBtn`), ✕ (`#g4NewX`) / Esc / the dim to close. The old ids, so 12-tasks.js binds and saves it unchanged.
 - **☆ in the Inbox too** (Andrew: "in the inbox would be another place where you can … star … your big 3 weekly goals"): the Inbox's open tasks carry the
   same ☆ / ★ as This week (`gtListHtml_` passes `{star:true}` for the main list while the four tabs are on; `g4StarHtml_`, `[data-g4goal]`, three goals at most).
+- **A task is done or not** (Andrew: "the to do, doing, done thing … that's only for the projects and rocks, not for tasks … you just press the little
+  check button"): `G4_TASK_STAGES=false` / `g4NoStages_()` — in the four tabs a task's sheet has no `#gtStage`, its row no stage chip, and a project's
+  page is its tasks to tick (no List | Board of tasks, no ▶ Start). A rock's or project's own To do · Doing · Done is unchanged.
+- **The top row is a switch** (Andrew: "it looks like it's just one thing, not separated by the tasks, projects and rocks, and issues"): Tasks ·
+  Rocks/Projects · Issues sit in one rounded box, the open one a raised white pill (`.g4Slim .g4Seg`); the lists under it keep their underline, so the
+  two rows read as two levels.
+- **A task's row** (Andrew: "I really like the face … of the people assigned … if it's assigned to a rock or a project … integrated into that task.
+  And if it's not linked … a little thing that says you can link"): under the name is ONE line (`g4RowMetaHtml_` → `.g4Links.g4Meta`, in place of the
+  chips inside the row's button): when, its list, what it is part
+  of as a soft pill, and last, at the far right, who — a small face and a first name (`g4WhoChip_`, `.g4Whos .g4Who .avatar.g4Face`) — (`.g4Link.proj` blue, `.g4Link.rock` amber; `g4LinkInner_`). Part of nothing (main app, a task I may change): a quiet dashed
+  **🔗 Link to a rock / project** (`[data-g4linkadd]`) opening the new-task form's chooser in a small box (`#g4LinkBox`, `T.linkFor`, drawn into
+  `#g4PopRoot` by `g4PopDraw_`); a tap links it at once (`g4LinkPick_`). **No six dots**: tasks can't be dragged into an order in the four tabs —
+  they sit by day, then time (`gtListHtml_` while `slim`). A faint line sits between one task and the next (`.g4Pane .gtItem + .gtItem`; a single
+  list is wrapped in `.g4Pane.on.solo` too).
+- **☆ with three goals already** (Andrew: "a pop-up … this is full, and show your weekly goals"): `#g4SwapBox` (`T.swap`) lists the three; a tap on one
+  (`[data-g4swap]`) swaps this task in for it, "Keep my three" leaves them.
+- **Rocks/Projects → List is the simple view's board** (Andrew: "in the simple view … where the board is … take that exactly … where the list is"):
+  `g4ColsHtml_` draws 94-gptodo.js's own `gdBoardHtml_` inside `#g4RpList.g4ColsWrap` — a column a rock or project with its tasks, swiped, names on top
+  to jump, a task held or dragged into another column, ＋ Add a task, ＋ New project — with that file's own handlers and sheets (`gdSheetHtml_`, added by
+  `g4PageHtml_`). Ours: whose it shows follows `#g4Team`, which columns follow Both / Rocks / Projects (rocks and projects only — no Inbox
+  and no loose tasks: "inbox will just be where the tasks are"), and a column's head opens the four tabs' own page (`data-g4open`). `gdCols_` is swapped for the call and
+  put back. Without 94-gptodo.js (`g4ColsOk_`) the older list (`g4RpListHtml_`) draws.
+- **Rocks/Projects' filter is things to tap** (Andrew: "where it shows my teams and then both, when I click on it, nothing happens … a small checkbox
+  … view mine or view all … low key"): no drop-downs — Both · 🪨 Rocks · 📁 Projects are pills (`#g4ShowP [data-g4show]`), the three looks beside them,
+  and under them a quiet tick **Only mine** (`#g4OnlyMine`: `T.team` 'me' = what has my name on it; unticked 'mine' = all my teams'). Picking one team
+  alone is gone from this bar.
+- **The day isn't said twice** (Andrew: "don't show that date again because it's already in that thing above"): a task drawn under its day's own heading (a list's Today / Tomorrow / a day, and This week's days — `opt.day` on `gtItemHtml_`, four tabs only) has no day chip; only its time when it has one. Under Overdue, Requests and No date the day stays.
+- **A plain tap on the Rocks/Projects page redrew it** (`#g4Page` carries `data-g4part`, which the click listener took for a tab): every drop-down and tick shut under the finger. The listener now ignores the wrapper.
+- **The unlinked hint is a ＋** (`.g4LinkPlus` in `[data-g4linkadd]`).
+- **✕ on the Lists sheet** (`#g4ListsX`, top corner, stuck in sight as the list scrolls): out in one tap, beside Done at the foot.
 - **A pop-up is open: the page behind stays still** (Andrew: "you can still scroll in the back behind it"; for every `.gtSheet` and `.g4Box`, everyone):
   `html:has(.gtSheet) { overflow-y:hidden }`, the dim behind a sheet is `touch-action:none`, and a sheet is `overscroll-behavior:contain`.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.

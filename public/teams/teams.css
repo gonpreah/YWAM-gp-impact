@@ -9868,3 +9868,59 @@ input[type=text].g4NewTitle:focus { outline:none; border-bottom-color:var(--acce
 html:has(.gtSheet), html:has(.g4Box) { overflow-y:hidden; }
 .scrim:has(+ .gtSheet), .g4Scrim { touch-action:none; }
 .gtSheet { overscroll-behavior:contain; }
+
+/* GP Tasks' four tabs: the top row is a switch, not another row of tabs (Dec 2026, Andrew: "it looks like it's just one thing, not separated by the
+   tasks, projects and rocks, and issues") — one rounded box with three places, the open one a raised white pill; the lists under it keep their underline */
+.g4Row.g4Slim { border-bottom:0; margin:2px 0 14px; }
+.g4Slim .g4Seg { display:flex; gap:3px; padding:3px; border-radius:14px; background:var(--surface2); overflow:visible; }
+.g4Slim .g4Tab { flex:1 1 auto; justify-content:center; min-height:38px; padding:6px 8px; margin:0; border:0; border-radius:11px; color:var(--muted); font-size:13.5px; font-weight:600; }
+.g4Slim .g4Tab.on { background:var(--surface); color:var(--ink); font-weight:700; box-shadow:0 1px 3px var(--shadowSoft), 0 0 0 1px var(--line); }
+.g4Slim .g4Tools { bottom:calc(100% + 5px); }
+@media (max-width:359px) { .g4Slim .g4Tab { padding:6px 5px; margin:0; font-size:13px; } }
+
+/* GP Tasks' four tabs: a task's row — when, who (a face and a name) and what it is part of on one line under its name (90-gptabs.js g4MetaHtml_) */
+.g4Links.g4Meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:0 8px 10px 44px; margin-top:-4px; }
+.g4Meta .gtChip { display:inline-flex; align-items:center; }
+.gtChip.who.g4Who { gap:5px; padding:0 6px 0 0; border:0; background:none; color:var(--ink); font-weight:600; }
+.avatar.g4Face { width:22px; height:22px; border-width:1px; flex:none; object-fit:cover; } .avatar.g4Face.ph { font-size:10px; color:var(--muted); display:inline-grid; place-items:center; }
+.g4Meta .g4Link { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:600; line-height:1.35; }
+.g4Meta .g4Link.proj { background:var(--accentSoft); color:var(--accent); }
+.g4Meta .g4Link.rock { background:var(--banner); color:var(--bannerInk); }
+.g4Meta .g4Link.add { padding:2px 9px; border:1px dashed var(--border2); background:none; color:var(--muted); font-weight:500; }
+/* the small boxes: link a task, and "your three goals are full" */
+.g4LinkBox .g4LinkFor, .g4SwapBox .sub { margin:0; overflow-wrap:anywhere; }
+.g4LinkBox .g4PartRow { margin:0; }
+.g4SwapRow { display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:9px 12px; border:1px solid var(--border2); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; text-align:left; cursor:pointer; }
+.g4SwapN { flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--surface2); font-size:12.5px; font-weight:700; }
+.g4SwapT { flex:1; min-width:0; overflow-wrap:anywhere; } .g4SwapP { flex:none; font-size:12.5px; color:var(--muted); }
+
+/* GP Tasks' four tabs: a faint line between one task and the next (Dec 2026, Andrew: "small … faint divider lines … which one you're looking at") */
+.g4Pane .gtItem + .gtItem { border-top:1px solid var(--line); }
+.g4Pane .gtWeek .gtItem + .gtItem { border-top:1px solid var(--line); }
+/* Rocks/Projects → List: the simple view's swiped board, inside the four tabs */
+.g4ColsWrap .gdJump { margin-top:2px; }
+.g4ColsWrap .gdColH { font-family:inherit; }
+/* a task's row: the star sits level with the name, and the line under the name sits close to it */
+.g4Pane .gtRow .g4Star { width:34px; height:34px; margin:-5px -4px 0 0; font-size:21px; }
+.g4Pane .gtRow { padding-bottom:6px; }
+.g4Pane .gtRow + .g4Meta { margin-top:-2px; }
+.g4Pane .gtRow:has(.g4Star) + .g4Meta { margin-top:-8px; }
+.g4Pane .gtItem:not(:has(.g4Meta)) .gtRow { padding-bottom:10px; }
+.g4LinkBox .g4PartL small { display:none; }
+.g4Meta .g4Whos { display:inline-flex; align-items:center; gap:8px; margin-left:auto; }
+
+/* GP Tasks' four tabs → Rocks/Projects: which to look through as pills, a quiet "Only mine" tick — no drop-downs (90-gptabs.js g4RpBarHtml_) */
+.g4RpBar.g4RpPills { display:block; margin:0 0 10px; }
+.g4RpPills .g4RpTop { display:flex; align-items:center; gap:8px; }
+.g4ShowP { flex:1 1 auto; min-width:0; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .g4ShowP::-webkit-scrollbar { display:none; }
+.g4ShowP .g4Pill { flex:none; min-height:34px; padding:5px 12px; font-size:13.5px; }
+.g4RpPills .g4LookI { flex:none; }
+.g4OnlyMine { display:inline-flex; align-items:center; gap:6px; margin:8px 0 0 2px; font-size:12.5px; color:var(--muted); cursor:pointer; }
+.g4OnlyMine input { width:15px; height:15px; margin:0; accent-color:var(--accent); }
+@media (max-width:420px) { .g4RpPills .g4LkB .g4LkW { display:none; } }
+
+/* the Lists sheet: ✕ in its top corner, in sight while the list scrolls */
+.g4ListsSheet .g4ListsTop { position:sticky; top:-16px; z-index:2; margin:-16px -16px 6px; padding:14px 16px 8px; background:var(--surface); border-radius:18px 18px 0 0; }
+
+.g4Meta .g4Link.add { display:inline-flex; align-items:center; gap:5px; }
+.g4Meta .g4Link.add .g4LinkPlus { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; background:var(--accent); color:var(--accentInk); font-size:11px; font-weight:800; line-height:1; }
