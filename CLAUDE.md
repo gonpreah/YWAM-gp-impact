@@ -3802,7 +3802,8 @@ rocks." (This replaces what the two sections below say where they differ.)
   place (carried over from the last plan), who leads, translates and leads worship, the agenda (`#lmSpAgText` / `#lmSpAgAdd`,
   `[data-lmspdel]`, ≤15) and a note. Kept as `run.staffPlan` (`leadMeetUpdate({staffPlan})` → `cleanStaffPlan_`) and in the
   meeting's record (`leadMeetEnd` → `rec.staffPlan`). Typing never redraws: each box saves 700 ms after the last key
-  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` laid back over any answer in `lmApply_`). The message (`lmStaffText_`, `#lmSpText`)
+  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` — or the save on its way, `S.meetSpFly` — laid back over any answer in `lmApply_`; one save at a time; the boxes read
+  the meeting as it is now, `spRun()` — Dec 2026: an answer landing mid-typing used to wipe who leads). The message (`lmStaffText_`, `#lmSpText`)
   is the plan plus the meeting's "what to tell our teams" as the announcements → **Copy for the group chat** (`#lmSpCopy`),
   Share, Telegram (`#lmSpTg`); Past meetings show it with Copy (`[data-lmspcopy]`). Khmer §178.
 
