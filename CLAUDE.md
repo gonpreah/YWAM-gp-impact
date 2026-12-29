@@ -9377,8 +9377,9 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
 - **Issues**: Make a task (what we will do, in 7 days; the task is made first, then the issue settled), New project, up a step (`issueMove`), Solved; a
   stuck task makes an issue. In the leadership meeting an issue on the table also has Make it a project / a rock (`gdMeetBtnsHtml_`).
 - **Deleting**: a task (its sheet), a project or a rock (its page; its tasks are kept).
-- While on (`gdOn_`) it stands in for GP Tasks, Projects, Rocks & Projects and Issues wherever the app opens them (`gdTakes_`, `gdEnter_`). **Andrew's four
-  tabs stay the default for testers** — "Try the simple view" / "Back to the four tabs" (`gp-gd` on the phone); opened to everyone, this is the default.
+- While on (`gdOn_`) it stands in for GP Tasks, Projects, Rocks & Projects and Issues wherever the app opens them (`gdTakes_`, `gdEnter_`). **Opened to everyone 29 Dec 2026,
+  with no way back on the page** (Uriah: "don't give the option to go back just push the new one"): Andrew's four tabs are still a beta part, opened
+  from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
   A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
 
 ## The first rock, for everyone on staff (api.js learnStart, teams/75-learn.js; Dec 2026, Uriah)

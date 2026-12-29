@@ -183,7 +183,11 @@ ok('a task can be deleted', !T('Left behind') && !/Left behind/.test(await p.inn
 await p.evaluate(() => pjOpen_('issues')); await w(p); ok('Issues opened from elsewhere lands on this Issues', !!(await p.$('#gdPage[data-gdv="issues"]')));
 await p.evaluate(() => { pjT_().sheet = { k: 'rock', id: 'r1' }; pjT_().part = 'projects'; S.view = 'projects'; render(); }); await w(p); ok('… a rock too', /girls’ football/.test(await p.innerText('.gdHd')));
 /* the switch */
-await act(p, '[data-gda="old"]'); ok('one tap back to the way it was, and forward again', !(await p.$('#gdPage')) && !!(await p.$('.gdTry'))); await act(p, '.gdTry'); ok('…', !!(await p.$('#gdPage')));
+ok('opened to everyone: no way back on the page', !(await p.$('[data-gda="old"]')) && !/four tabs|as it was/i.test(await p.innerText('#main')));
+{ const o = await open('nel', { gd: '0' }); await o.waitForSelector('#gdPage'); ok('… and one who went back before has it again', true); await o.context().close();
+  const n = await open('nel', { gd: '4' }); await n.waitForSelector('#gdPage'); ok('… nobody but a tester can be on the four tabs', true); await n.context().close();
+  const a = await open('ada'); await a.waitForSelector('#gdPage'); await a.evaluate(() => { S.view = 'beta'; render(); }); await act(a, '[data-betago="gptabs"]');
+  ok('an admin opens Andrew’s four tabs from the Beta page', !!(await a.$('#g4Seg')) && !(await a.$('#gdPage'))); await act(a, '.gdTry'); ok('… and comes back to everyone’s', !!(await a.$('#gdPage'))); await a.context().close(); }
 await p.context().close();
 
 /* a leader: another campus out of reach, up to the L10 */

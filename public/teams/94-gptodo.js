@@ -20,7 +20,7 @@
    A ministry's own tasks page and the separate GP Tasks app are as they were. Words {en, km}, the Khmer a draft. */
 var GD_TX={
   today:{en:'Today',km:'ថ្ងៃនេះ'}, tomorrow:{en:'Tomorrow',km:'ថ្ងៃស្អែក'}, nextWk:{en:'In a week',km:'មួយសប្ដាហ៍ទៀត'}, pickDay:{en:'Day and time',km:'ថ្ងៃ និងម៉ោង'}, upcoming:{en:'Upcoming',km:'ខាងមុខ'}, projects:{en:'Projects',km:'គម្រោង'}, issues:{en:'Issues',km:'បញ្ហា'}, home:{en:'My Home',km:'ទំព័រដើម'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}, failed:{en:'Couldn’t load — pull down to try again.',km:'ផ្ទុកមិនបាន — ទាញចុះដើម្បីព្យាយាមម្តងទៀត។'},
-  tryNew:{en:'✨ Try the simple view',km:'✨ សាកទិដ្ឋភាពងាយ'}, tryOld:{en:'Back to the four tabs',km:'ត្រឡប់ទៅផ្ទាំងបួន'}, tryOld2:{en:'Back to GP Tasks as it was',km:'ត្រឡប់ទៅ GP Tasks ដូចមុន'},
+  tryNew:{en:'✨ Try the simple view',km:'✨ សាកទិដ្ឋភាពងាយ'}, tryBack:{en:'← Back to the GP Tasks everyone has',km:'← ត្រឡប់ទៅ GP Tasks ដែលគ្រប់គ្នាប្រើ'},
   nTodo:{en:'{n} to do',km:'ត្រូវធ្វើ {n}'}, late:{en:'Late',km:'យឺត'}, toToday:{en:'Move to today',km:'ប្ដូរមកថ្ងៃនេះ'}, noneToday:{en:'Nothing left for today.',km:'ថ្ងៃនេះអស់ហើយ។'}, nonePlan:{en:'Nothing planned.',km:'មិនទាន់មានអ្វី។'}, doneToday:{en:'Done today · {n}',km:'រួចថ្ងៃនេះ · {n}'},
   asked:{en:'Asked of your team',km:'គេស្នើមកក្រុមអ្នក'}, accept:{en:'Accept',km:'ទទួល'}, decline:{en:'Not this time',km:'មិនមែនលើកនេះ'}, by:{en:'From {name}',km:'ពី {name}'},
   top:{en:'My top 3 this week',km:'អាទិភាព ៣ របស់ខ្ញុំសប្ដាហ៍នេះ'}, topN:{en:'{n} of 3',km:'{n} ក្នុង 3'}, choose:{en:'Choose a task or project',km:'ជ្រើសកិច្ចការ ឬគម្រោង'}, topAdd:{en:'Put in my top 3',km:'ដាក់ក្នុងអាទិភាព ៣'}, topRm:{en:'Take out of my top 3',km:'យកចេញពីអាទិភាព ៣'}, topIn:{en:'In your top 3 this week.',km:'ក្នុងអាទិភាព ៣ សប្ដាហ៍នេះ។'}, topOut:{en:'Taken out of your top 3.',km:'បានយកចេញពីអាទិភាព ៣។'},
@@ -43,8 +43,11 @@ var GD_TX={
 function gd_(k, p){ var x=GD_TX[k], s=x ? (LANG==='km' ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(a){ s=s.split('{'+a+'}').join(p[a]); }); return s; }
 var GD_ROCKS=4, GD_VIEWS=['today','upcoming','projects','issues'];
 function gdBeta_(){ return typeof featureOn_==='function' && typeof BETA_C!=='undefined' && !!BETA_C.gptodo && featureOn_('gptodo') && typeof pjOn_==='function' && pjOn_(); }
-function gdOn_(){ if(!gdBeta_()) return false; var w=lsGet('gp-gd'); return w==='1' || (w!=='0' && !!((S.beta||{}).open||{}).gptodo); }
-function gdSet_(on){ lsSet('gp-gd', on ? '1' : '0'); S.gptOpen=null; S.gptPageScope=null; S.view='tasks'; S.wk=''; gdT_().sheet=null; }
+/* Opened to everyone this is GP Tasks, with no way back on the page (Dec 2026, Uriah: "don't give the option to go back just push the new one").
+   Andrew's four tabs are the Beta page's own Open, for admins with the Beta view on ('4' on the phone; an older '0' no longer counts). */
+function gdOpen_(){ return !!((S.beta||{}).open||{}).gptodo; }
+function gdOn_(){ if(!gdBeta_()) return false; var w=lsGet('gp-gd'); return gdOpen_() ? !(w==='4' && typeof g4Beta_==='function' && g4Beta_()) : w==='1'; }
+function gdSet_(on){ lsSet('gp-gd', on ? '1' : '4'); S.gptOpen=null; S.gptPageScope=null; S.view='tasks'; S.wk=''; gdT_().sheet=null; }
 function gdT_(){ return S.gd || (S.gd={ v:'today', at:'', look:lsGet('gp-gd-look')==='board' ? 'board' : 'list', team:'mine', day:0, sheet:null, dn:'', face:'' }); }
 /* the pages this stands in for; a ministry's own tasks page is left alone */
 function gdTakes_(){ return gdOn_() && (S.view==='gp4' || S.view==='projects' || (S.view==='tasks' && !S.gptPageScope)); }
@@ -133,10 +136,10 @@ function gdSegHtml_(on){
   var T=gdT_(), late=S.gpt ? gdLive_().filter(function(x){ return !x.done && x.due && x.due<=todayStr() && gdMine_(x); }).length : 0, cur=on==='calendar' ? '' : T.v;
   return '<div class="gdTabs" id="gdTabs" role="tablist">'+GD_VIEWS.map(function(v){ var n=v==='today' ? late : v==='issues' && pjT_().d ? gdIssues_().length : 0; return '<button role="tab" class="'+(cur===v?'on':'')+'" aria-selected="'+(cur===v)+'" data-gda="tab" data-gdv="'+v+'">'+esc(gd_(v))+(n ? '<i>'+n+'</i>' : '')+'</button>'; }).join('')+'</div>';
 }
-function gdTryHtml_(){ return gdBeta_() && !gdOn_() ? '<button class="gdTry" data-gda="try">'+esc(gd_('tryNew'))+'</button>' : ''; }
+function gdTryHtml_(){ return gdBeta_() && !gdOn_() ? '<button class="gdTry" data-gda="try">'+esc(gd_(gdOpen_() ? 'tryBack' : 'tryNew'))+'</button>' : ''; }
 function gdPageHtml_(){
   gdEnter_(); var T=gdT_();
-  var h='<div class="gdTopBar"><button class="linkbtn" data-gda="home" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(gd_('home'))+'</button><button class="linkbtn" data-gda="old">'+esc(gd_(typeof g4Beta_==='function' && g4Beta_() ? 'tryOld' : 'tryOld2'))+'</button></div>'+gdSegHtml_();
+  var h='<div class="gdTopBar"><button class="linkbtn" data-gda="home" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(gd_('home'))+'</button></div>'+gdSegHtml_();
   pjNeed_(); if(!S.gpt && !S.gptLoading && !S.gptErr) setTimeout(function(){ if(!S.gpt && !S.gptLoading) gptLoad_(); }, 0);
   if(!S.gpt || !pjT_().d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr || pjT_().err ? gd_('failed') : gd_('loading'))+'</p></div>';
   if(S.gptOpen){ if(gdTask_(S.gptOpen)) T.sheet={ k:'task', id:S.gptOpen }; S.gptOpen=null; }
@@ -378,7 +381,7 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='none') return;
     if(a==='tick') return gdTick_(id); if(a==='star') return gdStar_(el.getAttribute('data-gdref'));
     gpTap();
-    if(a==='try' || a==='old'){ gdSet_(a==='try'); if(a==='try'){ T.v='today'; T.at=''; } render(); window.scrollTo(0,0); return; }
+    if(a==='try'){ gdSet_(true); T.v='today'; T.at=''; render(); window.scrollTo(0,0); return; }
     if(a==='home'){ T.sheet=null; if(S.gptHw && typeof hwCloseApp_==='function' && typeof hwOn_==='function' && hwOn_()){ S.gptHw=false; hwCloseApp_('tasks', function(){ S.view='week'; }); return; } S.view='week'; render(); window.scrollTo(0,0); return; }
     if(a==='tab') return gdGo_(v); if(a==='go') return gdGo_('projects', key); if(a==='back') return gdGo_('projects');
     if(a==='open') return gdOpenSheet_({ k:'task', id:id }); if(a==='close'){ T.sheet=null; render(); return; }
