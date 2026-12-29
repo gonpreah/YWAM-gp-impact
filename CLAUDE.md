@@ -9504,6 +9504,22 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
   A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
 
+## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew)
+"The 32 step thing is quite a lot … make it more interactive … it actively shows you where to go in the app … start from the home, my home … when you
+complete the thing, let's do like confetti." This replaces the 32-task starter rock for everyone (`LEARN_AUTO=false` in 75-learn.js: `learnMake_` no
+longer makes it by itself — a first-90-days plan still makes its own; rocks already made stay as they are).
+- **Ten steps in four chapters** (`GUIDE`; the server's `GUIDE_STEPS` holds the same ids): Your people (find your mentor, ask for a mentor, ask for a
+  1-on-1) · Your week (weekly goals, chores and cooking) · Our base (team and structure, the leave form) · Tasks and projects (add a task, open a
+  project, star a top 3).
+- **A card on top of My Home** (`guideCardHtml_`, `#guCard`, put in by `guideAfterRender_()` after every render): n / 10, the next step, **▶ Show me**
+  (`[data-gu="show|id"]`), Hide (for today). It opens the list (`S.view='guide'`, `guideHtml_`, `#guPage`, `[data-guch]`, `[data-gustep]`).
+- **Show me** (`guShow_`): goes to My Home first, then rings each thing to tap in turn (`#guideRing`, the learn ring's own CSS; each step's `path` is
+  [selector, words]); the person taps the real thing. On the last screen: "🎉 You found it!", what to do there, **Done ✓** (`[data-gu="done|id"]`).
+  "I know this one ✓" ticks without walking; lost → "Take me to My Home". A chapter's last step brings confetti and a cheer (`#guCheer`).
+- **Kept** on the staff record as `guide` = {done: {id: date}} (`guideSave(user, pin, done)`, only known ids; the boot's own card carries `guide`),
+  and on the phone (`gp-guide`) until sent. Nothing is made in GP Tasks. Staff only; under a test browser only with `gp-guide-test`.
+- Words inline {en, km} (`GU_TX`), Khmer a draft. tests/test-guide-ui.mjs (`GU_SHOTS=<folder>`). sw.js SHELL v105.
+
 ## The first rock, for everyone on staff (api.js learnStart, teams/75-learn.js; Dec 2026, Uriah)
 "Put a project in every single person, every staff person on Poipet and Siem Reap … finish the app tutorial … if they have already done the
 tasks, it would show the tasks as done … but then let them pick the future ones." The SOMD starter rock "Learn the YWAM GP app" (LEARN_STEPS)
