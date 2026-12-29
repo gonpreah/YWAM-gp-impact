@@ -54,6 +54,7 @@ var G4_TX={
   onlyMine:{en:'Only mine',km:'តែរបស់ខ្ញុំ'},
   laneR:{en:'This quarter’s priorities',km:'អាទិភាពនៃត្រីមាសនេះ'}, laneP:{en:'Everything else with a finish line',km:'អ្វីៗផ្សេងទៀតដែលមានទីបញ្ចប់'},
   helpBack:{en:'Use the GP Tasks everyone has instead',km:'ប្រើ GP Tasks ដែលគ្រប់គ្នាមានវិញ'},
+  delP:{en:'Delete this project',km:'លុបគម្រោងនេះ'}, delR:{en:'Delete this rock',km:'លុបថ្មធំនេះ'}, deleted:{en:'Deleted — its tasks are still in GP Tasks',km:'បានលុប — កិច្ចការរបស់វានៅក្នុង GP Tasks'},
   priL:{en:'Priority',km:'អាទិភាព'}, priHigh:{en:'High',km:'ខ្ពស់'}, priNormal:{en:'Normal',km:'ធម្មតា'}, priLow:{en:'Low',km:'ទាប'},
   whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams',km:'ក្រុមរបស់ខ្ញុំ'}, me:{en:'Just mine',km:'តែរបស់ខ្ញុំ'},
   onOwn:{en:'Projects on their own',km:'គម្រោងដោយឡែក'}, inRockN:{en:'{n} projects',km:'គម្រោង {n}'}, openIt:{en:'Open',km:'បើក'},
@@ -116,7 +117,7 @@ function g4Beta_(){ return typeof featureOn_==='function' && typeof BETA_C!=='un
 function g4On_(){ return !gpTasksApp_() && g4Beta_() && typeof pjOn_==='function' && pjOn_(); }
 /* the line under a task: both apps */
 function g4LinkOn_(){ return g4Beta_() && !!S.me && !S.guest && !S.student && !S.board && !S.teamApp; }
-function g4T_(){ return S.g4 || (S.g4={ part:'rp', show:'all', team:'mine', exp:'', look:['list','time'].indexOf(lsGet('gp-g4-look2'))>-1 ? lsGet('gp-g4-look2') : 'board', inLook:'list', open:null, help:false, box:null, t:{}, doneOpen:false, mini:null }); }
+function g4T_(){ return S.g4 || (S.g4={ part:'rp', show:'all', team:'mine', exp:'', look:lsGet('gp-g4-look2')==='list' ? 'list' : 'board', inLook:'list', open:null, help:false, box:null, t:{}, doneOpen:false, mini:null }); }
 
 /* ---------- the row of tabs ---------- */
 function g4IssueN_(){ return ((pjT_().d||{}).issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).length; }
@@ -303,7 +304,7 @@ function g4ProjPageHtml_(p){
   var sel=G4_NEST && (choices.length || r) ? '<label class="g4RockPick"><span class="g4PickL">'+esc(g4_('putRock'))+'</span><select id="g4RockSel" aria-label="'+esc(g4_('putRock'))+'"><option value="">'+esc(g4_('noneRock'))+'</option>'+choices.map(function(x){ return '<option value="'+esc(x.id)+'"'+(p.rockId===x.id?' selected':'')+'>'+esc(x.title)+'</option>'; }).join('')+'</select></label>' : '';
   var h=g4Head_(p.title, g4_('project'), 'proj', g4_('pPage'), g, rk)+g4PriPickHtml_(p)+sel+(G4_TASK_STAGES ? g4SegLook_(T.inLook, 'data-g4inlook') : '');
   if(G4_TASK_STAGES && T.inLook==='board') return h+g4BoardHtml_(l.map(function(x){ return { col:x.done ? 'done' : (x.stage==='doing' ? 'doing' : 'todo'), title:x.title, id:x.id, meta:x.due ? '📅 '+gptWhen_(x) : '' }; }), true)+'<p class="sub g4Note">'+esc(g4_('bNoteT'))+'</p>'+g4AddTaskHtml_('project|'+p.id);
-  return h+g4TaskListHtml_(l, 'project|'+p.id);
+  return h+g4TaskListHtml_(l, 'project|'+p.id)+g4DelHtml_('project', p);
 }
 function g4RockPageHtml_(r){
   var T=g4T_(), g=g4Prog_('rock', r.id), ps=g4ProjsIn_(r.id), own=g4Tasks_().filter(function(t){ return t.rockId===r.id; }), rv=T.rv||'week'; if(!G4_NEST && rv==='proj') rv='week';
@@ -319,7 +320,13 @@ function g4RockPageHtml_(r){
     body+='<div class="g4Sec g4SecLink"><button class="g4Link proj" data-g4go="project|'+esc(p.id)+'">📁 '+esc(p.title)+'</button></div><div class="g4Tasks">'+l.map(g4TaskRowHtml_).join('')+'</div>'; });
   var o=own.filter(keep); if(o.length){ any=true; body+='<div class="g4Sec">'+esc(g4_('rockOwn'))+'</div><div class="g4Tasks">'+o.map(g4TaskRowHtml_).join('')+'</div>'; }
   h+='<div id="g4RockTasks">'+(any ? body : '<p class="sub g4Empty" id="g4WeekNone">'+esc(rv==='week' ? g4_('weekNone') : g4_('noTasks'))+'</p>')+'</div>';
-  return h+g4AddTaskHtml_('rock|'+r.id);
+  return h+g4AddTaskHtml_('rock|'+r.id)+g4DelHtml_('rock', r);
+}
+/* Delete a project or a rock from its own page (Dec 2026, Andrew: "in the projects, how to delete a project?"): a quiet button at the foot, asked first; its
+   tasks stay in GP Tasks, no longer linked. Only for someone who may change it. */
+function g4DelHtml_(k, x){
+  var it=k==='rock' ? pjRockItem_(x) : pjProjItem_(x); if(!it || !it.can) return '';
+  return '<div class="g4DelRow"><button class="linkbtn g4Del" id="g4Del" data-g4del="'+esc(k+'|'+x.id)+'">🗑 '+esc(g4_(k==='rock' ? 'delR' : 'delP'))+'</button></div>';
 }
 
 /* ---------- Rocks & Projects, one tab (Dec 2026, Andrew, after talking with Uriah: "rocks are projects, they're just bigger
@@ -338,7 +345,7 @@ function g4RpBarHtml_(){
      where you can see which ones you want to look through. And a small checkbox … view mine or view all … low key"): Both · Rocks · Projects as pills, how to
      look at it as three small buttons, and one quiet tick — Only mine (what has my name on it) or, unticked, all my teams' */
   var ic=function(d){ return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; };
-  var LK=[['board',ic('<rect x="4" y="5" width="4.5" height="14" rx="1.2"/><rect x="9.75" y="5" width="4.5" height="9" rx="1.2"/><rect x="15.5" y="5" width="4.5" height="12" rx="1.2"/>'),g4_('board')],['list',ic('<path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.6 7h.1M4.6 12h.1M4.6 17h.1"/>'),g4_('list')],['time',ic('<path d="M4 7h8M9 12h9M6 17h7"/>'),g4_('timeline')]];
+  var LK=[['board',ic('<rect x="4" y="5" width="4.5" height="14" rx="1.2"/><rect x="9.75" y="5" width="4.5" height="9" rx="1.2"/><rect x="15.5" y="5" width="4.5" height="12" rx="1.2"/>'),g4_('board')],['list',ic('<path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.6 7h.1M4.6 12h.1M4.6 17h.1"/>'),g4_('list')]];   // no Timeline (Dec 2026, Andrew: "let's get rid of the timeline view"); g4RpTimeHtml_ is left, undrawn
   var look='<div class="g4LookI" role="group">'+LK.map(function(v){ var w=String(v[2]).replace(/^[▦☰]\s*/, ''); return '<button class="g4LkB'+(T.look===v[0]?' on':'')+'" data-g4look="'+v[0]+'" aria-pressed="'+(T.look===v[0])+'" aria-label="'+esc(w)+'" title="'+esc(w)+'">'+v[1]+'<span class="g4LkW">'+esc(w)+'</span></button>'; }).join('')+'</div>';
   var mine='<label class="g4OnlyMine"><input type="checkbox" id="g4OnlyMine"'+(T.team==='me'?' checked':'')+'><span>'+esc(g4_('onlyMine'))+'</span></label>';
   return '<div class="g4RpBar g4RpLine" id="g4RpBar">'+mine+look+'</div>';   // one quiet line: the tick, and how to look at it (Dec 2026, Andrew: "make it smaller and just show both")
@@ -348,7 +355,6 @@ function g4RpHtml_(){
   var h=g4HereHtml_()+g4RpBarHtml_();   // no sentence on top: ❓ What's what says it   // the tab is the title (Dec 2026, Andrew: not said twice)
   if(!rocks.length && !projs.length && !(T.look==='list' && g4ColsOk_())) return h+'<p class="sub g4Empty" id="g4NoRP">'+esc(g4_('noRP'))+'</p>';
   if(T.look==='board') return h+g4RpBoardHtml_(rocks, projs);
-  if(T.look==='time') return h+g4RpTimeHtml_(rocks, projs);
   return h+(g4ColsOk_() ? g4ColsHtml_() : g4RpListHtml_(rocks, projs));   // List = the simple view's swiped board, a column a rock or project (below)
 }
 function g4RpListHtml_(rocks, projs){
@@ -515,7 +521,7 @@ function g4BoxGo_(){
 var _g4Bound=false;
 function g4Bind_(){ if(_g4Bound) return; _g4Bound=true;
   document.addEventListener('click', function(e){
-    var el=e.target.closest ? e.target.closest('[data-g4show],[data-g4pri],[data-g4exp],[data-g4boxkind],[data-g4part],[data-g4help],#g4HelpBack,[data-g4open],[data-g4go],[data-g4look],[data-g4inlook],[data-g4doneopen],[data-g4tick],[data-g4mv],[data-g4rv],[data-g4rl],[data-g4rladd],[data-g4part2],#g4Plus,#g4Back,#g4BackIn,#g4BoxNo,#g4BoxScrim,#g4BoxGo,#g4HelpOk,#g4HelpScrim,#g4MiniOk,#g4MiniScrim,#g4TaskAdd,#g4NewInRock') : null;
+    var el=e.target.closest ? e.target.closest('[data-g4show],[data-g4del],[data-g4pri],[data-g4exp],[data-g4boxkind],[data-g4part],[data-g4help],#g4HelpBack,[data-g4open],[data-g4go],[data-g4look],[data-g4inlook],[data-g4doneopen],[data-g4tick],[data-g4mv],[data-g4rv],[data-g4rl],[data-g4rladd],[data-g4part2],#g4Plus,#g4Back,#g4BackIn,#g4BoxNo,#g4BoxScrim,#g4BoxGo,#g4HelpOk,#g4HelpScrim,#g4MiniOk,#g4MiniScrim,#g4TaskAdd,#g4NewInRock') : null;
     if(!el || el.id==='g4Page') return; var T=g4T_(), a;   // the page's own wrapper carries data-g4part too: a tap on nothing in particular must not redraw (it shut every drop-down and tick under the finger)
     if((a=el.getAttribute('data-g4part'))){ g4Go_(a); return; }
     if(el.hasAttribute('data-g4help')){ gpTap(); T.help=true; g4HelpDraw_(); return; }
@@ -523,11 +529,14 @@ function g4Bind_(){ if(_g4Bound) return; _g4Bound=true;
     if(el.id==='g4HelpOk' || el.id==='g4HelpScrim'){ T.help=false; g4HelpDraw_(); return; }
     if((a=el.getAttribute('data-g4go'))){ e.preventDefault(); e.stopPropagation(); var pg=a.split('|'); g4Show_(pg[0], pg.slice(1).join('|'), el.getAttribute('data-g4from')||''); return; }
     if((a=el.getAttribute('data-g4open'))){ e.preventDefault(); e.stopPropagation(); var p=a.split('|'); T.here=null; g4Open_(p[0], p.slice(1).join('|')); return; }
-    if((a=el.getAttribute('data-g4look'))){ T.look=a; lsSet('gp-g4-look2', a); render(); return; }
+    if((a=el.getAttribute('data-g4look'))){ T.look=a==='list' ? 'list' : 'board'; lsSet('gp-g4-look2', a); render(); return; }
     if((a=el.getAttribute('data-g4show'))){ gpTap(); T.show=a; T.exp=''; lsSet('gp-g4-show', a); render(); return; }
     if((a=el.getAttribute('data-g4pri'))!=null && el.hasAttribute('data-g4pri')){ var pq=a.split('|'), pp0=g4Proj_(pq[0]); if(!pp0) return; gpTap();
       var nv=pq[1]==='high' ? 'high' : pq[1]==='low' ? 'later' : ''; if((pp0.pri||'')===nv) return; pp0.pri=nv; render();
       run('saveProject',[S.auth.user,S.auth.pin,{ id:pp0.id, pri:nv||'normal' }],function(d){ if(d && d.ok) pjTake_(d); else g4Err_(d); render(); }, function(){ g4Err_(null); render(); }); return; }
+    if((a=el.getAttribute('data-g4del'))){ var dq=a.split('|'), dk=dq[0], did=dq.slice(1).join('|'), dx=dk==='rock' ? rkFind_(did) : g4Proj_(did); if(!dx) return;
+      if(!gpAsk_(pj_('delAsk',{title:dx.title}))) return;
+      pjCall_(dk==='rock' ? 'deleteRock' : 'deleteProject', did, function(){ T.open=null; T.exp=''; ((S.gpt||{}).tasks||[]).forEach(function(y){ if(dk==='rock' ? y.rockId===did : y.projId===did){ if(dk==='rock') y.rockId=''; else y.projId=''; } }); gptLoad_(); showMsg(g4_('deleted')); window.scrollTo(0,0); }); return; }
     if((a=el.getAttribute('data-g4exp'))){ gpTap(); T.exp=T.exp===a ? '' : a; render(); return; }
     if((a=el.getAttribute('data-g4boxkind'))){ if(T.box){ T.box.kind=a; var bi=document.getElementById('g4BoxIn'); if(bi) T.box.text=bi.value; render(); setTimeout(function(){ var n=document.getElementById('g4BoxIn'); if(n) n.focus(); }, 40); } return; }
     if((a=el.getAttribute('data-g4inlook'))){ T.inLook=a; render(); return; }
@@ -637,10 +646,14 @@ function g4ListsBtnHtml_(){
 }
 /* once, under the row: what the Lists button is for */
 function g4ListsHintHtml_(){ return lsGet('gp-g4-lhint')==='1' || navigator.webdriver ? '' : '<button class="g4Hint" id="g4ListsHint">'+g4_('listsHint')+' <span aria-hidden="true">✕</span></button>'; }
+/* Only the campus I'm in (Dec 2026, Andrew: "can you just show siem reap if I'm in siem reap?"): an admin is sent both campuses' team lists, and the other
+   campus's showed as tabs and in the Lists sheet. In the four tabs a team list of another campus is left out — unless I'm in that team myself. To see
+   the other campus, Admin → Look at a campus (S.me.campus is then that one). Personal lists, and tasks given to me from anywhere, are as before. */
+function g4OtherCampus_(L){ return g4Open4_() && !!L && L.scope!=='personal' && !L.mine && !!L.campus && !!(S.me && S.me.campus) && L.campus!==S.me.campus; }
 function g4ListsRows_(){
   var G=S.gpt, mine=gptLists_(null), hide=g4HideGet_(), rows=mine.map(function(L){ return { L:L, on:gptIsMain_(L) || hide.indexOf(L.id)===-1, other:!!(G.canAll && L.scope!=='personal' && !L.mine) }; });
   if(G.canAll){ var have={}; mine.forEach(function(L){ have[L.id]=1; });
-    G.lists.filter(function(L){ return !L.onlyAssigned && L.scope!=='personal' && !L.mine && !have[L.id]; })
+    G.lists.filter(function(L){ return !L.onlyAssigned && L.scope!=='personal' && !L.mine && !have[L.id] && !g4OtherCampus_(L); })
       .sort(function(a, b){ return String(a.dept+a.ministry).localeCompare(String(b.dept+b.ministry)); }).forEach(function(L){ rows.push({ L:L, on:false, other:true }); }); }
   return rows;
 }

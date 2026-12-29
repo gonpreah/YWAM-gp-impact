@@ -9976,6 +9976,7 @@ html:has(.gtSheet), html:has(.g4Box) { overflow-y:hidden; }
 .g4Pane .gtRow + .g4Meta.g4Flow { margin-top:3px; } .g4Pane .gtRow:has(.g4Star) + .g4Meta.g4Flow { margin-top:-2px; }
 .g4Pane .gtRow:has(.gtNotes) + .g4Meta.g4Flow { margin-top:8px; } .g4Pane .gtRow:has(.gtNotes):has(.g4Star) + .g4Meta.g4Flow { margin-top:6px; }
 .g4Pane .gtItem .g4Meta.g4Flow { padding-bottom:12px; }
+.g4DelRow { margin:26px 0 8px; padding-top:12px; border-top:1px solid var(--line); text-align:center; } .g4Del { font-size:13px; color:var(--bad); text-decoration:none; }
 .g4HelpBack { display:block; margin:10px auto 0; font-size:13px; color:var(--muted); }
 
 /* ---- SR Hospitality: the bed board as the main place (Dec 2026) ---- */
