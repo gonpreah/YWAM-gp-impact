@@ -4143,6 +4143,18 @@ preview he approved (artifact "Projects & tasks — tasks, projects, rocks, issu
 - **✕ on the Lists sheet** (`#g4ListsX`, top corner, stuck in sight as the list scrolls): out in one tap, beside Done at the foot.
 - **A pop-up is open: the page behind stays still** (Andrew: "you can still scroll in the back behind it"; for every `.gtSheet` and `.g4Box`, everyone):
   `html:has(.gtSheet) { overflow-y:hidden }`, the dim behind a sheet is `touch-action:none`, and a sheet is `overscroll-behavior:contain`.
+- **Round 6** (Dec 2026, Andrew: "make it flow better together … that gold back to GP tasks everyone has, get rid of that … just the name projects … rocks on
+  top and projects below … projects, you can put as normal priority, low priority. but these are optional"; this replaces the notes above where they differ):
+  - **A task's line is one flowing line** (`g4RowMetaHtml_` → `.g4Meta.g4Flow`: `.g4MetaL` = when · list · 🪨 / 📁 link as quiet words with a dot between, no
+    pills or outlines, the link cut with … before it wraps; `.g4Whos` at the far right).
+  - **No "← Back to the GP Tasks everyone has" bar** in the four tabs (`ctSegHtml_` no longer adds `gdTryHtml_()` there); the Beta view switch is the way back.
+  - **The second tab is "Projects"** (`G4_TX.rp`, one icon) and always shows rocks and projects: no Both · Rocks · Projects pills (`T.show` is always 'all');
+    the bar is one line (`#g4RpBar.g4RpLine`: Only mine, and Board | List | Timeline).
+  - **The board is two lanes** (`g4RpBoardHtml_`, `#g4Board.g4Lanes`, `section.g4Lane[data-g4lane="rock"|"project"]`, each its own To do · Doing · Done from
+    `g4ColsOnly_`): 🪨 Rocks on top, 📁 Projects under. `g4BoardDrag_` hands `leadDrag_` the whole board, so a card drops on any column.
+  - **A project's priority, optional**: High · Normal · Low on its page (`g4PriPickHtml_`, `#g4PriPick`, `[data-g4pri="id|high|low|"]` → `saveProject {pri}`; the
+    server's own field, Low = `'later'`, Normal = none), a small tag on its board card (`g4PriTag_`, `.g4Pri.high|low`), and projects sit High → Normal → Low
+    (`g4PriSort_`). Rocks have none: they are the top priority already.
 - tests/test-gp-tabs.mjs (server), tests/test-gp-tabs-ui.mjs (`G4_SHOTS=<folder>`). Words inline {en, km} (`G4_TX`), Khmer a draft. sw.js SHELL v98.
 
 ## Every list is a project — tried and taken out (Dec 2026, Uriah)
