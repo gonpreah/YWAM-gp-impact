@@ -77,7 +77,6 @@ async function open(who, viewport) {
       else { const rec = { date: nt.date, text: nt.text, updated: '2026-10-07T0' + (++n % 10) + ':00:00Z', updatedBy: who.id }; board.notes = board.notes.filter(x => x.date !== nt.date).concat([rec]); out = { ...bo(), saved: rec }; } }
     else if (b.fn === 'deleteLeadCard') { board.cards = board.cards.filter(x => x.id !== b.args[2]); out = bo(); }
     else if (b.fn === 'saveLeadSettings') { const st = b.args[2]; board.cols = st.cols.map((c, i) => ({ ...c, id: c.id || 'col' + i })); board.areas = st.areas.map((a, i) => ({ ...a, id: a.id || 'ar' + i })); board.standing = st.standing.filter(x => x.title).map((a, i) => ({ ...a, id: a.id || 'st' + i })); out = bo(); }
-    else if (b.fn === 'saveRock') { const y = b.args[2], i = ROCKS.findIndex(x => x.id === y.id); if (i > -1) Object.assign(ROCKS[i], y); out = { ok: true, saved: y.id, rocks: ROCKS }; }
     else if (b.fn === 'getMinistryFor') out = { ok: true, entries: {}, daily: {}, prev: {}, pins: [] };
     else if (b.fn === 'getMySchedules') out = { ok: true, now: {}, next: {}, canEdit: {} };
     else if (/^getMy/.test(b.fn)) out = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
@@ -112,7 +111,7 @@ ok('the standing agenda items for every Monday', /Department and ministry update
 ok('the next meeting is the meeting day — Monday Oct 12 (Monday since Dec 2026)', /Next meeting\s*Monday Oct 12/i.test(await page.$eval('.leadHead', e => e.textContent)));
 const cols = await page.$$eval('[data-leadcol]', c => c.map(x => x.getAttribute('data-leadcol') + ':' + x.querySelectorAll('[data-leadcard]').length));
 ok('three columns with their cards', cols.join() === 'agenda:1,doing:1,done:1', cols.join());
-const heads = await page.$$eval('.leadCardCols .leadColHead', h => h.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+const heads = await page.$$eval('.leadColHead', h => h.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
 ok('each column says what it is and how many', heads.join(' | ') === 'Agenda1 | In progress1 | Done1' || heads.join(' | ') === 'Agenda 1 | In progress 1 | Done 1', heads.join(' | '));
 const fit = await page.evaluate(() => { const b = document.querySelector('.leadCols'); return { all: [].every.call(b.querySelectorAll('.leadCol'), c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }), scroll: b.scrollWidth > b.clientWidth + 1 }; });
 ok('on a phone all three columns fit side by side — no sliding', fit.all && !fit.scroll, JSON.stringify(fit));
@@ -285,42 +284,12 @@ console.log('=== desktop ===');
   const { ctx, page, errors } = await open(OLI, { width: 1280, height: 900 });
   ok('an overseer also opens on Campus Leadership', !!(await page.$('.lwSeg, #leadOkrs')));
   await boardAll(page);
-  ok('desktop: wide, the columns side by side', await page.$eval('main', m => m.classList.contains('wide')) && (await page.$$eval('.leadCardCols .leadCol', c => c.map(x => Math.round(x.getBoundingClientRect().top)))).every((t, i, a) => t === a[0]) && !(await overflow(page)));
+  ok('desktop: wide, the columns side by side', await page.$eval('main', m => m.classList.contains('wide')) && (await page.$$eval('.leadCol', c => c.map(x => Math.round(x.getBoundingClientRect().top)))).every((t, i, a) => t === a[0]) && !(await overflow(page)));
   await page.dragAndDrop('[data-leadcard="c3"]', '[data-leadcol="done"]'); await page.waitForTimeout(300);
   ok('desktop: a card can be dragged to another column', /Christmas outreach/.test(await page.$eval('[data-leadcol="done"]', e => e.textContent)));
   await hub(page); await page.click('[data-leadtab=\"notes\"]'); await page.waitForTimeout(300);
   ok('desktop: notes and “Put it on the board” side by side', await page.$eval('.leadNoteGrid', g => getComputedStyle(g).gridTemplateColumns.split(' ').length === 2) && !(await overflow(page)));
   ok('no errors (desktop)', errors.length === 0, errors.join(' | '));
-  await ctx.close();
-}
-console.log('=== the rocks lane on top of the Kanban (Dec 2026) ===');
-for (const vp of [{ width: 390, height: 900, touch: true, name: 'phone' }, { width: 1280, height: 900, name: 'desktop' }]) {
-  const { ctx, page, errors, sent } = await open(DEE, vp);
-  await boardAll(page);
-  const shot = async (n) => { if (process.env.LB_SHOTS) await page.screenshot({ path: path.join(process.env.LB_SHOTS, vp.name + '-' + n + '.png'), fullPage: true }); };
-  ok(vp.name + ': the lane is on top, with leadership\'s own rocks and not another department\'s', !!(await page.$('#leadRockLane')) && (await page.$$('[data-leadrock]')).length === 2 && !/Not leadership/.test(await page.$eval('#leadRockLane', e => e.textContent)) &&
-    await page.evaluate(() => document.getElementById('leadRockLane').getBoundingClientRect().top < document.querySelector('.leadCardCols').getBoundingClientRect().top));
-  ok(vp.name + ': three columns, To do · Doing · Done; an off-track rock says so and sits in Doing', (await page.$$eval('[data-leadrockcol]', c => c.map(x => x.getAttribute('data-leadrockcol')).join())) === 'todo,doing,done' &&
-    /Off track/.test(await page.$eval('[data-leadrockcol="doing"] [data-leadrock="k2"]', e => e.textContent)) && !!(await page.$('[data-leadrockcol="todo"] [data-leadrock="k1"]')));
-  ok(vp.name + ': nothing wider than the screen', !(await overflow(page)));
-  await shot('1-lane');
-  if (!vp.touch) {
-    await page.dragAndDrop('[data-leadrock="k1"]', '[data-leadrockcol="done"]'); await page.waitForTimeout(400);
-    const sv = sent.filter(x => x.fn === 'saveRock').pop();
-    ok('desktop: dragging a rock to Done saves it as done, 100%', !!sv && sv.args[2].id === 'k1' && sv.args[2].status === 'done' && sv.args[2].pct === 100 && !!(await page.$('[data-leadrockcol="done"] [data-leadrock="k1"]')));
-    await page.dragAndDrop('[data-leadrock="k1"]', '[data-leadrockcol="doing"]'); await page.waitForTimeout(400);
-    const sv2 = sent.filter(x => x.fn === 'saveRock').pop();
-    ok('desktop: … and back to Doing: on track again, under 100%', sv2.args[2].status === 'on' && sv2.args[2].stage === 'doing' && sv2.args[2].pct === 90 && !!(await page.$('[data-leadrockcol="doing"] [data-leadrock="k1"]')));
-    await page.dragAndDrop('[data-leadcard="c3"]', '[data-leadcol="doing"]'); await page.waitForTimeout(300);
-    ok('desktop: the cards under it still move between their own columns', /Christmas outreach/.test(await page.$eval('[data-leadcol="doing"]', e => e.textContent)));
-    await shot('2-moved');
-  }
-  await page.click('[data-leadfilter="agenda"]'); await page.waitForTimeout(250);
-  ok(vp.name + ': the Agenda filter has no rocks lane; Projects has', !(await page.$('#leadRockLane')) && (await page.click('[data-leadfilter="project"]'), await page.waitForTimeout(250), !!(await page.$('#leadRockLane'))));
-  await page.click('[data-leadfilter="all"]'); await page.waitForTimeout(250);
-  await page.click('#leadLaneOpen'); await page.waitForTimeout(400);
-  ok(vp.name + ': Open the Rocks tab goes there', !!(await page.$('#rocksTab')));
-  ok(vp.name + ': no errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
 await browser.close();

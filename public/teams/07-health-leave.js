@@ -588,59 +588,6 @@ function leadCardHtml_(c){
   if(meta.length) h+='<div class="leadMeta">'+meta.join('')+'</div>';
   return h+'</div>';
 }
-/* The rocks lane (Dec 2026, Andrew: "why aren't the rocks added in there?"): this quarter's leadership rocks on top of the
-   Kanban, as cards in To do · Doing · Done, the cards (projects and agenda) under them. The same rocks as the Rocks tab and
-   the meeting: nothing new is stored. Not in the Advisory Board's room, nor inside a running L10 (it has its own Rocks part). */
-var LRK_TX={
-  title:{ en:'Rocks this quarter', km:'ថ្មធំប្រចាំត្រីមាសនេះ' },
-  below:{ en:'Projects and agenda', km:'គម្រោង និងរបៀបវារៈ' },
-  todo:{ en:'To do', km:'ត្រូវធ្វើ' }, doing:{ en:'Doing', km:'កំពុងធ្វើ' }, done:{ en:'Done', km:'រួចរាល់' },
-  off:{ en:'Off track', km:'មិនដើរតាមផែនការ' },
-  none:{ en:'No rocks yet this quarter. Add them on the Rocks tab.', km:'មិនទាន់មានថ្មធំសម្រាប់ត្រីមាសនេះទេ។ បន្ថែមនៅផ្ទាំង ថ្មធំ។' },
-  hint:{ en:'Hold and drag a rock to say where it stands. Tap it to open it on the Rocks tab.', km:'ចុចឱ្យជាប់ ហើយអូសថ្មធំ ដើម្បីប្រាប់ថាវាដល់ណាហើយ។ ចុចលើវា ដើម្បីបើកនៅផ្ទាំង ថ្មធំ។' },
-  proj:{ en:'{n} projects', km:'គម្រោង {n}' }, proj1:{ en:'1 project', km:'គម្រោង 1' },
-  moved:{ en:'Rock moved to {col}', km:'បានប្ដូរថ្មធំទៅ {col}' }, open:{ en:'Open the Rocks tab', km:'បើកផ្ទាំង ថ្មធំ' }
-};
-function lrk_(k, v){ var x=LRK_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(a){ s=s.split('{'+a+'}').join(v[a]); }); return s; }
-function leadLaneOn_(filter){ return !brOn_() && (filter==='all' || filter==='project') && typeof rocksAll_==='function' && !(typeof l10Run_==='function' && l10Run_()); }
-function leadLaneRocks_(){
-  var Q=rkQ_('now');
-  return rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.dept===BL_DEPT && !r.ministry && ((r.year===Q.year && r.q===Q.q) || (typeof rkPrevOpen_==='function' && rkPrevOpen_(r))); });
-}
-function leadRockPct_(r){ return r.taskN ? Math.round(100*(r.taskDone||0)/r.taskN) : rockPctOf_(r); }
-function leadRockCol_(r){ var v=leadRockPct_(r); return (r.status==='done' || v>=100) ? 'done' : (v>0 || r.stage==='doing' || r.status==='off') ? 'doing' : 'todo'; }
-function leadRockCardHtml_(r){
-  var Q=rkQ_('now'), v=leadRockPct_(r), off=r.status==='off', meta=[];
-  if(r.owner) meta.push('<span class="leadWho" title="'+esc(nameOf(r.owner))+'">'+esc(initials(nameOf(r.owner)))+'</span>');
-  if(!(r.year===Q.year && r.q===Q.q)) meta.push('<span class="leadRockQ">Q'+esc(r.q)+'</span>');
-  if(off) meta.push('<span class="leadRockOff">✗ '+esc(lrk_('off'))+'</span>');
-  meta.push('<span class="leadRockPct">'+v+'%</span>');
-  var n=((S.lead && S.lead.cards) || []).filter(function(c){ return c.type==='project' && c.rockId===r.id; }).length;
-  if(n) meta.push('<span class="leadRockN">🔨 '+esc(n===1 ? lrk_('proj1') : lrk_('proj',{n:n}))+'</span>');
-  return '<div class="leadCard rock'+(off?' off':'')+'" data-leadrock="'+esc(r.id)+'" role="button" tabindex="0" aria-label="'+esc(r.title)+'">'+
-    '<div class="leadTitle">🪨 '+esc(r.title)+'</div><div class="leadMeta">'+meta.join('')+'</div>'+
-    '<div class="leadOkrLine"><span style="width:'+v+'%;background:var(--'+(off?'bad':v>=100?'good':'amber')+')"></span></div></div>';
-}
-function leadRockLaneHtml_(){
-  var rocks=leadLaneRocks_(), cols=['todo','doing','done'];
-  var h='<section class="leadLane" id="leadRockLane"><div class="leadLaneH"><b>🪨 '+esc(lrk_('title'))+'</b><button class="linkbtn inline" id="leadLaneOpen">'+esc(lrk_('open'))+' ›</button></div>';
-  if(!rocks.length) return h+'<p class="hint" style="margin:0 0 8px" id="leadLaneNone">'+esc(lrk_('none'))+'</p></section>';
-  h+='<div class="leadCols leadRockCols">'+cols.map(function(k){
-    var list=rocks.filter(function(r){ return leadRockCol_(r)===k; });
-    return '<div class="leadCol" data-leadrockcol="'+k+'"><div class="leadColHead"><span>'+esc(lrk_(k))+'</span><span class="leadColN">'+list.length+'</span></div>'+list.map(leadRockCardHtml_).join('')+'</div>';
-  }).join('')+'</div><p class="hint leadDragHint">'+esc(lrk_('hint'))+'</p></section>';
-  return h;
-}
-function leadRockMove_(id, to){
-  var r=rkFind_(id); if(!r || leadRockCol_(r)===to || S.busy) return;
-  if(!rkCanWrite_(r.campus, r.dept, r.ministry||'')) return;
-  var y={ id:r.id, title:r.title, note:r.note, owner:r.owner||'', year:r.year, q:r.q, status:r.status }, v=leadRockPct_(r);
-  if(to==='done'){ y.status='done'; y.pct=100; }
-  else { y.status = r.status==='done' ? 'on' : (r.status||'on'); y.stage=to; if(to==='todo'){ y.pct=0; if(y.status==='off') y.status='on'; } else if(v>=100) y.pct=90; }
-  S.busy=true;
-  run('saveRock',[S.auth.user,S.auth.pin,y],function(d){ S.busy=false; if(d && d.ok){ rocksTake_(d.rocks); showMsg(lrk_('moved',{col:lrk_(to)})); if(to==='done' && typeof gpConfetti==='function') gpConfetti(); } else showMsg(t('Could not save')); render(); }, function(){ S.busy=false; showMsg(t('Could not save')); render(); });
-}
-function leadRockOpen_(){ gpTap(); S.leadForm=null; S.lwTab='okrs'; lwTabKeep_('okrs'); render(); window.scrollTo(0,0); }
 function leadBoardHtml_(){
   var h='<div id="leadBoard">';
   if(!S.lead){ return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p></div></div>'; }
@@ -683,9 +630,7 @@ function leadBoardHtml_(){
     list.sort(function(a,b){ return col.done ? String(b.doneAt||'').localeCompare(String(a.doneAt||'')) : String(a.due||'9999').localeCompare(String(b.due||'9999')); });
     return { list:list, hidden:hidden };
   });
-  var lane=leadLaneOn_(filter);
-  if(lane) h+=leadRockLaneHtml_()+'<div class="leadLaneH leadLaneH2"><b>🔨 '+esc(lrk_('below'))+'</b></div>';
-  h+='<div class="leadCols leadCardCols" style="--leadN:'+leadCols_().length+'">'+leadCols_().map(function(col, ci){
+  h+='<div class="leadCols" style="--leadN:'+leadCols_().length+'">'+leadCols_().map(function(col, ci){
     var list=lists[ci].list, hidden=lists[ci].hidden;
     return '<div class="leadCol" data-leadcol="'+esc(col.id)+'"><div class="leadColHead"><span>'+esc(col.title)+'</span><span class="leadColN">'+list.length+'</span></div>'+
       list.map(function(c){ return leadCardHtml_(c); }).join('')+
@@ -941,13 +886,7 @@ function bindLead_(){
   leadDrag_(openCard, function(id, to){
     var c=find(id), col=leadCols_().filter(function(x){ return x.id===to; })[0];
     if(c && col && c.col!==to) save(Object.assign({}, c, { col:to }), gpT('Moved to {col}',{col:col.title}));
-  }, { board:document.querySelector('#leadBoard .leadCardCols'), card:'data-leadcard', col:'data-leadcol' });
-  var rl=document.querySelector('#leadRockLane .leadRockCols');
-  if(rl){
-    document.querySelectorAll('[data-leadrock]').forEach(function(el){ el.onkeydown=function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); leadRockOpen_(); } }; });
-    leadDrag_(function(){ leadRockOpen_(); }, leadRockMove_, { board:rl, card:'data-leadrock', col:'data-leadrockcol' });
-  }
-  var lop=document.getElementById('leadLaneOpen'); if(lop) lop.onclick=leadRockOpen_;
+  });
   var eb=document.getElementById('leadEditBoard');
   if(eb) eb.onclick=function(){ gpTap(); S.leadEdit = S.leadEdit ? null : { cols:JSON.parse(JSON.stringify(S.lead.cols)), areas:JSON.parse(JSON.stringify(S.lead.areas)), standing:JSON.parse(JSON.stringify(S.lead.standing)) }; render(); var el=document.getElementById('leadSettings'); if(el) el.scrollIntoView({block:'start'}); };
   var e=S.leadEdit;
