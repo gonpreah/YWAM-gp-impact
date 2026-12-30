@@ -298,8 +298,8 @@ function gpBannerOpen_(){
      after each change (`dashSoon_`), and at once on Done. */
 // Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
 var QA_DEFAULT=['finance','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr (the invite QR) came off the default dock (Dec 2026, Uriah); it is in ☰ and ＋ */
-    QA_COMES5=['projects','bible'],   /* eight apps, two rows of four (Dec 2026, Uriah: "rather than 6, you can put 8 apps"): theirs to take off too */
     QA_COMES=['tests','mentor'],   /* on everyone's card to start with too, but theirs to take off, and still in ☰ (Dec 2026, Uriah: "add to the apps the test and strengths page … the mentorship") */
+    QA_COMES7=['asktech','teamshere'],   /* Ask Technical, and the outreach teams with their faces (Dec 2026, Uriah): theirs to take off too; Teams on campus where teams stay (SR Hospitality) */
     QA_MAX=12, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT.filter(function(id){ return id!=='caltasks'; });   // the calendar can come off (Dec 2026, Andrew: "i cant take out the calender thing")
@@ -309,8 +309,8 @@ var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (
 var DASH_ROW_EXTRA=['reading','gptasks','wgoals'];   // gptasks: the GP Tasks app as a widget (Dec 2026, Andrew)          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
-var QA_SHORT={ finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentorship', tests:'Tests', p360:'360 reviews', aboutme:'About me' };
-function qaName_(p){ if(p.id==='caltasks' && calHomeOn_()) return t('Tasks'); return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
+var QA_SHORT={ asktech:'Technical', finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentorship', tests:'Tests', p360:'360 reviews', aboutme:'About me' };
+function qaName_(p){ if(p.id==='teamshere') return LANG==='km' ? 'ក្រុម' : 'Teams'; if(p.id==='caltasks' && calHomeOn_()) return t('Tasks'); return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
   var who=S.me.id+'|'+LANG;
@@ -333,7 +333,8 @@ function dashLayout_(){
   if(focusHome && !(L.v>=3)) apps=apps.filter(function(id){ return id!=='caltasks'; });
   if(!(L.v>=4)) apps=apps.filter(function(id){ return id!=='evqr'; });   // Invite was on every dock, nobody's choice: off once
   if(!(L.v>=4)) QA_COMES.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });   // once: a layout saved since then is v 4
-  if(!(L.v>=5)) QA_COMES5.forEach(function(id){ if(apps.indexOf(id)<0 && !(id==='projects' && apps.indexOf('caltasks')>-1) && apps.length<8) apps.push(id); });   // once, and only while it still fits two rows
+  if(L.v===5) apps=apps.filter(function(id){ return id!=='projects' && id!=='bible'; });   // on every dock for a night (Dec 2026, Uriah: "take off the Bible and projects on the default"): off once, still in ＋
+  if(!(L.v>=7)) QA_COMES7.forEach(function(id){ if(apps.indexOf(id)<0 && !(id==='teamshere' && S.me && S.me.campus!=='siemreap') && apps.length<8) apps.push(id); });   // once, and only while it still fits two rows
   var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });
   WL.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
@@ -347,12 +348,12 @@ function dashLayout_(){
   /* the habits row came to a card already arranged (Dec 2026): it goes in under the widgets, not at the very bottom */
   if(order.length && order.indexOf('row:habits')<0){ var wi=order.indexOf('widgets'); order.splice(wi>-1 ? wi+1 : order.length, 0, 'row:habits'); }
   all.forEach(function(b){ if(order.indexOf(b)<0) order.push(b); });
-  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:5 };
+  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:7 };
 }
 function dashSet_(L){
   var rows=L.rows.slice(), order=L.order.filter(function(b){ return b.indexOf('row:')!==0 || rows.indexOf(b.slice(4))>-1; });
   rows.forEach(function(r){ if(order.indexOf('row:'+r)<0) order.push('row:'+r); });
-  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:5 }; S.me.quickApps=L.apps.slice(); dashSoon_();
+  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:7 }; S.me.quickApps=L.apps.slice(); dashSoon_();
 }
 function qaChosen_(){
   var cat=qaCatalog_(), by={}; cat.forEach(function(p){ by[p.id]=p; });
@@ -362,7 +363,7 @@ function qaIds_(){ return qaChosen_().map(function(p){ return p.id; }); }
 /* Each app is a coloured tile, like an iPhone's own (Dec 2026, Uriah: "more on brand … a little cooler … that kind of iPhone app look with colors that match
    the app, not just white … not so big, but not so small as they were"): a soft gradient in the app's own colours (.qc-* in teams.css) with a white
    picture on it. The usual ones have a solid picture of their own (QA_GLYPH); any other keeps its menu icon, and one that is an emoji keeps that. */
-var QA_COLOR={ projects:'sky', finance:'teal', library:'cobalt', khmer:'plum', leave:'gold', tests:'clay', mentor:'ink', caltasks:'sky', bible:'gold', health:'teal', evqr:'ink', jobs:'plum', goals:'gold', sched:'teal', base:'cobalt', ywamgp:'ink', admin:'ink', hr:'plum' };
+var QA_COLOR={ asktech:'sky', teamshere:'gold', projects:'sky', finance:'teal', library:'cobalt', khmer:'plum', leave:'gold', tests:'clay', mentor:'ink', caltasks:'sky', bible:'gold', health:'teal', evqr:'ink', jobs:'plum', goals:'gold', sched:'teal', base:'cobalt', ywamgp:'ink', admin:'ink', hr:'plum' };
 var QA_COLORS=['cobalt','teal','plum','gold','clay'];
 function qaColor_(id){ if(QA_COLOR[id]) return QA_COLOR[id]; var n=0; for(var i=0;i<id.length;i++) n+=id.charCodeAt(i); return QA_COLORS[n%QA_COLORS.length]; }
 var QA_GLYPH=(function(){ var g=function(x){ return '<svg class="qaGl" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+x+'</svg>'; }; return {
@@ -373,6 +374,8 @@ var QA_GLYPH=(function(){ var g=function(x){ return '<svg class="qaGl" viewBox="
   tests:g('<path d="M13.700 2.300 4.900 13a.9.9 0 0 0 .7 1.500h4.900l-1 6.800a.7.7 0 0 0 1.200.500l8.500-10.700a.9.9 0 0 0-.7-1.500h-4.800l1.200-6.800a.7.7 0 0 0-1.200-.500Z"/>'),
   mentor:g('<circle cx="8.300" cy="7.700" r="3.700"/><path d="M1.800 18.500c0-3.600 2.900-5.800 6.500-5.800s6.500 2.200 6.500 5.800a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1Z"/><path d="M18.600 5.200l1 2.100 2.300.300-1.700 1.600.4 2.300-2-1.100-2 1.100.4-2.300-1.700-1.600 2.300-.300Z"/>'),
   caltasks:g('<path d="M7.500 2.300a1 1 0 0 1 1 1V4h7v-.700a1 1 0 0 1 2 0V4H18a3 3 0 0 1 3 3v11.500a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h.5v-.700a1 1 0 0 1 1-1Zm8.900 8.800a1.100 1.100 0 0 0-1.600 0L11 14.900l-1.800-1.800a1.100 1.100 0 0 0-1.600 1.600l2.600 2.600a1.100 1.100 0 0 0 1.600 0l4.600-4.600a1.100 1.100 0 0 0 0-1.600Z" fill-rule="evenodd"/>'),
+  asktech:g('<path d="M21.300 7.200a.8.8 0 0 0-1.350-.350L17.200 9.600l-2.300-.500-.500-2.300 2.750-2.750a.8.8 0 0 0-.350-1.350 6 6 0 0 0-7.600 7.300l-6.300 6.300a2.700 2.700 0 0 0 3.800 3.800l6.300-6.300a6 6 0 0 0 8.300-6.600Z"/>'),
+  teamshere:g('<circle cx="12" cy="7.200" r="3.400"/><path d="M5.900 18.700c0-3.400 2.700-5.900 6.100-5.900s6.100 2.500 6.100 5.900a1 1 0 0 1-1 1H6.900a1 1 0 0 1-1-1Z"/><circle cx="4.700" cy="9.500" r="2.300"/><circle cx="19.300" cy="9.500" r="2.300"/><path d="M4.700 12.900c-2.100 0-3.700 1.500-3.700 3.600a.9.9 0 0 0 .9.900h2.300c.2-1.700.9-3.200 2-4.300-.4-.1-.9-.200-1.500-.200Zm14.600 0c2.100 0 3.700 1.500 3.700 3.600a.9.9 0 0 1-.9.900h-2.300c-.2-1.700-.9-3.200-2-4.300.4-.1.900-.200 1.500-.200Z"/>'),
   projects:g('<rect x="3" y="3.500" width="5" height="17" rx="1.600"/><rect x="9.500" y="3.500" width="5" height="11" rx="1.600"/><rect x="16" y="3.500" width="5" height="7" rx="1.600"/>'),
   bible:g('<path d="M6.500 2.500H18A1.500 1.500 0 0 1 19.500 4v13a1 1 0 0 1-1 1H6.800a1.100 1.100 0 0 0 0 2.200H18.500a.7.7 0 0 1 0 1.400H6.700A2.700 2.700 0 0 1 4 18.900V5a2.500 2.500 0 0 1 2.500-2.500Zm4.700 3.200v2.200H9v1.800h2.200v4.600H13V9.700h2.200V7.900H13V5.700Z" fill-rule="evenodd"/>') }; })();
 function qaIconHtml_(p){ return '<span class="qaIc qaApp qc-'+qaColor_(p.id)+'">'+(QA_GLYPH[p.id] || p.icon || '•')+'</span>'; }

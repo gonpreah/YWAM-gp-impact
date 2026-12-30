@@ -3540,6 +3540,21 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   tasks"); ids, keys and handlers keep `todo` (`data-lmtodoadd`, `leadMeetTodo`, `run.todos`, `sec:'todos'`). The Khmer is the same words
   under the new English keys (PENDING_KM). Where the notes in this file say "to-do", read "task".
 
+## Leadership: one board, one agenda (teams/96-leadkan.js, Dec 2026, Andrew) — for everyone in Campus Leadership
+"Agenda items could be stuff that we talk about … we could push them into a project or a rock if we need to … agenda items won't show up in the projects, in the GP
+tasks, but the projects that we do make in the leadership Kanban board will show up in the projects." Wherever GP Tasks is Inbox · Projects · Issues (`lkOn_()` = `gdBeta_()`,
+never the Advisory Board's room); it replaces what the meeting and Kanban notes below say where they differ.
+- **The Board** (Meeting → Board, the L10's side, `lkHtml_`, `#lkBoard`): only **rocks and projects**, each lane To do · Doing · Done, and they are GP Tasks' very own (`saveRock` / `saveProject`),
+  so one moved here moves there. Leadership team's first, a drop-down for every team or one department (`#lkTeam`). A tap opens it in its place (`gdOneHtml_`; `gdGo_('projects', …)` stays on the
+  page while `lkHere_()`); ＋ New is GP Tasks' New sheet. Old project cards of the meeting board (`lead: true`) still show and open as they did; a new one is always a shared project (`lkHtml_`
+  turns a project `S.leadForm` into the New sheet). Under it, leadership's tasks in no project (`#lkOther`).
+- **The Agenda** (`lkAgendaHtml_`, `#lkAgenda`; the same board cards that aren't projects): one line to add, no "what is it about". A tap: what did we decide, then **Talked about it · Give a task · Make
+  a project · Make a rock** (`[data-lkbec]` → `lkSettle_` → leadMeetSolve, so the meeting's record says what came of it). In the meeting it is the agenda part in place of ranking three and
+  Identify / Discuss / Solve. It never shows in GP Tasks — except one tagged `issue` (raised on the Issues page, or put there by an off-track number or rock), which Issues shows leaders.
+- **A one-off task** (`lkGiveHtml_`, under the L10's Rocks & projects and the agenda): what, who, by which day — it lands in their Inbox, the next meeting starts by checking it.
+- The L10's Rocks & projects takes leadership's shared projects too (`lkRunItems_`); a task given out there carries the project (`leadMeetTodo {projId}`).
+- GP Tasks' sheets are drawn once on the page by `lkHost_()`. Words {en, km} in `LK_TX`, Khmer a draft. tests/test-lead-kan-ui.mjs (`LK_SHOTS=<folder>`). sw.js SHELL v106.
+
 ## The L10 meeting — in beta, part `l10` (teams/94-l10.js; api.js L10_ORDER, Dec 2026, Andrew)
 "Let's push the L10 meeting structure onto the beta" — from the preview he approved (artifact "L10 meeting"). The same leadership meeting
 (27-meeting.js: its store, handlers, clocks, ratings, record), in another order, on one page, with the Kanban beside it.
@@ -4279,9 +4294,8 @@ the source and fails if the old words or the old page code come back.
   department", `[data-rkaddopen]`), a rock's form in its place (`#rkForm`: title, owner by the people picker `rko`, note,
   `#rkSave`, `#rkDel` through gpAsk_). Campus Leadership's tab: leadership's rocks by person, the team's first
   (`rkLeadGroupsHtml_`) — the same ones the meeting shows — and for a department's director that department's. Everyone
-  outside leadership: **Leadership's rocks** to read (`#leadRocks`, `[data-leadrocks]`). Admins: **Every department's
-  rocks**, both campuses, folded (`#adminRocks`, `S.adminRockAcc`, `#rkAdmCampus` / `#rkAdmDept` / `#rkAdmTitle` /
-  `#rkAdmAdd`). A teammate's page: `rocksPersonHtml_` (their focus, their own rocks, their ministry's). Leadership's
+  outside leadership: **Leadership's rocks** to read (`#leadRocks`, `[data-leadrocks]`). An admin sees no more than that on a ministry's page ("Every department's rocks"
+  was taken off, Andrew, 30 Dec 2026): each department's own are on Campus Leadership's tab, the other campus's through Admin → Look at a campus. A teammate's page: `rocksPersonHtml_` (their focus, their own rocks, their ministry's). Leadership's
   Overview tile (`rkLeadTile_`), the department pulse (`rkPulse_`: "3 / 4 on track"), the meeting notes' line
   (`leadRocksLineHtml_`), the quarter report (`rkReportHtml_`; a quarter from before rocks shows the objectives it had),
   Admin → Loose ends (this quarter's open rocks not updated in 30 days — `adminLooseEnds.rocks`). Drafts are in `S.rk`
@@ -8557,7 +8571,9 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   `kmOn`); else `#bibNoKm` says they aren't in the app yet, with `#bibOpenKm` to the chapter in the Bible app.
 - **🎧 Listen** (`#bibListen` → `#bibAud`, `bibAud*_`, one `<audio>` outside the page: play / pause, ±15 s, a slider, speed `gp-bib-rate`): the
   recording of the words shown, always streamed, never copied. BSB: Barry Hays, `https://openbible.com/audio/hays/` ("dedicated to the
-  public domain (CC0 1.0)", https://bereanbible.com/audio/). ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
+  public domain (CC0 1.0)", https://bereanbible.com/audio/). The same files are asked for first
+  from the Free Use Bible API (`BIB_HAYS`, audio.bible.helloao.org, many servers round the world), openbible.com when that gives nothing
+  in `BIB_AUD_WAIT` (`bibAudNext_`) — from openbible.com alone it didn't play on Uriah's phone. ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
   api.esv.org redirects to, never the key. The NIV has none.
 - **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
   dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,
@@ -8860,6 +8876,24 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
 - **A 'people' question** (form type `people`: a list of `{name, email, phone}`, add as many; optional `addLabel`): the team form's `coLeaders` ("Co-leaders", "+ Add a co-leader"), right after the team leader. Server `cleanPeople_` keeps rows with a name (up to 20, trimmed and cut); required means at least one. Page `peopleInputHtml_` / `bindPeople_` write through `ansStore_` like the trip, so it works in the applicant's form and in staff answer editing.
 - **Structure is its own arrangement, separate from profiles** (`place` in each `structurePlans` row: `{staffId: {dept, ministry}}`): an admin taps "✏️ Arrange Q4 2026" on the current or next quarter, then drags a person (pointer events — mouse or finger; chips get `touch-action:none` while arranging) onto a ministry (`[data-drop="Dept|Ministry"]`), the Campus Director box or a department's Overseer spot, or taps them for the Move picker (`structMoveHtml_`). Each move saves at once via `saveStructurePlan(…, students, place)` — pass `null` for the part you are not changing; moving someone back to their profile's place drops them from the map; "Back to profiles" clears it. Profiles are never written. A quarter with no plan starts from the latest earlier arrangement (`planFor_` → `inherited`, `from`); students never carry over. The chart (`orgChartHtml_(campus, roster, students, place, arranging)`) and `saveStructure` both apply the arrangement; changing it updates a snapshot already saved. Leads (crowns) still come from profiles.
 - **A mentor looks back at any week** (`mentorHtml`, `S.menteeWeek`): a ‹ Week N › picker on the mentee page (opens on their newest check-in week; "Back to the latest check-in"; the list of weeks is tappable). The check-in (against the one before it), habits (that week's days against the week before), weekly goals and daily logs all follow the picked week; a week without one says so. The server already sent the whole year (`getMenteeLogs`).
+
+
+**The same day, part two (Uriah):**
+- **One set of projects.** GP Tasks' Board · List · **Kanban** is everyone's (it was leadership's), and leadership's board (96-leadkan.js, Andrew) shows the very same rocks and projects. `leadCardsIn_(campus)`
+  (hourly, once a campus — `projects.leadIn`) makes the meeting board's open project cards, and agenda cards that are really work (tasks on them, or someone has them under way), leadership's shared
+  projects: owner, day, notes, tasks (`projId`) and rock (its own, else a leadership rock of the same name). The card stays, marked `toProj`, so the meeting still checks its tasks; nothing draws it as a second
+  project. Issues and things only to talk about stay on the agenda.
+- **Move** (`↪` on a project's page, `gdMoveP_`, `H.k='mv'`, `#gdMvSel`): to another team I may add to, or to its owner alone (`saveProject {id, dept:'_me'}` → the OWNER's own, never the mover's; it leaves its
+  rock; the owner is pushed `projYours`). Its open tasks follow (`projListFollow_(s, id, pl, who)`). A rock stays with its team.
+- **Done never grows long**: a Kanban's Done column shows today's, three at most (`gdDoneCol_`, both boards), stamped as it lands (`gdStamp_`, `.gdJust`); the rest are on the 🏆 trophy shelf
+  (`H.k='shelf'`, by month, Put back).
+- **Finishing a task** (`gdTick_`): sparks (`gdSparks_`, outside the page), the words struck, the row slides off, then the page is drawn (`S.gdTickMs`, 620 ms; at once in a test browser). The last one due
+  today gets confetti.
+- **Annual Goals** (02-goals-okrs.js, `AG_*`): the year on one page, a line a goal with its next step to tick; late December opens on the year ahead; unfinished goals brought along with a tap. The form
+  (`agFormHtml_`, new and Edit alike) asks the goal and how I'll know; why and a step a quarter behind one line. Each box has 🎙 — `lgMic_(f, S.agMic, done)`, the life game's recorder, now usable by any page (Gemini
+  writes it down). The SMART letters and lesson are gone; old answers still show as plain lines. No steps → 0–100% buttons.
+- **My Home's apps**: 60px, four columns, a last row not full stands in the middle; habits and the campus's figures on the same columns.
+- **Khmer**: Campus Director is ប្រធានសាខា (Uriah chose it, 30 Dec 2026); campus stays មូលដ្ឋាន, director នាយក, department នាយកដ្ឋាន (`KM_HOUSE`). 360 reviews has a tile on Tests.
 
 ## Students in the GP app (Oct 2026)
 - **Profiles from SR Hospitality.** ☰ → Operations → 🎓 Students (`canStudents_`: admin, HR, Hospitality,
@@ -9557,6 +9591,19 @@ the tax certificate. The documents themselves are uploaded in the app, never com
 - Words inline {en, km} (`GOV_TX`), Khmer a draft. tests/test-admin-office.mjs (server and page; `AO_SHOTS=<folder>`). sw.js SHELL v80.
 
 ## GP Tasks, the simple way — in beta, part `gptodo` (teams/94-gptodo.js, Dec 2026, Uriah)
+**Now three tabs, for everyone (29 Dec 2026, Andrew, from his mock-up; this replaces what is below where they differ)**: **Inbox · Projects · Issues** (`T.v`), one ＋ that
+adds what the page is about (`gdPlus_`, `#gdPlus`: Task / Project / List / Issue).
+- **Inbox** (`T.iv`): Today | This week | Given to others. My top 3 on top (blue, no gold); tasks with no day under them, so nothing is buried. Given to others: **Remind** and **Put in their top 3**
+  (`gpTaskNudge(user, pin, taskId, who, 'remind'|'top3'|'no')`, once a day each; a free place → straight in through `big3Set_`, three already → they are asked
+  and choose, "Not this week" is theirs alone; `nudge[staffId]` on the task, the bell and a push `taskRemind` / `taskTop3`).
+- **Projects** (`T.kt` Team | Mine, then what to show `T.show` / `T.pf`): rocks first, then projects, then each team's other tasks; in the department's colour (`gdD-*`). Board (swiped, the default) | List
+  (each drops down, `T.exp`) | **Kanban**, for Campus Leadership and admins (`gdKanHtml_`: To do · Doing · Done). Mine = my own lists, and those shared with me.
+  It opens on **the ones I'm in** (lead, or have an open task in); my team's others are one line under them, **From my team (n)** (`gdTheirsHtml_`, `#gdTheirs`) → All (Uriah: mine first).
+- **New** asks Project | Rock | List; **Edit** has the name, Project | Rock, who leads, whose it is, finish by (day and time), priority, notes. A project can move to another team I may add to
+  (`saveProject {dept, ministry}` on an old one; its open tasks follow to that team's list, `projListFollow_`), never someone else's work into my private list.
+- **Priority**, tasks and projects alike: Urgent · Important · Soon · Normal (a project's `pri` urgent | high | soon | none; 'later' from before reads Normal). Rock is a kind, not a priority.
+- Leaving the page with a sheet open closes it (bindGd_). The old names in links (today, upcoming, in, given) still land (`gdGo_`).
+
 "Clone todoist format … as a beta option … projects being able to prioritize up to rocks at top priority … issues being able to change into tasks and
 moved into projects or made as new projects … tasks or projects … into my weekly top 3 … assign tasks to people … a spot to delete the tasks and
 projects." The way Todoist works, in our own look and words. Tried first as a clickable example.
@@ -9586,11 +9633,6 @@ projects." The way Todoist works, in our own look and words. Tried first as a cl
   from the Beta page by admins with the Beta view on (`gp-gd` '4'). Were it put back to beta: testers see the four tabs with "Try the simple view".
   A ministry's own tasks page and the separate GP Tasks app are unchanged. Words {en, km} (`GD_TX`), Khmer a draft. tests/test-gp-todo-ui.mjs.
 
-## GP Tasks → Projects: mine first, my team's folded (teams/94-gptodo.js, Dec 2026, Uriah)
-"I don't love it when they come up on my page … just because it's on leadership team?" In "My teams and mine", what I lead or have an open task in
-shows (`gdMineP_`); the rest of my teams' rocks and projects fold under **From my team (n)** (`gdTheirs_`, `#gdTheirs`, `#gdTheirsIn`, `S.gd.th`), on the
-list and the board alike; open by itself only when nothing is mine. Picking one team in the drop-down shows all of its as before.
-
 ## Learn the YWAM GP app: the guide that shows where to tap (teams/95-guide.js; api.js guideSave, Dec 2026, Andrew) — in beta, part `guide`
 **In beta** (Uriah: "beta the app guide … it doesn't really work very well yet"): `guOn_()` asks `featureOn_('guide')`. Until it is opened to
 everyone, anyone without it still gets the starter rock (`learnAuto_()` in 75-learn.js, which replaced `LEARN_AUTO`).
@@ -9600,13 +9642,21 @@ longer makes it by itself — a first-90-days plan still makes its own; rocks al
 - **Ten steps in four chapters** (`GUIDE`; the server's `GUIDE_STEPS` holds the same ids): Your people (find your mentor, ask for a mentor, ask for a
   1-on-1) · Your week (weekly goals, chores and cooking) · Our base (team and structure, the leave form) · Tasks and projects (add a task, open a
   project, star a top 3).
-- **A card on top of My Home** (`guideCardHtml_`, `#guCard`, put in by `guideAfterRender_()` after every render): n / 10, the next step, **▶ Show me**
-  (`[data-gu="show|id"]`), Hide (for today). It opens the list (`S.view='guide'`, `guideHtml_`, `#guPage`, `[data-guch]`, `[data-gustep]`).
+- **Where it lives** (Andrew, 30 Dec 2026: "I don't like the little bar on the home page … move that into our weekly goal, and in projects that little card"): no card on My
+  Home. **Weekly goals** has it as a first row (`guGoalRow_`, `#guGoal`; the Beta view's goals box a line, `.hwGu`; ✕ takes it out of the goals and GP Tasks' top 3,
+  `gp-gd-noguide`). **GP Tasks → Projects**, Team and Mine: its own card first, all ten steps on it (`guProjCol_` on the Board, `guProjLine_` dropping down in the List,
+  `#gdGuide`, `[data-guln]`). **A ring** (`guRing_`, n/10) fills a little with each step, from where it was. All of it goes once the ten are done. The page with the chapters
+  (`S.view='guide'`, `guideHtml_`, `#guPage`) opens from any of them.
 - **Show me** (`guShow_`): goes to My Home first, then rings each thing to tap in turn (`#guideRing`, the learn ring's own CSS; each step's `path` is
   [selector, words]); the person taps the real thing. On the last screen: "🎉 You found it!", what to do there, **Done ✓** (`[data-gu="done|id"]`).
   "I know this one ✓" ticks without walking; lost → "Take me to My Home". A chapter's last step brings confetti and a cheer (`#guCheer`).
 - **Kept** on the staff record as `guide` = {done: {id: date}} (`guideSave(user, pin, done)`, only known ids; the boot's own card carries `guide`),
   and on the phone (`gp-guide`) until sent. Nothing is made in GP Tasks. Staff only; under a test browser only with `gp-guide-test`.
+- **Mended 30 Dec 2026** (Uriah: "it doesn't really work very well yet"; walked with real taps as twelve kinds of people): the way to GP Tasks no longer
+  needs the live My Home's "All tasks" (with the Beta view's boxes three steps were lost; ☰ is always the way back); Mentorship is found on the dock; the
+  1-on-1 step ends on Mentorship and says so for someone with no mentor, one still waiting, or a 1-on-1 already going (`guAskSay_`; it went round in
+  circles); top 3 always lands in the Inbox; once someone touches the page at the end of a step the box is one line (`.mini`), so it covers no field; the ring
+  follows a scroll and is brought back while the page fills in. Still in beta: opening it is Andrew's and Uriah's.
 - Words inline {en, km} (`GU_TX`), Khmer a draft. tests/test-guide-ui.mjs (`GU_SHOTS=<folder>`). sw.js SHELL v105.
 
 ## The first rock, for everyone on staff (api.js learnStart, teams/75-learn.js; Dec 2026, Uriah)
@@ -9773,3 +9823,33 @@ menu icon; the ink tile's is gold (`--qaInk`). The ＋ sheet shows the same tile
 `SMP` / `SMP_AS` in api.js: two small real projects of four tasks a ministry (English and Khmer), nobody on them, no day. `adminSampleProjects(user, pin, op)`, admins only: no op says where they would go, `make` makes them
 once for every ministry with someone in it (`smpMade`: one deleted never comes back), `remove` takes away those nobody touched. `km` on a task or project is its Khmer title, shown by `gdKm_` until someone words it
 themselves. Ticking one is never read into Accomplishments. The Khmer is a draft. tests/test-projects.mjs.
+
+## Projects on every ministry's page, and the big numbers on its Dashboard (teams/97-minproj.js, 30 Dec 2026, Andrew)
+"Do you think it's confusing that each ministry has a task list even when we have our projects and tasks thing already built out?" — "let's go for that … with all of the
+ministries" — "maybe just having it in our plan for now". While GP Tasks is Inbox · Projects · Issues (`mpOn_`), a ministry's old Rocks and Tasks are one part, **Projects**.
+- **Our plan** = 📁 Projects (`mproj`, first and open) then 📊 Scorecard. Projects is GP Tasks' own rocks, projects and other tasks for that ministry alone (`mpHtml_`, `#mpPage`; the same
+  rows, sheets and saves as 94-gptodo.js), List | Board, ＋ New project; one opened shows alone, ← back to Our plan. Leaders have one quiet line to next quarter's rocks and earlier ones.
+  `S.mmTab='okr'` / `'tasks'` from a link land there. **The whole team sees it** (this replaces "Rocks and Tasks are for those who lead"); a team's rock is made only by who leads it
+  (`gdMayRock_`). Where there is no Our plan (GPDTS and the other schools, Worship Hub, the Finances office) it is a tab; on the Admin office one line. Not the SR Ministries, nor
+  Campus Leadership (its own board).
+- **📊 What we track** (`mkStripHtml_`, `#mkStrip`): on a ministry's Dashboard, up to four of its big numbers for the year (picks `MK_PICK`, then those with a goal, core, counted by the app),
+  "+n this week", a link to the Scorecard. The first four weeks of a year still show last year's. Not where the page already leads with its own numbers (`MK_OWN`). **Never tasks or
+  projects on a Dashboard** (Andrew: "in dashboard, it should just show the big things … the metrics that you're tracking").
+- tests/test-minproj-ui.mjs (`MP_SHOTS=<folder>`). Words inline (`MP_TX`), Khmer a draft. sw.js SHELL v107.
+
+## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
+- **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
+  score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for
+  the board's sign-in and guests; Campus Leadership and admins have "See the year's numbers by ministry" (`#baseFullGo`, `S.baseFull`; tests of them set
+  `gp-base-full`). Don't put them back for everyone.
+- **🌏 Teams on campus** (`S.view='teamshere'`, `teamsHereHtml_`, ☰ and a default app in Siem Reap): only the outreach teams of getWhosHere, a big photo and
+  name each (`[data-thbig]` opens one), then `coming` (teams booked in the next `WHOS_COMING` 45 days: name, dates, how many).
+- **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
+  Projects and the Bible came off the defaults (still in ＋).
+- **Ask Technical takes a photo** (`#atPhoto`, shrunk on the phone): `saveGpTask {photo}` on a NEW task → blob `taskPh:<task id>`, `photo: true` on the task;
+  `gpTaskPhoto(user, pin, id)` for whoever may see the task; `taskPhotoBtn_(id)` (`[data-tkphoto]`, one listener, `#tkBig`) on Technical's requests and
+  Projects and on the task itself. Deleted with the task.
+- **Gemini's Khmer**: run 1's answers (16 Dec) had never been put into km.js; now they are. `KM_HOUSE` / `houseOk` (km-gemini-lib.js) hold the team's settled
+  words — an answer that drops one is refused. Run 2 (`KM_GEM_RUN` 2) also covers the newer screens' inline {en, km} words (`inlinePairs`); after it:
+  save `…/km-gemini?out=1`'s `out` as km-gemini.json, `node scripts/gemini-km.mjs --apply`, `node scripts/apply-km-inline.mjs`,
+  build-km-notes, build-tasks-page, the tests. Still unread by a native speaker.

@@ -58,7 +58,7 @@ function calHomeOn_(){ return typeof featureOn_==='function' && typeof BETA_C!==
 function gptPjRow_(){ return typeof pjOn_==='function' && pjOn_() && !(typeof g4On_==='function' && g4On_()); }
 function ctSegHtml_(on){
   if(gpTasksApp_()) return '';   // the tasks app has Tasks and Calendar in its bottom bar
-  if(typeof gdOn_==='function' && gdOn_()) return gdSegHtml_(on);   // beta 'gptodo': Today · Upcoming · Projects · Issues (94-gptodo.js)
+  if(typeof gdOn_==='function' && gdOn_()) return gdSegHtml_(on);   // beta 'gptodo': Inbox · Projects · Issues (94-gptodo.js)
   var gdt=typeof gdTryHtml_==='function' ? gdTryHtml_() : '';
   if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on)+(typeof gdOpen_==='function' && gdOpen_() ? '' : gdt);   // beta 'gptabs': Tasks · Projects · Issues (90-gptabs.js) — no "back to the GP Tasks everyone has" bar here (Dec 2026, Andrew: "this is in beta mode so no need for that"); the Beta view switch goes back
   if(typeof pjOn_==='function' && pjOn_() && !(on==='calendar' && calHomeOn_())) return '<div class="ctRow">'+pjSegHtml_(on)+gptThemeBtnHtml_()+'</div>'+gdt;   // in beta: Calendar | Tasks | Projects | Issues, one row (71-projects.js)
@@ -457,7 +457,7 @@ function gtDetailHtml_(){
       ((canAll || x.by===S.me.id) ? '<button class="gtTool" id="gptDelete" aria-label="'+esc(t('Delete'))+'">🗑</button>' : '')+'</div>'+
     (x.status!=='request' && canEdit && typeof pjOn_==='function' && pjOn_() && !(typeof g4NoStages_==='function' && g4NoStages_()) ? '<div class="pjStatus" id="gtStage" role="group" aria-label="'+esc(pj_('where'))+'">'+PJ_COLS.map(function(c){ var on=(x.done ? 'done' : x.stage||'todo')===c; return '<button class="pjSt pj-'+c+(on?' on':'')+'" data-pjtstage="'+c+'|'+esc(x.id)+'" aria-pressed="'+on+'">'+esc(pj_(c))+'</button>'; }).join('')+'</div>' : '')+
     '<textarea class="gtDetTitle" data-gptd="title" rows="1" maxlength="200"'+ro+'>'+esc(D.title)+'</textarea>'+
-    '<label class="gtLine">'+gptIc_('details')+'<textarea data-gptd="notes" rows="2" maxlength="2000" placeholder="'+esc(t('Add details'))+'"'+ro+'>'+esc(D.notes||'')+'</textarea></label>'+
+    '<label class="gtLine">'+gptIc_('details')+'<textarea data-gptd="notes" rows="2" maxlength="2000" placeholder="'+esc(t('Add details'))+'"'+ro+'>'+esc(D.notes||'')+'</textarea></label>'+(x.photo ? '<div class="gtLine">'+taskPhotoBtn_(x.id)+'</div>' : '')+
     '<div class="gtLine">'+gptIc_('clock')+'<span class="gtWhen"><input type="date" data-gptd="due" value="'+esc(D.due||'')+'" aria-label="'+esc(t('Set date'))+'"'+(canEdit?'':' disabled')+'><input type="time" data-gptd="time" value="'+esc(D.time||'')+'" step="900" aria-label="'+esc(t('Set time'))+'"'+(D.due && canEdit ? '' : ' disabled')+'></span>'+(D.due ? '' : '<span class="gtHint">'+esc(t('Set date and time'))+'</span>')+'</div>'+
     '<div class="gtLine">'+gptIc_('person')+(canAssign ? ppickHtml_({ key:'det', people:ppickPeopleFor_(L), chosen:D.assignees, multi:true, placeholder:t(D.assignees.length ? 'Add someone…' : 'Type a name to give it to them'),
         onPick:function(id){ if(D.assignees.indexOf(id)===-1) D.assignees.push(id); render(); }, onRemove:function(id){ D.assignees=D.assignees.filter(function(x){ return x!==id; }); render(); } })
@@ -834,6 +834,8 @@ function gptNotifItems_(){
   (I.notices||[]).forEach(function(n){
     var who=firstName_(gptPerson_(n.by).name);
     var text = n.kind==='assigned' ? (n.from ? gpT('{from} gave you a task: {title}',{from:t(n.from), title:n.title}) : gpT('{name} gave you a task: {title}',{name:who, title:n.title}))
+      : n.kind==='remind' ? gpT('{name} is reminding you: {title}',{name:who, title:n.title})
+      : n.kind==='top3' ? gpT('{name} asks you to put this in your top 3: {title}',{name:who, title:n.title})
       : n.kind==='request' ? gpT('{from} is asking {list} for help: {title}',{from:t(n.from||who), list:n.list, title:n.title})
       : gpT('{name} can’t take on: {title}',{name:who, title:n.title});
     out.push({ when:n.at, text:text, actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gogptasks="1">'+esc(t('Open'))+'</button>' });

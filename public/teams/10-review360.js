@@ -49,7 +49,7 @@ function p3Put_(d, msg){ S.p3Busy=false; if(d && d.ok){ if(d.review){ S.p3R=d.re
 function p3Home_(){ S.p3Sub='home'; S.p3Id=null; S.p3R=null; S.p3=null; render(); window.scrollTo(0,0); }
 
 function p360Html_(){
-  var h='<button class="linkbtn" id="p3Back" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.p3Sub==='home' ? (S.board ? t('YWAM GP') : t('My Home')) : t('360 reviews'))+'</button>';
+  var h='<button class="linkbtn" id="p3Back" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.p3Sub==='home' ? (S.board ? t('YWAM GP') : S.p3From==='tests' ? t('Tests') : t('My Home')) : t('360 reviews'))+'</button>';
   if(S.p3Sub==='view') return h+p3ViewHtml_();
   if(!S.p3){ p3Load_(); return h+'<h2>🪞 '+esc(t('360 reviews'))+'</h2><div class="card"><p class="sub" style="margin:0">'+esc(S.p3Err || t('Loading…'))+'</p></div>'; }
   if(S.p3Sub==='new') return h+p3NewHtml_();
@@ -353,7 +353,7 @@ function bindP360_(){
   if(S.view!=='p360') return;
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   var val=function(id){ var el=document.getElementById(id); return el ? el.value : ''; };
-  on('p3Back', function(){ if(S.p3Sub==='home'){ S.view=S.board ? 'ywamgp' : 'week'; render(); } else if(S.p3SelfOpen){ S.p3SelfOpen=false; S.p3Ans=null; render(); } else p3Home_(); });
+  on('p3Back', function(){ if(S.p3Sub==='home'){ S.view=S.board ? 'ywamgp' : S.p3From==='tests' ? 'tests' : 'week'; S.p3From=''; render(); } else if(S.p3SelfOpen){ S.p3SelfOpen=false; S.p3Ans=null; render(); } else p3Home_(); });
   on('p3New', function(){ gpTap(); S.p3Sub='new'; S.p3Draft=null; render(); window.scrollTo(0,0); });
   on('p3Cancel', function(){ S.p3Draft=null; p3Home_(); });
   document.querySelectorAll('[data-p3open]').forEach(function(b){ b.onclick=function(){ gpTap(); p3Open_(b.getAttribute('data-p3open')); }; });

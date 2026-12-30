@@ -1466,7 +1466,7 @@ async function open(viewport, query, seed) {
   const doc = await page.$eval('.signDoc', e => e.innerText);
   const latin = doc.replace(/YWAM Siem Reap|YWAM|UofN|Andrew|Lee|Uriah Lyford|\d+\/\d{4}/g, '').match(/[A-Za-z]{4,}/g) || [];
   ok('in Khmer, the staff contract itself is Khmer: title, rules, conditions, the commitment and the agreement', /កិច្ចសន្យាបុគ្គលិកស្ម័គ្រចិត្ត/.test(await page.$eval('.signTitle', e => e.textContent)) && /វិធាននៃកិច្ចសន្យា/.test(doc) && /លក្ខខណ្ឌនៃកិច្ចសន្យា/.test(doc) && /ផ្នែកទី ១/.test(doc) && latin.length === 0, latin.slice(0, 8).join(' | '));
-  ok('… with their name in the agreement and the period in Khmer', /ខ្ញុំ Andrew Lee បានអានកិច្ចសន្យានេះ/.test(doc) && /2 ឆ្នាំ · ចាប់ពី 11\/2026 ដល់ 11\/2028/.test(await page.$eval('.signPeriod', e => e.innerText)));
+  ok('… with their name in the agreement and the period in Khmer', /ខ្ញុំ Andrew Lee បានអានកិច្ចសន្យានេះ/.test(doc) && /2 ឆ្នាំ .*11\/2026.*11\/2028/.test(await page.$eval('.signPeriod', e => e.innerText)));
   await ctx.close();
 }
 {

@@ -57,7 +57,7 @@ await new Promise((r) => srv.listen(0, r)); const BASE = 'http://127.0.0.1:' + s
 let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'ok   ' : 'FAIL ') + n + (c || x === undefined ? '' : '  → ' + JSON.stringify(x))); };
 const br = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {}), errs = [];
 async function open(o) {
-  o = o || {}; const ctx = await br.newContext(Object.assign({}, devices['iPhone 13'], o.w ? { viewport: { width: o.w, height: 720 } } : {}));
+  o = o || {}; const ctx = await br.newContext(Object.assign({}, devices['iPhone 13'], { timezoneId: 'Asia/Phnom_Penh' }, o.w ? { viewport: { width: o.w, height: 720 } } : {}));
   await ctx.addInitScript(([lang, th]) => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'hana', pin: '1234' })); localStorage.setItem('gp-lang', lang); if (th) localStorage.setItem('gp-theme', th); }, [o.lang || 'en', o.theme || '']);
   const page = await ctx.newPage(); page.setDefaultTimeout(6000); page.on('pageerror', (e) => errs.push(String(e))); page.on('dialog', (d) => d.accept());
   await page.goto(BASE + '/teams.html'); await page.waitForSelector('nav.bottom button', { state: 'attached' }); await page.waitForTimeout(600); await page.evaluate(() => { S.view = 'hosp'; render(); }); await page.waitForSelector('#hospBack', { state: 'attached', timeout: 12000 }); await page.waitForTimeout(500);

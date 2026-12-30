@@ -113,6 +113,7 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
   await page.click('#menuBtn'); await page.waitForTimeout(250); await page.click('[data-menu-item="base"]'); await page.waitForTimeout(900);
   ok('Base shows how many are on campus now', /On campus now\s*8/.test(await page.$eval('#goWhosHere', e => e.innerText)), await page.$eval('#goWhosHere', e => e.innerText).catch(() => 'none'));
   ok('… and how full the beds are tonight (6 of 8 beds booked)', /75% full/.test(await page.$eval('#goWhosHere', e => e.innerText)));
+  { const b = await page.$eval('#main', e => e.innerText); ok('Base is about the people: staff, who is on campus, the teams staying — no salvations or outreach figures', /STAFF/.test(b) && /Teams on campus/.test(b) && /Grace Church Team/.test(b) && !/Salvations|SALVATIONS|Gospel Totals|Department Explorer|Media reach/.test(b), b.slice(0, 500)); if (process.env.TH_SHOTS) await page.screenshot({ path: process.env.TH_SHOTS + '/base.png' }); }
   await page.click('#goWhosHere'); await page.waitForTimeout(900);
   const txt = await page.$eval('#main', e => e.innerText);
   ok('Who\'s here: tonight, 8 people, by kind', /Who’s here/.test(txt) && /8 people on campus/.test(txt) && /6 of 8 beds filled \(75%\)/.test(txt) && /Staff\s*2/.test(txt) && /Teams\s*2/.test(txt) && /Students\s*1/.test(txt) && /Volunteers\s*2/.test(txt) && /Speakers\s*1/.test(txt), txt.slice(0, 300));
@@ -143,6 +144,11 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
 {
   const { ctx, page } = await open('sreilea', { small: true });
   await page.evaluate(() => { S.view = 'whoshere'; render(); whosHereLoad_(true); }); await page.waitForTimeout(900);
+  await page.evaluate(() => teamsHereOpen_()); await page.waitForSelector('.thTeam img');
+  { const o = await page.evaluate(() => ({ t: document.getElementById('thPage').innerText, teams: document.querySelectorAll('.thTeam').length, faces: document.querySelectorAll('.thP').length, imgs: document.querySelectorAll('.thP img').length, wide: document.documentElement.scrollWidth <= 321 }));
+    ok('Teams on campus: only the teams — names, the leader, a photo, until when — and it fits a 320px phone', /Grace Church Team/.test(o.t) && /Pat Leader/.test(o.t) && /Mia Member/.test(o.t) && /Here until/.test(o.t) && !/Sokha Student|Pastor Example|Volunteer Example/.test(o.t) && o.teams === 1 && o.faces === 2 && o.imgs === 1 && o.wide, JSON.stringify(o));
+    await page.click('[data-thbig]'); ok('… a tap makes the photo big, a tap closes it', !!(await page.$('#thBig img'))); if (process.env.TH_SHOTS) await page.screenshot({ path: process.env.TH_SHOTS + '/big.png' }); await page.click('#thBig'); ok('… closed', !(await page.$('#thBig')));
+    if (process.env.TH_SHOTS) await page.screenshot({ path: process.env.TH_SHOTS + '/page.png' }); await page.evaluate(() => { S.whosFrom = 'week'; S.view = 'whoshere'; render(); }); }
   ok('Who\'s here fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321) && !!(await page.$('.whoTile')));
   await ctx.close();
 }

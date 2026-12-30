@@ -103,7 +103,7 @@ mem.tasks = [
 {
   const { ctx, page } = await open('sreilea');
   /* Dec 2026 (Andrew: "keep the my home short"): the year's goals are in ☰, not on My Home */
-  ok('My Home has no annual goals card and no editor', !(await page.$('#goGoalsFromMe')) && !(await page.$('[data-smartcat]')) && !(await page.$('#smartToggle')));
+  ok('My Home has no annual goals card and no editor', !(await page.$('#goGoalsFromMe')) && !(await page.$('[data-agnew]')) && !(await page.$('#smartToggle')));
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   await page.click('.drawer [data-menu-item="goals"]'); await page.waitForTimeout(400);
   ok('☰ → Annual Goals opens the page', await page.evaluate(() => S.view === 'goals') && (await text(page, '#main h2')) === 'Annual Goals');
@@ -112,20 +112,19 @@ mem.tasks = [
   ok('nav stays on My Home underneath', !!(await page.$('nav.bottom button[data-tab="week"]')));
 
   /* 🎯 Goals */
-  ok('the year and the six categories, with counts', (await text(page, '.yearNum')) === String(YR) &&
-    (await page.$$eval('[data-smartcat]', bs => bs.map(b => b.innerText))).join('|') === 'Faith · 1|Health · 1|Finance|Language|Skills|Fun');
-  ok('"What is a SMART goal?" is folded to one line', /What is a SMART goal\? Specific · Measurable/.test(await text(page, '#smartHelpToggle')) && !(await page.$('.smartHelp')));
-  await page.click('#smartHelpToggle'); await page.waitForTimeout(300);
-  const help = await text(page, '.smartHelp');
-  ok('… opens to the five answers explained, and how to break the year down',
-    /S Specific — Say exactly what you will do/.test(help) && /M Measurable/.test(help) && /A Achievable/.test(help) && /R Relevant/.test(help) && /T Time-bound — By when\?/.test(help) &&
-    /end of each quarter, and what gets done each month/.test(help), help.slice(0, 160));
-  await page.click('#smartHelpToggle'); await page.waitForTimeout(200);
-  ok('… and folds again', !(await page.$('.smartHelp')));
-
+  /* 30 Dec 2026 (Uriah: "improve the annual goals"): from the middle of December the page opens on the year ahead */
+  if ((await text(page, '.yearNum')) !== String(YR)) { ok('late December opens on the year ahead', (await text(page, '.yearNum')) === String(YR + 1)); await page.click('#smartPrevYear'); await page.waitForTimeout(300); }
+  ok('the year on one page: how far along, every goal a line, the empty parts of life offered', (await text(page, '.yearNum')) === String(YR) && /2 goals · 0 finished/.test(await text(page, '.agHero')) &&
+    (await page.$$eval('.agRow', (b) => b.length)) === 2 && (await page.$$eval('[data-agnew]', bs => bs.map(b => b.dataset.agnew))).join('|') === 'Finance|Language|Skills|Fun', await text(page, '.agHero'));
+  ok('a line shows its next step, ready to tick', /Read the whole New Testament.*Next: May · Acts/.test(await text(page, '[data-goalrow="sg1"]')) && !!(await page.$('[data-goalrow="sg1"] [data-stepdone]')), await text(page, '[data-goalrow="sg1"]'));
+  ok('a goal with no steps says so', /Run a 10k.*No steps yet/.test(await text(page, '[data-goalrow="sg2"]')), await text(page, '[data-goalrow="sg2"]'));
+  ok('no lesson to read first', !(await page.$('#smartHelpToggle')));
+  await page.click('[data-agopen="sg1"]'); await page.waitForTimeout(300);
+  ok('its tasks are folded to one line', /Tasks for this goal · 3/.test(await text(page, '.agTasks summary')) && !(await page.$eval('.agTasks', (e) => e.open)));
+  await page.click('.agTasks summary'); await page.waitForTimeout(200);
   const g1 = await text(page, '[data-goalcard="sg1"]');
-  ok('a goal card: title, progress that follows its steps and tasks (2 of 6 → 33%)', /^Read the whole New Testament by Dec 33% · 1 of 3 steps · 1 of 3 tasks/.test(g1), g1.slice(0, 100));
-  ok('… the SMART answers it has, by letter, and not the blank one', /S All 27 books M One book every two weeks R To know Jesus better T By 30 November/.test(g1) && !/\bA\b [A-Z]/.test(g1.replace('All 27', 'x')), g1);
+  ok('a goal card: title, progress that follows its steps and tasks (2 of 6 → 33%)', /^Read the whole New Testament 🙏 Faith ▴ by Dec 33% · 1 of 3 steps · 1 of 3 tasks/.test(g1), g1.slice(0, 100));
+  ok('… its finish line and why, in plain words, no letters', /Finish line ?One book every two weeks/.test(g1) && /Why ?To know Jesus better/.test(g1) && !(await page.$('.smartLetter')), g1);
   const steps = await page.$$eval('[data-goalcard="sg1"] .stepRow', rs => rs.map(r => (r.classList.contains('done') ? '✓' : '○') + r.querySelector('.stepPeriod').innerText + ' ' + r.querySelector('.stepTitle').innerText));
   ok('its steps: quarters first then months, ticked where done', steps.join(' | ') === '✓Q1 The four Gospels | ○Q2 Acts to Romans | ○May Acts', steps.join(' | '));
   const gts = await page.$$eval('[data-goaltasklist="sg1"] .tkRow .tkTitle', rs => rs.map(r => r.innerText));
@@ -133,12 +132,9 @@ mem.tasks = [
     !/🎯/.test(await text(page, '[data-goaltasklist="sg1"]')), gts.join('|'));
   ok('… its done task folded under "1 done"', /1 done/.test(await text(page, '[data-goaldoneopen="sg1"]')) && !(await page.$('[data-goaltasklist="sg1"] [data-taskrow="tk3"]')));
   ok('a task on no goal, or someone else’s, is not on the page', !/Call the landlord|Theirs/.test(await text(page, '#main')));
-  ok('a goal with nothing written yet says so and keeps its typed percent', /Not written as a SMART goal yet/.test(await text(page, '.catChip[data-smartcat="Health"]')) === false &&
-    (await page.click('[data-smartcat="Health"]'), await page.waitForTimeout(300), /Run a 10k 30%/.test(await text(page, '[data-goalcard="sg2"]')) && /Not written as a SMART goal yet/.test(await text(page, '[data-goalcard="sg2"]'))));
   ok('someone else’s goal is nowhere on my page', !/Not mine/.test(await text(page, '#main')));
 
   /* tick a step */
-  await page.click('[data-smartcat="Faith"]'); await page.waitForTimeout(300);
   await page.click('[data-stepdone="sg1|st2"]'); await page.waitForTimeout(700);
   ok('ticking a step saves it and moves the goal (3 of 6 → 50%)', mem.smartGoals[0].steps[1].done === true && /50% · 2 of 3 steps/.test(await text(page, '[data-goalcard="sg1"]')), await text(page, '[data-goalcard="sg1"] .smartPct'));
   /* add a monthly step */
@@ -156,22 +152,37 @@ mem.tasks = [
   await page.click('[data-stepdel="sg1|' + newId + '"]'); await page.waitForTimeout(700);
   ok('× removes a step', !mem.smartGoals[0].steps.some(s => s.id === newId));
 
-  /* edit: the five SMART boxes */
+  /* edit: the same short form */
   await page.click('[data-smartedit="sg1"]'); await page.waitForTimeout(300);
-  ok('Edit opens the form with the five SMART boxes, each with its letter and word, filled from the goal',
-    (await page.$$eval('label.smartF', ls => ls.map(l => l.innerText.replace(/\s+/g, ' ').trim()))).join('|') === 'S Specific|M Measurable|A Achievable|R Relevant|T Time-bound' &&
-    (await page.inputValue('#sg_s')) === 'All 27 books' && (await page.inputValue('#sg_a')) === '');
-  ok('… no percent box — progress follows the steps and tasks', !(await page.$('#sg_pct')) && /Progress follows your steps and tasks: 50%/.test(await text(page, '.smartGoal')));
-  await page.fill('#sg_a', 'Twenty minutes each morning');
-  await page.click('#smartSaveBtn'); await page.waitForTimeout(700);
-  ok('saving keeps the steps and adds the answer', mem.smartGoals[0].smart.a === 'Twenty minutes each morning' && mem.smartGoals[0].steps.length === 3 &&
-    /A Twenty minutes each morning/.test(await text(page, '[data-goalcard="sg1"]')));
+  ok('Edit is the same short form, filled in', (await page.inputValue('#ag_title')) === 'Read the whole New Testament' && (await page.inputValue('#ag_m')) === 'One book every two weeks' && (await page.inputValue('#ag_r')) === 'To know Jesus better' && !(await page.$('.agStep')));
+  await page.fill('#ag_m', 'Every book read by Christmas'); await page.click('#agSave'); await page.waitForTimeout(700);
+  ok('saving keeps the steps and what the form doesn’t ask', mem.smartGoals[0].smart.m === 'Every book read by Christmas' && mem.smartGoals[0].smart.s === 'All 27 books' && mem.smartGoals[0].steps.length === 3 && mem.smartGoals[0].meta === 'by Dec', JSON.stringify(mem.smartGoals[0]));
   /* a new goal has the percent box, empty */
   await page.click('#smartNewBtn'); await page.waitForTimeout(300);
-  ok('a new goal: the percent box is there and empty, SMART boxes blank', !!(await page.$('#sg_pct')) && (await page.inputValue('#sg_pct')) === '' && (await page.inputValue('#sg_t')) === '');
-  await page.fill('#sg_title', 'Memorise Romans 8'); await page.fill('#sg_t', 'By Easter');
-  await page.click('#smartSaveBtn'); await page.waitForTimeout(700);
-  ok('… saves under this year and category with its answer', mem.smartGoals.some(g => g.title === 'Memorise Romans 8' && g.year === YR && g.category === 'Faith' && g.smart.t === 'By Easter'));
+  ok('a new goal is one short card, on a part of life with none yet', !!(await page.$('#agForm')) && (await page.$eval('[data-agcat].on', (e) => e.dataset.agcat)) === 'Finance' && (await page.$$('.agBox')).length === 2 && !(await page.$('.agStep')));
+  await page.click('#agSave'); await page.waitForTimeout(200); ok('… it asks for the goal first', !!(await page.$('#agForm')) && mem.smartGoals.filter((g) => g.staffId === 'me').length === 2);
+  await page.click('[data-agidea="1"]'); await page.waitForTimeout(200); ok('… an idea fills it in', (await page.inputValue('#ag_title')) === 'Find three new monthly supporters');
+  const pic = async (n) => { if (process.env.AG_SHOTS) await page.screenshot({ path: process.env.AG_SHOTS + '/ag-' + n + '.png', fullPage: true }); };
+  /* saying it: recorded, sent, and Gemini's words land in the box (a stand-in recorder and answer) */
+  ok('no microphone where the site can’t hear', !(await page.$('.agMic')));
+  await page.route('**/voice-background', (r) => r.fulfill({ status: 202, body: '' }));
+  await page.evaluate(() => { S.voiceHear = true; S.gvPollMs = 50; Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
+    window.MediaRecorder = class { constructor() { this.mimeType = 'audio/webm'; } start() { this.t = setTimeout(() => this.ondataavailable({ data: new Blob(['aaaa']) }), 50); } stop() { setTimeout(() => this.onstop(), 0); } };
+    const real = run; window._said = []; run = function (fn, a, ok2, no) { if (fn === 'voiceAudio') { _said.push(a[4]); return ok2({ ok: true }); } if (fn === 'voiceResult') return ok2({ ok: true, text: 'Run five kilometres  without stopping' }); return real(fn, a, ok2, no); }; render(); });
+  ok('a microphone beside each line', (await page.$$('.agMic')).length === 2);
+  await page.fill('#ag_title', ''); await page.click('[data-agmic="title"]'); await page.waitForTimeout(900); ok('… it listens', (await page.$eval('[data-agmic="title"]', (e) => e.classList.contains('on'))) && /Listening/.test(await text(page, '.agHear'))); await pic('mic');
+  await page.click('[data-agmic="title"]'); await page.waitForTimeout(600); ok('… and what was said is in the box', (await page.inputValue('#ag_title')) === 'Run five kilometres without stopping' && (await page.evaluate(() => _said.length)) === 1 && !(await page.$('.agHear')), await page.inputValue('#ag_title'));
+  await page.click('[data-agcat="Faith"]'); await page.waitForTimeout(200); await page.fill('#ag_title', 'Memorise Romans 8'); await page.fill('#ag_m', 'Say it all by heart'); await page.click('#agMore'); await page.waitForTimeout(200); await page.fill('[data-agf="q1"]', 'Verses 1–20'); await page.fill('[data-agf="q3"]', 'All of it');
+  await page.click('#agSave'); await page.waitForTimeout(700);
+  { const g = mem.smartGoals.find((x) => x.title === 'Memorise Romans 8'); ok('… saves with its finish line and a step a quarter', g && g.year === YR && g.category === 'Faith' && g.smart.m === 'Say it all by heart' && g.steps.map((x) => x.kind + x.period + x.title).join('|') === 'quarter1Verses 1–20|quarter3All of it', g); }
+  ok('… and is a line on the page with its first step next', /Memorise Romans 8.*Next: Q1 · Verses 1–20/.test(await page.$$eval('.agRow', (b) => b.map((e) => e.innerText.replace(/\s+/g, ' ')).join(' ~ '))));
+  await page.click('#smartNextYear'); await page.waitForTimeout(300); await pic('next');
+  ok('next year offers this year’s unfinished goals', /Not finished in/.test(await text(page, '#agCarry')) && (await page.$$('[data-agbring]')).length === 3);
+  await page.click('[data-agbring="sg1"]'); await page.waitForTimeout(700);
+  { const g = mem.smartGoals.find((x) => x.year === YR + 1 && /New Testament/.test(x.title)); ok('… one tap brings one along, with the steps still to do', g && g.pct === 0 && g.steps.length === 1 && g.steps[0].title === 'Acts to Romans' && (await page.$$('[data-agbring]')).length === 2, JSON.stringify([g, (await page.$$('[data-agbring]')).length])); }
+  await page.click('#smartPrevYear'); await page.waitForTimeout(300); await pic('list');
+  await page.click('[data-agnew="Fun"]'); await page.waitForTimeout(300); await pic('new'); await page.click('#agCancel'); await page.waitForTimeout(200);
+  await page.click('[data-agopen="sg1"]'); await page.waitForTimeout(300); await pic('open');
 
   /* a goal's own tasks */
   await page.fill('[data-goaltasknew="sg1"]', 'Read Acts 15–21'); await page.fill('[data-goaltaskdue="sg1"]', NOW);
@@ -210,7 +221,9 @@ mem.tasks = [
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   await page.click('.drawer [data-menu-item="goals"]'); await page.waitForTimeout(400);
   const h2 = await text(page, '#main h2');
-  ok('the page reads in Khmer', /[ក-៿]/.test(h2) && /[ក-៿]/.test(await text(page, '#smartHelpToggle')), h2);
+  ok('the page reads in Khmer', /[ក-៿]/.test(h2) && /[ក-៿]/.test(await text(page, '#smartNewBtn')), h2);
+  if ((await text(page, '.yearNum')) !== String(YR)) { await page.click('#smartPrevYear'); await page.waitForTimeout(200); }
+  await page.click('[data-agopen="sg1"]'); await page.waitForTimeout(300);
   ok('… a goal’s tasks too', /[ក-៿]/.test(await text(page, '[data-goaltasklist="sg1"] .stepAdd input').catch(() => '')) || /[ក-៿]/.test(await page.getAttribute('[data-goaltasknew="sg1"]', 'placeholder')));
   await ctx.close();
 }

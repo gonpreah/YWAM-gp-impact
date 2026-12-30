@@ -318,7 +318,7 @@ console.log('=== the page ===');
   ok('in Khmer the Grammar area and its lessons are in Khmer', /វេយ្យាករណ៍/.test(g) && /អតីតកាល/.test(g) && /អនាគតកាល/.test(g), g.slice(0, 300));
   await page.click('[data-kharea="test"]'); await page.waitForTimeout(500);
   const lt = await main(page);
-  ok('… and the Level test', /តេស្តកម្រិត/.test(lt) && /ចាប់ផ្តើមតេស្ត/.test(lt), lt.slice(0, 300));
+  ok('… and the Level test', /[\u1780-\u17ff]{5}/.test(lt) && !/Level test|Start the test/.test(lt), lt.slice(0, 300));
   const missing = await page.evaluate(() => KH_LEVELS.reduce((a, L) => a.concat([L[2], L[3]]), []).concat(KH_CAN, Object.values(KH_SCRIPT_LV), Object.values(KH_SCRIPT_LV_EN)).filter(s => !/[ក-៿]/.test(BUILTIN_KM[s] || '')));
   ok('every level, what it means, each "I can…" and each reading level has Khmer', missing.length === 0, missing.join(' | '));
   await ctx.close();

@@ -85,7 +85,6 @@ var S = {
   adminStaff:null, adminLoading:false, adminAcc:{}, adminEditId:null, adminEditDraft:null, adminPinDraft:{}, adminSignLink:null, adminCode:'', adminCampusTab:null, adminSub:null, adminPersonId:null, adminSearch:'', adminMentorCampus:null, adminPortalCampus:null, adminLeave:null, adminLeaveLoading:false, adminLeaveError:'', adminLeaveCampus:null, adminLeaveYear:null, adminLeavePast:false, broadcastDraft:'',
   hrStaff:null, hrLoading:false, hrError:'', hrSub:'home', hrPersonId:null, hrSearch:'', hrCampusTab:null, hrShowArchived:false, hrContractForm:null, hrArchiveDraft:null, hrDue:null, hrFollowUps:null, hrTab:'staff',
   cands:null, candsLoading:false, candsError:'', candStage:'', candType:'', candSearch:'', candShowArchived:false, candForm:null, candPersonId:null, candNoteDraft:'',
-  adminRockAcc:{},
   /* The "jump to any ministry" picker on My Ministry — admin can pick any
      department/ministry on their campus; everyone else's options resolve to
      just the one they work in (see myMinistryBrowseHtml_). */
@@ -1330,6 +1329,7 @@ function render(){
   else if(S.view==='tasks') m.innerHTML=gptPageHtml_(S.gptPageScope||null);
   else if(S.view==='calendar') m.innerHTML=calendarHtml_();
   else if(S.view==='whoshere') m.innerHTML=whosHereHtml_();
+  else if(S.view==='teamshere') m.innerHTML=teamsHereHtml_();
   else if(S.view==='students'){ S.view=S.me && S.me.isAdmin ? 'admin' : 'week'; S.adminSub='add'; S.addCat='stu'; render(); return; }   // students are in Admin → Add people now (Dec 2026)
   else if(S.view==='team') m.innerHTML=teamHtml();
   else if(S.view==='mentor') m.innerHTML=mentorHtml();
@@ -1618,7 +1618,7 @@ var MENU_WHO = {
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', shunt:'Only the staff an admin picks to play the scavenger hunt', dtscoach:'Admins, the Poipet DTS team and outreach team leaders', p360:'Everyone',
   tests:'Everyone', health:'Everyone — their own check-ins, and the base’s figures', jobs:'Every staff member', uofn:'Every staff member — only they see their own', wins:'Every staff member — theirs and their ministries’; Campus Leadership and admins the whole campus', recap:'Beta testers (admins), until it is opened to everyone', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
-  sched:'Everyone', worship:'Everyone', mediastory:'Every staff member', asktech:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
+  sched:'Everyone', worship:'Everyone', mediastory:'Every staff member', asktech:'Every staff member', teamshere:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
   hr:'HR, Campus Leadership and admins', admin:'Admins only', adminoffice:'The Admin ministry, Campus Leadership and admins', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
 };
@@ -1638,6 +1638,7 @@ function renderMenu(){
   var it=function(id, label){ return { id:id, icon:(id==='caltasks' && typeof calHomeOn_==='function' && calHomeOn_() ? IC.tasks : IC[id])||'', label:label }; };   // GP Tasks alone wears the Tasks page's own tick-in-a-circle   // an item with no icon of its own shows none — never "undefined"
   var hrN=(S.hrDue||0)+(S.hrFollowUps||0);
   IC.mediastory='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 10.5l5-3v9l-5-3"/></svg>';
+  IC.teamshere='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6"/><path d="M4.500 11.500a2.300 2.300 0 1 1 1-4.300M19.500 11.500a2.300 2.300 0 1 0-1-4.300"/></svg>';
   IC.asktech='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></svg>';   // a wrench: a work request for Technical
   IC.mycontract='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
   IC.base='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
@@ -1690,7 +1691,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Annual Goals')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('teamshere', '🌏 '+toc_('title')), it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Annual Goals')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], S.student || typeof mdStoryOpen_!=='function' || !(typeof featureOn_==='function' && featureOn_('mediastory')) ? [] : [it('mediastory', md_('mStory'))], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], (typeof featureOn_==='function' && featureOn_('cnight') ? [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota'))] : []), [it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : [], typeof aoCan_==='function' && aoCan_() ? [it('adminoffice', '🗂️ '+gT_('Admin office'))] : []) },   // the Admin office sits in Operations (Dec 2026) · Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:(S.me.isAdmin || S.me.hr || kmrCan_()) ? t('Admin') : t('Outreach'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : S.canDtsCoach ? [it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
@@ -1747,9 +1748,10 @@ function renderMenu(){
       else if(id==='dtscoach'){ S.view='dtscoach'; S.dtc=null; S.dtcEd=null; S.dtcUi={ tab:'teams' }; render(); window.scrollTo(0,0); }
       else if(id==='coachcall'){ renderMenu(); callOpen_('week'); }   // a voice call with the coach about the week (48-call.js)
       else if(id==='mediastory'){ renderMenu(); mdStoryOpen_(); }   // a story, or a day to film, for GP Media (76-media.js)
+      else if(id==='teamshere'){ renderMenu(); teamsHereOpen_(); }
       else if(id==='asktech'){ renderMenu(); tdAskTechOpen_(); }   // a work request for Technical: a GP Task asked of it (31-today.js)
       else if(id==='khmer'){ khOpen_(); }
-      else if(id==='p360'){ S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); }
+      else if(id==='p360'){ S.p3From=''; S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); }
       else if(id==='jobs'){ jpOpen_('plan'); }
       else if(id==='tests'){ S.tests.mc=null; testsOpen_('home'); }
       else if(id==='uofn'){ uoOpen_('menu'); }
@@ -1948,6 +1950,39 @@ function whosHereHtml_(){
     h+='<p class="hint">'+esc(t('Nobody is booked with SR Hospitality tonight.'))+'</p>';
   return h;
 }
+/* ---------- 🌏 Teams on campus (Dec 2026, Uriah: "a function where I can just see teams on campus … their names and pictures") ----------
+   Only the outreach teams of Who's here (the same getWhosHere answer and photos): a card a team, everyone with a big photo and their name,
+   a tap makes a photo bigger; then the teams coming in the next weeks. ☰ → Teams on campus, and an app on My Home. */
+var TOC_TX={ title:{en:'Teams on campus',km:'ក្រុមនៅលើមូលដ្ឋាន'}, sum:{en:'{t} teams · {n} people here tonight',km:'{t} ក្រុម · {n} នាក់នៅទីនេះយប់នេះ'}, sum1:{en:'1 team · {n} people here tonight',km:'១ ក្រុម · {n} នាក់នៅទីនេះយប់នេះ'},
+  none:{en:'No outreach teams are staying with us tonight.',km:'យប់នេះមិនមានក្រុមបេសកកម្មស្នាក់នៅជាមួយយើងទេ។'}, until:{en:'Here until {d}',km:'នៅទីនេះរហូតដល់ {d}'}, coming:{en:'Coming soon',km:'ជិតមកដល់'}, ppl:{en:'{n} people',km:'{n} នាក់'},
+  leader:{en:'Leader',km:'អ្នកដឹកនាំ'}, unnamed:{en:'not named yet',km:'មិនទាន់មានឈ្មោះ'}, close:{en:'Close',km:'បិទ'}, noPh:{en:'Some photos are missing: the team’s leader adds them in the portal.',km:'រូបថតខ្លះមិនទាន់មាន៖ អ្នកដឹកនាំក្រុមបន្ថែមវានៅក្នុង Portal។'} };
+function toc_(k, v){ var x=TOC_TX[k], s=LANG==='km' ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
+function teamsHereOpen_(){ S.view='teamshere'; S.person=null; S.mentee=null; S.thBig=null; render(); window.scrollTo(0,0); whosHereLoad_(true); }
+function teamsHereHtml_(){
+  var W=S.whosHere, h='<div id="thPage"><button class="linkbtn" id="thBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button><h2 style="margin:4px 0 2px">🌏 '+esc(toc_('title'))+'</h2>';
+  if(!W) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
+  var L=((W.groups||{}).team||[]), n=L.reduce(function(a, g){ return a+g.count; }, 0), miss=false;
+  h+='<p class="sub" style="margin:0 0 12px">'+esc(campusName(W.campus))+(L.length ? ' · <b>'+esc(toc_(L.length===1 ? 'sum1' : 'sum', { t:L.length, n:n }))+'</b>' : '')+'</p>';
+  if(!L.length) h+='<div class="card" id="thNone"><p class="sub" style="margin:0">'+esc(toc_('none'))+'</p></div>';
+  L.forEach(function(g, gi){
+    var got=(S.whosPhotos||{})[g.candidateId], ph=got||{};
+    h+='<section class="card thTeam" data-thteam="'+esc(g.name)+'"><h3>'+esc(g.name)+'</h3><p class="sub">'+esc(toc_('ppl', { n:g.count })+(g.to ? ' · '+toc_('until', { d:fmtDateNice_(g.to) }) : ''))+'</p><div class="thGrid">'+
+      g.people.map(function(p, i){
+        var im=ph[p.key] ? 'data:image/jpeg;base64,'+ph[p.key] : ''; if(!im) miss=true;
+        var face=im ? '<img src="'+im+'" alt="">' : '<span class="thIni" aria-hidden="true">'+esc(String(p.name||'?').trim().split(/\s+/).slice(0,2).map(function(w){ return w.charAt(0); }).join('').toUpperCase())+'</span>';
+        return '<'+(im ? 'button data-thbig="'+gi+'|'+i+'"' : 'div')+' class="thP"><span class="thPh">'+face+'</span><b>'+esc(p.name)+'</b>'+(p.role==='leader' || p.role==='co' ? '<small>'+esc(toc_('leader'))+'</small>' : '')+'</'+(im ? 'button' : 'div')+'>'; }).join('')+
+      (g.people.length<g.count ? '<div class="thP"><span class="thPh"><span class="thIni">+'+(g.count-g.people.length)+'</span></span><b>'+esc(toc_('unnamed'))+'</b></div>' : '')+'</div></section>'; });
+  if(L.length && miss && L.every(function(g){ return !g.candidateId || S.whosGot && S.whosGot[g.candidateId]; })) h+='<p class="hint">'+esc(toc_('noPh'))+'</p>';
+  if((W.coming||[]).length) h+='<h3>'+esc(toc_('coming'))+'</h3><div class="card" id="thComing">'+W.coming.map(function(g){ return '<div class="whoRow"><b>'+esc(g.name)+'</b><div class="pmeta">'+esc(whosDates_(g))+(g.count ? ' · '+esc(toc_('ppl', { n:g.count })) : '')+'</div></div>'; }).join('')+'</div>';
+  var B=S.thBig && S.thBig.split('|'), bg=B && L[B[0]], bp=bg && bg.people[B[1]], bi=bp && ((S.whosPhotos||{})[bg.candidateId]||{})[bp.key];
+  if(bi) h+='<div class="thBig" id="thBig" role="dialog" aria-label="'+esc(bp.name)+'"><img src="data:image/jpeg;base64,'+bi+'" alt=""><b>'+esc(bp.name)+'</b><span>'+esc(bg.name)+'</span><button class="btn ghost" id="thBigX">'+esc(toc_('close'))+'</button></div>';
+  return h+'</div>';
+}
+function bindTeamsHere_(){
+  whosHereLoad_(); whosTeamPhotosLoad_(); var b=document.getElementById('thBack'); if(b) b.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
+  document.querySelectorAll('[data-thbig]').forEach(function(e){ e.onclick=function(){ gpTap(); S.thBig=e.getAttribute('data-thbig'); render(); }; });
+  var g=document.getElementById('thBig'); if(g) g.onclick=function(){ S.thBig=null; render(); };
+}
 /* A short phone copy of a few answers that change slowly (Dec 2026, Uriah: "our Netlify credits are burning too fast"):
    who's here and Coming up were asked on every open of the app. gp-keep = {key: {u, at, d}}, one person's at a time,
    read only while fresher than its limit; a pull to refresh drops them (refreshAll). */
@@ -1977,7 +2012,7 @@ function whosHereLoad_(force){
   S.whosLoading=true;
   run('getWhosHere',[S.auth.user,S.auth.pin,S.me.campus],function(d){
     S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now();
-    if(d && d.ok){ S.whosHere=d; gpKeepPut_('who:'+c, d); if(S.view==='base' || S.view==='whoshere' || S.view==='week') render(); }
+    if(d && d.ok){ S.whosHere=d; gpKeepPut_('who:'+c, d); if(S.view==='base' || S.view==='whoshere' || S.view==='teamshere' || S.view==='week') render(); }
     else S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000;   // no answer: try again in two minutes, not at every redraw
   },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000; });
 }
@@ -1988,9 +2023,22 @@ function whosTeamPhotosLoad_(){
   ((W.groups||{}).team||[]).forEach(function(g){
     if(!g.candidateId || S.whosPhotos[g.candidateId]) return;
     S.whosPhotos[g.candidateId]={};
-    run('whosHereTeamPhotos',[S.auth.user,S.auth.pin,g.candidateId],function(d){ if(d && d.ok){ S.whosPhotos[g.candidateId]=d.photos||{}; if(S.view==='whoshere') render(); } });
+    run('whosHereTeamPhotos',[S.auth.user,S.auth.pin,g.candidateId],function(d){ (S.whosGot=S.whosGot||{})[g.candidateId]=1; if(d && d.ok){ S.whosPhotos[g.candidateId]=d.photos||{}; if(S.view==='whoshere' || S.view==='teamshere') render(); } });
   });
 }
+/* Base is about the people (Dec 2026, Uriah: "a lot of numbers like the Salvations and outreach teams … I think they're the old numbers …
+   most of that's not necessary … I do like seeing how many staff, campus, ministry, countries"): the staff, what kind and from where, who is
+   on campus, this week's check-ins and the health score, then the teams staying with us. The year's roll-ups by department are still drawn for the
+   Advisory Board, and one tap away for Campus Leadership and admins (S.baseFull). */
+function baseFull_(){ return !!(S.board || S.guest || S.baseFull || lsGet('gp-base-full')); }
+function baseLeads_(){ return !!(S.me && (S.me.isAdmin || S.me.dept===BL_DEPT)); }
+var BSN_TX={ see:{en:'See the year’s numbers by ministry',km:'មើលតួលេខប្រចាំឆ្នាំតាមកិច្ចការបម្រើ'}, hide:{en:'Hide the year’s numbers',km:'លាក់តួលេខប្រចាំឆ្នាំ'}, faces:{en:'See their names and photos',km:'មើលឈ្មោះ និងរូបថតរបស់ពួកគេ'} };
+function bsn_(k){ var x=BSN_TX[k]; return LANG==='km' ? x.km : x.en; }
+function baseTeamsHtml_(){   // the teams staying tonight, a line each
+  var W=S.whosHere && S.whosFor===(S.me.campus||'') ? S.whosHere : null, L=W ? ((W.groups||{}).team||[]) : [];
+  if(S.board || S.guest || !L.length) return '';
+  return '<div class="card" id="baseTeams"><b>🌏 '+esc(toc_('title'))+'</b>'+L.map(function(g){ return '<div class="whoRow"><b>'+esc(g.name)+'</b><div class="pmeta">'+esc(toc_('ppl', { n:g.count })+(g.to ? ' · '+toc_('until', { d:fmtDateNice_(g.to) }) : ''))+'</div></div>'; }).join('')+
+    '<button class="btn ghost" id="baseTeamsGo">'+esc(bsn_('faces'))+' ›</button></div>'; }
 function baseHtml(){
   var wk=thisWeek();
   var ids=[S.me.campus];
@@ -2043,6 +2091,7 @@ function baseHtml(){
        '<div class="heroTrend">'+esc(t('Staff Health Score'))+' <b class="heroFig">'+hs.toFixed(1)+'</b>/10 '+
        R.trendFor(function(w){return R.healthScore(ids,w);}, null)+'</div></div>';
   }
+  if(!baseFull_()) return h+'</div>'+baseTeamsHtml_()+(baseLeads_() ? '<button class="linkbtn" id="baseFullGo">'+esc(bsn_('see'))+' ›</button>' : '');
   h+='<div class="heroSub"><div class="heroSubRow drillable"'+gpDrillAttrs('Salvations', ids)+'>'+
      '<span class="heroSubLabel">'+esc(t('SALVATIONS — YTD'))+'</span>'+
      '<span class="heroSubNum">'+fmt(R.headlineFor(ids,'Salvations'))+'</span></div>'+
@@ -2057,6 +2106,7 @@ function baseHtml(){
      Base tab): landing here shows what changed, not every figure the base
      tracks. Summaries are computed either way — they're what a closed row
      shows — only each row's full body is built lazily, on open. */
+  h+=baseTeamsHtml_()+(S.baseFull ? '<button class="linkbtn" id="baseFullGo">'+esc(bsn_('hide'))+'</button>' : '');
   var bd=R.salvByDept(ids);
   var myDept=S.me.dept==='Base Director' ? 'Campus Leadership' : S.me.dept;
   h+='<div class="accCard">';

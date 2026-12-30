@@ -94,7 +94,7 @@ function l10RunHtml_(){
   PARTS.forEach(function(x, i){
     var st=i<cur ? 'past' : i===cur ? 'now' : 'later', sum=l10Sum_(x);
     h+='<section class="l10Part '+st+'" data-l10part="'+x+'"><button class="l10PartHead" data-lmpart="'+i+'" aria-expanded="'+(i===cur)+'"><span class="l10Num">'+(i<cur?'✓':i+1)+'</span><b>'+esc(l10_('n_'+x))+'</b><span class="l10Sum">'+esc(sum)+'</span><span class="hint l10Min">'+esc(l10_('min',{n:lmMin_(x)}))+'</span></button>';
-    if(i===cur) h+='<div class="l10PartBody"><p class="l10Tip">💡 '+esc(l10_('t_'+x))+'</p>'+
+    if(i===cur) h+='<div class="l10PartBody"><p class="l10Tip">💡 '+esc(x==='issues' && typeof lkOn_==='function' && lkOn_() ? lk_('agWhat') : l10_('t_'+x))+'</p>'+
       (x==='checkin' ? lmCheckinHtml_() : x==='score' ? lmScoreHtml_(true) : x==='todos' ? l10TodosHtml_() : x==='rocks' ? l10RocksHtml_() : x==='headlines' ? lmHeadsHtml_(true) : x==='issues' ? lmIssuesHtml_() : lmWrapHtml_())+'</div>';
     h+='</section>';
   });
@@ -126,7 +126,7 @@ function l10CardTasks_(c){ return leadTasks_(c).map(function(tk){ return { text:
 function l10Items_(){
   var tc=S.meet && S.meet.todoCard;
   return lmRocks_('now').filter(function(r){ return r.status!=='done'; }).map(function(r){ return { k:'rock', id:r.id, x:r, title:r.title, owner:r.owner||'', tasks:l10RockTasks_(r), off:r.status==='off' }; })
-    .concat(lmProjects_().filter(function(c){ return c.id!==tc; }).map(function(c){ return { k:'card', id:c.id, x:c, title:c.title, owner:c.owner||'', tasks:l10CardTasks_(c), off:false }; }));
+    .concat(lmProjects_().filter(function(c){ return c.id!==tc; }).map(function(c){ return { k:'card', id:c.id, x:c, title:c.title, owner:c.owner||'', tasks:l10CardTasks_(c), off:false }; })).concat(typeof lkRunItems_==='function' ? lkRunItems_() : []);
 }
 function l10TaskRowHtml_(x){
   return '<div class="lmTodo'+(x.done?' done':'')+'"><label class="leadTaskTick"><input type="checkbox" '+(x.key ? 'data-lmtick="'+esc(x.key)+'"' : 'data-l10gtick="'+esc(x.gid)+'"')+(x.done?' checked':'')+'> <span>'+esc(x.text)+'</span></label>'+
@@ -157,6 +157,7 @@ function l10RocksHtml_(){
   if(fine.length) h+='<button class="l10FineHead" id="l10Fine" aria-expanded="'+!!T.l10Fine+'"><span aria-hidden="true">✓</span><b>'+esc(l10_('fine',{n:fine.length}))+'</b><span class="l10Chev" aria-hidden="true">'+(T.l10Fine?'▾':'›')+'</span></button>'+
     (T.l10Fine ? fine.map(l10ItemHtml_).join('') : '<p class="hint l10FineList">'+fine.map(function(it){ return esc(it.title); }).join(' · ')+'</p>');
   h+='<p class="hint" style="margin:8px 0 0">'+esc(l10_('openHint'))+'</p>';
+  if(typeof lkOn_==='function' && lkOn_()) h+=lkAddHtml_();   // a new project, a new rock, or a task for someone
   if(typeof rkDeptGroupsHtml_==='function') h+='<details class="lfFold" id="l10Depts"'+(T.l10Depts?' open':'')+'><summary>🏢 '+esc(l10_('depts'))+'</summary>'+rkDeptGroupsHtml_(S.me.campus, 'now', { meeting:true })+'</details>';
   return h+'</div>';
 }
@@ -220,7 +221,7 @@ function bindL10_(root, T, M){
   var give=function(key){ var k=key.split('|')[0], iid=key.slice(k.length+1), v=String(T.d['l10as:'+key]||'').trim(); if(!v){ showMsg(t('Write the task first.')); return; }
     var it=l10Items_().filter(function(x){ return x.k===k && x.id===iid; })[0]; if(!it) return;
     var who=T.d['l10who:'+key]!=null ? T.d['l10who:'+key] : (it.owner || S.me.id), x={ text:v, owner:who, due:T.d['l10due:'+key]||'', cardTitle:t('Meeting tasks') };
-    if(k==='rock') x.rockId=iid; else x.cardId=iid;
+    if(k==='rock') x.rockId=iid; else if(k==='project') x.projId=iid; else x.cardId=iid;
     lmCall_('leadMeetTodo',[x], function(){ T.d['l10as:'+key]=''; S.gpt=null; showMsg(l10_('given',{name:lmFirst_(who) || l10_('team')})); }); };
   on('[data-l10give]', function(b){ give(b.getAttribute('data-l10give')); });
   root.querySelectorAll('[data-l10givein]').forEach(function(el){ el.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); give(el.getAttribute('data-l10givein')); } }; });

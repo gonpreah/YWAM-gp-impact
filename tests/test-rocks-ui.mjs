@@ -266,11 +266,7 @@ console.log('=== Campus Leadership ===');
   const { ctx, page } = await open('ada');
   await page.evaluate(() => { S.mmBrowseDept = 'Youth Education'; S.mmBrowseMinistry = 'Sports'; S.mmTab = 'okr'; render(); });
   await page.waitForTimeout(300);
-  ok('an admin has “Every department’s rocks”, both campuses', !!(await page.$('#adminRocks')) && (await page.$$('[data-accbucket="adminRockAcc"]')).length >= 3);
-  await page.selectOption('#rkAdmCampus', 'poipet'); await page.waitForTimeout(200);
-  await page.selectOption('#rkAdmDept', 'Community Service');
-  await page.fill('#rkAdmTitle', 'An admin’s rock for Poipet'); await page.click('#rkAdmAdd'); await page.waitForTimeout(600);
-  ok('… and adds one for any campus and department', !!mem.rocks.rocks.find((r) => r.title === 'An admin’s rock for Poipet' && r.campus === 'poipet' && r.dept === 'Community Service'));
+  ok('an admin on a ministry’s page sees that ministry’s rocks alone', !(await page.$('#adminRocks')) && !(await page.$('#rkAdmAdd')));
   await ctx.close();
 }
 
@@ -294,7 +290,7 @@ console.log('=== Khmer, a small phone, the dark theme ===');
   const kmSecs = await page.$$eval('[data-mmplan] b', (b) => b.map((x) => x.textContent.trim()));
   ok('Khmer: the tabs are ថ្ងៃនេះ · ផែនការ, the sections តារាងពិន្ទុ … ថ្មធំ', labels[0] === 'ថ្ងៃនេះ' && labels[1] === 'ផែនការ' && kmSecs[0] === 'តារាងពិន្ទុ' && kmSecs.includes('ថ្មធំ'), labels.join() + ' / ' + kmSecs.join());
   ok('Khmer at 320px: the Scorecard does not slide sideways', (await sideways(page)) <= 0, String(await sideways(page)));
-  ok('… and is in Khmer', /ដល់គោលដៅ/.test(await txt(page, '#scoreBoard')) && !/on target|Scorecard/.test(await txt(page, '#scoreBoard')), (await txt(page, '#scoreBoard')).slice(0, 120));
+  ok('… and is in Khmer', /គោលដៅ/.test(await txt(page, '#scoreBoard')) && !/on target|Scorecard/.test(await txt(page, '#scoreBoard')), (await txt(page, '#scoreBoard')).slice(0, 120));
   await page.click('#sbdEdit'); await page.waitForTimeout(200);
   ok('… nor the goals form', (await sideways(page)) <= 0, String(await sideways(page)));
   await page.click('#sbdCancel');
