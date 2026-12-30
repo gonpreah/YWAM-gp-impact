@@ -4885,6 +4885,15 @@ Cambodia time (`impTime_`). Name = first + last, else the Latin-letters name.
   answers and stage. The staff record says so (`#impNote`) and shows the leftovers (`#impExtra`).
 - **The sheet never goes in the repo** — it holds people's phones, guardians and health. Tests use made-up rows.
   tests/test-portal-import.mjs (server), tests/test-portal-import-ui.mjs. Khmer: docs/khmer-needed.md §93.
+- **The import key** (30 Dec 2026, Sinin: "when I send it here, you can import for us"): Import applications → 🔑 Let Claude import for
+  you (`#impKey`, portal admins; `portalImportKey(user, pin, get|make|off, {campus, school})`): a 48-hex key for one campus and
+  school, shown once, kept as a hash (`importKey`), 180 days, one at a time; it stops when its maker is no longer a portal admin.
+  `netlify/functions/portal-import.js` takes it as `Authorization: Bearer` with {opts: {year, country, file, dry}, rows} →
+  `importWithKey` → `importRows_`, the same code as the page's import. **It only adds**: nothing is read back, and a skipped row
+  says why but not whose application it matched. `year: '2027'` puts them in that year's intake (`no_intake` / `many_intakes`
+  otherwise); `dry: true` writes nothing. How a Claude session uses it: read the PDFs as page images (their Khmer text layer is
+  scrambled), build the rows outside the repo, save the key with request_credential for impact.gonpreah.org, send a dry run
+  first, then the real one. Never put the key or an applicant's details in the chat, the repo or a commit. Khmer §326.
 
 ## The portal's Accounts: teams' people, and everyone onto Google (Dec 2026, Andrew)
 "I can't access the teams in the accounts. Can you help me to reset password etc for them?" — then "For all of the people that

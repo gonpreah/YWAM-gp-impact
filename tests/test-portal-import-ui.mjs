@@ -60,6 +60,7 @@ await ctx.route('**/.netlify/functions/api', r => {
   const b = JSON.parse(r.request().postData() || '{}'); sent.push(b); let out = { ok: false };
   if (b.fn === 'portalBoot') out = { ok: true, role: 'portal-admin', me: ME, applicants: CANDS, scope: null, staff: [ME], stages: ['new', 'contacted', 'applied', 'interview', 'accepted', 'practical', 'arrived'], teamStages: [], types: ['student', 'staff', 'volunteer', 'team'], schools: ['dts', 'dbs', 'bcs', 'sms'], forms: FORMS };
   else if (b.fn === 'portalImportApplications') { CANDS = [IMPORTED]; out = { ok: true, added: [{ id: 'cd_imp1', name: 'Dara Example' }], skipped: [{ row: 2, name: 'SOKHA SAMPLE', why: 'exists', with: 'Sokha Sample' }] }; }
+  else if (b.fn === 'portalImportKey') { const k = { campus: 'siemreap', school: 'dts', byName: 'Sina Sok', at: '2026-12-30T05:00:00Z', exp: '2027-06-28T05:00:00Z', lastAt: '', lastN: 0 }; out = b.args[2] === 'make' ? { ok: true, token: 'ab'.repeat(24), key: k } : { ok: true, key: null }; }
   else if (b.fn === 'portalAuthConfig') out = { ok: true, google: false };
   r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
 });
@@ -71,6 +72,11 @@ ok('the staff menu has Import applications', !!(await page.$('#toImport')));
 await page.click('#toImport');
 await page.waitForSelector('#impFile');
 ok('the page says what it does and asks for the school (DTS chosen) and a CSV', /Import applications/.test(await page.textContent('main')) && await page.$eval('[data-impschool="dts"]', b => b.classList.contains('on')) && await page.$eval('#imp_country', s => s.value) === 'Cambodia');
+
+await page.click('#impKey summary'); await page.waitForSelector('#impKeyMake'); await page.click('#impKeyMake'); await page.waitForSelector('#impKeyTok');
+ok('a portal admin makes an import key for the school picked and sees it once', await page.inputValue('#impKeyTok') === 'ab'.repeat(24) && sent.some(b => b.fn === 'portalImportKey' && b.args[2] === 'make' && b.args[3].school === 'dts'));
+await page.click('#impKeyOff'); await page.waitForSelector('#impKeyMake');
+ok('and can turn it off', !(await page.$('#impKeyTok')));
 
 await page.setInputFiles('#impFile', { name: 'GP DTS Application 2027.numbers', mimeType: 'application/octet-stream', buffer: Buffer.from('PK') });
 await page.waitForTimeout(200);

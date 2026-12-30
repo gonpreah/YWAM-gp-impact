@@ -23782,6 +23782,12 @@ function importKey_(campus, school, r) {
 function phoneTail_(v) { const d = String(v || '').replace(/\D/g, ''); return d.length >= 6 ? d.slice(-8) : ''; }
 async function portalImportApplications(username, pin, opts, rowsIn) {
   const g = await hrGate_(username, pin); if (g.out) return g.out;
+  return importRows_(g.s, opts, rowsIn);
+}
+/* s: whose import it is. opts.year ('2027') puts each one in that year's intake (dts.schoolId) instead of the next one after the day
+   they applied; opts.dry says what would happen and writes nothing. */
+async function importRows_(s, opts, rowsIn) {
+  const g = { s: s };
   opts = opts && typeof opts === 'object' ? opts : {};
   const campus = Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, opts.campus) ? opts.campus : '';
   if (!campus) return { ok: false, err: 'campus_required' };
@@ -23792,6 +23798,12 @@ async function portalImportApplications(username, pin, opts, rowsIn) {
   if (!Array.isArray(rowsIn) || !rowsIn.length) return { ok: false, err: 'empty' };
   if (rowsIn.length > IMPORT_MAX_ROWS) return { ok: false, err: 'too_many_rows' };
   const country = cleanCountry_(opts.country) || 'Cambodia';
+  let intake = null;
+  if (opts.year) {
+    const hits = (await intakesAt_(campus, school)).filter(function (x) { return x && x.id && dtsSchoolOut_(x).year === String(opts.year); });
+    if (hits.length !== 1) return { ok: false, err: hits.length ? 'many_intakes' : 'no_intake' };
+    intake = hits[0];
+  }
   const form = (await getForms_())[school];
   const rows = await getCandidates_();
   const mine = rows.filter(function (c) { return c && c.type === 'student' && c.campus === campus && String(c.school || '').toLowerCase() === school; });
@@ -23832,18 +23844,57 @@ async function portalImportApplications(username, pin, opts, rowsIn) {
       log: [{ at: at, by: g.s.id, kind: 'stage', text: 'applied' }, { at: nowIso, by: g.s.id, kind: 'note', text: 'Imported from ' + (str_(opts.file, 160) || 'a spreadsheet') }],
       archived: null, created: nowIso, createdBy: g.s.id, updated: nowIso, updatedBy: g.s.id
     };
+    if (intake) cand.dts = { schoolId: intake.id };
     rows.push(cand); keys[key] = cand;
     if (email) emails[email] = cand;
     if (phoneTail_(phone)) phones[phoneTail_(phone)] = cand;
     added.push({ id: cand.id, name: name });
   });
+  const into = intake ? dtsSchoolLabel_(intake) : undefined;
+  if (opts.dry === true) return { ok: true, dry: true, added: added.map(function (x) { return { name: x.name }; }), skipped: skipped, intake: into };
   if (added.length) {
     await writeJSON('candidates', rows);
     if (school === 'dts') await dtsSyncSafe_(campus);   // Students Applied on GPDTS counts them in the week they applied
     await pipeSyncSafe_(campus);
   }
-  return { ok: true, added: added, skipped: skipped };
+  return { ok: true, added: added, skipped: skipped, intake: into };
 }
+/* ---- The import key (30 Dec 2026, Sinin: "when I send it here, you can import for us") ----
+   A portal admin makes a key for one campus and school; whoever holds it (Claude, through its environment's saved secrets) can ADD
+   applications there through netlify/functions/portal-import.js and nothing else: it reads nothing, changes nothing already there,
+   and never says whose application a skipped row matched. One key at a time, kept only as a hash (`importKey`), good for
+   IMPORT_KEY_DAYS, turned off with a tap — and it stops by itself when the admin who made it is no longer a portal admin. */
+const IMPORT_KEY_DAYS = 180;
+function importKeyOut_(k) {
+  return k && k.hash ? { campus: k.campus, school: k.school, byName: k.byName || '', at: k.at, exp: k.exp, lastAt: k.lastAt || '', lastN: k.lastN || 0, over: !(Date.parse(k.exp) > Date.now()) } : null;
+}
+async function portalImportKey(username, pin, act, p) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!isPortalAdmin_(s)) return { ok: false, err: 'not_authorized' };
+  if (act === 'off') { await writeJSON('importKey', {}); return { ok: true, key: null }; }
+  if (act !== 'make') return { ok: true, key: importKeyOut_(await readJSON('importKey', {})) };
+  p = p && typeof p === 'object' ? p : {};
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, p.campus) || PORTAL_CAMPUSES[p.campus].indexOf(p.school) === -1) return { ok: false, err: 'school_required' };
+  const token = crypto.randomBytes(24).toString('hex'), salt = crypto.randomBytes(8).toString('hex');
+  const k = { hash: hashPin_(token, salt), salt: salt, campus: p.campus, school: p.school, by: s.id, byName: s.name || '',
+    at: new Date().toISOString(), exp: new Date(Date.now() + IMPORT_KEY_DAYS * 864e5).toISOString() };
+  await writeJSON('importKey', k);
+  return { ok: true, token: token, key: importKeyOut_(k) };
+}
+async function importWithKey(token, opts, rows) {
+  return requestScope.run(new Map(), async function () {
+    const k = await readJSON('importKey', {});
+    if (!/^[a-f0-9]{48}$/.test(String(token || '')) || !k.hash || !safeEq_(hashPin_(token, k.salt), k.hash) || !(Date.parse(k.exp) > Date.now())) return { ok: false, err: 'bad_key' };
+    const s = (await getStaff_()).find(function (r) { return r.id === k.by; });
+    if (!s || s.archived || !isPortalAdmin_(s)) return { ok: false, err: 'bad_key' };
+    opts = opts && typeof opts === 'object' ? opts : {};
+    const out = await importRows_(s, { campus: k.campus, school: k.school, country: opts.country, file: opts.file, source: 'Imported with the import key', year: opts.year, dry: opts.dry === true }, rows);
+    if (out.skipped) out.skipped = out.skipped.map(function (x) { return { row: x.row, name: x.name, why: x.why }; });
+    if (out.ok && !out.dry && out.added.length) await writeJSON('importKey', Object.assign({}, k, { lastAt: new Date().toISOString(), lastN: out.added.length }));
+    return out;
+  });
+}
+export { importWithKey };
 
 /* Delete an application and the applicant account behind it — a duplicate
    sign-up, a test account, someone who asked to be forgotten. Portal admins
@@ -36747,6 +36798,7 @@ const HANDLERS = {
   portalStaffSyncTeam: function (a) { return portalStaffSyncTeam(a[0], a[1], a[2]); },
   portalStaffSaveTeamNumbers: function (a) { return portalStaffSaveTeamNumbers(a[0], a[1], a[2], a[3], a[4]); },
   portalStaffSaveAnswers: function (a) { return portalStaffSaveAnswers(a[0], a[1], a[2], a[3]); },
+  portalImportKey: function (a) { return portalImportKey(a[0], a[1], a[2], a[3]); },
   portalImportApplications: function (a) { return portalImportApplications(a[0], a[1], a[2], a[3]); },
   dtsDbSave: function (a) { return dtsDbSave(a[0], a[1], a[2], a[3]); },
   dtsFinSave: function (a) { return dtsFinSave(a[0], a[1], a[2]); },
