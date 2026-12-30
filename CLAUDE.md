@@ -9629,6 +9629,11 @@ longer makes it by itself — a first-90-days plan still makes its own; rocks al
   "I know this one ✓" ticks without walking; lost → "Take me to My Home". A chapter's last step brings confetti and a cheer (`#guCheer`).
 - **Kept** on the staff record as `guide` = {done: {id: date}} (`guideSave(user, pin, done)`, only known ids; the boot's own card carries `guide`),
   and on the phone (`gp-guide`) until sent. Nothing is made in GP Tasks. Staff only; under a test browser only with `gp-guide-test`.
+- **Mended 30 Dec 2026** (Uriah: "it doesn't really work very well yet"; walked with real taps as twelve kinds of people): the way to GP Tasks no longer
+  needs the live My Home's "All tasks" (with the Beta view's boxes three steps were lost; ☰ is always the way back); Mentorship is found on the dock; the
+  1-on-1 step ends on Mentorship and says so for someone with no mentor, one still waiting, or a 1-on-1 already going (`guAskSay_`; it went round in
+  circles); top 3 always lands in the Inbox; once someone touches the page at the end of a step the box is one line (`.mini`), so it covers no field; the ring
+  follows a scroll and is brought back while the page fills in. Still in beta: opening it is Andrew's and Uriah's.
 - Words inline {en, km} (`GU_TX`), Khmer a draft. tests/test-guide-ui.mjs (`GU_SHOTS=<folder>`). sw.js SHELL v105.
 
 ## The first rock, for everyone on staff (api.js learnStart, teams/75-learn.js; Dec 2026, Uriah)
