@@ -116,8 +116,8 @@ const drag = async (page, fromSel, toSel) => {
   ok('… then the four widgets and the rows', JSON.stringify(await wids(page)) === '["goals","habits","health","tasks"]' || JSON.stringify(await wids(page)) === '["goals","habits","health"]', JSON.stringify(await wids(page)));
   ok('… the base at a glance — and no reading row (Nov 2026: the books come as notes)', !(await rowIds(page)).includes('reading') && (await rowIds(page)).includes('base'), JSON.stringify(await rowIds(page)));
   ok('… the blocks in their first order: apps, widgets, then the rows', JSON.stringify((await blocks(page)).slice(0, 2)) === '["apps","widgets"]', JSON.stringify(await blocks(page)));
-  const pen = await page.$eval('#qaEditBtn', e => { const r = e.getBoundingClientRect(), h = document.querySelector('.myHero').getBoundingClientRect(); return { w: r.width, right: h.right - r.right, top: r.top - h.top }; });
-  ok('a small ✎ in the card’s top corner, not an icon in the row', pen.w <= 30 && pen.right < 20 && pen.top < 20 && !(await page.$('#qaBar #qaEditBtn')), JSON.stringify(pen));
+  const pen = await page.$eval('#qaEditBtn', e => { const r = e.getBoundingClientRect(), h = document.querySelector('.myHero').getBoundingClientRect(); return { w: r.width, left: r.left - h.left, top: r.top - h.top }; });
+  ok('a small ✎ in the card’s top left corner, not an icon in the row', pen.w <= 30 && pen.left < 20 && pen.top < 20 && !(await page.$('#qaBar #qaEditBtn')), JSON.stringify(pen));
   ok('nothing wiggles yet', await page.$eval('.myHero', e => !e.classList.contains('dashEditing')) && await page.$eval('.dashItem', e => getComputedStyle(e).animationName === 'none'));
 
   { const tl = await page.$$eval('#qaBar .qaItem', els => els.map(e => { const i = e.querySelector('.qaIc'), r = i.getBoundingClientRect(), c = getComputedStyle(i); return { w: Math.round(r.width), bg: c.backgroundImage, ink: c.color }; }));

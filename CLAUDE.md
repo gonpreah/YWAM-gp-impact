@@ -10018,6 +10018,10 @@ On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a 
 - tests/test-popup-ui.mjs (`POP_SHOTS=<folder>`).
 - **Project | Rock | List is in the New sheet's sticky head** (`kinds` in gdSheetHtml_, `.gdTopH > .gdKinds`; just the names while typing, in the title's place held sideways): the keyboard used to scroll it away. tests/test-gp-tasks-fit-ui.mjs.
 
+**Salvations on My Home at the turn of a year** (30 Dec 2026, Andrew: "how come it's 0?"): the app's week year turns on the Monday of the week holding 1 January. The boot's `yearSalv`
+{year, n, hold} (`yearSalv_`: the campus's settled figure in `recapFig`, else what was logged) shows as "Salvations 2026" until the calendar year is over and the new one has any
+(`homeBaseHtml_`). `both` (done by the two campuses together) is in neither. tests/test-whos-here-ui.mjs.
+
 ## Before an improvement plan: the mentor, then leadership together (teams/33-pip.js, api.js pipCare; 30 Dec 2026, Andrew)
 "The mentor will first kind of evaluate … if it's a bigger issue … they'll put the PIP up into the leadership team … discuss it in their meeting together as a group, and then
 decide" — "then the mentor will push that to the person … and goes through the process with them". Where the improvement-plan notes above say a mentor starts one, this is how it is.

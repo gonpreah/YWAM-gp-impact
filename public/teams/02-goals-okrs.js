@@ -1023,7 +1023,8 @@ function homeBaseHtml_(){
   /* Drawn before the base's figures arrive too, with a dash for each — so the card is
      its full size from the first moment and doesn't grow when they land. */
   var R=S.base ? baseR() : null, ids=[S.me.campus];
-  var staff=R ? R.totalStaff(ids) : null, hs=R ? R.healthScore(ids) : null, salv=R ? R.headlineFor(ids,'Salvations') : null;
+  var staff=R ? R.totalStaff(ids) : null, hs=R ? R.healthScore(ids) : null, salv=R ? R.headlineFor(ids,'Salvations') : null, salvL=t('Salvations');
+  var Y=S.yearSalv; if(R && Y && (Y.hold || !salv)){ salv=Y.n; salvL+=' '+Y.year; }   // the year just ending, until the new one has any (yearSalv_ in api.js)
   /* who is on campus right now is the fourth figure (Who's here), not a row of its own */
   var W=(S.guest || S.board || S.student) ? false : (S.whosHere && S.whosFor===(S.me.campus||'') ? S.whosHere : null);
   var cell=function(v, label){ return '<button class="homeBaseCell" data-tobase="1"><b>'+v+'</b>'+esc(label)+'</button>'; };
@@ -1033,7 +1034,7 @@ function homeBaseHtml_(){
       '<span class="homeBaseRow'+(W===false?'':' four')+'">'+
         cell(staff===null?'—':staff, t('Staff'))+
         cell(hs===null?'—':hs.toFixed(1), t('Base health'))+
-        cell(salv===null?'—':fmt(salv), t('Salvations'))+
+        cell(salv===null?'—':fmt(salv), salvL)+
         (W===false ? '' : '<button class="homeBaseCell homeWhos" id="goWhosHereHome"><b class="homeWhosN">'+(W && W.count!=null ? W.count : '—')+'</b>'+esc(t('On campus'))+'</button>')+
       '</span>'+
     '</div>';

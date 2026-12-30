@@ -9721,7 +9721,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'pipCare', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'pipCare', 'recapFig', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
    teams can be using it … everybody else won't have access to it yet." A part in BETA_FEATURES is open to beta testers
@@ -9851,6 +9851,17 @@ async function recapFigures(username, pin, year, fig) {
     return { ok: true };
   });
   return { ok: true, year: y, fig: Object.keys(out).length ? out : null };
+}
+/* My Home's Salvations (30 Dec 2026, Andrew: "how come it's 0? … show the number of the year … depending on which campus"): the app's week year
+   turns on the Monday of the week holding 1 January, so on 28 December the count was already 2027's. The year just ending, or just ended: its
+   settled figure for this campus, else what the ministries logged. `hold` = the calendar year isn't over yet, so it is this one that shows. */
+async function yearSalv_(campus) {
+  const cal = Number(baseToday_().slice(0, 4)), hold = thisWeekYear_() > cal, y = hold ? cal : cal - 1;
+  const f = (((await readJSON('recapFig', {}))[String(y)] || {}).fig || {}).salv || {};
+  if (f[campus] != null) return { year: y, n: Number(f[campus]) || 0, hold: hold };
+  let n = 0;
+  (await withTeamRows_(await getEntries_())).forEach(function (r) { if (r.campus === campus && r.metric === 'Salvations' && r.dept !== LEADERSHIP_DEPT && yearOf_(r) === y) n += Number(r.value) || 0; });
+  return n ? { year: y, n: n, hold: hold } : null;
 }
 async function recapSong(username, pin, part) {
   const s = await verifyStaff_(username, pin);
@@ -10193,6 +10204,7 @@ async function getMyBoot(username, pin) {
     leadScore: await part(function () { return leadScoreGlance_(s); }),
     deptMeet: await part(function () { return dmGlance_(s); }),   // my own department's meeting (72-deptmeet.js, 87-deptlook.js)
     myScore: await part(function () { return myScoreGlance_(s); }),   // a leader's own role scorecard (beta part myscore, 60-homew.js)   // My Home's Scorecard widget for Campus Leadership (60-homew.js)
+    yearSalv: s.campus ? await part(function () { return yearSalv_(s.campus); }) : null,   // My Home's Salvations at the turn of a year
     dirScore: await part(function () { return dirScore_(s); }),
     ooScore: await part(function () { return ooScoreGlance_(s); }),   // a mentor's two 1-on-1 scores for last month (56-home.js ooScoreHtml_)
     dtsCoach: await part(function () { return dtsCoachCan_(s); }),   // ☰ → Outreach teams (63-dtscoach.js)   // the Campus Directors' scorecard: only what the app counts (60-homew.js)
