@@ -9782,3 +9782,16 @@ menu icon; the ink tile's is gold (`--qaInk`). The ＋ sheet shows the same tile
 `SMP` / `SMP_AS` in api.js: two small real projects of four tasks a ministry (English and Khmer), nobody on them, no day. `adminSampleProjects(user, pin, op)`, admins only: no op says where they would go, `make` makes them
 once for every ministry with someone in it (`smpMade`: one deleted never comes back), `remove` takes away those nobody touched. `km` on a task or project is its Khmer title, shown by `gdKm_` until someone words it
 themselves. Ticking one is never read into Accomplishments. The Khmer is a draft. tests/test-projects.mjs.
+
+## Projects on every ministry's page, and the big numbers on its Dashboard (teams/97-minproj.js, 30 Dec 2026, Andrew)
+"Do you think it's confusing that each ministry has a task list even when we have our projects and tasks thing already built out?" — "let's go for that … with all of the
+ministries" — "maybe just having it in our plan for now". While GP Tasks is Inbox · Projects · Issues (`mpOn_`), a ministry's old Rocks and Tasks are one part, **Projects**.
+- **Our plan** = 📁 Projects (`mproj`, first and open) then 📊 Scorecard. Projects is GP Tasks' own rocks, projects and other tasks for that ministry alone (`mpHtml_`, `#mpPage`; the same
+  rows, sheets and saves as 94-gptodo.js), List | Board, ＋ New project; one opened shows alone, ← back to Our plan. Leaders have one quiet line to next quarter's rocks and earlier ones.
+  `S.mmTab='okr'` / `'tasks'` from a link land there. **The whole team sees it** (this replaces "Rocks and Tasks are for those who lead"); a team's rock is made only by who leads it
+  (`gdMayRock_`). Where there is no Our plan (GPDTS and the other schools, Worship Hub, the Finances office) it is a tab; on the Admin office one line. Not the SR Ministries, nor
+  Campus Leadership (its own board).
+- **📊 What we track** (`mkStripHtml_`, `#mkStrip`): on a ministry's Dashboard, up to four of its big numbers for the year (picks `MK_PICK`, then those with a goal, core, counted by the app),
+  "+n this week", a link to the Scorecard. The first four weeks of a year still show last year's. Not where the page already leads with its own numbers (`MK_OWN`). **Never tasks or
+  projects on a Dashboard** (Andrew: "in dashboard, it should just show the big things … the metrics that you're tracking").
+- tests/test-minproj-ui.mjs (`MP_SHOTS=<folder>`). Words inline (`MP_TX`), Khmer a draft. sw.js SHELL v107.

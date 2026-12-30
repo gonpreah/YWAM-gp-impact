@@ -909,7 +909,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(isSrqMinistry_(sel.dept, sel.min)){
     return srqTabs_();   // Sry Noi, LTN and Ponlork School: Dashboard · Enter a quarter · Schools & ages, nothing else — no Scorecard, Rocks or Tasks (Dec 2026, Andrew; teams/38-srmin.js)
   } else if(isWorshipMinistry_(sel.dept, sel.min)){
-    return whTabs_();   // Worship Hub replaces the rota tool (Dec 2026): Plans · Songs · Admin, its own pages and nothing else (teams/35-worshiphub.js)
+    return whTabs_().concat(mpTab_(sel));   // Worship Hub replaces the rota tool (Dec 2026): Plans · Songs · Admin, its own pages and nothing else (teams/35-worshiphub.js)
   } else if(isDtsMinistry_(sel.dept, sel.min)){
     out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js); DBS, BCS, SMS and SOMD have the same, and keep their Scorecard
   } else if(isSchoolMinistry_(sel.dept, sel.min)){
@@ -942,7 +942,8 @@ function mmTabsFor_(sel, mine, schedH){
      leaders and departments. Just need to get the ministries using their app for gathering data for now"): the ministry's
      leader, Campus Leadership (its department's director) and admins still have both; everyone else has Today, the tools
      and the Scorecard. Nothing is deleted — the rocks and the ministry's task list are where they were. */
-  if(mmLeads_(sel)){ out.push(['tasks',t('Tasks')]); out.push(['okr',t('Rocks')]); }   // the quarter's priorities (key still 'okr'; teams/28-rocks.js)
+  if(typeof mpOn_==='function' && mpOn_()) out=out.concat(mpTab_(sel));   // one part, Projects, for the whole team: its rocks, projects and tasks as GP Tasks has them (97-minproj.js, Dec 2026)
+  else if(mmLeads_(sel)){ out.push(['tasks',t('Tasks')]); out.push(['okr',t('Rocks')]); }   // the quarter's priorities (key still 'okr'; teams/28-rocks.js)
   return out;
 }
 /* Every time the app is opened a ministry's page opens on its FIRST tab — Today (Nov 2026, Uriah; teams/31-today.js).
@@ -955,7 +956,9 @@ function mmTabsFor_(sel, mine, schedH){
    "← Our tools" line. So S.mmTab='okr', S.cafeTab='till', the tab kept for the visit and every deep link still land
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
-var MM_PLAN_KEYS=['numbers','okr','tasks'];
+var MM_PLAN_KEYS=['mproj','numbers','okr','tasks'];   // Projects (97-minproj.js) leads Our plan; it stands in for Rocks and Tasks
+MM_SHELL_KEYS.push('mproj');
+function mpTab_(sel){ return typeof mpOn_==='function' && mpOn_() && mpSees_(sel) ? [['mproj',mp_('tab')]] : []; }
 var MM_TOP_X=['cumenu','hrpeople','cptlist','sprlist','sprkit','teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint','somdhr','somdhelp','mediaplan','mediakit','opsproj','techrooms','techtools'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
 function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
@@ -989,6 +992,7 @@ function mmPlanSet_(k, on){ var m=mmPlanMem_(); m[k]=!!on; try { sessionStorage.
 function mmPlanIsOpen_(k, cur, first){ var m=mmPlanMem_(); if(cur===k) return true; return m[k]!==undefined ? !!m[k] : (cur==='mmplan' && k===first); }
 function mmPlanSum_(k, sel){
   try {
+    if(k==='mproj') return mpSum_(sel);
     if(k==='okr'){ var l=rocksFor_(S.me.campus, sel.dept, sel.min, 'now'); return l.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(l), n:l.length}) : t('None yet'); }
     if(k==='tasks'){ if(!S.gpt) return ''; var ids=gptLists_({ dept:sel.dept, min:sel.min }).map(function(L){ return L.id; });
       return gpT('{n} open',{n:(S.gpt.tasks||[]).filter(function(x){ return ids.indexOf(x.listId)>-1 && !x.done && x.status!=='declined'; }).length}); }
@@ -998,9 +1002,9 @@ function mmPlanSum_(k, sel){
 }
 /* Our plan: the Scorecard, the Rocks and the Tasks, stacked — each a line until opened (which are open is kept for the visit) */
 function mmPlanHtml_(sel, cur, keys, paneOf){
-  var NAMES={ numbers:['📊',t('Scorecard')], okr:['🪨',t('Rocks')], tasks:['✅',t('Tasks')] };
+  var NAMES={ mproj:['📁',typeof mp_==='function' ? mp_('tab') : ''], numbers:['📊',t('Scorecard')], okr:['🪨',t('Rocks')], tasks:['✅',t('Tasks')] };
   /* what "Our plan" is, in a line (Dec 2026, Andrew: "I'm not sure … what 'our plan' is") */
-  var SAY={ numbers:t('📊 Scorecard: the numbers we report each week.'), okr:t('🪨 Rocks: the three or four big things we must get done this quarter.'), tasks:t('✅ Tasks: the jobs on our list, each given to someone.') };
+  var SAY={ mproj:typeof mp_==='function' ? mp_('say') : '', numbers:t('📊 Scorecard: the numbers we report each week.'), okr:t('🪨 Rocks: the three or four big things we must get done this quarter.'), tasks:t('✅ Tasks: the jobs on our list, each given to someone.') };
   var what=keys.length>1 ? '<p class="hint mmPlanWhat" id="mmPlanWhat"><b>'+esc(t('Our plan is how we get there.'))+'</b> '+keys.map(function(k){ return esc(SAY[k]||''); }).join(' ')+'</p>' : '';
   return '<div class="mmPlan" id="mmPlan">'+what+keys.map(function(k){
     var open=mmPlanIsOpen_(k, cur, keys[0]), sum=mmPlanSum_(k, sel);
@@ -1021,7 +1025,7 @@ function mmPlanAfter_(){
   var sec=S.mmPlanWant && document.getElementById('mmPlan_'+S.mmPlanWant), stamp=mmTabKey_()+'|'+S.mmPlanWant;
   if(!sec || S.view!=='ministry'){ if(!document.getElementById('mmPlan')) S.mmPlanDone=''; return; }
   if(S.mmPlanDone===stamp) return; S.mmPlanDone=stamp;
-  if(S.mmPlanWant==='numbers' && sec===sec.parentNode.firstElementChild) return;
+  if(sec===sec.parentNode.querySelector('.mmPlanSec')) return;   // the first one is already in sight
   setTimeout(function(){ var el=document.getElementById(sec.id); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' }); }, 40);
 }
 function mmTabKey_(){ return (S.mmBrowseDept||'')+'|'+(S.mmBrowseMinistry||''); }
@@ -1029,6 +1033,7 @@ function mmTabKeep_(k){ try { var m=JSON.parse(sessionStorage.getItem('gp-mm-tab
 function mmTabKept_(){ try { var m=JSON.parse(sessionStorage.getItem('gp-mm-tab')||'{}'); return m[mmTabKey_()] || ''; } catch(e){ return ''; } }
 function mmCurTab_(sel, tabs){
   var keys=tabs.map(function(x){ return x[0]; });
+  if((S.mmTab==='okr' || S.mmTab==='tasks') && keys.indexOf(S.mmTab)===-1 && keys.indexOf('mproj')>-1) S.mmTab='mproj';   // the bell, a link, search: its rocks and tasks are Projects now
   if(MM_SHELL_KEYS.indexOf(S.mmTab)>-1 && keys.indexOf(S.mmTab)>-1) return S.mmTab;
   if(S.mmTab==='ministry' && !S.mmTabTouched){ var kept=mmTabKept_(); if(kept && keys.indexOf(kept)>-1){ if(MM_SHELL_KEYS.indexOf(kept)>-1) S.mmTab=kept; else if(sel.min==='Cafe') S.cafeTab=kept; else S.finTab=kept; S.mmTabTouched=true; return kept; } }
   if(sel.dept==='Community Service' && sel.min==='Cafe'){ if(S.cafeTab==='week') S.cafeTab='cafedash'; return keys.indexOf(S.cafeTab)>-1 ? S.cafeTab : 'today'; }   // the old Week tool is the Dashboard's Week (Dec 2026)
@@ -1111,14 +1116,17 @@ function myMinistryHtml(){
     return h+'<div class="mmPane">'+ph+orgCltCardHtml_(S.me.campus)+leadRocksDashHtml_()+leadSectionHtml_()+'</div></div>';
   }
   /* the Admin ministry is its own page, not a ministry shell (Dec 2026, Uriah; teams/67-govreport.js) */
-  if(typeof isAdminMin_==='function' && isAdminMin_(sel) && aoCan_()) return h+'<div class="mmPane aoPane">'+aoHtml_(true)+'</div></div>';
+  if(typeof isAdminMin_==='function' && isAdminMin_(sel) && aoCan_()){
+    var aoP=mpTab_(sel).length;   // the office has its own tabs: its projects are one line on top, and a page under one ← line
+    if(aoP && S.mmTab==='mproj') return h+'<div class="mmPane"><button type="button" class="linkbtn gdBack" data-mmtab="ministry">← '+esc(t('Admin office'))+'</button>'+mpHtml_(sel)+'</div></div>';
+    return h+'<div class="mmPane aoPane">'+(aoP ? '<button type="button" class="linkbtn mpOld" style="margin:0 0 10px" data-mmtab="mproj">📁 '+esc(mp_('tab'))+' ›</button>' : '')+aoHtml_(true)+'</div></div>'; }
   var schedH = (typeof dutyHtml==='function') ? schedMinistryHtml_(sel.dept, sel.min) : '';
   var tabs=mmTabsFor_(sel, mine, schedH), simple=mmSimple_(sel), top='', planKeys=[], tools=[], TOPX=mmTopX_(sel);
   if(simple){
     planKeys=MM_PLAN_KEYS.filter(function(k){ return tabs.some(function(x){ return x[0]===k; }); });
     tools=tabs.slice(1).filter(function(x){ return MM_PLAN_KEYS.indexOf(x[0])===-1 && TOPX.indexOf(x[0])===-1; });
   }
-  var planOne=planKeys.length===1, planTab=!planKeys.length ? [] : [['mmplan', planOne ? t('Scorecard') : navLabel_('Our plan')]];   // only the Scorecard left: the tab is the Scorecard itself, nothing to fold
+  var planOne=planKeys.length===1, planTab=!planKeys.length ? [] : [['mmplan', planOne && planKeys[0]==='numbers' ? t('Scorecard') : navLabel_('Our plan')]];   // only the Scorecard left: the tab is the Scorecard itself, nothing to fold
   var cur=mmCurTab_(sel, simple ? tabs.concat(tools.length ? [['mmtools']] : [], planTab) : tabs);
   var ENDX=typeof opsEndTabs_==='function' ? opsEndTabs_(sel) : [];   // tabs after Our plan (Hospitality's Finance, 65-ops.js)
   var topX=simple ? tabs.filter(function(x){ return TOPX.indexOf(x[0])>-1 && ENDX.indexOf(x[0])===-1; }) : [];
@@ -1136,7 +1144,9 @@ function myMinistryHtml(){
   if(cur===tabs[0][0] && cur!=='evhub' && typeof orComingHtml_==='function') mmTop+=orComingHtml_(sel);   // teams coming to help this ministry (teams/36-outreach.js)   // a ministry with its own daily home: the streak, the ring, the win of the day on top of it (teams/31-today.js)
   S.orEv=typeof isEvMinistry_==='function' && isEvMinistry_(sel.dept, sel.min);   // Evangelism's page highlights evangelism on the teams' calendar (36-outreach.js orEvHi_)
   if(cur===tabs[0][0] && hdMin_(sel) && !hdCan_()) mmTop=hdNoAccessHtml_()+mmTop;   // in HR, without HR access: what to ask for (teams/78-hrdash.js)
-  if(cur==='mmtoday') pane=todayPaneHtml_(sel);
+  if(cur===tabs[0][0] && typeof mpOn_==='function' && mpOn_()) mmTop=mkStripHtml_(sel, tabs[0][0], tabs.some(function(x){ return x[0]==='numbers'; }))+mmTop;   // the big numbers it tracks (97-minproj.js)
+  if(cur==='mproj' && !simple) pane=mpHtml_(sel);   // a ministry with its own tabs (GPDTS, Worship Hub, the Finances office): a tab there, in Our plan everywhere else
+  else if(cur==='mmtoday') pane=todayPaneHtml_(sel);
   else if(cur==='hrdash') pane=hdDashHtml_();   // HR (teams/78-hrdash.js)
   else if(cur==='hrpeople') pane=hdPeopleHtml_();
   else if(cur==='mediadash') pane=mdHtml_();   // GP Media (teams/76-media.js)
@@ -1250,8 +1260,10 @@ function myMinistryHtml(){
     }
     return pane;
   };
-  if(top==='plan' && planOne) pane='<div id="mmPlan" class="mmPlanOne"><div id="mmPlan_numbers" data-mmplansec="numbers" class="open"><div id="mmPlanBody_numbers">'+numbersPane()+'</div></div></div>';
+  if(top==='plan' && planKeys[0]==='mproj' && cur!=='numbers' && (planOne || mpOpen_(sel))) pane='<div id="mmPlan" class="mmPlanOne">'+mpHtml_(sel)+'</div>';   // one project open: just that, its ← brings Our plan back
+  else if(top==='plan' && planOne) pane='<div id="mmPlan" class="mmPlanOne"><div id="mmPlan_numbers" data-mmplansec="numbers" class="open"><div id="mmPlanBody_numbers">'+numbersPane()+'</div></div></div>';
   else if(top==='plan') pane=mmPlanHtml_(sel, cur, planKeys, function(k){
+    if(k==='mproj') return mpHtml_(sel);
     if(k==='okr') return rocksTabHtml_(sel);
     if(k==='tasks'){ S.gptFrom='ministry'; return gptPageHtml_({ dept:sel.dept, min:sel.min }, true); }
     return numbersPane(); });
