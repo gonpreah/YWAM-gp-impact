@@ -3742,6 +3742,9 @@ Andrew made (one line or number a screen, swipe or tap on, a progress bar), now 
   through it as soon as it loads (`songAuto_`; its own `#song` only when opened on its own). Where a browser still says no, the first touch
   starts it ("· touch for sound").
 - **Both campuses, with the split** (Dec 2026, Andrew: "we are YWAM GP Siem Reap and Poipet combined … show below the amount between the 2 campuses"): the story's figures are YWAM GP's, and under salvations, heard the gospel, healings, the community schools' children, the training schools, teams, cups and check-ins a line says "Siem Reap n · Poipet m" (`splitOf_` runs `yearOf_` on each campus's rows — `campD_`; the SR Ministries' book counts for Siem Reap, the Cafe's till report by campus; YDC's and GP Media's quarter books are kept by campus — getRecap's `qbookBy` — so they split too). **Each ministry's story** shows the same under its figures ("All in Siem Reap" when only one campus has it), and a **campus picker** (`#campSel`: YWAM GP · Siem Reap · Poipet, `camp_`) turns the whole story and the ministry list to one campus (no split line then; "Ready, YWAM Poipet?").
+- **One smooth roll, and no wait** (30 Dec 2026, Andrew: "just rolls up, into one consistent thing"): a number counts from 0 to all of it once (`ROLL_MS` 1.1 s) — no
+  stops at a third and two thirds — and the words come in with it. The year is kept on the phone (`gp-recap-keep`, one person's), so it opens at once; the
+  fresh answer replaces it only while the first screen is still up.
 - tests/test-recap.mjs. Khmer §280 (the story's own words are English for now).
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
