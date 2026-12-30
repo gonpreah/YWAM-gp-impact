@@ -9720,8 +9720,34 @@ async function getRecap(username, pin, year) {
   const rep = {};   // each campus's own figures, typed from its report in the Admin office
   for (const c of ['poipet', 'siemreap']) { try { const r = await govRecapNums_(c, y); if (Object.keys(r).length) rep[c] = r; } catch (e) {} }
   const meta = await readJSON('recapSong:meta', null);
-  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, qbookBy: qbookBy, ops: ops, rep: rep, admin: !!s.isAdmin,
+  if (!s.isAdmin) Object.keys(cafe).forEach(function (c) { const o = Object.assign({}, cafe[c]); delete o.profit; delete o.bank; delete o.note; cafe[c] = o; });   // money stays with admins now that everyone opens it
+  const figs = await readJSON('recapFig', {}), fig = (figs[String(y)] || {}).fig || null;
+  return { ok: true, year: y, fig: fig, cafe: cafe, srq: srq, qbook: qbook, qbookBy: qbookBy, ops: ops, rep: rep, admin: !!s.isAdmin,
     song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg', at: meta.at || '' } : null };
+}
+/* The year's settled figures (30 Dec 2026, Andrew: "update all of our metrics and data into the app recap"): what the annual report says,
+   typed once by an admin, each as {siemreap, poipet, both} — `both` for what the two campuses did together (the war relief, the
+   Christmas event), which belongs to neither. Where a figure is here the story says it; everything else is still counted by the app.
+   Nothing is written into the weekly entries. */
+const RECAP_FIG = ['salv', 'heard', 'heal', 'bapt', 'relief', 'helped', 'csKids', 'ydc', 'yap', 'ldStu', 'teams', 'vols', 'meals', 'beds', 'gifts'];
+async function recapFigures(username, pin, year, fig) {
+  const s = await adminGate_(username, pin);
+  if (!s) return { ok: false, err: 'not_authorized' };
+  const y = Math.round(Number(year));
+  if (!(y >= 2024 && y <= Number(baseToday_().slice(0, 4)) + 1)) return { ok: false, err: 'bad_year' };
+  const out = {}; let bad = '';
+  if (fig && typeof fig === 'object') RECAP_FIG.forEach(function (k) {
+    const v = fig[k]; if (!v || typeof v !== 'object') return;
+    const o = {};
+    ['siemreap', 'poipet', 'both'].forEach(function (c) { if (v[c] == null || v[c] === '') return; const n = Number(v[c]); if (!(n >= 0 && n <= 1e9) || Math.round(n) !== n) { bad = k; return; } o[c] = n; });
+    if (Object.keys(o).length) out[k] = o;
+  });
+  if (bad) return { ok: false, err: 'bad_number', key: bad };
+  await mutateKey_('recapFig', {}, function (d) {
+    if (Object.keys(out).length) d[String(y)] = { fig: out, at: new Date().toISOString(), by: s.id }; else delete d[String(y)];
+    return { ok: true };
+  });
+  return { ok: true, year: y, fig: Object.keys(out).length ? out : null };
 }
 async function recapSong(username, pin, part) {
   const s = await verifyStaff_(username, pin);
@@ -35662,6 +35688,7 @@ const HANDLERS = {
   finProjSave: function (a) { return finProjSave(a[0], a[1], a[2]); },
   getData: function (a) { return getData(a[0], a[1]); },
   getRecap: function (a) { return getRecap(a[0], a[1], a[2]); },
+  recapFigures: function (a) { return recapFigures(a[0], a[1], a[2], a[3]); },
   recapSong: function (a) { return recapSong(a[0], a[1], a[2]); },
   recapSongSave: function (a) { return recapSongSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   saveEntries: function (a) { return saveEntries(a[0], a[1], a[2], a[3], a[4]); },

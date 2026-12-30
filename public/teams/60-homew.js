@@ -137,7 +137,7 @@ function hwFullHtml_(){ var k=S.hmOpen;
   return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(k==='rocks' && typeof pjOn_==='function' && pjOn_() ? pj_('projects') : hw_(k))+'</h2>'+(k==='score' && typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '')+hwPageBody_(k)+'</div>'; }
 function homeWidgetsHtml_(){
   if(S.hmOpen) return hwFullHtml_();
-  var h=ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
+  var h=recapHomeHtml_()+ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_()+pgapHtml_();
   h+=habitSheetHtml_();
   h+=dlPrepHtml_()+msPrepHtml_()+hwWidgetsHtml_()+(typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '');   // a mentor's two 1-on-1 scores, under the widgets

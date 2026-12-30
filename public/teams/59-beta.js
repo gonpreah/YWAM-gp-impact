@@ -157,7 +157,23 @@ function recapAudioSilence_(){ var n=400, b=new Uint8Array(44+n), v=new DataView
   v.setUint32(24,8000,true); v.setUint32(28,8000,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true);
   for(var i=44;i<b.length;i++) b[i]=128; var s=''; for(var j=0;j<b.length;j++) s+=String.fromCharCode(b[j]); return 'data:audio/wav;base64,'+btoa(s); }
 function recapAudioStop_(){ var a=window._gpRecapAudio; window._gpRecapAudio=null; if(!a) return; try{ a.pause(); a.removeAttribute('src'); a.load(); }catch(e){} }
+/* the year being told: January and February still tell the one that has just finished */
+function recapYear_(){ var d=new Date(Date.now()+7*3600e3); return d.getUTCFullYear()-(d.getUTCMonth()<2 ? 1 : 0); }
+/* My Home's way in (30 Dec 2026, Andrew: "push that out for everybody to see"): one slim row from 28 December to the end of January, gone
+   for good on this phone once it has been opened or put away. ☰ → Our year keeps it all year. */
+function recapHomeHtml_(){
+  if(!S.beta || !featureOn_('recap') || S.student || S.guest || S.demo) return '';
+  if(navigator.webdriver && !lsGet('gp-recap-test')) return '';
+  var d=new Date(Date.now()+7*3600e3), m=d.getUTCMonth(), on=(m===11 && d.getUTCDate()>=28) || m===0, y=recapYear_();
+  if(!on || lsGet('gp-recap-seen')===String(y)) return '';
+  var km=LANG==='km';
+  return '<div class="recapHome" id="recapHome"><button type="button" class="recapHomeGo" data-recapgo="1"><span aria-hidden="true">🎬</span><span><b>'+esc(km ? 'ឆ្នាំ '+y+' របស់យើង' : 'Our '+y)+'</b><small>'+esc(km ? 'មើលអ្វីដែលព្រះបានធ្វើឆ្នាំនេះ' : 'See what God did this year')+'</small></span></button>'+
+    '<button type="button" class="recapHomeX" data-recapgo="0" aria-label="'+esc(t('Close'))+'">✕</button></div>';
+}
+document.addEventListener('click', function(e){ var b=e.target && e.target.closest && e.target.closest('[data-recapgo]'); if(!b) return;
+  lsSet('gp-recap-seen', String(recapYear_())); gpTap(); if(b.getAttribute('data-recapgo')==='1') recapOpen_(); var h=document.getElementById('recapHome'); if(h) h.remove(); });
 function recapOpen_(year){
+  year=year||recapYear_();
   recapAudioStop_();
   try{ var au=new Audio(); au.preload='auto'; au.src=recapAudioSilence_(); var pr=au.play(); if(pr && pr.catch) pr.catch(function(){}); window._gpRecapAudio=au; }catch(e){}
   var r=document.getElementById('recapRoot'); if(r) r.remove();

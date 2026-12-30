@@ -9896,3 +9896,11 @@ portal notes above say Siem Reap only, this is how it is.
   words — an answer that drops one is refused. Run 2 (`KM_GEM_RUN` 2) also covers the newer screens' inline {en, km} words (`inlinePairs`); after it:
   save `…/km-gemini?out=1`'s `out` as km-gemini.json, `node scripts/gemini-km.mjs --apply`, `node scripts/apply-km-inline.mjs`,
   build-km-notes, build-tasks-page, the tests. Still unread by a native speaker.
+
+## Our year for everyone, with the year's settled figures (30 Dec 2026, Andrew: "update all of our metrics and data into the app recap … push that out for everybody")
+- **The figures the annual report says** are typed once by an admin: `recapFigures(user, pin, year, {salv, heard, heal, bapt, relief, helped, csKids, ydc, yap, ldStu, teams, vols, meals, beds, gifts})`, each
+  {siemreap, poipet, both} — `both` = done by the two campuses together (the war relief, the Christmas event). Blob `recapFig`; getRecap's `fig`; laid over the app's counts in recap.html (`withFig_`), the split saying
+  "Siem Reap … · Poipet … · Together …" or "All in Poipet". Never written into the weekly entries, **never committed**. There is no screen for typing them yet.
+- **English and Khmer on every screen** (`two()`; the reader's own first, neither smaller), Khmer a draft. The war relief has two screens of its own. A campus with no till report counts its cups as the app did.
+- January and February still tell the year that has just finished (`recapYear_`, recap.html's `YEAR`). **My Home has a slim row** to it from 28 December to the end of January (`recapHomeHtml_`, `#recapHome`), gone on that
+  phone once opened or put away (`gp-recap-seen`). The Cafe's profit and bank figures go only to admins. Words inline.

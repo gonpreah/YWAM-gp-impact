@@ -10369,3 +10369,11 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .hospFamRooms { margin:4px 0 12px; padding:10px 12px; border:1px solid var(--good); border-radius:14px; background:var(--goodSoft); font-size:14px; } .hospFamRooms > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .hospFamRoom { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; min-height:44px; padding:8px 14px; border:1.5px solid var(--good); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; cursor:pointer; } .hospFamRoom small { color:var(--muted); font-size:12.5px; }
 .hospNewRow { flex-wrap:nowrap; margin-bottom:8px; } .hospNewRow .btn { flex:1 1 0; min-width:0; padding:9px 6px; font-size:14px; letter-spacing:0; line-height:1.2; min-height:48px; }
+
+/* Our year on My Home (59-beta.js, recapHomeHtml_) */
+.recapHome { display:flex; align-items:stretch; margin:0 0 12px; border-radius:16px; overflow:hidden; background:linear-gradient(100deg,#2A1D78,#5B3CF0 55%,#C2416B); }
+.recapHomeGo { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:11px 14px; border:0; background:none; color:#fff; text-align:left; cursor:pointer; font:inherit; }
+.recapHomeGo > span:first-child { font-size:24px; line-height:1; }
+.recapHomeGo b { display:block; font-size:16px; line-height:1.3; }
+.recapHomeGo small { display:block; font-size:13.5px; line-height:1.4; }
+.recapHomeX { flex:none; width:44px; border:0; background:none; color:#fff; font-size:15px; cursor:pointer; }
