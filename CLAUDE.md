@@ -10059,3 +10059,11 @@ decide" — "then the mentor will push that to the person … and goes through t
 - Our own words; the themes are those of the Library's marriage books, linked under the result (`MC_BOOKS`). A line says not to write down here that you are afraid of your partner (they see the answers) and who to tell.
 - **💞 Love languages** (`#testLove`; `saveMyLove`, `staff.love`): twenty pairs (`LL_PAIRS` = the server's `LOVE_PAIRS`), five ways: words, time, help, gifts, touch. YWAM GP's own, not Chapman's quiz. **Private**: only the owner's boot, and `love` on a couple check-up once both have answered (`mcLoveHtml_`).
 - **← from a test goes to Tests** when it was opened there (`S.testsCame` in `pgBack_`; `S.khTests`, `S.jpFrom`). tests/test-tests.mjs, test-tests-ui.mjs.
+
+
+## YWAM GP goals for the year (teams/99-yeargoals.js; api.js yearGoalsGet / yearGoalsSave; 30 Dec 2026, Uriah) — in beta, part `yeargoals`
+"When we come back next year, what will these numbers be?" — his slideshow's goals slide, then "I'm just thinking if we can build this into our app". ☰ → YWAM GP goals, a card on the YWAM GP
+page, `?view=yeargoals`: eight numbers for both campuses together (staff, nations, students trained, students in our schools, teams, heard the gospel, views, followers), each with the year before, the
+goal prayed for, and a bar. **Nobody types where we are**: `ygCount_` counts it on each read by Our year's rules (`srqYear_` / `qbookYear_`, shared with getRecap; a settled `recapFig` figure first). A
+number with no goal is a "?" to pray over. The goals (and, if the app's is wrong, last year's figure) are set by `visionEditor_`: YWAM GP's leadership team and admins. Khmer above English in
+either language. Blob `yearGoals`; this year's stay up until 31 December, next year's beside them from November (`ygYears_`). Never commit the real numbers. tests/test-yeargoals.mjs (`YG_SHOTS=<folder>`). sw.js SHELL v115.
