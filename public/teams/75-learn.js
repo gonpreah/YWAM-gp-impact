@@ -108,6 +108,7 @@ function learnBtnHtml_(x){ return (soOn_() || learnOn_()) && x && x.learn && !x.
 /* on the 90-day plan: what comes next, each with its Show me */
 function learnPlanHtml_(p){
   if(!p.self) return '';
+  if(p.learn.guide) return typeof guOn_==='function' && guOn_() ? '<div class="sdActs"><button class="btn small" data-gu="open">🧭 '+esc(gu_('title'))+' · '+p.learn.n+'/'+p.learn.of+'</button></div>' : '';   // the guide of ten took the rock's place
   if(!p.learn.id && !p.learn.made) return '<p class="hint">'+esc(lg2_('making'))+'</p>';
   if(!S.gpt){ if(!S.gptLoading && !S.gptErr) setTimeout(function(){ if(!S.gpt && !S.gptLoading) gptLoad_(); }, 0); return '<p class="hint">'+esc(so_('loading'))+'</p>'; }
   var next=learnTasks_().filter(function(x){ return !x.done; }).slice(0, 3);

@@ -10430,3 +10430,23 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .sbRun { min-height:32px; padding:4px 10px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--ink); font:inherit; font-size:14px; line-height:1.35; text-align:left; cursor:pointer; }
 .sbRun small { font-size:12px; font-weight:700; color:var(--accent); } .sbRun i { font-style:normal; color:var(--muted); } .sbRun.off { border-style:dashed; color:var(--muted); }
 .sbStill { margin-top:12px; } .sbStill summary { cursor:pointer; font-weight:700; padding:8px 0; }
+
+/* GP Tasks' sheets you type in: at the top of what is on screen, the head (✕ · what · Add) always in sight, the keyboard under it (30 Dec 2026, Andrew) */
+.gtSheet.gdType { top:calc(var(--vvTop, 0px) + env(safe-area-inset-top) + 8px); bottom:auto; left:8px; right:8px; translate:none; border-radius:20px; padding:0 16px 18px; gap:0; overscroll-behavior:contain;
+  max-height:calc(var(--vvH, 100dvh) - env(safe-area-inset-top) - 16px); }
+body:not(.kbOpen) .gtSheet.gdType { max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); }
+.gdTyping .gtSheet.gdType::after { content:''; flex:none; height:45vh; }
+.gdType > * { flex:none; }
+.gdTopH { position:sticky; top:0; z-index:3; display:grid; grid-template-columns:minmax(64px,auto) minmax(0,1fr) minmax(64px,auto); align-items:center; gap:8px; margin:0 -16px 8px; padding:10px 12px 8px 16px; background:var(--surface); border-bottom:1px solid var(--border); }
+.gdTopH > b { text-align:center; font-size:16px; overflow-wrap:anywhere; } .gdX { justify-self:start; width:40px; height:40px; margin-left:-8px; border:0; border-radius:50%; background:none; color:var(--muted); font-size:18px; cursor:pointer; }
+.gdSheet .gdTopH .btn { width:auto; min-height:40px; margin:0; padding:8px 18px; font-size:15.5px; border-radius:99px; justify-self:end; }
+body.kbOpen .gtFab { display:none; }
+.gdCard > .gdAddIn { border-bottom:1px solid var(--border); padding:4px 0 10px; } .gdCard > .gdAddIn input[type=text] { border-bottom:0; }
+.gtSheet.gdType { left:max(8px, env(safe-area-inset-left)); right:max(8px, env(safe-area-inset-right)); }
+/* a phone on its side has little height left beside the keyboard: a slimmer head, so the box and Add both fit */
+@media (max-height:480px) { .gdTopH { padding:5px 12px 5px 16px; margin-bottom:4px; } .gdSheet .gdTopH .btn { min-height:36px; padding:6px 16px; } .gdX { height:36px; } .gtSheet.gdType { top:calc(var(--vvTop, 0px) + env(safe-area-inset-top) + 4px); } }
+/* a tablet on its side or a computer: every GP Tasks sheet is one box in the middle, near the top, the same place each time */
+@media (min-width:900px) and (min-height:481px) { .gtSheet.gdSheet { left:max(8px, calc(50% + 48px - 290px)); right:auto; width:580px; max-width:calc(100vw - 112px); margin:0; bottom:auto; translate:none; border-radius:20px; top:calc(var(--vvTop, 0px) + 7vh); max-height:calc(var(--vvH, 100dvh) - 9vh); }
+  body:not(.kbOpen) .gtSheet.gdSheet { max-height:86vh; } body.kbOpen .gtSheet.gdSheet { top:calc(var(--vvTop, 0px) + 10px); max-height:calc(var(--vvH, 100dvh) - 20px); } }
+body.gdTyping #gdPage { padding-bottom:80vh; }
+.gdTopH ~ * { scroll-margin:64px 0 16px; } .gdSheet.gdType input, .gdSheet.gdType textarea { scroll-margin:64px 0 16px; }

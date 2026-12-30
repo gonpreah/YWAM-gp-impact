@@ -16,6 +16,7 @@ var SO_TX={
   title:{en:'My first 90 days',km:'៩០ ថ្ងៃដំបូងរបស់ខ្ញុំ'}, titleOf:{en:'{name}’s first 90 days',km:'៩០ ថ្ងៃដំបូងរបស់ {name}'}, school:{en:'School of Ministry Development (SOMD)',km:'សាលាអភិវឌ្ឍន៍ការបម្រើ (SOMD)'},
   day:{en:'Day {n} of {m}',km:'ថ្ងៃទី {n} នៃ {m}'}, ends:{en:'until {d}',km:'ដល់ {d}'}, done:{en:'{n} of {m} done',km:'រួចរាល់ {n} ក្នុង {m}'}, late:{en:'{n} behind',km:'យឺត {n}'}, ontrack:{en:'On track',km:'ដើរតាមផែនការ'}, by:{en:'by {d}',km:'មុន {d}'}, wasBy:{en:'was due {d}',km:'ត្រូវរួច {d}'},
   p1:{en:'Weeks 1–2 · Get set up',km:'សប្តាហ៍ ១–២ · រៀបចំ'}, p2:{en:'By day 30 · Know where you’re going',km:'ត្រឹមថ្ងៃទី ៣០ · ដឹងទិសដៅ'}, p3:{en:'By day 60 · Learn',km:'ត្រឹមថ្ងៃទី ៦០ · រៀន'}, p4:{en:'By day 90 · Lead',km:'ត្រឹមថ្ងៃទី ៩០ · ដឹកនាំ'},
+  i_guide:{en:'Learn the YWAM GP app',km:'រៀនប្រើកម្មវិធី YWAM GP'},
   i_app:{en:'Your first rock: learn the app',km:'ថ្មធំដំបូង៖ រៀនប្រើកម្មវិធី'}, h_app:{en:'It is on your Projects board and in this week’s goals, with a task for each part of the app. Do each one and tick it yourself.',km:'វានៅលើក្តារគម្រោង និងក្នុងគោលដៅសប្តាហ៍នេះ មានកិច្ចការសម្រាប់ផ្នែកនីមួយៗ។ ធ្វើនីមួយៗ ហើយគូសវាដោយខ្លួនឯង។'}, notSelf:{en:'Someone else has to do this for you.',km:'អ្នកផ្សេងត្រូវធ្វើវាឲ្យអ្នក។'},
   i_skill:{en:'Pick the skill you’re growing here',km:'ជ្រើសជំនាញដែលអ្នកអភិវឌ្ឍនៅទីនេះ'}, i_mentor:{en:'Have a mentor for your 1-on-1s',km:'មានអ្នកណែនាំសម្រាប់ការជួប ១ ទល់ ១'}, i_contract:{en:'Sign your staff contract with HR',km:'ចុះហត្ថលេខាលើកិច្ចសន្យាបុគ្គលិកជាមួយ HR'}, i_papers:{en:'Read and sign every staff paper',km:'អាន និងចុះហត្ថលេខាលើឯកសារបុគ្គលិកទាំងអស់'},
   i_lang:{en:'Take the language level test',km:'ធ្វើតេស្តកម្រិតភាសា'}, i_tests:{en:'Take the four tests: personality, strengths, gifts, energy at work',km:'ធ្វើតេស្តបួន៖ បុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង អំណោយទាន និងថាមពលពេលធ្វើការ'}, i_skillplan:{en:'Write your skill development plan',km:'សរសេរផែនការអភិវឌ្ឍជំនាញរបស់អ្នក'}, i_goals:{en:'Set three goals for the year',km:'ដាក់គោលដៅបីសម្រាប់ឆ្នាំនេះ'},
@@ -124,10 +125,10 @@ function soReadHtml_(id, rec){
 function soItemHtml_(p, i){
   var T=soT_(), id=i.id, me=p.self, h='', rec=p.texts[id], note='';
   var cnt=i.of>1 && !i.done && id!=='project' ? ' · '+i.n+'/'+i.of : '';
-  h+='<div class="soItem'+(i.done ? ' done' : i.late ? ' late' : '')+'" data-soitem="'+id+'"><span class="f30Tick" aria-hidden="true">'+(i.done ? '✓' : '')+'</span><div class="soBody"><b>'+esc(so_('i_'+id))+'</b>'+
+  h+='<div class="soItem'+(i.done ? ' done' : i.late ? ' late' : '')+'" data-soitem="'+id+'"><span class="f30Tick" aria-hidden="true">'+(i.done ? '✓' : '')+'</span><div class="soBody"><b>'+esc(id==='app' && p.learn && p.learn.guide ? so_('i_guide') : so_('i_'+id))+'</b>'+
     '<small>'+esc(i.done ? (i.hand ? so_('hand',{name:i.hand}) : id==='skill' ? skName_(p.skill) : id==='mentor' && p.mentor ? p.mentor.name : '') : (i.late ? '⚠️ '+so_('wasBy',{d:sdDate_(i.by)}) : so_('by',{d:sdDate_(i.by)}))+cnt)+'</small>';
   if(id==='meet') note=so_('h_meet',{n:p.meetsMonth});
-  else if(!i.done && SO_TX['h_'+id]) note=so_('h_'+id);
+  else if(!i.done && SO_TX['h_'+id] && !(id==='app' && p.learn && p.learn.guide)) note=so_('h_'+id);
   else if(!i.done && (id==='eos' || id==='manage')) note=so_('h_quiz');
   if(note) h+='<p class="hint">'+esc(note)+'</p>';
   if(id==='app' && !i.done && typeof learnPlanHtml_==='function') h+=learnPlanHtml_(p);

@@ -39,7 +39,8 @@ var GD_TX={
   pNm:{en:'Name',km:'ឈ្មោះ'}, krN:{en:'{n} key results from before',km:'លទ្ធផលសំខាន់ពីមុន {n}'}, krGo:{en:'Make them tasks',km:'ធ្វើវាជាកិច្ចការ'}, krMade:{en:'Now tasks under this rock.',km:'ឥឡូវជាកិច្ចការក្រោមថ្មធំនេះ។'},
   unRock:{en:'Make this rock an ordinary project? Its tasks stay.',km:'ធ្វើថ្មធំនេះជាគម្រោងធម្មតាទេ? កិច្ចការរបស់វានៅដដែល។'}, prQ:{en:'How important is this project?',km:'គម្រោងនេះសំខាន់ប៉ុណ្ណា?'}, prRock:{en:'Rock',km:'ថ្មធំ'}, prRockS:{en:'One of the quarter’s 3 or 4 biggest things. It shows at every L10.',km:'រឿងធំមួយក្នុង ៣ ឬ ៤ នៃត្រីមាស។ បង្ហាញរាល់កិច្ចប្រជុំ L10។'}, prHigh:{en:'Important',km:'សំខាន់'}, prHighS:{en:'Important, but not a rock.',km:'សំខាន់ ប៉ុន្តែមិនមែនថ្មធំ។'}, prNormal:{en:'Normal',km:'ធម្មតា'}, prNormalS:{en:'Moving along.',km:'កំពុងដំណើរការ។'}, prLater:{en:'Later',km:'ពេលក្រោយ'}, prLaterS:{en:'A good idea for another time.',km:'គំនិតល្អសម្រាប់ពេលផ្សេង។'},
   nowRock:{en:'Now a rock. It will be at the next L10.',km:'ឥឡូវជាថ្មធំ។ វានឹងនៅកិច្ចប្រជុំ L10 បន្ទាប់។'}, notRock:{en:'Not a rock any more. It is a project now.',km:'មិនមែនថ្មធំទៀតទេ។ ឥឡូវជាគម្រោង។'}, max:{en:'This team already has {n} rocks this quarter. Lower one first.',km:'ក្រុមនេះមានថ្មធំ {n} ហើយក្នុងត្រីមាសនេះ។ បន្ថយមួយសិន។'}, learnR:{en:'This one stays a rock until its tasks are done.',km:'មួយនេះនៅជាថ្មធំរហូតដល់កិច្ចការរួច។'},
-  qPh:{en:'What needs doing?',km:'ត្រូវធ្វើអ្វី?'}, qTry:{en:'Try: Call the printer tomorrow p1 #booklet @dara',km:'សាក៖ ទូរស័ព្ទទៅរោងពុម្ព ថ្ងៃស្អែក p1 #គម្រោង @dara'}, save:{en:'Add task',km:'បន្ថែមកិច្ចការ'}, saving:{en:'Saving…',km:'កំពុងរក្សាទុក…'}, where:{en:'Project',km:'គម្រោង'}, day:{en:'Day',km:'ថ្ងៃ'}, time:{en:'Time',km:'ម៉ោង'}, prio:{en:'Priority',km:'អាទិភាព'}, who:{en:'Who does it?',km:'អ្នកណាធ្វើ?'}, whoPh:{en:'Type a name…',km:'វាយឈ្មោះ…'}, whoNote:{en:'They get it in their Inbox, with an alert on their phone.',km:'គេទទួលបានក្នុងប្រអប់សំបុត្រ ជាមួយការជូនដំណឹងលើទូរស័ព្ទ។'},
+  qPh:{en:'What needs doing?',km:'ត្រូវធ្វើអ្វី?'}, qTry:{en:'Try: Call the printer tomorrow p1 #booklet @dara',km:'សាក៖ ទូរស័ព្ទទៅរោងពុម្ព ថ្ងៃស្អែក p1 #គម្រោង @dara'}, save:{en:'Add task',km:'បន្ថែមកិច្ចការ'}, saving:{en:'Saving…',km:'កំពុងរក្សាទុក…'}, where:{en:'Where it goes (change to move it)',km:'ដាក់នៅឯណា (ប្ដូរដើម្បីផ្លាស់ទី)'}, cancel:{en:'Cancel',km:'បោះបង់'}, newL:{en:'New list',km:'បញ្ជីថ្មី'}, newR:{en:'New rock',km:'ថ្មធំថ្មី'}, newPj:{en:'New project',km:'គម្រោងថ្មី'},
+  toLQ:{en:'Make “{t}” a simple list? It will be yours: no priority, no finish day. Its tasks come with it. You can share it after.',km:'ធ្វើ “{t}” ជាបញ្ជីធម្មតាមែនទេ? វានឹងជារបស់អ្នក៖ គ្មានអាទិភាព គ្មានថ្ងៃបញ្ចប់។ កិច្ចការរបស់វាទៅជាមួយ។ អ្នកអាចចែករំលែកវាក្រោយមក។'}, toLOk:{en:'It is a list now.',km:'ឥឡូវវាជាបញ្ជីហើយ។'}, day:{en:'Day',km:'ថ្ងៃ'}, time:{en:'Time',km:'ម៉ោង'}, prio:{en:'Priority',km:'អាទិភាព'}, who:{en:'Who does it?',km:'អ្នកណាធ្វើ?'}, whoPh:{en:'Type a name…',km:'វាយឈ្មោះ…'}, whoNote:{en:'They get it in their Inbox, with an alert on their phone.',km:'គេទទួលបានក្នុងប្រអប់សំបុត្រ ជាមួយការជូនដំណឹងលើទូរស័ព្ទ។'},
   p1:{en:'Urgent',km:'បន្ទាន់'}, p2:{en:'Important',km:'សំខាន់'}, p3:{en:'Soon',km:'ឆាប់ៗ'}, p4:{en:'Normal',km:'ធម្មតា'}, added:{en:'Task added.',km:'បានបន្ថែមកិច្ចការ។'}, addedFor:{en:'Task given to {name}.',km:'បានឲ្យកិច្ចការទៅ {name}។'}, need:{en:'Write it first.',km:'សូមសរសេរសិន។'}, notSaved:{en:'Could not save. Try again.',km:'រក្សាទុកមិនបាន។ សូមព្យាយាមម្ដងទៀត។'},
   title:{en:'Task name',km:'ឈ្មោះកិច្ចការ'}, notes:{en:'Notes',km:'កំណត់ចំណាំ'}, steps:{en:'Steps',km:'ជំហាន'}, addStep:{en:'Add a step',km:'បន្ថែមជំហាន'}, stuck:{en:'Something is in the way',km:'មានអ្វីរារាំង'}, stuckS:{en:'Makes an issue from this task',km:'បង្កើតបញ្ហាពីកិច្ចការនេះ'}, del:{en:'Delete',km:'លុប'}, delQ:{en:'Delete this task?',km:'លុបកិច្ចការនេះ?'}, delPQ:{en:'Delete “{t}”? Its tasks are kept, on their own.',km:'លុប «{t}»? កិច្ចការរបស់វានៅរក្សាទុកដោយឡែក។'}, editP:{en:'Edit',km:'កែ'}, delGone:{en:'Deleted.',km:'បានលុប។'}, close:{en:'Done',km:'រួចរាល់'}, moved:{en:'Moved to {name}.',km:'បានប្ដូរទៅ {name}។'},
   iLead:{en:'Problems and things in the way. Each one ends as a task, a project, or solved.',km:'បញ្ហា និងអ្វីដែលរារាំង។ នីមួយៗក្លាយជាកិច្ចការ គម្រោង ឬដោះស្រាយរួច។'}, iNone:{en:'No issues. Well done.',km:'គ្មានបញ្ហា។ ល្អណាស់។'}, iAdd:{en:'Add an issue',km:'បន្ថែមបញ្ហា'}, iQ:{en:'What is the problem?',km:'មានបញ្ហាអ្វី?'}, iTask:{en:'Make a task',km:'ធ្វើជាកិច្ចការ'}, iProj:{en:'New project',km:'គម្រោងថ្មី'}, iUp:{en:'Send to our department leader',km:'ផ្ញើទៅអ្នកដឹកនាំផ្នែក'}, iL10:{en:'Take to the L10',km:'យកទៅ L10'}, iTeam:{en:'Give to my team',km:'ឲ្យទៅក្រុមខ្ញុំ'}, iBack:{en:'Give it back',km:'ឲ្យត្រឡប់វិញ'}, iSolved:{en:'Solved',km:'ដោះស្រាយរួច'},
@@ -210,7 +211,7 @@ function gdPageHtml_(){
   if(!S.gpt || !pjT_().d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.gptErr || pjT_().err ? gd_('failed') : gd_('loading'))+'</p></div>';
   if(S.gptOpen){ if(gdTask_(S.gptOpen)) T.sheet={ k:'task', id:S.gptOpen }; S.gptOpen=null; }
   h+='<div id="gdPage" data-gdv="'+T.v+'" data-gdat="'+esc(T.v==='projects' ? T.at : '')+'">'+(T.v==='projects' ? (T.at ? gdOneHtml_(T.at) : gdProjHtml_()) : T.v==='issues' ? gdIssHtml_() : gdInboxHtml_())+'</div>';
-  if(!T.sheet) h+=gdPlus_();
+  if(!T.sheet && !(T.v==='projects' && T.at)) h+=gdPlus_();   // a project's own page has its box at the top: the round button lay over it
   return (_gdLast=h+gdSheetHtml_());
 }
 var _gdLast='';
@@ -375,7 +376,7 @@ function gdOneHtml_(key){
   if(T.face && who.indexOf(T.face)===-1) T.face='';
   if(who.length>1) h+='<div class="gdWho" id="gdWho"><button class="'+(T.face?'':'on')+'" data-gda="face" data-gdid="">'+esc(gd_('everyone'))+'</button>'+who.map(function(id){ return '<button class="'+(T.face===id?'on':'')+'" data-gda="face" data-gdid="'+esc(id)+'" aria-pressed="'+(T.face===id)+'">'+avatarHtml(gptPerson_(id), 'gdFace')+esc(firstName_(gptPerson_(id).name))+'</button>'; }).join('')+'</div>';
   var see=T.face ? all.filter(function(x){ return (x.assignees||[]).indexOf(T.face)>-1; }) : all, open=gdSort_(see.filter(function(x){ return !x.done; })), dn=see.filter(function(x){ return x.done; }).sort(function(a, b){ return String(b.doneAt||'').localeCompare(String(a.doneAt||'')); }), kids=r ? ((pjT_().d||{}).projects||[]).filter(function(q){ return q.rockId===r.id && !q.lead; }) : [];
-  h='<div id="gdOneTop">'+h+'</div><div class="gdCard"><div id="gdTasks">'+(open.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'</div>'+gdAddIn_(key)+'</div><div id="gdOneEnd">';
+  h='<div id="gdOneTop">'+h+'</div><div class="gdCard">'+gdAddIn_(key)+'<div id="gdTasks">'+(open.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'</div></div><div id="gdOneEnd">';
   if(kids.length) h+=gdHead_(gd_('inside'))+kids.map(gdProjRow_).join('');
   if(dn.length) h+=gdFold_('one', gd_('doneN',{ n:dn.length }), dn.slice(0, 60), { np:true });
   return h+'</div>';
@@ -435,7 +436,7 @@ function gdSheetHtml_(){
       (rest.length ? '<label class="gdF"><span>'+esc(gd_('mvTeams'))+'</span><select id="gdMvSel"><option value="">'+esc(gd_('mvPick'))+'</option>'+rest.map(function(o){ return '<option value="'+esc(o.key)+'">'+esc(o.name)+'</option>'; }).join('')+'</select></label>' : ''); }
   if(H.k==='edit'){ var z=pjFind_.apply(null, ppickSplit_(H.key)); if(!z){ T.sheet=null; return ''; } lab=z.title; var EL=gdListOf_(H.key), rk=z.k==='rock', yy=rk ? rkFind_(z.id) : gdProj_(z.id), ek=pjKey_(yy);
     b='<h3>'+esc(gd_('editP'))+'</h3><label class="gdF"><span>'+esc(gd_('pNm'))+'</span><input type="text" id="gdEName" maxlength="120" value="'+esc(H.text!=null ? H.text : z.title)+'"></label>'+
-      '<div class="gdF"><span>'+esc(gd_('kindQ'))+'</span><div class="gdActs"><button class="gdPill'+(rk?'':' on')+'" data-gda="setpr" data-gdkey="'+esc(H.key)+'" data-gdv="normal" aria-pressed="'+!rk+'"'+(rk && z.can ? '' : ' disabled')+'>📁 '+esc(gd_('project'))+'</button><button class="gdPill'+(rk?' on':'')+'" data-gda="setpr" data-gdkey="'+esc(H.key)+'" data-gdv="rock" aria-pressed="'+rk+'"'+(!rk && z.can && gdMayRock_(gdOwn_(yy) ? 'me' : ek) ? '' : ' disabled')+'>🪨 '+esc(gd_('rock'))+'</button></div></div>'+
+      '<div class="gdF"><span>'+esc(gd_('kindQ'))+'</span><div class="gdActs"><button class="gdPill'+(rk?'':' on')+'" data-gda="setpr" data-gdkey="'+esc(H.key)+'" data-gdv="normal" aria-pressed="'+!rk+'"'+(rk && z.can ? '' : ' disabled')+'>📁 '+esc(gd_('project'))+'</button><button class="gdPill'+(rk?' on':'')+'" data-gda="setpr" data-gdkey="'+esc(H.key)+'" data-gdv="rock" aria-pressed="'+rk+'"'+(!rk && z.can && gdMayRock_(gdOwn_(yy) ? 'me' : ek) ? '' : ' disabled')+'>🪨 '+esc(gd_('rock'))+'</button>'+(!rk && z.can && (!yy.owner || yy.owner===S.me.id) ? '<button class="gdPill" data-gda="tolist" data-gdkey="'+esc(H.key)+'" aria-pressed="false">📝 '+esc(gd_('listK'))+'</button>' : '')+'</div></div>'+
       (gdOwn_(yy) ? '' : gdPick1_('gde', EL, z.owner, function(id){ H.owner=id; pjSave_(z, { owner:id }, null); }, gd_('whoLeads')))+
       (rk ? '<p class="gdLead">'+esc(gd_('rockDay',{ m:gdQEnd_(yy) }))+'</p>' : '<label class="gdF"><span>'+esc(gd_('whoseIt'))+'</span><select id="gdETeam"'+(z.can?'':' disabled')+'>'+gdTeamOpts_(gdOwn_(yy) ? 'me' : ek, yy)+'</select></label>'+gdWhen_(gd_('finBy'), yy, 'e', H.more, ['data-gde="due"', 'data-gde="time"'+(yy.due?'':' disabled')])+gdProjDots_(gdPri_(yy), H.key, z.can))+
       '<label class="gdF"><span>'+esc(gd_('notesQ'))+'</span><textarea id="gdENote" rows="3" maxlength="1200">'+esc(H.note!=null ? H.note : (yy.note||''))+'</textarea></label><button class="btn" data-gda="ego">'+esc(gd_('close'))+'</button>'; }
@@ -456,8 +457,33 @@ function gdSheetHtml_(){
     var ro=gdRocks_('now').filter(function(q){ return q.status!=='done'; }).map(function(q){ return ['rock|'+q.id, '🪨', q.title, gd_('rock')]; }), po=gdProjs_().filter(function(q){ return q.status!=='done' && (q.owner===S.me.id || gdPn_(q)<3); }).map(function(q){ return ['project|'+q.id, '📁', q.title, gd_('project')]; }),
       to=gdLive_().filter(function(q){ return !q.done && gdMine_(q); }).sort(function(a, c){ return (a.learn?1:0)-(c.learn?1:0) || (a.due||'9').localeCompare(c.due||'9') || (a.pri||4)-(c.pri||4); }).slice(0, 25).map(function(q){ return ['task|'+q.id, '○', q.title, [gptWhen_(q), (gdHomeName_(q)||{ title:gd_('inbox') }).title].filter(Boolean).join(' · ')]; });
     b='<h3>'+esc(gd_('top'))+'</h3><p class="gdLead">'+esc(gd_('topQ'))+'</p>'+ro.concat(po, to).filter(function(q){ return !used[q[0]]; }).map(function(q){ return gdOpt_('star', q[1], q[2], q[3], 'data-gdref="'+esc(q[0])+'"'); }).join(''); }
-  return '<div class="scrim gdScrim" data-gda="close"></div><div class="gtSheet gdSheet" id="gdSheet" role="dialog" aria-label="'+esc(lab)+'">'+b+'</div>';
+  /* a sheet you type in sits at the TOP of the screen with its button in its head (30 Dec 2026, Andrew: "it pushes it up so they can't see what
+     you're typing"): the keyboard comes up under it, so nothing has to move, and Add / Done is never behind the keyboard */
+  if(GD_TYPE[H.k]){ var btn=''; b=b.replace(/<button class="btn"([^>]*data-gda="(?:qgo|pgo|ego|lgo|igo|sgo|close)"[^>]*)>([^<]*)<\/button>/, function(m, at, tx){ btn='<button class="btn"'+at+'>'+(/"(?:qgo|pgo|igo)"/.test(at) && !H.busy ? esc(gd_('addBtn')) : tx)+'</button>'; return ''; });
+    if(!H.iss) b=b.replace(/^<h3>[^<]*<\/h3>/, ''); var tt=H.k==='newp' ? gd_(H.kind==='list' ? 'newL' : H.kind==='rock' ? 'newR' : 'newPj') : H.k==='task' ? gd_('task') : H.k==='edit' || H.k==='editl' ? gd_('editP') : H.k==='solve' ? gd_('iSolved') : lab;
+    b='<div class="gdTopH">'+(['task','edit','editl'].indexOf(H.k)>-1 ? '<span></span>' : '<button class="gdX" data-gda="close" aria-label="'+esc(gd_('cancel'))+'">✕</button>')+'<b>'+esc(tt)+'</b>'+btn+'</div>'+b; }
+  return '<div class="scrim gdScrim" data-gda="close"></div><div class="gtSheet gdSheet'+(GD_TYPE[H.k]?' gdType':'')+'" id="gdSheet" role="dialog" aria-label="'+esc(lab)+'">'+b+'</div>';
 }
+var GD_TYPE={ quick:1, task:1, newp:1, edit:1, editl:1, newi:1, solve:1 };
+/* a choice in the sheet (a day, a priority, a kind) while a box has the keyboard up: everything round that box is drawn again and the box itself
+   is left alone — drawing it all dropped the keyboard and the sheet jumped down and up again */
+function gdDraw_(){
+  var sh=document.getElementById('gdSheet'), el=document.activeElement, id=el && (el.id ? '#'+el.id : el.getAttribute && el.getAttribute('data-gdf') ? '[data-gdf="'+el.getAttribute('data-gdf')+'"]' : '');
+  if(!sh || !gdT_().sheet || !id || !sh.contains(el) || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || /^(checkbox|date|time)$/.test(el.type) || el.closest('.ppick')) return render();
+  var tmp=document.createElement('div'), top=function(n, root){ while(n && n.parentNode!==root) n=n.parentNode; return n; }, y=sh.scrollTop; tmp.innerHTML=gdSheetHtml_();
+  var ns=tmp.querySelector('#gdSheet'), hit=ns && ns.querySelector(id), a=top(el, sh), b=hit && top(hit, ns); if(!b) return render();
+  while(sh.firstChild!==a) sh.removeChild(sh.firstChild); while(sh.lastChild!==a) sh.removeChild(sh.lastChild);
+  while(ns.firstChild!==b) sh.insertBefore(ns.firstChild, a); var sp=a!==el && a.querySelector('span'), sq=b!==hit && b.querySelector('span'); if(sp && sq && !sp.contains(el)) sp.textContent=sq.textContent; if(hit.placeholder) el.placeholder=hit.placeholder;
+  ns.removeChild(b); while(ns.firstChild) sh.appendChild(ns.firstChild);
+  sh.scrollTop=y; bindPeoplePick_(); }
+/* the box just tapped comes up under the sheet's head at once, before the phone goes looking for room for it */
+var _gdTyping=false;
+function gdRoom_(el){
+  var fine=!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  if(el && el.id==='gdAddIn' && !fine){ document.body.classList.add('gdTyping'); var y=el.getBoundingClientRect().top; if(y>window.innerHeight*.3 || y<60) window.scrollBy(0, y-72); return; }   // on a project's own page
+  if(fine && el && el.closest && el.closest('#gdSheet.gdType') && el.scrollIntoView){ try { el.scrollIntoView({ block:'nearest' }); } catch(e){} return; }
+  var sh=el && el.closest && el.closest('#gdSheet.gdType'); if(!sh || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || /^(checkbox|date|time)$/.test(el.type)) return;
+  document.body.classList.add('gdTyping'); var hd=sh.querySelector('.gdTopH'), gap=el.getBoundingClientRect().top-sh.getBoundingClientRect().top-(hd ? hd.offsetHeight : 0)-34; if(gap>90 || gap<0) sh.scrollTop+=gap; }
 function gdPick1_(key, L, cur, pick, lb){ return '<div class="gdF"><span>'+esc(lb||gd_('who'))+'</span>'+ppickHtml_({ key:key, people:ppickPeopleFor_(L), chosen:cur ? [cur] : [], placeholder:gd_('whoPh'), onPick:pick, onRemove:function(){ pick(''); } })+'</div>'; }
 /* the new sheet: a project, a rock or a list */
 function gdQEnd_(r){ var Q=r && r.q ? r : rkQ_('now'), d=mondayOfWeek_(Math.min(52, Q.q*13), Q.year); d.setDate(d.getDate()+3); return d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { month:'long' }); }
@@ -576,6 +602,18 @@ function gdBecame_(key, d){   // a project is a rock now, or the other way: its 
   if(k && gdTopHas_(key)) setTimeout(function(){ gdGoals_(gdTop_().map(function(i){ return i.ref===key ? Object.assign({}, i, { ref:k }) : i; })); }, 0);
 }
 function gdRun_(fn, args, after){ run(fn, [S.auth.user, S.auth.pin].concat(args), function(d){ if(d && d.ok){ if(Array.isArray(d.tasks)) gptTake_(d); if(after) after(d); } else { var H=gdT_().sheet; if(H) H.busy=false; showMsg(gd_('notSaved')); } render(); }, function(){ var H=gdT_().sheet; if(H) H.busy=false; showMsg(t('No connection — try again when you are online.')); render(); }); }
+/* a project that was only ever meant to be a list (30 Dec 2026, Andrew): the list is made first, its tasks move one by one, and the project goes last —
+   so a lost connection half way leaves everything somewhere */
+function gdToList_(key){
+  var T=gdT_(), id=ppickSplit_(key)[1], y=gdProj_(id); if(!y || T.toL || !gpAsk_(gd_('toLQ',{ t:y.title }))) return; T.toL=true;
+  var had={}, off=function(){ T.toL=false; }; S.gpt.lists.forEach(function(L){ had[L.id]=1; });
+  run('saveGpTaskList', [S.auth.user, S.auth.pin, { title:y.title.slice(0, 80), scope:'personal' }], function(d){
+    var L=d && d.ok && d.lists.filter(function(x){ return !had[x.id] && x.ownerId===S.me.id; })[0]; if(!L){ off(); showMsg(gd_('notSaved')); return; } gptTake_(d);
+    var ids=(S.gpt.tasks||[]).filter(function(x){ return x.projId===id; }).map(function(x){ return x.id; });
+    var next=function(){ var t=ids.shift(); if(t) return gdSave_({ id:t, listId:L.id, projId:'', rockId:'' }, next, off);
+      pjCall_('deleteProject', id, function(){ off(); T.sheet=null; T.v='projects'; T.kt='own'; T.at='list|'+L.id; showMsg(gd_('toLOk')); if(gdTopHas_(key)) setTimeout(function(){ gdGoals_(gdTop_().filter(function(g){ return g.ref!==key; })); }, 0); }); };
+    next(); }, function(){ off(); showMsg(gd_('notSaved')); });
+}
 function gdNewProj_(){
   var T=gdT_(), H=T.sheet, n=String(H.text||'').trim(), k=H.kind||'project', tk=H.team||gdDefTeam_(), p=tk==='me' ? [S.me.campus, ME_ROCK, ''] : tk.split('|'), first=String(H.first||'').split('\n').map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 20);
   if(!n){ showMsg(gd_('need')); return; } if(H.busy) return;
@@ -598,7 +636,7 @@ function bindGd_(){
   var kb=document.querySelector('#gdKan'), c=document.getElementById('gdCols');
   if(kb && typeof leadDrag_==='function') leadDrag_(function(key){ gdGo_('projects', key); }, gdKanMove_, { board:kb, card:'data-gdk', col:'data-gdkcol' });
   if(c){ c.onscroll=gdJumpMark_; if(gdT_().x && !c.scrollLeft){ c.style.scrollSnapType='none'; c.scrollLeft=gdT_().x; c.style.scrollSnapType=''; } gdJumpMark_(); } }
-function gdFocus_(id){ setTimeout(function(){ var i=document.getElementById(id); if(i){ i.focus(); try { i.setSelectionRange(999, 999); } catch(e){} } }, 40); }
+function gdFocus_(id){ var go=function(){ var i=document.getElementById(id); if(i && document.activeElement!==i){ try { i.focus({ preventScroll:true }); i.setSelectionRange(999, 999); } catch(e){} } }; go(); setTimeout(go, 40); }   // at once, inside the tap: an iPhone brings the keyboard up only then
 function gdOpenSheet_(H, id){ gdT_().sheet=H; render(); if(id) gdFocus_(id); }
 function gdEdit_(ch, after){ var H=gdT_().sheet, p=ppickSplit_(H.key), y=gdProj_(p[1]); if(!y) return; if(ch.time===undefined && ch.due!==undefined) ch.time=y.time||''; pjCall_('saveProject', Object.assign({ id:y.id }, ch), after); }   // one thing changed in Edit, saved at once
 var _gdBound=false, _gdDragEnd=0;
@@ -607,6 +645,11 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     var el=e.target.closest && e.target.closest('[data-gda]'); if(!el || el.disabled) return; e.preventDefault(); e.stopPropagation(); if(Date.now()-_gdDragEnd<350) return;
     var a=el.getAttribute('data-gda'), id=el.getAttribute('data-gdid')||'', key=el.getAttribute('data-gdkey')||'', v=el.getAttribute('data-gdv')||'', i=Number(el.getAttribute('data-gdi')), T=gdT_(), H=T.sheet, x;
     if(a==='none') return;
+    var fe=document.activeElement, inSh=fe && fe.closest && fe.closest('#gdSheet') && /^(INPUT|TEXTAREA)$/.test(fe.tagName);
+    if(a==='close' && el.classList.contains('gdScrim') && H){ if(_gdTyping || inSh){ if(inSh) fe.blur(); return; }   // a tap beside the sheet while typing only puts the keyboard away
+      if(['quick','newp','newi','solve'].indexOf(H.k)>-1 && String(H.text||'').trim()) return;   // … and never throws away what was typed: ✕ does
+      if(H.k==='edit' || H.k==='editl'){ el=document.querySelector('#gdSheet [data-gda="'+(H.k==='edit' ? 'ego' : 'lgo')+'"]'); if(el) el.click(); return; } }
+    if(a==='close' && inSh) fe.blur();   // an iPhone doesn't take the focus off a box when a button is tapped, so its last words weren't saved
     if(a==='tick') return gdTick_(id); if(a==='star') return gdStar_(el.getAttribute('data-gdref'));
     gpTap();
     if(a==='try'){ gdSet_(true); T.v='inbox'; T.at=''; render(); window.scrollTo(0,0); return; }
@@ -621,23 +664,23 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='ndall'){ T.ndAll=true; render(); return; } if(a==='give'){ x=gdTask_(id); if(!x) return; x.due=v; render(); gdSave_({ id:id, due:v }, function(){ showMsg(gd_('gotDay',{ d:gptWhen_({ due:v }) })); }, function(){ x.due=''; }); return; } if(a==='givep') return gdOpenSheet_({ k:'task', id:id, more:true });
     if(a==='askno') return gdRun_('gpTaskNudge', [id, S.me.id, 'no']);
     if(a==='nudge'){ var nw=el.getAttribute('data-gdwho'), nn=firstName_(gptPerson_(nw).name); el.disabled=true; return gdRun_('gpTaskNudge', [id, nw, v], function(d){ showMsg(gd_(d.did==='added' ? 'didAdd' : d.did==='asked' ? 'didAsk' : v==='top3' ? 'their3ok' : 'didRemind',{ name:nn }), 5000); }); }
-    if(a==='nk'){ H.kind=v; render(); return; } if(a==='npri'){ H.pri=i; render(); return; } if(a==='nday'){ H.due=v; H.time=''; H.more=false; render(); return; } if(a==='nmore' || a==='tmore' || a==='emore'){ H.more=!H.more; render(); return; }
-    if(a==='tday'){ x=gdTask_(H.id); if(!x) return; x.due=v; x.time=''; H.more=false; render(); gdSave_({ id:x.id, due:v, time:'' }); return; }
+    if(a==='nk'){ H.kind=v; gdDraw_(); return; } if(a==='npri'){ H.pri=i; gdDraw_(); return; } if(a==='nday'){ H.due=v; H.time=''; H.more=false; gdDraw_(); return; } if(a==='nmore' || a==='tmore' || a==='emore'){ H.more=!H.more; gdDraw_(); return; }
+    if(a==='tday'){ x=gdTask_(H.id); if(!x) return; x.due=v; x.time=''; H.more=false; gdDraw_(); gdSave_({ id:x.id, due:v, time:'' }); return; }
     if(a==='eday'){ H.more=false; return gdEdit_({ due:v, time:'' }); }
     if(a==='editl') return gdOpenSheet_({ k:'editl', key:key }); if(a==='lgo'){ var lid=ppickSplit_(H.key)[1], ln=String(H.text==null ? '' : H.text).trim(), l0=gptListById_(lid); T.sheet=null; if(ln && l0 && ln!==l0.title) return gdRun_('saveGpTaskList', [{ id:lid, title:ln }]); render(); return; }
     if(a==='dell'){ var dl=gptListById_(ppickSplit_(key)[1]); if(!dl || !gpAsk_(gd_('delLQ',{ t:gptTitle_(dl) }))) return; return gdRun_('saveGpTaskList', [{ id:dl.id, remove:true }], function(){ T.at=''; showMsg(gd_('delGone')); }); } if(a==='fold'){ T.dn=T.dn===v ? '' : v; render(); return; }
     if(a==='face'){ T.face=id; render(); return; }
     if(a==='jump'){ var c=document.getElementById('gdCols'), k=c && c.children[i]; if(k) c.scrollTo({ left:k.offsetLeft-c.offsetLeft-4, behavior:'smooth' }); return; }
     if(a==='quick') return gdOpenSheet_({ k:'quick', text:'', to:key && key.indexOf('given')!==0 ? key : '', due0:T.v==='inbox' && (T.iv||'today')==='today' ? todayStr() : '' }, 'gdQ');
-    if(a==='qpri'){ H.pri=i; render(); return; } if(a==='qday'){ H.due=v; H.time=''; H.more=false; render(); return; } if(a==='qmore'){ H.more=!H.more; render(); return; }
-    if(a==='tpri'){ x=gdTask_(H.id); if(!x || (x.pri||4)===i) return; x.pri=i; render(); gdSave_({ id:x.id, pri:i }); return; }
+    if(a==='qpri'){ H.pri=i; gdDraw_(); return; } if(a==='qday'){ H.due=v; H.time=''; H.more=false; gdDraw_(); return; } if(a==='qmore'){ H.more=!H.more; gdDraw_(); return; }
+    if(a==='tpri'){ x=gdTask_(H.id); if(!x || (x.pri||4)===i) return; x.pri=i; gdDraw_(); gdSave_({ id:x.id, pri:i }); return; }
     if(a==='linego') return gdLineGo_();
     if(a==='qgo') return gdQuickGo_(); if(a==='pick3') return gdOpenSheet_({ k:'pick3' });
     if(a==='swap'){ var l=gdTop_(), n=gdRefName_(H.ref); l[i]={ text:n, pct:0, metricKey:'', ref:H.ref }; return gdGoals_(l, gd_('swapped')); }
     if(a==='t3tick'){ var g=gdTop_(); if(!g[i]) return; var was=goalItemPct(g[i]); g[i]=Object.assign({}, g[i], { pct:was>=100 ? 0 : 100, done:was<100 }); if(was<100 && typeof gpConfetti==='function') gpConfetti(); return gdGoals_(g); }
     if(a==='resched'){ var late=gdLive_().filter(function(y){ return !y.done && !y.learn && y.due && y.due<todayStr() && gdMine_(y); }), next=function(){ var y=late.shift(); if(y) gdSave_({ id:y.id, due:todayStr() }, next); }; next(); return; }
     if(a==='req'){ run('respondGpTask',[S.auth.user, S.auth.pin, id, !!v],function(d){ if(d && d.ok) gptTake_(d); else showMsg(gd_('notSaved')); render(); }); return; }
-    if(a==='sub' || a==='subrm' || a==='subadd'){ x=gdTask_(H.id); var s=(x.subs||[]).slice(); if(a==='sub') s[i]=Object.assign({}, s[i], { done:!s[i].done }); else if(a==='subrm') s.splice(i, 1); else { var tx=String(H.sub||'').trim(); if(!tx) return; s.push({ text:tx, done:false }); H.sub=''; } x.subs=s; render(); if(a==='subadd') gdFocus_('gdSubIn'); gdSave_({ id:x.id, subs:s }); return; }
+    if(a==='sub' || a==='subrm' || a==='subadd'){ x=gdTask_(H.id); var s=(x.subs||[]).slice(); if(a==='sub') s[i]=Object.assign({}, s[i], { done:!s[i].done }); else if(a==='subrm') s.splice(i, 1); else { var tx=String(H.sub||'').trim(); if(!tx) return; s.push({ text:tx, done:false }); H.sub=''; var si=document.getElementById('gdSubIn'); if(si) si.value=''; } x.subs=s; gdDraw_(); if(a==='subadd') gdFocus_('gdSubIn'); gdSave_({ id:x.id, subs:s }); return; }
     if(a==='stuck'){ x=gdTask_(H.id); var hm=gdHome_(x), o=hm && (hm.k==='rock' ? rkFind_(hm.id) : gdProj_(hm.id)), pl=o && o.dept!==ME_ROCK ? { campus:o.campus, dept:o.dept, ministry:o.ministry||'' } : {}; T.sheet=null;
       pjCall_('saveIssue', Object.assign({ title:gd_('stuckOn',{ t:x.title }), rid:pjRid_() }, pl), function(){ showMsg(gd_('iAdded')); x.stage='stuck'; gdSave_({ id:x.id, stage:'stuck' }); }); return; }
     if(a==='del'){ if(!gpAsk_(gd_('delQ'))) return; x=H && gdTask_(H.id); if(!x) return; T.sheet=null; run('deleteGpTask',[S.auth.user, S.auth.pin, x.id],function(d){ if(d && d.ok) gptTake_(d); else showMsg(gd_('notSaved')); render(); }); render(); return; }
@@ -648,6 +691,7 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='shelf') return gdOpenSheet_({ k:'shelf', kind:v }); if(a==='shgo'){ T.sheet=null; if(typeof lkHere_==='function' && lkHere_()) return lkOpen_(key); return gdGo_('projects', key); }
     if(a==='shback'){ var bk=ppickSplit_(key), bx=pjFind_(bk[0], bk[1]); if(!bx) return; if(!bx.can) return showMsg(pj_('noWay')); return pjSave_(bx, { status:'doing' }); }
     if(a==='mv') return gdOpenSheet_({ k:'mv', key:key }); if(a==='mvto') return gdMoveP_(v);
+    if(a==='tolist') return gdToList_(key);
     if(a==='prio') return gdOpenSheet_({ k:'prio', key:key }); if(a==='setpr') return gdSetPri_(v, key); if(a==='edit') return gdOpenSheet_({ k:'edit', key:key });
     if(a==='ego'){ var z=pjFind_.apply(null, ppickSplit_(H.key)), nt=String(H.text==null ? '' : H.text).trim(), ch={}; if(z && nt && nt!==z.title) ch.title=nt; if(z && H.note!=null && String(H.note).trim()!==z.note) ch.note=H.note; if(Object.keys(ch).length) return pjSave_(z, ch, function(){ T.sheet=null; }); T.sheet=null; render(); return; }
     if(a==='finish' || a==='reopen'){ var pid=ppickSplit_(T.at)[1]; return pjCall_('saveProject', { id:pid, status:a==='finish' ? 'done' : 'todo' }, function(){ if(a==='finish'){ if(typeof gpConfetti==='function') gpConfetti(); showMsg(gd_('finished')); T.at=''; } }); }
@@ -664,7 +708,7 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(i==='gdQ'){ H.text=e.target.value; var g=document.getElementById('gdGot'); if(g) g.innerHTML=gdGotHtml_(); var q=gdQ_(), s=document.getElementById('gdQTo'); if(s) s.value=q.to; document.querySelectorAll('.gdDot[data-gda="qpri"]').forEach(function(b){ var on=Number(b.getAttribute('data-gdi'))===q.pri; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); document.querySelectorAll('[data-gda="qday"]').forEach(function(b){ b.classList.toggle('on', !!q.due && !q.time && b.getAttribute('data-gdv')===q.due); }); s=document.getElementById('gdQDue'); if(s) s.value=q.due; s=document.getElementById('gdQTime'); if(s) s.value=q.time||''; }
     if(i==='gdPName' || i==='gdIIn' || i==='gdEName' || i==='gdLName') H.text=e.target.value; if(i==='gdPFirst') H.first=e.target.value; if(i==='gdENote') H.note=e.target.value; if(i==='gdSubIn') H.sub=e.target.value; });
   document.addEventListener('keydown', function(e){ var H=gdT_().sheet; if(e.target.id==='gdAddIn' && e.key==='Enter' && !e.isComposing){ e.preventDefault(); gdLineGo_(); return; } if(!H || !gdBeta_()) return;
-    if(e.key==='Escape' && !e.target.closest('.ppick')){ gdT_().sheet=null; render(); return; } if(e.key!=='Enter') return;
+    if(e.key==='Escape' && !e.target.closest('.ppick')){ if(['quick','newp','newi','solve'].indexOf(H.k)>-1 && String(H.text||'').trim() && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)){ e.target.blur(); return; } gdT_().sheet=null; render(); return; } if(e.key!=='Enter') return;
     var w={ gdQ:'qgo', gdPName:'pgo', gdSubIn:'subadd', gdEName:'ego', gdLName:'lgo', gdIIn:H.k==='newi' ? 'igo' : 'sgo' }[e.target.id]; if(w){ e.preventDefault(); var b=document.querySelector('#gdSheet [data-gda="'+w+'"]'); if(b) b.click(); } });
   document.addEventListener('change', function(e){ var T=gdT_(), H=T.sheet, i=e.target.id, v=e.target.value, f=e.target.getAttribute && e.target.getAttribute('data-gdf');
     if(i==='gdMvSel') return gdMoveP_(v);
@@ -674,6 +718,10 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(i==='gdETeam'){ var ep=v==='me' ? [S.me.campus, ME_ROCK, ''] : v.split('|'); return gdEdit_({ campus:ep[0], dept:ep[1], ministry:ep[2]||'' }, function(){ showMsg(gd_('movedT')); T.kt=v==='me' ? 'own' : 'team'; gptLoad_(); }); }
     if(i==='gdQTo'){ H.to=v; render(); } if(i==='gdQDue') H.due=v; if(i==='gdQTime'){ H.time=v; if(v && !gdQ_().due) H.due=todayStr(); } if(i==='gdQStar') H.star=e.target.checked; if(i==='gdPTeam'){ H.team=v; render(); }
     if(f && H.k==='task'){ var x=gdTask_(H.id), y={ id:H.id }; if(!x) return; if(f==='to') return gdPut_(H.id, v); y[f]=v; if(f==='title' && !v.trim()) return; x[f]=y[f]; if(f==='title') x.km=''; if(f==='due' && !v) x.time=''; if(f!=='title' && f!=='notes') render(); gdSave_(y); } });
+  document.addEventListener('focusin', function(e){ gdRoom_(e.target); });
+  document.addEventListener('focusout', function(){ setTimeout(function(){ var a=document.activeElement; if(!(a && a.closest && a.closest('#gdSheet.gdType, #gdPage .gdAddIn') && /^(INPUT|TEXTAREA)$/.test(a.tagName))) document.body.classList.remove('gdTyping'); }, 260); });
+  document.addEventListener('pointerdown', function(){ var a=document.activeElement; _gdTyping=!!(a && a.closest && a.closest('#gdSheet, #gdPage .gdAddIn') && /^(INPUT|TEXTAREA)$/.test(a.tagName)); }, true);
+  document.addEventListener('mousedown', function(e){ if(_gdTyping && e.target.closest && e.target.closest('#gdSheet .gdPill, #gdSheet .gdDot, #gdSheet .gdBox, #gdPage [data-gda="linego"]')) e.preventDefault(); });   // a choice doesn't take the keyboard away from the box
   gdDrag_();
 }
 /* hold a task (or drag it with a mouse) into another column of the board */
