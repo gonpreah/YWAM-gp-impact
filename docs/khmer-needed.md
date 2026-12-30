@@ -11662,7 +11662,12 @@ Read out by a screen reader; {name} is the page it goes to.
 
 ## 325. GP Tasks' sheets (Dec 2026) — draft Khmer, inline in teams/94-gptodo.js (GD_TX: where, cancel, newL, newR, newPj, toLQ, toLOk) and 74-somd.js (i_guide)
 
-## 326. The portal's import key (Dec 2026) — draft Khmer to review
+## 326. People in a project or rock (Dec 2026) — draft Khmer, inline in teams/94-gptodo.js (GD_TX: pplAdd, pplQ, pplS) and PUSH_TEXT.projIn
+
+## 327. Asked into a list, project or rock; a stuck task (30 Dec 2026)
+In the files, {en, km}, drafts: 12-tasks.js `GPT_INV_TX` (asks you to join, Accept, Decline, Leave, waiting, You are in…, You left…); 94-gptodo.js `GD_TX` (pplS, stuck, isStuck, unstuck and their second lines); api.js `PUSH_TEXT` (projIn, shareNo, shareLeft). Also the sample project words (smp, smpT, smpS, smpOwn, smpDone). And whose issue it is (iMine, iMineS, iWho, iForMe, iForTeam, stuckQ, stuckQMe).
+
+## 328. The portal's import key (Dec 2026) — draft Khmer to review
 - Let Claude import for you → ឱ្យ Claude នាំចូលជំនួសអ្នក
 - Send Claude the application PDFs and it adds them here. It needs an import key: the key can only add applications to one school. It cannot read or change anything. → ផ្ញើពាក្យសុំជា PDF ទៅ Claude ហើយវានឹងបន្ថែមនៅទីនេះ។ វាត្រូវការសោនាំចូល៖ សោនេះអាចត្រឹមតែបន្ថែមពាក្យសុំទៅសាលាមួយប៉ុណ្ណោះ។ វាមិនអាចអាន ឬកែអ្វីបានទេ។
 - Copy the key now. It is shown only once. → សូមចម្លងសោឥឡូវនេះ។ វាបង្ហាញតែម្ដងប៉ុណ្ណោះ។

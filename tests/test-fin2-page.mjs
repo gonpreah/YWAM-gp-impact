@@ -174,7 +174,7 @@ await page.click('#inAtt summary'); await page.fill('#attTitle', 'Audit letter')
 ok('a redraw while a file is being chosen doesn’t lose the box it goes to', await page.evaluate(() => { const a = document.getElementById('attFile'); render(); return document.getElementById('attFile') === a; }));
 await page.setInputFiles('#attFile', { name: 'audit.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made up') });
 for (let i = 0; i < 40 && !(((mem['fin2att:siemreap'] || {}).list || []).length && /Audit letter/.test(await page.$eval('#inAtt', e => e.innerText))); i++) await page.waitForTimeout(500);
-ok('a PDF is added and listed', /Audit letter/.test(await page.$eval('#inAtt', e => e.innerText)) && (mem['fin2att:siemreap'] || {}).list && mem['fin2att:siemreap'].list.length === 1);
+ok('a PDF is added and listed', /Audit letter/.test(await page.$eval('#inAtt', e => e.innerText)) && (mem['fin2att:siemreap'] || {}).list && mem['fin2att:siemreap'].list.length === 1, await page.evaluate(() => JSON.stringify([S.foldOpen, S.attBusy, S.tab, ATT.length, document.getElementById('inAtt').textContent.slice(-300)])));
 ok('… kept apart from the finance document', !JSON.stringify(doc().state || {}).includes('Audit letter'));
 await page.setInputFiles('#attFile', { name: 'tool.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') });
 await page.waitForTimeout(500);

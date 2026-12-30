@@ -248,6 +248,7 @@ const BROWSER = [
   'test-goals-page.mjs',   // Goals & Tasks: annual SMART goals with quarterly and monthly steps, and the task list
   'test-habit-schedule.mjs', // habits with a schedule (which days), and the streak that follows it
   'test-whos-here-ui.mjs',    // Base's On campus now and Who's here: staff (away dimmed), teams with portal people, students, guests
+  'test-refresh-ui.mjs',      // a refresh stays on the page you are on
   'test-page-top-ui.mjs',     // one top for every page: the round back, the app's icon, the title
   'test-home-layout-ui.mjs',  // My Home: sections in order, said once; Updates capped; annual goals folded; tiles; 320px Khmer
   'test-gcal.mjs',  // Google Calendar: admins connect by the secret iCal address (never sent back), repeats/exceptions/stays, Cambodia's clock, 30-minute cache
@@ -293,6 +294,7 @@ const BROWSER = [
   'test-ministry-kpis.mjs', // the ministry's whole log form on My week: which card, and carry-forward
   'test-mentor-health.mjs', // a mentor sees a mentee by name
   'test-mentor-weeks.mjs',  // a mentor can look back at any week: picker, check-in, habits, goals, logs
+  'test-gp-finished-ui.mjs',   // finished tasks in a project: the fold, put back, clear, bring back
   'test-rock-tasks-ui.mjs', 'test-projects-ui.mjs', 'test-gp-todo-ui.mjs', 'test-gp-tasks-fit-ui.mjs', 'test-guide-ui.mjs', 'test-gp-tabs-ui.mjs', 'test-motion-ui.mjs', 'test-deptmeet-ui.mjs',      // Rocks and tasks, joined (beta) on the page: a rock opens to its tasks, a tick moves it, List | Board | Timeline, the task sheet's rock picker
   'test-rocks-ui.mjs',      // Rocks and the Scorecard on the page: a ministry's Rocks tab (add in a line, on / off / done, a note, next quarter), the Scorecard with goals and ✓ / ✗, Campus Leadership and its meeting, a teammate's page, Khmer, 320px, dark
   'test-ministry-today-ui.mjs',   // My Ministry opens on Today: tap +1 (three taps, one save), undo, a long press to type, faith numbers plain, the ring, the streak, the win of the day, the Friday wrap, offline then back, read-only, a tool ministry's strip, Khmer, 320px

@@ -10450,3 +10450,14 @@ body.kbOpen .gtFab { display:none; }
   body:not(.kbOpen) .gtSheet.gdSheet { max-height:86vh; } body.kbOpen .gtSheet.gdSheet { top:calc(var(--vvTop, 0px) + 10px); max-height:calc(var(--vvH, 100dvh) - 20px); } }
 body.gdTyping #gdPage { padding-bottom:80vh; }
 .gdTopH ~ * { scroll-margin:64px 0 16px; } .gdSheet.gdType input, .gdSheet.gdType textarea { scroll-margin:64px 0 16px; }
+
+/* finished tasks, tucked under a project's open ones (94-gptodo.js gdFinHtml_, 30 Dec 2026) */
+.gdFin { margin-top:6px; border-top:1px dashed var(--border); } .gdFinH { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:13.5px; font-weight:700; color:var(--muted); cursor:pointer; text-align:left; } .gdFinH .cv { margin-left:auto; }
+.gdFinC { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--goodSoft); color:var(--good); font-size:12px; } .gdFinS { margin:0 0 4px; font-size:12.5px; color:var(--muted); }
+.gdFinF { display:flex; flex-wrap:wrap; gap:4px 18px; padding:4px 0 8px; } .gdFinF .linkbtn { width:auto; min-height:40px; margin:0; padding:0; font-size:13px; font-weight:700; text-decoration:none; }
+.gdIn { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:10px 0 0; } .gdInP { display:inline-flex; align-items:center; gap:6px; padding:3px 11px 3px 4px; border-radius:99px; background:var(--surface2); font-size:13.5px; } .gdIn .gdPill { min-height:34px; padding:5px 12px; color:var(--accent); font-weight:600; }
+.gtInv { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; margin:0 0 10px; padding:12px; border:1.5px solid var(--accent); border-radius:16px; background:var(--surface); } .gtInv .b { min-width:0; } .gtInv b { display:block; overflow-wrap:anywhere; font-size:16px; } .gtInv small { display:block; font-size:13px; color:var(--muted); } .gtInv .a { display:flex; gap:7px; } .gtInv .btn { width:auto; margin:0; }
+@media (max-width:440px) { .gtInv { grid-template-columns:auto minmax(0,1fr); } .gtInv .a { grid-column:1/-1; } .gtInv .btn { flex:1; } }
+.gdInP.wait, .gtChip.who.wait { border:1px dashed var(--border2); background:none; color:var(--muted); } .gdIn .gdPill.del { color:var(--bad); }
+.gdTag.smp { background:var(--amber); color:var(--amberInk); letter-spacing:.4px; } .gdLk + .gdTag.smp { font-size:10px; padding:0 6px; } .gdSmpB { border:1.5px dashed var(--amber); border-radius:14px; padding:10px 12px; } .gdSmpB .gdActs { margin-top:8px; }
+.gdIForS { display:block; margin-top:6px; font-size:13px; color:var(--muted); } .gdSec small { font-weight:400; font-size:12.5px; color:var(--muted); }
