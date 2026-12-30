@@ -1158,6 +1158,43 @@ async function saveMyEnnea(username, pin, payload) {
     return { ok: true, staff: rosterStaff_(rec), ennea: ownEnnea_(rec) };
   });
 }
+/* ---------------- Tests: love languages — YWAM GP's own (30 Dec 2026, Andrew) ----------------
+   Twenty pairs, 0 = the first, 1 = the second; LOVE_PAIRS is the page's LL_PAIRS (public/teams/98-couple.js; tests/test-tests.mjs keeps
+   them the same). Private: the owner's boot, and mcOut_ once both partners have answered a couple check-up. Never on a roster. */
+const LOVE_PAIRS = 'wt hg pw th gp wh tg ph gw tp pt wg hp gt hw pg ht wp gh tw'.split(' ');
+function loveScore_(answers) {
+  if (!answers || typeof answers !== 'object') return null;
+  const won = { w: 0, t: 0, h: 0, g: 0, p: 0 }, of = { w: 0, t: 0, h: 0, g: 0, p: 0 }, beat = {}, clean = {};
+  for (let i = 0; i < LOVE_PAIRS.length; i++) {
+    const v = answers['q' + i], pr = LOVE_PAIRS[i];
+    if (v !== 0 && v !== 1) return null;
+    clean['q' + i] = v; won[pr[v]]++; of[pr[0]]++; of[pr[1]]++;
+    beat[pr[v] + pr[1 - v]] = (beat[pr[v] + pr[1 - v]] || 0) + 1;
+  }
+  const ids = Object.keys(won), scores = {};
+  ids.forEach(function (k) { scores[k] = Math.round(won[k] / of[k] * 100); });
+  /* a tie goes to the one chosen over the other */
+  const top = ids.slice().sort(function (x, y) { return won[y] - won[x] || (beat[y + x] || 0) - (beat[x + y] || 0) || ids.indexOf(x) - ids.indexOf(y); });
+  return { answers: clean, scores: scores, top: top };
+}
+function ownLove_(s) {
+  const g = s && s.love;
+  if (!g || !Array.isArray(g.top) || g.top.length !== 5 || !g.scores) return null;
+  return { top: g.top.slice(), scores: Object.assign({}, g.scores), takenAt: g.takenAt || '' };
+}
+async function saveMyLove(username, pin, payload) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const result = loveScore_((payload || {}).answers);
+  if (!result) return { ok: false, err: 'incomplete' };
+  return mutateStaff_(function (rows) {
+    const rec = rows.find(function (r) { return r.id === s.id; });
+    if (!rec) return { abort: true, ok: false, err: 'not_found' };
+    rec.love = Object.assign(result, { takenAt: new Date().toISOString() });
+    rec.updated = new Date().toISOString();
+    return { ok: true, love: ownLove_(rec) };
+  });
+}
 async function saveMyWEnergy(username, pin, payload) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
@@ -1199,7 +1236,10 @@ const MC_N = 40;
    MC_N2 statements, five an area, two of the five worded as something hard ("We avoid…"), so agreeing with everything is no
    longer a perfect result (the page keys them, 17-tests.js MC_QS2). One started before keeps its forty (no `v` = 1). */
 const MC_N2 = 50;
-function mcN_(r) { return r && r.v === 2 ? MC_N2 : MC_N; }
+/* Version 3 (30 Dec 2026, Andrew): fifty again, but the season's own — dating, engaged, married (public/teams/98-couple.js). A page
+   from before asks for no version and gets 2, the fifty it knows. */
+function mcV_(r) { return r && (r.v === 2 || r.v === 3) ? r.v : 1; }
+function mcN_(r) { return mcV_(r) > 1 ? MC_N2 : MC_N; }
 const MC_STAGES = ['dating', 'engaged', 'married'];
 const MC_MAX_OPEN = 3;
 function mcClean_(answers, n) {
@@ -1217,9 +1257,13 @@ function mcOut_(r, me, people) {
   const done = function (id) { return !!(r.answers && r.answers[id]); };
   const both = done(r.a) && done(r.b);
   const who = function (id) { const p = people[id] || {}; return id ? { id: id, name: p.name || '', photo: p.photo || '' } : null; };
-  const o = { id: r.id, v: r.v === 2 ? 2 : 1, stage: r.stage, created: r.created, by: r.by, a: who(r.a), b: who(r.b), counselor: who(r.counselor),
+  const o = { id: r.id, v: mcV_(r), stage: r.stage, created: r.created, by: r.by, a: who(r.a), b: who(r.b), counselor: who(r.counselor),
     role: me === r.counselor ? 'counselor' : 'partner', doneA: done(r.a), doneB: done(r.b), both: both, mine: null, answers: null };
   if (me !== r.counselor && done(me)) o.mine = Object.assign({}, r.answers[me].answers);
+  if (both) {
+    const love = function (id) { return (people[id] || {}).love || null; };
+    o.love = { a: love(r.a), b: love(r.b) };
+  }
   if (both) o.answers = { a: Object.assign({}, r.answers[r.a].answers), b: Object.assign({}, r.answers[r.b].answers),
     aAt: r.answers[r.a].at, bAt: r.answers[r.b].at };
   return o;
@@ -1228,7 +1272,7 @@ async function mcCtx_(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return null;
   const people = {};
-  (await getStaff_()).forEach(function (r) { if (r && r.id && !isApplicant_(r)) people[r.id] = { name: r.name || '', photo: photoOf_(r), active: r.active !== false && !r.archived }; });
+  (await getStaff_()).forEach(function (r) { if (r && r.id && !isApplicant_(r)) people[r.id] = { name: r.name || '', photo: photoOf_(r), active: r.active !== false && !r.archived, love: ownLove_(r) }; });
   return { s: s, me: s.id, people: people };
 }
 async function mcList(username, pin) {
@@ -1249,7 +1293,7 @@ async function mcStart(username, pin, p) {
   const res = await mutateKey_('mcheck', [], function (rows) {
     const open = rows.filter(function (r) { return (r.a === c.me || r.b === c.me) && !(r.answers && r.answers[r.a] && r.answers[r.b]); });
     if (open.length >= MC_MAX_OPEN) return { abort: true, ok: false, err: 'too_many' };
-    rows.push({ id: id, v: 2, a: c.me, b: partner, counselor: counselor, stage: stage, created: new Date().toISOString(), by: c.me, answers: {} });
+    rows.push({ id: id, v: p.v === 3 ? 3 : 2, a: c.me, b: partner, counselor: counselor, stage: stage, created: new Date().toISOString(), by: c.me, answers: {} });
     return { ok: true };
   });
   if (!res.ok) return res;
@@ -2585,7 +2629,7 @@ async function updateProfile_(s, payload) {
         phone: rec.phone, joined: rec.joined, debt: rec.debt, mentorStatus: rec.mentorStatus || '',
         dashboardColor: rec.dashboardColor || '', dashboardBg: rec.dashboardBg || '', email: rec.email || '',
         sex: cleanSex_(rec.sex), personality: ownPersonality_(rec),
-        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), wenergy: ownWEnergy_(rec), ennea: ownEnnea_(rec), cltRequest: cltRequestOut_(rec)
+        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), wenergy: ownWEnergy_(rec), ennea: ownEnnea_(rec), love: ownLove_(rec), cltRequest: cltRequestOut_(rec)
       }
     };
   });
@@ -10218,7 +10262,7 @@ async function getMyBoot(username, pin) {
       phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '',
       dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || '',
       sex: cleanSex_(s.sex), personality: ownPersonality_(s),
-      gstrengths: ownGStrengths_(s), apest: ownApest_(s), wenergy: ownWEnergy_(s), ennea: ownEnnea_(s), cltRequest: cltRequestOut_(s)
+      gstrengths: ownGStrengths_(s), apest: ownApest_(s), wenergy: ownWEnergy_(s), ennea: ownEnnea_(s), love: ownLove_(s), cltRequest: cltRequestOut_(s)
     },
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
     logs: (logs && logs.logs) || [],
@@ -32034,7 +32078,7 @@ const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
 const DEMO_WRITES = ['gpTasksPutAway', 'saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'gpTaskNudge', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchFirework', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
-  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
+  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea', 'saveMyLove',
   'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'guestPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
   'tickOneOnOneFollowUp', 'updateProfile', 'uploadPhoto', 'savePhotoThumb'];
 const DEMO_NEVER = /^(qbo|voice|staffLogin|staffLink|staffRegister|staffUse|portal|admin|hr|grantAdmin|board|student|demoCall|getTasksBoot|libAudio)/i;
@@ -36856,6 +36900,7 @@ const HANDLERS = {
   libGivePlan: function (a) { return libGivePlan(a[0], a[1], a[2], a[3], a[4]); },
   saveMyApest: function (a) { return saveMyApest(a[0], a[1], a[2]); },
   saveMyWEnergy: function (a) { return saveMyWEnergy(a[0], a[1], a[2]); },
+  saveMyLove: function (a) { return saveMyLove(a[0], a[1], a[2]); },
   saveMyEnnea: function (a) { return saveMyEnnea(a[0], a[1], a[2]); },
   mcList: function (a) { return mcList(a[0], a[1]); },
   mcStart: function (a) { return mcStart(a[0], a[1], a[2]); },

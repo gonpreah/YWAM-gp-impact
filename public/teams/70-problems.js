@@ -127,6 +127,7 @@ document.addEventListener('click', function(e){ var c=e.target && e.target.close
 /* ---------- "You have a new notification" (30 Dec 2026, Andrew) ----------
    One small card for what PEOPLE sent (notifItems_ marks them `ask`: a 1-on-1, a mentor, leave, a task, an invite, an announcement, an app problem), each once on
    a phone. Never the app's own nudges — he had those turned off (GP_BANNER_ON). Open → the bell. Asked again when the app comes back to the front. */
+var GP_POP_STAY=3000;   // it goes by itself (Andrew, 30 Dec 2026: "like 3 secs"); held under a finger or the mouse it waits, and it is in the bell either way
 var GP_POP_MS=1800, GP_BELL_MS=180000, _gpPop={ timer:0, asking:false };
 function gpPopOn_(){ return !!(S.me && S.auth && S.auth.user) && !S.guest && !S.student && !S.board && !S.stuPreview && !S.teamApp && !S.demo && !S.awaiting && !S.worshipOnly && !S.bootStale && !S.offlineSince && S.view!=='login' && !gpTasksApp_() && !(typeof setupWanted_==='function' && setupWanted_()) && !(navigator.webdriver && !lsGet('gp-pop-test')); }
 function gpPopNew_(){ var seen=gpBannerSeen_(); return visibleNotifItems_().filter(function(it){ return it.ask && !it.bellOnly && !seen[gpBannerKey_(it)]; }); }
@@ -141,6 +142,10 @@ function gpPopShow_(){
   document.body.appendChild(el); requestAnimationFrame(function(){ el.classList.add('on'); });
   var away=function(){ el.classList.remove('on'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 250); };
   document.getElementById('gpPopGo').onclick=function(){ gpTap(); away(); S.bellOpen=true; renderNotifPanel(); }; document.getElementById('gpPopNo').onclick=function(){ gpTap(); away(); };
+  var stay=typeof S.popStay==='number' ? S.popStay : navigator.webdriver ? 60000 : GP_POP_STAY, go=0, start=function(){ clearTimeout(go); go=setTimeout(away, stay); }, hold=function(){ clearTimeout(go); };
+  el.addEventListener('pointerdown', hold); el.addEventListener('pointerup', start); el.addEventListener('pointercancel', start);
+  el.addEventListener('pointerenter', function(e){ if(e.pointerType==='mouse') hold(); }); el.addEventListener('pointerleave', function(e){ if(e.pointerType==='mouse') start(); });
+  start();
 }
 function gpBellAsk_(){
   if(_gpPop.asking || !gpPopOn_() || Date.now()-(S.bellAt||0)<(typeof S.bellMs==='number' ? S.bellMs : GP_BELL_MS)) return; _gpPop.asking=true;

@@ -11680,3 +11680,6 @@ In the files, {en, km}, drafts: 12-tasks.js `GPT_INV_TX` (asks you to join, Acce
 
 ## 329. New notification, and Report an app problem (30 Dec 2026)
 In teams/70-problems.js `AP_TX` {en, km}, drafts; api.js `PUSH_TEXT` appRep, appRepDone; "{name} asks you to be their mentor" in km.js.
+
+## 330. The couple check-up by season, and love languages (30 Dec 2026)
+In teams/98-couple.js {en, km}, drafts: `MC_SEASON` (150 statements, 30 areas and their questions), `MC3_TX`, `LL_KINDS`, `LL_SAY`, `LL_TX`. Please read the ones on intimacy, limits and safety first: they need the gentlest words.

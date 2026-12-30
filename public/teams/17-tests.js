@@ -359,16 +359,17 @@ var MC_QS2=(function(){
   });
   return out;
 })();
-function mcQs_(r){ return r && r.v===2 ? MC_QS2 : MC_QS; }
+function mcQs_(r){ return r && r.v===3 ? mcSeasonQs_(r) : r && r.v===2 ? MC_QS2 : MC_QS; }   // v3: the season's own fifty (98-couple.js)
+function mcAreas_(r){ return r && r.v===3 ? mcSeason_(r).areas : MC_AREAS; }
 /* an answer as the good-to-bad scale reads it: a hard statement the other way round */
 function mcKey_(q, v){ return q[2] ? 6-v : v; }
-function mcArea_(id){ return MC_AREAS.filter(function(a){ return a[0]===id; })[0]; }
+function mcArea_(id, r){ return mcAreas_(r).filter(function(a){ return a[0]===id; })[0]; }
 /* A statement, once both have answered: both 4+ → a strength; 2 or more apart → talk about it; else
    (both 3 or less) → something to grow in together. */
 function mcKind_(x, y){ if(Math.abs(x-y)>=2) return 'talk'; if(x>=4 && y>=4) return 'strength'; if(x<=3 && y<=3) return 'grow'; return 'ok'; }
 function mcResult_(r){
-  var A=r.answers.a, B=r.answers.b, areas=MC_AREAS.map(function(a){ return { id:a[0], sum:0, n:0, items:[] }; });
-  var v2=r.v===2;
+  var A=r.answers.a, B=r.answers.b, areas=mcAreas_(r).map(function(a){ return { id:a[0], sum:0, n:0, items:[] }; });
+  var v2=r.v>=2;
   mcQs_(r).forEach(function(q, i){
     var x=Number(A['q'+i]), y=Number(B['q'+i]), kx=mcKey_(q, x), ky=mcKey_(q, y), ar=areas.filter(function(z){ return z.id===q[0]; })[0];
     /* version 2: an area is as strong as the one who feels it least */
@@ -447,6 +448,8 @@ function testsHtml_(){
   if(T.sub==='weres') return weResHtml_();
   if(T.sub==='ennea') return enneaTestHtml_();
   if(T.sub==='ennres') return enneaResHtml_();
+  if(T.sub==='love') return loveTestHtml_();
+  if(T.sub==='loveres') return loveResHtml_();
   if(T.sub==='mcnew') return mcNewHtml_();
   if(T.sub==='mcans') return mcAnsHtml_();
   if(T.sub==='mcres') return mcResHtml_();
@@ -469,9 +472,10 @@ function testsHtml_(){
   if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') h+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
   /* 360 reviews live here too (Uriah, Dec 2026: "put 360 review in the tests page"); its ← comes back */
   if(S.auth && S.auth.user && !S.student && !S.teamApp && !S.board){ var g3=S.p3Glance||{}; h+=tile('test360', '🪞', t('360 reviews'), esc(g3.asked ? gpT(g3.asked===1 ? '1 waiting for your feedback' : '{n} waiting for your feedback',{n:g3.asked}) : g3.reviewDue ? gpT('Your plan’s {q} review is due',{q:p3QName_(g3.quarter)}) : g3.open ? t('Answers coming in') : t('Feedback from the people you serve with')), false); }
+  if(S.auth && S.auth.user && !S.student && !S.teamApp) h+=tile('testLove', '💞', ll_('name'), esc(llTileSub_()), !!myLove_());
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
   h+='<h3>💍 '+esc(t('Couple check-up'))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(t('For couples getting ready for marriage, and for married couples. Each of you answers on your own; then you see together where you are strong and what to talk about. Only the two of you, and a counsellor if you choose one, ever see it.'))+'</p>';
+    '<p class="sub" style="margin:0 0 8px">'+esc(mc3_('intro'))+'</p>';
   if(T.mcLoading && !T.mc) h+='<div class="card sub">'+esc(t('Loading…'))+'</div>';
   else if(T.mcErr && !T.mc) h+='<div class="card"><p class="sub">'+esc(T.mcErr)+'</p><button class="btn ghost" id="mcRetry">'+esc(t('Try again'))+'</button></div>';
   else {
@@ -629,20 +633,20 @@ function mcPeople_(exclude){
     .map(function(p){ return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||''), first:p.campus===S.me.campus, group:'' }; });
 }
 function mcNewHtml_(){
-  var N=S.tests.mcNew||(S.tests.mcNew={ partner:'', counselor:'', stage:'engaged' });
+  var N=S.tests.mcNew||(S.tests.mcNew={ partner:'', counselor:'', stage:'' });
   var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsHome">← '+esc(t('Tests'))+'</button>'+
     '<h2 style="margin:6px 0 10px">💍 '+esc(t('Start a couple check-up'))+'</h2>';
   h+='<div class="card"><label class="f">'+esc(t('Who is your partner?'))+'</label>'+
     ppickHtml_({ key:'mcPartner', people:mcPeople_([S.me.id, N.counselor]), chosen:N.partner?[N.partner]:[], placeholder:t('Type their name…'),
       onPick:function(id){ N.partner=id; render(); }, onRemove:function(){ N.partner=''; render(); } })+
     '<p class="pmeta" style="margin:6px 0 0">'+esc(t('They need a profile in the app. They will be asked to answer too.'))+'</p></div>';
-  h+='<div class="card"><label class="f">'+esc(t('Where are you now?'))+'</label><div class="testScale">'+
-    MC_STAGES.map(function(s){ return '<button class="testOpt'+(N.stage===s[0]?' on':'')+'" data-mcstage="'+s[0]+'">'+esc(t(s[1]))+'</button>'; }).join('')+'</div></div>';
+  h+='<div class="card"><label class="f">'+esc(t('Where are you now?'))+'</label><p class="pmeta" style="margin:0 0 6px">'+esc(mc3_('pick'))+'</p>'+
+    MC_STAGES.map(function(s){ var on=N.stage===s[0]; return '<button class="testOpt mcSeason'+(on?' on':'')+'" aria-pressed="'+on+'" data-mcstage="'+s[0]+'"><b>'+esc(t(s[1]))+'</b><span>'+esc(lx_(MC_SEASON[s[0]].about))+'</span></button>'; }).join('')+'</div>';
   h+='<div class="card"><label class="f">'+esc(t('A counsellor (optional)'))+'</label>'+
     '<p class="pmeta" style="margin:0 0 6px">'+esc(t('Someone who walks with you through pre-marriage or marriage counselling. They will see your results once you have both answered.'))+'</p>'+
     ppickHtml_({ key:'mcCounsel', people:mcPeople_([S.me.id, N.partner]), chosen:N.counselor?[N.counselor]:[], placeholder:t('Type their name…'),
       onPick:function(id){ N.counselor=id; render(); }, onRemove:function(){ N.counselor=''; render(); } })+'</div>';
-  h+='<button class="btn" id="mcCreate"'+(!N.partner||S.tests.busy?' disabled':'')+'>'+esc(S.tests.busy?t('Saving…'):t('Start and answer my part'))+'</button>';
+  h+='<button class="btn" id="mcCreate"'+(!N.partner||!N.stage||S.tests.busy?' disabled':'')+'>'+esc(S.tests.busy?t('Saving…'):t('Start and answer my part'))+'</button>';
   return '<div id="mcNew">'+h+'</div>';
 }
 function mcAnsHtml_(){
@@ -653,16 +657,19 @@ function mcAnsHtml_(){
   var MC_QS=mcQs_(r);   // this check-up's own statements (forty before Dec 2026, fifty since)
   var A=T.mcAns, n=Object.keys(A).length, other=mcOther_(r);
   h+='<h2 style="margin:6px 0 2px">💍 '+esc(t('Couple check-up'))+'</h2>'+
+    (r.v===3 ? '<p id="mcSeasonLine" style="margin:0 0 4px">'+esc(mc3_('set'))+' <b>'+esc(mc3_(MC_SEASON[r.stage]?r.stage:'engaged'))+'</b></p>' : '')+
     '<p class="sub" style="margin:0 0 6px">'+esc(gpT('Answer on your own, honestly — not what you think {name} will say. They won’t see your answers until you have both finished.',{name:firstName_(other&&other.name)}))+'</p>'+
-    (r.v===2 ? '<p class="hint" id="mcHardNote" style="margin:0 0 8px">⚠️ '+esc(t('Read each one carefully: some are about good things, and some are about what is hard. A true answer helps you far more than a good-looking one.'))+'</p>' : '')+
+    (r.v>=2 ? '<p class="hint" id="mcHardNote" style="margin:0 0 8px">⚠️ '+esc(t('Read each one carefully: some are about good things, and some are about what is hard. A true answer helps you far more than a good-looking one.'))+'</p>' : '')+
+    (r.v===3 ? '<p class="hint" id="mcSafe" style="margin:0 0 8px">'+esc(mc3_('safe'))+'</p>' : '')+
     '<div class="testProg"><span style="width:'+Math.round(n/MC_QS.length*100)+'%"></span></div><div class="pmeta" id="mcProg">'+gpT('{n} of {total}',{n:n,total:MC_QS.length})+'</div>';
   var last='';
   MC_QS.forEach(function(q, i){
-    if(q[0]!==last){ var ar=mcArea_(q[0]); h+='<h3 style="margin:14px 0 6px">'+ar[1]+' '+esc(lx_(ar[2]))+'</h3>'; last=q[0]; }
+    if(q[0]!==last){ var ar=mcArea_(q[0], r); h+='<h3 style="margin:14px 0 6px">'+ar[1]+' '+esc(lx_(ar[2]))+'</h3>'; last=q[0]; }
     h+='<div class="card testQ'+(A['q'+i]?' done':'')+'" id="mcQ'+i+'"><div class="testQText">'+esc(lx_(q[1]))+'</div><div class="testScale">'+
       MC_SCALE.map(function(s){ return '<button class="testOpt'+(A['q'+i]===s[0]?' on':'')+'" data-mcq="'+i+'|'+s[0]+'">'+esc(lx_(s[1]))+'</button>'; }).join('')+'</div></div>';
   });
   h+='<button class="btn" id="mcSubmit"'+(n<MC_QS.length||T.busy?' disabled':'')+'>'+esc(T.busy?t('Saving…'):t('Send my answers'))+'</button>';
+  if(r.v===3 && !r.doneA && !r.doneB && r.role!=='counselor') h+=' <button class="linkbtn" id="mcDelete">'+esc(mc3_('wrong'))+'</button>';
   return '<div id="mcAns">'+h+'</div>';
 }
 function mcResHtml_(){
@@ -679,17 +686,19 @@ function mcResHtml_(){
   ['a','b'].forEach(function(w){ if(!tg[w]) return; var nm=w==='a'?an:bn;
     h+='<div class="card mcHonest" id="mcHonest_'+w+'">🤔 '+esc(tg[w]==='best' ? gpT('{name} marked almost everything as perfect. Every couple has a few things to work on — go through the answers together and ask, “Is this how it really is?”',{name:nm})
       : gpT('{name} gave the same answer to almost every statement. Go through them together, one at a time.',{name:nm}))+'</div>'; });
-  if(r.v===2) h+='<p class="hint" id="mcHow" style="margin:0 0 8px">'+esc(t('Each area shows the lower of your two answers: an area is as strong as the one who feels it least.'))+'</p>';
-  h+='<div class="card" id="mcAreas">'+areas.map(function(ar){ var m=mcArea_(ar.id);
+  if(r.v===3) h+='<p class="sub" id="mcSeasonRes" style="margin:0 0 8px">'+esc(lx_(mcSeason_(r).res))+'</p>';
+  if(r.v>=2) h+='<p class="hint" id="mcHow" style="margin:0 0 8px">'+esc(t('Each area shows the lower of your two answers: an area is as strong as the one who feels it least.'))+'</p>';
+  h+='<div class="card" id="mcAreas">'+areas.map(function(ar){ var m=mcArea_(ar.id, r);
     return '<div class="apBar"><div class="apBarHead"><span>'+m[1]+' '+esc(lx_(m[2]))+'</span><b>'+ar.pct+'%</b></div><div class="apTrack"><span style="width:'+Math.max(2,ar.pct)+'%"></span></div></div>'; }).join('')+'</div>';
   var mark={ strength:['✓', t('Strength')], talk:['💬', t('Talk about it')], grow:['🌱', t('Grow in it')], ok:['', ''] };
   areas.forEach(function(ar){
-    var m=mcArea_(ar.id);
+    var m=mcArea_(ar.id, r);
     h+='<details class="card mcArea" data-mcarea="'+ar.id+'"'+(ar.items.some(function(x){ return x.kind==='talk'; })?' open':'')+'><summary><b>'+m[1]+' '+esc(lx_(m[2]))+'</b> <span class="pmeta">'+ar.pct+'%</span></summary>'+
       ar.items.map(function(x){ var k=mark[x.kind];
         return '<div class="mcItem '+x.kind+(x.hard?' hard':'')+'"><div>'+esc(lx_(MC_QS[x.i][1]))+(x.hard?' <span class="pmeta mcHardTag">· '+esc(t('something hard'))+'</span>':'')+'</div><div class="pmeta">'+esc(an)+': '+esc(lx_(MC_SCALE[x.a-1][1]))+' · '+esc(bn)+': '+esc(lx_(MC_SCALE[x.b-1][1]))+(k[0]?' · <b>'+k[0]+' '+esc(k[1])+'</b>':'')+'</div></div>'; }).join('')+
       '<div class="mcTalk"><b>'+esc(t('Talk together:'))+'</b> '+esc(lx_(m[3]))+'</div></details>';
   });
+  h+=mcLoveHtml_(r, an, bn)+mcBooksHtml_(r);
   if(r.role!=='counselor'){
     h+='<div class="card"><label class="f">'+esc(t('Counsellor'))+'</label>'+
       ppickHtml_({ key:'mcCounselSet', people:mcPeople_([r.a.id, r.b.id]), chosen:r.counselor?[r.counselor.id]:[], placeholder:t('Type their name…'),
@@ -707,11 +716,12 @@ function bindTests_(){
   on('testsTile', function(){ gpTap(); T.mc=null; testsOpen_('home'); });
   if(S.view!=='tests') return;
   on('testsBack', function(){ S.view='week'; render(); window.scrollTo(0,0); });
-  on('testsHome', function(){ T.mcAns=null; T.weAns=null; T.enAns=null; testsOpen_('home'); });
+  on('testsHome', function(){ T.mcAns=null; T.weAns=null; T.enAns=null; T.llAns=null; testsOpen_('home'); });
+  bindLove_();
   on('mcRetry', function(){ mcLoad_(true); });
   on('testApest', function(){ testsOpen_(myApest_() ? 'apestres' : 'apest'); });
   on('apRetake', function(){ T.apAns={}; testsOpen_('apest'); });
-  on('testJobPlan', function(){ jpOpen_('plan'); });
+  on('testJobPlan', function(){ jpOpen_('plan'); S.jpFrom='tests'; render(); });
   on('test360', function(){ S.view='p360'; S.p3Sub='home'; S.p3=null; S.p3From='tests'; render(); window.scrollTo(0,0); });
   on('testUofn', function(){ uoOpen_('tests'); });
   on('testEnnea', function(){ T.enOpen=null; testsOpen_(myEnnea_() ? 'ennres' : 'ennea'); });
@@ -733,7 +743,7 @@ function bindTests_(){
   }; });
   on('weSubmit', function(){ weSave_({ answers:T.weAns }, function(){ try{ localStorage.removeItem(WE_DRAFT); }catch(e){} T.weAns=null; T.sub='weres'; if(typeof gpConfetti==='function') gpConfetti(); }); });
   var wsh=document.getElementById('weShare'); if(wsh) wsh.onchange=function(){ weSave_({ share:wsh.checked }); };
-  on('testLang', function(){ if(typeof khOpen_==='function'){ khOpen_(); if(S.kh){ S.kh.area='test'; } render(); } });
+  on('testLang', function(){ if(typeof khOpen_==='function'){ khOpen_(); S.khTests=true; if(S.kh){ S.kh.area='test'; } render(); } });
   on('mcStartNew', function(){ T.mcNew=null; testsOpen_('mcnew'); });
   document.querySelectorAll('[data-apq]').forEach(function(b){ b.onclick=function(){
     var v=b.getAttribute('data-apq').split('|'); T.apAns['q'+v[0]]=Number(v[1]);
@@ -743,8 +753,8 @@ function bindTests_(){
   on('apSubmit', function(){ apestSave_({ answers:T.apAns }, function(){ try{ localStorage.removeItem(APEST_DRAFT); }catch(e){} T.apAns=null; T.sub='apestres'; if(typeof gpConfetti==='function') gpConfetti(); }); });
   var sh=document.getElementById('apShare'); if(sh) sh.onchange=function(){ apestSave_({ share:sh.checked }); };
   document.querySelectorAll('[data-mcstage]').forEach(function(b){ b.onclick=function(){ T.mcNew.stage=b.getAttribute('data-mcstage'); render(); }; });
-  on('mcCreate', function(){ var N=T.mcNew; if(!N.partner) return; T.busy=true; render();
-    run('mcStart',[S.auth.user,S.auth.pin,{ partnerId:N.partner, counselorId:N.counselor, stage:N.stage }],function(d){ mcTake_(d, function(dd){ T.mcOpen=dd.id; T.mcAns={}; T.sub='mcans'; }); }); });
+  on('mcCreate', function(){ var N=T.mcNew; if(!N.partner||!N.stage) return; T.busy=true; render();
+    run('mcStart',[S.auth.user,S.auth.pin,{ partnerId:N.partner, counselorId:N.counselor, stage:N.stage, v:3 }],function(d){ mcTake_(d, function(dd){ T.mcOpen=dd.id; T.mcAns={}; T.sub='mcans'; }); }); });
   document.querySelectorAll('[data-mcans]').forEach(function(b){ b.onclick=function(){ T.mcOpen=b.getAttribute('data-mcans'); T.mcAns=null; testsOpen_('mcans'); }; });
   document.querySelectorAll('[data-mcres]').forEach(function(b){ b.onclick=function(){ T.mcOpen=b.getAttribute('data-mcres'); testsOpen_('mcres'); }; });
   document.querySelectorAll('[data-mcq]').forEach(function(b){ b.onclick=function(){
@@ -753,6 +763,7 @@ function bindTests_(){
   }; });
   on('mcSubmit', function(){ T.busy=true; render();
     run('mcAnswer',[S.auth.user,S.auth.pin,T.mcOpen,T.mcAns],function(d){ mcTake_(d, function(){ T.mcAns=null; var r=(T.mc||[]).filter(function(x){ return x.id===T.mcOpen; })[0]; T.sub = r && r.both ? 'mcres' : 'home'; if(r && r.both && typeof gpConfetti==='function') gpConfetti(); }); }); });
+  document.querySelectorAll('[data-mcbook]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-mcbook'); libOpen_(); S.libBook=id; render(); window.scrollTo(0,0); }; });
   on('mcDelete', function(){ if(!gpAsk_(t('Delete this check-up and both sets of answers? This can’t be undone.'))) return;
     run('mcDelete',[S.auth.user,S.auth.pin,T.mcOpen],function(d){ mcTake_(d, function(){ T.sub='home'; T.mcOpen=null; }); }); });
   if(typeof bindPeoplePick_==='function') bindPeoplePick_();
