@@ -9973,3 +9973,9 @@ Where the GP Tasks notes above differ, this is how it is (teams/94-gptodo.js).
 - **The 32-task "Learn the YWAM GP app" rock is gone** (`runLearnGone`, hourly, once, a copy in `learnGone`) while the guide of ten (95-guide.js) is open to everyone
   (`guideOn_`); nobody gets one again, and the first-90-days step counts the guide's ten. Don't bring the rock back beside the guide.
 - tests/test-gp-tasks-fit-ui.mjs opens every box at eight sizes, keyboard up and down.
+
+## People in a project or a rock, private ones too (30 December 2026, Andrew: "I want to be able to share that kind of with a list as well")
+`people` [staff ids] on a project and a rock (≤20, of its campus; `cleanPeople2_`). Someone added sees it (`projTeam_` = its team, `projMine_`, or in it; `rocksSeen_`), a
+private one too — under Mine — with every task in it whichever list that lies in (`sharedHomes_` / `inShared_` in getGpTasks and saveGpTask), and adds, gives out and
+ticks them. Moving, deleting and who is in it stay with its team or its owner (`projMine_`; the page's `gdBoss_`). Each new person gets a phone alert (`projIn`).
+On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a list, and in New. A save that leaves `people` out keeps them. tests/test-projects.mjs, test-gp-todo-ui.mjs.

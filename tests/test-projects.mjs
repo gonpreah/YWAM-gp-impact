@@ -265,5 +265,33 @@ console.log('=== moving a project to another team, or to its owner alone ===');
   r = await call('saveProject', [...P('dee'), { id: m, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe' }]); ok('and nobody can pull it back out of their list', r.err === 'not_found', r);
   r = await call('saveProject', [...P('cam'), { id: m, ...CAFE }]); ok('the owner can give it back to the team', r.ok && row(m).ministry === 'Cafe' && row(m).owner === 'st_c' && listOf('Mover task').ministry === 'Cafe', row(m));
 }
+console.log('=== people added to a project or a rock (30 Dec 2026, Andrew) ===');
+{
+  const row = (id) => mem.projects.projects.find((x) => x.id === id), task = (t) => mem.gpTasks.tasks.find((x) => x.title === t);
+  r = await call('saveProject', [...P('cam'), { title: 'Camp plans', dept: '_me' }]); const priv = pj(r, 'Camp plans').id;
+  await call('saveGpTask', [...P('cam'), { title: 'Book the bus', projId: priv }]);
+  ok('a private project is its owner’s alone: not even an admin’s', !pj(await call('getProjects', P('mia')), 'Camp plans') && !pj(await call('getProjects', P('ada')), 'Camp plans'));
+  r = await call('saveProject', [...P('mia'), { id: priv, people: ['st_m'] }]); ok('nobody adds themselves', r.err === 'not_found' && !row(priv).people, r);
+  r = await call('saveProject', [...P('cam'), { id: priv, people: ['st_m', 'st_p', 'st_x', 'st_c', 'st_m', 'nobody'] }]);
+  ok('its owner adds people of the campus: once each, never an applicant, the other campus or themselves', r.ok && JSON.stringify(row(priv).people) === '["st_m"]' && row(priv).dept === '_me' && row(priv).owner === 'st_c', row(priv));
+  let g = await call('getGpTasks', P('mia')); ok('they see it and every task in it', !!pj(await call('getProjects', P('mia')), 'Camp plans') && g.tasks.some((t) => t.title === 'Book the bus') && !(await call('getGpTasks', P('sam'))).tasks.some((t) => t.title === 'Book the bus'));
+  ok('… on their boot too', (await call('getMyBoot', P('mia'))).proj.mine.some((x) => x.id === priv));
+  r = await call('saveGpTask', [...P('mia'), { id: task('Book the bus').id, done: true }]); ok('they tick a task', r.ok && task('Book the bus').done);
+  r = await call('saveGpTask', [...P('mia'), { title: 'Find a guitar', projId: priv, assignees: ['st_c'] }]); ok('and add one, given to its owner, as a task and not a request', r.ok && task('Find a guitar').status === 'open' && task('Find a guitar').assignees[0] === 'st_c', r);
+  ok('the owner sees it, whichever list it lies in', (await call('getGpTasks', P('cam'))).tasks.some((t) => t.title === 'Find a guitar'));
+  r = await call('saveProject', [...P('mia'), { id: priv, title: 'Camp plans 2027', people: [], owner: 'st_m', dept: 'Youth Education', ministry: 'GP Media' }]);
+  ok('they can word it, never take it, move it or change who is in it', r.ok && row(priv).title === 'Camp plans 2027' && row(priv).owner === 'st_c' && row(priv).dept === '_me' && row(priv).people[0] === 'st_m', row(priv));
+  ok('nor delete it', (await call('deleteProject', [...P('mia'), priv])).err === 'not_found' && !!row(priv));
+  r = await call('saveProject', [...P('cam'), { ...CAFE, title: 'Menu boards', people: ['st_m'] }]); const team = pj(r, 'Menu boards').id;
+  r = await call('saveGpTask', [...P('mia'), { title: 'Draw the board', projId: team }]); const td = task('Draw the board');
+  ok('a team’s project takes someone from another ministry: their task goes in the team’s list, straight away', r.ok && td.status === 'open' && mem.gpTasks.lists.find((l) => l.id === td.listId).ministry === 'Cafe', td);
+  ok('and nothing else of that team is theirs', !(await call('getProjects', P('mia'))).projects.some((x) => x.ministry === 'Cafe' && x.id !== team) && !(await call('getGpTasks', P('mia'))).tasks.some((t) => t.listId === td.listId && t.projId !== team && t.by !== 'st_m' && !(t.assignees || []).includes('st_m')));
+  r = await call('saveProject', [...P('cam'), { id: priv, people: [] }]); ok('taken off, they see it no more', r.ok && !pj(await call('getProjects', P('mia')), 'Camp plans 2027') && !row(priv).people);
+  r = await call('saveRock', [...P('cam'), { title: 'Learn guitar', dept: '_me', year: 2026, q: 4 }]); const rk = r.saved;
+  r = await call('saveRock', [...P('cam'), { id: rk, title: 'Learn guitar', people: ['st_m'] }]); ok('a private rock is shared the same way', r.ok && !!rock(await call('getRocksNow', P('mia')), rk) && !rock(await call('getRocksNow', P('sam')), rk), r);
+  r = await call('saveGpTask', [...P('mia'), { title: 'Teach three chords', rockId: rk }]); ok('they add a task to it and its owner sees it', r.ok && task('Teach three chords').status === 'open' && (await call('getGpTasks', P('cam'))).tasks.some((t) => t.title === 'Teach three chords'), r);
+  r = await call('saveRock', [...P('mia'), { id: rk, title: 'Mine now' }]); ok('but it stays its owner’s', r.ok === false && mem.rocks.rocks.find((x) => x.id === rk).title === 'Learn guitar', r);
+  r = await call('saveRock', [...P('cam'), { id: rk, title: 'Learn guitar', pct: 50 }]); ok('a save that says nothing of people keeps them', mem.rocks.rocks.find((x) => x.id === rk).people[0] === 'st_m');
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

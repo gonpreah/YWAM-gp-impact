@@ -3303,7 +3303,7 @@ const PERSONAL_ROCK_DEPT = '_me', PERSONAL_ROCK_MAX = 5;
 function isMeRock_(r) { return !!r && r.dept === PERSONAL_ROCK_DEPT; }
 /* a personal rock its owner starred is the leadership team's to see too (Dec 2026, Uriah: "click a star … those are the ones that then go
    into the shared leaders' scorecards and rocks") — Campus Leadership of that campus, nobody else */
-function rocksSeen_(s, list) { return (list || []).filter(function (r) { return !isMeRock_(r) || (s && r.owner === s.id) || (r.star && s && r.campus === s.campus && canLead_(s)); }); }
+function rocksSeen_(s, list) { return (list || []).filter(function (r) { return !isMeRock_(r) || (s && r.owner === s.id) || inPeople_(s, r) || (r.star && s && r.campus === s.campus && canLead_(s)); }); }
 /* How a metric adds up over weeks — public/taxonomy.js's modeOf() and its LATEST_SET, mirrored
    (tests/test-rocks.mjs fails if they drift). Only used to read an objective's progress once. */
 const LATEST_SET_ = ['People Serving in Worship', 'Days Since Reconciled', 'Advances Still Open', 'Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Total in Bank Account ($)',
@@ -3491,6 +3491,7 @@ async function rockSave_(s, x, only) {
       status: ROCK_STATUS.indexOf(x.status) > -1 ? x.status : (prev ? prev.status : 'on'), note: String(x.note == null ? (prev ? prev.note || '' : '') : x.note).trim().slice(0, ROCK_MAX.note),
       updated: now, updatedBy: s.id });
     rec.pct = rockPct_(x.pct, prev, rec.status);
+    if (!inRoom && (x.people !== undefined || rec.people)) { const pp = cleanPeople2_(x.people === undefined ? rec.people : x.people, staff, campus, owner, (prev && prev.people) || []); if (pp.length) rec.people = pp; else delete rec.people; }   // who is in it beside its owner
     if (x.okrId !== undefined) rec.okrId = dutyText_(x.okrId, 60);   // an old link is kept; nothing shows it
     if (x.scoreId !== undefined) rec.scoreId = dutyText_(x.scoreId, 60);   // the scorecard number this rock moves (the meeting's, Dec 2026)
     if (x.why !== undefined) rec.why = dutyText_(x.why, 200);   // off track: why, in one line (the L10 meeting)
@@ -3500,7 +3501,7 @@ async function rockSave_(s, x, only) {
     if (!prev && x.fromRock) rec.fromRock = str_(x.fromRock, 120);   // last quarter's unfinished rock, carried on
     if (!prev) { rec.at = now; rec.by = s.id; }
     if (i > -1) d.rocks[i] = rec; else d.rocks.push(rec);
-    return { ok: true, saved: rec.id, rocks: d.rocks };
+    return { ok: true, saved: rec.id, rocks: d.rocks, added: x.people === undefined ? null : [rec.people || [], (prev && prev.people) || [], title] };
   });
 }
 /* How far along a rock is, 0–100 in steps of 5 (Nov 2026, Andrew: "easier to input and with slider bars like we have for
@@ -3529,6 +3530,8 @@ async function saveRock(username, pin, x) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const r = await rockSave_(s, x);
+  if (r && r.added) { await peopleTold_(s, r.added[0], r.added[1], r.added[2]); }
+  if (r) delete r.added;
   if (r && r.rocks) r.rocks = rocksSeen_(s, r.rocks);
   return r;
 }
@@ -9160,6 +9163,7 @@ const PUSH_TEXT = {
   somdAdd: { en: '{name} started your 90-day plan. Open it to see your first steps.', km: '{name} បានចាប់ផ្តើមផែនការ ៩០ ថ្ងៃរបស់អ្នក។ បើកវាដើម្បីមើលជំហានដំបូង។' },
   somdSigned: { en: '{name} signed off your project. Well done!', km: '{name} បានបញ្ជាក់គម្រោងរបស់អ្នក។ ធ្វើបានល្អ!' },
   big3: { en: '{name} put this in your big 3 goals: {title}', km: '{name} បានដាក់នេះក្នុងគោលដៅធំទាំង ៣ របស់អ្នក៖ {title}' },
+  projIn: { en: '{name} added you to “{title}”', km: '{name} បានបន្ថែមអ្នកទៅក្នុង “{title}”' },
   projYours: { en: '{name} moved a project to you: {title}', km: '{name} បានប្ដូរគម្រោងមួយមកអ្នក៖ {title}' },
   taskRemind: { en: '{name} is reminding you: {title}', km: '{name} កំពុងរំលឹកអ្នក៖ {title}' },
   taskTop3: { en: '{name} asks you to put this in your top 3 this week: {title}', km: '{name} សុំឲ្យអ្នកដាក់វាក្នុងអាទិភាព ៣ សប្ដាហ៍នេះ៖ {title}' },
@@ -28675,7 +28679,8 @@ async function getGpTasks(username, pin) {
   if (dirty) await writeJSON('gpTasks', d);
   const lists = d.lists.filter(function (L) { return gptSees_(s, L); });
   const seen = {}; lists.forEach(function (L) { seen[L.id] = 1; });
-  const tasks = d.tasks.filter(function (t) { return seen[t.listId] || (t.assignees || []).indexOf(s.id) > -1 || t.by === s.id; });
+  const homes = await sharedHomes_(s);
+  const tasks = d.tasks.filter(function (t) { return seen[t.listId] || (t.assignees || []).indexOf(s.id) > -1 || t.by === s.id || inShared_(homes, t); });
   /* a task assigned to you (or one you asked another ministry for) from a list you don't see brings its list's name along */
   tasks.forEach(function (t) { if (!seen[t.listId]) { const L = d.lists.find(function (x) { return x.id === t.listId; }); if (L) { lists.push(Object.assign(gptListOut_(L, s), { onlyAssigned: true })); seen[L.id] = 1; } } });
   const twd = await getTw_(), wins = {}; tasks.forEach(function (t) { if (t.done && twd.t[t.id]) wins[t.id] = twOut_(twd.t[t.id]); });
@@ -29051,7 +29056,29 @@ function projFix_(d) {
   return d;
 }
 async function getProj_() { return projFix_(await readJSON('projects', {})); }
-function projTeam_(s, x) {   // may this person see and change it
+/* People added to a project or a rock (30 Dec 2026, Andrew: "for the projects and rocks, also be able to add people into it … when we make private
+   projects, I want to be able to share that like a list"): `people` = [staff ids]. Someone added sees it wherever its team is, private ones too,
+   sees all its tasks, adds, gives out and ticks them. Moving it, deleting it and who is in it stay with its team, or its owner when private. */
+function inPeople_(s, x) { return !!(s && x && Array.isArray(x.people) && x.people.indexOf(s.id) > -1); }
+const PJ_PEOPLE_MAX = 20;
+function cleanPeople2_(v, staff, campus, owner, was) {
+  const out = []; (Array.isArray(v) ? v : []).forEach(function (id) {
+    if (typeof id !== 'string' || id === owner || out.indexOf(id) > -1 || out.length >= PJ_PEOPLE_MAX) return;
+    if ((was || []).indexOf(id) > -1 || staff.some(function (p) { return p.id === id && (campus === GP_CAMPUS || p.campus === campus) && p.active !== false && !p.archived && !isApplicant_(p); })) out.push(id); });
+  return out;
+}
+async function peopleTold_(s, now, was, title) {   // whoever was just added hears of it
+  for (const id of (now || []).filter(function (p) { return (was || []).indexOf(p) === -1 && p !== s.id; })) { try { await pushNow_(id, 'projIn', { name: s.name, title: title }, 'teams.html?view=projects'); } catch (e) { /* a notice must never cost the save */ } }
+}
+/* a task of a project or rock this person is in with others: theirs to see and work on, whichever list it lies in */
+async function sharedHomes_(s) {
+  const out = {}, add = function (k, x) { if (x && (inPeople_(s, x) || (x.owner === s.id && (x.people || []).length))) out[k + x.id] = 1; };
+  (await getProj_()).projects.forEach(function (p) { add('p:', p); }); (await getRocks_()).forEach(function (r) { add('r:', r); });
+  return out;
+}
+function inShared_(H, t) { return !!t && ((t.projId && H['p:' + t.projId]) || (t.rockId && H['r:' + t.rockId])) === 1; }
+function projTeam_(s, x) { return projMine_(s, x) || !!(x && x.campus && x.dept && inPeople_(s, x)); }   // may this person see it and work in it
+function projMine_(s, x) {   // … and is it their own team's, or theirs
   if (!x || !x.campus || !x.dept) return false;
   if (x.dept === PERSONAL_ROCK_DEPT) return x.owner === s.id;
   if (x.campus === GP_CAMPUS) return !!(s.isAdmin || gpHome_(s));
@@ -29157,7 +29184,7 @@ async function projGlance_(s) {
   if (deptOf_(s) === LEADERSHIP_DEPT || s.isAdmin) iss = iss.filter(function (x) { return x.level === 'dept'; });   // a leader's Issues are the leadership team's, and what was pushed up to them on its way there (24 Dec 2026, Andrew)
   if (canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
   iss.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
-  return { issueN: iss.length, issues: iss.slice(0, 6), up: up, mine: d.projects.filter(function (x) { return x.owner === s.id && x.status !== 'done' && projTeam_(s, x); }).slice(0, 20)
+  return { issueN: iss.length, issues: iss.slice(0, 6), up: up, mine: d.projects.filter(function (x) { return (x.owner === s.id || inPeople_(s, x)) && x.status !== 'done' && projTeam_(s, x); }).slice(0, 20)
     .map(function (x) { const c = n[x.id] || { n: 0, done: 0 }; return { id: x.id, title: x.title, status: x.status, due: x.due || '', taskN: c.n, taskDone: c.done }; }) };
 }
 async function getProjects(username, pin) { const a = await projAuth_(username, pin); return a.out || projOut_(a.s); }
@@ -29197,6 +29224,7 @@ async function saveProject(username, pin, x) {
   const s = a.s; x = x && typeof x === 'object' ? x : {};
   const id = str_(x.id, 60) || '', prev0 = id ? (await getProj_()).projects.find(function (p) { return p.id === id; }) : null;
   if (id && (!prev0 || !projTeam_(s, prev0))) return { ok: false, err: 'not_found' };
+  if (prev0 && !projMine_(s, prev0)) ['dept', 'people', 'owner'].forEach(function (k) { delete x[k]; });   // added to it: whose it is and who is in it aren't theirs to change
   /* whose it is can change (30 Dec 2026, Uriah: "move projects to other teams or just to their individual owner"): to another team I may add to, or
      off the team's list to the one who owns it — theirs alone from then on; its open tasks go with it */
   const to = prev0 && x.dept !== undefined ? projPlace_(s, x) : null, move = !!to && ['campus', 'dept', 'ministry'].some(function (k) { return (to[k] || '') !== (prev0[k] || ''); });
@@ -29205,12 +29233,12 @@ async function saveProject(username, pin, x) {
   const alone = move && pl.dept === PERSONAL_ROCK_DEPT ? (await getStaff_()).find(function (p) { return p.id === (prev0.owner || s.id) && p.active !== false && !p.archived && !isApplicant_(p); }) : null;
   if (move && pl.dept === PERSONAL_ROCK_DEPT) { if (!alone) return { ok: false, err: 'no_owner' }; pl.campus = alone.campus; }
   if (prev0 && prev0.km) { if (x.title === prev0.km.title) x.title = prev0.title; if (x.note === prev0.km.note) x.note = prev0.note; }   // read in Khmer, sent back as it was
-  const owner = alone ? alone.id : x.owner === undefined ? (prev0 ? prev0.owner || '' : s.id) : await projOwner_(s, pl, x.owner, prev0 && prev0.owner);
+  const owner = alone ? alone.id : prev0 && !move && isMeRock_(prev0) ? prev0.owner : x.owner === undefined ? (prev0 ? prev0.owner || '' : s.id) : await projOwner_(s, pl, x.owner, prev0 && prev0.owner);
   const title = x.title === undefined && prev0 ? prev0.title : dutyText_(x.title, PROJ_MAX.title); if (!title) return { ok: false, err: 'bad_title' };
   const now = new Date().toISOString(), rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
   const rockFor = x.rockId ? await rockForTask_(s, x.rockId) : null;
   if (x.rockId && (!rockFor || rockFor.campus !== pl.campus)) return { ok: false, err: 'no_rock' };   // a rock of its own campus, this quarter or next
-  const rockWas = prev0 ? prev0.rockId || '' : '';
+  const rockWas = prev0 ? prev0.rockId || '' : '', pWas = (prev0 && prev0.people) || [], people = x.people === undefined && !move ? null : cleanPeople2_(x.people === undefined ? pWas : x.people, await getStaff_(), pl.campus, owner, move ? [] : pWas);
   const w = await mutateKey_('projects', {}, function (d) {
     projFix_(d);
     if (!id && rid) { const again = d.projects.find(function (p) { return p.rid === rid && p.by === s.id; }); if (again) return { abort: true, ok: true, saved: again.id }; }
@@ -29226,12 +29254,14 @@ async function saveProject(username, pin, x) {
     if (x.time !== undefined || !prev) rec.time = rec.due ? gptTime_(x.time) : '';
     if (!rec.due || !rec.time) delete rec.time;
     if (x.pri !== undefined) { if (PROJ_PRI.indexOf(x.pri) > -1) rec.pri = x.pri; else delete rec.pri; }   // urgent, high = Important, soon; none = Normal; the most important of all is a rock (teams/94-gptodo.js)
+    if (people) { if (people.length) rec.people = people; else delete rec.people; } else if (rec.people) rec.people = rec.people.filter(function (p) { return p !== owner; });
     if (x.rockId !== undefined) { if (rockFor) rec.rockId = rockFor.id; else delete rec.rockId; }   // part of a rock (GP Tasks' four tabs, Dec 2026)
     rec.status = PROJ_STATUS.indexOf(x.status) > -1 ? x.status : (prev ? prev.status : 'todo');
     if (rec.status === 'done') { if (!prev || prev.status !== 'done') rec.doneAt = now; } else delete rec.doneAt;
     if (i > -1) d.projects[i] = rec; else d.projects.push(rec);
-    return { ok: true, saved: rec.id, rockId: rec.rockId || '' };
+    return { ok: true, saved: rec.id, rockId: rec.rockId || '', made: true };
   });
+  if (w && w.ok && w.made && people) await peopleTold_(s, people, pWas, title);
   if (w && w.ok && move) {
     await projListFollow_(s, w.saved, pl, alone);
     if (alone && rockWas) await rockTasksSync_(await getGpt_(), [rockWas]);
@@ -29246,7 +29276,7 @@ async function deleteProject(username, pin, id) {
   let inRock = '';
   const w = await mutateKey_('projects', {}, function (d) {
     projFix_(d); const i = d.projects.findIndex(function (p) { return p.id === id; });
-    if (i === -1 || !projTeam_(a.s, d.projects[i])) return { abort: true, ok: false, err: 'not_found' };
+    if (i === -1 || !projMine_(a.s, d.projects[i])) return { abort: true, ok: false, err: 'not_found' };
     inRock = d.projects[i].rockId || ''; d.projects.splice(i, 1); return { ok: true };
   });
   if (!w || !w.ok) return w || { ok: false, err: 'busy' };
@@ -29386,11 +29416,11 @@ async function projConvert(username, pin, x) {
     if (src && src.status !== 'open') return { ok: false, err: 'gone' };
     if (src && !src.lead && src.level === 'lead') return { ok: false, err: 'with_lead' };
     if (src && !src.lead && src.level === 'dept') { if (!canLead_(s)) return { ok: false, err: 'not_authorized' }; src = Object.assign({}, src, { ministry: '' }); }   // pushed up: what it becomes is the department's
-  } else if (x.kind === 'project') { src = d0.projects.find(function (y) { return y.id === id && projTeam_(s, y); }); if (src && to === 'project') return { ok: false, err: 'same' }; }
+  } else if (x.kind === 'project') { src = d0.projects.find(function (y) { return y.id === id && projMine_(s, y); }); if (src && to === 'project') return { ok: false, err: 'same' }; }
   else if (x.kind === 'rock') {
     src = rocksSeen_(s, await getRocks_()).find(function (y) { return y.id === id; });
     if (src) {
-      if (!projTeam_(s, src) || !canWriteRock_(s, src.campus, src.dept, src.ministry || '')) return { ok: false, err: 'not_authorized' };
+      if (!projMine_(s, src) || !canWriteRock_(s, src.campus, src.dept, src.ministry || '')) return { ok: false, err: 'not_authorized' };
       past = !((src.year === n.year && src.q === n.q) || (src.year === next.year && src.q === next.q));
       if (!past && to === 'rock') return { ok: false, err: 'same' };
       if (past && (d0.projects.some(function (y) { return y.fromRock === id; }) || (await getRocks_()).some(function (y) { return y.fromRock === id; }))) return { ok: false, err: 'gone' };
@@ -29400,14 +29430,14 @@ async function projConvert(username, pin, x) {
   const owner = x.owner === undefined ? (src.owner || (x.kind === 'issue' ? s.id : '')) : (await projOwner_(s, src, x.owner, src.owner));
   let made = '';
   if (to === 'rock') {
-    const r = await rockSave_(s, { campus: src.campus, dept: src.dept, ministry: src.ministry || '', title: src.title, note: src.note || '', owner: owner, year: Number(x.year), q: Number(x.q), goalId: src.goalId || '', scoreId: src.scoreId || '', due: src.due || '', fromRock: past ? id : '' });
+    const r = await rockSave_(s, { campus: src.campus, dept: src.dept, ministry: src.ministry || '', title: src.title, note: src.note || '', owner: owner, year: Number(x.year), q: Number(x.q), goalId: src.goalId || '', scoreId: src.scoreId || '', due: src.due || '', fromRock: past ? id : '', people: src.people });
     if (!r || !r.ok) return r || { ok: false, err: 'busy' };
     made = r.saved;
   } else {
     made = meetId_('pj_'); const now = new Date().toISOString();
     const rec = { id: made, campus: src.campus, dept: src.dept, ministry: src.ministry || '', owner: owner, title: String(src.title).slice(0, PROJ_MAX.title), note: String(src.note || '').slice(0, PROJ_MAX.note),
       status: x.kind === 'rock' ? (src.status === 'done' ? 'done' : src.status === 'off' ? 'stuck' : (rockPct_(undefined, src, src.status) > 0 || src.stage === 'doing') ? 'doing' : 'todo') : 'todo', due: x.kind === 'rock' && isDate_(src.due) ? src.due : '', by: s.id, at: now, updated: now, updatedBy: s.id };
-    if (rec.status === 'done') rec.doneAt = now;
+    if (rec.status === 'done') rec.doneAt = now; if ((src.people || []).length) rec.people = src.people.slice();
     if (src.goalId) rec.goalId = src.goalId; if (src.scoreId) rec.scoreId = src.scoreId; if (past) rec.fromRock = id;
     const w = await mutateKey_('projects', {}, function (d) { projFix_(d); if (d.projects.length >= PROJ_MAX.projects) return { abort: true, ok: false, err: 'too_many' }; d.projects.push(rec); return { ok: true }; });
     if (!w || !w.ok) return w || { ok: false, err: 'busy' };
@@ -29812,7 +29842,8 @@ async function saveGpTask(username, pin, task) {
   }
   const L = d.lists.find(function (l) { return l.id === (t ? t.listId : x.listId); });
   if (!L) return { ok: false, err: 'no_list' };
-  const edits = gptEdits_(s, L), assigned = t && (t.assignees || []).indexOf(s.id) > -1;
+  const homes = await sharedHomes_(s);
+  const edits = gptEdits_(s, L) || (t ? inShared_(homes, t) : !!home && inShared_(homes, home === proj ? { projId: home.id } : { rockId: home.id })), assigned = t && (t.assignees || []).indexOf(s.id) > -1;
   const rockWas = t ? (t.rockId || '') : '', projWas = t ? (t.projId || '') : '';
   const fresh = [];
   if (!t) {
@@ -29890,7 +29921,7 @@ async function deleteGpTask(username, pin, id) {
   const t = d.tasks.find(function (y) { return y.id === id; });
   const L = t && d.lists.find(function (l) { return l.id === t.listId; });
   if (!t) return { ok: false, err: 'not_found' };
-  if (!(gptEdits_(s, L) || t.by === s.id)) return { ok: false, err: 'not_authorized' };
+  if (!(gptEdits_(s, L) || t.by === s.id || inShared_(await sharedHomes_(s), t))) return { ok: false, err: 'not_authorized' };
   d.tasks = d.tasks.filter(function (y) { return y.id !== id; });
   await writeJSON('gpTasks', d);
   if (t.photo) { try { await store().delete('taskPh:' + t.id); } catch (e) { /* left behind, seen by nobody */ } }

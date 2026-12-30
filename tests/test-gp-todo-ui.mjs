@@ -325,4 +325,19 @@ ok('no script errors', !errs.length, errs.slice(0, 4));
   await k.context().close();
 }
 
+/* ---- people in a private project ---- */
+{
+  mem.staff.push(mk({ id: 'lin', name: 'Lin Skills', username: 'lin', dept: 'Skills Training', ministry: 'HR' }));
+  const a = await open('dara'); await a.waitForSelector('#gdPage'); await go(a, 'projects'); await a.evaluate(() => { S.gd.kt = 'team'; render(); });
+  await act(a, '#gdPlus'); await a.fill('#gdPName', 'Surprise party'); await a.selectOption('#gdPTeam', 'me'); await w(a, 200); await a.fill('#gdPFirst', 'Order a cake');
+  await a.click('[data-ppickq="gdn"]'); await a.fill('[data-ppickq="gdn"]', 'Lin'); await a.click('[data-ppicklist="gdn"] [data-ppickit]'); await w(a, 250); await shot(a, 'pp-new'); await act(a, '#gdSheet [data-gda="pgo"]'); await w(a, 900);
+  const sp = mem.projects.projects.find((q) => q.title === 'Surprise party'); ok('a private project made with someone in it', !!sp && sp.dept === '_me' && sp.people.join() === 'lin', sp);
+  ok('its page shows who is in it, with Add people', /Lin/.test(await a.innerText('#gdIn')) && /Add people/.test(await a.innerText('#gdIn')) && /Shared with Lin/.test(await a.innerText('#gdOneTop')) && !/Only you/.test(await a.innerText('#gdOneTop'))); await shot(a, 'pp-page');
+  await act(a, '#gdIn [data-gda="ppl"]'); await a.click('[data-ppickq="gdpp"]'); await a.fill('[data-ppickq="gdpp"]', 'Nel'); await a.click('[data-ppicklist="gdpp"] [data-ppickit]'); await w(a, 600); await shot(a, 'pp-add');
+  ok('Add people adds one more, saved at once', mem.projects.projects.find((q) => q.id === sp.id).people.join() === 'lin,nel' && /Nel/.test(await a.innerText('#gdSheet'))); await act(a, '#gdSheet .gdTopH .btn'); await a.context().close();
+  const l = await open('lin'); await l.waitForSelector('#gdPage'); await go(l, 'projects'); await l.evaluate(() => { S.gd.kt = 'own'; render(); }); ok('Lin has it under Mine', /Surprise party/.test(await l.innerText('#gdPage'))); await go(l, 'projects', 'project|' + sp.id);
+  ok('… sees its task and may add, but not move, delete or add people', /Order a cake/.test(await l.innerText('#gdTasks')) && !!(await l.$('#gdAddIn')) && !(await l.$('#gdPage [data-gda="mv"], #gdPage [data-gda="delp"], #gdPage [data-gda="ppl"]'))); await shot(l, 'pp-lin');
+  await l.fill('#gdAddIn', 'Hang the lights'); await l.press('#gdAddIn', 'Enter'); await w(l, 600); ok('a task Lin adds is in it', T('Hang the lights') && T('Hang the lights').projId === sp.id && T('Hang the lights').status === 'open', T('Hang the lights')); await l.context().close();
+}
+
 await browser.close(); srv.close(); console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

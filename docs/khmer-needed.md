@@ -11661,3 +11661,5 @@ Read out by a screen reader; {name} is the page it goes to.
 - {campus} · {year} → {campus} · {year}
 
 ## 325. GP Tasks' sheets (Dec 2026) — draft Khmer, inline in teams/94-gptodo.js (GD_TX: where, cancel, newL, newR, newPj, toLQ, toLOk) and 74-somd.js (i_guide)
+
+## 326. People in a project or rock (Dec 2026) — draft Khmer, inline in teams/94-gptodo.js (GD_TX: pplAdd, pplQ, pplS) and PUSH_TEXT.projIn

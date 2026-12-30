@@ -67,7 +67,7 @@ function pjNeed_(){ var T=pjT_(); if(!T.d && !T.loading && !T.err && !S.bootStal
 function pjTake_(d){ if(!d) return; var T=pjT_();
   if(Array.isArray(d.projects)) T.d={ projects:d.projects, issues:d.issues||[] };
   if(Array.isArray(d.rocks)) rocksTake_(d.rocks);
-  if(T.d) S.projGlance=Object.assign({}, S.projGlance||{}, { up:[] }, pjIssGlance_(), { mine:T.d.projects.filter(function(p){ return p.owner===S.me.id && p.status!=='done' && !p.lead; }) }); }
+  if(T.d) S.projGlance=Object.assign({}, S.projGlance||{}, { up:[] }, pjIssGlance_(), { mine:T.d.projects.filter(function(p){ return (p.owner===S.me.id || pjIn_(p)) && p.status!=='done' && !p.lead; }) }); }
 function pjIssGlance_(){ var l=(pjT_().d.issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).sort(function(a, b){ return String(b.at||'').localeCompare(String(a.at||'')); });
   return { issueN:l.length, issues:l.slice(0, 6).map(function(i){ return { id:i.id, title:i.title, level:i.lead ? 'lead' : (i.level||''), ministry:i.ministry||i.dept }; }) }; }
 function pjOpen_(part, team){ var T=pjT_(); T.part=part||'projects'; if(team) T.team=team; T.sheet=null; T.addOpen=false; T.stFor=''; T.dec=''; T.f=null; T.err=false; if(T.part==='projects') S.wk='all'; S.gptOpen=null; S.view='projects'; if(T.d) pjLoad_(); render(); window.scrollTo(0,0); }
@@ -91,18 +91,20 @@ function pjOwn_(){   // 'Dept|Ministry' of my own teams
   return l.concat((me.ministries||[]).filter(function(k){ return k.split('|')[0]!==BL_DEPT; }), me.leads||[]).filter(function(k, i, a){ return a.indexOf(k)===i; });
 }
 function pjTeamName_(x){ if(x.campus===GP_ROCK.campus) return 'YWAM GP'; if(x.dept===ME_ROCK) return pj_('own'); if(x.dept===BL_DEPT) return pj_('lead'); return t(x.ministry||x.dept); }
+function pjIn_(x){ return !!x && (x.people||[]).indexOf(S.me.id)>-1; }   // added to it (30 Dec 2026)
+function pjShares_(y){ var h=y && (y.projId ? ((pjT_().d||{}).projects||[]).filter(function(p){ return p.id===y.projId; })[0] : y.rockId ? rkFind_(y.rockId) : null); return !!h && (pjIn_(h) || (h.owner===S.me.id && (h.people||[]).length>0)); }   // a task of something I share with others
 function pjShown_(x, team){   // does the team filter let it through
   var me=S.me, k=typeof team==='string' ? team : pjT_().team;
-  if(k==='me') return x.owner===me.id;
+  if(k==='me') return x.owner===me.id || pjIn_(x);
   if(k!=='mine') return pjKey_(x)===k;
-  return x.owner===me.id || (x.campus===GP_ROCK.campus ? !!me.gpHome : (x.campus===me.campus && pjOwn_().indexOf(x.dept+'|'+(x.ministry||''))>-1));
+  return x.owner===me.id || pjIn_(x) || (x.campus===GP_ROCK.campus ? !!me.gpHome : (x.campus===me.campus && pjOwn_().indexOf(x.dept+'|'+(x.ministry||''))>-1));
 }
 
 /* ---------- one set of cards ---------- */
 function pjRockCol_(r){ return r.status==='done' ? 'done' : r.status==='off' ? 'stuck' : (rockPctOf_(r)>0 || r.stage==='doing') ? 'doing' : 'todo'; }
-function pjRockItem_(r){ var C=rkQ_('now'); return { k:'rock', id:r.id, title:r.title, note:r.note||'', owner:r.owner||'', campus:r.campus, dept:r.dept, ministry:r.ministry||'', col:pjRockCol_(r), pct:rockPctOf_(r), taskN:r.taskN||0, taskDone:r.taskDone||0, due:'',
+function pjRockItem_(r){ var C=rkQ_('now'); return { k:'rock', id:r.id, people:r.people||[], title:r.title, note:r.note||'', owner:r.owner||'', campus:r.campus, dept:r.dept, ministry:r.ministry||'', col:pjRockCol_(r), pct:rockPctOf_(r), taskN:r.taskN||0, taskDone:r.taskDone||0, due:'',
   year:r.year, q:r.q, next:!(r.year===C.year && r.q===C.q), can:r.dept===ME_ROCK ? r.owner===S.me.id : rkCanWrite_(r.campus, r.dept, r.ministry||'') }; }
-function pjProjItem_(p){ return { k:'project', id:p.id, title:p.title, note:p.note||'', owner:p.owner||'', campus:p.campus, dept:p.dept, ministry:p.ministry||'', col:p.status||'todo', pct:p.taskN ? Math.round(100*p.taskDone/p.taskN) : (p.status==='done' ? 100 : null), taskN:p.taskN||0, taskDone:p.taskDone||0, due:p.due||'', lead:!!p.lead, can:!p.lead, doneAt:p.doneAt||'' }; }
+function pjProjItem_(p){ return { k:'project', id:p.id, people:p.people||[], title:p.title, note:p.note||'', owner:p.owner||'', campus:p.campus, dept:p.dept, ministry:p.ministry||'', col:p.status||'todo', pct:p.taskN ? Math.round(100*p.taskDone/p.taskN) : (p.status==='done' ? 100 : null), taskN:p.taskN||0, taskDone:p.taskDone||0, due:p.due||'', lead:!!p.lead, can:!p.lead, doneAt:p.doneAt||'' }; }
 function pjItems_(){
   var T=pjT_(), C=rkQ_('now'), N=rkQ_('next'), out=[], old=new Date(Date.now()-60*864e5).toISOString();
   rocksAll_().forEach(function(r){ if((r.year===C.year && r.q===C.q) || (r.year===N.year && r.q===N.q) || rkPrevOpen_(r)) out.push(pjRockItem_(r)); });
@@ -112,7 +114,7 @@ function pjItems_(){
 function pjFind_(k, id){ var r; if(k==='task'){ r=((S.gpt||{}).tasks||[]).filter(function(y){ return y.id===id; })[0]; return r ? pjTaskItem_(r) : null; } if(k==='rock'){ r=rkFind_(id); return r ? pjRockItem_(r) : null; } r=((pjT_().d||{}).projects||[]).filter(function(p){ return p.id===id; })[0]; return r ? pjProjItem_(r) : null; }
 /* a task as a card: To do, Doing and Stuck are its `stage`, Done is ticked */
 function pjTaskItem_(y){ var L=gptListById_(y.listId), sub=y.subs||[]; return { k:'task', id:y.id, title:y.title, note:y.notes||'', owner:'', who:y.assignees||[], campus:'', dept:'', ministry:'', col:y.done ? 'done' : y.stage||'todo', pct:sub.length ? Math.round(100*sub.filter(function(z){ return z.done; }).length/sub.length) : null, taskN:0, due:y.due||'', ask:y.status==='request',
-  can:y.status!=='request' && y.status!=='declined' && ((L && L.canEdit) || y.by===S.me.id || (y.assignees||[]).indexOf(S.me.id)>-1), t:y }; }
+  can:y.status!=='request' && y.status!=='declined' && ((L && L.canEdit) || pjShares_(y) || y.by===S.me.id || (y.assignees||[]).indexOf(S.me.id)>-1), t:y }; }
 
 /* ---------- one row of tabs for Tasks and Projects ---------- */
 function pjWk_(){ if(!pjOn_() || !S.wk || S.wk==='all') return null; var k=ppickSplit_(S.wk); return pjFind_(k[0], k[1]); }   // the project or rock whose tab is open
@@ -361,6 +363,7 @@ function pjSave_(x, ch, after){   // a rock through the rocks' own save, a proje
   var y={ id:r.id, title:ch.title||r.title, note:ch.note!==undefined ? ch.note : r.note, owner:ch.owner!==undefined ? ch.owner : (r.owner||''), year:r.year, q:r.q, status:r.status };
   if(ch.status){ y.status=ch.status==='done' ? 'done' : ch.status==='stuck' ? 'off' : 'on'; if(ch.status==='todo' || ch.status==='doing') y.stage=ch.status;
     var v=r.taskN ? Math.round(100*(r.taskDone||0)/r.taskN) : rockPctOf_(r); if(ch.status==='done') y.pct=100; else if(ch.status==='todo') y.pct=0; else if(v>=100) y.pct=90; }
+  if(ch.people) y.people=ch.people;
   if(ch.pct!==undefined){ y.pct=ch.pct; y.status=ch.pct>=100 ? 'done' : r.status==='done' ? 'on' : r.status; if(ch.pct>0) y.stage='doing'; }
   pjCall_('saveRock', y, after);
 }

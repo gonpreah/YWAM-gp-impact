@@ -10450,3 +10450,4 @@ body.kbOpen .gtFab { display:none; }
   body:not(.kbOpen) .gtSheet.gdSheet { max-height:86vh; } body.kbOpen .gtSheet.gdSheet { top:calc(var(--vvTop, 0px) + 10px); max-height:calc(var(--vvH, 100dvh) - 20px); } }
 body.gdTyping #gdPage { padding-bottom:80vh; }
 .gdTopH ~ * { scroll-margin:64px 0 16px; } .gdSheet.gdType input, .gdSheet.gdType textarea { scroll-margin:64px 0 16px; }
+.gdIn { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:10px 0 0; } .gdInP { display:inline-flex; align-items:center; gap:6px; padding:3px 11px 3px 4px; border-radius:99px; background:var(--surface2); font-size:13.5px; } .gdIn .gdPill { min-height:34px; padding:5px 12px; color:var(--accent); font-weight:600; }
