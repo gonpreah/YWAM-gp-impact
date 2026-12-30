@@ -195,13 +195,19 @@ await act(p, '#gdShow'); await act(p, '[data-gda="pf"][data-gdv="1"]'); ok('a pr
 
 /* Mine: a list of my own, one shared */
 await act(p, '[data-gda="kt"][data-gdv="own"]'); await act(p, '#gdPlus'); await p.fill('#gdPName', 'GP app ideas'); await p.click('[data-ppickq="gdn"]'); await p.fill('[data-ppickq="gdn"]', 'Nel'); await p.click('[data-ppicklist="gdn"] [data-ppickit]'); await w(p, 300); await shot(p, '14-list-new'); await act(p, '[data-gda="pgo"]'); await w(p, 900);
-{ const L = mem.gpTasks.lists.find((l) => l.title === 'GP app ideas'); ok('a new list, shared with Nel', !!L && L.scope === 'personal' && L.ownerId === 'dara' && (L.members || []).join() === 'nel', L); }
-await p.fill('#gdAddIn', 'A darker blue'); await act(p, '[data-gda="linego"]'); await w(p, 500); await go(p, 'projects'); await p.evaluate(() => { gdT_().kt = 'own'; render(); }); await shot(p, '15-mine'); ok('it is under Mine, shared', /GP app ideas/.test(await p.innerText('#gdPage')) && /Shared with Nel/.test(await p.innerText('#gdPage')));
-{ const m = await open('nel'); await m.waitForSelector('#gdPage'); await m.evaluate(() => { gdGo_('projects'); gdT_().kt = 'own'; render(); }); ok('… and Nel has it too', /GP app ideas/.test(await m.innerText('#gdPage')) && /darker blue/.test(await m.innerText('#gdPage'))); await m.context().close(); }
+{ const L = mem.gpTasks.lists.find((l) => l.title === 'GP app ideas'); ok('a new list, Nel asked to join', !!L && L.scope === 'personal' && L.ownerId === 'dara' && (L.invited || []).join() === 'nel' && !(L.members || []).length, L); ok('… her face says waiting', /Nel · waiting/.test(await p.innerText('#gdIn'))); }
+await p.fill('#gdAddIn', 'A darker blue'); await act(p, '[data-gda="linego"]'); await w(p, 500);
+{ const m = await open('nel'); await m.waitForSelector('#gdPage'); await go(m, 'today'); await shot(m, 'inv-inbox'); ok('Nel is asked at the top of the Inbox', /asks you to join/.test(await m.innerText('.gtInv')) && /GP app ideas/.test(await m.innerText('.gtInv')));
+  ok('… and in the bell', await m.evaluate(() => notifItems_().some((x) => /GP app ideas/.test(x.text)))); await act(m, '.gtInv [data-gtans^="accept"]'); await w(m, 800); ok('Accept: she is in it, and the ask is gone', !(await m.$('.gtInv')) && mem.gpTasks.lists.find((l) => l.title === 'GP app ideas').members.join() === 'nel'); await m.context().close(); }
+await p.evaluate(() => { const L = S.gpt.lists.find((l) => l.title === 'GP app ideas'); L.members = ['nel']; L.invited = []; }); await go(p, 'projects'); await p.evaluate(() => { gdT_().kt = 'own'; render(); }); await shot(p, '15-mine'); ok('it is under Mine, shared', /GP app ideas/.test(await p.innerText('#gdPage')) && /Shared with Nel/.test(await p.innerText('#gdPage')));
+{ const m = await open('nel'); await m.waitForSelector('#gdPage'); await m.evaluate(() => { gdGo_('projects'); gdT_().kt = 'own'; render(); }); ok('… and Nel has it too', /GP app ideas/.test(await m.innerText('#gdPage')) && /darker blue/.test(await m.innerText('#gdPage')));
+  await m.evaluate(() => { gdGo_('projects', 'list|' + S.gpt.lists.find((l) => l.title === 'GP app ideas').id); }); await w(m, 300); await shot(m, 'inv-leave'); await act(m, '#gdIn [data-gtans^="leave"]'); await w(m, 900); ok('Leave: out of it, and it is off her page', !mem.gpTasks.lists.find((l) => l.title === 'GP app ideas').members.length && !/GP app ideas/.test(await m.innerText('#gdPage'))); await m.context().close(); }
 
 /* issues */
-await act(p, '#gdTabs [data-gdv="issues"]'); await act(p, '#gdPlus'); await p.fill('#gdIIn', 'The balls keep going flat'); await act(p, '[data-gda="igo"]'); await w(p, 300);
-await act(p, '#gdPage [data-gda="newi"]'); await p.fill('#gdIIn', 'Nobody books the field'); await act(p, '[data-gda="igo"]'); await w(p, 300); await shot(p, '16-issues');
+await act(p, '#gdTabs [data-gdv="issues"]'); await act(p, '#gdPlus'); await p.fill('#gdIIn', 'I run out of time'); await shot(p, 'iss-new'); ok('a new issue is mine alone unless I say so', /Only you|only you/.test(await p.innerText('.gdIForS'))); await act(p, '[data-gda="igo"]'); await w(p, 300);
+{ const i = mem.projects.issues.find((y) => y.title === 'I run out of time'); ok('… kept private, with a lock', i.dept === '_me' && i.owner === 'dara' && /🔒 Only you/.test(await p.innerText('[data-gdissue="' + i.id + '"]')), i); }
+await act(p, '#gdPage [data-gda="newi"]'); await p.fill('#gdIIn', 'The balls keep going flat'); await act(p, '#gdIFor .gdPill:nth-child(2)'); ok('typing is kept when I pick my team', (await p.inputValue('#gdIIn')) === 'The balls keep going flat'); await act(p, '[data-gda="igo"]'); await w(p, 300);
+await act(p, '#gdPage [data-gda="newi"]'); await p.fill('#gdIIn', 'Nobody books the field'); await act(p, '#gdIFor .gdPill:nth-child(2)'); await act(p, '[data-gda="igo"]'); await w(p, 300); await shot(p, '16-issues');
 const is = (t) => mem.projects.issues.find((y) => y.title === t);
 await act(p, '[data-gdissue="' + is('The balls keep going flat').id + '"] [data-gda="itask"]'); await p.fill('#gdQ', 'Buy a better pump @kim'); await w(p, 100); await act(p, '#gdQGo'); await w(p, 900);
 x = T('Buy a better pump');
@@ -210,7 +216,7 @@ await act(p, '[data-gdissue="' + is('Nobody books the field').id + '"] [data-gda
 ok('an issue becomes a project, and asks how important', mem.projects.projects.some((y) => y.title === 'Nobody books the field') && !!(await p.$('[data-gda="setpr"]')) && is('Nobody books the field').status === 'became'); await act(p, '#gdSheet [data-gda="setpr"][data-gdv="soon"]');
 /* stuck */
 await go(p, 'today'); await act(p, '#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'); await act(p, '[data-gda="stuck"]'); await w(p, 700);
-ok('a stuck task makes an issue, and says it is stuck', mem.projects.issues.some((y) => y.title === 'Stuck: Buy whistles') && T('Buy whistles').stage === 'stuck');
+ok('a stuck task makes an issue, and says it is stuck', mem.projects.issues.some((y) => y.title === 'Stuck: Buy whistles' && y.dept === '_me' && y.owner === 'dara') && T('Buy whistles').stage === 'stuck'); await go(p, 'today'); ok('the row says Stuck', /⚠️ Stuck/.test(await p.innerText('#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'))); await act(p, '#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'); ok('opened, it says what that means', /Issues page/.test(await p.innerText('#gdStuck'))); await shot(p, 'stuck'); await act(p, '[data-gda="unstuck"]'); await w(p, 600); ok('… and one tap takes it off', !T('Buy whistles').stage && !(await p.$('#gdStuck'))); await act(p, '#gdSheet [data-gda="close"]');
 /* tick, and the week's goal goes with it */
 await act(p, '#gdTop3 [data-gda="tick"]'); await w(p, 700);
 ok('ticked in my top 3: the task and the week’s goal are done', T('Buy whistles').done && goals('dara').find((g) => g.ref === 'task|' + T('Buy whistles').id).pct === 100); await shot(p, '17-inbox');
@@ -323,6 +329,31 @@ ok('no script errors', !errs.length, errs.slice(0, 4));
   const nl = mem.gpTasks.lists.find((l) => l.title === 'Things to borrow'); ok('Edit → List turns a project into a list, its tasks with it', !!nl && nl.ownerId === 'dara' && !mem.projects.projects.some((q) => q.title === 'Things to borrow') && ['A ladder', 'A drill'].every((n) => T(n) && T(n).listId === nl.id && !T(n).projId), [nl, T('A ladder')]);
   ok('… and opens it, with no priority on it', !!nl && await k.$eval('#gdPage', (e) => e.getAttribute('data-gdat')) === 'list|' + nl.id && !(await k.$('#gdPage .gdTag'))); await shot(k, 'kb-aslist');
   await k.context().close();
+}
+
+/* ---- a sample says it is one; every task has its star (30 Dec 2026) ---- */
+{
+  const now = new Date().toISOString(), P = { id: 'smp_x_1', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'nel', title: 'Practice day', note: 'A project to practise on.', km: { title: 'ថ្ងៃហាត់', note: '' }, sample: true, smpN: 1, due: '', status: 'todo', by: 'nel', at: now, updated: now };
+  mem.projects.projects.push(P); const L = mem.gpTasks.lists.find((l) => l.scope === 'ministry' && l.ministry === 'Sports');
+  mem.gpTasks.tasks.push({ id: 'smp_t1', listId: L.id, title: 'Bring the cones', notes: '', due: '', time: '', done: false, assignees: ['nel'], assignedAt: {}, status: 'open', created: now, by: 'nel', updated: now, order: 0, projId: P.id });
+  const s = await open('dara'); await s.waitForSelector('#gdPage'); await s.evaluate(() => { gdGo_('projects'); S.gd.kt = 'team'; S.gd.look = 'list'; render(); }); await w(s, 400); if (await s.$('#gdTheirs')) { await s.click('#gdTheirs'); await w(s, 400); } ok('SAMPLE on it in Projects', /Practice day\s+SAMPLE/.test(await s.innerText('#gdPage'))); await shot(s, 'smp-list');
+  await go(s, 'projects', 'project|' + P.id); await shot(s, 'smp-one'); ok('its page says it is to practise on, with Make it ours', /sample to practise on/.test(await s.innerText('#gdSmp')) && !!(await s.$('#gdSmp [data-gda="smpown"]')));
+  ok('a task given to someone else, made by someone else, has its star', !!(await s.$('[data-gdrow="smp_t1"] .gdStar')));
+  await act(s, '#gdSmp [data-gda="smpown"]'); await w(s, 700); ok('Make it ours: the mark is gone', !(await s.$('#gdSmp')) && !mem.projects.projects.find((x) => x.id === P.id).sample); await s.context().close();
+}
+/* ---- people in a private project ---- */
+{
+  mem.staff.push(mk({ id: 'lin', name: 'Lin Skills', username: 'lin', dept: 'Skills Training', ministry: 'HR' }));
+  const a = await open('dara'); await a.waitForSelector('#gdPage'); await go(a, 'projects'); await a.evaluate(() => { S.gd.kt = 'team'; render(); });
+  await act(a, '#gdPlus'); await a.fill('#gdPName', 'Surprise party'); await a.selectOption('#gdPTeam', 'me'); await w(a, 200); await a.fill('#gdPFirst', 'Order a cake');
+  await a.click('[data-ppickq="gdn"]'); await a.fill('[data-ppickq="gdn"]', 'Lin'); await a.click('[data-ppicklist="gdn"] [data-ppickit]'); await w(a, 250); await shot(a, 'pp-new'); await act(a, '#gdSheet [data-gda="pgo"]'); await w(a, 900);
+  const sp = mem.projects.projects.find((q) => q.title === 'Surprise party'); ok('a private project made with someone in it', !!sp && sp.dept === '_me' && !sp.people && sp.invited.join() === 'lin', sp);
+  ok('its page shows who is in it, with Add people', /Lin/.test(await a.innerText('#gdIn')) && /Add people/.test(await a.innerText('#gdIn')) && /Lin · waiting/.test(await a.innerText('#gdIn'))); await shot(a, 'pp-page');
+  await act(a, '#gdIn [data-gda="ppl"]'); await a.click('[data-ppickq="gdpp"]'); await a.fill('[data-ppickq="gdpp"]', 'Nel'); await a.click('[data-ppicklist="gdpp"] [data-ppickit]'); await w(a, 600); await shot(a, 'pp-add');
+  ok('Add people adds one more, saved at once', mem.projects.projects.find((q) => q.id === sp.id).invited.join() === 'lin,nel' && /Nel/.test(await a.innerText('#gdSheet'))); await act(a, '#gdSheet .gdTopH .btn'); await a.context().close();
+  const l = await open('lin'); await l.waitForSelector('#gdPage'); await go(l, 'projects'); await l.evaluate(() => { S.gd.kt = 'own'; render(); }); ok('not Lin’s yet', !/Surprise party/.test(await l.innerText('#gdPage'))); await go(l, 'today'); await act(l, '.gtInv [data-gtans^="accept"]'); await w(l, 800); await go(l, 'projects'); await l.evaluate(() => { S.gd.kt = 'own'; render(); }); ok('Lin has it under Mine', /Surprise party/.test(await l.innerText('#gdPage'))); await go(l, 'projects', 'project|' + sp.id);
+  ok('… sees its task and may add, but not move, delete or add people', /Order a cake/.test(await l.innerText('#gdTasks')) && !!(await l.$('#gdAddIn')) && !(await l.$('#gdPage [data-gda="mv"], #gdPage [data-gda="delp"], #gdPage [data-gda="ppl"]'))); await shot(l, 'pp-lin');
+  await l.fill('#gdAddIn', 'Hang the lights'); await l.press('#gdAddIn', 'Enter'); await w(l, 600); ok('a task Lin adds is in it', T('Hang the lights') && T('Hang the lights').projId === sp.id && T('Hang the lights').status === 'open', T('Hang the lights')); await l.context().close();
 }
 
 await browser.close(); srv.close(); console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -9984,3 +9984,26 @@ Where the GP Tasks notes above differ, this is how it is (teams/94-gptodo.js).
 - **The 32-task "Learn the YWAM GP app" rock is gone** (`runLearnGone`, hourly, once, a copy in `learnGone`) while the guide of ten (95-guide.js) is open to everyone
   (`guideOn_`); nobody gets one again, and the first-90-days step counts the guide's ten. Don't bring the rock back beside the guide.
 - tests/test-gp-tasks-fit-ui.mjs opens every box at eight sizes, keyboard up and down.
+
+## People in a project or a rock, private ones too (30 December 2026, Andrew: "I want to be able to share that kind of with a list as well")
+`people` [staff ids] on a project and a rock (≤20, of its campus; `cleanPeople2_`). Someone added sees it (`projTeam_` = its team, `projMine_`, or in it; `rocksSeen_`), a
+private one too — under Mine — with every task in it whichever list that lies in (`sharedHomes_` / `inShared_` in getGpTasks and saveGpTask), and adds, gives out and
+ticks them. Moving, deleting and who is in it stay with its team or its owner (`projMine_`; the page's `gdBoss_`). Each new person gets a phone alert (`projIn`).
+On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a list, and in New. A save that leaves `people` out keeps them. tests/test-projects.mjs, test-gp-todo-ui.mjs.
+
+## Asked first: Accept, Decline, Leave (30 Dec 2026, Andrew: "an option to accept it or decline it … even if you will accept it, you can leave it")
+- Adding someone to a personal list, a project or a rock only **asks** them: `invited` (and `invitedBy`) on the row until they answer; they see nothing of it but its name. A team's own people go
+  straight into their team's project or rock (`peopleSplit_`; they see it anyway). Giving someone a task is as before.
+- The ask is a card at the top of the Inbox (`gptInvitesHtml_`, `.gtInv`, here and in the GP Tasks app), counts in the Inbox's number, and is in the bell. `invites` comes with getGpTasks and the boot's gpTaskInfo
+  (`invitesOf_`). `shareAnswer(user, pin, 'list'|'project'|'rock', id, 'accept'|'decline'|'leave')` is only ever about oneself; the owner hears of a no or a leaving, not a yes.
+- **Leave** (↩ on its page, or the list's ⋮) takes me off its open tasks too, unless it is my own team's. An owner can't leave their own. A face still asked says "waiting".
+- A task's ⋯ "I'm stuck — ask for help" (it read "Something is in the way", which nobody understood) marks it ⚠️ Stuck and makes an issue; opened, it says so, with **Not stuck any more**.
+- tests/test-gp-tasks.mjs, test-projects.mjs, test-gp-todo-ui.mjs.
+- **A practice project says SAMPLE** (Andrew, the same day: "make sure that it shows that it's a sample"): `gdSmp_` beside its name wherever `gdTag_` draws, on a task's chip and on My Home; its page says what it is for, with
+  **Make it ours** (`saveProject {sample:false}`; a new name does the same). **Every task has its ☆**, whoever it is given to (it was only mine and those I made, so two people saw stars on different tasks).
+
+## Issues: my own are private, the rest are my team's (30 Dec 2026, Andrew: "it should just be specific to your own thing … showing like a little lock")
+- An issue may be **Just me** (`dept '_me'`, `owner`; `saveIssue {dept:'_me'}`): sent to nobody else, admins and leaders included, shown first under 🔒 Just me. ＋ asks **Whose issue is it?** and starts on Just me (`#gdIFor`, `gdIFor_`: my
+  teams; Leadership team for Campus Leadership). Made a project or rock, it stays theirs alone; "Give to my team" as before.
+- **"I'm stuck" on a task of one's own makes a private issue** (it went to the whole ministry, or onto leadership's agenda); a task of a team's list, project or rock goes to that team. It asks first, since the button sits above Delete.
+- `runIssuesHome` (hourly, once: `once:issuesHome`) sent back the ones that had already landed on a team: those whose task is in the writer's own list, and an empty project made from one.

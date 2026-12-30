@@ -67,9 +67,9 @@ function pjNeed_(){ var T=pjT_(); if(!T.d && !T.loading && !T.err && !S.bootStal
 function pjTake_(d){ if(!d) return; var T=pjT_();
   if(Array.isArray(d.projects)) T.d={ projects:d.projects, issues:d.issues||[] };
   if(Array.isArray(d.rocks)) rocksTake_(d.rocks);
-  if(T.d) S.projGlance=Object.assign({}, S.projGlance||{}, { up:[] }, pjIssGlance_(), { mine:T.d.projects.filter(function(p){ return p.owner===S.me.id && p.status!=='done' && !p.lead; }) }); }
+  if(T.d) S.projGlance=Object.assign({}, S.projGlance||{}, { up:[] }, pjIssGlance_(), { mine:T.d.projects.filter(function(p){ return (p.owner===S.me.id || pjIn_(p)) && p.status!=='done' && !p.lead; }) }); }
 function pjIssGlance_(){ var l=(pjT_().d.issues||[]).filter(function(i){ return i.status==='open' && (i.lead || i.level!=='lead') && pjIssueShown_(i, 'mine'); }).sort(function(a, b){ return String(b.at||'').localeCompare(String(a.at||'')); });
-  return { issueN:l.length, issues:l.slice(0, 6).map(function(i){ return { id:i.id, title:i.title, level:i.lead ? 'lead' : (i.level||''), ministry:i.ministry||i.dept }; }) }; }
+  return { issueN:l.length, issues:l.slice(0, 6).map(function(i){ return { id:i.id, title:i.title, own:i.dept===ME_ROCK, level:i.lead ? 'lead' : (i.level||''), ministry:i.ministry||i.dept }; }) }; }
 function pjOpen_(part, team){ var T=pjT_(); T.part=part||'projects'; if(team) T.team=team; T.sheet=null; T.addOpen=false; T.stFor=''; T.dec=''; T.f=null; T.err=false; if(T.part==='projects') S.wk='all'; S.gptOpen=null; S.view='projects'; if(T.d) pjLoad_(); render(); window.scrollTo(0,0); }
 
 /* ---------- teams ---------- */
@@ -91,18 +91,20 @@ function pjOwn_(){   // 'Dept|Ministry' of my own teams
   return l.concat((me.ministries||[]).filter(function(k){ return k.split('|')[0]!==BL_DEPT; }), me.leads||[]).filter(function(k, i, a){ return a.indexOf(k)===i; });
 }
 function pjTeamName_(x){ if(x.campus===GP_ROCK.campus) return 'YWAM GP'; if(x.dept===ME_ROCK) return pj_('own'); if(x.dept===BL_DEPT) return pj_('lead'); return t(x.ministry||x.dept); }
+function pjIn_(x){ return !!x && (x.people||[]).indexOf(S.me.id)>-1; }   // added to it (30 Dec 2026)
+function pjShares_(y){ var h=y && (y.projId ? ((pjT_().d||{}).projects||[]).filter(function(p){ return p.id===y.projId; })[0] : y.rockId ? rkFind_(y.rockId) : null); return !!h && (pjIn_(h) || (h.owner===S.me.id && (h.people||[]).length>0)); }   // a task of something I share with others
 function pjShown_(x, team){   // does the team filter let it through
   var me=S.me, k=typeof team==='string' ? team : pjT_().team;
-  if(k==='me') return x.owner===me.id;
+  if(k==='me') return x.owner===me.id || pjIn_(x);
   if(k!=='mine') return pjKey_(x)===k;
-  return x.owner===me.id || (x.campus===GP_ROCK.campus ? !!me.gpHome : (x.campus===me.campus && pjOwn_().indexOf(x.dept+'|'+(x.ministry||''))>-1));
+  return x.owner===me.id || pjIn_(x) || (x.campus===GP_ROCK.campus ? !!me.gpHome : (x.campus===me.campus && pjOwn_().indexOf(x.dept+'|'+(x.ministry||''))>-1));
 }
 
 /* ---------- one set of cards ---------- */
 function pjRockCol_(r){ return r.status==='done' ? 'done' : r.status==='off' ? 'stuck' : (rockPctOf_(r)>0 || r.stage==='doing') ? 'doing' : 'todo'; }
-function pjRockItem_(r){ var C=rkQ_('now'); return { k:'rock', id:r.id, title:r.title, note:r.note||'', owner:r.owner||'', campus:r.campus, dept:r.dept, ministry:r.ministry||'', col:pjRockCol_(r), pct:rockPctOf_(r), taskN:r.taskN||0, taskDone:r.taskDone||0, due:'',
+function pjRockItem_(r){ var C=rkQ_('now'); return { k:'rock', id:r.id, people:r.people||[], title:r.title, note:r.note||'', owner:r.owner||'', campus:r.campus, dept:r.dept, ministry:r.ministry||'', col:pjRockCol_(r), pct:rockPctOf_(r), taskN:r.taskN||0, taskDone:r.taskDone||0, due:'',
   year:r.year, q:r.q, next:!(r.year===C.year && r.q===C.q), can:r.dept===ME_ROCK ? r.owner===S.me.id : rkCanWrite_(r.campus, r.dept, r.ministry||'') }; }
-function pjProjItem_(p){ return { k:'project', id:p.id, title:p.title, note:p.note||'', owner:p.owner||'', campus:p.campus, dept:p.dept, ministry:p.ministry||'', col:p.status||'todo', pct:p.taskN ? Math.round(100*p.taskDone/p.taskN) : (p.status==='done' ? 100 : null), taskN:p.taskN||0, taskDone:p.taskDone||0, due:p.due||'', lead:!!p.lead, can:!p.lead, doneAt:p.doneAt||'' }; }
+function pjProjItem_(p){ return { k:'project', id:p.id, people:p.people||[], title:p.title, note:p.note||'', owner:p.owner||'', campus:p.campus, dept:p.dept, ministry:p.ministry||'', col:p.status||'todo', pct:p.taskN ? Math.round(100*p.taskDone/p.taskN) : (p.status==='done' ? 100 : null), taskN:p.taskN||0, taskDone:p.taskDone||0, due:p.due||'', lead:!!p.lead, can:!p.lead, doneAt:p.doneAt||'' }; }
 function pjItems_(){
   var T=pjT_(), C=rkQ_('now'), N=rkQ_('next'), out=[], old=new Date(Date.now()-60*864e5).toISOString();
   rocksAll_().forEach(function(r){ if((r.year===C.year && r.q===C.q) || (r.year===N.year && r.q===N.q) || rkPrevOpen_(r)) out.push(pjRockItem_(r)); });
@@ -112,7 +114,7 @@ function pjItems_(){
 function pjFind_(k, id){ var r; if(k==='task'){ r=((S.gpt||{}).tasks||[]).filter(function(y){ return y.id===id; })[0]; return r ? pjTaskItem_(r) : null; } if(k==='rock'){ r=rkFind_(id); return r ? pjRockItem_(r) : null; } r=((pjT_().d||{}).projects||[]).filter(function(p){ return p.id===id; })[0]; return r ? pjProjItem_(r) : null; }
 /* a task as a card: To do, Doing and Stuck are its `stage`, Done is ticked */
 function pjTaskItem_(y){ var L=gptListById_(y.listId), sub=y.subs||[]; return { k:'task', id:y.id, title:y.title, note:y.notes||'', owner:'', who:y.assignees||[], campus:'', dept:'', ministry:'', col:y.done ? 'done' : y.stage||'todo', pct:sub.length ? Math.round(100*sub.filter(function(z){ return z.done; }).length/sub.length) : null, taskN:0, due:y.due||'', ask:y.status==='request',
-  can:y.status!=='request' && y.status!=='declined' && ((L && L.canEdit) || y.by===S.me.id || (y.assignees||[]).indexOf(S.me.id)>-1), t:y }; }
+  can:y.status!=='request' && y.status!=='declined' && ((L && L.canEdit) || pjShares_(y) || y.by===S.me.id || (y.assignees||[]).indexOf(S.me.id)>-1), t:y }; }
 
 /* ---------- one row of tabs for Tasks and Projects ---------- */
 function pjWk_(){ if(!pjOn_() || !S.wk || S.wk==='all') return null; var k=ppickSplit_(S.wk); return pjFind_(k[0], k[1]); }   // the project or rock whose tab is open
@@ -179,7 +181,7 @@ function pjLeft_(){
 function pjIssLeadOnly_(){ return pjLeads_(); }
 function pjLeadTeams_(){ var k=S.me.campus+'|'+BL_DEPT+'|'; return [{ key:k, name:pj_('lead') }]; }
 function pjIssueShown_(i, team){ var k=team||pjT_().team, dk=i.campus+'|'+i.dept+'|'; if(k==='me') k='mine';
-  if(pjIssLeadOnly_()) return (i.dept===ME_ROCK && i.learn && i.owner===S.me.id) || i.campus===S.me.campus && (i.dept===BL_DEPT || ((i.level==='dept' || i.level==='lead') && pjOwn_().indexOf(i.dept+'|')>-1));   // and what a ministry of my own department pushed up to me, on its way there or already with the leadership team
+  if(pjIssLeadOnly_()) return (i.dept===ME_ROCK && i.owner===S.me.id) || i.campus===S.me.campus && (i.dept===BL_DEPT || ((i.level==='dept' || i.level==='lead') && pjOwn_().indexOf(i.dept+'|')>-1));   // and what a ministry of my own department pushed up to me, on its way there or already with the leadership team
   if(i.dept===ME_ROCK) return k==='mine' && i.owner===S.me.id;
   if(k!=='mine') return pjKey_(i)===k || (!!i.level && dk===k);
   if(i.campus===GP_ROCK.campus) return !!S.me.gpHome; var own=pjOwn_();
@@ -361,6 +363,7 @@ function pjSave_(x, ch, after){   // a rock through the rocks' own save, a proje
   var y={ id:r.id, title:ch.title||r.title, note:ch.note!==undefined ? ch.note : r.note, owner:ch.owner!==undefined ? ch.owner : (r.owner||''), year:r.year, q:r.q, status:r.status };
   if(ch.status){ y.status=ch.status==='done' ? 'done' : ch.status==='stuck' ? 'off' : 'on'; if(ch.status==='todo' || ch.status==='doing') y.stage=ch.status;
     var v=r.taskN ? Math.round(100*(r.taskDone||0)/r.taskN) : rockPctOf_(r); if(ch.status==='done') y.pct=100; else if(ch.status==='todo') y.pct=0; else if(v>=100) y.pct=90; }
+  if(ch.people) y.people=ch.people;
   if(ch.pct!==undefined){ y.pct=ch.pct; y.status=ch.pct>=100 ? 'done' : r.status==='done' ? 'on' : r.status; if(ch.pct>0) y.stage='doing'; }
   pjCall_('saveRock', y, after);
 }
@@ -416,7 +419,7 @@ function pjGoalAdd_(ref){ if(S.busy) return; var c=pjGoalChoices_().filter(funct
 function pjHomeBox_(R, T, more){
   var mine=pjMine_(), today=todayStr(), ln=function(x){ return '<div class="hwLine" data-hw'+x.k+'><span class="'+(x.k==='task' ? 'hwLChk' : 'hwLDot')+'"'+(x.c ? ' style="background:'+x.c+'"' : '')+'></span><span class="hwLTxt">'+esc(x.t)+'</span>'+(x.w || '')+'</div>'; };
   var big=R.list.map(function(r){ var p=rockPctOf_(r), c=r.status==='off' ? 'var(--bad)' : r.status==='done' ? 'var(--accent)' : 'var(--good)'; return { k:'rock', t:r.title, c:c, w:'<span class="hwLBar"><i style="width:'+p+'%;background:'+c+'"></i></span>' }; })
-    .concat(mine.map(function(p){ return { k:'project', t:'📁 '+p.title, c:p.status==='stuck' ? 'var(--bad)' : p.status==='doing' ? 'var(--good)' : 'var(--faint)' }; }));
+    .concat(mine.map(function(p){ return { k:'project', t:'📁 '+p.title+(p.sample ? ' ('+gd_('smp')+')' : ''), c:p.status==='stuck' ? 'var(--bad)' : p.status==='doing' ? 'var(--good)' : 'var(--faint)' }; }));
   var td=T.list.map(function(x){ return { k:'task', t:x.title, w:'<span class="hwLWhen">'+esc(!x.due ? '' : x.due<today ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due))+'</span>' }; });
   var a=big.slice(0, Math.max(2, 4-Math.min(td.length, 2))), b=td.slice(0, 4-a.length), n=big.length+td.length;
   return '<button class="hwW hwText" data-hmw="rocks"><div class="hwTop"><span class="hwName">'+(typeof g4Ico_==='function' ? g4Ico_('tasks',18)+' ' : '')+'GP Tasks</span>'+(R.list.length ? '<span class="hwChip">🪨 '+R.on+'/'+R.list.length+'</span>' : '')+'</div>'+
@@ -424,7 +427,7 @@ function pjHomeBox_(R, T, more){
     '<div class="hwSub">'+esc(pj_('todoN',{n:T.open}))+(T.late ? ' · <span class="pjLate">'+esc(pj_('lateN',{n:T.late}))+'</span>' : '')+'</div></button>'; }
 function pjIssueBox_(more){ var G=S.projGlance||{}, l=G.issues||[], n=G.issueN||0;
   return '<button class="hwW hwText" data-hmw="issues"><div class="hwTop"><span class="hwName">⚠️ '+esc(pj_('issues'))+'</span>'+(n ? '<span class="hwChip">'+n+'</span>' : '')+'</div>'+
-    (l.length ? '<div class="hwLines">'+l.slice(0, 3).map(function(i){ return '<div class="hwLine" data-hwissue><span class="hwLDot" style="background:var(--amber)"></span><span class="hwLTxt">'+(i.level==='dept' ? '↑ ' : '')+esc(i.title)+'</span></div>'; }).join('')+'</div>'+more(n-Math.min(3, l.length)) : '<div class="hwEmpty">'+esc(pj_('noIssues'))+'<small>'+esc(pj_('addIssue'))+'</small></div>')+
+    (l.length ? '<div class="hwLines">'+l.slice(0, 3).map(function(i){ return '<div class="hwLine" data-hwissue><span class="hwLDot" style="background:var(--amber)"></span><span class="hwLTxt">'+(i.own ? '🔒 ' : i.level==='dept' ? '↑ ' : '')+esc(i.title)+'</span></div>'; }).join('')+'</div>'+more(n-Math.min(3, l.length)) : '<div class="hwEmpty">'+esc(pj_('noIssues'))+'<small>'+esc(pj_('addIssue'))+'</small></div>')+
     '<div class="hwSub">'+esc(pj_('nIssues',{n:n}))+'</div></button>'; }
 function pjToIssues_(){ var T=pjT_(); T.part='issues'; T.team='mine'; T.sheet=null; T.f=null; T.solve=''; T.pick=''; S.view='projects'; S.pjHw=true; }
 function pjToProjects_(){ var T=pjT_(); T.part='projects'; T.team='mine'; T.sheet=null; T.f=null; T.addOpen=false; S.wk='all'; S.gptOpen=null; S.view='projects'; S.pjHw=true; }
