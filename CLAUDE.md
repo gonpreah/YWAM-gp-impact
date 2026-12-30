@@ -7112,6 +7112,13 @@ has for YWAM Siem Reap and Poipet in 2027).
   in eight parts (`icpWord:<id>:s<n>`, by the phone's id; `icwFull_` joins them, older boards' words stay in the main blob), the page sends a
   one-time `rid` (the word's id: a resend answers `again`, never twice) and tries a `busy` or dropped send again by itself. After: 450 of 450
   words in 30 s, slowest send 1.3 s, all translated. **A test reads a board's words from its parts**, not `icpWord:<id>.entries`.
+- **✨ What it all says together, and keeping it** (30 Dec 2026, Andrew: "export it … summarize it and find a common theme … but also showing everything"):
+  the card's **Find the common theme** (`#icwSumGo`, op `sum`) → `runIcwSummary` in the background (voice-background kind `icwsum`; runs only while the
+  board has an ask, `sumAsk`) → `board.sum` {title, text, themes [{name, say, ids}], n, at}, each in English and Khmer: every visible word in exactly one
+  theme, one left out under "Also shared". Never a quoted verse, a name or a promise of its own (`ICW_SUM_SYSTEM`). The team reads it, changes its wording
+  (`save {sum}`), and **Show it on the big screen** (`sumOn`): there the thread stays on the left and every word sits under its theme (`tvSum`, drifting down
+  by itself until touched); a phone has it on top (`#sumCard`). Words that come in later show under "Just in". **Save or share**: `pray.html?b=…&doc=1`, one
+  page with everything to print or save as PDF, and Copy as text (`icwPlain_`). A translation with a stray foreign letter is asked again (`icwStray_`).
 - tests/test-pray-words.mjs (server), tests/test-pray-words-ui.mjs (`PW_SHOTS=<folder>`). sw.js SHELL v101, `GP_MOVE_PAGES` has pray.html.
 
 ## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
