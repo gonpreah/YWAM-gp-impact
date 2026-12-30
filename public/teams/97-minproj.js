@@ -46,7 +46,7 @@ function mpHtml_(sel){
   if(M.at){ var p=ppickSplit_(M.at); if(p[0]==='rock' ? rkFind_(p[1]) : p[0]==='project' ? gdProj_(p[1]) : gptListById_(p[1])) return '<div id="mpPage">'+gdOneHtml_(M.at)+'</div>'+mpHost_(); M.at=T.at=''; }
   h=mpWith_(key, function(){
     var I=gdItems_(), L=mpList_(sel), loose=gdLoose_(), lk='list|'+(L ? L.id : ''), fin=gdItems_(true), x='';
-    if(L && T.exp[lk]===undefined) T.exp[lk]=true;   // on its own page the rest is open to start with
+    if(L && T.exp[lk]===undefined) T.exp[lk]=!(GD_ONE_OPEN && Object.keys(T.exp).some(function(k){ return T.exp[k]; }));   // on its own page the rest is open to start with, unless something else is (one at a time)
     if(!I.length) x+='<div class="gdCard" id="mpNone"><p class="gdNone">'+esc(mp_('none',{ m:name }))+'</p></div>';
     else x+=M.look==='board' ? '<div class="gdCols" id="gdCols" data-noptr>'+I.map(gdColHtml_).join('')+'</div>' : gdListHtml_(I);
     x+=gdLooseHtml_(loose); if(L && !loose.length) x+='<div class="gdGh">'+esc(mp_('other'))+'</div>'+gdAddRow_(lk, mp_('addT'));

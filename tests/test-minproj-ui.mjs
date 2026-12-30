@@ -114,6 +114,9 @@ console.log('=== a leader ===');
   ok('… and nobody else’s', !/A new menu|visits one school|Open the new dorm/.test(t), t);
   await p.evaluate(() => { const r = [...document.querySelectorAll('#mpPage [data-gdrow]')].find((x) => /Pump the balls/.test(x.innerText)); r.querySelector('[data-gda="tick"]').click(); }); await p.waitForTimeout(500);
   ok('a task ticked there is GP Tasks’ own', mem.gpTasks.tasks.find((x) => x.title === 'Pump the balls up').done === true);
+  { const opn = () => p.$$eval('#mpPage .gdAc.open', (e) => e.map((x) => x.dataset.gdac)), all = await p.$$eval('#mpPage [data-gda="exp"]', (e) => e.map((x) => x.dataset.gdkey)), bad1 = []; await p.evaluate(() => gdLoose_);
+    for (const k of all) { if (!(await opn()).includes(k)) { await p.click('#mpPage [data-gda="exp"][data-gdkey="' + k + '"]'); await p.waitForTimeout(250); } const o = await opn(); if (o.join() !== k) bad1.push([k, o]); }
+    ok('one open at a time here too: opening one closes the others, the loose tasks as well (' + all.length + ')', all.length > 1 && !bad1.length, bad1); if ((await opn()).includes('project|p1')) { await p.click('[data-gdac="project|p1"] .gdAcH'); await p.waitForTimeout(250); } }
   await p.click('[data-gdac="project|p1"] .gdAcH'); await p.waitForTimeout(300); await p.click('[data-gdac="project|p1"] [data-gda="go"]'); await p.waitForTimeout(400);
   ok('a project opens in its place, on the ministry’s page', await p.evaluate(() => S.view === 'ministry' && /Paint the goal posts/.test(document.querySelector('#mpPage .gdH1').textContent))); await shot(p, '3-one');
   await p.fill('#gdAddIn', 'Find brushes'); await p.click('[data-gda="linego"]'); await p.waitForTimeout(700);
