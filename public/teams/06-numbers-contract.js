@@ -657,11 +657,13 @@ function teamFormHtml_(campus){
   var f=S.teamForm, metrics=teamInputMetrics_(campus), isNew=!f.id;
   var inp=function(key, label, type, extra){
     var v=f[key]; if(v==null) v='';
+    if(f.shareOf && ['name','org','country','size','couples','males','females','families'].indexOf(key)>-1) extra=(extra||'')+' disabled';   // a team our other campus shares: who they are is theirs
     return '<div><label class="f">'+esc(label)+'</label><input type="'+type+'"'+(type==='number'?' inputmode="numeric" min="0"':'')+
       ' data-tf="'+key+'" value="'+esc(String(v))+'"'+(extra||'')+'></div>';
   };
   var h='<div class="card" id="teamFormCard"><h3 style="margin-top:0">'+esc(isNew?t('Add a team'):t('Edit team'))+'</h3>';
-  if(f.candidateId) h+='<p class="hint" style="margin:0 0 8px">🛂 '+esc(t('This team applied on the portal. Its name, dates and head counts follow the application, and the team enters its own numbers there — you can still change them here.'))+'</p>';
+  if(f.shareOf) h+='<p class="hint" id="teamSharedNote" style="margin:0 0 8px">↔ '+esc(LANG==='km' ? 'ចែករំលែកពីមូលដ្ឋានមួយទៀត។ ឈ្មោះ និងចំនួនមនុស្សមកពីទីនោះ ថ្ងៃ និងតួលេខនៅទីនេះជារបស់យើង។' : 'Shared with us by our other campus. Their name and how many come from there; the days and numbers here are ours.')+'</p>';
+  else if(f.candidateId) h+='<p class="hint" style="margin:0 0 8px">🛂 '+esc(t('This team applied on the portal. Its name, dates and head counts follow the application, and the team enters its own numbers there — you can still change them here.'))+'</p>';
   h+=inp('name', t('Team name'), 'text', ' maxlength="120" placeholder="'+esc(t('e.g. Endeavor DTS'))+'"');
   h+='<div class="teamGrid2">'+inp('org', t('Sending base / church'), 'text', ' maxlength="120"')+inp('country', t('Country'), 'text', ' maxlength="60" list="teamCountryList" autocomplete="off"')+'</div>'+
     '<datalist id="teamCountryList">'+COUNTRIES.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>';

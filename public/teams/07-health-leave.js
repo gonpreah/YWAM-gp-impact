@@ -53,12 +53,12 @@ function schedHomeHtml_(){
   return h+'</div>';
 }
 function schedLoad_(kind, week, edit){
-  var key=kind+'|'+week+'|'+(edit?'e':'v');
+  var at=S.teamApp ? S.schedAt||'' : '', key=kind+'|'+week+'|'+(edit?'e':'v')+(at?'|'+at:'');   // at: a team staying at both campuses this week picks one
   if(S.schedData && S.schedData.key===key) return;
   if(S.schedLoading===key) return;
   if(S.schedErr && S.schedErrKey===key) return;   // it failed: wait for Try again, not a redraw loop
   S.schedLoading=key; S.schedErr=''; S.schedErrKey=key;
-  run('getDuty',[S.auth.user,S.auth.pin,kind,week],function(d){
+  run('getDuty',[S.auth.user,S.auth.pin,kind,week].concat(at?[at]:[]),function(d){
     if(S.schedLoading!==key) return;
     S.schedLoading=null;
     if(d && d.ok){ d.key=key; S.schedData=d; S.schedDirty=false; if(edit && !d.canEdit) S.schedEdit=false; }
@@ -200,7 +200,7 @@ function schedHtml(){
     '<div class="calTitle" id="schedWeek">'+esc(schedWeekLabel_(week, true))+'</div>'+
     '<button class="weekArrow" id="schedNext" aria-label="'+esc(t('Next week'))+'">›</button>'+
     (week!==dutyWeekOf() ? '<button class="linkbtn inline" id="schedThis">'+esc(t('This week'))+'</button>' : '')+'</div>';
-  var d=S.schedData, key=kind+'|'+week+'|'+(edit?'e':'v');
+  var d=S.schedData, key=kind+'|'+week+'|'+(edit?'e':'v')+(S.teamApp && S.schedAt ? '|'+S.schedAt : '');
   if(!d || d.key!==key){
     schedLoad_(kind, week, edit);
     return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.schedErr ? S.schedErr : t('Loading…'))+'</p>'+(S.schedErr?'<button class="btn ghost" id="schedRetry">'+esc(t('Try again'))+'</button>':'')+'</div>';

@@ -9880,6 +9880,29 @@ portal notes above say Siem Reap only, this is how it is.
   A portal admin moves one across (`portalMoveCampus`, `#p_campus`; not while beds are booked).
 - tests/test-portal-campus.mjs (`PC_SHOTS=<folder>`). Khmer inline or in PENDING_KM, a draft.
 
+## One team, two campuses (30 Dec 2026, Andrew): sharing teams between Siem Reap and Poipet — in beta, part `shareteams`, on the portal
+"Hey, can you take this team for these dates?" · "being able to see where the campuses are at and where the teams are going" · "push that into beta for now … maybe the portal would be the best
+way for the collaboration". api.js "One team, two campuses"; **public/portal-share.js** (`shr…`, state `P.sht`, its styles at its end) draws the staff side; the team's small card is
+portal.html's `stop…_`. Words {en, km} inline, Khmer a draft. The GP app keeps one line on Outreach Teams' Dashboard (`#thShare`, testers), and phone alerts (`portal.html?share=<id>`, only to those who have the part).
+- **Portal → Teams** (`shrTabHtml_`; the staff boot's `shareOn`): what the other campus asks us (Yes · Offer other dates · Not this time), and Applications | Both campuses: four weeks, a lane a
+  campus, dashed while asked. A tap opens a team there, one added by hand in the Teams Database too. **A team's record → Overview** (`shrRecHtml_`): Share with the other campus — **Split their
+  dates** (the same nights; it says which visits and beds would fall outside) or **Add days**, and a note. **Our own dates change only on their yes.** It can be taken back while it waits.
+- **The team's card** "Visit Poipet too?" (or Siem Reap): Before · After · Not this time, right after its base dates and on its dashboard; small and gentle, only a suggestion; "Add another location"
+  stays beside it. **Shown only once the part is open to everyone** (an applicant is never a tester; staff see it in View as applicant). A pick is an `itinerary` row with `campus`; `other:'no'` on the
+  base row is "not this time". Until then a typed "Poipet" asks nobody, and a team reads only what both campuses already agreed.
+- **On a yes** the team has a second row in `teamTrips`: `sh_<id>` with `shareOf`, stored without `candidateId` (`getTeamTrips_` lends it on read), beta or not. So the Teams Database, beds, schedule,
+  chores, who's here and the team's app follow by themselves; name and head count follow the first row (`shSync_`). Each campus counts its own days; **both together count the team once** (rows for
+  `_both`, taken off in rollup.js, the report and Our year). Never add the two campuses' teams up by hand.
+- **`teamShares`** {list: one a team: st asked | offered | yes | no | off, dates, offer, split, note, travel, msgs}. `teamShareBoard` / `teamShareDo` (Outreach Teams of either campus, Campus Leadership
+  and admins, `betaOk_`; writing only by who runs that side): names, dates and counts, no passports or answers.
+- The team's app: its two stops on Home, visits and chores of the campus it is at, and its numbers a week at each (`s1`, `s2`… are the second campus's).
+- One stop a team. Letters of invitation, the hunt and the invite QR stay with the campus it applied to. tests/test-share-teams.mjs, test-share-teams-ui.mjs (`ST_SHOTS=<folder>`).
+
+## 🌏 Teams on campus: both campuses, and who is coming (30 Dec 2026, Andrew) — live, every staff member
+"Filter through like Poipet and Siem Reap … teams that are currently there and teams that are upcoming, but smaller." All · Siem Reap · Poipet (`[data-that]`, `S.thAt`), opening on my campus; the teams here
+big, the next 45 days small under them. One call, `getTeamsHere` (`teamsAt_`: SR Hospitality's bookings, and a team in the Teams Database with no beds booked — never one still pending): names, dates, how
+many; faces only of a team staying tonight, at either campus (`whosHereTeamPhotos`). On Poipet it is one of the first apps once a team is here or coming (the boot's `teamsHere`). sw.js SHELL v111.
+
 ## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
 - **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
   score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for

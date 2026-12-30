@@ -9108,6 +9108,14 @@ const CHECKIN_DOW = 2;
 const PUSH_TEXT = {
   portalNew: { en: 'New application for {campus}: {name} · {what}.', km: 'ពាក្យសុំថ្មីសម្រាប់{campus}៖ {name} · {what}។' },
   hospStay: { en: 'New room request: {name}, {range}.', km: 'សំណើបន្ទប់ថ្មី៖ {name}, {range}។' },
+  shareAsk: { en: '{campus} asks: can you host {name}? {range}, {n} people.', km: '{campus} សួរ៖ តើអ្នកអាចទទួល {name} បានទេ? {range}, {n} នាក់។' },
+  shareYes: { en: '{campus} said yes to {name}, {range}.', km: '{campus} យល់ព្រមទទួល {name}, {range}។' },
+  shareOther: { en: '{campus} offers other dates for {name}: {range}.', km: '{campus} ស្នើថ្ងៃផ្សេងសម្រាប់ {name}៖ {range}។' },
+  shareNo: { en: '{campus} can’t host {name} this time.', km: '{campus} មិនអាចទទួល {name} លើកនេះទេ។' },
+  shareTook: { en: '{name} is coming, {range}. Your dates were accepted.', km: '{name} នឹងមក {range}។ ថ្ងៃដែលស្នើត្រូវបានយល់ព្រម។' },
+  shareMoved: { en: '{name} has new dates at the other campus: {range}.', km: '{name} មានថ្ងៃថ្មីនៅមូលដ្ឋានមួយទៀត៖ {range}។' },
+  shareOff: { en: '{name} won’t be visiting both campuses after all.', km: '{name} នឹងមិនទៅមូលដ្ឋានទាំងពីរទេ។' },
+  shareNote: { en: '{who} ({campus}) about {name}: {text}', km: '{who} ({campus}) អំពី {name}៖ {text}' },
   hospTeam: { en: 'New team for SR Hospitality: {name}, {range}.', km: 'ក្រុមថ្មីសម្រាប់ SR Hospitality៖ {name}, {range}។' },
   hospDates: { en: '{name} has new dates: {range}. Check their beds.', km: '{name} មានកាលបរិច្ឆេទថ្មី៖ {range}។ សូមពិនិត្យគ្រែរបស់ពួកគេ។' },
   deptToday: { en: 'Your department meeting is today. Take a minute to get ready.', km: 'ប្រជុំផ្នែករបស់អ្នកគឺថ្ងៃនេះ។ សូមចំណាយពេលបន្តិចរៀបចំខ្លួន។' },
@@ -9617,7 +9625,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -9626,7 +9634,7 @@ const BOOT_KEYS = ['myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10', 'guide', 'staffdebt'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10', 'guide', 'staffdebt', 'shareteams'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -10111,6 +10119,8 @@ async function getMyBoot(username, pin) {
     rota: await part(function () { return rotaMine_(s); }),
     cafeEvents: await part(function () { return cevGlance_(s); }),   // the Cafe's events in the next 30 days, and whether I'm joining
     media: await part(function () { return medGlance_(s); }),   // GP Media: what I'm to make or film, a camera I have, what waits for its team (teams/76-media.js)
+    teamShare: await part(function () { return shGlance_(s); }),   // teams our two campuses share, in beta: a line on Outreach Teams' Dashboard, the rest is on the portal
+    teamsHere: await part(async function () { return s.campus === 'siemreap' || !!(await teamsAt_(s.campus)).any; }),   // teams here or coming: Teams on campus is an app on My Home
     localOut: await part(function () { return loGlance_(s); }),   // local outreach: the next 45 days, and the days I'm going (teams/44-localout.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     cnInv: await part(function () { return cnInvGlance_(s); }),   // my Community Night invites of the last week and the weeks ahead (teams/46-cninvite.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     votd: await part(function () { return votdGlance_(s); }),
@@ -11333,7 +11343,13 @@ async function getTeamTrips_() {
   });
   // what has been saved wins (an edit to a seeded team is saved under its id) — except a team just filled in above
   saved.forEach(function (t) { if (!filled[t.id]) byId[t.id] = t; });
-  return Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (t) { return !t.deleted; });
+  /* a team's second campus (shareOf): the row lends itself its home row's application, so everything that works campus by campus finds the
+     team's people there too; stored without it, so there is one linked row (One team, two campuses) */
+  return Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (t) { return !t.deleted; }).map(function (t) {
+    if (!t.shareOf) return t;
+    const h = byId[t.shareOf]; if (!h || h.deleted) return t.status === 'cancelled' ? t : Object.assign({}, t, { status: 'cancelled' });
+    return Object.assign({}, t, h.candidateId ? { candidateId: h.candidateId } : {});
+  });
 }
 function isoDate_(v) { const s = str_(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
 function cleanTrip_(t, campus) {
@@ -11456,6 +11472,11 @@ function teamEntryRows_(trips) {
     add('Teams Hosted', 1);
     const tm = tripMetrics_(t);
     Object.keys(tm).forEach(function (m) { add(m, tm[m]); });
+    /* the same team at its second campus: counted there, and once for YWAM GP as a whole — SH_BOTH takes the second one away again */
+    if (t.shareOf && trips.some(function (h) { return h && h.id === t.shareOf && h.status !== 'cancelled' && isoDate_(h.to); })) {
+      const less = function (metric, v) { const k = SH_BOTH + '|' + yr + '|' + wk + '|' + metric; if (!acc[k]) acc[k] = { campus: SH_BOTH, dept: TEAM_DEPT, ministry: TEAM_MIN, metric: metric, week: wk, year: yr, value: 0, derived: true }; acc[k].value -= Number(v) || 0; };
+      less('Teams Hosted', 1); if (Number(tm[TEAM_AUTO_METRIC])) less(TEAM_AUTO_METRIC, tm[TEAM_AUTO_METRIC]);
+    }
   });
   return Object.keys(acc).map(function (k) { return acc[k]; });
 }
@@ -11514,6 +11535,11 @@ function tripFromApp_(c, prev) {
    has them). Nothing is written when nothing changed, which keeps the draft
    autosave from rewriting the blob on every keystroke. */
 async function syncTeamTrip_(c, by, status) {
+  const rec = await syncTeamTripRow_(c, by, status);
+  if (rec) { try { await shSync_(rec, c, by); } catch (e) { console.error('share: sync', e); } }   // its stop at our other campus follows (One team, two campuses)
+  return rec;
+}
+async function syncTeamTripRow_(c, by, status) {
   if (!c || c.type !== 'team') return null;
   const rows = await getTeamTripsRaw_();
   const idx = rows.findIndex(function (r) { return r && r.candidateId === c.id; });
@@ -11559,6 +11585,12 @@ function teamQuickApply_(cand, q, who, side) {
   if (!it.length) it.push({ base: true, place: '', from: '', to: '' });
   const bi = Math.max(0, it.findIndex(function (x) { return x && x.base; }));
   it[bi].from = from || ''; it[bi].to = to || ''; it[bi].base = true;
+  /* a stop at our other campus that begins the day they leave us (or ends the day they come) moves with that day, its nights the same */
+  const st = it.filter(function (x, i) { return i !== bi && x.campus && x.from && x.to; })[0];
+  if (st && from && to && (was.from !== from || was.to !== to)) {
+    const n = hospDays_(st.from, st.to);
+    if (was.to && st.from === was.to) { st.from = to; st.to = addDays_(to, n); } else if (was.from && st.to === was.from) { st.to = from; st.from = addDays_(from, -n); }
+  }
   ans.itinerary = it;
   for (const k of TEAM_QUICK_NUMS) {
     if (q[k] === undefined) continue;
@@ -11609,6 +11641,7 @@ async function teamTripBack_(rec, prev, s) {
   if (!Object.keys(q).length) return;
   const res = teamQuickApply_(c, q, s, 'staff');
   if (res.ok && !res.same) await writeJSON('candidates', rows);
+  return c;
 }
 async function linkedTrip_(c) {
   if (!c || c.type !== 'team') return null;
@@ -11618,8 +11651,9 @@ function teamTripOut_(t) { return t ? { id: t.id, from: t.from, to: t.to, metric
 /* one week of a team's numbers. team: only a week that has started (Cambodia's calendar). An empty week takes it away. The first
    weekly save keeps a total typed before as week '0'. */
 async function saveTeamWeek_(c, n, metrics, reached, by, team) {
-  let trip = await linkedTrip_(c);
-  if (!trip) trip = await syncTeamTrip_(c, by);
+  const away = /^s\d+$/.test(String(n)); if (away) n = String(n).slice(1);   // 's1': week 1 at its second campus, kept on that campus's own row
+  let trip = away ? await stopTrip_(c) : await linkedTrip_(c);
+  if (!trip && !away) trip = await syncTeamTrip_(c, by);
   if (!trip) return { err: 'no_trip' };
   n = Math.round(Number(n));
   const weeks = tripWeeksOf_(trip.from, trip.to), w = weeks.filter(function (x) { return x.n === n; })[0];
@@ -11637,7 +11671,7 @@ async function saveTeamWeek_(c, n, metrics, reached, by, team) {
   const rec = cleanTrip_(Object.assign({}, trip, { weeks: wk }), trip.campus);
   if (!rec) return { err: 'no_trip' };
   if (!rec.weeks) { rec.metrics = {}; rec.reached = { male: null, female: null }; }
-  rec.candidateId = c.id; rec.updated = new Date().toISOString(); rec.updatedBy = by;
+  if (away) rec.shareOf = trip.shareOf; else rec.candidateId = c.id; rec.updated = new Date().toISOString(); rec.updatedBy = by;
   const rows = await getTeamTripsRaw_();
   const idx = rows.findIndex(function (r) { return r && r.id === rec.id; });
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
@@ -11774,18 +11808,24 @@ async function saveTeamTrip(username, pin, trip) {
   if (!trip || typeof trip !== 'object') return { ok: false, err: 'bad_trip' };
   const campus = str_(trip.campus, 40) || s.campus;
   if (!canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN)) return { ok: false, err: 'not_authorized' };
+  const rows = await getTeamTripsRaw_();
+  const idx = rows.findIndex(function (r) { return r && r.id === str_(trip.id, 60); }), shared = idx > -1 && rows[idx].shareOf ? rows[idx] : null;
+  if (idx > -1 && rows[idx].campus && rows[idx].campus !== campus) return { ok: false, err: 'not_authorized' };   // a team is changed on its own campus
+  /* a team's second campus: who they are and how many follow the campus they applied to; its days and its numbers are changed here */
+  if (shared) { trip = Object.assign({}, trip, { name: shared.name, org: shared.org, country: shared.country, size: shared.size, males: shared.males, females: shared.females, couples: shared.couples, families: shared.families, status: shared.status }); delete trip.candidateId; }
   const rec = cleanTrip_(trip, campus);
   if (!rec) return { ok: false, err: 'bad_trip' };
   rec.updated = new Date().toISOString(); rec.updatedBy = s.id;
-  const rows = await getTeamTripsRaw_();
-  const idx = rows.findIndex(function (r) { return r && r.id === rec.id; });
+  if (shared) rec.shareOf = shared.shareOf;
   if (idx > -1 && rows[idx].candidateId) rec.candidateId = rows[idx].candidateId;   // still the portal application's team
   const prev = idx > -1 ? rows[idx] : null;
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('teamTrips', rows);
   try { await hospTripMoved_(rec, prev, s.id, 'teamsdb'); } catch (e) { console.error('hosp: trip moved', e); }
   try { await hospTripSized_(rec, prev, s.id, 'teamsdb'); } catch (e) { console.error('hosp: trip sized', e); }
-  try { await teamTripBack_(rec, prev, s); } catch (e) { console.error('teams db → application', e); }   // the team's application follows (both ends agree)
+  let back = null;
+  try { back = await teamTripBack_(rec, prev, s); } catch (e) { console.error('teams db → application', e); }   // the team's application follows (both ends agree)
+  try { if (shared) await shMovedHere_(rec, prev, s); else await shSync_(rec, back || null, s.id, prev); } catch (e) { console.error('teams db → share', e); }
   return getTeamTrips(username, pin, campus);
 }
 async function deleteTeamTrip(username, pin, id) {
@@ -11798,10 +11838,378 @@ async function deleteTeamTrip(username, pin, id) {
   const rows = await getTeamTripsRaw_();
   const idx = rows.findIndex(function (r) { return r && r.id === id; });
   const tomb = { id: id, campus: cur.campus, deleted: true, updated: new Date().toISOString(), updatedBy: s.id };
-  if (cur.candidateId) tomb.candidateId = cur.candidateId;   // so the application does not bring it back
+  if (cur.shareOf) tomb.shareOf = cur.shareOf;   // the second campus's row: the home row keeps the application
+  else if (cur.candidateId) tomb.candidateId = cur.candidateId;   // so the application does not bring it back
   if (idx > -1) rows[idx] = tomb; else rows.push(tomb);
   await writeJSON('teamTrips', rows);
+  try { await shGone_(cur, s); } catch (e) { console.error('share: deleted', e); }
   return getTeamTrips(username, pin, cur.campus);
+}
+
+/* ==================== One team, two campuses (public/portal-share.js, Dec 2026, Andrew) ====================
+   "Sharing teams throughout both campuses … plan to also come to Poipet, and vice versa … hey, can you take this team for these dates?"
+   A team's trip has one home campus (the one it applied to, or that typed it in) and may have ONE stop at the other campus.
+   - **The request** — teamShares = {list: [{id, tripId (the home row in teamTrips), cand, name, size, from, to (campuses: who asks, who is asked),
+     dates {from, to}, when: before | after, split (our own days get shorter; they change only on a yes), st: asked | offered | yes | no | off, offer {from, to},
+     note, via: team | staff, app (it is a row of the application's itinerary), by, byName, at, ans {by, byName, at, note}, travel {date, time, how, who},
+     msgs [{id, by, name, campus, text, at}], movedAt}]} — one a team, kept when it is over, so a second ask carries its notes on.
+   - **The application** holds the stop as a row of `itinerary` with `campus` (cleanStays_; a typed place that is plainly our other campus is the same);
+     shSync_ (after every syncTeamTrip_) turns that row into the request once the application is sent in, and follows it afterwards.
+   - **On a yes** the team gets a SECOND ROW in teamTrips for that campus: {id 'sh_<home id>', shareOf: <home id>, campus, from, to, …}. The stored row has no
+     candidateId, so everything that keeps the application and its trip together (linkedTrip_, syncTeamTrip_, the backfill) still finds exactly one.
+     getTeamTrips_ lends it the home row's candidateId when it is READ, so everything that works campus by campus — SR Hospitality's request, the outreach
+     schedule, chores names, who's here, birthdays, pending — works there as for any team. Its name and head count always follow the home row (shApply_);
+     its numbers, beds and schedule are that campus's own.
+   - The application mirrors what the team reads: portal.stop = {campus, trip, from, to, rooms, outreach} (syncTeamRooms_ and orSyncAll_ write the last two).
+   - **Counted once**: each campus counts the team; for YWAM GP as a whole teamEntryRows_ adds rows for the made-up campus SH_BOTH that take the second
+     "Teams Hosted" and the second head count away again (rollup.js adds them only when both campuses are asked for).
+   - Who: asking and answering are the campus's Outreach Teams people (shTeam_: canLogFor_, admins); Campus Leadership reads the calendar. Never a passport,
+     a document or an answer: names, dates, how many, and whether beds and a schedule are done. */
+const SH_OTHER = { siemreap: 'poipet', poipet: 'siemreap' }, SH_NAME = { siemreap: 'YWAM Siem Reap', poipet: 'YWAM Poipet' }, SH_BOTH = '_both';
+const SH_MAX = { note: 400, msg: 600, msgs: 200, line: 80, list: 2000 }, SH_LIVE = ['asked', 'offered', 'yes'];
+/* a typed place that is plainly one of our own campuses */
+function shPlace_(v) {
+  const s = String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u1780-\u17ff]+/g, ' ').trim().replace(/^(ywam|yg|krong|city of)\s+/, '').replace(/\s+(ywam|base|campus|city|town|cambodia)$/, '').replace(/\s+/g, '');
+  if (/^(poipet|poipe|poypet|paoypaet|poibet|ប៉ោយប៉ែត|យូវ៉ាមប៉ោយប៉ែត)$/.test(s)) return 'poipet';
+  if (/^(siemreap|siamreap|seamreap|siemreab|siemriep|សៀមរាប|យូវ៉ាមសៀមរាប)$/.test(s)) return 'siemreap';
+  return '';
+}
+function shHome_(c) { return (c && c.campus) || PORTAL_DEFAULT_CAMPUS; }
+function shStopOf_(c) {
+  const it = teamAnswers_(c).itinerary, home = shHome_(c);
+  return (Array.isArray(it) ? it.slice(1) : []).filter(function (r) { return r && r.campus && r.campus === SH_OTHER[home] && isoDate_(r.from) && isoDate_(r.to) && r.to > r.from; })[0] || null;
+}
+/* the stop written into (dates) or taken out of (null) the application's own trip answer */
+function shPutStop_(c, dates) {
+  const a = teamAnswers_(c), other = SH_OTHER[shHome_(c)]; if (!other) return;
+  c.portal = c.portal || {};
+  const ans = Object.assign({}, a), it = (Array.isArray(a.itinerary) ? a.itinerary : []).map(function (r) { return Object.assign({}, r); });
+  if (!it.length) it.push({ place: SH_NAME[shHome_(c)], from: '', to: '', base: true });
+  const i = it.findIndex(function (r, n) { return n > 0 && r.campus === other; });
+  if (!dates) { if (i > -1) it.splice(i, 1); } else {
+    delete it[0].other;
+    const row = { place: (i > -1 && it[i].place) || SH_NAME[other], from: dates.from, to: dates.to, campus: other };
+    if (i > -1) it[i] = row; else it.splice(1, 0, row);
+  }
+  ans.itinerary = it;
+  if (c.portal.submittedAt && c.portal.form) c.portal.form = Object.assign({}, c.portal.form, { answers: ans }); else c.portal.draft = ans;
+}
+function shLog_(c, by, text) { const at = new Date().toISOString(); c.log = (Array.isArray(c.log) ? c.log : []).concat([{ at: at, by: by, kind: 'note', text: text }]).slice(-CAND_LOG_MAX); c.updated = at; c.updatedBy = by; }
+async function getShares_() { const d = await readJSON('teamShares', { list: [] }); return Array.isArray(d.list) ? d.list.filter(function (x) { return x && x.id && x.tripId; }) : []; }
+/* in beta (30 Dec 2026, Andrew): staff who test it may share a team, on the portal; what a team picks by itself asks nobody until the part is open to everyone */
+async function shReleased_() { const d = await readJSON('beta', {}); return !!(d.open && d.open.shareteams && !(d.off && d.off.shareteams)); }
+function shMutate_(fn) { return mutateKey_('teamShares', { list: [] }, function (d) { d.list = Array.isArray(d.list) ? d.list : []; return fn(d.list, d); }); }
+function shTeam_(s, campus) { return !!(s && !isApplicant_(s) && s.active !== false && SH_OTHER[campus] && (s.isAdmin || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN))); }
+function shNights_(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
+/* what is left of our own days once the stop takes its share: a split, or an offer that runs into them */
+function shTrim_(home, stop, when) {
+  if (!home || !home.from || !home.to || !(stop.from < home.to && stop.to > home.from)) return { from: home.from, to: home.to };
+  return when === 'before' ? { from: stop.to, to: home.to } : { from: home.from, to: stop.from };
+}
+async function shTell_(campus, key, x, by, directors, extra) {
+  try {
+    const who = (await getStaff_()).filter(function (r) {
+      return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus && r.id !== by &&
+        (memberOf_(r, TEAM_DEPT, TEAM_MIN) || isLeaderOf_(r, TEAM_DEPT, TEAM_MIN) || (deptOf_(r) === LEADERSHIP_DEPT && (r.ministry === TEAM_DEPT || (directors && r.ministry === 'Campus Director'))));
+    });
+    const ids = []; for (const r of who) if (await betaOk_(r, 'shareteams')) ids.push(r.id);
+    const d = key === 'shareOther' && x.offer ? x.offer : x.dates;
+    for (const id of ids) await pushNow_(id, key, function (lang) { return Object.assign({ name: x.name || '', range: hospRangeText_(d.from, d.to, lang), n: x.size || '?' }, typeof extra === 'function' ? extra(lang) : extra || {}, { campus: shShort_((extra && extra.of) || (campus === x.to ? x.from : x.to), lang) }); }, 'portal.html?share=' + encodeURIComponent(x.id));
+  } catch (e) { console.error('share tell', e); }
+}
+function shShort_(campus, lang) { return campus === 'poipet' ? (lang === 'km' ? 'ប៉ោយប៉ែត' : 'Poipet') : (lang === 'km' ? 'សៀមរាប' : 'Siem Reap'); }
+/* the second campus's own row: made on a yes, kept in step with the home row, gone when the stop is — unless they have already been there */
+async function shApply_(homeId, by) {
+  const x = (await getShares_()).filter(function (y) { return y.tripId === homeId; })[0];
+  if (!x) return null;
+  const rows = await getTeamTripsRaw_(), id = str_('sh_' + homeId, 60), idx = rows.findIndex(function (r) { return r && r.id === id; }), today = baseToday_();
+  const home = (await getTeamTrips_()).find(function (t) { return t.id === homeId; }) || null, was = idx > -1 && !rows[idx].deleted ? rows[idx] : null, now = new Date().toISOString();
+  let rec = null;
+  if (x.st === 'yes' && home) {
+    rec = cleanTrip_(Object.assign({ metrics: {}, reached: {} }, was || {}, { id: id, name: home.name, org: home.org, country: home.country, from: x.dates.from, to: x.dates.to, focus: (was && was.focus) || home.focus || '',
+      size: home.size, males: home.males, females: home.females, couples: home.couples, families: home.families, status: home.status === 'cancelled' ? 'cancelled' : 'active' }), x.to);
+    if (rec) {
+      rec.shareOf = homeId;
+      const bare = function (r) { const o = Object.assign({}, r); delete o.updated; delete o.updatedBy; return JSON.stringify(o); };
+      if (!was || bare(was) !== bare(rec)) {
+        rec.updated = now; rec.updatedBy = by || '';
+        if (idx > -1) rows[idx] = rec; else rows.push(rec);
+        await writeJSON('teamTrips', rows);
+        try { await hospTripMoved_(rec, was, by, 'share'); } catch (e) { console.error('share: beds', e); }
+        try { await hospTripSized_(rec, was, by, 'share'); } catch (e) { console.error('share: beds', e); }
+      }
+    }
+  } else if (was && (was.from > today || (home && home.status === 'cancelled') || !home)) {
+    if (was.from > today) rows[idx] = { id: id, campus: was.campus, shareOf: homeId, deleted: true, updated: now, updatedBy: by || '' };   // its beds stay booked until Hospitality frees them ("cancelled")
+    else rows[idx] = Object.assign({}, was, { status: 'cancelled', updated: now, updatedBy: by || '' });
+    await writeJSON('teamTrips', rows);
+  } else rec = was;
+  /* what the application carries for the team to read */
+  if (home && home.candidateId) {
+    const cands = await getCandidates_(), c = cands.find(function (r) { return r && r.id === home.candidateId; });
+    if (c && c.type === 'team') {
+      const have = (c.portal && c.portal.stop) || null, live = rec && rec.status !== 'cancelled';
+      const want = live ? { campus: rec.campus, trip: rec.id, from: rec.from, to: rec.to, rooms: (have && have.trip === rec.id && have.rooms) || null, outreach: (have && have.trip === rec.id && have.outreach) || null } : null;
+      if (JSON.stringify(have) !== JSON.stringify(want)) { c.portal = c.portal || {}; if (want) c.portal.stop = want; else delete c.portal.stop; await writeJSON('candidates', cands); }
+    }
+  }
+  return rec;
+}
+/* after the home row was written: the request follows the application (c), or — a team typed in by hand — the row itself (prev = what it was) */
+async function shSync_(trip, c, by, prev) {
+  if (!trip || !trip.id || trip.shareOf) return;
+  const stop = c ? shStopOf_(c) : null, sent = !!(c && c.portal && c.portal.submittedAt), today = baseToday_();
+  const cur = (await getShares_()).filter(function (y) { return y.tripId === trip.id; })[0];
+  if (!cur && !(stop && sent && stop.to > today && trip.status !== 'cancelled')) return;
+  const open = await shReleased_(); if (!cur && !open) return;
+  let tell = '', x = null;
+  const res = await shMutate_(function (list) {
+    tell = ''; x = list.filter(function (y) { return y.tripId === trip.id; })[0] || null;
+    const now = new Date().toISOString(), was = JSON.stringify(x);
+    if (!x) {
+      if (list.length >= SH_MAX.list) return { abort: true, ok: false };
+      x = { id: 'ts' + crypto.randomBytes(6).toString('hex'), tripId: trip.id, from: trip.campus, to: SH_OTHER[trip.campus], msgs: [], at: now, st: 'off' }; list.push(x);
+    }
+    x.name = trip.name || ''; x.size = trip.size == null ? null : trip.size; x.cand = trip.candidateId || '';
+    if (c) {
+      const same = stop && x.dates && stop.from === x.dates.from && stop.to === x.dates.to;
+      if (stop && (sent || x.app)) {
+        const ask = function () { Object.assign(x, { st: 'asked', dates: { from: stop.from, to: stop.to }, when: stop.from < trip.from ? 'before' : 'after', split: false, offer: null, ans: null, via: 'team', app: true, by: by || '', byName: trip.name || '', at: now, note: '' }); tell = 'shareAsk'; };
+        if (x.st === 'off') { if (open && stop.to > today) ask(); }
+        else if (!same) {
+          if (x.st === 'offered' && x.offer && stop.from === x.offer.from && stop.to === x.offer.to) { x.dates = { from: stop.from, to: stop.to }; x.offer = null; x.st = 'yes'; x.app = true; tell = 'shareTook'; }
+          else if (x.st === 'yes') { x.dates = { from: stop.from, to: stop.to }; x.app = true; x.movedAt = now; tell = 'shareMoved'; }
+          else ask();
+        } else x.app = true;
+      } else if (!stop && x.app && sent && x.st !== 'off') { if (x.st !== 'no') tell = 'shareOff'; x.st = 'off'; x.app = false; }
+    } else if (prev && prev.from && prev.to && x.dates && SH_LIVE.indexOf(x.st) > -1 && (prev.from !== trip.from || prev.to !== trip.to)) {   // by hand: a stop that began the day they left us keeps doing so
+      const n = shNights_(x.dates.from, x.dates.to), d = x.dates.from === prev.to ? { from: trip.to, to: addDays_(trip.to, n) } : x.dates.to === prev.from ? { from: addDays_(trip.from, -n), to: trip.from } : null;
+      if (d && d.from !== x.dates.from) { x.dates = d; x.movedAt = now; tell = 'shareMoved'; }
+    }
+    if (!x.dates) { list.splice(list.indexOf(x), 1); x = null; return { abort: true, ok: true }; }
+    return JSON.stringify(x) === was ? { abort: true, ok: true } : { ok: true };
+  });
+  if (!res || !res.ok || !x) return;
+  await shApply_(trip.id, by);
+  if (tell && trip.status !== 'cancelled') await shTell_(x.to, tell, x, by, tell === 'shareAsk');
+}
+/* which of our own plans fall outside the days we would keep: visits on the outreach schedule and the nights beds are booked for */
+function shLoses_(sched, bookings, tripId, home, keep) {
+  const visits = [];
+  ((sched && sched.items) || []).forEach(function (it) { orOccur_(it, home.from, home.to).forEach(function (d) { if (d < keep.from || d > keep.to) visits.push({ date: d, name: it.title || String(it.min || '').split('|').pop() }); }); });
+  let beds = 0, nights = 0;
+  (bookings || []).forEach(function (k) { if (!k || k.tripId !== tripId || k.permanent || !k.from || !k.to) return; const out = shNights_(k.from, k.to) - Math.max(0, shNights_(k.from > keep.from ? k.from : keep.from, k.to < keep.to ? k.to : keep.to)); if (out > 0) { beds += Math.max(Number(k.count) || 0, (k.bedIds || []).length); nights = Math.max(nights, out); } });
+  visits.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  return { visits: visits.slice(0, 40), n: visits.length, beds: beds, nights: nights };
+}
+/* free beds on the tightest night of a stay */
+function shFree_(book, from, to) {
+  const total = (book.rooms || []).reduce(function (a, r) { return a + (r.beds || []).filter(function (b) { return b && !b.out; }).length; }, 0); if (!total) return null;
+  let free = total;
+  for (let d = from, i = 0; d < to && i < 120; d = addDays_(d, 1), i++) { const held = book.bookings.reduce(function (a, k) { return a + (k && k.from && k.from <= d && (k.permanent || (k.to && k.to > d)) ? Math.max(Number(k.count) || 0, (k.bedIds || []).length) : 0); }, 0); free = Math.min(free, total - held); }
+  return Math.max(0, free);
+}
+async function shAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s || isApplicant_(s)) return { out: { ok: false } };
+  if (!(await betaOk_(s, 'shareteams'))) return { out: { ok: false, err: 'beta' } };
+  const run = Object.keys(SH_OTHER).filter(function (c) { return shTeam_(s, c); });
+  return { s: s, run: run, see: run.length > 0 || canLead_(s) };
+}
+async function shBoard_(a) {
+  const today = baseToday_(), from = addDays_(today, -60), pend = await pendingTeamIds_(), byC = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id && c.type === 'team') byC[c.id] = c; });
+  const all = (await getTeamTrips_()).filter(function (t) { return SH_OTHER[t.campus] && t.status !== 'cancelled'; }), live = {}; all.forEach(function (t) { live[t.id] = t; });
+  const od = {}, book = {}; for (const c of Object.keys(SH_OTHER)) { od[c] = orDoc_(await readJSON(orKey_(c), {}), c); book[c] = await getHosp_(c); }
+  const portal = canPortal_(a.s), has = Object.prototype.hasOwnProperty;
+  const teams = all.filter(function (t) { return t.from && t.to && t.to >= from; }).map(function (t) {
+    const c = t.candidateId && has.call(byC, t.candidateId) ? byC[t.candidateId] : null;
+    return { id: t.id, campus: t.campus, name: t.name || '', from: t.from, to: t.to, size: Number(t.size) || 0, pending: !!(t.candidateId && pend[t.candidateId]), of: t.shareOf || '', cand: c && portal && portalMaySee_(a.s, c) ? c.id : '' };
+  }).sort(function (x, y) { return x.from < y.from ? -1 : x.from > y.from ? 1 : 0; });
+  const side = function (tripId, campus) {
+    const sc = has.call(od[campus].scheds, tripId) ? od[campus].scheds[tripId] : null; let beds = 0; book[campus].bookings.forEach(function (k) { if (k && k.tripId === tripId) beds += Math.max(Number(k.count) || 0, (k.bedIds || []).length); });
+    return { beds: beds, hosp: book[campus].rooms.length > 0, sched: sc && sc.pub ? (sc.changed ? 'changed' : 'done') : sc && (sc.items || []).length ? 'draft' : '' };
+  };
+  const shares = (await getShares_()).filter(function (x) { return x.st !== 'off' && live[x.tripId]; }).map(function (x) {
+    const h = live[x.tripId], stop = x.offer && x.st === 'offered' ? x.offer : x.dates, keep = x.st !== 'yes' && (x.split || x.st === 'offered') ? shTrim_(h, stop, x.when) : { from: h.from, to: h.to }, c = h.candidateId && has.call(byC, h.candidateId) ? byC[h.candidateId] : null;
+    if ((x.dates.to > (h.to || '') ? x.dates.to : h.to || '') < from) return null;
+    const o = { id: x.id, trip: x.tripId, stop: x.st === 'yes' ? str_('sh_' + x.tripId, 60) : '', name: h.name, size: Number(h.size) || 0, country: cleanCountry_(h.country) || h.country || '', focus: h.focus || '', from: x.from, to: x.to, home: { from: h.from, to: h.to }, dates: x.dates, offer: x.st === 'offered' ? x.offer : null, when: x.when, split: !!x.split,
+      st: x.st, note: x.note || '', via: x.via || 'staff', byName: x.byName || '', at: x.at || '', ans: x.ans ? { name: x.ans.byName || '', note: x.ans.note || '', at: x.ans.at || '' } : null, travel: x.travel || null,
+      msgs: (x.msgs || []).slice(-60), mayAsk: a.run.indexOf(x.from) > -1, mayAnswer: a.run.indexOf(x.to) > -1, a: side(x.tripId, x.from), b: side(str_('sh_' + x.tripId, 60), x.to), cand: c && portal && portalMaySee_(a.s, c) ? c.id : '' };
+    if (x.st !== 'yes' && (keep.from !== h.from || keep.to !== h.to)) o.keep = keep;
+    if (a.run.indexOf(x.from) > -1) o.loses = shLoses_(od[x.from].scheds[x.tripId], book[x.from].bookings, x.tripId, x.st === 'yes' ? { from: '0000-00-00', to: '9999-12-31' } : h, keep);   // once they said yes: what is still planned outside the days we keep
+    if (o.mayAnswer && x.st === 'asked') { o.free = shFree_(book[x.to], x.dates.from, x.dates.to); o.others = all.filter(function (t) { return t.campus === x.to && t.shareOf !== x.tripId && t.from && t.to && t.from < x.dates.to && t.to > x.dates.from; }).map(function (t) { return t.name; }).slice(0, 6); }
+    return o;
+  }).filter(Boolean);
+  return { ok: true, today: today, campus: a.s.campus, run: a.run, teams: teams.slice(0, 400), shares: shares };
+}
+async function teamShareBoard(username, pin) {
+  const a = await shAuth_(username, pin); if (a.out) return a.out;
+  if (!a.see) return { ok: false, err: 'not_authorized' };
+  return shBoard_(a);
+}
+function shDates_(x) { x = x || {}; const f = cptDay_(x.from), t = cptDay_(x.to); return f && t && t > f && shNights_(f, t) <= 180 ? { from: f, to: t } : null; }
+/* a yes, or an offer taken: our own days first (a split), then the stop — on the application when there is one, else on the row */
+async function shSettle_(x, s) {
+  const home = (await getTeamTrips_()).find(function (t) { return t.id === x.tripId; }); if (!home) return;
+  const keep = x.split ? shTrim_(home, x.dates, x.when) : { from: home.from, to: home.to };
+  if (home.candidateId) {
+    const cands = await getCandidates_(), c = cands.find(function (r) { return r && r.id === home.candidateId; });
+    if (c) {
+      if (keep.from !== home.from || keep.to !== home.to) teamQuickApply_(c, keep, s, 'staff');
+      shPutStop_(c, x.dates); shLog_(c, s.id, SH_NAME[x.to] + ' said yes: ' + x.dates.from + ' – ' + x.dates.to);
+      await writeJSON('candidates', cands); await syncTeamTrip_(c, s.id); await shApply_(x.tripId, s.id); return;
+    }
+  }
+  if (keep.from !== home.from || keep.to !== home.to) {
+    const rows = await getTeamTripsRaw_(), i = rows.findIndex(function (r) { return r && r.id === home.id; }), prev = i > -1 ? rows[i] : home, rec = Object.assign({}, prev, keep, { updated: new Date().toISOString(), updatedBy: s.id });
+    if (i > -1) rows[i] = rec; else rows.push(rec);
+    await writeJSON('teamTrips', rows);
+    try { await hospTripMoved_(rec, prev, s.id, 'share'); } catch (e) { console.error('share: beds', e); }
+  }
+  await shApply_(x.tripId, s.id);
+}
+/* the second campus changed its days in the Teams Database: the request and the application follow, and the first campus hears */
+async function shMovedHere_(rec, prev, s) {
+  if (!prev || (prev.from === rec.from && prev.to === rec.to)) return;
+  let x = null;
+  const res = await shMutate_(function (list) { x = list.filter(function (y) { return y.tripId === rec.shareOf && y.st === 'yes'; })[0]; if (!x) return { abort: true, ok: false }; x.dates = { from: rec.from, to: rec.to }; return { ok: true }; });
+  if (!res.ok) return;
+  const home = (await getTeamTrips_()).find(function (t) { return t.id === rec.shareOf; }), cands = await getCandidates_(), c = home && home.candidateId && cands.find(function (r) { return r && r.id === home.candidateId; });
+  if (c) { shPutStop_(c, x.dates); await writeJSON('candidates', cands); }
+  await shApply_(rec.shareOf, s.id);
+  await shTell_(x.from, 'shareMoved', x, s.id);
+}
+/* a row deleted in the Teams Database: at the second campus it is their "not this time"; at home the stop goes with it */
+async function shGone_(cur, s) {
+  const home = cur.shareOf || cur.id; let x = null;
+  const res = await shMutate_(function (list) { x = list.filter(function (y) { return y.tripId === home && y.st !== 'off'; })[0]; if (!x) return { abort: true, ok: false }; x.st = cur.shareOf ? 'no' : 'off'; x.offer = null; if (cur.shareOf) x.ans = { by: s.id, byName: s.name || '', at: new Date().toISOString(), note: '' }; return { ok: true }; });
+  if (!res.ok) return;
+  await shApply_(home, s.id);
+  await shTell_(cur.shareOf ? x.from : x.to, cur.shareOf ? 'shareNo' : 'shareOff', x, s.id);
+}
+/* op: ask | check | back (take it back) | answer | take (their dates are fine) | hand (the travel day) | note */
+async function teamShareDo(username, pin, op, q) {
+  const a = await shAuth_(username, pin); if (a.out) return a.out;
+  if (!a.see) return { ok: false, err: 'not_authorized' };
+  q = q && typeof q === 'object' ? q : {}; const s = a.s, today = baseToday_(), now = new Date().toISOString(), can = function (c) { return a.run.indexOf(c) > -1; };
+  if (op === 'ask' || op === 'check') {
+    const t = (await getTeamTrips_()).find(function (y) { return y.id === str_(q.trip, 60); });
+    if (!t || t.status === 'cancelled') return { ok: false, err: 'not_found' };
+    if (!can(t.campus)) return { ok: false, err: 'not_authorized' };
+    if (t.shareOf) return { ok: false, err: 'already' };
+    if (!t.from || !t.to || t.to <= today) return { ok: false, err: 'no_dates' };
+    const d = shDates_(q), split = q.how === 'split', when = q.when === 'before' ? 'before' : 'after';
+    if (!d || d.to <= today || d.from < today) return { ok: false, err: 'bad_dates' };
+    if (split ? !(when === 'before' ? d.from === t.from && d.to < t.to : d.to === t.to && d.from > t.from) : d.from < t.to && d.to > t.from) return { ok: false, err: split ? 'bad_split' : 'overlap' };
+    const keep = split ? shTrim_(t, d, when) : { from: t.from, to: t.to };
+    if (op === 'check') { const od = orDoc_(await readJSON(orKey_(t.campus), {}), t.campus); return { ok: true, loses: shLoses_(od.scheds[t.id], (await getHosp_(t.campus)).bookings, t.id, t, keep) }; }
+    let x = null;
+    const res = await shMutate_(function (list) {
+      x = list.filter(function (y) { return y.tripId === t.id; })[0];
+      if (x && SH_LIVE.indexOf(x.st) > -1) return { abort: true, ok: false, err: 'already' };
+      if (!x) { if (list.length >= SH_MAX.list) return { abort: true, ok: false, err: 'too_many' }; x = { id: 'ts' + crypto.randomBytes(6).toString('hex'), tripId: t.id, msgs: [] }; list.push(x); }
+      Object.assign(x, { cand: t.candidateId || '', name: t.name || '', size: t.size == null ? null : t.size, from: t.campus, to: SH_OTHER[t.campus], dates: d, when: when, split: split, st: 'asked', offer: null, ans: null, note: cptText_(q.note, SH_MAX.note), via: 'staff', app: false, by: s.id, byName: s.name || '', at: now });
+      return { ok: true };
+    });
+    if (!res.ok) return res;
+    if (t.candidateId) { const cands = await getCandidates_(), c = cands.find(function (r) { return r && r.id === t.candidateId; }); if (c && shStopOf_(c)) { shPutStop_(c, null); await writeJSON('candidates', cands); } }   // an old "not this time" row: the new ask stands instead
+    await shTell_(x.to, 'shareAsk', x, s.id, true);
+    return shBoard_(a);
+  }
+  const id = str_(q.id, 40); let x = null, tell = null, settle = false;
+  const res = await shMutate_(function (list) {
+    const no = function (err) { return { abort: true, ok: false, err: err }; }; settle = false; tell = null;
+    x = list.filter(function (y) { return y.id === id; })[0]; if (!x || x.st === 'off') return no('not_found');
+    const ask = can(x.from), ans = can(x.to), mark = function () { x.ans = { by: s.id, byName: s.name || '', at: now, note: cptText_(q.note, SH_MAX.note) }; };
+    if (op === 'back') { if (!ask) return no('not_authorized'); if (x.st !== 'asked' && x.st !== 'offered') return no('said_yes'); x.st = 'off'; x.offer = null; tell = [x.to, 'shareOff']; return { ok: true }; }
+    if (op === 'answer') {
+      if (!ans) return no('not_authorized');
+      if (q.a === 'yes') { if (x.st === 'yes') return { abort: true, ok: true }; if (x.dates.to <= today) return no('bad_dates'); x.st = 'yes'; x.offer = null; mark(); settle = true; tell = [x.from, 'shareYes']; return { ok: true }; }
+      if (q.a === 'no') { const lived = x.st === 'yes' && x.dates.from <= today; if (lived) return no('been'); x.st = 'no'; x.offer = null; mark(); settle = 'no'; tell = [x.from, 'shareNo']; return { ok: true }; }
+      const d = shDates_(q); if (!d || d.from < today) return no('bad_dates'); if (x.st === 'yes') return no('said_yes');
+      x.st = 'offered'; x.offer = d; mark(); tell = [x.from, 'shareOther']; return { ok: true };
+    }
+    if (op === 'take') { if (!ask) return no('not_authorized'); if (x.st !== 'offered' || !x.offer) return no('not_found'); x.dates = x.offer; x.offer = null; x.st = 'yes'; x.split = true; settle = true; tell = [x.to, 'shareTook']; return { ok: true }; }
+    if (!ask && !ans) return no('not_authorized');
+    const other = s.campus === x.to ? x.from : s.campus === x.from ? x.to : x.to;
+    if (op === 'hand') {
+      const date = q.date ? cptDay_(q.date) : '', time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(q.time || '')) ? q.time : ''; if (q.date && !date) return no('bad_dates');
+      x.travel = { date: date, time: time, how: cptText_(q.how, SH_MAX.line), who: cptText_(q.who, SH_MAX.line), by: s.id, byName: s.name || '', at: now }; return { ok: true };
+    }
+    if (op === 'note') {
+      const text = cptText_(q.text, SH_MAX.msg); if (!text) return no('empty');
+      x.msgs = (x.msgs || []).concat([{ id: 'm' + crypto.randomBytes(4).toString('hex'), by: s.id, name: s.name || '', campus: s.campus, text: text, at: now }]).slice(-SH_MAX.msgs); tell = [other, 'shareNote', { who: s.name || '', text: text.slice(0, 120), of: s.campus }]; return { ok: true };
+    }
+    return no('bad_op');
+  });
+  if (!res.ok) return res;
+  if (settle === true) await shSettle_(x, s); else if (settle === 'no') await shApply_(x.tripId, s.id);
+  if (tell) await shTell_(tell[0], tell[1], x, s.id, false, tell[2]);
+  return shBoard_(a);
+}
+/* the team, on its portal: add or change the stop (from, to), "not this time" (no), take their dates (take) */
+async function portalTeamStop(username, pin, q) {
+  const a = await applicantCand_(username, pin); if (a.out) return a.out;
+  const c = a.cand; if (c.type !== 'team') return { ok: false, err: 'not_team' };
+  if (!(await shReleased_())) return { ok: false, err: 'beta' };
+  q = q && typeof q === 'object' ? q : {}; if (!SH_OTHER[shHome_(c)]) return { ok: false, err: 'bad_campus' };
+  const trip = await linkedTrip_(c), x = trip && (await getShares_()).filter(function (y) { return y.tripId === trip.id && y.st !== 'off'; })[0];
+  if (q.op === 'take') {
+    if (!x || x.st !== 'offered' || !x.offer) return { ok: false, err: 'not_found' };
+    await shMutate_(function (list) { const y = list.filter(function (z) { return z.id === x.id; })[0]; if (!y || y.st !== 'offered' || !y.offer) return { abort: true, ok: false }; y.dates = y.offer; y.offer = null; y.st = 'yes'; y.split = true; return { ok: true }; });
+    const y = (await getShares_()).filter(function (z) { return z.id === x.id; })[0]; if (y && y.st === 'yes') { await shSettle_(y, a.s); await shTell_(y.to, 'shareTook', y, a.s.id); await shTell_(y.from, 'shareTook', y, a.s.id); }
+    return portalBoot(username, pin);
+  }
+  if (q.op === 'no') {
+    if (x && x.st === 'yes' && x.dates.from <= baseToday_()) return { ok: false, err: 'been' };
+    shPutStop_(c, null); const it = teamAnswers_(c).itinerary; if (it && it[0]) it[0].other = 'no'; shLog_(c, a.s.id, SH_NAME[SH_OTHER[shHome_(c)]] + ': not this time');
+    if (x && !x.app) { await shMutate_(function (list) { const y = list.filter(function (z) { return z.id === x.id; })[0]; if (!y) return { abort: true, ok: false }; y.st = 'off'; y.offer = null; return { ok: true }; }); await shTell_(x.to, 'shareOff', x, a.s.id); await shTell_(x.from, 'shareOff', x, a.s.id, false, { of: x.to }); }
+  } else {
+    const d = shDates_(q); if (!d || d.to <= baseToday_()) return { ok: false, err: 'bad_dates' };
+    if (x && x.st === 'yes' && x.dates.from <= baseToday_()) return { ok: false, err: 'been' };
+    shPutStop_(c, d); shLog_(c, a.s.id, 'Would like to visit ' + SH_NAME[SH_OTHER[shHome_(c)]] + ' as well: ' + d.from + ' – ' + d.to);
+    if (x && !x.app) await shMutate_(function (list) { const y = list.filter(function (z) { return z.id === x.id; })[0]; if (!y) return { abort: true, ok: false }; y.app = true; return { ok: true }; });
+  }
+  await writeJSON('candidates', a.rows); await syncTeamTrip_(c, a.s.id);
+  return portalBoot(username, pin);
+}
+/* what the team is told: where it stands, never who said what inside */
+async function shAppOut_(c, trip) {
+  const home = shHome_(c), to = SH_OTHER[home]; if (!to || !trip) return null;
+  const x = (await getShares_()).filter(function (y) { return y.tripId === trip.id && y.st !== 'off'; })[0]; if (!x) return null;
+  const s = (c.portal && c.portal.stop) || {};
+  return { campus: x.to, st: x.st, from: x.dates.from, to: x.dates.to, offer: x.st === 'offered' ? x.offer : null, note: (x.ans && x.ans.note) || '', when: x.when, split: x.st !== 'yes' && !!x.split, via: x.via || '', keep: x.st !== 'yes' && x.split ? shTrim_(trip, x.dates, x.when) : null, travel: x.st === 'yes' && x.travel && (x.travel.date || x.travel.how) ? { date: x.travel.date, time: x.travel.time, how: x.travel.how, who: x.travel.who } : null, rooms: s.rooms ? s.rooms.beds : 0 };
+}
+/* where a team is on a day: at its stop from the day it arrives there (the travel day counts as arriving), else at home */
+function shCampusOn_(c, day) {
+  const s = c && c.portal && c.portal.stop, home = shHome_(c); if (!s || !s.from || !s.to) return home;
+  const t = teamQuickNow_(teamAnswers_(c)), before = t.from && s.from < t.from;
+  if (day < s.from) return home; if (before) return day < s.to ? s.campus : home; return s.campus;
+}
+/* the visits a team reads: both campuses' published schedules, each day where it is */
+function shVisits_(c) {
+  const a = (c && c.portal && c.portal.outreach) || null, s = c && c.portal && c.portal.stop, b = (s && s.outreach) || null; if (!s) return a; if (!a && !b) return null;
+  const tag = function (o, campus) { return ((o && o.visits) || []).map(function (v) { return Object.assign({}, v, { campus: campus }); }); };
+  return { at: [(a && a.at) || '', (b && b.at) || ''].sort()[1], note: [a && a.note, b && b.note].filter(Boolean).join('\n'), visits: tag(a, shHome_(c)).concat(tag(b, s.campus)).sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : (x.from || '') < (y.from || '') ? -1 : (x.from || '') > (y.from || '') ? 1 : 0; }) };
+}
+async function stopTrip_(c) { const s = c && c.portal && c.portal.stop; return s && s.trip ? (await getTeamTripsRaw_()).find(function (r) { return r && r.id === s.trip && !r.deleted; }) || null : null; }
+/* the home row's dates stretched over the stop: is the team in Cambodia with us at all */
+function shSpan_(trip, stop) { return !stop || !trip ? trip : Object.assign({}, trip, { from: !trip.from || stop.from < trip.from ? stop.from : trip.from, to: !trip.to || stop.to > trip.to ? stop.to : trip.to }); }
+/* the boot, for one line on Outreach Teams' Dashboard: what waits for my campus's answer, and what came back in the last two weeks */
+async function shGlance_(s) {
+  if (!s || isApplicant_(s) || !SH_OTHER[s.campus] || !(await betaOk_(s, 'shareteams'))) return null;
+  const team = shTeam_(s, s.campus), dir = deptOf_(s) === LEADERSHIP_DEPT && s.ministry === 'Campus Director'; if (!team && !dir) return null;
+  const list = (await getShares_()).filter(function (x) { return x.st !== 'off' && (x.from === s.campus || x.to === s.campus); }); if (!list.length) return { team: team, items: [] };
+  const dead = {}, today = baseToday_(), since = new Date(Date.now() - 14 * 864e5).toISOString(); (await getTeamTripsRaw_()).forEach(function (t) { if (t && (t.deleted || t.status === 'cancelled')) dead[t.id] = 1; });
+  const items = [];
+  list.forEach(function (x) {
+    if (dead[x.tripId] || x.dates.to < today) return; const o = function (k, at, d, more) { items.push(Object.assign({ k: k, id: x.id, name: x.name, from: d.from, to: d.to, campus: x.from === s.campus ? x.to : x.from, at: at }, more || {})); };
+    if (x.st === 'asked' && x.to === s.campus) o('ask', x.at, x.dates, { size: x.size });
+    if (!team) return;
+    if (x.from === s.campus && x.ans && (x.ans.at > since || x.st === 'offered')) o(x.st === 'yes' ? 'yes' : x.st === 'no' ? 'no' : x.st === 'offered' ? 'other' : '', x.ans.at, x.offer || x.dates);
+    if (x.to === s.campus && x.st === 'yes' && x.movedAt && x.movedAt > since) o('moved', x.movedAt, x.dates);
+    const m = (x.msgs || []).slice(-1)[0]; if (m && m.campus !== s.campus && m.at > since) o('note', m.at, x.dates, { who: m.name, text: m.text.slice(0, 120) });
+  });
+  return { team: team, items: items.filter(function (i) { return i.k; }).slice(0, 30) };
 }
 
 /* ==================== Outreach schedules and the ministries directory (public/teams/36-outreach.js, Dec 2026, Andrew) ====================
@@ -12348,6 +12756,7 @@ async function orSyncAll_(campus) {
     const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
     const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, orGroupsWho_(pub.groups, c), sc.coord).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
+    if (t.shareOf) { const st = c.portal && c.portal.stop; if (st && st.trip === t.id && JSON.stringify(st.outreach || null) !== JSON.stringify(want)) { st.outreach = want; changed = true; } return; }   // its second campus's schedule
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
     c.portal = c.portal || {}; c.portal.outreach = want; changed = true;
@@ -12814,7 +13223,9 @@ async function syncTeamRooms_(campus, bookings) {
   trips.forEach(function (t) {
     const c = rows.find(function (r) { return r && r.id === t.candidateId; });
     if (!c) return;
-    const want = byTrip[t.id] || null, have = (c.portal && c.portal.rooms) || null;
+    const want = byTrip[t.id] || null;
+    if (t.shareOf) { const st = c.portal && c.portal.stop; if (st && st.trip === t.id && JSON.stringify(st.rooms || null) !== JSON.stringify(want)) { st.rooms = want; changed = true; } return; }   // its second campus's beds
+    const have = (c.portal && c.portal.rooms) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
     c.portal = c.portal || {}; c.portal.rooms = want; changed = true;
   });
@@ -13093,6 +13504,28 @@ function whoNames_(k) {
   return names;
 }
 const WHOS_COMING = 45;
+/* ☰ → Teams on campus (30 Dec 2026, Andrew: "filter through like Poipet and Siem Reap … teams that are currently there and teams that are upcoming"):
+   both campuses' outreach teams in one answer — here tonight, and coming in the next WHOS_COMING days. From SR Hospitality's bookings, as Who's here,
+   and a team in the Teams Database with no beds booked (Poipet books none yet). Names, dates and how many; faces are whosHereTeamPhotos'. */
+async function teamsAt_(campus) {
+  const w = await whosHere_(campus), today = w.date, book = await getHosp_(campus), booked = {}, pend = await pendingTeamIds_(), cands = await getCandidates_();
+  (book.bookings || []).forEach(function (k) { if (k && k.tripId) booked[k.tripId] = 1; });
+  const here = (w.groups.team || []).slice(), coming = (w.coming || []).slice();
+  (await getTeamTrips_()).forEach(function (t) {
+    if (!t || t.campus !== campus || t.status === 'cancelled' || booked[t.id] || !t.from || !t.to || t.to <= today || (t.candidateId && pend[t.candidateId])) return;
+    if (t.from > today) { if (t.from <= addDays_(today, WHOS_COMING)) coming.push({ name: t.name || '', from: t.from, to: t.to, count: Number(t.size) || 0 }); return; }
+    const c = t.candidateId ? cands.find(function (y) { return y && y.id === t.candidateId; }) : null, people = c ? teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) : [];
+    here.push({ name: t.name || '', from: t.from, to: t.to, count: Math.max(Number(t.size) || 0, people.length), people: people, candidateId: c ? c.id : '' });
+  });
+  coming.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+  return { here: here, coming: coming, any: here.length + coming.length > 0 };
+}
+async function getTeamsHere(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  const at = {}; for (const c of CAMPUS_IDS_) at[c] = await teamsAt_(c);
+  return { ok: true, date: baseToday_(), campus: s.campus, at: at };
+}
 async function getWhosHere(username, pin, campus) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
@@ -13150,13 +13583,11 @@ async function whosHereTeamPhotos(username, pin, candidateId) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const cand = (await getCandidates_()).find(function (c) { return c && c.id === str_(candidateId, 60) && c.type === 'team'; });
-  if (!cand || (cand.campus && cand.campus !== s.campus && !s.isAdmin)) return { ok: false, err: 'not_found' };
-  /* faces only of a team staying on campus tonight (who's here) — any team, coming or cancelled, was open to every staff
-     member (access audit, Nov 2026); Hospitality and those who work that application see them any time */
-  if (!(s.isAdmin || canHosp_(s) || (canPortal_(s) && portalMaySee_(s, cand)))) {
-    const today = baseToday_(), d = await getHosp_(cand.campus || s.campus), trips = await getTeamTrips_();
-    const mine = {}; trips.forEach(function (t) { if (t && t.candidateId === cand.id) mine[t.id] = 1; });   // the same link getWhosHere follows
-    const here = (d.bookings || []).some(function (k) { return k && k.tripId && mine[k.tripId] && k.from && k.from <= today && (k.permanent || (k.to && k.to > today)); });
+  if (!cand) return { ok: false, err: 'not_found' };
+  /* faces only of a team staying on a campus tonight — either one, since Teams on campus shows both (30 Dec 2026) — not of any team, coming or
+     cancelled (access audit, Nov 2026); Hospitality and those who work that application see them any time */
+  if (!(s.isAdmin || (canHosp_(s) && (!cand.campus || cand.campus === s.campus)) || (canPortal_(s) && portalMaySee_(s, cand)))) {
+    let here = false; for (const c of CAMPUS_IDS_) if (!here) here = (await teamsAt_(c)).here.some(function (g) { return g.candidateId === cand.id; });
     if (!here) return { ok: false, err: 'not_found' };
   }
   const store = await getTeamPhotos_(cand), out = {};
@@ -13860,7 +14291,7 @@ async function dutyPeople_(campus, week, extras) {
       /* when the team is out on its outreach this week (Dec 2026, Andrew: "outreach teams are out doing ministry, and so they're not
          able to come and help out with the kitchen"): its published schedule as the team sees it (cand.portal.outreach — local outreach
          included, the base's own weekly rhythm left out), by day of this week, so the page can say who clashes with which row */
-      const ov = c && c.portal && c.portal.outreach && Array.isArray(c.portal.outreach.visits) ? c.portal.outreach.visits : [];
+      const op = c && c.portal && (t.shareOf ? c.portal.stop && c.portal.stop.trip === t.id && c.portal.stop.outreach : c.portal.outreach), ov = op && Array.isArray(op.visits) ? op.visits : [];
       const busy = [];
       ov.forEach(function (v) {
         if (!v || v.base || !v.date) return;
@@ -14101,12 +14532,12 @@ async function dutyPublished_(campus, week) {
    or a team whose dates in Cambodia take in this week or next — not before,
    it would only confuse). mine: the names to pick out — theirs, or everyone
    on the team. */
-async function applicantSchedules_(cand, trip) {
+async function applicantSchedules_(cand, trip, at) {
   const wk = dutyThisWeek_(), nx = addDays_(wk, 7), end = addDays_(nx, 6);
   const here = !cand.archived && (cand.stage === 'arrived' || !!(trip && trip.from && trip.to && trip.from <= end && trip.to >= wk));
   const out = { here: here, week: wk, nextWeek: nx, kitchen: null, chores: null, next: { kitchen: null, chores: null }, mine: [] };
   if (!here) return out;
-  const campus = cand.campus || PORTAL_DEFAULT_CAMPUS;
+  const campus = at || cand.campus || PORTAL_DEFAULT_CAMPUS;
   Object.assign(out, await dutyPublished_(campus, wk));
   out.next = await dutyPublished_(campus, nx);
   out.mine = cand.type === 'team' ? teamPeople_(cand).map(function (p) { return p.name; }) : [str_(cand.name, 120)].filter(Boolean);
@@ -18550,7 +18981,7 @@ function portalAppOut_(c) {
     visaOpen: visaOpen_(c),
     rooms: c.type === 'team' ? ((c.portal && c.portal.rooms) || null) : undefined,
     quick: c.type === 'team' ? ((c.portal && c.portal.quick) || null) : undefined,   // the last change of dates / head count, by which side
-    outreach: c.type === 'team' ? ((c.portal && c.portal.outreach) || null) : undefined,   // the outreach schedule, once published (36-outreach.js)
+    outreach: c.type === 'team' ? shVisits_(c) : undefined,   // the outreach schedule, once published (36-outreach.js)
     photos: c.type === 'team' ? ((c.portal && c.portal.photos) || null) : undefined,
     answers: (c.portal && c.portal.form && c.portal.form.answers) || (c.portal && c.portal.draft) || {},
     draftAt: (c.portal && c.portal.draftAt) || null,
@@ -19123,7 +19554,7 @@ async function teamAppGate_(username, pin, candidateId) {
   if (!s) return { out: { ok: false } };
   const rows = await getCandidates_(), cand = rows.find(function (r) { return r && r.id === str_(candidateId, 60); });
   if (!cand || cand.type !== 'team') return { out: { ok: false, err: 'not_found' } };
-  if (!(s.isAdmin || hrCandOk_(s, cand) || canLogFor_(s, cand.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN))) return { out: { ok: false, err: 'not_authorized' } };
+  if (!(s.isAdmin || hrCandOk_(s, cand) || canLogFor_(s, cand.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN) || (cand.portal && cand.portal.stop && canLogFor_(s, cand.portal.stop.campus, TEAM_DEPT, TEAM_MIN)))) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, rows: rows, cand: cand };
 }
 /* Who has joined (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): someone who tapped their name on the
@@ -19305,33 +19736,40 @@ async function teamTestsFor(username, pin, candidateId) {
    application's account, the other signing in to the team's app with her own, as a co-leader) */
 function teamLeads_(key) { return key === 'leader' || /^co\|/.test(String(key || '')); }
 async function teamBootOut_(a, view) {
-  const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
+  const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS, at = shCampusOn_(c, baseToday_());   // at: where the team is today (its home campus, or its stop at the other)
   const acc = await viewAccess_(), bibleDoc = view ? { people: {} } : await readJSON('bibleRead', { people: {} });
   const trip = (await linkedTrip_(c)) || (!c.archived && !view ? await syncTeamTrip_(c, a.s.id) : null);   // staff looking writes nothing
   const people = teamPhotoPeople_(c), me = people.find(function (p) { return p.key === a.key; }) || {};
-  const sch = await applicantSchedules_(c, trip);
+  const stop = await stopTrip_(c), span = shSpan_(trip, stop), share = await shAppOut_(c, trip);
+  const sch = await applicantSchedules_(c, span, at);
   const today = baseToday_();
   const ids = {};
-  Object.keys((trip && trip.weeks) || {}).forEach(function (k) { const b = trip.weeks[k] && trip.weeks[k].by; if (b) ids[b] = 1; });
+  const both = teamTripOut_(trip);   // the numbers of both campuses in one list: the second one's weeks as s1, s2…
+  if (both && stop) {
+    both.weeks = Object.assign({}, both.weeks || {}); Object.keys(stop.weeks || {}).forEach(function (k) { both.weeks['s' + k] = stop.weeks[k]; });
+    both.metrics = Object.assign({}, both.metrics); Object.keys(stop.metrics || {}).forEach(function (k) { both.metrics[k] = (Number(both.metrics[k]) || 0) + (Number(stop.metrics[k]) || 0); });
+  }
+  Object.keys((both && both.weeks) || {}).forEach(function (k) { const b = both.weeks[k] && both.weeks[k].by; if (b) ids[b] = 1; });
   const byName = {};
   (await getStaff_()).forEach(function (r) { if (r && ids[r.id]) byName[r.id] = String(r.name || '').split(' ')[0]; });
   return { ok: true, teamApp: true,
     staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: teamLeads_(a.key) ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
     profile: view ? {} : Object.assign({ email: a.s.email || '' }, viewOn_(acc, 'team', 'tests') ? teamTestsMine_(((await readJSON('tests:' + c.id, { people: {} })).people || {})[String(a.s.id)]) : {}),
-    team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (trip && trip.from) || '', to: (trip && trip.to) || '',
+    team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (span && span.from) || '', to: (span && span.to) || '',
+      at: at, stops: stop && trip ? [{ campus: campus, from: trip.from, to: trip.to }, { campus: stop.campus, from: stop.from, to: stop.to }].sort(function (x, y) { return x.from < y.from ? -1 : 1; }) : null, share: share,
       leader: teamLeads_(a.key), me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
-    trip: teamTripOut_(trip), byName: byName,
-    weeks: trip ? tripWeeksOf_(trip.from, trip.to).map(function (w) { return Object.assign({}, w, { open: w.from <= today }); }) : [],
+    trip: both, byName: byName,
+    weeks: trip ? tripWeeksOf_(trip.from, trip.to).map(function (w) { return Object.assign({}, w, { open: w.from <= today }, stop ? { campus: campus } : {}); }).concat(stop ? tripWeeksOf_(stop.from, stop.to).map(function (w) { return Object.assign({}, w, { n: 's' + w.n, num: w.n, open: w.from <= today, campus: stop.campus }); }) : []).sort(function (x, y) { return x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) : [],
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
-    outreach: (c.portal && c.portal.outreach) || null,
-    schedules: sch.here ? await stuSchedules_(campus) : { ok: true, here: false },
-    resources: resourcesAt_((await getResources_()).items, campus),
+    outreach: shVisits_(c),
+    schedules: sch.here ? await stuSchedules_(at) : { ok: true, here: false },
+    resources: resourcesAt_((await getResources_()).items, at),
     access: { off: acc.team.off },
     votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
     view: view ? { joined: teamAppJoined_(c) } : undefined,
     hunt: viewOn_(acc, 'team', 'hunt') ? huntOut_(await huntList_(campus), await huntDone_(c.id)) : null,
-    cafeEvents: view ? (await cevSoon_(await cevDoc_(campus))).map(function (e) { return cevOut_(e, '', false); }) : await cevTeamOut_(a),   // the Cafe's events and whether I'm joining
-    churches: viewOn_(acc, 'team', 'churches') ? await churchesTeamOut_(campus) : [],
+    cafeEvents: view ? (await cevSoon_(await cevDoc_(at))).map(function (e) { return cevOut_(e, '', false); }) : await cevTeamOut_(a),   // the Cafe's events and whether I'm joining
+    churches: viewOn_(acc, 'team', 'churches') ? await churchesTeamOut_(at) : [],
     bible: !view && viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
 }
 /* A team's own GP app, as the team sees it, with its real data (Dec 2026, Andrew: "on the portal for admins … see the view of each of
@@ -19360,7 +19798,7 @@ async function teamCall(username, pin, fn, args) {
   if (TEAM_TEST_FNS[fn]) return teamTestSave_(a, fn, args[0]);   // their own tests, kept with their team's (tests:<candId>)
   if (fn === 'teamTests') return teamTestsOut_(a);
   if (fn === 'cafeEventRsvp') {   // the Cafe's events: I'll join / not this time, with their team's name
-    const res = await cevRsvp_(a.cand.campus || PORTAL_DEFAULT_CAMPUS, str_(args[0], 40), 't:' + a.s.id, a.s.name || '', teamName_(a.cand), args[1] === null ? null : !!args[1]);
+    const res = await cevRsvp_(shCampusOn_(a.cand, baseToday_()), str_(args[0], 40), 't:' + a.s.id, a.s.name || '', teamName_(a.cand), args[1] === null ? null : !!args[1]);
     if (!res || !res.ok) return res || { ok: false };
     return { ok: true, cafeEvents: await cevTeamOut_(a) };
   }
@@ -19371,12 +19809,15 @@ async function teamCall(username, pin, fn, args) {
     return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : fn === 'bibleAudio' ? bibleAudio(me, null, args[0]) : bibleText(me, null, args[0], args[1], args[2]);
   }
   if (fn === 'getDuty') {   // a published week, to read, while the team is here
-    const trip = await linkedTrip_(a.cand);
-    if (!(await applicantSchedules_(a.cand, trip)).here) return { ok: true, kind: args[0], week: args[1], canEdit: false, sched: null };
-    const kind = args[0], week = args[1], campus = a.cand.campus || PORTAL_DEFAULT_CAMPUS;
+    const trip = await linkedTrip_(a.cand), stop = await stopTrip_(a.cand);
+    if (!(await applicantSchedules_(a.cand, shSpan_(trip, stop))).here) return { ok: true, kind: args[0], week: args[1], canEdit: false, sched: null };
+    const kind = args[0], week = args[1];
     if (!Object.prototype.hasOwnProperty.call(DUTY_KINDS, kind) || !isSunday_(week)) return { ok: false, err: 'bad_week' };
+    /* the campus the team is at that week; a week it moves in has both (campuses), the one it is at today — or at the week's end — first */
+    const at = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return shCampusOn_(a.cand, addDays_(week, i)); }), today = baseToday_(), now = today >= week && today <= addDays_(week, 6) ? shCampusOn_(a.cand, today) : at[6];
+    const campuses = stop ? at.filter(function (c, i) { return at.indexOf(c) === i; }) : [now], campus = campuses.indexOf(args[2]) > -1 ? args[2] : now;
     const dd = await getDutyDoc_(campus), rec = dd[kind].weeks[week] || null;
-    return { ok: true, kind: kind, week: week, canEdit: false, sched: rec && rec.published ? dutyOut_(rec, week, kind, dd.km) : null };
+    return Object.assign({ ok: true, kind: kind, week: week, canEdit: false, sched: rec && rec.published ? dutyOut_(rec, week, kind, dd.km) : null }, stop ? { campus: campus, campuses: campuses } : {});
   }
   if (fn === 'teamSaveWeek') {
     if (a.cand.stage !== 'arrived') return { ok: false, err: 'not_arrived' };
@@ -21669,7 +22110,7 @@ async function portalBoot(username, pin) {
     const out = { ok: true, role: 'applicant', me: portalMeOut_(s), application: portalAppOut_(cand), form: await formOf_(cand) };
     if (cand.type === 'team') {
       const trip = (await linkedTrip_(cand)) || (!cand.archived ? await syncTeamTrip_(cand, s.id) : null);
-      out.application.trip = teamTripOut_(trip);
+      out.application.trip = teamTripOut_(trip); out.shareOn = await shReleased_(); const sh = await shAppOut_(cand, trip); out.application.share = sh && (out.shareOn || sh.st === 'yes') ? sh : null;   // in beta a team reads only what both campuses have agreed
       out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
       out.schedules = await applicantSchedules_(cand, trip);
     } else out.schedules = await applicantSchedules_(cand, null);
@@ -21691,7 +22132,7 @@ async function portalBoot(username, pin) {
   const intakes = await intakesAll_(), dated = {};   // every school's intakes, and which one each student is applying for
   for (const cp of Object.keys(PORTAL_CAMPUSES)) for (const k of PORTAL_CAMPUSES[cp]) dated[cp + '|' + k] = intakes[cp][k];
   return {
-    ok: true, role: portalRole_(s), me: portalStaffOut_(s), intakes: intakes,
+    ok: true, role: portalRole_(s), me: portalStaffOut_(s), intakes: intakes, shareOn: await betaOk_(s, 'shareteams'),
     applicants: seen.map(function (c) {
       const o = portalCandOut_(c, byId);
       if (c.type === 'team') o.teamTrip = teamTripOut_(tripOf[c.id]);
@@ -21784,9 +22225,10 @@ function cleanStays_(v) {
     let from = isoDate_(row.from), to = isoDate_(row.to);
     if (from && to && to < from) { const x = from; from = to; to = x; }
     const place = String(row.place == null ? '' : row.place).trim().slice(0, 80);
-    if (i === 0) { out.push({ place: place, from: from, to: to, base: true }); return; }
+    if (i === 0) { out.push(Object.assign({ place: place, from: from, to: to, base: true }, row.other === 'no' ? { other: 'no' } : {})); return; }   // other: 'no' — our other campus, not this time
     if (!place && !from && !to) return;
-    out.push({ place: place, from: from, to: to });
+    const campus = SH_OTHER[row.campus] ? row.campus : shPlace_(place);   // a stop at our other campus, picked or plainly typed
+    out.push(Object.assign({ place: place, from: from, to: to }, campus ? { campus: campus, place: place || SH_NAME[campus] } : {}));
   });
   return out.length ? out : null;
 }
@@ -22355,7 +22797,7 @@ async function portalViewAs(username, pin, opts) {
     await withIntake_(out, cand);
     if (cand.type === 'team') {
       const trip = await linkedTrip_(cand);
-      out.application.trip = teamTripOut_(trip);
+      out.application.trip = teamTripOut_(trip); out.shareOn = await betaOk_(a.s, 'shareteams'); out.application.share = await shAppOut_(cand, trip);
       out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
       out.schedules = await applicantSchedules_(cand, trip);
     } else out.schedules = await applicantSchedules_(cand, null);
@@ -22382,7 +22824,7 @@ async function portalViewAs(username, pin, opts) {
   const me = { id: 'preview', name: cand.name, username: 'sample', email: cand.email, phone: cand.phone, messenger: 'whatsapp', country: cand.country, campus: campus, type: type, school: school };
   /* View as applicant shows this week's real schedules, as someone here would see them */
   const schedules = await applicantSchedules_(Object.assign({}, cand, { stage: 'arrived' }), null);
-  return withIntake_({ ok: true, preview: 'sample', role: 'applicant', me: me, application: portalAppOut_(cand), form: formAt_(forms[formKeyOf_(cand)], cand.campus), strengths: strengthsOut_(cand, { people: {} }), schedules: schedules }, cand);
+  return withIntake_({ ok: true, preview: 'sample', role: 'applicant', shareOn: await betaOk_(await verifyStaff_(username, pin), 'shareteams'), me: me, application: portalAppOut_(cand), form: formAt_(forms[formKeyOf_(cand)], cand.campus), strengths: strengthsOut_(cand, { people: {} }), schedules: schedules }, cand);
 }
 /* ==================== the leader reference ====================
    International applicants (and every staff / volunteer applicant) send one
@@ -22571,7 +23013,7 @@ async function signStatus_(c) {
 function signLinkMaker_(s, c) {
   if (!s) return false;
   if (!c || c.type !== 'team') return true;
-  return !!(s.isAdmin || isPortalAdmin_(s) || canLogFor_(s, c.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN));
+  return !!(s.isAdmin || isPortalAdmin_(s) || canLogFor_(s, c.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN) || (c.portal && c.portal.stop && canLogFor_(s, c.portal.stop.campus, TEAM_DEPT, TEAM_MIN)));
 }
 async function portalSignLink(username, pin, candidateId) {
   const s0 = await verifyStaff_(username, pin);
@@ -23321,6 +23763,7 @@ async function portalDeleteApplicant(username, pin, candidateId) {
     const trips = await getTeamTripsRaw_();
     const tr = trips.find(function (r) { return r && r.candidateId === cand.id && !r.deleted; });
     if (tr && tr.status !== 'cancelled') { tr.status = 'cancelled'; tr.updated = new Date().toISOString(); tr.updatedBy = me.id; await writeJSON('teamTrips', trips); }
+    if (tr) try { await shApply_(tr.id, me.id); } catch (e) { console.error('share: application deleted', e); }
   }
   let accountRemoved = false;
   if (cand.staffId) {
@@ -25000,7 +25443,7 @@ async function cafeEventRsvp(username, pin, id, yes) {
   return Object.assign({ ok: true }, await cevGlance_(s));
 }
 async function cevTeamOut_(a) {
-  const campus = a.cand.campus || PORTAL_DEFAULT_CAMPUS;
+  const campus = shCampusOn_(a.cand, baseToday_());
   return cevSoon_(await cevDoc_(campus)).map(function (e) { return cevOut_(e, 't:' + a.s.id, false); });
 }
 async function cafeDay_(campus, date) {
@@ -31297,7 +31740,11 @@ async function getQuarterReport(username, pin, campus, year, q) {
   const want = function (key) { return V.full || V.keys.indexOf(key) > -1; };
   const [rows, staffAll, survey, doc] = await Promise.all([withTeamRows_(await getEntries_()), getStaff_(), V.full ? getSurvey_() : [], qrDoc_(campus)]);
   /* the weekly rows: this week year's, and last year's when "last quarter" is its Q4 */
-  const entries = {}, prev = {};
+  const entries = {}, prev = {}, both = {};   // both: what to take away again when the two campuses are added up (a team that visited both)
+  if (V.full) rows.forEach(function (r) {
+    if (r.campus !== SH_BOTH) return; const y = yearOf_(r), k = y === Q.year ? 'now' : Q.q === 1 && y === Q.year - 1 ? 'prev' : ''; if (!k) return;
+    const m = (both[k] = both[k] || {}), key = r.dept + '|' + r.ministry + '|' + r.metric; (m[key] = m[key] || {})[String(r.week)] = Number(r.value) || 0;
+  });
   rows.forEach(function (r) {
     if (r.campus !== campus || QR_NEVER.indexOf(r.metric) > -1) return;
     const dept = normDept_(r.dept, r.ministry, r.campus), val = Number(r.value), y = yearOf_(r);
@@ -31319,6 +31766,7 @@ async function getQuarterReport(username, pin, campus, year, q) {
   });
   const out = { ok: true, campus: campus, year: Q.year, q: Q.q, from: R.from, to: R.to, weeks: wk, today: today, done: R.to < today,
     full: V.full, board: !!V.board, entries: entries, prev: Q.q === 1 ? prev : null, people: people };
+  if (both.now || both.prev) out.both = both;
   if (V.full) {
     out.depts = depts;
     out.mix = staff.map(function (r) { return { campus: campus, staffType: r.staffType || '', country: r.country || '' }; });
@@ -34387,7 +34835,10 @@ function thItems_(t, c, x) {
   const today = x.today, sc = x.sched, out = [], size = Number(t.size) || 0;
   const add = function (k, done, o) { out.push(Object.assign({ k: k, who: TH_WHO[k], done: !!done }, o || {})); };
   const beds = x.beds || 0, rooms = !!beds && beds >= size, sched = !!(sc && sc.pub) && !sc.changed;
-  if (c) {
+  if (t.shareOf) {   // a team our other campus shares with us: the papers are theirs, the beds and the schedule here are ours
+    if (x.hosp) add('rooms', rooms, beds && size ? { n: beds, of: size } : {});
+    add('schedule', sched, { part: sc && sc.pub ? 'changed' : sc && (sc.items || []).length ? 'draft' : '' });
+  } else if (c) {
     const st = {}; teamSteps_(c).forEach(function (y) { st[y.id] = y; });
     const ppl = teamPhotoPeople_(c), of = Math.max(ppl.length, size), sg = (c.portal && c.portal.signed) || {}, came = st.arrived.done;
     add('form', st.form.done); add('call1', st.call1.done, { wait: st.form.done ? '' : 'form' });
@@ -34450,7 +34901,7 @@ async function thGet(username, pin) {
     if (t.to && t.to <= today && t.to.slice(0, 4) === Y && came) { year.teams++; year.people += Number(t.size) || 0; year.gospel += Number(m['People Heard the Gospel']) || 0; const k = cleanCountry_(t.country) || str_(t.country, 60); if (k) lands[k] = 1; }
     const state = !t.from || !t.to ? 'nodate' : t.to < today ? 'left' : t.from <= today ? 'here' : 'coming';
     if (state === 'left' && t.to < addDays_(today, -TH_LEFT)) return;
-    const o = { id: t.id, name: t.name || '', country: cleanCountry_(t.country) || t.country || '', from: t.from || '', to: t.to || '', size: Number(t.size) || 0, state: state, cand: c ? c.id : '', open: !!c && portal && portalMaySee_(s, c) };
+    const o = { id: t.id, name: t.name || '', country: cleanCountry_(t.country) || t.country || '', from: t.from || '', to: t.to || '', size: Number(t.size) || 0, state: state, cand: c ? c.id : '', open: !!c && portal && portalMaySee_(s, c), of: t.shareOf || '' };
     if (state === 'left') {
       if (!came) return;   // never came: nothing to thank them for, nothing to wait for
       if (c && c.stage !== 'arrived' && !c.archived) o.tick = true;   // staff never ticked Arrived, so the team can't enter its numbers
@@ -35936,6 +36387,10 @@ const HANDLERS = {
   getTeamTrips: function (a) { return getTeamTrips(a[0], a[1], a[2]); },
   portalSaveTeamWeek: function (a) { return portalSaveTeamWeek(a[0], a[1], a[2], a[3], a[4]); },
   portalStaffSaveTeamWeek: function (a) { return portalStaffSaveTeamWeek(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  portalTeamStop: function (a) { return portalTeamStop(a[0], a[1], a[2]); },
+  getTeamsHere: function (a) { return getTeamsHere(a[0], a[1]); },
+  teamShareBoard: function (a) { return teamShareBoard(a[0], a[1]); },
+  teamShareDo: function (a) { return teamShareDo(a[0], a[1], a[2], a[3]); },
   portalTeamQuick: function (a) { return portalTeamQuick(a[0], a[1], a[2]); },
   portalStaffTeamQuick: function (a) { return portalStaffTeamQuick(a[0], a[1], a[2], a[3]); },
   outreachBoard: function (a) { return outreachBoard(a[0], a[1], a[2]); },

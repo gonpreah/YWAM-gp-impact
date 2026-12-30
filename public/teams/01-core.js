@@ -1026,6 +1026,8 @@ function applyBoot(d, fromCache){
   S.qstory = d.qstory || null;   // the quarterly report: ministries I lead with no story written yet (29-report.js)
   if(d.socialAuto && typeof d.socialAuto==='object') SOCIAL_AUTO=d.socialAuto;   // GP Media's followers that count themselves (31-today.js "Our socials")
   S.mediaMine = d.media || null;   // GP Media: what I'm to make or film, gear to bring back, stories waiting (76-media.js): the bell and the Calendar
+  S.teamShare = d.teamShare || null;   // teams both campuses share: what waits for an answer, what came back (in beta, on the portal): one line on Outreach Teams' Dashboard
+  S.teamsHere = d.teamsHere;   // teams here or coming at my campus: Teams on campus is one of the first apps on My Home
   S.localOut = d.localOut || null;   // local outreach: the next 45 days and the days I'm going (44-localout.js): the bell and the Calendar
   S.cnInvMine = Array.isArray(d.cnInv) ? d.cnInv : [];   // my Community Night invites (46-cninvite.js): the bell asks who came
   S.cafeEv = d.cafeEvents || null;   // the Cafe's events in the next 30 days, and whether I'm joining (50-cafeev.js)
@@ -1954,33 +1956,51 @@ function whosHereHtml_(){
    Only the outreach teams of Who's here (the same getWhosHere answer and photos): a card a team, everyone with a big photo and their name,
    a tap makes a photo bigger; then the teams coming in the next weeks. ☰ → Teams on campus, and an app on My Home. */
 var TOC_TX={ title:{en:'Teams on campus',km:'ក្រុមនៅលើមូលដ្ឋាន'}, sum:{en:'{t} teams · {n} people here tonight',km:'{t} ក្រុម · {n} នាក់នៅទីនេះយប់នេះ'}, sum1:{en:'1 team · {n} people here tonight',km:'១ ក្រុម · {n} នាក់នៅទីនេះយប់នេះ'},
-  none:{en:'No outreach teams are staying with us tonight.',km:'យប់នេះមិនមានក្រុមបេសកកម្មស្នាក់នៅជាមួយយើងទេ។'}, until:{en:'Here until {d}',km:'នៅទីនេះរហូតដល់ {d}'}, coming:{en:'Coming soon',km:'ជិតមកដល់'}, ppl:{en:'{n} people',km:'{n} នាក់'},
+  all:{en:'All',km:'ទាំងអស់'}, none:{en:'No outreach teams are staying with us tonight.',km:'យប់នេះមិនមានក្រុមបេសកកម្មស្នាក់នៅជាមួយយើងទេ។'}, until:{en:'Here until {d}',km:'នៅទីនេះរហូតដល់ {d}'}, coming:{en:'Coming soon',km:'ជិតមកដល់'}, ppl:{en:'{n} people',km:'{n} នាក់'},
   leader:{en:'Leader',km:'អ្នកដឹកនាំ'}, unnamed:{en:'not named yet',km:'មិនទាន់មានឈ្មោះ'}, close:{en:'Close',km:'បិទ'}, noPh:{en:'Some photos are missing: the team’s leader adds them in the portal.',km:'រូបថតខ្លះមិនទាន់មាន៖ អ្នកដឹកនាំក្រុមបន្ថែមវានៅក្នុង Portal។'} };
 function toc_(k, v){ var x=TOC_TX[k], s=LANG==='km' ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
-function teamsHereOpen_(){ S.view='teamshere'; S.person=null; S.mentee=null; S.thBig=null; render(); window.scrollTo(0,0); whosHereLoad_(true); }
+/* 30 Dec 2026 (Andrew: "it would be cool if you can like filter through like Poipet and Siem Reap … teams that are currently there and teams that are
+   upcoming, but smaller"): All · Siem Reap · Poipet, opening on my campus (S.thAt); one answer for both (getTeamsHere). */
+function teamsHereOpen_(){ S.view='teamshere'; S.person=null; S.mentee=null; S.thBig=null; S.thAt=''; render(); window.scrollTo(0,0); teamsHereLoad_(true); }
+function teamsHereLoad_(force){
+  if(S.thLoading || (!force && S.thData)) return; S.thLoading=true;
+  var done=function(d){ S.thLoading=false; if(d && d.ok && d.at) S.thData=d; else if(!S.thData) S.thData={ at:{}, err:true }; if(S.view==='teamshere') render(); };
+  run('getTeamsHere',[S.auth.user,S.auth.pin],done,function(){ done(null); });
+}
+function thAt_(){ return S.thAt || ((S.me && S.me.campus)==='poipet' ? 'poipet' : 'siemreap'); }
+/* the chosen campus's teams, or both: k = here | coming, each with its campus */
+function thTeams_(k){
+  var D=S.thData, at=thAt_(), L=[]; ['siemreap','poipet'].forEach(function(c){ if(at==='all' || at===c) ((D && D.at[c] || {})[k]||[]).forEach(function(g){ L.push(Object.assign({}, g, { campus:c })); }); });
+  return L.sort(function(a, b){ return a.from<b.from ? -1 : a.from>b.from ? 1 : 0; });
+}
+function thCampus_(c){ return CAMPUSES.filter(function(x){ return x.id===c; }).map(function(x){ return t(x.short); })[0]||''; }
 function teamsHereHtml_(){
-  var W=S.whosHere, h='<div id="thPage"><button class="linkbtn" id="thBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button><h2 style="margin:4px 0 2px">🌏 '+esc(toc_('title'))+'</h2>';
-  if(!W) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
-  var L=((W.groups||{}).team||[]), n=L.reduce(function(a, g){ return a+g.count; }, 0), miss=false;
-  h+='<p class="sub" style="margin:0 0 12px">'+esc(campusName(W.campus))+(L.length ? ' · <b>'+esc(toc_(L.length===1 ? 'sum1' : 'sum', { t:L.length, n:n }))+'</b>' : '')+'</p>';
+  var D=S.thData, at=thAt_(), h='<div id="thPage"><button class="linkbtn" id="thBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button><h2 style="margin:4px 0 8px">🌏 '+esc(toc_('title'))+'</h2>'+
+    '<div class="campusSeg thSeg" id="thSeg" role="group">'+[['all',toc_('all')],['siemreap',thCampus_('siemreap')],['poipet',thCampus_('poipet')]].map(function(x){ return '<button class="campusBtn'+(at===x[0]?' on':'')+'" data-that="'+x[0]+'" aria-pressed="'+(at===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+  if(!D) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
+  if(D.err) return h+'<div class="card"><p class="sub" style="margin:0">⚠️ '+esc(t('Connection problem — try again.'))+' <button class="linkbtn inline" id="thRetry">'+esc(t('Try again'))+'</button></p></div></div>';
+  var L=thTeams_('here'), C=thTeams_('coming'), n=L.reduce(function(a, g){ return a+g.count; }, 0), miss=false, tag=function(g){ return at==='all' ? '<span class="toCampus '+(g.campus==='poipet'?'pp':'sr')+'">'+esc(thCampus_(g.campus))+'</span> ' : ''; };
+  if(L.length) h+='<p class="sub" style="margin:0 0 12px"><b>'+esc(toc_(L.length===1 ? 'sum1' : 'sum', { t:L.length, n:n }))+'</b></p>';
   if(!L.length) h+='<div class="card" id="thNone"><p class="sub" style="margin:0">'+esc(toc_('none'))+'</p></div>';
   L.forEach(function(g, gi){
     var got=(S.whosPhotos||{})[g.candidateId], ph=got||{};
-    h+='<section class="card thTeam" data-thteam="'+esc(g.name)+'"><h3>'+esc(g.name)+'</h3><p class="sub">'+esc(toc_('ppl', { n:g.count })+(g.to ? ' · '+toc_('until', { d:fmtDateNice_(g.to) }) : ''))+'</p><div class="thGrid">'+
+    h+='<section class="card thTeam" data-thteam="'+esc(g.name)+'"><h3>'+esc(g.name)+'</h3><p class="sub">'+tag(g)+esc(toc_('ppl', { n:g.count })+(g.to ? ' · '+toc_('until', { d:fmtDateNice_(g.to) }) : ''))+'</p><div class="thGrid">'+
       g.people.map(function(p, i){
         var im=ph[p.key] ? 'data:image/jpeg;base64,'+ph[p.key] : ''; if(!im) miss=true;
         var face=im ? '<img src="'+im+'" alt="">' : '<span class="thIni" aria-hidden="true">'+esc(String(p.name||'?').trim().split(/\s+/).slice(0,2).map(function(w){ return w.charAt(0); }).join('').toUpperCase())+'</span>';
         return '<'+(im ? 'button data-thbig="'+gi+'|'+i+'"' : 'div')+' class="thP"><span class="thPh">'+face+'</span><b>'+esc(p.name)+'</b>'+(p.role==='leader' || p.role==='co' ? '<small>'+esc(toc_('leader'))+'</small>' : '')+'</'+(im ? 'button' : 'div')+'>'; }).join('')+
       (g.people.length<g.count ? '<div class="thP"><span class="thPh"><span class="thIni">+'+(g.count-g.people.length)+'</span></span><b>'+esc(toc_('unnamed'))+'</b></div>' : '')+'</div></section>'; });
   if(L.length && miss && L.every(function(g){ return !g.candidateId || S.whosGot && S.whosGot[g.candidateId]; })) h+='<p class="hint">'+esc(toc_('noPh'))+'</p>';
-  if((W.coming||[]).length) h+='<h3>'+esc(toc_('coming'))+'</h3><div class="card" id="thComing">'+W.coming.map(function(g){ return '<div class="whoRow"><b>'+esc(g.name)+'</b><div class="pmeta">'+esc(whosDates_(g))+(g.count ? ' · '+esc(toc_('ppl', { n:g.count })) : '')+'</div></div>'; }).join('')+'</div>';
+  if(C.length) h+='<h3>'+esc(toc_('coming'))+'</h3><div class="card" id="thComing">'+C.map(function(g){ return '<div class="whoRow"><b>'+esc(g.name)+'</b><div class="pmeta">'+tag(g)+esc(fmtDateNice_(g.from)+(g.to ? ' – '+fmtDateNice_(g.to) : ''))+(g.count ? ' · '+esc(toc_('ppl', { n:g.count })) : '')+'</div></div>'; }).join('')+'</div>';
   var B=S.thBig && S.thBig.split('|'), bg=B && L[B[0]], bp=bg && bg.people[B[1]], bi=bp && ((S.whosPhotos||{})[bg.candidateId]||{})[bp.key];
   if(bi) h+='<div class="thBig" id="thBig" role="dialog" aria-label="'+esc(bp.name)+'"><img src="data:image/jpeg;base64,'+bi+'" alt=""><b>'+esc(bp.name)+'</b><span>'+esc(bg.name)+'</span><button class="btn ghost" id="thBigX">'+esc(toc_('close'))+'</button></div>';
   return h+'</div>';
 }
 function bindTeamsHere_(){
-  whosHereLoad_(); whosTeamPhotosLoad_(); var b=document.getElementById('thBack'); if(b) b.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
+  teamsHereLoad_(); whosTeamPhotosLoad_(thTeams_('here')); var b=document.getElementById('thBack'); if(b) b.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-thbig]').forEach(function(e){ e.onclick=function(){ gpTap(); S.thBig=e.getAttribute('data-thbig'); render(); }; });
+  document.querySelectorAll('[data-that]').forEach(function(e){ e.onclick=function(){ gpTap(); S.thAt=e.getAttribute('data-that'); S.thBig=null; render(); }; });
+  var rt=document.getElementById('thRetry'); if(rt) rt.onclick=function(){ S.thData=null; render(); };
   var g=document.getElementById('thBig'); if(g) g.onclick=function(){ S.thBig=null; render(); };
 }
 /* A short phone copy of a few answers that change slowly (Dec 2026, Uriah: "our Netlify credits are burning too fast"):
@@ -2017,10 +2037,10 @@ function whosHereLoad_(force){
   },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000; });
 }
 /* team photos: one call per team, once */
-function whosTeamPhotosLoad_(){
-  var W=S.whosHere; if(!W) return;
+function whosTeamPhotosLoad_(list){
+  var W=S.whosHere; if(!W && !list) return;
   S.whosPhotos=S.whosPhotos||{};
-  ((W.groups||{}).team||[]).forEach(function(g){
+  (list || (W.groups||{}).team||[]).forEach(function(g){
     if(!g.candidateId || S.whosPhotos[g.candidateId]) return;
     S.whosPhotos[g.candidateId]={};
     run('whosHereTeamPhotos',[S.auth.user,S.auth.pin,g.candidateId],function(d){ (S.whosGot=S.whosGot||{})[g.candidateId]=1; if(d && d.ok){ S.whosPhotos[g.candidateId]=d.photos||{}; if(S.view==='whoshere' || S.view==='teamshere') render(); } });
