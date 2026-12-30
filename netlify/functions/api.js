@@ -4552,7 +4552,8 @@ async function fin2AttUpload(username, pin, campus, meta, part, of, data, upload
   });
   try { const st = store(); if (typeof st.delete === 'function') await st.delete('fin2attu:' + id); } catch (e) { /* only the note of a finished upload */ }
   if (full) return { ok: false, err: 'too_many' };
-  return { ok: true, id: id, done: true, att: fin2AttOut_(await fin2AttList_(c)) };
+  const all = await fin2AttList_(c); if (!all.some(function (a) { return a.id === id; })) all.unshift(rec);   // the one just added is always in the answer
+  return { ok: true, id: id, done: true, att: fin2AttOut_(all) };
 }
 async function fin2AttGet(username, pin, campus, id, part) {
   const v = await fin2AttViewer_(username, pin, campus);
