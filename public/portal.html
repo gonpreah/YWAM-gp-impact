@@ -116,7 +116,6 @@ textarea { min-height:80px; resize:vertical; }
   padding:10px 16px; border-radius:999px; font-size:13.5px; font-weight:500; opacity:0; transition:opacity .2s; pointer-events:none; z-index:80; max-width:92vw; text-align:center; }
 .msg.show { opacity:1; }
 .chips { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
-.sortRow { align-items:center; margin-top:-4px; } .sortLbl { font-size:12.5px; color:var(--muted); margin-right:2px; }
 .chip { border:1px solid var(--border2); background:transparent; border-radius:999px; padding:7px 13px; font-size:13px; cursor:pointer; color:var(--muted); }
 .chip:hover { border-color:var(--ink); color:var(--ink); }
 .chip.on { background:var(--ink); border-color:var(--ink); color:var(--accentInk); font-weight:600; }
@@ -436,16 +435,15 @@ details.visaHow > summary { padding:12px 14px; font-weight:800; font-size:15px; 
 .lgCell { display:flex; flex-direction:column; gap:2px; } .lgCell.ok span { color:var(--good); font-weight:600; } .lgCell.no { color:var(--muted); }
 .legalDocRow { display:grid; grid-template-columns:40px 1fr auto; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--border); }
 .legalDocRow:first-child { border-top:0; } .legalPreview { padding:4px 0 10px 50px; font-size:14px; } .legalPreview ul { padding-left:20px; } .legalPreview { padding-left:0; } .legalPreview .legalPaper { border:1px solid var(--border); border-radius:var(--rSm); padding:14px; background:var(--card, #fff); }
-.ptabs { position:sticky; top:0; z-index:5; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; margin:12px -4px 12px; padding:6px 4px; background:var(--surface); border-bottom:1px solid var(--border); }
-.ptabs::-webkit-scrollbar { display:none; }
-.ptab { flex:0 0 auto; border:1px solid var(--border); background:transparent; color:var(--muted); font:inherit; font-size:13px; font-weight:600; padding:7px 11px; border-radius:999px; cursor:pointer; white-space:nowrap; }
-.ptab:hover { color:var(--ink); } .ptab.on { background:var(--ink); color:var(--accentInk); border-color:var(--ink); }
-.ptab .n { display:inline-block; min-width:18px; padding:0 5px; margin-left:3px; border-radius:9px; font-size:11px; line-height:17px; text-align:center; background:var(--surface2); color:var(--ink); }
-.ptab.on .n { background:rgba(255,255,255,.22); color:inherit; }
+/* every tab of a record in sight, in even rows — nothing to slide sideways (Dec 2026) */
+.ptabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px; margin:14px 0; padding:4px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r); }
+.ptabs.n5, .ptabs.n9 { grid-template-columns:repeat(5, minmax(0,1fr)); } .ptabs.n6 { grid-template-columns:repeat(3, minmax(0,1fr)); }
+@media (max-width:374px) { .ptabs.n5, .ptabs.n9 { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+.ptab { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:50px; border:0; background:transparent; color:var(--muted); font:inherit; font-size:12px; font-weight:600; line-height:1.2; padding:6px 2px; border-radius:var(--rSm); cursor:pointer; text-align:center; } .ptab > span:first-child { font-size:16px; line-height:1.1; }
+.ptab:hover { color:var(--ink); } .ptab.on { background:var(--ink); color:var(--accentInk); }
+.ptab .n { position:absolute; top:3px; left:calc(50% + 10px); min-width:16px; padding:0 4px; border-radius:8px; font-size:10.5px; line-height:15px; background:var(--border2); color:var(--ink); }
 .ptabBody > h3:first-child, .ptabBody > .panelHead:first-child { margin-top:0; }
 .leadCard { margin-bottom:14px; }
-.headBtns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.headBtns .btn { margin-top:0; text-decoration:none; }
 .leadBox { margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:12px; }
 .leadEdit { margin-top:8px; }
 .meta.nextStep.late { color:#ff8a7a; }
@@ -473,9 +471,6 @@ a.staffNavBtn { text-decoration:none; text-align:center; }
 .srOnly { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .staffNavBtn.menuBtn { flex:1 1 auto; display:flex; align-items:center; gap:10px; text-align:left; color:var(--ink); }
 .staffNavBtn.menuBtn .menuIc { font-size:18px; line-height:1; } .staffNavBtn.menuBtn .menuHere { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-/* the way back to the GP app: small text on its own line, not a button by the menu */
-.gpHomeLink { display:inline-block; margin:0 0 8px; font-size:13px; color:var(--muted); text-decoration:underline; text-underline-offset:3px; }
-.gpHomeLink:hover { color:var(--ink); }
 .menuScrim { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:60; animation:menuFade .18s ease-out; }
 .staffMenu { position:fixed; top:0; right:0; bottom:0; width:min(300px, 86vw); z-index:61; overflow-y:auto; padding:14px 12px calc(16px + env(safe-area-inset-bottom)); background:var(--surface); border-left:1px solid var(--border); box-shadow:-8px 0 28px rgba(0,0,0,.18); display:flex; flex-direction:column; gap:14px; animation:menuIn .2s ease-out; }
 .menuHead { display:flex; align-items:center; justify-content:space-between; padding:0 0 4px 10px; font-size:16px; }
@@ -514,10 +509,57 @@ body.menuOn { overflow:hidden; }
 .btn.danger { color:var(--bad); border-color:var(--bad); }
 .portalTick { display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer; } .portalTick input { width:18px; height:18px; accent-color:var(--ink); }
 @media (max-width:599px) { .two2, .qcardRow { grid-template-columns:1fr; } }
-.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-bottom:16px; }
-.tile { background:var(--surface); border:1px solid var(--border); border-radius:var(--rSm); padding:12px 14px; }
-.tileNum { font-size:26px; font-weight:700; letter-spacing:-.5px; line-height:1.1; }
-.tileLbl { font-size:12px; color:var(--muted); margin-top:2px; }
+/* the list's controls (Dec 2026): one even switch, one row of kinds, one pipeline, the rest behind Filter */
+.staffTop { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:-4px 0 14px; }
+.gpHomeLink { display:inline-flex; align-items:center; min-height:34px; padding:5px 12px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; line-height:1.25; text-decoration:none; white-space:nowrap; }
+.gpHomeLink:hover { border-color:var(--ink); } .staffTop #toGpdts { white-space:normal; min-width:0; }
+.panelHead.crmHead { display:grid; grid-template-columns:auto minmax(0,auto); justify-content:space-between; align-items:center; gap:2px 10px; margin-bottom:14px; }
+.crmHead h1 { margin:0; font-size:28px; } .crmHead .sub { grid-column:1 / -1; margin:0; font-size:13px; } .crmHead .btn { line-height:1.3; white-space:nowrap; }
+@media (max-width:359px) { .fOpts.three button { font-size:12.5px; padding:6px 2px; } .gpHomeLink { padding:5px 9px; font-size:12px; } .evenSeg button { font-size:12.5px; padding:6px 2px; } .evenSeg .n { font-size:10.5px; } .crmHead h1 { font-size:24px; } .crmHead .btn { padding:9px 11px; font-size:13px; white-space:normal; } }
+.waits { display:grid; gap:8px; margin:0 0 14px; }
+.waitRow { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:9px 14px; text-align:left; font-size:14px; font-weight:600; line-height:1.35; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--warn); border-radius:var(--rSm); cursor:pointer; }
+.waitRow span:nth-child(2) { flex:1; min-width:0; } .waitRow .go { color:var(--muted); } .waitRow:hover, .waitRow.on { border-color:var(--warn); }
+.evenSeg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; padding:4px; margin:0 0 10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r); }
+.evenSeg button { min-width:0; min-height:38px; padding:6px 4px; border:0; border-radius:var(--rSm); background:transparent; color:var(--muted); font-size:13.5px; font-weight:600; line-height:1.25; cursor:pointer; }
+.evenSeg button:hover { color:var(--ink); } .evenSeg button.on { background:var(--ink); color:var(--accentInk); }
+.evenSeg .n { font-size:11.5px; opacity:.7; }
+.crmTop .whatTabs { margin:0 0 10px; padding:4px; } .crmTop .whatTab { min-height:38px; padding:6px 4px; font-size:13.5px; white-space:normal; line-height:1.2; gap:0 4px; flex-wrap:wrap; align-content:center; }
+.schLines { display:grid; gap:6px; margin:0 0 10px; }
+.schLine { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; width:100%; text-align:left; padding:8px 12px; border:1px solid var(--border); border-radius:var(--rSm); background:transparent; color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; }
+.schLine .hint { margin:0; font-weight:400; } .schLines.many .schLine.on { border-color:var(--ink); background:var(--surface2); }
+#sgCard { padding:12px; border-radius:var(--rSm); margin-bottom:10px; } #sgCard.slim { padding:8px 8px 8px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px; } #sgCard.slim .schLine { flex:1; min-width:0; padding:0; border:0; } #sgCard.slim .btn { flex:0 0 auto; padding:6px 12px; font-size:13px; }
+.findRow { display:flex; gap:8px; margin:0 0 10px; } .findRow input[type=text] { flex:1; min-width:0; width:auto; padding:10px 14px; border-radius:999px; }
+.fBtn { flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border:1px solid var(--border2); border-radius:999px; background:transparent; font-size:14px; font-weight:600; cursor:pointer; } .fBtn:hover, .fBtn.on { border-color:var(--ink); }
+.fBtn .n { min-width:18px; padding:0 5px; border-radius:9px; background:var(--ink); color:var(--accentInk); font-size:11.5px; line-height:18px; text-align:center; }
+.fPanel { margin:0 0 10px; padding:12px; background:var(--surface); border:1px solid var(--border2); border-radius:var(--r); }
+.fPanel .fLbl { font-size:12.5px; font-weight:600; color:var(--muted); margin:12px 0 6px; } .fPanel > .fLbl:first-child { margin-top:0; }
+.fOpts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; } .fOpts.three { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.fOpts button { min-width:0; min-height:40px; padding:6px 8px; border:1px solid var(--border2); border-radius:var(--rSm); background:transparent; color:var(--muted); font-size:13.5px; line-height:1.25; cursor:pointer; }
+.fOpts button:hover { border-color:var(--ink); color:var(--ink); } .fOpts button.on { background:var(--ink); border-color:var(--ink); color:var(--accentInk); font-weight:600; }
+.fPanel .fDir { margin-top:6px; grid-template-columns:minmax(0,1fr); }
+.fPanel .fDone { display:block; width:100%; margin:14px 0 0; }
+.fOn { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; } .fOn .chip { color:var(--ink); }
+.pipe { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1px; margin:0 0 12px; background:var(--border); border:1px solid var(--border); border-radius:var(--r); overflow:hidden; }
+.pipe button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:0; min-height:50px; padding:6px 2px; border:0; background:var(--surface); color:var(--muted); font-size:11.5px; line-height:1.2; text-align:center; cursor:pointer; }
+.pipe button b { font-size:16px; line-height:1.15; color:var(--ink); } .pipe button.zero b { color:var(--faint); font-weight:500; }
+.pipe button:hover { background:var(--surface2); } .pipe button.on, .pipe button.on b { background:var(--ink); color:var(--accentInk); }
+.pipe button:focus-visible { outline-offset:-3px; }
+.trow .who { display:block; line-height:1.3; } .trow .meta { display:block; line-height:1.4; overflow-wrap:anywhere; }
+.listFoot { display:block; width:100%; margin:10px 0 0; padding:10px; border:0; background:transparent; color:var(--muted); font-size:13.5px; cursor:pointer; text-align:center; } .listFoot:hover { color:var(--ink); }
+#closePanel .lbl { display:none; }
+.panelFoot .btn { flex:1 1 150px; } .panelFoot .linkbtn.danger { flex:1 1 100%; margin-top:4px; }
+@media (min-width:600px) { .pipe { grid-template-columns:repeat(8, minmax(0,1fr)); } .fOpts { grid-template-columns:repeat(4, minmax(0,1fr)); } }
+@media (min-width:900px) {
+  .waits { grid-template-columns:repeat(2, minmax(0,420px)); }
+  .crmPick { display:grid; grid-template-columns:minmax(300px,1fr) minmax(0,2.4fr); gap:12px; align-items:stretch; } .crmPick > :only-child { grid-column:1 / -1; }
+  .crmTop .whatTabs { flex-wrap:nowrap; } .crmTop .evenSeg.campus { align-items:stretch; }
+}
+/* on a phone an open record is a screen of its own: the list steps aside and comes back where it was */
+@media (max-width:899px) {
+  body.recOpen .staffTop, body.recOpen .crmTop, body.recOpen .crmList { display:none; }
+  body.recOpen .panel { border:0; background:transparent; padding:0; } body.recOpen .panel > .panelHead { flex-direction:column-reverse; align-items:stretch; gap:12px; }
+  body.recOpen #closePanel { align-self:flex-start; min-height:36px; font-weight:600; } #closePanel .x { display:none; } #closePanel .lbl { display:inline; }
+}
 /* minmax(0,…) and min-width:0: a long line inside (the record's tabs, a chip row) must not stretch the column wider than the phone */
 .crm { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; } .crm > * { min-width:0; }
 .tools { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
@@ -527,7 +569,7 @@ body.menuOn { overflow:hidden; }
 .trow { display:grid; grid-template-columns:1fr auto; gap:6px 12px; padding:12px 16px; border-bottom:1px solid var(--border); cursor:pointer; text-align:left; width:100%; background:none; border-left:0; border-right:0; border-top:0; color:inherit; }
 .trow:last-child { border-bottom:0; } .trow:hover, .trow.on { background:var(--surface2); }
 .trow .who { font-weight:600; font-size:15px; } .trow .meta { font-size:12.5px; color:var(--muted); }
-.trow .stage { grid-column:2; grid-row:1 / span 2; align-self:center; }
+.trow .stage { grid-column:2; grid-row:1; align-self:center; }
 .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:18px; }
 .panelHead { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
 .renameBox { margin:10px 0 0; padding:10px 12px; background:var(--surface2); border:1px solid var(--border2); border-radius:12px; }
@@ -554,8 +596,9 @@ body.menuOn { overflow:hidden; }
   .choices { grid-template-columns:repeat(4,1fr); }
   .two { grid-template-columns:400px 1fr; gap:20px; }
   .crm.open { grid-template-columns:minmax(0,1fr) 420px; }
-  .thead { display:grid; grid-template-columns:2fr 1.2fr 1fr 1fr auto; gap:12px; padding:10px 16px; font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--faint); font-weight:600; border-bottom:1px solid var(--border); }
-  .trow { grid-template-columns:2fr 1.2fr 1fr 1fr auto; align-items:center; }
+  .thead { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 118px; gap:12px; padding:10px 16px; font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--faint); font-weight:600; border-bottom:1px solid var(--border); }
+  .trow { grid-template-columns:2fr 1fr 1fr 1fr 118px; align-items:center; }
+  .crm.open .thead, .crm.open .trow { grid-template-columns:2fr 1fr 1fr; } .crm.open .thead span:nth-child(n+4), .crm.open .trow > .xtra { display:none; }
   .trow .stage { grid-column:auto; grid-row:auto; }
   .trow .meta.sm { display:none; }
   .panel { position:sticky; top:16px; }
@@ -583,7 +626,6 @@ body.guideOn { overflow:hidden; }
 .dtsPickBtn span{ font-size:13px; color:var(--muted); }
 .dtsPickBtn.on{ border-color:var(--ink); background:var(--ink); color:var(--bg); }
 .dtsPickBtn.on span{ color:inherit; opacity:.8; }
-.dtsYears{ margin-top:-4px; }
 .dtsPickCard.missing{ border-color:var(--warn); box-shadow:inset 3px 0 0 var(--warn); }
 .tappWho { margin:6px 0 0; }
 .tappWhoRow { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:8px; align-items:baseline; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
@@ -722,6 +764,7 @@ var TEAM_STATUS_NOTE = {
 var OUTCOMES_=[['cancelled','🚫','Cancelled'],['rejected','✖️','Rejected']];
 function outcomeWord_(o){ var h=OUTCOMES_.filter(function(x){ return x[0]===o; })[0]; return h ? h[2] : ''; }
 var STAGE_LABEL = { call1:'1st call', docs:'Awaiting documents', call2:'2nd call — orientation', 'new':'New', contacted:'Contacted', applied:'Applied', interview:'Interview', accepted:'Accepted', practical:'Getting ready', arrived:'Arrived' };
+function stageShort_(x){ return x==='docs' ? 'Documents' : x==='call2' ? '2nd call' : (STAGE_LABEL[x]||x); }   // where there is little room: a row's pill, the pipeline
 var MESSENGER_LABEL = { whatsapp:'WhatsApp', telegram:'Telegram' };
 function chatHref_(messenger, phone){
   var digits=String(phone||'').replace(/\D/g,''); if(!digits) return '';
@@ -750,6 +793,7 @@ var P = { aview:'status', meet:null, teamEdit:null, menuOpen:false, access:null,
   if(qs.contract){ var ctk=String(qs.contract).replace(/[^a-f0-9]/g,''); P.view='sign'; P.sign={ only:'', staff:null, hr:'', link:ctk, token:null, openFn:'contractLinkOpen', openArgs:[ctk], submitFn:'contractLinkSign', back:'', data:null, who:null, under18:null, idx:0, form:{}, pads:{}, done:false }; }
   if(qs.open) P.openCand=String(qs.open);
   if(qs.what && applyByKey_(String(qs.what))) P.what=String(qs.what);   // GPDTS's page links to its list: ?what=dts
+  if(qs.add==='1') P.openLead=true;
   if(qs.filter==='due') P.filter='due';   // portal.html?open=<candidateId> — the GP app's Teams Database links here
   /* portal.html?stay=<campus>: a guest or speaker asks for a room — no account (SR Hospitality sends the link) */
   /* portal.html?join=<token>: a student staying with us opens their invite and signs up with Google */
@@ -785,11 +829,13 @@ function installCardHtml_(staff){
 /* Opened from a link to one record (?open=<id>): once the staff boot is in,
    show that record — on its own tab and campus, nothing filtered away. */
 function openFromLink_(d){
-  if(!P.openCand || !d || d.role==='applicant') return;
+  if(!d || d.role==='applicant') return;
+  if(P.openLead){ P.openLead=false; newLead_(); try { history.replaceState(null, '', location.pathname); } catch(e){} }   // GPDTS's ＋ Add a contact: ?what=dts&add=1
+  if(!P.openCand) return;
   var c=(d.applicants||[]).filter(function(x){ return x.id===P.openCand; })[0];
   P.openCand=null;
   if(!c){ showMsg(t('That application isn’t one you can see.')); return; }
-  P.sel=c.id; P.what = c.type==='student' ? (c.school||'') : c.type; P.campusFilter=''; P.filter = c.archived ? 'archived' : ''; P.q=''; P.audFilter='';
+  P.sel=c.id; P.what = c.type==='student' ? (c.school||'') : c.type; P.campusFilter=''; P.filter = c.archived ? 'archived' : isIn_(c) ? 'arrived' : ''; P.q=''; P.audFilter='';
   try { history.replaceState(null, '', location.pathname); } catch(e){}
 }
 function boot_(){
@@ -831,6 +877,7 @@ function render(){
   var staffView = P.auth && P.boot && P.boot.role!=='applicant' && (v==='crm'||v==='forms'||v==='accounts'||v==='preview'||v==='resources'||v==='team'||v==='access'||v==='legal'||v==='visa'||v==='import');
   var gstep = v==='me' && pgStepWanted_();
   var applicantTabs = P.auth && P.boot && P.boot.role==='applicant' && v==='me' && !gstep;
+  document.body.classList.toggle('recOpen', !!(staffView && v==='crm' && P.sel && selected_()));   // on a phone the record is the whole screen
   document.body.classList.toggle('wideStaff', !!(staffView && v==='crm'));   // the list and a record side by side want the room
   try { m.innerHTML = (staffView ? staffNavHtml_(v) : applicantTabs ? applicantNavHtml_() : '') + (v==='booting' ? '<p class="sub" style="text-align:center;padding:40px 0">'+esc(t('Loading…'))+'</p>'
     : v==='register' ? registerHtml_() : v==='choose' ? chooseHtml_() : gstep ? pgStepHtml_() : v==='me' ? meTabHtml_() : v==='crm' ? crmHtml_() : v==='form' ? formHtml_() : v==='forms' ? formsHtml_() : v==='resources' ? resourcesAdminHtml_() : v==='team' ? teamAdminHtml_() : v==='access' ? accessHtml_() : v==='accounts' ? accountsHtml_() : v==='import' ? importHtml_() : v==='preview' ? previewHtml_()
@@ -862,10 +909,11 @@ function staffMenuItems_(){
     admin: admin ? [['forms','toForms','📝 '+t('Forms')],['accounts','toAccounts','👤 '+t('Accounts')],['team','toTeam','👥 '+t('Our team')],['resources','toResources','📚 '+t('Resources')],['legal','toLegal','✍️ '+t('Legal documents')],['visa','toVisaInfo','🛂 '+t('E-visa info')],['access','toAccess','🔑 '+t('Who has access')]] : []
   };
 }
-/* The staff side's top: the way back to the GP app as a small line of text (Uriah, Oct 2026), and the link card when it is
-   open. The pages themselves are in ☰, top right (menuDrawerHtml_); each page's own heading says where you are. */
+/* The staff side's top, one line (Dec 2026): the way back to the GP app on the left and, on the DTS tab, GPDTS's page on the
+   right; the link card under it when it is open. The pages themselves are in ☰, top right (menuDrawerHtml_); each page's own heading says where you are. */
 function staffNavHtml_(v){
-  return '<a class="gpHomeLink" id="toGpApp" href="teams.html">← '+esc(t('Go back to GP Home'))+'</a>'+(P.linkOpen ? applyLinkHtml_() : '');
+  return '<div class="staffTop"><a class="gpHomeLink" id="toGpApp" href="teams.html" aria-label="'+esc(t('Go back to GP Home'))+'">← '+esc(t('GP Home'))+'</a>'+
+    (v==='crm' && P.boot.gpdts && P.what==='dts' ? '<a class="gpHomeLink" id="toGpdts" href="teams.html?view=gpdts&amp;tab=dtsdb">🔥 '+esc(t('GPDTS on My Ministry'))+'</a>' : '')+'</div>'+(P.linkOpen ? applyLinkHtml_() : '');
 }
 /* ☰ — the menu slides in from the side, over the page; tap outside, ✕ or Esc closes it. Staff: Applications, then what staff
    access has, then what admin access adds, the GP app and Sign out. An applicant: their tabs and Sign out. */
@@ -2210,21 +2258,34 @@ function listOrder_(){
   };
 }
 function listSortHtml_(){
-  var k=listSortKey_(), mode=listSort_(), lbl={ come:t('When they come'), applied:t('Date applied'), changed:t('Latest change') };
-  return '<div class="chips sortRow" id="sortRow"><span class="sortLbl">'+esc(t('Sort by'))+'</span>'+LIST_SORTS[k].map(function(v){
-      return '<button class="chip'+(mode===v?' on':'')+'" data-sortby="'+v+'" aria-pressed="'+(mode===v)+'">📅 '+esc(lbl[v])+'</button>'; }).join('')+
-    (mode==='come' ? '' : '<button class="chip" id="sortDir" title="'+esc(t('Change the order'))+'">'+(listSortOld_() ? '↑ '+esc(t('Oldest first')) : '↓ '+esc(t('Newest first')))+'</button>')+'</div>';
+  var k=listSortKey_(), mode=listSort_();
+  return '<div id="sortRow"><div class="fLbl">'+esc(t('Sort by'))+'</div><div class="fOpts'+(LIST_SORTS[k].length===3?' three':'')+'">'+LIST_SORTS[k].map(function(v){
+      return '<button type="button" class="'+(mode===v?'on':'')+'" data-sortby="'+v+'" aria-pressed="'+(mode===v)+'">'+esc(sortLbl_(v))+'</button>'; }).join('')+'</div>'+
+    (mode==='come' ? '' : '<div class="fOpts fDir"><button type="button" id="sortDir" title="'+esc(t('Change the order'))+'">'+(listSortOld_() ? '↑ '+esc(t('Oldest first')) : '↓ '+esc(t('Newest first')))+'</button></div>')+'</div>';
+}
+function sortLbl_(v){ return v==='come' ? t('When they come') : v==='applied' ? t('Date applied') : t('Latest change'); }
+/* Someone who has arrived leaves the everyday list (Dec 2026, Andrew: "once it arrives, it goes away"): staff and volunteers at
+   Arrived or added to the YWAM GP app, and students who are here (their school works with them on GPDTS). Only the LIST: nothing
+   is written and `archived` is not set — closing an application would shut their own portal, papers and app. One tap away under
+   Arrived; staff can keep someone in the open list (archiveOff, hrArchiveCandidate). A team here stays until it leaves. */
+function cameIn_(c){ return c.type!=='team' && (c.stage==='arrived' || !!c.hired); }
+function isIn_(c){ return !c.archived && !c.archiveOff && cameIn_(c); }
+function isOpen_(c){ return !c.archived && !isIn_(c); }
+function arrivedOn_(c){
+  var L=(c.log||[]).filter(function(l){ return l && l.kind==='stage' && l.text==='arrived'; }), l=L[L.length-1];
+  return String((l && l.at) || (c.hired && c.hired.at) || c.updated || '');
 }
 /* what a row says under its name follows the sort */
 function rowDateLine_(c){
   var mode=listSort_();
   var applied = appliedOn_(c) ? gpT('Applied {date}',{date:fmtDate_(appliedOn_(c))}) : t('Not sent in yet');
   if(c.type==='team') return teamDatesLine_(c)+(mode==='applied' ? ' · '+applied : mode==='changed' ? ' · '+gpT('Updated {date}',{date:fmtDate_(c.updated)}) : '');
-  return mode==='applied' ? applied : fmtDate_(c.updated);
+  if(isIn_(c)) return gpT('Arrived {date}',{date:fmtDate_(arrivedOn_(c))})+(c.hired ? ' · '+t('in the YWAM GP app') : '');
+  return mode==='applied' ? applied : gpT('Updated {date}',{date:fmtDate_(c.updated)});
 }
 /* A follow-up is due when its next step's date is within a week (or past). */
 function dueCut_(){ var d=new Date(); d.setDate(d.getDate()+7); return ymd_(d); }
-function isDue_(c){ return !c.archived && !!c.nextDate && c.nextDate<=dueCut_(); }
+function isDue_(c){ return !c.archived && (c.type==='student' || !isIn_(c)) && !!c.nextDate && c.nextDate<=dueCut_(); }
 function nextLine_(c){
   if(c.archived || !(c.nextStep || c.nextDate)) return '';
   var late=c.nextDate && c.nextDate<ymd_(new Date());
@@ -2340,13 +2401,13 @@ function saveLeadEdit_(){
     render();
   }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
 }
+function newLead_(){
+  var kinds=leadKinds_(), def=kinds.filter(function(a){ return a.key===P.what; })[0] || kinds.filter(function(a){ return a.key==='dts'; })[0] || kinds[0];
+  P.lead={ kind:def ? def.key : 'dts', campus:P.campusFilter || (P.boot.me && P.boot.me.campus) || DEFAULT_CAMPUS };
+  if(!openCampuses_().some(function(c){ return c[0]===P.lead.campus; })) P.lead.campus=DEFAULT_CAMPUS;
+}
 function bindLead_(){
-  on_('addLead', function(){
-    var kinds=leadKinds_(), def=kinds.filter(function(a){ return a.key===P.what; })[0] || kinds.filter(function(a){ return a.key==='dts'; })[0] || kinds[0];
-    P.lead={ kind:def ? def.key : 'dts', campus:P.campusFilter || (P.boot.me && P.boot.me.campus) || DEFAULT_CAMPUS };
-    if(!openCampuses_().some(function(c){ return c[0]===P.lead.campus; })) P.lead.campus=DEFAULT_CAMPUS;
-    render(); var n=document.getElementById('ld_name'); if(n) n.focus();
-  });
+  on_('addLead', function(){ newLead_(); render(); var n=document.getElementById('ld_name'); if(n) n.focus(); });
   on_('closeLead', function(){ P.lead=null; render(); });
   on_('saveLead', saveLead_);
   document.querySelectorAll('[data-ld]').forEach(function(el){ el.oninput=el.onchange=function(){ if(P.lead) P.lead[el.getAttribute('data-ld')]=el.value; }; });
@@ -2378,53 +2439,75 @@ function crmHtml_(){
   var list=all.filter(function(c){ return (!P.campusFilter || c.campus===P.campusFilter) && (!P.what || whatOf(c)===P.what) && (!P.audFilter || c.audience===P.audFilter); });
   var dtsTabs=P.what==='dts' ? dtsTabs_(list) : null;
   if(dtsTabs && P.dtsSch) list=list.filter(function(c){ return P.dtsSch==='_none' ? !c.dtsSchool : c.dtsSchool===P.dtsSch; });
-  var live=list.filter(function(c){ return !c.archived; });
-  var counts={}; live.forEach(function(c){ counts[c.stage]=(counts[c.stage]||0)+1; });
-  var h='<div class="panelHead"><div><h1 style="font-size:28px">'+esc(t('Applications'))+'</h1><p class="sub">'+esc(gpT('{n} open · signed in as {name} ({role})',{n:live.length, name:d.me.name, role:(d.role==='portal-admin' ? t('portal admin') : t('portal staff'))}))+(scope ? ' · '+esc(t('You see'))+': '+esc(seesText_(scope)) : '')+'</p></div>'+
-    '<div class="headBtns">'+(d.gpdts && P.what==='dts' ? '<a class="btn small ghost" id="toGpdts" href="teams.html?view=gpdts">🔥 '+esc(t('GPDTS on My Ministry'))+'</a>' : '')+
-    (P.lead ? '' : '<button class="btn small" id="addLead">＋ '+esc(t('Add a contact'))+'</button>')+'</div></div>';
+  /* one set of stages: a team's own on its tab, everyone's on the others (on All a team counts where its own stage sits) */
+  var teamTab=P.what==='team', T2ALL={ call1:'contacted', docs:'accepted', call2:'accepted' };
+  var stageOf=function(c){ return !teamTab && c.type==='team' ? (T2ALL[c.stage]||c.stage) : c.stage; };
+  var stages=(teamTab ? stagesOf_('team') : d.stages).filter(function(x){ return x!=='arrived'; });
+  if(['','due','arrived','archived'].concat(stages).indexOf(P.filter)===-1) P.filter='';
+  var inView=function(c, f){
+    if(f==='due') return isDue_(c);
+    if(f==='archived') return !!c.archived;
+    if(f==='arrived') return isIn_(c) || (!c.archived && c.type==='team' && c.stage==='arrived');
+    return isOpen_(c) && (!f || stageOf(c)===f);
+  };
+  var nOf=function(f){ return list.filter(function(c){ return inView(c, f); }).length; };
+  var openN=nOf(''), dueN=nOf('due'), newN=nOf('applied');
+  var h='<div class="panelHead crmHead"><h1>'+esc(t('Applications'))+'</h1>'+(P.lead ? '<span></span>' : '<button class="btn small" id="addLead">＋ '+esc(t('Add a contact'))+'</button>')+
+    '<p class="sub">'+esc(gpT('{n} open · signed in as {name} ({role})',{n:openN, name:d.me.name, role:(d.role==='portal-admin' ? t('portal admin') : t('portal staff'))}))+(scope ? ' · '+esc(t('You see'))+': '+esc(seesText_(scope)) : '')+'</p></div>';
   if(P.lead) h+=leadFormHtml_();
-  if(campusChips.length>1) h+='<div class="chips" style="margin-bottom:12px">'+[['',t('All campuses')]].concat(campusChips.map(function(c){ return [c[0], t(c[1])]; })).map(function(x){
-    var n=all.filter(function(c){ return !c.archived && (!x[0] || c.campus===x[0]); }).length;
-    return '<button class="chip'+(P.campusFilter===x[0]?' on':'')+'" data-campusfilter="'+x[0]+'">'+esc(x[1])+' · '+n+'</button>'; }).join('')+'</div>';
-  var byCampus=all.filter(function(c){ return !c.archived && (!P.campusFilter || c.campus===P.campusFilter); });
+  /* what waits on us, one line each */
+  var wait=function(f, ic, txt){ return '<button type="button" class="waitRow'+(P.filter===f?' on':'')+'" data-filter="'+(P.filter===f?'':f)+'" data-wait="'+f+'"><span aria-hidden="true">'+ic+'</span><span>'+esc(txt)+'</span><span class="go" aria-hidden="true">'+(P.filter===f?'✕':'›')+'</span></button>'; };
+  if(newN || dueN) h+='<div class="waits" id="waits">'+(newN ? wait('applied','📥', newN===1 ? t('1 new application to look at') : gpT('{n} new applications to look at',{n:newN})) : '')+
+    (dueN ? wait('due','⏰', t('Follow-ups due')+' · '+dueN) : '')+'</div>';
+  h+='<div class="crmPick">';
+  if(campusChips.length>1) h+='<div class="evenSeg campus" id="campusSeg">'+[['',t('All')]].concat(campusChips.map(function(c){ return [c[0], campusShort_(c[0])]; })).map(function(x){
+    var n=all.filter(function(c){ return isOpen_(c) && (!x[0] || c.campus===x[0]); }).length;
+    return '<button type="button" class="'+(P.campusFilter===x[0]?'on':'')+'" data-campusfilter="'+x[0]+'" aria-pressed="'+(P.campusFilter===x[0])+'">'+esc(x[1])+' <span class="n">'+n+'</span></button>'; }).join('')+'</div>';
+  var byCampus=all.filter(function(c){ return isOpen_(c) && (!P.campusFilter || c.campus===P.campusFilter); });
   h+='<div class="whatTabs" role="tablist">'+(scope && whatKeys.length===1 ? '' : '<button class="whatTab'+(P.what===''?' on':'')+'" data-whatfilter="" role="tab">'+esc(t('All'))+' <span class="n">'+byCampus.length+'</span></button>')+
     whatKeys.map(function(k){ var a=applyByKey_(k); var n=byCampus.filter(function(c){ return whatOf(c)===k; }).length;
-      return '<button class="whatTab'+(P.what===k?' on':'')+'" data-whatfilter="'+k+'" role="tab">'+esc(k==='team' ? t('Teams') : a.label)+' <span class="n">'+n+'</span></button>'; }).join('')+'</div>';
-  h+='<div class="chips" style="margin:-6px 0 12px">'+[['',t('Khmer and international')],['khmer',t('Khmer')],['international',t('International')]].map(function(x){
-    return '<button class="chip'+(P.audFilter===x[0]?' on':'')+'" data-audfilter="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+      return '<button class="whatTab'+(P.what===k?' on':'')+'" data-whatfilter="'+k+'" role="tab">'+esc(k==='team' ? t('Teams') : k==='volunteer' && LANG==='km' ? 'ស្ម័គ្រចិត្ត' : t(a.label))+' <span class="n">'+n+'</span></button>'; }).join('')+'</div></div>';
   if(dtsTabs) h+=dtsTabs.html;
-  var tileStages = P.what==='team' ? stagesOf_('team').filter(function(s){ return s!=='arrived'; }) : ['new','applied','contacted','interview','accepted','practical'];
-  h+='<div class="tiles">'+tileStages.map(function(s){ return [s, t(STAGE_LABEL[s]||s)]; }).map(function(x){
-    return '<div class="tile"><div class="tileNum">'+(counts[x[0]]||0)+'</div><div class="tileLbl">'+esc(x[1])+'</div></div>'; }).join('')+'</div>';
-  h+=schoolGroupsHtml_();   // a school as a group, with its app link
-  h+='<div class="crm'+(P.sel?' open':'')+'"><div>';
-  h+='<div class="tools"><input type="text" id="q" placeholder="'+esc(t('Search by name, email or phone'))+'" value="'+esc(P.q)+'"></div>';
-  var dueN=list.filter(isDue_).length;
-  h+='<div class="chips">'+[['',t('All')]].concat((P.what==='team' ? stagesOf_('team') : d.stages).map(function(s){ return [s, t(STAGE_LABEL[s]||s)]; })).concat([['due', '⏰ '+t('Follow-ups due')+' · '+dueN], ['archived', P.what==='team' ? '🗄 '+t('Archive') : t('Archived')]]).map(function(x){
-    return '<button class="chip'+(P.filter===x[0]?' on':'')+'" data-filter="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
-  if(!(P.what==='team' && P.filter==='archived') && P.filter!=='due') h+=listSortHtml_();
+  h+=schoolGroupsHtml_(dtsTabs && dtsTabs.line);   // a school as a group, with its app link
+  h='<div class="crmTop">'+installCardHtml_(true)+h+'</div><div class="crm'+(P.sel?' open':'')+'"><div class="crmList">';
+  /* search, and everything else behind Filter: what to show, from where, in which order — what is on is said under it */
+  var sorted=listSort_()!==LIST_SORTS[listSortKey_()][0] || (listSort_()!=='come' && listSortOld_());
+  var on=[]; if(P.filter==='due') on.push(['view','⏰ '+t('Follow-ups due')]); if(P.filter==='archived') on.push(['view','🗄 '+t('Archive')]);
+  if(P.audFilter) on.push(['aud', P.audFilter==='khmer' ? t('Khmer') : t('International')]);
+  if(sorted) on.push(['sort', sortLbl_(listSort_())+(listSort_()!=='come' ? ' '+(listSortOld_()?'↑':'↓') : '')]);
+  h+='<div class="findRow"><input type="text" id="q" placeholder="'+esc(t('Name, email or phone'))+'" aria-label="'+esc(t('Search by name, email or phone'))+'" value="'+esc(P.q)+'">'+
+    '<button type="button" class="fBtn'+(P.fOpen?' on':'')+'" id="fOpen" aria-expanded="'+(P.fOpen?'true':'false')+'">'+esc(t('Filter'))+(on.length ? ' <span class="n">'+on.length+'</span>' : ' <span aria-hidden="true">'+(P.fOpen?'▴':'▾')+'</span>')+'</button></div>';
+  if(P.fOpen){
+    var opt=function(attr, v, txt, cur){ return '<button type="button" class="'+(cur?'on':'')+'" '+attr+'="'+v+'" aria-pressed="'+(!!cur)+'">'+esc(txt)+'</button>'; };
+    h+='<div class="fPanel" id="fPanel"><div class="fLbl">'+esc(t('Show'))+'</div><div class="fOpts">'+[['',t('Open')],['due',t('Follow-ups due')],['arrived',t('Arrived')],['archived',t('Archive')]].map(function(x){ return opt('data-filter', x[0], x[1]+' · '+nOf(x[0]), P.filter===x[0]); }).join('')+'</div>'+
+      '<div class="fLbl">'+esc(t('Where they are from'))+'</div><div class="fOpts three">'+[['',t('Everyone')],['khmer',t('Khmer')],['international',t('International')]].map(function(x){ return opt('data-audfilter', x[0], x[1], P.audFilter===x[0]); }).join('')+'</div>'+
+      listSortHtml_()+'<button type="button" class="btn small ghost fDone" id="fDone">'+esc(t('Done'))+'</button></div>';
+  } else if(on.length) h+='<div class="fOn" id="fOn">'+on.map(function(x){ return '<button type="button" class="chip" data-clear="'+x[0]+'">'+esc(x[1])+' ✕</button>'; }).join('')+'</div>';
+  h+='<div class="pipe" id="pipe">'+[['',t('All open')]].concat(stages.map(function(x){ return [x, t(stageShort_(x))]; })).concat([['arrived', teamTab ? t('Here now') : t('Arrived')]]).map(function(x){ var n=nOf(x[0]);
+    return '<button type="button" class="'+(P.filter===x[0]?'on':'')+(n?'':' zero')+'" data-filter="'+x[0]+'" aria-pressed="'+(P.filter===x[0])+'"><b>'+n+'</b><span>'+esc(x[1])+'</span></button>'; }).join('')+'</div>';
   var q=P.q.trim().toLowerCase();
-  var rows=list.filter(function(c){
-    if(P.filter==='due' ? !isDue_(c) : P.filter==='archived' ? !c.archived : (c.archived || (P.filter && c.stage!==P.filter))) return false;
-    if(q && (candName_(c)+' '+c.name+' '+(c.email||'')+' '+(c.phone||'')).toLowerCase().indexOf(q)===-1) return false;
-    return true;
-  }).sort(P.filter==='due' ? function(a,b){ return (a.nextDate||'').localeCompare(b.nextDate||''); } : listOrder_());
+  var hit=function(c){ return !q || (candName_(c)+' '+c.name+' '+(c.email||'')+' '+(c.phone||'')).toLowerCase().indexOf(q)>-1; };
+  var rows=list.filter(function(c){ return inView(c, P.filter) && hit(c); }).sort(P.filter==='due' ? function(a,b){ return (a.nextDate||'').localeCompare(b.nextDate||''); }
+    : P.filter==='arrived' && !teamTab ? function(a,b){ return arrivedOn_(b).localeCompare(arrivedOn_(a)); } : listOrder_());
+  /* a search of the open list also finds who has arrived or is in the archive, under their own heading */
+  var more=q && !P.filter ? list.filter(function(c){ return !isOpen_(c) && hit(c); }) : [];
   h+='<div class="tbl"><div class="thead"><span>'+esc(t('Name'))+'</span><span>'+esc(t('Applying for'))+'</span><span>'+esc(t('Stage'))+'</span><span>'+esc(t('Owner'))+'</span><span></span></div>';
-  if(!rows.length) h+='<div class="empty">'+esc(t('Nobody here yet.'))+'</div>';
+  if(!rows.length && !more.length) h+='<div class="empty">'+esc(q ? t('No one matches.') : t('Nobody here yet.'))+'</div>';
   var rowOf=function(c){ var h='';
+    var a=applyByKey_(whatOf(c)), tr=c.type==='team' ? teamTrip_(c) : null;
+    var what=[c.type==='team' ? t('Team') : a ? t(a.label) : applyLabel_(c.type, c.school), c.type==='student' ? (c.audience==='khmer'?t('Khmer'):t('International')) : '', tr && tr.days ? gpT('{n} in Cambodia',{n:daysLabel_(tr.days)}) : '', P.campusFilter || campusChips.length<2 ? '' : campusShort_(c.campus)].filter(Boolean).join(' · ');
     var owner=c.assignedTo && byId[c.assignedTo] ? byId[c.assignedTo].name : '—';
     var chat=chatHref_(c.messenger, c.phone);
     h+='<button class="trow'+(P.sel===c.id?' on':'')+'" data-open="'+esc(c.id)+'">'+
-      '<span><span class="who">'+esc(candName_(c))+'</span><span class="meta sm"> · '+esc(applyLabel_(c.type, c.school))+'</span><span class="meta" style="display:block">'+esc(rowDateLine_(c))+(c.hasAccount?'':' · '+esc(t('no account')))+'</span>'+
+      '<span><span class="who">'+esc(candName_(c))+'</span><span class="meta sm">'+esc(what)+'</span><span class="meta">'+esc(rowDateLine_(c))+(c.hasAccount?'':' · '+esc(t('no account')))+'</span>'+
         (c.type==='team' && c.archived && c.archived.left ? '<span class="meta" style="display:block">🗄 '+esc(gpT('Left {date}',{date:fmtDate_(c.archived.left)}))+'</span>' : '')+
         (c.archived && c.archived.outcome ? '<span class="meta outcomeTag" data-outcome="'+esc(c.archived.outcome)+'" style="display:block">🗄 '+esc(t(outcomeWord_(c.archived.outcome)))+'</span>' : '')+
         (c.type==='team' && teamNext_(c) && !c.archived ? '<span class="meta nextStep" style="display:block">→ '+esc(t(TEAM_STEP_LABEL[teamNext_(c).id]||''))+'</span>' : '')+
         (c.type!=='team' ? nextLine_(c) : '')+'</span>'+
-      '<span class="meta desk">'+esc(applyLabel_(c.type, c.school))+(c.type==='student' ? ' · '+esc(c.audience==='khmer'?t('Khmer'):t('International')) : '')+(c.type==='team' ? (function(){ var tr=tripOf_((c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}, campusName_(c.campus||DEFAULT_CAMPUS)); return (tr && tr.days ? ' · '+esc(gpT('{n} in Cambodia',{n:daysLabel_(tr.days)})) : ''); })() : '')+(P.campusFilter || campusChips.length<2 ?'':'<br>'+esc(campusShort_(c.campus)))+'</span>'+
-      '<span class="stage"><span class="pill '+esc(c.status)+'">'+esc(t(STAGE_LABEL[c.stage]||c.stage))+'</span></span>'+
-      '<span class="meta desk">'+esc(owner)+'</span>'+
-      '<span class="desk">'+(chat?'<a class="chatBtn" href="'+esc(chat)+'" target="_blank" rel="noopener" data-chat>💬 '+esc(MESSENGER_LABEL[c.messenger]||t('Chat'))+'</a>':'')+'</span>'+
+      '<span class="meta desk">'+esc(what)+'</span>'+
+      '<span class="stage"><span class="pill '+esc(c.status)+'">'+esc(t(stageShort_(c.stage)))+'</span></span>'+
+      '<span class="meta desk xtra">'+esc(owner)+'</span>'+
+      '<span class="desk xtra">'+(chat?'<a class="chatBtn" href="'+esc(chat)+'" target="_blank" rel="noopener" data-chat>💬 '+esc(MESSENGER_LABEL[c.messenger]||t('Chat'))+'</a>':'')+'</span>'+
     '</button>';
     return h; };
   /* the Teams archive: a folder per year (newest open), a quarter heading inside, by the date the team left */
@@ -2439,11 +2522,14 @@ function crmHtml_(){
       h+='<details class="archYear" data-archyear="'+esc(y)+'"'+(i===0?' open':'')+'><summary>'+esc(y)+'<span class="n">'+esc(n===1 ? t('1 team') : gpT('{n} teams',{n:n}))+'</span></summary>'+
         Object.keys(years[y]).sort().reverse().map(function(q){ return '<div class="archQ" data-archq="'+esc(y+'-Q'+q)+'">'+esc(q==='0' ? t('No date') : 'Q'+q+' · '+t(QUARTER_MONTHS[q]))+' · '+years[y][q].length+'</div>'+years[y][q].map(rowOf).join(''); }).join('')+'</details>';
     });
+  } else if(P.filter==='arrived' && !teamTab){
+    var yr=''; rows.forEach(function(c){ var y=arrivedOn_(c).slice(0,4); if(y!==yr){ yr=y; h+='<div class="archQ" data-arryear="'+esc(y)+'">'+esc(y)+' · '+rows.filter(function(x){ return arrivedOn_(x).slice(0,4)===y; }).length+'</div>'; } h+=rowOf(c); });
   } else rows.forEach(function(c){ h+=rowOf(c); });
-  h+='</div></div>';
-  if(P.sel){ var c=list.filter(function(x){ return x.id===P.sel; })[0]; h+='<div>'+(c ? panelHtml_(c, byId) : '')+'</div>'; }
+  if(more.length) h+='<div class="archQ" id="moreFound">'+esc(t('Arrived or in the archive'))+' · '+more.length+'</div>'+more.map(rowOf).join('');
+  h+='</div>'+(P.filter==='archived' || P.filter==='arrived' ? '<button type="button" class="listFoot" data-filter="">← '+esc(t('Back to the open list'))+'</button>' : '<button type="button" class="listFoot" data-filter="archived">🗄 '+esc(t('Archive'))+' · '+nOf('archived')+' ›</button>')+'</div>';
+  if(P.sel){ var c=list.filter(function(x){ return x.id===P.sel; })[0]; h+='<div class="crmRec">'+(c ? panelHtml_(c, byId) : '')+'</div>'; }
   h+='</div>';
-  return installCardHtml_(true)+h;   // the portal as an app of its own, with its own icon
+  return h;   // the portal as an app of its own, with its own icon
 }
 /* Call notes (teams): what was said on each call with the team's leaders —
    the day, who was on it and the notes, newest first. P.call is the open form
@@ -2517,7 +2603,9 @@ function panelHtml_(c, byId){
       '<label class="f" for="rn_name">'+esc(c.type==='team' ? t('Leader’s name') : t('Name'))+'</label><input type="text" id="rn_name" maxlength="120" value="'+esc(c.name||'')+'">'+
       '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn small" id="renameSave">'+esc(t('Save'))+'</button><button class="btn ghost small" id="renameCancel">'+esc(t('Cancel'))+'</button></div></div>' : '';
   var h='<div class="panel" id="panel"><div class="panelHead"><div><h2 style="margin:0">'+esc(candName_(c))+(P.boot.role==='portal-admin' && !renameBox ? ' <button class="linkbtn inline" id="renameOpen" aria-label="'+esc(t('Edit the name'))+'" title="'+esc(t('Edit the name'))+'">✏️</button>' : '')+'</h2><p class="sub" style="margin:2px 0 0">'+(candName_(c)!==c.name ? esc(gpT('Leader: {name}',{name:c.name}))+' · ' : '')+esc(applyLabel_(c.type, c.school))+' · '+esc(campusName_(c.campus))+(c.country?' · '+esc(c.country):'')+'</p></div>'+
-    '<button class="hbtn" id="closePanel">✕</button></div>'+renameBox;
+    '<button class="hbtn" id="closePanel" aria-label="'+esc(t('Close'))+'"><span class="x" aria-hidden="true">✕</span><span class="lbl">← '+esc(t('Applications'))+'</span></button></div>'+renameBox;
+  if(isIn_(c)) h+='<div class="banner" id="arrBanner" style="margin:10px 0 0">🏠 <b>'+esc(gpT('Arrived {date}',{date:fmtDate_(arrivedOn_(c))}))+'</b><br>'+esc(t('Out of the everyday list. Everything is kept, and nothing changes for them.'))+' <button type="button" class="linkbtn inline" id="keepOpen">'+esc(t('Keep in the open list'))+'</button></div>';
+  else if(!c.archived && c.archiveOff && cameIn_(c)) h+='<p class="hint" id="keptOpen">📌 '+esc(t('Arrived — kept in the open list.'))+' <button type="button" class="linkbtn inline" id="unkeep">'+esc(t('Move to Arrived'))+'</button></p>';
   if(c.type==='team' && c.archived && c.archived.left) h+='<div class="banner" id="archBanner" style="margin:10px 0 0">🗄 <b>'+esc(gpT('Archived — the team left on {date}.',{date:fmtDate_(c.archived.left)}))+'</b><br>'+esc(t('Everything is kept: passports, flights, e-visas and other documents, the names and photos, strengths and numbers.'))+'</div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+(chat?'<a class="chatBtn" href="'+esc(chat)+'" target="_blank" rel="noopener" data-chat>💬 '+esc(gpT('Open {app} chat',{app:MESSENGER_LABEL[c.messenger]||t('chat')}))+'</a>':'')+
     (c.email?'<a class="chatBtn" href="mailto:'+esc(c.email)+'">✉️ '+esc(t('Email'))+'</a>':'')+'</div>';
@@ -2556,7 +2644,7 @@ function panelHtml_(c, byId){
     ['notes','💬',t('Notes'), '', String((c.log||[]).filter(function(l){ return l.kind!=='stage'; }).length||'')]
   ].filter(function(x){ return x[0]==='notes' || x[3]; });
   if(!tabs.some(function(x){ return x[0]===P.ptab; })) P.ptab='overview';
-  h+='<nav class="ptabs" id="ptabs" role="tablist">'+tabs.map(function(x){ return '<button type="button" class="ptab'+(P.ptab===x[0]?' on':'')+'" data-ptab="'+x[0]+'" role="tab" aria-selected="'+(P.ptab===x[0])+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(x[2])+(x[4] && x[4]!=='0' ? ' <span class="n">'+esc(x[4])+'</span>' : '')+'</button>'; }).join('')+'</nav>';
+  h+='<nav class="ptabs n'+tabs.length+'" id="ptabs" role="tablist">'+tabs.map(function(x){ return '<button type="button" class="ptab'+(P.ptab===x[0]?' on':'')+'" data-ptab="'+x[0]+'" role="tab" aria-selected="'+(P.ptab===x[0])+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(x[2])+(x[4] && x[4]!=='0' ? ' <span class="n">'+esc(x[4])+'</span>' : '')+'</button>'; }).join('')+'</nav>';
   var cur=tabs.filter(function(x){ return x[0]===P.ptab; })[0];
   if(P.ptab!=='notes'){ h+='<div class="ptabBody" data-ptabbody="'+esc(P.ptab)+'">'+cur[3]+'</div>'; }
   else {
@@ -2568,8 +2656,8 @@ function panelHtml_(c, byId){
   h+='</div>';
   }
   h+='<div class="panelFoot">';
-  h+='<button class="linkbtn" id="archiveCand">'+esc(c.archived ? t('Reopen this application') : t('Close this application'))+'</button>';
-  h+='<button class="linkbtn" id="viewAsCand">👁 '+esc(t('View as this applicant'))+'</button>';
+  h+='<button class="btn small ghost" id="viewAsCand">👁 '+esc(t('View as this applicant'))+'</button>';
+  h+='<button class="btn small ghost" id="archiveCand">'+(c.archived ? '↩ ' : '🗄 ')+esc(c.archived ? t('Reopen this application') : t('Close this application'))+'</button>';
   if(P.boot.role==='portal-admin') h+='<button class="linkbtn danger" id="deleteCand">'+esc(c.hasAccount ? t('Delete this account and application') : t('Delete this application'))+'</button>';
   h+='</div></div>';
   return h;
@@ -3727,7 +3815,7 @@ function dtsTabs_(pool){
   Object.keys(m).forEach(function(cp){ if(P.campusFilter && cp!==P.campusFilter) return; if((m[cp]||[]).length) cps.push(cp); (m[cp]||[]).forEach(function(sc){ L.push(Object.assign({ campus:cp }, sc)); }); });
   if(!L.length) return null;
   L.sort(function(a,b){ return String(a.from||a.year)<String(b.from||b.year) ? -1 : 1; });
-  var today=dtsTodayC_(), open=pool.filter(function(c){ return !c.archived; });
+  var today=dtsTodayC_(), open=pool.filter(isOpen_);
   var n=function(id){ return open.filter(function(c){ return id==='_none' ? !c.dtsSchool : c.dtsSchool===id; }).length; };
   var known=function(id){ return id==='' || id==='_none' || L.some(function(sc){ return sc.id===id; }); };
   if(P.dtsSch===undefined || !known(P.dtsSch)){ var cur=L.filter(function(sc){ return String(sc.to||sc.from||'')>=today; })[0] || L[L.length-1]; P.dtsSch=cur.id; }
@@ -3735,15 +3823,17 @@ function dtsTabs_(pool){
   var years=[]; L.forEach(function(sc){ var y=dtsYearOf_(sc); if(years.indexOf(y)===-1) years.push(y); }); years.reverse();
   var name=function(sc){ return dtsSchoolName_(sc)+(cps.length>1 ? ' · '+campusShort_(sc.campus) : ''); };
   var none=n('_none');
-  var h='<div class="dtsTabs" id="dtsTabs"><div class="whatTabs dtsYears" role="tablist">'+
-    '<button class="whatTab'+(P.dtsSch===''?' on':'')+'" data-dtssch="" role="tab">'+esc(t('All'))+' <span class="n">'+open.length+'</span></button>'+
+  var h='<div class="dtsTabs" id="dtsTabs"><div class="evenSeg dtsYears" role="tablist">'+
+    '<button class="'+(P.dtsSch===''?'on':'')+'" data-dtssch="" role="tab">'+esc(t('All'))+' <span class="n">'+open.length+'</span></button>'+
     years.map(function(y){ var ids=L.filter(function(sc){ return dtsYearOf_(sc)===y; }); var k=ids.reduce(function(a,sc){ return a+n(sc.id); }, 0);
-      return '<button class="whatTab'+(selYr===y?' on':'')+'" data-dtsyr="'+esc(y)+'" role="tab">'+esc(y)+' <span class="n">'+k+'</span></button>'; }).join('')+
-    (none ? '<button class="whatTab'+(P.dtsSch==='_none'?' on':'')+'" data-dtssch="_none" role="tab">'+esc(t('No school yet'))+' <span class="n">'+none+'</span></button>' : '')+'</div>';
-  if(sel) h+='<div class="chips dtsSchools" style="margin:-6px 0 12px">'+L.filter(function(sc){ return dtsYearOf_(sc)===selYr; }).map(function(sc){
-      return '<button class="chip'+(sc.id===P.dtsSch?' on':'')+'" data-dtssch="'+esc(sc.id)+'">🎓 '+esc(name(sc))+' · '+n(sc.id)+'</button>'; }).join('')+'</div>'+
-    '<p class="sub" id="dtsSchoolNow" style="margin:-4px 0 12px">'+esc(dtsDates_(sel))+'</p>';
-  return { html:h+'</div>', schools:L };
+      return '<button class="'+(selYr===y?'on':'')+'" data-dtsyr="'+esc(y)+'" role="tab">'+esc(y)+' <span class="n">'+k+'</span></button>'; }).join('')+
+    (none ? '<button class="'+(P.dtsSch==='_none'?'on':'')+'" data-dtssch="_none" role="tab">'+esc(t('No school'))+' <span class="n">'+none+'</span></button>' : '')+'</div>';
+  var line='';   // the year's only school: its name and dates share a row with its app link (schoolGroupsHtml_)
+  if(sel){ var ofYr=L.filter(function(sc){ return dtsYearOf_(sc)===selYr; });
+    var btns=ofYr.map(function(sc){
+      return '<button class="schLine'+(sc.id===P.dtsSch?' on':'')+'" data-dtssch="'+esc(sc.id)+'">🎓 '+esc(name(sc))+(ofYr.length>1 ? ' · '+n(sc.id) : '')+' <span class="hint"'+(sc.id===P.dtsSch?' id="dtsSchoolNow"':'')+'>'+esc(dtsDates_(sc))+'</span></button>'; }).join('');
+    if(ofYr.length>1) h+='<div class="schLines many">'+btns+'</div>'; else line=btns; }
+  return { html:h+'</div>', schools:L, line:line };
 }
 function bindDtsTabs_(){
   document.querySelectorAll('[data-dtssch]').forEach(function(b){ b.onclick=function(){ P.dtsSch=b.getAttribute('data-dtssch'); P.sel=null; render(); }; });
@@ -3755,14 +3845,15 @@ function bindDtsTabs_(){
     if(pick){ P.dtsSch=pick.id; P.sel=null; render(); }
   }; });
 }
-function schoolGroupsHtml_(){
+function schoolGroupsHtml_(line){
   var k=String(P.what||''); if(['dts','dbs','bcs','sms'].indexOf(k)===-1) return '';
   var one = k==='dts' && P.dtsSch && P.dtsSch!=='_none' ? 'dts:'+P.dtsSch : '';   // the DTS tab on one school: just its group
   var campus=P.campusFilter || (P.boot && P.boot.me && P.boot.me.campus) || 'siemreap';
   var G=P.sgroups && P.sgroups.campus===campus ? P.sgroups : null;
-  var h='<div class="card" id="sgCard"><h3 style="margin:0 0 4px">'+(one ? '📱 '+esc(t('This school in the YWAM GP app')) : '🎓 '+esc(t('Schools as groups')))+'</h3>'+
+  if(!G) return '<div class="card slim" id="sgCard"'+(one ? ' aria-label="'+esc(t('This school in the YWAM GP app'))+'"' : '')+'>'+(line || '<span>'+(one ? '📱 '+esc(t('This school in the YWAM GP app')) : '🎓 '+esc(t('Schools as groups')))+'</span>')+'<button class="btn ghost small" id="sgLoad">'+(one ? '📱 '+esc(t('App link')) : esc(t('Show the groups')))+'</button></div>';
+  var h=(line ? '<div class="schLines">'+line+'</div>' : '')+'<div class="card" id="sgCard"><button type="button" class="linkbtn inline" id="sgHide" style="float:right">'+esc(t('Hide'))+'</button><h3 style="margin:0 0 4px">'+(one ? '📱 '+esc(t('This school in the YWAM GP app')) : '🎓 '+esc(t('Schools as groups')))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(one ? t('One link for its students: accepted students open it, tap their name and sign in with Google.') : t('Each school with its current applicants, and one link into the YWAM GP app: accepted students open it, tap their name and sign in with Google.'))+'</p>';
-  if(!G) return h+'<button class="btn ghost small" id="sgLoad">'+esc(one ? t('Show its app link') : t('Show the groups'))+'</button></div>';
+
   if(G.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
   var gs=(G.groups||[]).filter(function(g){ return g.school===k && (!one || g.key===one); });
   if(one && gs.length===1) P.sgOpen=one;
@@ -3787,6 +3878,7 @@ function bindSchoolGroups_(){
   var load=function(){ P.sgroups={ campus:campus, busy:true }; render();
     run('schoolGroups',[P.auth.user, P.auth.pin, campus], function(d){ P.sgroups={ campus:campus, groups:(d && d.groups)||[] }; render(); }, function(){ P.sgroups=null; showMsg(t('No connection — try again when you are online.')); render(); }); };
   on_('sgLoad', load);
+  on_('sgHide', function(){ P.sgroups=null; render(); });
   document.querySelectorAll('[data-sgopen]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-sgopen'); P.sgOpen = P.sgOpen===k ? '' : k; render(); }; });
   document.querySelectorAll('[data-sgmake]').forEach(function(b){ b.onclick=function(){
     var k=b.getAttribute('data-sgmake'), g=(P.sgroups.groups||[]).filter(function(x){ return x.key===k; })[0];
@@ -4876,12 +4968,17 @@ function bind_(){
   on_('saveContact', saveContact_);
   // staff
   var q=document.getElementById('q'); if(q){ q.oninput=function(){ P.q=q.value; renderList_(); }; }
-  document.querySelectorAll('[data-filter]').forEach(function(b){ b.onclick=function(){ P.filter=b.getAttribute('data-filter'); render(); }; });
+  document.querySelectorAll('[data-filter]').forEach(function(b){ b.onclick=function(){ P.filter=b.getAttribute('data-filter'); render(); var f=document.getElementById('pipe'); if(b.classList.contains('listFoot') && f) f.scrollIntoView({ block:'start' }); }; });
+  on_('fOpen', function(){ P.fOpen=!P.fOpen; render(); }); on_('fDone', function(){ P.fOpen=false; render(); });
+  document.querySelectorAll('[data-clear]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-clear'); if(k==='view') P.filter=''; else if(k==='aud') P.audFilter=''; else { var p=listSortPrefs_(), w=listSortKey_(); delete p[w]; delete p[w+'Dir']; lsSet('gp-portal-sort', JSON.stringify(p)); } render(); }; });
   var keepSort=function(){ lsSet('gp-portal-sort', JSON.stringify(listSortPrefs_())); render(); };
   document.querySelectorAll('[data-sortby]').forEach(function(b){ b.onclick=function(){ listSortPrefs_()[listSortKey_()]=b.getAttribute('data-sortby'); keepSort(); }; });
   on_('sortDir', function(){ var p=listSortPrefs_(), k=listSortKey_()+'Dir'; p[k] = p[k]==='asc' ? 'desc' : 'asc'; keepSort(); });
-  document.querySelectorAll('[data-open]').forEach(function(b){ b.onclick=function(e){ if(e.target.closest('[data-chat]')) return; P.sel=b.getAttribute('data-open'); P.note=''; P.editAnswers=false; render(); var p=document.getElementById('panel'); if(p && window.innerWidth<900) p.scrollIntoView({ behavior:'smooth', block:'start' }); }; });
-  on_('closePanel', function(){ P.sel=null; render(); });
+  bindOpen_();
+  on_('closePanel', function(){ P.sel=null; render(); if(window.innerWidth<900) window.scrollTo(0, P.listY||0); });
+  var keep=function(info, msg){ var c=selected_(); if(!c) return; run('hrArchiveCandidate', [P.auth.user, P.auth.pin, c.id, info], function(d){ if(putCand_(d)) showMsg(msg); render(); }, function(){ showMsg(t('Connection problem — try again.')); }); };
+  on_('keepOpen', function(){ keep(null, t('Back in the open list')); });
+  on_('unkeep', function(){ keep({ arrived:true }, t('Moved to Arrived')); });
   on_('saveCand', saveCand_);
   on_('addNote', addNote_);
   bindCalls_();
@@ -4946,12 +5043,21 @@ function bind_(){
   on_('toAccounts', function(){ P.menuOpen=false; if(P.view==='accounts') return; P.view='accounts'; P.accSel=null; P.accNew=false; P.accounts=null; render(); });
   bindForm_(); bindForms_(); bindAccounts_(); bindImport_(); bindRef_(); bindStay_(); bindSign_(); bindLegalAdmin_(); bindPreview_(); bindStays_(); bindPeople_(); bindDocs_(); bindVisaHow_(); bindVisaAdmin_(); if(P.view==='crm') bindPanelExtras_();
 }
+/* A row opens its record: beside the list on a computer, in its place on a phone (closing brings the list back where it was). */
+function bindOpen_(){
+  document.querySelectorAll('[data-open]').forEach(function(b){ b.onclick=function(e){
+    if(e.target.closest('[data-chat]')) return;
+    if(!P.sel) P.listY=window.scrollY;
+    P.sel=b.getAttribute('data-open'); P.note=''; P.editAnswers=false; render();
+    if(window.innerWidth<900) window.scrollTo(0,0);
+  }; });
+}
 /* Typing in the search box re-draws only the list, so the box keeps focus. */
 function renderList_(){
   var wrap=document.querySelector('.crm'); if(!wrap) return;
   var tmp=document.createElement('div'); tmp.innerHTML=crmHtml_();
   var fresh=tmp.querySelector('.tbl'), cur=document.querySelector('.crm .tbl');
-  if(fresh && cur){ cur.replaceWith(fresh); document.querySelectorAll('[data-open]').forEach(function(b){ b.onclick=function(e){ if(e.target.closest('[data-chat]')) return; P.sel=b.getAttribute('data-open'); P.note=''; render(); }; }); }
+  if(fresh && cur){ cur.replaceWith(fresh); bindOpen_(); }
 }
 function keepContact_(){
   P.contact=P.contact||{};

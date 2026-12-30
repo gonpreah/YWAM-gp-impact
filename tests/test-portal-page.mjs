@@ -767,9 +767,10 @@ async function open(viewport, query, seed) {
   ok('All campuses adds Poipet’s applicant, marked with its campus', (await page.$$eval('.trow', r => r.length)) === 4 && /Poipet Person/.test(await page.$eval('.tbl', e => e.textContent)));
   await page.click('[data-campusfilter="siemreap"]');
   await page.waitForTimeout(150);
-  ok('the list opens on the staff member’s own campus, with an All-campuses chip', (await page.$eval('[data-campusfilter].on', c => c.getAttribute('data-campusfilter'))) === 'siemreap' && !!(await page.$('[data-campusfilter=""]')));
+  ok('the list opens on the staff member’s own campus, with All beside it', (await page.$eval('[data-campusfilter].on', c => c.getAttribute('data-campusfilter'))) === 'siemreap' && !!(await page.$('[data-campusfilter=""]')));
   ok('closed applications are behind the Archived filter', !/Closed Case/.test(await page.$eval('.tbl', e => e.textContent)));
-  ok('a Khmer / International split sits under the tabs', (await page.$$eval('[data-audfilter]', b => b.map(x => x.getAttribute('data-audfilter')).join(','))) === ',khmer,international');
+  await page.click('#fOpen'); await page.waitForTimeout(100);
+  ok('a Khmer / International split is behind Filter', (await page.$$eval('[data-audfilter]', b => b.map(x => x.getAttribute('data-audfilter')).join(','))) === ',khmer,international');
   await page.click('[data-audfilter="khmer"]');
   await page.waitForTimeout(150);
   ok('Khmer shows nobody here — every fixture is international', (await page.$$eval('.trow', r => r.length)) === 0);
@@ -778,7 +779,10 @@ async function open(viewport, query, seed) {
   await page.click('[data-filter="archived"]');
   await page.waitForTimeout(150);
   ok('and appear there', /Closed Case/.test(await page.$eval('.tbl', e => e.textContent)) && (await page.$$eval('.trow', r => r.length)) === 1);
-  await page.click('[data-filter=""]');
+  ok('Filter says how many are on, and Done folds it away with each one to take off', /1/.test(await page.$eval('#fOpen .n', e => e.textContent)));
+  await page.click('#fDone'); await page.waitForTimeout(100);
+  ok('… the archive shows as a chip under the search', !(await page.$('#fPanel')) && /Archive/.test(await page.$eval('[data-clear="view"]', e => e.textContent)));
+  await page.click('[data-clear="view"]');
   await page.waitForTimeout(150);
   await page.fill('#q', 'tom');
   await page.waitForTimeout(150);
@@ -787,6 +791,8 @@ async function open(viewport, query, seed) {
   await page.waitForTimeout(150);
   await page.click('[data-open="cd_tom"]');
   await page.waitForSelector('#panel');
+  ok('on a phone the record is a screen of its own, with a way back to the list', await page.evaluate(() => !document.querySelector('.crmList').offsetParent && !document.querySelector('.crmTop').offsetParent) && /Applications/.test(await page.$eval('#closePanel', e => e.innerText)));
+  ok('… its tabs all in sight, nothing to slide', await page.$eval('#ptabs', n => n.scrollWidth <= n.clientWidth + 1 && [...n.children].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; })));
   const panel = await page.$eval('#panel', e => e.textContent);
   ok('opening a row shows the record: contact, stage, owner, next step, notes', /Tom Volunteer/.test(panel) && /\+1 555 000 1111/.test(panel) && (await page.$eval('#p_stage', s => s.value)) === 'contacted' && (await page.$eval('#p_owner', s => s.value)) === 'st_dara' && (await page.$eval('#p_next', i => i.value)) === 'Video call');
   const chat = await page.$eval('#panel [data-chat]', a => a.getAttribute('href'));
@@ -811,6 +817,7 @@ async function open(viewport, query, seed) {
   ok('… nor a way to change the name', !(await page.$('#renameOpen')));
   ok('a student has a Contacts tab (Nov 2026: every record logs its contacts; teams call it Call notes)', /Contacts/.test(await page.$eval('[data-ptab="calls"]', b => b.textContent).catch(() => '')));
   {
+    await page.click('#closePanel'); await page.waitForTimeout(100);
     await page.click('[data-open="cd_team"]'); await page.waitForSelector('#panel');
     ok('a team has a Call notes tab', !!(await page.$('[data-ptab="calls"]')));
     await ptab(page, 'calls');
@@ -1264,6 +1271,7 @@ async function open(viewport, query, seed) {
   const dmy = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });   // the fixture is relative to today, so the expected text is too
   ok('a team row shows its Siem Reap dates, not its whole time in Cambodia', new RegExp('In Siem Reap ' + dmy(rel(15)) + ' – ' + dmy(rel(25))).test(await page.$eval('.trow[data-open="cd_tlater"]', e => e.textContent)) && !new RegExp(dmy(rel(2))).test(await page.$eval('.trow[data-open="cd_tlater"]', e => e.textContent)));
   ok('each team row shows its dates with us, not when it applied', new RegExp('In Siem Reap ' + dmy(rel(11)) + ' – ' + dmy(rel(20))).test(await page.$eval('.trow[data-open="cd_tsoon"]', e => e.textContent)) && /Dates in Cambodia not set yet/.test(await page.$eval('.trow[data-open="cd_tnodate"]', e => e.textContent)) && !/\b1 Sept 2026\b/.test(await page.$eval('.trow[data-open="cd_tsoon"]', e => e.textContent)));
+  await page.click('#fOpen'); await page.waitForTimeout(100);
   /* Sort by (Andrew: "a toggle to order the lists by dates") */
   const sortChips = () => page.$$eval('[data-sortby]', bs => bs.map(b => b.getAttribute('data-sortby') + (b.classList.contains('on') ? '*' : '')).join());
   ok('Teams have a Sort by toggle: When they come (on), Date applied, Latest change', (await sortChips()) === 'come*,applied,changed' && !(await page.$('#sortDir')));
@@ -1288,6 +1296,54 @@ async function open(viewport, query, seed) {
   await ctx.close();
 }
 
+/* ---------- someone who has arrived leaves the everyday list (Dec 2026) ---------- */
+{
+  CANDS = JSON.parse(JSON.stringify(CANDS0));
+  const tom = CANDS.find(c => c.id === 'cd_tom'), anna = CANDS.find(c => c.id === 'cd_anna'), team = CANDS.find(c => c.id === 'cd_team');
+  const mk = (from, id, name, o) => ({ ...JSON.parse(JSON.stringify(from)), id, name, stage: 'arrived', status: 'arrived', nextStep: '', nextDate: '', ...o });
+  CANDS.push(mk(tom, 'cd_in1', 'Vera Onstaff', { type: 'staff', nextStep: 'Old step', nextDate: '2026-01-05', log: [{ at: '2026-12-01T03:00:00Z', by: 'st_dara', kind: 'stage', text: 'arrived' }] }),
+    mk(tom, 'cd_in2', 'Omar Opened', { type: 'staff', stage: 'accepted', status: 'accepted', hired: { at: '2026-11-20T03:00:00Z' }, log: [] }),
+    mk(anna, 'cd_in3', 'Nary Student', { log: [{ at: '2025-01-12T03:00:00Z', by: 'st_dara', kind: 'stage', text: 'arrived' }] }),
+    mk(team, 'cd_in4', 'Pat Here', {}));
+  const { ctx, page } = await open({ width: 390, height: 844 }, '', () => localStorage.setItem('gp-portal', JSON.stringify({ user: 'dara', pin: '1234' })));
+  await page.waitForSelector('.trow');
+  const ids = () => page.$$eval('.trow', r => r.map(x => x.getAttribute('data-open')).sort().join());
+  const open1 = await ids();
+  ok('staff at Arrived, staff already in the GP app and students who are here are out of the open list; a team that is here stays', !/cd_in[123]/.test(open1) && /cd_in4/.test(open1), open1);
+  ok('… and out of the counts', /Staff\s*0/.test(await page.$eval('[data-whatfilter="staff"]', e => e.textContent)) && /DTS\s*1/.test(await page.$eval('[data-whatfilter="dts"]', e => e.textContent)));
+  await page.click('[data-filter="arrived"]'); await page.waitForTimeout(150);
+  ok('one tap on Arrived shows them, by the year they came', (await ids()) === 'cd_in1,cd_in2,cd_in3,cd_in4' && (await page.$$('[data-arryear]')).length >= 2 && /Arrived 1 Dec 2026/.test(await page.$eval('[data-open="cd_in1"]', e => e.textContent)) && /in the YWAM GP app/.test(await page.$eval('[data-open="cd_in2"]', e => e.textContent)));
+  await page.click('[data-filter=""]'); await page.waitForTimeout(100);
+  ok('a next step left on someone who is on staff now is not a follow-up due', await page.evaluate(() => !isDue_(P.boot.applicants.find(c => c.id === 'cd_in1'))));
+  await page.fill('#q', 'vera'); await page.waitForTimeout(150);
+  ok('a search still finds them, under their own heading', (await ids()) === 'cd_in1' && !!(await page.$('#moreFound')));
+  await page.click('[data-open="cd_in1"]'); await page.waitForSelector('#arrBanner');
+  ok('their record says when they came and that everything is kept', /Arrived 1 Dec 2026/.test(await page.$eval('#arrBanner', e => e.textContent)));
+  await page.click('#keepOpen'); await page.waitForTimeout(250);
+  const kp = sent.filter(b => b.fn === 'hrArchiveCandidate').pop();
+  ok('Keep in the open list asks the server, without archiving', kp && kp.args[2] === 'cd_in1' && kp.args[3] === null);
+  await page.evaluate(() => { P.boot.applicants.find(c => c.id === 'cd_in1').archiveOff = true; P.q = ''; P.sel = null; render(); });
+  ok('… and then they are back in it', /cd_in1/.test(await ids()));
+  for (const w of [320, 390]) for (const lang of ['en', 'km']) {
+    await page.setViewportSize({ width: w, height: 800 });
+    const bad = await page.evaluate(l => {
+      LANG = l; P.boot.gpdts = true; const out = [];
+      ['', 'dts', 'team'].forEach(k => {
+        P.what = k; P.fOpen = k === ''; P.sel = null; render();
+        if (document.documentElement.scrollWidth > innerWidth) out.push('page ' + k);
+        const bs = [...document.querySelectorAll('.staffTop a, .crmHead h1, .crmHead .btn')].map(e => e.getBoundingClientRect());
+        bs.forEach((a, i) => bs.slice(i + 1).forEach(b => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('overlap ' + k); }));
+        document.querySelectorAll('.evenSeg button, .whatTab, .pipe button, .fOpts button').forEach(b => { if (b.scrollWidth > b.clientWidth + 1) out.push(b.textContent); });
+      });
+      P.fOpen = false; return out;
+    }, lang);
+    ok('the top and the controls fit ' + w + 'px, nothing overlapping (' + lang + ')', !bad.length, bad.join(' | '));
+  }
+  const seg = await page.$$eval('#campusSeg button', b => b.map(x => Math.round(x.getBoundingClientRect().width)));
+  ok('the campus switch is even', seg.length === 3 && Math.max(...seg) - Math.min(...seg) <= 1, seg.join());
+  await ctx.close();
+}
+
 /* ---------- the Teams archive: by year and quarter ---------- */
 {
   CANDS = JSON.parse(JSON.stringify(CANDS0));
@@ -1297,7 +1353,7 @@ async function open(viewport, query, seed) {
   const { ctx, page } = await open({ width: 1280, height: 900 }, '', () => localStorage.setItem('gp-portal', JSON.stringify({ user: 'dara', pin: '1234' })));
   await page.waitForSelector('.trow');
   await page.click('[data-whatfilter="team"]'); await page.waitForTimeout(150);
-  ok('on the Teams tab the chip reads Archive', /Archive/.test(await page.$eval('[data-filter="archived"]', b => b.textContent)) && !/\bArchived\b/.test(await page.$eval('[data-filter="archived"]', b => b.textContent)));
+  ok('the way into the archive reads Archive', /Archive/.test(await page.$eval('[data-filter="archived"]', b => b.textContent)) && !/\bArchived\b/.test(await page.$eval('[data-filter="archived"]', b => b.textContent)));
   ok('archived teams are not in the open list', !(await page.$('.trow[data-open="cd_a1"]')));
   await page.click('[data-filter="archived"]'); await page.waitForTimeout(200);
   const folders = await page.$$eval('.archYear', ds => ds.map(d => d.getAttribute('data-archyear') + (d.open ? '*' : '') + ':' + [...d.querySelectorAll('.archQ')].map(q => q.getAttribute('data-archq') + '=' + [...q.parentElement.querySelectorAll('.trow')].length).join(',')));
@@ -1623,7 +1679,7 @@ async function open(viewport, query, seed) {
   ok('the record lists the team’s documents, with what is still needed — the names-and-photos row has no Upload, since those are made on the roster', /passports\.pdf/.test(await page.$eval('[data-dockind="passports"]', e => e.textContent)) && /Needed/.test(await page.$eval('[data-dockind="flights"]', e => e.textContent)) && !(await page.$('[data-docup="photo"]')));
   await ptab(page, 'overview');
   ok('the stage picker has the team stages', (await page.$$eval('#p_stage option', o => o.map(x => x.value).join(','))) === 'new,applied,call1,docs,call2,practical,arrived');
-  ok('and the Teams tab counts by them', /1st call/.test(await page.$eval('.tiles', e => e.textContent)) && /Awaiting documents/.test(await page.$eval('.tiles', e => e.textContent)) && !/Interview/.test(await page.$eval('.tiles', e => e.textContent)));
+  ok('and the Teams tab counts by them', /1st call/.test(await page.$eval('#pipe', e => e.textContent)) && /Documents/.test(await page.$eval('#pipe', e => e.textContent)) && !/Interview/.test(await page.$eval('#pipe', e => e.textContent)));
   await ptab(page, 'docs');
   ok('staff upload the letter of invitation themselves', /You send this/.test(await page.$eval('[data-dockind="invitation"]', e => e.textContent)) && !!(await page.$('[data-docup="invitation"]')));
   await ptab(page, 'overview');
@@ -1750,7 +1806,7 @@ async function open(viewport, query, seed) {
   const gp = await page.evaluate(() => { P.boot.gpdts = true; P.what = ''; render(); const all = !!document.querySelector('#toGpdts'); P.what = 'dts'; render(); const dts = !!document.querySelector('#toGpdts'); P.what = ''; delete P.boot.gpdts; render(); return { all, dts }; });
   ok('the GPDTS button shows only on the DTS tab', !gp.all && gp.dts, JSON.stringify(gp));
   ok('no menu bar under the header any more; the page has its own heading', !bar.navBar && /Applications/.test(await page.$eval('#main h1', e => e.textContent)) && !(await page.$('#staffMenu')));
-  ok('the way back to the GP app is small text on its own line', await page.$eval('#toGpApp', a => a.tagName === 'A' && a.getAttribute('href') === 'teams.html' && /Go back to GP Home/.test(a.textContent)));
+  ok('the way back to the GP app is a small button on its own line', await page.$eval('#toGpApp', a => a.tagName === 'A' && a.getAttribute('href') === 'teams.html' && /GP Home/.test(a.textContent) && a.getAttribute('aria-label') === 'Go back to GP Home'));
   await page.click('#navMenu'); await page.waitForSelector('#staffMenu'); await page.waitForTimeout(350);
   ok('☰ opens the menu as a panel on the side, over the page, with a backdrop', await page.$eval('#staffMenu', m => { const r = m.getBoundingClientRect(), cs = getComputedStyle(m); return cs.position === 'fixed' && Math.abs(r.right - innerWidth) < 1 && r.top === 0 && r.width < innerWidth; }) && !!(await page.$('#menuScrim')) && await page.evaluate(() => document.body.classList.contains('menuOn')), JSON.stringify(await page.$eval('#staffMenu', m => { const r = m.getBoundingClientRect(); return { pos: getComputedStyle(m).position, r: [r.left, r.top, r.right, r.width], w: innerWidth }; })));
   await page.click('#menuScrim', { position: { x: 10, y: 400 } }); await page.waitForTimeout(150);
@@ -1988,8 +2044,8 @@ ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | ')
   await (await page.$$('.trow'))[2].click(); await page.waitForSelector('[data-ptab]');
   for (const tab of ['overview', 'answers', 'notes']) {
     await page.click('[data-ptab="' + tab + '"]'); await page.waitForTimeout(200);
-    const fit = await page.evaluate(() => ({ crm: document.querySelector('.crm').scrollWidth <= document.querySelector('.crm').clientWidth + 1, page: document.documentElement.scrollWidth <= innerWidth + 1, tabs: getComputedStyle(document.querySelector('.ptabs')).overflowX }));
-    ok('a staff record on a phone fits the screen (' + tab + ') — the record’s tabs scroll on their own', fit.crm && fit.page && fit.tabs === 'auto', JSON.stringify(fit));
+    const fit = await page.evaluate(() => ({ crm: document.querySelector('.crm').scrollWidth <= document.querySelector('.crm').clientWidth + 1, page: document.documentElement.scrollWidth <= innerWidth + 1, tabs: [...document.querySelectorAll('.ptabs .ptab')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; }) }));
+    ok('a staff record on a phone fits the screen (' + tab + ') — every tab of it in sight', fit.crm && fit.page && fit.tabs, JSON.stringify(fit));
   }
   await ctx.close();
 }
