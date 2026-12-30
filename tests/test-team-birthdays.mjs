@@ -151,7 +151,7 @@ cand().portal.bdayRead.unmatched = [{ name: 'UNKNOWN XAVIER', md: md(day(16)) }]
   await page.selectOption('[data-tbdayas]', 'm2'); await page.waitForTimeout(400);
   ok('picking who it is saves it', cand().portal.bdays.m2.md === md(day(16)) && !(await page.$('#bdayUn')));
   await page.click('[data-rosterkey="m3"] [data-tbday]'); await page.waitForSelector('[data-tbdayin="m3"]');
-  await page.fill('[data-tbdayin="m3"]', '2000-' + md(day(19))); await page.dispatchEvent('[data-tbdayin="m3"]', 'change'); await page.waitForTimeout(400);
+  await page.fill('[data-tbdayin="m3"]', '2000-' + md(day(19))); await page.waitForFunction(() => !document.querySelector('[data-tbdayin]'), null, { timeout: 8000 });   // filling a date box already fires its change, which saves and closes it
   ok('a birthday changed from the list', cand().portal.bdays.m3.md === md(day(19)));
   await ctx.close(); }
 { const ctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' }); const page = await ctx.newPage();
