@@ -10304,15 +10304,13 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 @keyframes guFill { from { stroke-dashoffset:var(--ga); } to { stroke-dashoffset:var(--gb); } }
 @media (prefers-reduced-motion: reduce) { .guRing circle.f { animation:none; } }
 .guTop { display:flex; align-items:center; gap:14px; margin:6px 0; } .guTop .guH { margin:0; } .guTop .guRing b { font-size:17px; }
-.gdColH.guColH { display:flex; align-items:center; gap:11px; }
-.guLn { display:flex; align-items:center; gap:10px; min-height:44px; border-bottom:1px solid var(--border); } .guLn:last-child { border-bottom:0; }
-.guLnT { flex:1; min-width:0; padding:9px 0; border:0; background:none; font:inherit; font-size:15px; line-height:1.3; color:var(--ink); text-align:left; cursor:pointer; }
-.guLn.nx .guLnT { font-weight:650; } .guLn.done .guLnT { color:var(--muted); text-decoration:line-through; } .guLn.done .guTick { background:var(--good); border-color:var(--good); } .guLn .gdPill { flex:none; margin:0; }
-.guGoal { display:flex; align-items:center; gap:8px; padding:4px 0 10px; margin:0 0 10px; border-bottom:1px solid var(--border); }
-.guGoalB { flex:1; min-width:0; display:flex; align-items:center; gap:11px; padding:4px 0; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
-.guGoalB b { font-weight:650; } .guGoalB > span > b { display:block; font-size:15px; line-height:1.25; } .guGoalB small { display:block; margin-top:2px; font-size:13px; color:var(--muted); }
-.guGoal .gdPill { flex:none; margin:0; } .guRing.none circle.f { display:none; } .guGoalX { flex:none; width:32px; height:36px; border:0; background:none; font-size:15px; color:var(--muted); cursor:pointer; }
-.hwGu { display:flex; align-items:center; gap:9px; padding:4px 0 6px; font-size:13.5px; font-weight:600; line-height:1.25; text-align:left; } .hwGu .guRing b { font-size:11px; }
+.gdColH.guColH { display:flex; align-items:center; justify-content:space-between; gap:11px; } .guRing.none circle.f { display:none; }
+.guLn { align-items:center; } .guLn .gdCk { margin-top:0; } .guLn.nx .gdT { font-weight:650; } .guLn .gdPill { flex:none; margin:0; } .gdGuCol .guLn:last-child { border-bottom:0; }
+.gdGuKc { cursor:pointer; }
+.guIn { display:flex; align-items:center; margin:0 0 12px; border-radius:16px; background:var(--surface); }
+.guInB { flex:1; min-width:0; display:flex; align-items:center; gap:11px; padding:9px 0 9px 12px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; } .guInB .b { flex:1; min-width:0; }
+.guInB .b > b { display:block; font-size:15px; font-weight:650; line-height:1.25; } .guInB small { display:block; margin-top:1px; font-size:12.5px; line-height:1.3; color:var(--muted); } .guGo { flex:none; width:34px; height:34px; display:grid; place-items:center; padding-left:2px; border-radius:50%; background:var(--accent); color:var(--accentInk); font-size:13px; }
+.guInX { flex:none; width:38px; height:44px; padding:0; border:0; background:none; font-size:14px; color:var(--muted); cursor:pointer; }
 
 /* Projects on every ministry's page (97-minproj.js) */
 .mpBar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px; } .mpBar .gdPill { margin:0; } .mpBar .gdSeg { flex:none; }

@@ -88,7 +88,6 @@ function hwWidgetsHtml_(){
       : '<div class="hwEmpty">'+esc(hw_('noRocks'))+'<small>'+esc(hw_('addRock'))+'</small></div>')+
     '<div class="hwSub">'+esc(R.list.length ? hw_('onTrack',{q:R.q}) : 'Q'+R.q)+(typeof pjMine_==='function' && pjMine_().length ? ' · 📁 '+pjMine_().length : '')+'</div></button>';
   h+='<button class="hwW hwText" data-hmw="goals"><div class="hwTop"><span class="hwName">🎯 '+esc(hw_('goals'))+'</span>'+(G.n ? hwRing_(G.avg, 30, 4, '') : '')+'</div>'+
-    (typeof guGoalOn_==='function' && guGoalOn_() ? '<div class="hwGu">'+guRing_(36)+'<span>'+esc(gu_('title'))+'</span></div>' : '')+
     (G.n ? '<div class="hwLines">'+G.items.slice(0,3).map(function(i){ var p=goalItemPct(i), dn=p>=100;
         return '<div class="hwLine'+(dn?' done':'')+'" data-hwgoal><span class="hwLChk">'+(dn?'✓':'')+'</span><span class="hwLTxt">'+esc(i.text)+'</span><span class="hwLBar" title="'+p+'%"><i style="width:'+Math.max(p, 4)+'%;background:'+(dn ? 'var(--good)' : hwCol_(p))+'"></i></span></div>'; }).join('')+'</div>'+more(G.n-3)
       : '<div class="hwEmpty">'+esc(hw_('noGoals'))+'</div>')+
