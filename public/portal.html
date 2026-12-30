@@ -10,7 +10,7 @@ if(!/^https:\/\/transcendent-crostata-c9b7f4\.netlify\.app\//.test(document.refe
 var d=JSON.parse(decodeURIComponent(h.slice(8)));for(var k in d){if(/^gp-/.test(k)&&typeof d[k]==='string'&&localStorage.getItem(k)===null)localStorage.setItem(k,d[k]);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YWAM GP Portal</title>
-<meta name="description" content="Apply to YWAM Siem Reap — schools, staff, volunteers and teams — and follow your application.">
+<meta name="description" content="Apply to YWAM GP in Siem Reap or Poipet, Cambodia — schools, staff, volunteers and teams — and follow your application.">
 <meta name="apple-mobile-web-app-title" content="GP Portal">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="portal-manifest.json">
@@ -53,6 +53,7 @@ header { display:flex; justify-content:space-between; align-items:center; gap:12
 .logoImg { height:34px; width:auto; display:block; }
 .brandTitle { font-weight:600; font-size:16px; letter-spacing:.2px; white-space:nowrap; }
 .brandSub { display:none; }
+.brandSub.on { display:block; font-size:12px; color:var(--muted); letter-spacing:1px; line-height:1.3; }
 .hbtns { display:flex; gap:8px; align-items:center; }
 .hbtn { border:1px solid var(--border2); background:transparent; color:var(--ink); border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; white-space:nowrap; }
 /* on a phone the title gives way to the buttons — never under them */
@@ -97,7 +98,7 @@ h3 { font-size:13px; font-weight:600; letter-spacing:1.4px; text-transform:upper
 .installCard { margin-bottom:14px; }
 .pwBox { margin-top:10px; padding-top:6px; border-top:1px solid var(--border); }
 label.f { display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin:14px 0 6px; }
-input[type=text], input[type=tel], input[type=email], input[type=number], input[type=password], input[type=date], select, textarea {
+input[type=text], input[type=search], input[type=tel], input[type=email], input[type=number], input[type=password], input[type=date], select, textarea {
   width:100%; padding:12px 14px; border:1px solid var(--border2); border-radius:var(--rSm); background:var(--bg); color:var(--ink); font-size:16px; }
 input::placeholder, textarea::placeholder { color:var(--faint); }
 input:focus, select:focus, textarea:focus { border-color:var(--ink); outline:none; }
@@ -153,6 +154,7 @@ textarea { min-height:80px; resize:vertical; }
 .docGalItem figcaption span { min-width:0; overflow-wrap:anywhere; }
 .meetCard.editing .meetPhoto { margin-bottom:8px; }
 .meetBtns { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+textarea.linkUrl { word-break:break-all; resize:none; min-height:0; overflow:hidden; font-size:14px; line-height:1.4; }   /* the campus is at the end of the link: all of it shows */
 .meetCard.editing input[type=text] { width:100%; }
 .upRow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:6px 0; border-top:1px solid var(--border); }
 .upRow .docName { flex:1 1 140px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
@@ -413,7 +415,6 @@ details.visaHow > summary { padding:12px 14px; font-weight:800; font-size:15px; 
 .signDot { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; border:1px solid var(--border); color:var(--muted); background:var(--surface); }
 .signDot.on { border-color:var(--ink); color:var(--ink); } .signDot.done { background:var(--good); border-color:var(--good); color:#fff; }
 .signH { font-size:17px; margin:18px 0 6px; font-family:Georgia, 'Times New Roman', serif; font-weight:600; } .signH.num { font-size:15px; margin:14px 0 4px; }
-.signLetterhead { display:block; width:100%; max-width:460px; height:auto; margin:4px auto 8px; }
 .signTitle { text-align:center; margin:4px 0 14px; font-size:20px; line-height:1.3; } .signList { margin:0 0 10px; padding-left:20px; font-size:14.5px; line-height:1.55; } .signList li { margin:0 0 6px; }
 .signChoice { border-radius:var(--rSm); margin:0 0 6px; } .signChoice .signCheck input { border-radius:50%; }
 .signContacts { margin:0 0 10px; } .signPeriod { margin:0 0 10px; padding:8px 12px; border:1px solid var(--border); border-radius:var(--rSm); }
@@ -579,6 +580,34 @@ body.guideOn { overflow:hidden; }
 .sgHead { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .sgRow { font-size:14px; }
 .dtsPickList{ display:grid; gap:8px; }
+.campusPick{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.campusBtn{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:16px 8px; border-radius:14px; border:1.5px solid var(--border2); background:var(--surface2); color:var(--ink); font:inherit; font-size:17px; cursor:pointer; }
+.campusBtn span{ font-size:12px; color:var(--muted); }
+.campusBtn.on{ border-color:var(--ink); background:var(--ink); color:var(--bg); }
+.campusBtn.on span{ color:inherit; opacity:.8; }
+.stepQ{ text-align:center; font-size:16px; margin:0 0 10px; }
+.choiceNext{ color:var(--ink); font-size:13px; }
+.applyingLine{ margin:14px 0 0; padding:12px 14px; border-radius:12px; background:var(--surface2); color:var(--muted); font-size:14px; }
+.applyingLine b{ display:block; color:var(--ink); font-size:17px; margin-top:2px; }
+.linkTwo{ display:grid; gap:12px; }
+@media (min-width:700px){ .linkTwo{ grid-template-columns:1fr 1fr; } }
+.linkCampus{ border:1px solid var(--border2); border-radius:14px; padding:12px; min-width:0; }
+.linkCampus h3{ margin:0 0 8px; font-size:16px; }
+.linkCampus .chips{ margin-bottom:8px; }
+.linkCampus input{ width:100%; font-size:13px; margin-bottom:8px; }
+.linkCampus .btn{ width:100%; margin:0; }
+.gpHead{ text-align:center; margin:4px auto 16px; color:inherit; }
+.gpHead b{ display:block; font-size:30px; font-weight:800; letter-spacing:5px; line-height:1.15; padding-left:5px; }
+.gpHead span{ display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-top:3px; }
+.gpHead i{ width:44px; height:2px; background:#FFB323; }
+.gpHead small{ display:block; font-size:12px; opacity:.7; margin-top:5px; }
+.intakeCard summary{ cursor:pointer; display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.intakeCard h3{ margin:16px 0 4px; }
+.intRow{ display:grid; grid-template-columns:52px 1fr; gap:10px; padding:10px 0; border-top:1px solid var(--border2); }
+.intRow > b{ padding-top:6px; }
+.intItem{ display:flex; gap:12px; align-items:center; margin-bottom:8px; }
+.intItem span{ flex:1; min-width:0; } .intItem small{ display:block; color:var(--muted); font-size:13px; }
+.intForm{ border:1px solid var(--border2); border-radius:12px; padding:12px; margin-bottom:8px; }
 .dtsPickBtn{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border2); background:var(--surface2); color:var(--ink); font:inherit; cursor:pointer; }
 .dtsPickBtn span{ font-size:13px; color:var(--muted); }
 .dtsPickBtn.on{ border-color:var(--ink); background:var(--ink); color:var(--bg); }
@@ -595,7 +624,7 @@ body.guideOn { overflow:hidden; }
 <header>
   <div class="brandRow">
     <img id="brandLogo" alt="YWAM" class="logoImg">
-    <div><div class="brandTitle">YWAM GP Portal</div><div class="brandSub" id="brandSub">Siem Reap</div></div>
+    <div><div class="brandTitle">YWAM GP Portal</div><div class="brandSub" id="brandSub">Siem Reap · Poipet</div></div>
   </div>
   <div class="hbtns" id="hbtns"></div>
 </header>
@@ -649,13 +678,33 @@ function run(fn, args, onOk, onErr){
 var CAMPUS_SCHOOLS = { poipet:['dts','dbs'], siemreap:['dts','dbs','bcs','sms'] };
 var CAMPUS_LIST = [['siemreap','YWAM Siem Reap','Siem Reap'],['poipet','YWAM Poipet','Poipet']];
 var DEFAULT_CAMPUS = 'siemreap';
-/* Which campuses take applications right now. Poipet is set up (schools,
-   forms, the staff side all know it) but hidden until the base says go —
-   add it here and every picker, chip and deep link comes back. */
-var PORTAL_OPEN = ['siemreap'];
+var CAMPUS_KM_ = { siemreap:'សៀមរាប', poipet:'ប៉ោយប៉ែត' };   // inside a Khmer sentence
+/* Which campuses take applications. Both since 30 Dec 2026 (Andrew) — take one out and every picker, chip and link follows. */
+var PORTAL_OPEN = ['siemreap', 'poipet'];
 function openCampuses_(){ return CAMPUS_LIST.filter(function(c){ return PORTAL_OPEN.indexOf(c[0])>-1; }); }
 function isOpenCampus_(id){ return PORTAL_OPEN.indexOf(id)>-1; }
 function campusName_(id){ for(var i=0;i<CAMPUS_LIST.length;i++) if(CAMPUS_LIST[i][0]===id) return t(CAMPUS_LIST[i][1]); return id||''; }
+/* the organisation is YWAM GP, the campus is said: "YWAM GP Poipet" — in the legal documents and what is said about them */
+function orgName_(id){ return ('YWAM GP '+(LANG==='km' ? (CAMPUS_KM_[id]||'') : (campusShort_(id)||''))).trim(); }
+/* a phrase with its Khmer beside it (a draft), {placeholders} filled */
+function L2_(en, km, v){ var o=LANG==='km' ? km : en; Object.keys(v||{}).forEach(function(k){ o=o.split('{'+k+'}').join(String(v[k])); }); return o; }
+/* the campus this page is about: the applicant's own, else what they picked or the link they came by carries. '' = not known yet */
+function campusNow_(){
+  var v=P.view, app=P.boot && P.boot.application, d=(P.sign && P.sign.data) || null;
+  if(v==='stay') return (P.stay && P.stay.campus) || '';
+  if(v==='join') return (P.join && P.join.info && P.join.info.campus) || '';
+  if(v==='ref') return (P.refData && P.refData.campus) || '';
+  if(v==='sign') return (d && d.campus) || (app && app.campus) || '';
+  if(P.boot) return P.boot.role==='applicant' ? ((app && app.campus) || (P.boot.me && P.boot.me.campus) || '') : '';
+  return P.campus || '';
+}
+function brandCampus_(){
+  var el=document.getElementById('brandSub'), c=campusNow_(); if(!el) return;
+  el.textContent=c ? campusShort_(c) : openCampuses_().map(function(x){ return campusShort_(x[0]); }).join(' · ');
+  el.classList.toggle('on', !!(P.boot && P.boot.role==='applicant'));   // the slim bar, once signed in: an applicant's own campus
+}
+/* staff open on their own campus; everything can still be switched */
+function myCampus_(){ var c=P.boot && P.boot.me && P.boot.me.campus; return isOpenCampus_(c) ? c : DEFAULT_CAMPUS; }
 function campusShort_(id){ for(var i=0;i<CAMPUS_LIST.length;i++) if(CAMPUS_LIST[i][0]===id) return t(CAMPUS_LIST[i][2]); return id||''; }
 var APPLY = [
   { key:'dts', type:'student', school:'dts', label:'DTS', blurb:'Discipleship Training School' },
@@ -731,12 +780,17 @@ function fmtDate_(iso){ if(!iso) return ''; var d=new Date(iso); if(isNaN(d)) re
 
 /* ---- state ---- */
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && P.menuOpen){ P.menuOpen=false; render(); var b=document.getElementById('navMenu'); if(b) b.focus(); } });
-var P = { aview:'status', meet:null, teamEdit:null, menuOpen:false, access:null, accessQ:'', staffPhotos:{}, strengths:null, ptest:null, pview:null, ppickFor:null, resources:null, resDraft:null, authCfg:null, pinLogin:false, gtoken:'', changePw:false, pw:{}, installEvt:null, a2hsOff:!!lsGet('gp-portal-a2hs'), auth:null, boot:null, view:'landing', apply:null, campus:DEFAULT_CAMPUS, reg:{}, busy:false, err:'', sel:null, filter:'', campusFilter:null, what:null, q:'', formSec:0, answers:{}, formMissing:null, draftSaved:'', formKey:null, formDraft:null, formDirty:false, editAnswers:false, staffAnswers:{}, feAud:'all', audFilter:'', editContact:false, note:'', accounts:null, accSel:null, accNew:false, accForm:{}, accQ:'', editMine:false, cal:null, pv:{ mode:'sample', key:'dts', aud:'international', stage:'new', candId:null, q:'', screen:'me', aview:'status', sec:0, boot:null, busy:false }, refToken:'', refData:null, refAnswers:{}, refMissing:null, refDone:false, refLink:null, showRef:false };
+var P = { aview:'status', meet:null, teamEdit:null, menuOpen:false, access:null, accessQ:'', staffPhotos:{}, strengths:null, ptest:null, pview:null, ppickFor:null, resources:null, resDraft:null, authCfg:null, pinLogin:false, gtoken:'', changePw:false, pw:{}, installEvt:null, a2hsOff:!!lsGet('gp-portal-a2hs'), auth:null, boot:null, view:'landing', apply:null, campus:'', intakes:null, pick:'', reg:{}, busy:false, err:'', sel:null, filter:'', campusFilter:null, what:null, q:'', formSec:0, answers:{}, formMissing:null, draftSaved:'', formKey:null, formDraft:null, formDirty:false, editAnswers:false, staffAnswers:{}, feAud:'all', audFilter:'', editContact:false, note:'', accounts:null, accSel:null, accNew:false, accForm:{}, accQ:'', editMine:false, cal:null, pv:{ mode:'sample', key:'dts', aud:'international', stage:'new', candId:null, q:'', screen:'me', aview:'status', sec:0, boot:null, busy:false }, refToken:'', refData:null, refAnswers:{}, refMissing:null, refDone:false, refLink:null, showRef:false };
 (function(){
   var qs={}; try { String(location.search||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var p=kv.split('='); qs[decodeURIComponent(p[0])]=decodeURIComponent(p[1]||''); }); } catch(e){}
   if(qs.lang==='km' || qs.lang==='en'){ LANG=qs.lang; lsSet('gp-lang', LANG); }
-  if(qs.campus && CAMPUS_SCHOOLS[qs.campus] && isOpenCampus_(qs.campus)) P.campus=qs.campus;
-  if(qs.apply && applyByKey_(qs.apply)){ P.apply=qs.apply; P.view='register'; if(!offeredAt_(applyByKey_(qs.apply), P.campus)) P.campus=DEFAULT_CAMPUS; }
+  if(qs.campus && CAMPUS_SCHOOLS[qs.campus] && isOpenCampus_(qs.campus)) { P.campus=qs.campus; P.view='choose'; }   // the link staff send: this campus already chosen (still changeable)
+  if(qs.apply && applyByKey_(qs.apply)){
+    P.apply=qs.apply; P.view='register';
+    var at=openCampuses_().filter(function(c){ return offeredAt_(applyByKey_(qs.apply), c[0]); });
+    if(P.campus && !offeredAt_(applyByKey_(qs.apply), P.campus)) P.campus='';
+    if(!P.campus && at.length===1) P.campus=at[0][0];   // BCS and SMS are only at one campus: nothing to ask
+  }
   if(qs.ref){ P.view='ref'; P.refToken=String(qs.ref); }
   if(qs.staff){
     var gp=null; try { gp=JSON.parse(lsGet('gp-staff')||'null'); } catch(e){}
@@ -824,6 +878,7 @@ function render(){
   hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'+
     (P.auth && P.boot ? '<button class="hbtn icon menuBtn'+(P.menuOpen?' on':'')+'" id="navMenu" aria-label="'+esc(t('Menu'))+'" aria-expanded="'+(P.menuOpen?'true':'false')+'" aria-controls="staffMenu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' : '');
   var m=document.getElementById('main');
+  brandCampus_();
   var v=P.view;
   /* The gate — everything before you are signed in — is the portal's name
      and logo on top and one card underneath; signed in, the bar goes slim. */
@@ -888,20 +943,24 @@ function menuDrawerHtml_(v){
 }
 /* The link staff send to someone who should apply: the portal itself, or —
    picked from the chips — the portal opened straight on one kind of
-   application (portal.html?apply=<key>, which opens sign-up for it). A
+   application (portal.html?campus=<id>&apply=<key>, which opens sign-up for it). A
    scoped staff member (Outreach Teams) gets the kinds they work. */
-function applyLinkUrl_(key){ return location.origin + location.pathname + (key ? '?apply='+encodeURIComponent(key) : ''); }
+function applyLinkUrl_(campus, key){ return location.origin + location.pathname + '?campus='+encodeURIComponent(campus) + (key ? '&apply='+encodeURIComponent(key) : ''); }
+/* Two links, one per campus (30 Dec 2026, Andrew: "have a Siem Reap one and then a Poipet one … so it's easier"): each with the kinds
+   that campus takes; the person lands with the campus, and the kind if picked, already chosen. Staff see their own campus first. */
 function applyLinkHtml_(){
-  var scope=Array.isArray(P.boot.scope) ? P.boot.scope : null;
-  var kinds=APPLY.filter(function(a){ return inScope_(a, scope) && openCampuses_().some(function(c){ return offeredAt_(a, c[0]); }); });
-  var key=P.linkKind||'';
-  if(key && !kinds.some(function(a){ return a.key===key; })) key='';
+  var scope=Array.isArray(P.boot.scope) ? P.boot.scope : null, mine=myCampus_(), kd=P.linkKind=P.linkKind||{};
+  var camps=openCampuses_().slice().sort(function(a,b){ return (b[0]===mine)-(a[0]===mine); });
   return '<div class="card linkCard" id="applyLinkCard"><div class="panelHead"><b>🔗 '+esc(t('Send someone the portal'))+'</b><button class="hbtn" id="closeLink" aria-label="'+esc(t('Close'))+'">✕</button></div>'+
-    '<p class="sub" style="margin:4px 0 8px">'+esc(t('Copy the link and send it on WhatsApp, Telegram or email. Pick a kind to open the portal straight on that application.'))+'</p>'+
-    '<div class="chips" style="margin-bottom:8px">'+[{ key:'', label:t('Any application') }].concat(kinds.map(function(a){ return { key:a.key, label:a.key==='team' ? t('Teams') : t(a.label) }; })).map(function(a){
-      return '<button class="chip'+(key===a.key?' on':'')+'" data-linkkind="'+esc(a.key)+'">'+esc(a.label)+'</button>'; }).join('')+'</div>'+
-    '<div class="linkRow"><input type="text" id="applyLinkBox" readonly value="'+esc(applyLinkUrl_(key))+'" onclick="this.select()">'+
-    '<button class="btn small" id="copyApplyLink">'+esc(t('Copy link'))+'</button></div></div>';
+    '<p class="sub" style="margin:4px 0 10px">'+esc(L2_('One link for each campus. Copy the right one and send it — it opens the portal with that campus already chosen. Pick a kind to go straight to that application.','តំណមួយសម្រាប់សាខានីមួយៗ។ ចម្លងតំណដែលត្រូវ ហើយផ្ញើទៅ — វានឹងបើកប្រព័ន្ធដោយជ្រើសសាខានោះរួចជាស្រេច។ ជ្រើសប្រភេទមួយ ដើម្បីទៅកាន់ពាក្យសុំនោះដោយផ្ទាល់។'))+'</p>'+
+    '<div class="linkTwo">'+camps.map(function(c){
+      var id=c[0], kinds=APPLY.filter(function(a){ return inScope_(a, scope) && offeredAt_(a, id); }), key=kinds.some(function(a){ return a.key===kd[id]; }) ? kd[id] : '';
+      return '<div class="linkCampus" data-linkcampus="'+id+'"><h3>📍 '+esc(campusShort_(id))+'</h3>'+
+        '<div class="chips">'+[{ key:'', label:t('Any application') }].concat(kinds.map(function(a){ return { key:a.key, label:a.key==='team' ? t('Teams') : t(a.label) }; })).map(function(a){
+          return '<button class="chip'+(key===a.key?' on':'')+'" data-linkkind="'+id+'|'+esc(a.key)+'" aria-pressed="'+(key===a.key)+'">'+esc(a.label)+'</button>'; }).join('')+'</div>'+
+        '<textarea class="linkUrl" id="applyLinkBox_'+id+'" readonly rows="2" onclick="this.select()" aria-label="'+esc(campusName_(id))+'">'+esc(applyLinkUrl_(id, key))+'</textarea>'+
+        '<button class="btn small" data-linkcopy="'+id+'">'+esc(L2_('Copy the {campus} link','ចម្លងតំណ{campus}',{campus:LANG==='km' ? CAMPUS_KM_[id] : campusShort_(id)}))+'</button></div>'; }).join('')+'</div>'+
+    (P.boot.role==='portal-admin' ? '<button class="linkbtn inline" id="linkDates" style="margin-top:10px">🗓️ '+esc(L2_('School dates people pick from ›','កាលបរិច្ឆេទសាលាដែលគេជ្រើសរើស ›'))+'</button>' : '')+'</div>';
 }
 function langRowHtml_(){
   return '<div class="langRow"><button id="langBtn2">'+(LANG==='km' ? 'English' : 'ភាសាខ្មែរ')+'</button></div>';
@@ -910,11 +969,26 @@ function campusSegHtml_(attr, current){
   var open=openCampuses_(); if(open.length<2) return '';
   return '<div class="seg campusSeg">'+open.map(function(c){ return '<button '+attr+'="'+c[0]+'" class="'+(current===c[0]?'on':'')+'">'+esc(t(c[1]))+'</button>'; }).join('')+'</div>';
 }
+/* Dated intakes, asked once for the sign-up pages (portalIntakes, public): a school's next start shows before anyone has an account. */
+function intakesLoad_(){
+  if(P.intakes || (P.view!=='choose' && P.view!=='register')) return;
+  P.intakes={}; run('portalIntakes', [], function(d){ if(d && d.ok){ P.intakes=d.intakes||{}; if(P.view==='choose' || P.view==='register'){ if(P.view==='register') keepReg_(); render(); } } }, function(){});
+}
+function intakesOf_(a){ return (a && a.school && P.campus && P.intakes && P.intakes[P.campus] && P.intakes[P.campus][a.school]) || []; }
+/* "DTS January 2027 · YWAM Poipet" */
+function applyingText_(a, sc){ return (sc ? intakeName_(sc, a.school) : a.type==='student' ? a.label : applyLabel_(a.type, a.school))+(P.campus ? ' · '+campusName_(P.campus) : ''); }
+function campusPickHtml_(){
+  return '<div class="campusPick" id="campusPick">'+openCampuses_().map(function(c){ var on=P.campus===c[0];
+    return '<button type="button" class="campusBtn'+(on?' on':'')+'" data-campus="'+c[0]+'" aria-pressed="'+on+'"><b>'+(on?'✓ ':'📍 ')+esc(campusShort_(c[0]))+'</b><span>'+esc(t(c[1]))+'</span></button>'; }).join('')+'</div>';
+}
 function chooseHtml_(){
-  var here=P.campus||DEFAULT_CAMPUS;
+  var many=openCampuses_().length>1; if(!many) P.campus=DEFAULT_CAMPUS;
+  var here=P.campus;
   return '<div class="wide"><div class="gateTitle"><h2>'+esc(t('I want to apply'))+'</h2><p class="sub">'+esc(t('Pick where, then what you are applying for. You will create a small account so you can come back to it on your phone.'))+'</p></div>'+
-    (openCampuses_().length>1 ? '<div class="center" style="margin-bottom:14px"><label class="f" style="text-align:center">'+esc(t('Where'))+'</label>'+campusSegHtml_('data-campus', here)+'</div>' : '')+
-    '<div class="choices">'+APPLY.filter(function(a){ return offeredAt_(a, here); }).map(function(a){ return '<button class="choice" data-apply="'+a.key+'"><span class="choiceKey">'+esc(a.label)+'</span><span class="choiceSub">'+esc(t(a.blurb))+(a.secondary?'<br><span class="prereq">'+esc(t('Requires a completed DTS'))+'</span>':'')+'</span></button>'; }).join('')+'</div>'+
+    (many ? '<div class="center" style="margin-bottom:18px"><h3 class="stepQ">'+esc(L2_('1 · Which campus?','១ · សាខាណា?'))+'</h3>'+campusPickHtml_()+'</div>' : '')+
+    (here ? (many ? '<h3 class="stepQ">'+esc(L2_('2 · What are you applying for at {campus}?','២ · តើអ្នកដាក់ពាក្យសម្រាប់អ្វីនៅ{campus}?',{campus:LANG==='km' ? CAMPUS_KM_[here] : campusShort_(here)}))+'</h3>' : '')+
+    '<div class="choices">'+APPLY.filter(function(a){ return offeredAt_(a, here); }).map(function(a){ var next=intakesOf_(a)[0]; return '<button class="choice" data-apply="'+a.key+'"><span class="choiceKey">'+esc(a.label)+'</span><span class="choiceSub">'+esc(t(a.blurb))+(a.secondary?'<br><span class="prereq">'+esc(t('Requires a completed DTS'))+'</span>':'')+
+      (next ? '<br><b class="choiceNext">🗓️ '+esc(L2_('Starts {date}','ចាប់ផ្តើម {date}',{date:fmtDate_(next.from)}))+'</b>' : '')+'</span></button>'; }).join('')+'</div>' : '')+
     '<button class="linkbtn" id="toLogin">'+esc(t('I already have an account'))+'</button>'+langRowHtml_()+'</div>';
 }
 /* ==================== the leader reference (no account) ====================
@@ -933,7 +1007,7 @@ function legalCardHtml_(app){
   if(!app || !app.submittedAt || app.status==='closed' || ['practical','arrived'].indexOf(app.stage)===-1) return '';
   var team=app.type==='team';
   return '<div class="card" id="legalCard"><h3 style="margin-top:0">✍️ '+esc(t('Legal documents'))+'</h3><p class="sub" style="margin:0 0 8px">'+
-    esc(team ? t('Everyone on your team signs YWAM Siem Reap’s forms on their phone — YWAM sends your team the link. You can sign yours here.') : t('Before you start, read and sign YWAM Siem Reap’s forms here on your phone.'))+'</p>'+
+    esc(team ? gpT('Everyone on your team signs {org}’s forms on their phone — YWAM GP sends your team the link. You can sign yours here.',{org:orgName_(app.campus)}) : gpT('Before you start, read and sign {org}’s forms here on your phone.',{org:orgName_(app.campus)}))+'</p>'+
     '<button class="btn small" id="openSign">'+esc(t('Read and sign'))+'</button></div>';
 }
 function signDocDone_(d, key){ var p=(d.people||[]).filter(function(x){ return x.key===key; })[0]; return p ? p.done||{} : {}; }
@@ -946,7 +1020,7 @@ function signHtml_(){
   var S=P.sign, d=S.data;
   var h='<div class="center signPage"><div class="gateTitle"><h2>✍️ '+esc(S.hr || S.link ? t('Staff contract') : t('Legal documents'))+'</h2>';
   if(d===null) return h+'</div><div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
-  if(!d.ok) return h+'</div><div class="card"><p class="sub" style="margin:0">'+esc(d.err==='nostaff' || (S.staff && d.err==='invalid') ? t('Open this from the GP app, signed in.') : d.err==='closed' ? t('This team’s documents are closed.') : d.err==='used' ? t('This link has already been used — the contract is signed. Ask HR if you need anything changed.') : t('This link doesn’t work any more — ask YWAM Siem Reap for a new one.'))+'</p>'+(S.openFn ? '<a class="btn small" href="teams.html" style="margin-top:10px">'+esc(t('Open the GP app'))+'</a>' : '')+'</div>'+langRowHtml_()+'</div>';
+  if(!d.ok) return h+'</div><div class="card"><p class="sub" style="margin:0">'+esc(d.err==='nostaff' || (S.staff && d.err==='invalid') ? t('Open this from the GP app, signed in.') : d.err==='closed' ? t('This team’s documents are closed.') : d.err==='used' ? t('This link has already been used — the contract is signed. Ask HR if you need anything changed.') : t('This link doesn’t work any more — ask YWAM GP for a new one.'))+'</p>'+(S.openFn ? '<a class="btn small" href="teams.html" style="margin-top:10px">'+esc(t('Open the GP app'))+'</a>' : '')+'</div>'+langRowHtml_()+'</div>';
   var docs=(d.docs||[]).filter(function(x){ return !S.only || x.id===S.only; });
   if(!S.who && (d.people||[]).length===1) S.who=d.people[0].key;
   /* once it's all signed, the "All signed" card has the one way back — not a second link up here */
@@ -970,7 +1044,7 @@ function signHtml_(){
   var done=signDocDone_(d, S.who), left=docs.filter(function(x){ return !done[x.id]; });
   d.shown=docs;
   if(!left.length || S.done){
-    h+='<div class="card signDone"><div class="signBig">🎉</div><h3 style="margin:4px 0">'+esc(gpT('All signed — thank you, {name}!',{name:(me.name||'').split(' ')[0]}))+'</h3><p class="sub">'+esc(S.link ? t('YWAM Siem Reap has your signed contract. HR will add their approval and it becomes your contract — you can close this page.') : t('YWAM Siem Reap has your signed forms. Nothing more to do.'))+'</p>'+
+    h+='<div class="card signDone"><div class="signBig">🎉</div><h3 style="margin:4px 0">'+esc(gpT('All signed — thank you, {name}!',{name:(me.name||'').split(' ')[0]}))+'</h3><p class="sub">'+esc(S.link ? gpT('{org} has your signed contract. HR will add their approval and it becomes your contract — you can close this page.',{org:orgName_(d.campus)}) : gpT('{org} has your signed forms. Nothing more to do.',{org:orgName_(d.campus)}))+'</p>'+
       (S.staff ? '<a class="btn" href="'+esc(S.back)+'">'+esc(S.hr ? t('Back to HR') : t('Back to My contract'))+'</a>' : '')+
       ((d.people||[]).length>1 ? '<button type="button" class="btn" id="signNext">'+esc(t('Someone else on the team? Pick your name'))+'</button>' : '')+(S.inApp ? '<button type="button" class="btn ghost" id="signHome" style="margin-left:6px">'+esc(t('Back to my application'))+'</button>' : '')+'</div>';
     return h+'</div>';
@@ -1114,7 +1188,7 @@ function bindSign_(){
         showMsg(t('Signed')); render(); window.scrollTo(0,0); return;
       }
       var e=r && r.err;
-      showMsg(e==='leader_required' ? t('You need to add your name and sign to approve it.') : e==='witness_incomplete' ? t('A witness needs their name and signature — or leave the witness out.') : e==='guardian_required' ? t('A parent or guardian needs to add their name and sign.') : e==='invalid' ? t('This link doesn’t work any more — ask YWAM Siem Reap for a new one.') : t('Could not save — try again.'));
+      showMsg(e==='leader_required' ? t('You need to add your name and sign to approve it.') : e==='witness_incomplete' ? t('A witness needs their name and signature — or leave the witness out.') : e==='guardian_required' ? t('A parent or guardian needs to add their name and sign.') : e==='invalid' ? t('This link doesn’t work any more — ask YWAM GP for a new one.') : t('Could not save — try again.'));
       render();
     }, function(){ S.busy=false; showMsg(t('Connection problem — try again.')); render(); });
   });
@@ -1169,7 +1243,7 @@ function bindLegalTab_(c){
     run('portalSignLink', [P.auth.user, P.auth.pin, c.id], function(d){ P.busy=false; if(d && d.ok){ P.signToken=d.token; P.signTokenFor=c.id; P.signStat=Object.assign({ id:c.id }, d); } else showMsg(signLinkErr_(d)); render(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
   });
   on_('signCopy', function(){ copyText_(signUrl_(P.signToken)); });
-  on_('signShare', function(){ try { navigator.share({ title:t('Legal documents'), text:gpT('{team}: please each sign the YWAM Siem Reap documents here — pick your name and sign on your phone.',{team:candName_(c)}), url:signUrl_(P.signToken) }); } catch(e){} });
+  on_('signShare', function(){ try { navigator.share({ title:t('Legal documents'), text:gpT('{team}: please each sign the {org} documents here — pick your name and sign on your phone.',{team:candName_(c), org:orgName_(c.campus)}), url:signUrl_(P.signToken) }); } catch(e){} });
   document.querySelectorAll('[data-signpdf]').forEach(function(b){ b.onclick=function(){
     var k=b.getAttribute('data-signpdf').split('|'); b.disabled=true;
     run('portalSignedPdf', [P.auth.user, P.auth.pin, c.id, k[0], k[1]], function(d){ b.disabled=false; if(d && d.ok) openDataUrl_(d.dataUrl, d.name); else showMsg(t('Could not open the file')); }, function(){ b.disabled=false; showMsg(t('Connection problem — try again.')); });
@@ -1179,6 +1253,7 @@ function bindLegalTab_(c){
 function legalAdminHtml_(){
   var d=P.legalDocs;
   var h='<div class="wide"><div class="panelHead"><div><h1 style="font-size:28px">✍️ '+esc(t('Legal documents'))+'</h1><p class="sub">'+esc(t('What each person on a team signs on their phone, from the signing link on the team’s record (Legal tab). Switch one off and teams are no longer asked to sign it.'))+'</p></div></div>';
+  if(openCampuses_().length>1) h+='<div style="margin-bottom:12px">'+campusSegHtml_('data-legalcampus', legalCampus_())+'</div>';
   if(!d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
   h+='<div class="card">'+(d.docs||[]).map(function(x){
     return '<div class="legalDocRow" data-legaldoc="'+esc(x.id)+'"><label class="accessChk"><input type="checkbox" data-legalon="'+esc(x.id)+'"'+(x.on?' checked':'')+(d.canEdit?'':' disabled')+' aria-label="'+esc(t('Teams sign this'))+'"></label>'+
@@ -1190,20 +1265,37 @@ function legalAdminHtml_(){
   h+='<div class="card"><h3 style="margin-top:0">'+esc(t('Reporting contacts'))+'</h3><p class="sub" style="margin:0 0 8px">'+esc(t('Part F of the Child Protection Agreement: who to tell about a concern. Everyone signing sees these.'))+'</p>'+
     (d.contacts||[]).map(function(c, i){ return '<label class="f">'+esc(c.role)+'</label><div class="teamGrid2"><input type="text" data-legalct="'+i+'|name" placeholder="'+esc(t('Name'))+'" value="'+esc(c.name||'')+'"'+(d.canEdit?'':' disabled')+'><input type="text" data-legalct="'+i+'|phone" placeholder="'+esc(t('Phone or contact method'))+'" value="'+esc(c.phone||'')+'"'+(d.canEdit?'':' disabled')+'></div>'; }).join('')+
     (d.canEdit ? '<button class="btn small" id="legalCtSave" style="margin-top:10px">'+esc(t('Save'))+'</button>' : '')+'</div>';
+  /* the campus's own details: the documents' last lines and the contract's */
+  var D=P.legalDet && P.legalDet.campus===d.campus ? P.legalDet : (d.details||{}), dis=d.canEdit ? '' : ' disabled';
+  h+='<div class="card" id="legalDetails"><h3 style="margin-top:0">📍 '+esc(L2_('About {campus}','អំពី {campus}',{campus:orgName_(d.campus)}))+'</h3><p class="sub" style="margin:0 0 8px">'+esc(L2_('Printed at the foot of the liability form and the staff contract. Anything left empty is simply left out.','បោះពុម្ពនៅខាងក្រោមទម្រង់ដោះលែងការទទួលខុសត្រូវ និងកិច្ចសន្យាបុគ្គលិក។ អ្វីដែលទុកទទេ នឹងមិនបង្ហាញឡើយ។'))+'</p>'+
+    [['address',L2_('Address','អាសយដ្ឋាន')],['addressKm',L2_('Address in Khmer (optional)','អាសយដ្ឋានជាភាសាខ្មែរ (មិនចាំបាច់)')],['phone',t('Phone')],['email',t('Email')],['website',L2_('Website','គេហទំព័រ')]].map(function(x){
+      return '<label class="f" for="lgd_'+x[0]+'">'+esc(x[1])+'</label><input type="text" id="lgd_'+x[0]+'" data-legaldet="'+x[0]+'" maxlength="300" value="'+esc(D[x[0]]||'')+'"'+dis+'>'; }).join('')+
+    (d.canEdit ? '<button class="btn small" id="legalDetSave" style="margin-top:10px">'+esc(t('Save'))+'</button>' : '')+'</div>';
   return h+'</div>';
 }
-/* A legal document laid out like the paper: the YWAM Siem Reap letterhead and
+function legalCampus_(){ return P.legalCampus || myCampus_(); }
+/* A legal document laid out like the paper: the YWAM GP heading with its campus and
    the title centred on top, Part headings, numbered sections (1., 2. …) a size
    down, bullets with a bold lead-in ("Physical harm: …"), and the quote set off. */
 /* A legal document's own words in Khmer when the portal is in Khmer (legal-km.js,
    keyed by the English); anything without a Khmer line stays English. */
-function lk_(s){ return LANG==='km' && typeof LEGAL_KM==='object' && LEGAL_KM && s && LEGAL_KM[s] ? LEGAL_KM[s] : s; }
+function lk_(s){
+  if(LANG!=='km' || typeof LEGAL_KM!=='object' || !LEGAL_KM || !s) return s;
+  if(LEGAL_KM[s]) return LEGAL_KM[s];
+  /* a line the server filled in for this campus: its Khmer is under the line as written, filled with the campus in Khmer */
+  var W=P.view==='legal' ? (P.legalDocs && P.legalDocs.words) : (P.sign && P.sign.data && P.sign.data.words), tp=W && W.lines && W.lines[s];
+  return tp && LEGAL_KM[tp] ? LEGAL_KM[tp].replace(/\{(org|campus|address|contact)\}/g, function(all, k){ return W.km[k]===undefined ? all : W.km[k]; }) : s;
+}
 /* the contract's period, made by the server in English: "2 years · From 11/2026 to 11/2028" */
 function lkPeriod_(p){
   var m=/^([\d.]+) years? · From (\d{2}\/\d{4}) to (\d{2}\/\d{4})$/.exec(p||'');
   return m && LANG==='km' ? gpT('{n} years · from {from} to {to}',{n:m[1], from:m[2], to:m[3]}) : (p||'');
 }
-function legalHeadHtml_(title){ return '<img class="signLetterhead" src="letterhead.jpg" alt="YWAM Siem Reap — Serve · Educate · Develop" width="800" height="190"><h3 class="signTitle">'+esc(lk_(title))+'</h3>'; }
+/* the heading of every document since 30 Dec 2026: YWAM GP, and the campus under it (legal-pdf.js draws the same) */
+function legalHeadHtml_(title){
+  var c=(P.view==='legal' ? P.legalDocs : P.sign && P.sign.data) || {}, n=campusShort_(c.campus);
+  return '<div class="gpHead" role="img" aria-label="'+esc(orgName_(c.campus))+'"><b>YWAM GP</b>'+(n ? '<span><i></i>'+esc(n)+'<i></i></span>' : '')+'<small>'+esc(L2_('Serve · Educate · Develop','បម្រើ · អប់រំ · អភិវឌ្ឍ'))+'</small></div><h3 class="signTitle">'+esc(lk_(title))+'</h3>';
+}
 function legalHHtml_(text){ text=lk_(text); return '<h4 class="signH'+(/^\d+\.\s/.test(text||'')?' num':'')+'">'+esc(text)+'</h4>'; }
 function legalListHtml_(items){ return '<ul class="signList">'+(items||[]).map(lk_).map(function(it){ var m=/^([^:]{2,24}):\s(.*)$/.exec(it); return '<li>'+(m ? '<b>'+esc(m[1])+':</b> '+esc(m[2]) : esc(it))+'</li>'; }).join('')+'</ul>'; }
 /* read-only, for the admin's preview: what a signer sees, without the inputs */
@@ -1223,17 +1315,23 @@ function legalReadHtml_(blocks, contacts){
 }
 function bindLegalAdmin_(){
   if(P.view!=='legal') return;
-  if(!P.legalDocs){ if(P.legalLoading) return; P.legalLoading=true; run('portalLegalDocs', [P.auth.user, P.auth.pin], function(d){ P.legalLoading=false; P.legalDocs=d && d.ok ? d : { docs:[] }; render(); }, function(){ P.legalLoading=false; P.legalDocs={ docs:[] }; render(); }); return; }
+  if(!P.legalDocs){ if(P.legalLoading) return; P.legalLoading=true; run('portalLegalDocs', [P.auth.user, P.auth.pin, legalCampus_()], function(d){ P.legalLoading=false; P.legalDocs=d && d.ok ? d : { docs:[] }; render(); }, function(){ P.legalLoading=false; P.legalDocs={ docs:[] }; render(); }); return; }
+  document.querySelectorAll('[data-legalcampus]').forEach(function(b){ b.onclick=function(){ P.legalCampus=b.getAttribute('data-legalcampus'); P.legalDocs=null; P.legalDet=null; render(); }; });
+  document.querySelectorAll('[data-legaldet]').forEach(function(i){ i.oninput=function(){ var D=P.legalDet=P.legalDet || Object.assign({}, P.legalDocs.details||{}, { campus:P.legalDocs.campus }); D[i.getAttribute('data-legaldet')]=i.value; }; });
+  on_('legalDetSave', function(){
+    var det={}; document.querySelectorAll('[data-legaldet]').forEach(function(i){ det[i.getAttribute('data-legaldet')]=i.value; });
+    run('portalSaveLegalDocs', [P.auth.user, P.auth.pin, null, null, legalCampus_(), det], function(d){ if(d && d.ok){ P.legalDocs=d; P.legalDet=null; showMsg(t('Saved')); } else showMsg(t('Could not save — try again.')); render(); }, function(){ showMsg(t('Connection problem — try again.')); });
+  });
   document.querySelectorAll('[data-legalpreview]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-legalpreview'); P.legalPreview = P.legalPreview===id ? null : id; render(); }; });
   on_('legalCtSave', function(){
     var ct=(P.legalDocs.contacts||[]).map(function(){ return {}; });
     document.querySelectorAll('[data-legalct]').forEach(function(i){ var p=i.getAttribute('data-legalct').split('|'); ct[Number(p[0])][p[1]]=i.value; });
-    run('portalSaveLegalDocs', [P.auth.user, P.auth.pin, null, ct], function(d){ if(d && d.ok){ P.legalDocs=d; showMsg(t('Saved')); } else showMsg(t('Could not save — try again.')); render(); }, function(){ showMsg(t('Connection problem — try again.')); });
+    run('portalSaveLegalDocs', [P.auth.user, P.auth.pin, null, ct, legalCampus_()], function(d){ if(d && d.ok){ P.legalDocs=d; showMsg(t('Saved')); } else showMsg(t('Could not save — try again.')); render(); }, function(){ showMsg(t('Connection problem — try again.')); });
   });
   document.querySelectorAll('[data-legalon]').forEach(function(box){ box.onchange=function(){
     var on={}; P.legalDocs.docs.forEach(function(x){ on[x.id] = x.id===box.getAttribute('data-legalon') ? box.checked : x.on; });
     box.disabled=true;
-    run('portalSaveLegalDocs', [P.auth.user, P.auth.pin, on], function(d){ if(d && d.ok){ P.legalDocs=d; showMsg(t('Saved')); } else showMsg(d && d.err==='not_authorized' ? t('Only a portal admin can do this') : t('Could not save — try again.')); render(); }, function(){ showMsg(t('Connection problem — try again.')); render(); });
+    run('portalSaveLegalDocs', [P.auth.user, P.auth.pin, on, null, legalCampus_()], function(d){ if(d && d.ok){ P.legalDocs=d; showMsg(t('Saved')); } else showMsg(d && d.err==='not_authorized' ? t('Only a portal admin can do this') : t('Could not save — try again.')); render(); }, function(){ showMsg(t('Connection problem — try again.')); render(); });
   }; });
 }
 function refHtml_(){
@@ -1461,7 +1559,7 @@ function onGoogleCred_(resp){
     if(d && d.err==='new'){
       /* No account for that Google email yet: on to sign-up, name and email filled in, no password to make. */
       P.gtoken=tok; P.reg.email=d.email||''; if(d.name && !P.reg.name) P.reg.name=d.name;
-      P.view = P.apply ? 'register' : 'choose'; showMsg(t('Welcome! Tell us what you are applying for.')); render(); return;
+      P.view = P.apply && P.campus ? 'register' : 'choose'; showMsg(t('Welcome! Tell us what you are applying for.')); render(); return;
     }
     if(d && d.err==='team_app' && d.user && d.token){ lsSet('gp-team', JSON.stringify({ user:d.user, pin:d.token })); location.href='teams.html?teamapp=1'; return; }
     if(d && (d.err==='staff' || d.err==='staff_now')){ showMsg(t('That staff account has no portal access — opening the GP app, where you can continue with Google.')); setTimeout(function(){ location.href='teams.html'; }, 1200); render(); return; }
@@ -1477,7 +1575,7 @@ function joinHtml_(){
   var J=P.join||{}, I=J.info;
   var h='<div class="center"><div class="gateTitle"><h2>🎓 '+esc(t('Welcome to YWAM GP'))+'</h2></div>';
   if(!I) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
-  if(!I.ok) return h+'<div class="card"><p class="sub" style="margin:0 0 10px">'+esc(I.err==='used' ? t('This invite has been used already — sign in with Google to open your portal.') : t('This invite link doesn’t work — ask YWAM Siem Reap for a new one.'))+'</p>'+
+  if(!I.ok) return h+'<div class="card"><p class="sub" style="margin:0 0 10px">'+esc(I.err==='used' ? t('This invite has been used already — sign in with Google to open your portal.') : t('This invite link doesn’t work — ask YWAM GP for a new one.'))+'</p>'+
     '<a class="btn small" href="portal.html">'+esc(t('Go to sign in'))+'</a></div></div>';
   h+='<div class="card"><h3 style="margin-top:0">'+esc(gpT('Hi {name}!',{name:String(I.name||'').split(' ')[0]}))+'</h3>'+
     '<p class="sub">'+esc(gpT('{campus} made you a profile as a student staying with us. Sign in with Google to see your application and open the GP app — your weekly schedules, goals, habits, mentorship, strengths and the Library.',{campus:campusName_(I.campus)}))+'</p>';
@@ -1554,15 +1652,21 @@ function gpAppBtnHtml_(app){
 function registerHtml_(){
   var a=applyByKey_(P.apply), r=P.reg;
   var h='<div class="center"><div class="gateTitle"><h2>'+esc(t('Create your account'))+'</h2>';
-  h+='<p class="sub">'+esc(t('A few details so we can reach you, then your application. Nothing here is shared outside our applications team.'))+'</p></div>';
+  h+='<p class="sub">'+esc(t('A few details so we can reach you, then your application. Nothing here is shared outside our applications team.'))+'</p></div><!--what-->';
   /* Google first (Uriah): one tap fills the email and name and there is no password to make */
   if(P.gtoken) h+='<div class="card" style="text-align:center"><div class="eyebrow" style="margin-top:0">'+esc(t('Signing up with Google'))+'</div><p class="sub" style="margin:4px 0 0">'+esc(gpT('You will sign in with Google as {email} — no password to remember.',{email:r.email||''}))+'</p></div>';
   else if(P.authCfg && P.authCfg.google) h+='<div class="card">'+googleBtnHtml_()+'<p class="hint" style="text-align:center;margin:6px 0 0">'+esc(t('One tap: your email and name fill in, and there is no password to remember.'))+'</p>'+
     '<div class="orRow" style="margin-bottom:0"><span>'+esc(t('or fill in your details below'))+'</span></div></div>';
-  var here=P.campus||DEFAULT_CAMPUS;
-  h+='<div class="card">'+(openCampuses_().length>1 ? '<label class="f" style="margin-top:0">'+esc(t('Where'))+'</label>'+campusSegHtml_('data-campus', here) : '')+
-    '<label class="f"'+(openCampuses_().length>1?'':' style="margin-top:0"')+'>'+esc(t('Applying for'))+'</label><div class="chips" style="margin-bottom:0">'+APPLY.filter(function(x){ return offeredAt_(x, here); }).map(function(x){ return '<button class="chip'+(a&&a.key===x.key?' on':'')+'" data-pick="'+x.key+'">'+esc(x.label)+'</button>'; }).join('')+'</div>'+
-    (a ? '<p class="hint">'+esc(t(a.blurb))+(a.secondary?' · '+esc(t('Requires a completed DTS')):'')+'</p>' : '<p class="hint">'+esc(t('Pick one to continue.'))+'</p>')+'</div>';
+  /* what they are applying for, first: the campus, the kind, and for a school with dates which one — then said in one line */
+  var many=openCampuses_().length>1; if(!many) P.campus=DEFAULT_CAMPUS;
+  var here=P.campus, L=intakesOf_(a), sc=L.filter(function(x){ return x.id===P.pick; })[0]||null;
+  if(L.length===1 && !sc){ sc=L[0]; P.pick=sc.id; }
+  var what='<div class="card" id="regWhat">'+(many ? '<label class="f" style="margin-top:0">'+esc(L2_('Which campus?','សាខាណា?'))+'</label>'+campusPickHtml_() : '')+
+    (here || a ? '<label class="f"'+(many?'':' style="margin-top:0"')+'>'+esc(t('Applying for'))+'</label><div class="chips" style="margin-bottom:0">'+APPLY.filter(function(x){ return !here || offeredAt_(x, here); }).map(function(x){ return '<button class="chip'+(a&&a.key===x.key?' on':'')+'" data-pick="'+x.key+'">'+esc(x.label)+'</button>'; }).join('')+'</div>'+
+    (a ? '<p class="hint">'+esc(t(a.blurb))+(a.secondary?' · '+esc(t('Requires a completed DTS')):'')+'</p>' : '<p class="hint">'+esc(t('Pick one to continue.'))+'</p>')+
+    (L.length ? '<label class="f">'+esc(whichSchool_(a.school))+'</label><div class="dtsPickList" id="regIntakes">'+L.map(function(x){ return intakeBtnHtml_(x, a.school, sc && sc.id===x.id, 'data-regintake'); }).join('')+'</div>' : '')+
+    (a ? '<p class="applyingLine" id="regApplying">'+esc(L2_('You are applying for','អ្នកកំពុងដាក់ពាក្យសម្រាប់'))+' <b>'+esc(applyingText_(a, sc))+(here ? '' : ' · '+esc(L2_('pick a campus above','ជ្រើសសាខាខាងលើ')))+'</b></p>' : '') : '')+'</div>';
+  h=h.replace('<!--what-->', what);
   h+='<div class="card">'+
     (a && a.type==='team' ? '<label class="f" style="margin-top:0">'+esc(t('Sending church, base or organization'))+'</label><input type="text" id="r_team" maxlength="120" value="'+esc(r.team||'')+'">'+
       '<p class="hint">'+esc(t('This is your team’s name with us.'))+'</p>' : '')+
@@ -1907,7 +2011,7 @@ function resourcesHtml_(){
    invitation is in: the details the e-visa form asks about us, and the
    supporting documents. Per campus. Big scans go up in parts. */
 var VISA_PART_CHARS = 3*1024*1024, VISA_FILE_MAX = 15*1024*1024;
-function visaAdminCampus_(){ return P.visaCampus || DEFAULT_CAMPUS; }
+function visaAdminCampus_(){ return P.visaCampus || myCampus_(); }
 function visaAdminHtml_(){
   var campus=visaAdminCampus_(), V=visaInfoFor_(campus), campuses=Object.keys((P.boot && P.boot.campuses) || {});
   var h='<div class="wide"><div class="panelHead"><div><h1 style="font-size:28px">🛂 '+esc(t('E-visa info'))+'</h1><p class="sub">'+esc(t('What a team sees under “How to apply for your e-visa online” once you upload its letter of invitation: the letter, these supporting documents, and the details the e-visa form asks about us.'))+'</p></div></div>';
@@ -2095,18 +2199,21 @@ function meHtml_(){
   var d=P.boot, me=d.me, app=d.application;
   var appName = MESSENGER_LABEL[me.messenger] || t('WhatsApp or Telegram');
   var h='<div class="two"><div>';
-  h+=installCardHtml_();
   var refOpen = app.refNeeded && ((app.reference||{}).status||'none')!=='received' && app.status!=='closed';
   if(P.refNext && refOpen) h+='<div class="banner" id="refNext"><b>✅ '+esc(t('Your application is in.'))+'</b><br>'+esc(t('Next: send the reference link to your pastor or leader — it is ready below.'))+
     '<div style="margin-top:8px"><button class="btn small" id="refGo">'+esc(t('Send the link to my leader'))+'</button></div></div>';
   h+='<div class="card hero"><div class="eyebrow">'+esc(t('Your application'))+'</div>'+
-    '<h1 style="font-size:26px">'+esc(me.name)+'</h1><p class="sub" style="margin:2px 0 12px">'+esc(t('Applying for'))+': <b style="color:var(--ink)">'+esc(applyLabel_(app.type, app.school))+'</b>'+(app.campus?' · '+esc(campusName_(app.campus)):'')+'</p>'+dtsMineHtml_(app)+
+    '<h1 style="font-size:26px">'+esc(me.name)+'</h1><p class="sub" style="margin:2px 0 12px">'+esc(t('Applying for'))+': <b style="color:var(--ink)">'+esc(applyLabel_(app.type, app.school))+'</b>'+(app.campus && !app.intake ? ' · '+esc(campusName_(app.campus)) : '')+'</p>'+dtsMineHtml_(app)+
     '<span class="pill big '+esc(app.status)+'" id="statusPill">'+esc(t(STATUS_LABEL[app.status]||app.status))+'</span>'+
-    '<p class="sub" style="margin:12px 0 0">'+esc(gpT(statusNote_(app), {app:appName, campus:campusName_(app.campus||DEFAULT_CAMPUS)}))+'</p>'+(teamTodo_(app) ? teamTodoHtml_(app) : visaGoHtml_(app))+gpAppBtnHtml_(app)+
+    '<p class="sub" style="margin:12px 0 0">'+esc(gpT(statusNote_(app), {app:appName, campus:campusName_(app.campus||DEFAULT_CAMPUS)}))+'</p>'+(teamTodo_(app) ? teamTodoHtml_(app) : visaGoHtml_(app))+
     (!app.submittedAt && app.status!=='closed' ? '<div class="banner" id="applyNext" style="margin:12px 0 0"><b>'+esc(t('Next: send in your application'))+'</b><br>'+esc(t('Your account is made, but we only see your application once you submit it.'))+
-      '<button class="btn small" id="openFormTop" style="margin-top:8px">'+esc(t('Fill out my application'))+'</button></div>' : '')+'</div>';
+      '<button class="btn small" id="openFormTop" style="margin-top:8px">'+esc(t('Fill out my application'))+'</button></div>' :
+      /* sent in, and the leader hasn't answered: that is the one thing left for them to do */
+      refOpen && !P.refNext && app.submittedAt ? '<div class="banner" id="refStill" style="margin:12px 0 0"><b>'+esc(L2_('Next: your leader’s reference','បន្ទាប់៖ លិខិតយោងពីអ្នកដឹកនាំរបស់អ្នក'))+'</b><br>'+esc((app.reference||{}).status==='pending' ? L2_('You made the link. Remind your pastor or leader to fill it in.','អ្នកបានបង្កើតតំណហើយ។ សូមរំលឹកគ្រូគង្វាល ឬអ្នកដឹកនាំរបស់អ្នកឲ្យបំពេញវា។') : L2_('Send the short form to your pastor or a leader who knows you well.','ផ្ញើទម្រង់ខ្លីទៅគ្រូគង្វាល ឬអ្នកដឹកនាំដែលស្គាល់អ្នកច្បាស់។'))+
+        ((app.reference||{}).status==='pending' ? '' : '<br><button class="btn small" data-refgo style="margin-top:8px">'+esc(t('Send the link to my leader'))+'</button>')+'</div>' : '')+gpAppBtnHtml_(app)+'</div>';
   if(app.type==='team' && app.submittedAt && app.status!=='closed') h+=teamLinksHtml_('', app);   // the two links to send the team (Dec 2026)
   h+='<div class="card"><h3 style="margin-top:0">'+esc(t('Where you are'))+'</h3><ol class="timeline" id="timeline">'+app.steps.map(function(st, i){ return stepLiHtml_(app, st, i); }).join('')+'</ol></div>';
+  h+=installCardHtml_();   // after what they have to do, not before it
   h+='</div><div>';
   var guideH=guideCardHtml_(app), formH='', restH='';
   var submitted = !!app.submittedAt;
@@ -2153,7 +2260,7 @@ function meHtml_(){
       '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn small" id="savePw"'+(P.busy?' disabled':'')+'>'+esc(t('Save'))+'</button><button class="linkbtn inline" id="cancelPw">'+esc(t('Cancel'))+'</button></div></div>';
   }
   h+='</div>';
-  h+='<p class="hint">🔒 '+esc(t('Only the YWAM Siem Reap applications team can see your application.'))+'</p>';
+  h+='<p class="hint">🔒 '+esc(gpT('Only the {campus} applications team can see your application.',{campus:campusName_(app.campus||DEFAULT_CAMPUS)}))+'</p>';
   h+='</div></div>';
   return h;
 }
@@ -2220,7 +2327,7 @@ function rowDateLine_(c){
   var mode=listSort_();
   var applied = appliedOn_(c) ? gpT('Applied {date}',{date:fmtDate_(appliedOn_(c))}) : t('Not sent in yet');
   if(c.type==='team') return teamDatesLine_(c)+(mode==='applied' ? ' · '+applied : mode==='changed' ? ' · '+gpT('Updated {date}',{date:fmtDate_(c.updated)}) : '');
-  return mode==='applied' ? applied : fmtDate_(c.updated);
+  return (c.intake ? '🎓 '+intakeName_(c.intake, c.school)+' · ' : '')+(mode==='applied' ? applied : fmtDate_(c.updated));   // which school they are applying for
 }
 /* A follow-up is due when its next step's date is within a week (or past). */
 function dueCut_(){ var d=new Date(); d.setDate(d.getDate()+7); return ymd_(d); }
@@ -2312,7 +2419,7 @@ function bindGpAdd_(){
 }
 /* A contact who has no account yet: the link to apply, and their details to correct. */
 function leadPanelHtml_(c){
-  var key=c.type==='student' ? (c.school||'') : c.type, url=applyLinkUrl_(applyByKey_(key) ? key : '');
+  var key=c.type==='student' ? (c.school||'') : c.type, url=applyLinkUrl_(c.campus||myCampus_(), applyByKey_(key) ? key : '');
   var h='<div class="leadBox" id="leadBox"><b>📨 '+esc(t('Send them the application'))+'</b>'+
     '<p class="sub" style="margin:4px 0 8px">'+esc(c.email ? gpT('When they make an account with {email}, it joins this record — everything you logged stays.',{email:c.email}) : t('Add their email below: when they make an account with it, it joins this record.'))+'</p>'+
     '<div class="linkRow"><input type="text" id="leadLinkBox" readonly value="'+esc(url)+'" onclick="this.select()"><button class="btn small" id="copyLeadLink">'+esc(t('Copy link'))+'</button></div>';
@@ -2510,6 +2617,23 @@ function bindCalls_(){
     });
   }; });
 }
+/* the people of the application's own campus first: they own it */
+function ownersFor_(c){ return P.boot.staff.slice().sort(function(a,b){ return (b.campus===c.campus)-(a.campus===c.campus); }); }
+/* a portal admin can send an application to the other campus (portalMoveCampus) */
+function moveCampusHtml_(c){
+  if(P.boot.role!=='portal-admin' || openCampuses_().length<2 || c.archived) return '';
+  var a={ school:c.type==='student' ? (c.school||'') : '' };
+  return '<label class="f" for="p_campus">'+esc(t('Campus'))+'</label><select id="p_campus">'+openCampuses_().map(function(x){ return '<option value="'+x[0]+'"'+(c.campus===x[0]?' selected':'')+(offeredAt_(a, x[0])?'':' disabled')+'>'+esc(t(x[1]))+'</option>'; }).join('')+'</select>';
+}
+function moveCampus_(sel){
+  var c=selected_(), to=sel.value; if(!c || to===c.campus) return;
+  if(!confirm(L2_('Move this application to {campus}? Its people take over, and its school dates are chosen again.','ផ្ទេរពាក្យសុំនេះទៅ {campus}? ក្រុមនៅទីនោះនឹងទទួលបន្ត ហើយកាលបរិច្ឆេទសាលាត្រូវជ្រើសម្តងទៀត។',{campus:campusName_(to)}))){ sel.value=c.campus; return; }
+  P.busy=true; render();
+  run('portalMoveCampus', [P.auth.user, P.auth.pin, c.id, to], function(d){ P.busy=false;
+    if(d && d.ok){ showMsg(L2_('Moved to {campus}','បានផ្ទេរទៅ {campus}',{campus:campusName_(to)})); if(P.campusFilter) P.campusFilter=to; boot_(); return; }
+    showMsg(d && d.err==='rooms_booked' ? L2_('SR Hospitality has beds booked for them. Free the beds first.','SR Hospitality បានកក់គ្រែឲ្យពួកគេហើយ។ សូមដោះលែងគ្រែជាមុនសិន។') : d && d.err==='school_not_at_campus' ? t('That school is not run at this campus — pick another.') : t('Could not save')); render();
+  }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
+}
 function panelHtml_(c, byId){
   var chat=chatHref_(c.messenger, c.phone);
   if(P.renameFor && P.renameFor!==c.id) P.renameFor=null;
@@ -2526,12 +2650,13 @@ function panelHtml_(c, byId){
   if(P.ptabFor!==c.id){ P.ptabFor=c.id; P.ptab='overview'; P.ansQ=''; }
   var ov='';
   h+='<div class="kv"><b>'+esc(t('Phone'))+'</b><span>'+esc(c.phone||'—')+'</span></div><div class="kv"><b>'+esc(t('Email'))+'</b><span>'+esc(c.email||'—')+'</span></div>'+
+    (c.intake ? '<div class="kv" id="pIntake"><b>'+esc(t('Applying for'))+'</b><span>🎓 '+esc(intakeName_(c.intake, c.school))+' · '+esc(campusName_(c.campus))+(c.intake.from ? '<br>'+esc(dtsDates_(c.intake)) : '')+'</span></div>' : '')+
     '<div class="kv"><b>'+esc(t('Status shown to them'))+'</b><span>'+esc(t(STATUS_LABEL[c.status]||c.status))+'</span></div>';
   var outc=c.archived && c.archived.outcome;
   ov+='<label class="f">'+esc(t('Stage'))+'</label><select id="p_stage">'+stagesOf_(c.type).map(function(s){ return '<option value="'+s+'"'+(c.stage===s && !outc?' selected':'')+'>'+esc(t(STAGE_LABEL[s]||s))+'</option>'; }).join('')+
     (c.type!=='team' ? '<optgroup label="'+esc(t('Closes it — to the archive'))+'">'+OUTCOMES_.map(function(o){ return '<option value="__'+o[0]+'"'+(outc===o[0]?' selected':'')+'>'+o[1]+' '+esc(t(o[2]))+'</option>'; }).join('')+'</optgroup>' : '')+'</select>';
   if(outc) ov+='<div class="banner" id="outcomeBanner" style="margin:8px 0 0">🗄 '+esc(gpT('{what} on {date} — in the archive. Reopen it below to bring it back.',{what:t(outcomeWord_(outc)), date:fmtDate_(c.archived.at)}))+'</div>';
-  ov+='<label class="f">'+esc(t('Owner'))+'</label><select id="p_owner"><option value="">'+esc(t('— nobody yet —'))+'</option>'+P.boot.staff.map(function(s){ return '<option value="'+esc(s.id)+'"'+(c.assignedTo===s.id?' selected':'')+'>'+esc(s.name)+'</option>'; }).join('')+'</select>';
+  ov+='<label class="f">'+esc(t('Owner'))+'</label><select id="p_owner"><option value="">'+esc(t('— nobody yet —'))+'</option>'+ownersFor_(c).map(function(s){ return '<option value="'+esc(s.id)+'"'+(c.assignedTo===s.id?' selected':'')+'>'+esc(s.name)+(s.campus && s.campus!==c.campus ? ' · '+esc(campusShort_(s.campus)) : '')+'</option>'; }).join('')+'</select>'+moveCampusHtml_(c);
   ov+='<label class="f">'+esc(t('Next step'))+'</label><input type="text" id="p_next" value="'+esc(c.nextStep||'')+'"><label class="f">'+esc(t('By'))+'</label><input type="date" id="p_date" value="'+esc(c.nextDate||'')+'">';
   ov+='<button class="btn" id="saveCand"'+(P.busy?' disabled':'')+'>'+esc(P.busy?t('Saving…'):t('Save'))+'</button>';
   if(!c.hasAccount && !c.portal && c.type!=='team') ov+=leadPanelHtml_(c);
@@ -2638,23 +2763,32 @@ function portalConfetti_(){
    GPDTS has set up in its Database that haven't started yet (the server's dtsOpenSchools_ — so the 2028 school appears once
    it is added). The pick is answers.dtsSchool; one school on offer is picked for them, and they can still see it. */
 function dtsPickList_(){ return (P.boot && Array.isArray(P.boot.dtsSchools)) ? P.boot.dtsSchools : []; }
-function dtsSchoolName_(sc){ var l=String((sc && sc.label)||''); return /dts/i.test(l) ? l : 'DTS · '+l; }
+/* any school's intake by name: "DTS January 2027" (a label that says the school already is left as it is) */
+function intakeName_(sc, school){
+  var l=String((sc && sc.label)||''), k=String(school||'dts').toUpperCase();
+  if(LANG==='km') l=l.replace(/January|February|March|April|May|June|July|August|September|October|November|December/, function(m){ return t(m); });
+  return new RegExp('\\b'+k+'\\b','i').test(l) ? l : k+' '+l;
+}
+function dtsSchoolName_(sc){ return intakeName_(sc, 'dts'); }
 function dtsDates_(sc){ return sc.from ? fmtDate_(sc.from)+(sc.to ? ' – '+fmtDate_(sc.to) : '') : ''; }
-function dtsPickMissing_(){ var L=dtsPickList_(); return L.length && !L.some(function(x){ return x.id===P.answers.dtsSchool; }) ? ['dtsSchool'] : []; }
+function whichSchool_(school){ return school==='dts' ? t('Which DTS are you applying for?') : L2_('Which {school} are you applying for?','តើអ្នកកំពុងដាក់ពាក្យចូលរៀន {school} មួយណា?',{school:String(school||'').toUpperCase()}); }
+function intakeBtnHtml_(sc, school, on, attr){ return '<button type="button" class="dtsPickBtn'+(on?' on':'')+'" '+attr+'="'+esc(sc.id)+'" aria-pressed="'+(on?'true':'false')+'"><b>'+(on?'✓ ':'')+esc(intakeName_(sc, school))+'</b><span>'+esc(dtsDates_(sc))+'</span></button>'; }
+function dtsPickMissing_(){ var L=dtsPickList_(), app=(P.boot && P.boot.application)||{}; return L.length && !app.intake && app.stage!=='arrived' && !L.some(function(x){ return x.id===P.answers.dtsSchool; }) ? ['dtsSchool'] : []; }
 function dtsPickHtml_(){
   var L=dtsPickList_(); if(!L.length) return '';
-  if(L.length===1 && !P.answers.dtsSchool) P.answers.dtsSchool=L[0].id;
+  var app=(P.boot && P.boot.application)||{}, k=app.school||'dts';
+  if(L.length===1 && !P.answers.dtsSchool && !app.intake) P.answers.dtsSchool=L[0].id;
   var miss=P.formMissing && P.formMissing.indexOf('dtsSchool')>-1;
-  return '<div class="card dtsPickCard'+(miss?' missing':'')+'" id="dtsPick"><h2>🎓 '+esc(t('Which DTS are you applying for?'))+' <span class="req">*</span></h2>'+
+  return '<div class="card dtsPickCard'+(miss?' missing':'')+'" id="dtsPick"><h2>🎓 '+esc(whichSchool_(k))+' <span class="req">*</span></h2>'+
     '<p class="sub">'+esc(t('Pick the school you want to join — this puts you with its students.'))+'</p><div class="dtsPickList">'+
-    L.map(function(sc){ var on=P.answers.dtsSchool===sc.id;
-      return '<button type="button" class="dtsPickBtn'+(on?' on':'')+'" data-dtspick="'+esc(sc.id)+'" aria-pressed="'+(on?'true':'false')+'"><b>'+(on?'✓ ':'')+esc(dtsSchoolName_(sc))+'</b><span>'+esc(dtsDates_(sc))+'</span></button>'; }).join('')+'</div></div>';
+    L.map(function(sc){ return intakeBtnHtml_(sc, k, P.answers.dtsSchool===sc.id, 'data-dtspick'); }).join('')+'</div></div>';
 }
 function dtsMineHtml_(app){
-  var L=dtsPickList_(); if(!L.length || app.status==='closed') return '';
-  var pick=(app.answers||{}).dtsSchool, sc=L.filter(function(x){ return x.id===pick; })[0];
-  if(sc) return '<p class="sub" id="dtsMine" style="margin:-6px 0 12px">🎓 <b style="color:var(--ink)">'+esc(dtsSchoolName_(sc))+'</b>'+(sc.from ? ' · '+esc(dtsDates_(sc)) : '')+'</p>';
-  return app.submittedAt ? '<div class="banner" id="dtsChooseBox" style="margin:0 0 12px"><b>🎓 '+esc(t('Which DTS are you applying for?'))+'</b><br><button class="btn small" id="dtsChoose" style="margin-top:8px">'+esc(t('Choose my school'))+'</button></div>' : '';
+  if(app.status==='closed') return '';
+  var L=dtsPickList_(), pick=(P.answers||{}).dtsSchool||(app.answers||{}).dtsSchool, chosen=L.filter(function(x){ return x.id===pick; })[0], sc=app.submittedAt ? (app.intake||chosen) : (chosen||app.intake);
+  if(sc) return '<p class="sub" id="dtsMine" style="margin:-6px 0 12px">🎓 <b style="color:var(--ink)">'+esc(intakeName_(sc, app.school))+'</b>'+(app.campus ? ' · '+esc(campusName_(app.campus)) : '')+(sc.from ? '<br>'+esc(dtsDates_(sc)) : '')+'</p>';
+  if(!L.length || app.stage==='arrived') return '';
+  return app.submittedAt ? '<div class="banner" id="dtsChooseBox" style="margin:0 0 12px"><b>🎓 '+esc(whichSchool_(app.school||'dts'))+'</b><br><button class="btn small" id="dtsChoose" style="margin-top:8px">'+esc(t('Choose my school'))+'</button></div>' : '';
 }
 function formHtml_(){
   var d=P.boot, app=d.application, form=d.form;
@@ -2757,10 +2891,11 @@ function previewHtml_(){
   h+='<div class="whatTabs pvMode"><button class="whatTab'+(pv.mode==='sample'?' on':'')+'" data-pvmode="sample">'+esc(t('A sample applicant'))+'</button><button class="whatTab'+(pv.mode==='record'?' on':'')+'" data-pvmode="record">'+esc(t('One of our applicants'))+'</button></div>';
   if(pv.mode==='sample'){
     var scope=Array.isArray(d.scope) ? d.scope : null;
-    var kinds=APPLY.filter(function(a){ return inScope_(a, scope); });
-    if(!kinds.some(function(a){ return a.key===pv.key; })) pv.key=kinds[0].key;
+    pv.campus=pv.campus||myCampus_();
+    var kinds=APPLY.filter(function(a){ return inScope_(a, scope) && offeredAt_(a, pv.campus); });
+    if(!kinds.some(function(a){ return a.key===pv.key; })) pv.key=(kinds[0]||APPLY[0]).key;
     var isSchool=['dts','dbs','bcs','sms'].indexOf(pv.key)>-1;
-    h+='<div class="card"><label class="f" style="margin-top:0">'+esc(t('Applying for'))+'</label><div class="chips" style="margin-bottom:0">'+kinds.map(function(a){ return '<button class="chip'+(pv.key===a.key?' on':'')+'" data-pvkey="'+a.key+'">'+esc(a.key==='team'?t('Team'):a.label)+'</button>'; }).join('')+'</div>'+
+    h+='<div class="card">'+(openCampuses_().length>1 ? '<label class="f" style="margin-top:0">'+esc(t('Campus'))+'</label>'+campusSegHtml_('data-pvcampus', pv.campus) : '')+'<label class="f"'+(openCampuses_().length>1?'':' style="margin-top:0"')+'>'+esc(t('Applying for'))+'</label><div class="chips" style="margin-bottom:0">'+kinds.map(function(a){ return '<button class="chip'+(pv.key===a.key?' on':'')+'" data-pvkey="'+a.key+'">'+esc(a.key==='team'?t('Team'):a.label)+'</button>'; }).join('')+'</div>'+
       (isSchool ? '<label class="f">'+esc(t('Who'))+'</label><div class="seg"><button data-pvaud="khmer" class="'+(pv.aud==='khmer'?'on':'')+'">'+esc(t('Khmer student'))+'</button><button data-pvaud="international" class="'+(pv.aud==='international'?'on':'')+'">'+esc(t('International student'))+'</button></div>'
         : '<p class="hint">'+esc(t('Staff, volunteers and teams are shown as international applicants (visa guide, and a leader reference except for teams).'))+'</p>')+
       '<label class="f">'+esc(t('Where their application is'))+'</label><div class="chips" style="margin-bottom:0">'+(d.stages||[]).map(function(st){ return '<button class="chip'+(pv.stage===st?' on':'')+'" data-pvstage="'+st+'">'+esc(t(STAGE_LABEL[st]||st))+'</button>'; }).join('')+'</div></div>';
@@ -2808,7 +2943,7 @@ function previewHtml_(){
 function loadPreview_(){
   var pv=P.pv; pv.busy=true; pv.boot=null;
   var a=applyByKey_(pv.key)||APPLY[0];
-  var opts = pv.mode==='record' ? { candidateId: pv.candId } : { type:a.type, school:a.school, audience: pv.aud, stage: pv.stage, campus: (P.boot.me && P.boot.me.campus) || DEFAULT_CAMPUS };
+  var opts = pv.mode==='record' ? { candidateId: pv.candId } : { type:a.type, school:a.school, audience: pv.aud, stage: pv.stage, campus: pv.campus||myCampus_() };
   run('portalViewAs', [P.auth.user, P.auth.pin, opts], function(d){ pv.busy=false; pv.boot=d||{ ok:false }; render(); }, function(){ pv.busy=false; pv.boot={ ok:false }; render(); });
 }
 function bindPreview_(){
@@ -2819,6 +2954,7 @@ function bindPreview_(){
   // a different person (or kind of preview) opens on their dashboard; stage / audience keep the screen you are comparing
   document.querySelectorAll('[data-pvmode]').forEach(function(b){ b.onclick=function(){ pv.mode=b.getAttribute('data-pvmode'); pv.screen='me'; reload(); }; });
   document.querySelectorAll('[data-pvkey]').forEach(function(b){ b.onclick=function(){ pv.key=b.getAttribute('data-pvkey'); reload(); }; });
+  document.querySelectorAll('[data-pvcampus]').forEach(function(b){ b.onclick=function(){ pv.campus=b.getAttribute('data-pvcampus'); reload(); }; });
   document.querySelectorAll('[data-pvaud]').forEach(function(b){ b.onclick=function(){ pv.aud=b.getAttribute('data-pvaud'); reload(); }; });
   document.querySelectorAll('[data-pvstage]').forEach(function(b){ b.onclick=function(){ pv.stage=b.getAttribute('data-pvstage'); reload(); }; });
   document.querySelectorAll('[data-pvcand]').forEach(function(b){ b.onclick=function(){ pv.candId=b.getAttribute('data-pvcand'); pv.screen='me'; reload(); }; });
@@ -2943,7 +3079,7 @@ function bindAccounts_(){
   if(P.view!=='accounts') return;
   if(P.accounts===null){ loadAccounts_(); return; }
   on_('toCrm', function(){ P.view='crm'; render(); });
-  on_('accAdd', function(){ P.accNew=true; P.accSel=null; P.accForm={ campus:DEFAULT_CAMPUS, messenger:'whatsapp' }; render(); });
+  on_('accAdd', function(){ P.accNew=true; P.accSel=null; P.accForm={ campus:myCampus_(), messenger:'whatsapp' }; render(); });
   on_('accClose', function(){ P.accNew=false; P.accSel=null; render(); });
   var q=document.getElementById('accQ'); if(q){ q.oninput=function(){ P.accQ=q.value; var keep=q.selectionStart; render(); var n=document.getElementById('accQ'); if(n){ n.focus(); try{ n.setSelectionRange(keep, keep); }catch(e){} } }; }
   document.querySelectorAll('[data-acc]').forEach(function(r){ r.onclick=function(){ var id=r.getAttribute('data-acc'); var a=P.accounts.filter(function(x){ return x.id===id; })[0]; if(!a) return; P.accNew=false; P.accSel=id; P.accForm={ name:a.name, username:a.username, email:a.email, phone:a.phone, messenger:a.messenger, country:a.country }; render(); }; });
@@ -3120,7 +3256,7 @@ function impRows_(){
   });
 }
 function importHtml_(){
-  var I=P.imp=P.imp||{ campus:DEFAULT_CAMPUS, school:'dts', country:'Cambodia' };
+  var I=P.imp=P.imp||{ campus:myCampus_(), school:'dts', country:'Cambodia' };
   var scope=Array.isArray(P.boot.scope) ? P.boot.scope : null;
   var schools=APPLY.filter(function(a){ return a.type==='student' && inScope_(a, scope) && offeredAt_(a, I.campus); });
   var h='<div class="panelHead"><div><h1 style="font-size:28px">'+esc(t('Import applications'))+'</h1><p class="sub">'+esc(t('Bring in applications from a spreadsheet — the Google Form the base used before the portal. Each row becomes an application at “Applied”, dated when they sent it.'))+'</p></div>'+
@@ -3302,7 +3438,7 @@ function readTeamNumbers_(pre){
 function guideCardHtml_(app){
   if(app.type!=='team' || typeof outreachGuideHtml!=='function') return '';
   return '<div class="card" id="guideCard"><h3 style="margin-top:0">📘 '+esc(t('Outreach Leader’s Guide'))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(t('Everything to plan your team’s trip: getting here, border crossings, arrival, what things cost, and tips.'))+'</p>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Everything to plan your team’s trip: getting here, border crossings, arrival, what things cost, and tips.'))+(app.campus==='poipet' ? ' '+esc(L2_('It was written for teams coming to Siem Reap: the travel and prices are a little different for Poipet, so ask us.','វាត្រូវបានសរសេរសម្រាប់ក្រុមដែលមកសៀមរាប៖ ការធ្វើដំណើរ និងតម្លៃខុសគ្នាបន្តិចសម្រាប់ប៉ោយប៉ែត ដូច្នេះសូមសួរយើង។')) : '')+'</p>'+
     '<button class="btn small" id="openGuide">'+esc(t('Open the guide'))+'</button></div>';
 }
 function guideOverlayHtml_(){
@@ -3667,7 +3803,7 @@ function bindSignLinkCard_(){
   on_('slShow', function(){ go(false); });
   on_('slMake', function(){ var st=P.signStat; if(st && st.link && !confirm(t('Make a new link? The old one stops working.'))) return; go(true); });
   on_('slCopy', function(){ copyText_(signUrl_(P.signToken)); });
-  on_('slShare', function(){ try { navigator.share({ title:t('Legal documents'), text:t('Please each sign the YWAM Siem Reap documents here — pick your name and sign on your phone.'), url:signUrl_(P.signToken) }); } catch(e){} });
+  on_('slShare', function(){ try { navigator.share({ title:t('Legal documents'), text:gpT('Please each sign the {org} documents here — pick your name and sign on your phone.',{org:orgName_(((P.boot.role==='applicant' ? P.boot.application : selected_())||{}).campus||DEFAULT_CAMPUS)}), url:signUrl_(P.signToken) }); } catch(e){} });
 }
 /* Staff see the team's own list of who is coming. */
 /* A team in the GP app (Dec 2026, Andrew): one link for the whole team — each person taps their name and signs in with
@@ -4522,9 +4658,10 @@ function formsHtml_(){
   if(!P.formDraft || P.formDraft.key!==P.formKey) P.formDraft=JSON.parse(JSON.stringify(forms[P.formKey]));
   var f=P.formDraft;
   var h='<div class="panelHead"><div><h1 style="font-size:28px">'+esc(t('Application forms'))+'</h1><p class="sub">'+esc(t('What each kind of applicant is asked. Edit the wording in both languages, add or remove questions, then Save.'))+'</p></div>'+
-    '<button class="btn ghost small" id="toCrm">← '+esc(t('Applications'))+'</button></div>';
+    '<button class="btn ghost small" id="toCrm">← '+esc(t('Applications'))+'</button></div>'+intakeCardHtml_();
   h+='<div class="whatTabs">'+APPLY.map(function(a){ return '<button class="whatTab'+(P.formKey===a.key?' on':'')+'" data-formkey="'+a.key+'">'+esc(a.key==='team'?t('Teams'):a.label)+'</button>'; }).join('')+
     (forms.reference ? '<button class="whatTab'+(P.formKey==='reference'?' on':'')+'" data-formkey="reference">'+esc(t('Leader reference'))+'</button>' : '')+'</div>';
+  h+='<p class="hint" id="feWords" style="margin:-4px 0 12px">💡 '+esc(L2_('The same form is used at both campuses. Write {campus} for the campus (Siem Reap or Poipet) and {org} for YWAM GP with its campus — each applicant reads their own.','ទម្រង់តែមួយប្រើសម្រាប់សាខាទាំងពីរ។ សរសេរ {campus} សម្រាប់ឈ្មោះសាខា (សៀមរាប ឬប៉ោយប៉ែត) និង {org} សម្រាប់ YWAM GP ជាមួយសាខារបស់វា — អ្នកដាក់ពាក្យម្នាក់ៗនឹងអានឃើញសាខារបស់ខ្លួន។'))+'</p>';
   if(P.formKey==='reference') h+='<p class="hint" style="margin:-4px 0 12px">'+esc(t('What a pastor or leader fills in at the reference link. Shown to leaders of international applicants, so English comes first; Khmer is optional here.'))+'</p>';
   var isSchool = ['dts','dbs','bcs','sms'].indexOf(P.formKey)>-1;
   if(isSchool){
@@ -4559,6 +4696,49 @@ function formsHtml_(){
   h+='<div class="formNav" style="margin-top:14px"><button class="btn small ghost danger" id="formReset">'+esc(t('Reset to default'))+'</button><button class="btn small" id="formSave"'+(P.busy?' disabled':'')+'>'+esc(P.busy?t('Saving…'):t('Save form'))+'</button></div>';
   return h;
 }
+/* ==================== School dates (portal admins, on top of Forms) ====================
+   30 Dec 2026, Andrew: "I will send you the dates of all the schools … so that when people apply, they know specifically what
+   they're applying for". Every school of each campus with its dated intakes; each has the name the school gave it ("October 2026", though it starts
+   21 September) or the month it starts, always shown with its dates. The same lists
+   each school keeps on My Ministry (its Database), so either place changes both. */
+function intakeCardHtml_(){
+  var all=P.boot.intakes||{}, F=P.intForm, open=P.intOpen!==undefined ? P.intOpen : !!F, today=dtsTodayC_(), n=0;
+  openCampuses_().forEach(function(c){ Object.keys(all[c[0]]||{}).forEach(function(k){ n+=(all[c[0]][k]||[]).filter(function(x){ return String(x.from||'')>today; }).length; }); });
+  var form=function(){ return '<div class="intForm" id="intForm"><b>'+esc(F.id ? L2_('Change the dates','ប្តូរកាលបរិច្ឆេទ') : L2_('New school dates','កាលបរិច្ឆេទសាលាថ្មី'))+' · '+esc(F.school.toUpperCase())+' · '+esc(campusShort_(F.campus))+'</b>'+
+    '<div class="two2"><div><label class="f" for="int_from">'+esc(L2_('Starts','ចាប់ផ្តើម'))+'</label><input type="date" id="int_from" value="'+esc(F.from||'')+'"></div><div><label class="f" for="int_to">'+esc(L2_('Ends','បញ្ចប់'))+'</label><input type="date" id="int_to" value="'+esc(F.to||'')+'"></div></div>'+
+    '<label class="f" for="int_name">'+esc(L2_('Name','ឈ្មោះ'))+'</label><input type="text" id="int_name" maxlength="60" value="'+esc(F.name||'')+'" placeholder="'+esc(intAuto_(F.from)||'January 2027')+'">'+
+    '<p class="hint" id="intName">'+esc(intLabel_(F))+'</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn small" id="intSave"'+(P.busy?' disabled':'')+'>'+esc(t('Save'))+'</button><button class="btn ghost small" id="intCancel">'+esc(t('Cancel'))+'</button></div></div>'; };
+  return '<details class="card intakeCard" id="intakeCard"'+(open?' open':'')+'><summary><b>🗓️ '+esc(L2_('School dates','កាលបរិច្ឆេទសាលា'))+'</b><span class="hint">'+esc(n ? L2_('{n} coming up','{n} នឹងមកដល់',{n:n}) : L2_('None yet — applicants aren’t asked which one','មិនទាន់មាន — អ្នកដាក់ពាក្យមិនត្រូវបានសួរទេ'))+'</span></summary>'+
+    '<p class="sub" style="margin:8px 0 0">'+esc(L2_('Applicants pick from the ones that haven’t started yet, and see it as “DTS January 2027 · YWAM Poipet”.','អ្នកដាក់ពាក្យជ្រើសពីសាលាដែលមិនទាន់ចាប់ផ្តើម ហើយឃើញដូចជា «DTS មករា 2027 · YWAM Poipet»។'))+'</p>'+
+    openCampuses_().slice().sort(function(a,b){ return (b[0]===myCampus_())-(a[0]===myCampus_()); }).map(function(c){ var cp=c[0];
+      return '<h3>📍 '+esc(campusShort_(cp))+'</h3>'+(CAMPUS_SCHOOLS[cp]||[]).map(function(k){
+        var L=((all[cp]||{})[k]||[]).filter(function(x){ return String(x.to||x.from||'')>=today || !x.from; });
+        return '<div class="intRow" data-introw="'+cp+'|'+k+'"><b>'+k.toUpperCase()+'</b><div>'+L.map(function(x){
+            return F && F.id===x.id ? form() : '<div class="intItem"><span>'+esc(x.label)+'<small>'+esc(dtsDates_(x))+(x.from && String(x.from)<=today ? ' · '+esc(L2_('running now','កំពុងដំណើរការ')) : '')+'</small></span><button class="linkbtn inline" data-intedit="'+cp+'|'+k+'|'+esc(x.id)+'">'+esc(t('Edit'))+'</button><button class="linkbtn inline danger" data-intdel="'+cp+'|'+k+'|'+esc(x.id)+'">'+esc(t('Delete'))+'</button></div>'; }).join('')+
+          (F && !F.id && F.campus===cp && F.school===k ? form() : '<button class="btn ghost small" data-intadd="'+cp+'|'+k+'">＋ '+esc(L2_('Add dates','បន្ថែមកាលបរិច្ឆេទ'))+'</button>')+'</div></div>'; }).join(''); }).join('')+'</details>';
+}
+/* the name when none is typed: the month it starts, in English as the school's own list keeps it (intakeAuto_ in api.js) */
+function intAuto_(from){ return from ? new Date(from+'T00:00:00').toLocaleDateString('en-GB',{ month:'long', year:'numeric' }) : ''; }
+function intLabel_(F){
+  if(!F.from) return L2_('Leave the name empty and it is the month it starts.','ទុកឈ្មោះឲ្យទទេ នោះវាជាខែដែលសាលាចាប់ផ្តើម។');
+  return L2_('Applicants see: ','អ្នកដាក់ពាក្យឃើញ៖ ')+intakeName_({ label:String(F.name||'').trim()||intAuto_(F.from) }, F.school)+' · '+campusName_(F.campus)+' · '+dtsDates_(F); }
+function bindIntakes_(){
+  var card=document.getElementById('intakeCard'); if(!card) return;
+  card.ontoggle=function(){ P.intOpen=card.open; };
+  var draw=function(){ if(P.view==='forms' && P.formDraft) feRead_(); render(); };
+  var take=function(b, a){ return b.getAttribute(a).split('|'); };
+  document.querySelectorAll('[data-intadd]').forEach(function(b){ b.onclick=function(){ var x=take(b,'data-intadd'); P.intOpen=true; P.intForm={ campus:x[0], school:x[1], name:'', from:'', to:'' }; draw(); }; });
+  document.querySelectorAll('[data-intedit]').forEach(function(b){ b.onclick=function(){ var x=take(b,'data-intedit'), it=P.boot.intakes[x[0]][x[1]].filter(function(y){ return y.id===x[2]; })[0]; P.intOpen=true; P.intForm={ campus:x[0], school:x[1], id:x[2], name:it.label===intAuto_(it.from) ? '' : it.label, from:it.from||'', to:it.to||'' }; draw(); }; });
+  ['name','from','to'].forEach(function(k){ var el=document.getElementById('int_'+k); if(el) el.oninput=el.onchange=function(){ P.intForm[k]=el.value; var n=document.getElementById('intName'); if(n) n.textContent=intLabel_(P.intForm); var nm=document.getElementById('int_name'); if(nm) nm.placeholder=intAuto_(P.intForm.from)||'January 2027'; }; });
+  on_('intCancel', function(){ P.intForm=null; draw(); });
+  var send=function(fn, x, ok){ P.busy=true; draw(); run(fn, [P.auth.user, P.auth.pin, x], function(d){ P.busy=false;
+      if(d && d.ok){ P.boot.intakes=d.intakes; P.intForm=null; showMsg(ok); }
+      else showMsg(d && d.err==='bad_dates' ? L2_('Check the dates: a first day, and a last day after it.','សូមពិនិត្យកាលបរិច្ឆេទ៖ ថ្ងៃដំបូង និងថ្ងៃចុងក្រោយបន្ទាប់ពីនោះ។') : d && d.err==='exists' ? L2_('That school already starts that day.','សាលានោះមានចាប់ផ្តើមថ្ងៃនោះរួចហើយ។')
+        : d && d.err==='in_use' ? L2_('People are in this school already, so it stays. You can still change its dates.','មានមនុស្សនៅក្នុងសាលានេះរួចហើយ ដូច្នេះវានៅដដែល។ អ្នកនៅតែអាចប្តូរកាលបរិច្ឆេទបាន។') : t('Could not save — try again.'));
+      draw(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); draw(); }); };
+  on_('intSave', function(){ send('portalIntakeSave', P.intForm, t('Saved')); });
+  document.querySelectorAll('[data-intdel]').forEach(function(b){ b.onclick=function(){ var x=take(b,'data-intdel'); if(confirm(L2_('Take these dates away?','ដកកាលបរិច្ឆេទនេះចេញ?'))) send('portalIntakeDelete', { campus:x[0], school:x[1], id:x[2] }, L2_('Taken away','បានដកចេញ')); }; });
+}
 function feSet_(path, value){
   var parts=path.split('.'), o=P.formDraft;
   for(var i=0;i<parts.length-1;i++){ o=o[parts[i]]; if(o===undefined) return; }
@@ -4570,6 +4750,7 @@ function feRead_(){
 }
 function bindForms_(){
   if(P.view!=='forms') return;
+  bindIntakes_();
   on_('toCrm', function(){ P.view='crm'; render(); });
   document.querySelectorAll('[data-feaud]').forEach(function(b){ b.onclick=function(){ feRead_(); P.feAud=b.getAttribute('data-feaud'); render(); }; });
   document.querySelectorAll('[data-formkey]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-formkey'); if(k===P.formKey) return; if(P.formDirty && !confirm(t('Leave without saving this form?'))) return; P.formKey=k; P.formDraft=null; P.formDirty=false; render(); }; });
@@ -4600,8 +4781,20 @@ function bindForms_(){
   });
 }
 /* ---- staff: answers and visa ticks on a record ---- */
+/* a form with its campus said, as the applicant read it (formAt_ in api.js) */
+function formAt_(form, campus){
+  var en=(CAMPUS_LIST.filter(function(x){ return x[0]===campus; })[0]||[])[2]||'', km=CAMPUS_KM_[campus]||'', away=campus!==DEFAULT_CAMPUS;
+  var put=function(s, n){ s=s.split('{org}').join('YWAM GP '+n).split('{campus}').join(n); return away ? s.replace(/YWAM (GP )?(Siem Reap|សៀមរាប)/g, 'YWAM GP '+n).replace(/Siem Reap|សៀមរាប/g, n) : s; };
+  var walk=function(v, n){
+    if(typeof v==='string') return put(v, n);
+    if(Array.isArray(v)) return v.map(function(x){ return walk(x, n); });
+    if(v && typeof v==='object'){ var o={}; Object.keys(v).forEach(function(k){ o[k]=/^(id|key|type|audience|attach)$/.test(k) ? v[k] : walk(v[k], k==='km' ? km : k==='en' ? en : n); }); return o; }
+    return v; };
+  return walk(form, en);
+}
 function panelAnswersHtml_(c){
   var form=(P.boot.forms||{})[c.formKey]; if(!form) return '';
+  form=formAt_(form, c.campus||DEFAULT_CAMPUS);
   var submitted=!!(c.portal && c.portal.submittedAt);
   var answers=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {};
   var h='<div class="panelHead" style="margin-top:14px"><h3 style="margin:0">'+esc(t('Application'))+(submitted?'':' · <span class="pill draft" style="font-size:11px">'+esc(t('draft'))+'</span>')+'</h3>'+
@@ -4784,7 +4977,7 @@ function bindPanelExtras_(){
     run('portalStaffSyncTeam', [P.auth.user, P.auth.pin, c.id], function(d){
       P.busy=false;
       if(d && d.ok){ putCand_(d); showMsg(t('Added to the Teams Database')); }
-      else showMsg(d && d.err==='no_dates' ? t('It needs their Siem Reap dates first — use Edit on their answers to add them.') : d && d.err==='deleted' ? t('This team was deleted in the Teams Database. Add it there again if it is coming after all.') : t('Could not save — try again.'));
+      else showMsg(d && d.err==='no_dates' ? gpT('It needs their {campus} dates first — use Edit on their answers to add them.',{campus:campusShort_((selected_()||{}).campus||DEFAULT_CAMPUS)}) : d && d.err==='deleted' ? t('This team was deleted in the Teams Database. Add it there again if it is coming after all.') : t('Could not save — try again.'));
       render();
     }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
   });
@@ -4813,7 +5006,8 @@ function bind_(){
   try { bindTeamAppCard_(); } catch(e){}   // the team in the GP app: its link
   try { bindSignLinkCard_(); } catch(e){}   // the link to sign the legal documents, beside it
   try { bindSchoolGroups_(); } catch(e){}   // a school as a group, with its app link
-  bindCountrySearch_();
+  bindCountrySearch_(); intakesLoad_();
+  document.querySelectorAll('[data-regintake]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.pick=b.getAttribute('data-regintake'); render(); }; });
   on_('openGuide', function(){ P.guideOpen=true; render(); var o=document.getElementById('guideOverlay'); if(o) o.scrollTop=0; });
   on_('guideClose', function(){ P.guideOpen=false; render(); });
   on_('guidePrint', function(){ window.print(); });
@@ -4827,12 +5021,12 @@ function bind_(){
   on_('toLanding', function(){ P.view='login'; render(); });
   on_('toLogin', function(){ P.view='login'; P.err=''; render(); });
   document.querySelectorAll('[data-apply]').forEach(function(b){ b.onclick=function(){ P.apply=b.getAttribute('data-apply'); P.view='register'; render(); }; });
-  document.querySelectorAll('[data-campus]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.campus=b.getAttribute('data-campus'); var a=applyByKey_(P.apply); if(a && !offeredAt_(a, P.campus)) P.apply=null; render(); }; });
+  document.querySelectorAll('[data-campus]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.campus=b.getAttribute('data-campus'); P.pick=''; var a=applyByKey_(P.apply); if(a && !offeredAt_(a, P.campus)) P.apply=null; render(); }; });
   document.querySelectorAll('[data-campusfilter]').forEach(function(b){ b.onclick=function(){ P.campusFilter=b.getAttribute('data-campusfilter'); P.sel=null; render(); }; });
   document.querySelectorAll('[data-whatfilter]').forEach(function(b){ b.onclick=function(){ P.what=b.getAttribute('data-whatfilter'); P.sel=null; render(); }; });
   bindDtsTabs_();
   document.querySelectorAll('[data-audfilter]').forEach(function(b){ b.onclick=function(){ P.audFilter=b.getAttribute('data-audfilter'); P.sel=null; render(); }; });
-  document.querySelectorAll('[data-pick]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.apply=b.getAttribute('data-pick'); render(); }; });
+  document.querySelectorAll('[data-pick]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.apply=b.getAttribute('data-pick'); P.pick=''; render(); }; });
   document.querySelectorAll('[data-msgr]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.reg.messenger=b.getAttribute('data-msgr'); render(); }; });
   on_('regBtn', register_);
   on_('loginBtn', login_);
@@ -4901,6 +5095,7 @@ function bind_(){
       showMsg(d && d.err==='not_authorized' ? t('Only a portal admin can change the name.') : t('Could not save')); render();
     }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
   });
+  var pcm=document.getElementById('p_campus'); if(pcm) pcm.onchange=function(){ moveCampus_(pcm); };
   var pst=document.getElementById('p_stage'); if(pst) pst.onchange=function(){ if(/^__/.test(pst.value)) outcomeCand_(pst); };
   on_('deleteCand', deleteCand_);
   on_('viewAsCand', function(){ var c=selected_(); if(!c) return; P.pv.mode='record'; P.pv.candId=c.id; P.pv.boot=null; P.pv.screen='me'; P.pv.sec=0; P.view='preview'; render(); window.scrollTo(0,0); });
@@ -4940,8 +5135,9 @@ function bind_(){
   on_('navCrm', function(){ P.menuOpen=false; if(P.view==='crm') return; P.view='crm'; render(); });
   on_('toLink', function(){ P.menuOpen=false; P.linkOpen=!P.linkOpen; render(); });
   on_('closeLink', function(){ P.linkOpen=false; render(); });
-  on_('copyApplyLink', function(){ var el=document.getElementById('applyLinkBox'); if(el) copyText_(el.value); });
-  document.querySelectorAll('[data-linkkind]').forEach(function(b){ b.onclick=function(){ P.linkKind=b.getAttribute('data-linkkind'); render(); copyText_(applyLinkUrl_(P.linkKind)); }; });
+  document.querySelectorAll('[data-linkcopy]').forEach(function(b){ b.onclick=function(){ var el=document.getElementById('applyLinkBox_'+b.getAttribute('data-linkcopy')); if(el) copyText_(el.value); }; });
+  document.querySelectorAll('[data-linkkind]').forEach(function(b){ b.onclick=function(){ var x=b.getAttribute('data-linkkind').split('|'); P.linkKind[x[0]]=x[1]; render(); copyText_(applyLinkUrl_(x[0], x[1])); }; });
+  on_('linkDates', function(){ P.linkOpen=false; P.view='forms'; P.intOpen=true; render(); var el=document.getElementById('intakeCard'); if(el) el.scrollIntoView({ block:'start' }); });
   on_('toPreview', function(){ P.menuOpen=false; if(P.view==='preview') return; P.view='preview'; P.pv.boot=null; P.pv.screen='me'; P.pv.sec=0; render(); });
   on_('toAccounts', function(){ P.menuOpen=false; if(P.view==='accounts') return; P.view='accounts'; P.accSel=null; P.accNew=false; P.accounts=null; render(); });
   bindForm_(); bindForms_(); bindAccounts_(); bindImport_(); bindRef_(); bindStay_(); bindSign_(); bindLegalAdmin_(); bindPreview_(); bindStays_(); bindPeople_(); bindDocs_(); bindVisaHow_(); bindVisaAdmin_(); if(P.view==='crm') bindPanelExtras_();
@@ -5063,8 +5259,10 @@ function register_(){
   var a=applyByKey_(P.apply);
   var pw=(document.getElementById('r_pw')||{}).value||'', pw2=(document.getElementById('r_pw2')||{}).value||'';
   var r=P.reg;
+  if(!P.campus){ showMsg(L2_('Pick a campus first: Siem Reap or Poipet.','សូមជ្រើសសាខាជាមុនសិន៖ សៀមរាប ឬប៉ោយប៉ែត។')); var cp=document.getElementById('campusPick'); if(cp) cp.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
   if(!a){ showMsg(t('Pick what you are applying for.')); return; }
-  if(!offeredAt_(a, P.campus||DEFAULT_CAMPUS)){ showMsg(t('That school is not run at this campus — pick another.')); return; }
+  if(intakesOf_(a).length && !intakesOf_(a).some(function(x){ return x.id===P.pick; })){ showMsg(L2_('Pick which school you are applying for.','សូមជ្រើសសាលាដែលអ្នកចង់ចូលរៀន។')); var ri=document.getElementById('regIntakes'); if(ri) ri.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+  if(!offeredAt_(a, P.campus)){ showMsg(t('That school is not run at this campus — pick another.')); return; }
   if(a.type==='team' && !String(r.team||'').trim()){ showMsg(t('Add your sending church, base or organization.')); return; }
   if(!String(r.name||'').trim()){ showMsg(t('Add your full name.')); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(r.email||'').trim())){ showMsg(t('Add a real email address.')); return; }
@@ -5076,7 +5274,8 @@ function register_(){
   }
   P.busy=true; render();
   var email=String(r.email).trim().toLowerCase();
-  var payload={ name:String(r.name).trim(), email:email, phone:String(r.phone).trim(), messenger:r.messenger, country:r.country||'', type:a.type, school:a.school, campus:P.campus||DEFAULT_CAMPUS };
+  var payload={ name:String(r.name).trim(), email:email, phone:String(r.phone).trim(), messenger:r.messenger, country:r.country||'', type:a.type, school:a.school, campus:P.campus };
+  if(intakesOf_(a).length) payload.intake=P.pick;
   if(P.gtoken) payload.googleToken=P.gtoken; else payload.password=pw;
   if(a.type==='team') payload.teamName=String(r.team||'').trim();
   run('portalRegister', [payload], function(d){

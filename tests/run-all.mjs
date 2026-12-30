@@ -217,6 +217,7 @@ const BROWSER = [
   'test-health-export.mjs',  // Base health → Export as slides: the deck, its figures against the page, PNG, close
   'test-health-quarters.mjs', // Base health → Quarter by quarter: columns per quarter with ▲/▼, per-question minis, Siem Reap parity, the deck's By-quarter slides
   'test-portal-page.mjs',   // portal.html: front door + deep link, sign-up, the dashboard timeline, language toggle, desktop layout, the staff view and its gate
+  'test-portal-campus.mjs',   // the portal for both campuses: Poipet's sign-up, forms, legal documents and contract as YWAM GP + location, two links, school dates, each campus's people told
   'test-portal-school.mjs',   // which DTS: the applicant's pick, the DTS tab by year and school; added to the GP app → the setup steps from the application
   'test-portal-staff-app.mjs',   // an accepted staff applicant opens the staff app from the portal themself
   'test-portal-import-ui.mjs', // portal ☰ → Import applications: a Google Form CSV matched to the DTS form, bilingual answers to options, phones' lost 0, preview, import, the record's notes

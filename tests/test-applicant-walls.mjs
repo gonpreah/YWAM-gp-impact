@@ -63,7 +63,7 @@ const APPLICANT_OK = new Set([
   // a student's own GP app, through its one door
   'studentCall',
   // public: no sign-in is read
-  'getData', 'teamRoster', 'portalAuthConfig', 'portalRegister', 'portalLoginGoogle', 'portalReferenceForm', 'portalReferenceSubmit',
+  'getData', 'teamRoster', 'portalAuthConfig', 'portalIntakes', 'portalRegister', 'portalLoginGoogle', 'portalReferenceForm', 'portalReferenceSubmit',
   'portalJoinInfo', 'portalJoin', 'stayRequest', 'libAudioIndex', 'contractLinkOpen', 'contractLinkSign', 'boardLogin', 'staffInviteInfo',
   'evOpen',   // the invite QR's public page: what anyone who scans a code sees
 ]);

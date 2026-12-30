@@ -9106,6 +9106,7 @@ const PUSH_HOURS_MIN = 5, PUSH_HOURS_MAX = 22;
    Tuesday during our staff meeting"). 0 Sunday … 6 Saturday; CHECKIN_DOW in teams/02-goals-okrs.js too. */
 const CHECKIN_DOW = 2;
 const PUSH_TEXT = {
+  portalNew: { en: 'New application for {campus}: {name} · {what}.', km: 'ពាក្យសុំថ្មីសម្រាប់{campus}៖ {name} · {what}។' },
   hospStay: { en: 'New room request: {name}, {range}.', km: 'សំណើបន្ទប់ថ្មី៖ {name}, {range}។' },
   hospTeam: { en: 'New team for SR Hospitality: {name}, {range}.', km: 'ក្រុមថ្មីសម្រាប់ SR Hospitality៖ {name}, {range}។' },
   hospDates: { en: '{name} has new dates: {range}. Check their beds.', km: '{name} មានកាលបរិច្ឆេទថ្មី៖ {range}។ សូមពិនិត្យគ្រែរបស់ពួកគេ។' },
@@ -15903,7 +15904,7 @@ async function hrList(username, pin) {
   if (!s) return { ok: false };
   if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const rows = await getStaff_();
-  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r) && hrSees_(s, r); }).map(hrStaffOut_), legalDocs: (await legalDocs_()).map(function (d) { return { id: d.id, title: d.title }; }) };
+  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r) && hrSees_(s, r); }).map(hrStaffOut_), legalDocs: (await legalDocs_(s.campus)).map(function (d) { return { id: d.id, title: d.title }; }) };
 }
 async function hrMutate_(username, pin, staffId, fn) {
   const s = await verifyStaff_(username, pin);
@@ -17521,11 +17522,84 @@ function dtsOpenSchools_(schools, keep) {
 /* keep their pick on a cleaned answer set: one of the open schools (or the one they already had); with schools open and none
    picked, submitting asks for it ('dtsSchool' among the missing) */
 async function dtsKeepPick_(cand, raw, out, need) {
-  if (!isDtsCand_(cand)) return [];
-  const open = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
+  const open = await intakesFor_(cand); if (!open.length) return [];
   const v = raw && typeof raw === 'object' ? str_(raw.dtsSchool, 60) : '';
   if (v && open.some(function (x) { return x.id === v; })) out.dtsSchool = v;
-  return need && open.length && !out.dtsSchool ? ['dtsSchool'] : [];
+  return need && !out.dtsSchool && !dtsMarks_(cand).schoolId && cand.stage !== 'arrived' ? ['dtsSchool'] : [];   // placed by the school's staff, or here already: nothing to ask
+}
+/* ---- Dated intakes for every school (30 Dec 2026, Andrew: "I will send you the dates of all the schools that we're running, so
+   that when people apply, they know specifically what they're applying for") ----
+   The same lists each school's own tool keeps: dtsDb:<campus> for the DTS, dtsDb:<campus>:<school> for DBS, BCS and SMS
+   (inSchool_ sets dtsScope). The pick is still answers.dtsSchool whichever the school. None on file → nothing is asked. */
+function inSchool_(school, fn) {
+  const k = String(school || '').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(STT_MINS, k) ? dtsScope.run({ key: k, min: STT_MINS[k] }, fn) : dtsScope.exit(fn);
+}
+function intakesAt_(campus, school) { return inSchool_(school, function () { return dtsSchoolsAt_(campus); }); }
+function intakeSchool_(c) { const k = c && c.type === 'student' ? String(c.school || '').toLowerCase() : ''; return (PORTAL_CAMPUSES[c && c.campus] || []).indexOf(k) > -1 ? k : ''; }
+async function intakesFor_(c) { const k = intakeSchool_(c); return k ? dtsOpenSchools_(await intakesAt_(c.campus, k), dtsPicked_(c)) : []; }
+/* an applicant's own answer: what they can pick from, and the intake they are in (placed by the school, else picked) */
+async function withIntake_(out, c) {
+  const k = intakeSchool_(c); if (!k) return out;
+  const all = await intakesAt_(c.campus, k), id = dtsMarks_(c).schoolId || dtsPicked_(c), mine = all.find(function (x) { return x && x.id === id; });
+  out.dtsSchools = dtsOpenSchools_(all, dtsPicked_(c));
+  out.application.intake = mine ? dtsSchoolOut_(mine) : null;
+  return out;
+}
+/* every campus and school: {siemreap: {dts: [...], …}, poipet: {…}}; open: only those not started yet, as an applicant sees them */
+async function intakesAll_(open) {
+  const out = {};
+  await Promise.all(Object.keys(PORTAL_CAMPUSES).map(function (cp) {
+    out[cp] = {};
+    return Promise.all(PORTAL_CAMPUSES[cp].map(async function (k) { const L = await intakesAt_(cp, k); out[cp][k] = open ? dtsOpenSchools_(L, '') : L.filter(function (x) { return x && x.id; }).map(dtsSchoolOut_); }));
+  }));
+  return out;
+}
+/* the sign-up page, before there is any account: what can be applied for, and when it starts. Dates only. */
+async function portalIntakes() { return { ok: true, intakes: await intakesAll_(true) }; }
+/* a portal admin adds or changes one: the school, the campus and its days; its name is the month it starts ("January 2027")
+   unless it is given one of its own. Exactly the row the school's own Database keeps: {id, year, name, from, to, notes} */
+const INTAKE_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function intakeAuto_(from) { return isoDate_(from) ? INTAKE_MONTHS[Number(from.slice(5, 7)) - 1] + ' ' + from.slice(0, 4) : ''; }
+async function intakeGate_(username, pin, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { out: { ok: false } };
+  if (!isPortalAdmin_(s)) return { out: { ok: false, err: 'not_authorized' } };
+  x = x && typeof x === 'object' ? x : {};
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, x.campus)) return { out: { ok: false, err: 'bad_campus' } };
+  if (PORTAL_CAMPUSES[x.campus].indexOf(x.school) === -1) return { out: { ok: false, err: 'school_not_at_campus' } };
+  return { s: s, x: x, id: str_(x.id, 60) || '' };
+}
+async function portalIntakeSave(username, pin, x0) {
+  const g = await intakeGate_(username, pin, x0); if (g.out) return g.out;
+  const from = isoDate_(g.x.from), to = isoDate_(g.x.to) || ''; if (!from || (to && to <= from)) return { ok: false, err: 'bad_dates' };
+  const now = new Date().toISOString();
+  const r = await inSchool_(g.x.school, function () { return mutateKey_(dtsKey_('dtsDb', g.x.campus), DTS_DB_FALLBACK, function (doc) {
+    const list = Array.isArray(doc.schools) ? doc.schools : (doc.schools = []);
+    const prev = g.id ? list.find(function (y) { return y && y.id === g.id; }) : null;
+    if (g.id && !prev) return { abort: true, ok: false, err: 'not_found' };
+    if (!prev && list.length >= DTS_DB_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
+    if (list.some(function (y) { return y && y !== prev && y.from === from; })) return { abort: true, ok: false, err: 'exists' };
+    /* the name it was given (it can differ from the month it starts: "October 2026" from 21 September), else its month and year */
+    const given = typeof g.x.name === 'string' ? str_(g.x.name, 60) || '' : prev && String(prev.name || '').trim() !== intakeAuto_(prev.from) ? String(prev.name || '').trim() : '';
+    const name = given || intakeAuto_(from);
+    const rec = Object.assign(prev || { id: hrId_('sc'), notes: '', by: g.s.id, at: now }, { year: Number(from.slice(0, 4)), name: name, from: from, to: to, updated: now, updatedBy: g.s.id });
+    if (!prev) list.push(rec);
+    dtsSortSchools_(list);
+    return { ok: true, id: rec.id };
+  }); });
+  return r && r.ok ? { ok: true, id: r.id, intakes: await intakesAll_() } : r || { ok: false };
+}
+async function portalIntakeDelete(username, pin, x0) {
+  const g = await intakeGate_(username, pin, x0); if (g.out) return g.out;
+  const used = (await getCandidates_()).some(function (c) { return c && c.campus === g.x.campus && intakeSchool_(c) === g.x.school && (dtsPicked_(c) === g.id || dtsMarks_(c).schoolId === g.id); }) ||
+    await inSchool_(g.x.school, function () { return dtsSchoolUsed_(g.x.campus, g.id); });
+  if (used) return { ok: false, err: 'in_use' };
+  const r = await inSchool_(g.x.school, function () { return mutateKey_(dtsKey_('dtsDb', g.x.campus), DTS_DB_FALLBACK, function (doc) {
+    const list = Array.isArray(doc.schools) ? doc.schools : [], at = list.findIndex(function (y) { return y && y.id === g.id; });
+    if (at === -1) return { abort: true, ok: false, err: 'not_found' };
+    list.splice(at, 1); doc.schools = list; return { ok: true };
+  }); });
+  return r && r.ok ? { ok: true, intakes: await intakesAll_() } : r || { ok: false };
 }
 function dtsSex_(v) { v = String(v || '').toLowerCase(); return /^m|ប្រុស|male/.test(v) && !/female/.test(v) ? 'm' : /^f|ស្រី|female/.test(v) ? 'f' : ''; }
 function dtsSchoolLabel_(sc) { const n = String(sc.name || '').trim(); return /\b(19|20)\d\d\b/.test(n) ? n : (n + ' ' + (sc.year || '')).trim(); }
@@ -18019,6 +18093,12 @@ async function dtsDbSave(username, pin, kind, rec) {
   if (kind === 'team') await dtsSyncSafe_(g.campus);   // an outreach week's numbers are GPDTS's numbers
   return { ok: true, id: r.id, db: dtsDbOut_(await readJSON(key, DTS_DB_FALLBACK)) };
 }
+async function dtsSchoolUsed_(campus, id) {
+  const doc = dtsDbOut_(await readJSON(dtsKey_('dtsDb', campus), DTS_DB_FALLBACK)), lect = await readJSON(dtsKey_('dtsLect', campus), { lectures: [] });
+  return ['events', 'resp', 'resources', 'teams'].some(function (k) { return doc[k].some(function (x) { return x && x.schoolId === id; }); }) ||
+    (Array.isArray(lect.lectures) ? lect.lectures : []).some(function (l) { return l && l.schoolId === id; }) ||
+    (await dtsFinList_(campus)).some(function (e) { return e.schoolId === id; });
+}
 async function dtsDbDelete(username, pin, kind, id) {
   const g = await dtsGate_(username, pin); if (g.out) return g.out;
   const listKey = DTS_DB_LIST[kind];
@@ -18026,13 +18106,7 @@ async function dtsDbDelete(username, pin, kind, id) {
   id = str_(id, 60);
   const key = dtsKey_('dtsDb', g.campus);
   /* a school with anything in it stays: its lectures, events, teams, responsibilities or resources would be left nowhere */
-  if (kind === 'school') {
-    const doc = dtsDbOut_(await readJSON(key, DTS_DB_FALLBACK)), lect = await readJSON(dtsKey_('dtsLect', g.campus), { lectures: [] });
-    const used = ['events', 'resp', 'resources', 'teams'].some(function (k) { return doc[k].some(function (x) { return x && x.schoolId === id; }); }) ||
-      (Array.isArray(lect.lectures) ? lect.lectures : []).some(function (l) { return l && l.schoolId === id; }) ||
-      (await dtsFinList_(g.campus)).some(function (e) { return e.schoolId === id; });
-    if (used) return { ok: false, err: 'in_use' };
-  }
+  if (kind === 'school' && await dtsSchoolUsed_(g.campus, id)) return { ok: false, err: 'in_use' };
   const r = await mutateKey_(key, DTS_DB_FALLBACK, function (doc) {
     const list = Array.isArray(doc[listKey]) ? doc[listKey] : [];
     const at = list.findIndex(function (x) { return x && x.id === id; });
@@ -18819,6 +18893,9 @@ function mergeResources_(saved) {
   });
   return items;
 }
+/* the two shipped places are Siem Reap's: an applicant for another campus isn't sent to them */
+const RESOURCES_SIEMREAP = ['r_campus', 'r_maps'];
+function resourcesAt_(items, campus) { return !campus || campus === PORTAL_DEFAULT_CAMPUS ? items : items.filter(function (r) { return RESOURCES_SIEMREAP.indexOf(r.id) === -1; }); }
 function cleanResources_(list) {
   const out = [], seen = {};
   (Array.isArray(list) ? list : []).slice(0, RESOURCES_MAX).forEach(function (r) {
@@ -18842,7 +18919,8 @@ async function getResources_() {
 async function portalResources(username, pin) {
   const s = await verifyStaff_(username, pin, true);
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
-  return Object.assign({ ok: true }, await getResources_());
+  const got = await getResources_();
+  return Object.assign({ ok: true }, got, isApplicant_(s) ? { items: resourcesAt_(got.items, s.campus) } : {});
 }
 async function portalSaveResources(username, pin, items) {
   const me = await verifyStaff_(username, pin);
@@ -18916,6 +18994,9 @@ async function createApplicant_(payload, by) {
       c.type === type && c.campus === campus && (type !== 'student' || String(c.school || '').toLowerCase() === school);
   }) || null;
   const salt = pinSalt_(), now = new Date().toISOString();
+  /* which intake they picked as they signed up: kept as the first answer of their application */
+  const intake = str_(payload.intake, 60) || '', dated = intake && (await intakesFor_({ type: type, school: school, campus: campus })).some(function (x) { return x.id === intake; });
+  const draft = teamName ? { teamName: teamName } : dated ? { dtsSchool: intake } : null;
   const id = newStaffId_(), candId = lead ? lead.id : hrId_('cd');
   const rec = {
     id: id, username: u, name: name, email: email,
@@ -18933,7 +19014,7 @@ async function createApplicant_(payload, by) {
     subtype: school ? school.toUpperCase() : '', school: school,
     email: email, phone: phone, messenger: messenger, country: country, source: 'portal',
     assignedTo: '', nextStep: '', nextDate: '', expected: '', notes: '', staffId: id,
-    portal: { createdAt: now, submittedAt: null, form: null, docs: [], references: [], draft: teamName ? { teamName: teamName } : null, draftAt: teamName ? now : null },
+    portal: { createdAt: now, submittedAt: null, form: null, docs: [], references: [], draft: draft, draftAt: draft ? now : null },
     log: [{ at: now, by: by || id, kind: 'stage', text: 'new' }], archived: null,
     created: now, createdBy: by || id, updated: now, updatedBy: by || id
   };
@@ -19234,7 +19315,7 @@ async function teamBootOut_(a, view) {
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
     outreach: (c.portal && c.portal.outreach) || null,
     schedules: sch.here ? await stuSchedules_(campus) : { ok: true, here: false },
-    resources: (await getResources_()).items,
+    resources: resourcesAt_((await getResources_()).items, campus),
     access: { off: acc.team.off },
     votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
     view: view ? { joined: teamAppJoined_(c) } : undefined,
@@ -21394,8 +21475,8 @@ async function portalRegister(payload) {
   // the same shape portalBoot gives, form included — the dashboard opens the form straight away;
   // `user` is what the page signs in as from now on (the email, for the new ways in), and
   // `token` the device token a Google sign-up holds in place of a password
-  return { ok: true, role: 'applicant', me: portalMeOut_(made.rec), application: portalAppOut_(made.cand), form: (await getForms_())[formKeyOf_(made.cand)],
-    user: made.rec.username, token: made.token || '' };
+  return withIntake_({ ok: true, role: 'applicant', me: portalMeOut_(made.rec), application: portalAppOut_(made.cand), form: await formOf_(made.cand),
+    user: made.rec.username, token: made.token || '' }, made.cand);
 }
 
 /* ==================== accounts (staff side, portal admins) ====================
@@ -21575,15 +21656,14 @@ async function portalBoot(username, pin) {
     if (s.teamMember) return { ok: false, err: 'team_app', name: s.name || '' };   // a team member: the GP app's team view, not the portal
     const cand = await candidateFor_(cands, s);
     if (!cand) return { ok: false, err: 'no_application' };
-    const out = { ok: true, role: 'applicant', me: portalMeOut_(s), application: portalAppOut_(cand), form: (await getForms_())[formKeyOf_(cand)] };
+    const out = { ok: true, role: 'applicant', me: portalMeOut_(s), application: portalAppOut_(cand), form: await formOf_(cand) };
     if (cand.type === 'team') {
       const trip = (await linkedTrip_(cand)) || (!cand.archived ? await syncTeamTrip_(cand, s.id) : null);
       out.application.trip = teamTripOut_(trip);
       out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
       out.schedules = await applicantSchedules_(cand, trip);
     } else out.schedules = await applicantSchedules_(cand, null);
-    if (isDtsCand_(cand)) out.dtsSchools = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
-    return out;
+    return withIntake_(out, cand);
   }
   // added to the GP app from their application: the same sign-in opens the GP app now
   if (!canPortal_(s)) return s.fromCand ? { ok: false, err: 'staff_now', name: s.name || '' } : { ok: false, err: 'not_authorized' };
@@ -21598,12 +21678,16 @@ async function portalBoot(username, pin) {
     if (!seen.some(function (c) { return isDtsCand_(c, cp); })) continue;
     dtsSchools[cp] = await dtsSchoolsAt_(cp);
   }
+  const intakes = await intakesAll_(), dated = {};   // every school's intakes, and which one each student is applying for
+  for (const cp of Object.keys(PORTAL_CAMPUSES)) for (const k of PORTAL_CAMPUSES[cp]) dated[cp + '|' + k] = intakes[cp][k];
   return {
-    ok: true, role: portalRole_(s), me: portalStaffOut_(s),
+    ok: true, role: portalRole_(s), me: portalStaffOut_(s), intakes: intakes,
     applicants: seen.map(function (c) {
       const o = portalCandOut_(c, byId);
       if (c.type === 'team') o.teamTrip = teamTripOut_(tripOf[c.id]);
       if (isDtsCand_(c) && dtsSchools[c.campus]) o.dtsSchool = dtsSchoolOf_(c, dtsSchools[c.campus]) || '';
+      const L = dated[c.campus + '|' + intakeSchool_(c)];
+      if (L && L.length) { const id = dtsSchoolOf_(c, L); o.intake = L.find(function (x) { return x.id === id; }) || null; }
       return o;
     }),
     dtsSchools: Object.keys(dtsSchools).reduce(function (o, cp) { o[cp] = dtsSchools[cp].map(dtsSchoolOut_); return o; }, {}),
@@ -21739,6 +21823,24 @@ async function getForms_() {
   });
   return out;
 }
+/* A form as this campus's applicant reads it: {campus} and {org} filled in. A copy a portal admin edited before the portal
+   was open for both campuses may still say "Siem Reap" in so many words — anywhere else it is read as that campus. */
+function formAt_(form, campus) {
+  if (!form) return form;
+  const en = campusWords_(campus), km = campusWords_(campus, 'km'), away = !!CAMPUS_WORDS[campus] && campus !== PORTAL_DEFAULT_CAMPUS;
+  const put = function (s, w) {
+    s = fillWords_(s, w); if (!away) return s;
+    return s.replace(/YWAM (GP )?(Siem Reap|សៀមរាប)/g, w.org).replace(/Siem Reap|សៀមរាប/g, w.campus);
+  };
+  const walk = function (v, w) {
+    if (typeof v === 'string') return put(v, w || en);
+    if (Array.isArray(v)) return v.map(function (x) { return walk(x, w); });
+    if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(function (k) { o[k] = ['id', 'key', 'type', 'audience', 'attach', 'updated', 'updatedBy'].indexOf(k) > -1 ? v[k] : walk(v[k], k === 'km' ? km : k === 'en' ? en : w); }); return o; }
+    return v;
+  };
+  return walk(form, null);
+}
+async function formOf_(c) { return formAt_((await getForms_())[formKeyOf_(c)], c.campus); }
 function askedQuestions_(form, audience) {
   const out = [];
   ((form && form.sections) || []).forEach(function (sec) { (sec.questions || []).forEach(function (qq) { if (qq.audience === 'all' || qq.audience === audience) out.push(qq); }); });
@@ -21836,7 +21938,48 @@ async function portalSubmit(username, pin, answers) {
   await syncTeamTrip_(cand, a.s.id);   // a team shows up in the Teams Database the day it applies
   if (isDtsCand_(cand)) await dtsSyncSafe_(cand.campus);   // Students Applied on GPDTS
   if (pipeCand_(cand)) await pipeSyncSafe_(cand.campus);
+  await tellNewApp_(cand);
   return portalBoot(username, pin);
+}
+/* A new application goes to the people at THAT campus who work its kind (30 Dec 2026, Andrew: "the ownership goes to each campus,
+   so the people reaching out to them, it goes into that"): portal staff, the school's own people, Outreach Teams' leader. Nobody
+   there yet → that campus's admins, else every admin, so no application is sent to no one. Until now nobody was told at all. */
+async function newAppPeople_(c) {
+  const on = (await getStaff_()).filter(function (r) { return r && r.active !== false && !r.archived && !isApplicant_(r); }), here = on.filter(function (r) { return r.campus === c.campus; });
+  const work = here.filter(function (r) { return !r.isAdmin && canPortal_(r) && portalMaySee_(r, c); });
+  const admins = here.filter(function (r) { return r.isAdmin; });
+  return (work.length ? work : admins.length ? admins : on.filter(function (r) { return r.isAdmin; })).slice(0, 12);
+}
+async function tellNewApp_(c) {
+  try {
+    const what = c.type === 'student' ? String(c.school || '').toUpperCase() : c.type === 'team' ? 'Team' : c.type === 'staff' ? 'Staff' : 'Volunteer';
+    for (const r of await newAppPeople_(c)) await pushNow_(r.id, 'portalNew', function (lang) { return { name: c.type === 'team' ? teamTitle_(c) : c.name, what: what, campus: campusWords_(c.campus, lang).campus }; }, 'portal.html?open=' + c.id);
+  } catch (e) { console.error('portal: new application', e); }
+}
+/* An application sent to the wrong campus, or shared across: a portal admin moves it, and its account, to the other one. */
+async function portalMoveCampus(username, pin, candId, campus) {
+  const me = await verifyStaff_(username, pin);
+  if (!me) return { ok: false };
+  if (!isPortalAdmin_(me)) return { ok: false, err: 'not_authorized' };
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, campus)) return { ok: false, err: 'bad_campus' };
+  const rows = await getCandidates_(), c = rows.find(function (r) { return r && r.id === str_(candId, 60); });
+  if (!c) return { ok: false, err: 'not_found' };
+  const was = c.campus || PORTAL_DEFAULT_CAMPUS; if (was === campus) return { ok: true, candidate: c };
+  if (c.type === 'student' && PORTAL_CAMPUSES[campus].indexOf(String(c.school || '').toLowerCase()) === -1) return { ok: false, err: 'school_not_at_campus' };
+  if (c.portal && c.portal.rooms) return { ok: false, err: 'rooms_booked' };
+  const now = new Date().toISOString();
+  c.campus = campus;
+  if (c.portal) [c.portal.draft, c.portal.form && c.portal.form.answers].forEach(function (a) { if (!a) return; delete a.dtsSchool;   // the other campus has its own intakes
+    if (Array.isArray(a.itinerary)) a.itinerary.forEach(function (x) { if (x && x.base) x.place = 'YWAM ' + campusWords_(campus).campus; }); });
+  if (c.dts) delete c.dts.schoolId;
+  c.log = (Array.isArray(c.log) ? c.log : []).concat([{ at: now, by: me.id, kind: 'note', text: 'Moved from ' + campusWords_(was).campus + ' to ' + campusWords_(campus).campus }]).slice(-CAND_LOG_MAX);
+  c.updated = now; c.updatedBy = me.id;
+  await writeJSON('candidates', rows);
+  if (c.staffId) await mutateStaff_(function (all) { const r = all.find(function (x) { return x.id === c.staffId; }); if (!r || !isPortalApplicant_(r)) return { abort: true, ok: false }; r.campus = campus; return { ok: true }; });
+  if (c.type === 'team') await syncTeamTrip_(c, me.id);
+  for (const cp of [was, campus]) { if (isDtsCand_(c)) await dtsSyncSafe_(cp); await pipeSyncSafe_(cp); }
+  if (c.portal && c.portal.submittedAt && !c.archived) await tellNewApp_(c);
+  return { ok: true, candidate: c };
 }
 /* After submitting, the applicant may still correct their answers — teams in
    particular apply with estimated dates and head counts and firm them up
@@ -21855,7 +21998,7 @@ async function portalUpdateAnswers(username, pin, answers) {
   const now = new Date().toISOString();
   const was = dtsPicked_(cand);
   cand.portal.form.answers = merged; cand.portal.form.updatedAt = now;
-  if (merged.dtsSchool && merged.dtsSchool !== was) cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: now, by: a.s.id, kind: 'note', text: 'Chose another DTS school' }]).slice(-CAND_LOG_MAX);
+  if (merged.dtsSchool && merged.dtsSchool !== was) cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: now, by: a.s.id, kind: 'note', text: 'Chose another ' + String(cand.school || 'dts').toUpperCase() + ' school' }]).slice(-CAND_LOG_MAX);
   cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: now, by: a.s.id, kind: 'note', text: 'Updated their application answers' }]).slice(-CAND_LOG_MAX);
   cand.updated = now; cand.updatedBy = a.s.id;
   await writeJSON('candidates', a.rows);
@@ -22198,8 +22341,8 @@ async function portalViewAs(username, pin, opts) {
     const me = acct ? portalMeOut_(acct) : { id: '', name: cand.name, username: '', email: cand.email || '', phone: cand.phone || '', messenger: cand.messenger || '', country: cand.country || '', campus: cand.campus || '', type: cand.type, school: cand.school || '' };
     /* exactly what the team's own portalBoot sends (Dec 2026: "looking at the YWAM Worcester team applicant view and I don't see"
        the weekly schedules — the record's preview sent no schedules, trip or metric list, so it never showed them) */
-    const out = { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
-    if (isDtsCand_(cand)) out.dtsSchools = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
+    const out = { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: formAt_(forms[formKeyOf_(cand)], cand.campus), strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    await withIntake_(out, cand);
     if (cand.type === 'team') {
       const trip = await linkedTrip_(cand);
       out.application.trip = teamTripOut_(trip);
@@ -22229,8 +22372,7 @@ async function portalViewAs(username, pin, opts) {
   const me = { id: 'preview', name: cand.name, username: 'sample', email: cand.email, phone: cand.phone, messenger: 'whatsapp', country: cand.country, campus: campus, type: type, school: school };
   /* View as applicant shows this week's real schedules, as someone here would see them */
   const schedules = await applicantSchedules_(Object.assign({}, cand, { stage: 'arrived' }), null);
-  return { ok: true, preview: 'sample', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, { people: {} }), schedules: schedules,
-    dtsSchools: isDtsCand_(cand) ? dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), '') : undefined };
+  return withIntake_({ ok: true, preview: 'sample', role: 'applicant', me: me, application: portalAppOut_(cand), form: formAt_(forms[formKeyOf_(cand)], cand.campus), strengths: strengthsOut_(cand, { people: {} }), schedules: schedules }, cand);
 }
 /* ==================== the leader reference ====================
    International applicants (and every staff / volunteer applicant) send one
@@ -22298,7 +22440,7 @@ async function portalReferenceForm(token) {
   if (!f) return { ok: false, err: 'invalid' };
   const v = refValid_(f.ref);
   if (v !== 'ok') return { ok: false, err: v };
-  return { ok: true, applicantName: f.cand.name, applyingFor: refApplyingFor_(f.cand), expiresAt: f.ref.expiresAt, form: (await getForms_()).reference };
+  return { ok: true, applicantName: f.cand.name, applyingFor: refApplyingFor_(f.cand), campus: f.cand.campus || PORTAL_DEFAULT_CAMPUS, expiresAt: f.ref.expiresAt, form: formAt_((await getForms_()).reference, f.cand.campus) };
 }
 async function portalReferenceSubmit(token, answers) {
   const f = await findRef_(token);
@@ -22319,7 +22461,7 @@ async function portalReferenceSubmit(token, answers) {
   return { ok: true, applicantName: f.cand.name };
 }
 /* ==================== legal documents, signed on a phone (Oct 2026) ====================
-   A team's people sign YWAM Siem Reap's forms (legal-docs-default.js) with no
+   A team's people sign YWAM GP's forms for their campus (legal-docs-default.js) with no
    account: staff make the team's signing link on the record (portalSignLink —
    a random token, kept only as a sha256 hash, a new one turning the old one
    off), anyone on the team opens portal.html?sign=<token>, picks their name
@@ -22336,8 +22478,10 @@ const SIG_MAX_B64 = 120 * 1024;
 function signPeople_(c) { return c.type === 'team' ? teamPhotoPeople_(c) : [{ key: 'me', name: c.name, role: 'me' }]; }
 /* the Child Protection Agreement's reporting contacts, set by a portal admin */
 const CONTACT_ROLES = ['Ministry leader or director', 'Alternative senior leader'];
-function legalContacts_(set) {
-  const got = Array.isArray(set && set.contacts) ? set.contacts : [];
+/* each campus has its own contacts: Siem Reap's where they always were, another campus's under contactsBy */
+function legalContacts_(set, campus) {
+  const src = campus && campus !== PORTAL_DEFAULT_CAMPUS ? (set && set.contactsBy && set.contactsBy[campus]) : (set && set.contacts);
+  const got = Array.isArray(src) ? src : [];
   return CONTACT_ROLES.map(function (role, i) { const c = got[i] || {}; return { role: role, name: dutyText_(c.name, 120), phone: dutyText_(c.phone, 60) }; });
 }
 /* what the role and dates lines start with on a record */
@@ -22349,12 +22493,51 @@ function signPrefill_(c) {
   }
   return { role: c.type === 'student' ? String(c.school || '').toUpperCase() + ' student' : c.type === 'staff' ? 'Staff' : c.type === 'volunteer' ? 'Volunteer' : '', dates: '' };
 }
-async function legalDocs_(all) {
-  const set = await readJSON('legalDocs', { off: [] });
-  const off = Array.isArray(set && set.off) ? set.off : [];
-  return LEGAL_DOCS_DEFAULT.map(function (d) { return Object.assign({}, d, { on: off.indexOf(d.id) === -1, hash: crypto.createHash('sha256').update(JSON.stringify(d)).digest('hex') }); })
+/* ---- the organisation is YWAM GP, the campus is said (30 Dec 2026, Andrew) ----
+   The documents and forms are written once with {org}, {campus}, {address}, {contact}; the campus of whoever signs (or
+   applies) fills them. A campus's details are typed by a portal admin on Legal documents (legalDocs.details[campus]) —
+   Siem Reap starts from what the paper forms say, Poipet from what Andrew sent: an empty detail is simply left out. */
+const LEGAL_DETAILS_DEFAULT = { siemreap: { address: 'Traing Village, Slar Kram Commune, Siem Reap City, Krong Siem Reap, Cambodia, 171201',
+  addressKm: 'ភូមិត្រាំង សង្កាត់ស្លក្រាម ក្រុងសៀមរាប ខេត្តសៀមរាប ព្រះរាជាណាចក្រកម្ពុជា', phone: '', email: 'info@ywamsiemreap.org', website: 'www.ywamsiemreap.org' },
+  /* as Andrew sent it, 30 Dec 2026 — no phone or website given, and the sangkat's own name wasn't in it */
+  poipet: { address: 'A09-A12 Phum Mettapheap Sangkat, Krong Poipet, Banteay Meanchey, Cambodia, 010901', addressKm: '', phone: '', email: 'info@ywampoipet.org', website: '' } };
+const LEGAL_DETAIL_KEYS = { address: 300, addressKm: 300, phone: 60, email: 120, website: 160 };
+function cleanLegalDetails_(v) { const o = {}; Object.keys(LEGAL_DETAIL_KEYS).forEach(function (k) { o[k] = dutyText_(v && v[k], LEGAL_DETAIL_KEYS[k]); }); return o; }
+function legalDetails_(set, campus) { return cleanLegalDetails_((set && set.details && set.details[campus]) || LEGAL_DETAILS_DEFAULT[campus]); }
+const CAMPUS_WORDS = { siemreap: { en: 'Siem Reap', km: 'សៀមរាប' }, poipet: { en: 'Poipet', km: 'ប៉ោយប៉ែត' } };
+function campusWords_(campus, lang) { const n = (CAMPUS_WORDS[campus] || CAMPUS_WORDS[PORTAL_DEFAULT_CAMPUS])[lang === 'km' ? 'km' : 'en']; return { campus: n, org: 'YWAM GP ' + n }; }
+function fillWords_(s, w) { return String(s).replace(/\{(org|campus|address|contact)\}/g, function (all, k) { return w[k] === undefined ? all : w[k]; }); }
+function fillDeep_(v, w) {
+  if (typeof v === 'string') return fillWords_(v, w);
+  if (Array.isArray(v)) return v.map(function (x) { return fillDeep_(x, w); });
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(function (k) { o[k] = fillDeep_(v[k], w); }); return o; }
+  return v;
+}
+function legalFill_(set, campus, lang) {
+  const d = legalDetails_(set, campus), at = (lang === 'km' && d.addressKm) || d.address;
+  const more = [at, d.phone, d.email, d.website].filter(Boolean).join(' · ');
+  return Object.assign(campusWords_(campus, lang), { address: at ? ' · ' + at : '', contact: more ? ': ' + more : '' });
+}
+/* one document as this campus signs it, with the hash of exactly those words */
+function legalDocAt_(doc, set, campus) {
+  const d = fillDeep_(doc, legalFill_(set, campus));
+  return Object.assign({}, d, { hash: crypto.createHash('sha256').update(JSON.stringify(d)).digest('hex'), org: campusWords_(campus).org, campus: campus });
+}
+/* what the page needs to show those words in Khmer: legal-km.js is keyed by the line as written, with its placeholders */
+function legalWords_(set, campus) {
+  const lines = {}, w = legalFill_(set, campus);
+  const walk = function (v) { if (typeof v === 'string') { const f = fillWords_(v, w); if (f !== v) lines[f] = v; } else if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { walk(v[k]); }); };
+  walk(LEGAL_DOCS_DEFAULT); walk(STAFF_CONTRACT);
+  return { lines: lines, km: legalFill_(set, campus, 'km') };
+}
+async function legalSet_() { return (await readJSON('legalDocs', { off: [] })) || {}; }
+async function legalDocs_(campus, all) {
+  const set = await legalSet_(), cp = visaCampus_(campus), off = Array.isArray(set.off) ? set.off : [];
+  return LEGAL_DOCS_DEFAULT.map(function (d) { return Object.assign(legalDocAt_(d, set, cp), { on: off.indexOf(d.id) === -1 }); })
     .filter(function (d) { return all || d.on; });
 }
+/* what every signing page is told besides its documents: the campus, its reporting contacts, the words for Khmer */
+async function legalPage_(campus) { const set = await legalSet_(), cp = visaCampus_(campus); return { campus: cp, contacts: legalContacts_(set, cp), words: legalWords_(set, cp) }; }
 function signHash_(token) { return hashPin_(String(token), 'sign'); }
 function signBlobKey_(candId, key) { return 'tsign:' + candId + ':' + String(key).replace(/[^a-zA-Z0-9]/g, '_'); }
 function teamTitle_(c) { return dutyText_(teamAnswers_(c).teamName, 120) || c.name; }
@@ -22363,7 +22546,7 @@ function pnpStamp_(iso) {
   return { date: p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear(), at: d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' (Phnom Penh time)' };
 }
 async function signStatus_(c) {
-  const docs = await legalDocs_();
+  const docs = await legalDocs_(c.campus);
   const signed = (c.portal && c.portal.signed) || {};
   return {
     link: c.portal && c.portal.signLink ? { createdAt: c.portal.signLink.createdAt } : null,
@@ -22439,13 +22622,13 @@ async function portalSignOpen(token) {
   if (!f) return { ok: false, err: 'invalid' };
   if (f.cand.archived) return { ok: false, err: 'closed' };
   const signed = (f.cand.portal && f.cand.portal.signed) || {};
-  const docs = await legalDocs_();
-  return {
+  const docs = await legalDocs_(f.cand.campus);
+  return Object.assign(await legalPage_(f.cand.campus), {
     ok: true, team: f.cand.type === 'team' ? teamTitle_(f.cand) : f.cand.name, isTeam: f.cand.type === 'team',
-    contacts: legalContacts_(await readJSON('legalDocs', {})), prefill: signPrefill_(f.cand),
+    prefill: signPrefill_(f.cand),
     people: signPeople_(f.cand).map(function (p) { const m = signed[p.key] || {}; const done = {}; docs.forEach(function (d) { if (m[d.id]) done[d.id] = true; }); return { key: p.key, name: p.name, done: done }; }),
     docs: docs.map(function (d) { return { id: d.id, title: d.title, blocks: d.blocks, sign: d.sign || {} }; })
-  };
+  });
 }
 /* Everything a signature must have for this document — the ticks, the
    choice, the lines, initials, the handwritten signature, age, a guardian
@@ -22485,11 +22668,11 @@ async function signRecord_(doc, p, key) {
   }
   const now = new Date().toISOString(), stamp = pnpStamp_(now);
   const snapKey = 'legalSnap:' + doc.hash;
-  if (!(await readJSON(snapKey, null))) { const snap = Object.assign({}, doc); delete snap.on; delete snap.hash; await writeJSON(snapKey, snap); }
+  if (!(await readJSON(snapKey, null))) { const snap = Object.assign({}, doc); delete snap.on; delete snap.hash; delete snap.org; delete snap.campus; await writeJSON(snapKey, snap); }
   return { rec: { at: now, dateText: stamp.date, atText: stamp.at, name: name, age: age, under18: under18, guardianName: guardianName, guardianSig: guardianSig, witnessName: witnessName, witnessSig: witnessSig,
-    sig: p.sig, checks: checks, choices: choices, fields: fields, initials: initials, docHash: doc.hash, personKey: key,
+    sig: p.sig, checks: checks, choices: choices, fields: fields, initials: initials, docHash: doc.hash, org: doc.org || undefined, personKey: key,   // org: signed under the YWAM GP heading (records from before have none, and keep the old letterhead)
     leaderName: leaderName || undefined, leaderSig: leaderSig || undefined, leaderDateText: leaderName ? stamp.date : undefined,
-    contacts: doc.blocks.some(function (b) { return b.t === 'contacts'; }) ? legalContacts_(await readJSON('legalDocs', {})) : undefined } };
+    contacts: doc.blocks.some(function (b) { return b.t === 'contacts'; }) ? legalContacts_(await legalSet_(), doc.campus) : undefined } };
 }
 async function portalSignSubmit(token, key, docId, p) {
   const f = await signFor_(token);
@@ -22499,7 +22682,7 @@ async function portalSignSubmit(token, key, docId, p) {
   key = str_(key, 40);
   const person = signPeople_(c).find(function (x) { return x.key === key; });
   if (!person) return { ok: false, err: 'bad_person' };
-  const doc = (await legalDocs_()).find(function (d) { return d.id === str_(docId, 40); });
+  const doc = (await legalDocs_(c.campus)).find(function (d) { return d.id === str_(docId, 40); });
   if (!doc) return { ok: false, err: 'bad_doc' };
   const v = await signRecord_(doc, p, key);
   if (v.err) return Object.assign({ ok: false }, v);
@@ -22559,22 +22742,23 @@ function contractPeriod_(c) {
   const yrs = Number(c.years);
   return (yrs === 1 ? '1 year' : yrs + ' years') + ' · From ' + c.signed.slice(5, 7) + '/' + c.signed.slice(0, 4) + ' to ' + p(end.getMonth() + 1) + '/' + end.getFullYear();
 }
-function contractDoc_(c) { return Object.assign({}, STAFF_CONTRACT, { id: 'contract:' + c.id, hash: crypto.createHash('sha256').update(JSON.stringify(STAFF_CONTRACT)).digest('hex') }); }
+/* c: the contract, r: whose it is — signed for the campus the contract is with */
+async function contractDoc_(c, r) { return Object.assign(legalDocAt_(STAFF_CONTRACT, await legalSet_(), visaCampus_(c.campus || (r && r.campus))), { id: 'contract:' + c.id }); }
 async function staffSignOpen(username, pin) {
   let s = await verifyStaff_(username, pin);
   if (!s || isApplicant_(s)) return { ok: false, err: 'invalid' };
   s = await syncPortalLegal_(s);
   const legal = s.legal || {}, done = {};
-  const docs = (await legalDocs_()).map(function (d) { if (legal[d.id]) done[d.id] = true; return { id: d.id, title: d.title, blocks: d.blocks, sign: d.sign || {} }; });
-  return { ok: true, isTeam: false, staff: true, team: s.name, contacts: legalContacts_(await readJSON('legalDocs', {})),
+  const docs = (await legalDocs_(s.campus)).map(function (d) { if (legal[d.id]) done[d.id] = true; return { id: d.id, title: d.title, blocks: d.blocks, sign: d.sign || {} }; });
+  return Object.assign(await legalPage_(s.campus), { ok: true, isTeam: false, staff: true, team: s.name,
     prefill: { role: [s.role, s.ministry].filter(Boolean).join(' — ') || 'Staff', dates: '' },
-    people: [{ key: 'me', name: s.name, done: done }], docs: docs };
+    people: [{ key: 'me', name: s.name, done: done }], docs: docs });
 }
 async function staffSignSubmit(username, pin, key, docId, p) {
   const s = await verifyStaff_(username, pin);
   if (!s || isApplicant_(s)) return { ok: false, err: 'invalid' };
   docId = str_(docId, 80);
-  const doc = (await legalDocs_()).find(function (d) { return d.id === docId; });
+  const doc = (await legalDocs_(s.campus)).find(function (d) { return d.id === docId; });
   if (!doc) return { ok: false, err: 'bad_doc' };
   const v = await signRecord_(doc, p, 'me'); if (v.err) return Object.assign({ ok: false }, v);
   const blob = await readJSON('ssign:' + s.id, { docs: {} }); blob.docs = blob.docs || {}; blob.docs[doc.id] = v.rec;
@@ -22624,11 +22808,12 @@ async function hrContractGate_(username, pin, staffId) {
    already signed through their link, only HR's approval is left (approveOnly) */
 async function hrContractOpen(username, pin, staffId) {
   const g = await hrContractGate_(username, pin, staffId); if (g.out) return g.out;
-  const docs = g.wait.map(function (c) { const d = contractDoc_(c), signed = c.digital.status === 'awaiting_leader';
-    return { id: d.id, title: d.title, blocks: d.blocks, sign: d.sign, period: contractPeriod_(c), approveOnly: signed, staffName: signed ? c.digital.staffName : '', staffSignedAt: signed ? c.digital.staffSignedAt : '' }; });
-  return { ok: true, isTeam: false, staff: true, hrSign: true, team: g.r.name, approver: g.me.name, contacts: [],
+  const docs = [];
+  for (const c of g.wait) { const d = await contractDoc_(c, g.r), signed = c.digital.status === 'awaiting_leader';
+    docs.push({ id: d.id, title: d.title, blocks: d.blocks, sign: d.sign, period: contractPeriod_(c), approveOnly: signed, staffName: signed ? c.digital.staffName : '', staffSignedAt: signed ? c.digital.staffSignedAt : '' }); }
+  return Object.assign(await legalPage_((g.wait[0] && g.wait[0].campus) || g.r.campus), { ok: true, isTeam: false, staff: true, hrSign: true, team: g.r.name, approver: g.me.name, contacts: [],
     prefill: { role: [g.r.role, g.r.ministry].filter(Boolean).join(' — ') || 'Staff', dates: '' },
-    people: [{ key: 'me', name: g.r.name, done: {} }], docs: docs };
+    people: [{ key: 'me', name: g.r.name, done: {} }], docs: docs });
 }
 async function hrContractSign(username, pin, staffId, key, docId, p) {
   const g = await hrContractGate_(username, pin, staffId); if (g.out) return g.out;
@@ -22645,7 +22830,7 @@ async function hrContractSign(username, pin, staffId, key, docId, p) {
     rec.leaderName = leaderName; rec.leaderSig = leaderSig; rec.leaderAt = now;
     await writeJSON('scontract:' + c.id, { staff: rec });
   } else {
-    const v = await signRecord_(contractDoc_(c), p, 'me'); if (v.err) return Object.assign({ ok: false }, v);
+    const v = await signRecord_(await contractDoc_(c, g.r), p, 'me'); if (v.err) return Object.assign({ ok: false }, v);
     rec = v.rec; rec.period = contractPeriod_(c);
     await writeJSON('scontract:' + c.id, { staff: rec });
   }
@@ -22673,18 +22858,18 @@ async function contractLink_(token) {
   }
   return { out: { ok: false, err: 'invalid' } };
 }
-function contractLinkDoc_(c) { const d = contractDoc_(c); return Object.assign({}, d, { sign: Object.assign({}, d.sign, { leader: false }) }); }   // they sign alone; HR approves after
+async function contractLinkDoc_(c, r) { const d = await contractDoc_(c, r); return Object.assign({}, d, { sign: Object.assign({}, d.sign, { leader: false }) }); }   // they sign alone; HR approves after
 async function contractLinkOpen(token) {
   const g = await contractLink_(token); if (g.out) return g.out;
-  const d = contractLinkDoc_(g.c);
-  return { ok: true, isTeam: false, staff: true, hrSign: false, link: true, team: g.r.name, contacts: [],
+  const d = await contractLinkDoc_(g.c, g.r);
+  return Object.assign(await legalPage_(g.c.campus || g.r.campus), { ok: true, isTeam: false, staff: true, hrSign: false, link: true, team: g.r.name, contacts: [],
     prefill: { role: [g.r.role, g.r.ministry].filter(Boolean).join(' — ') || 'Staff', dates: '' },
-    people: [{ key: 'me', name: g.r.name, done: {} }], docs: [{ id: d.id, title: d.title, blocks: d.blocks, sign: d.sign, period: contractPeriod_(g.c) }] };
+    people: [{ key: 'me', name: g.r.name, done: {} }], docs: [{ id: d.id, title: d.title, blocks: d.blocks, sign: d.sign, period: contractPeriod_(g.c) }] });
 }
 async function contractLinkSign(token, key, docId, p) {
   const g = await contractLink_(token); if (g.out) return g.out;
   if ('contract:' + g.c.id !== str_(docId, 80)) return { ok: false, err: 'bad_doc' };
-  const v = await signRecord_(contractLinkDoc_(g.c), p, 'me'); if (v.err) return Object.assign({ ok: false }, v);
+  const v = await signRecord_(await contractLinkDoc_(g.c, g.r), p, 'me'); if (v.err) return Object.assign({ ok: false }, v);
   v.rec.period = contractPeriod_(g.c);
   await writeJSON('scontract:' + g.c.id, { staff: v.rec });
   const now = new Date().toISOString();
@@ -22707,7 +22892,7 @@ async function myContract(username, pin) {
   let s = await verifyStaff_(username, pin);
   if (!s || isApplicant_(s)) return { ok: false };
   s = await syncPortalLegal_(s);
-  return { ok: true, me: hrStaffOut_(s), legalDocs: (await legalDocs_()).map(function (d) { return { id: d.id, title: d.title }; }), required: requiredFor_(s, await getReqDocs_()) };
+  return { ok: true, me: hrStaffOut_(s), legalDocs: (await legalDocs_(s.campus)).map(function (d) { return { id: d.id, title: d.title }; }), required: requiredFor_(s, await getReqDocs_()) };
 }
 /* the PDFs: HR for anyone, a staff member for their own */
 async function staffPdfGate_(username, pin, staffId) {
@@ -22725,15 +22910,22 @@ function pdfOut_(doc, rec, who) {
   const file = (doc.title + ' - ' + rec.name).replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf';
   return { ok: true, name: file, mime: 'application/pdf', dataUrl: 'data:application/pdf;base64,' + pdf.toString('base64') };
 }
+/* the words a record was signed on: its snapshot; without one (none is known to be missing) the document as it is now */
+async function signedDoc_(rec, docId, campus) {
+  const snap = await readJSON('legalSnap:' + rec.docHash, null); if (snap) return snap;
+  const def = String(docId) === 'contract' ? STAFF_CONTRACT : LEGAL_DOCS_DEFAULT.find(function (d) { return d.id === docId; });
+  return def ? legalDocAt_(def, await legalSet_(), visaCampus_(campus)) : null;
+}
+function signedStaffWho_(rec) { return (rec.org || 'YWAM Siem Reap') + ' staff'; }
 async function hrLegalPdf(username, pin, staffId, docId) {
   const g = await staffPdfGate_(username, pin, staffId); if (g.out) return g.out;
   let rec = ((await readJSON('ssign:' + g.r.id, { docs: {} })).docs || {})[str_(docId, 40)];
   const fromPortal = g.r.legal && g.r.legal[docId] && g.r.legal[docId].from === 'portal' ? g.r.legal[docId] : null;
   if (!rec && fromPortal) rec = ((await readJSON(signBlobKey_(fromPortal.candId, 'me'), { docs: {} })).docs || {})[str_(docId, 40)];
   if (!rec) return { ok: false, err: 'not_signed' };
-  const doc = (await readJSON('legalSnap:' + rec.docHash, null)) || LEGAL_DOCS_DEFAULT.find(function (d) { return d.id === docId; });
+  const doc = await signedDoc_(rec, docId, g.r.campus);
   if (!doc) return { ok: false, err: 'no_doc' };
-  return pdfOut_(doc, rec, 'YWAM Siem Reap staff');
+  return pdfOut_(doc, rec, signedStaffWho_(rec));
 }
 async function hrContractPdf(username, pin, staffId, contractId) {
   const g = await staffPdfGate_(username, pin, staffId); if (g.out) return g.out;
@@ -22741,34 +22933,38 @@ async function hrContractPdf(username, pin, staffId, contractId) {
   if (!(g.r.contracts || []).some(function (c) { return c.id === contractId; })) return { ok: false, err: 'not_found' };
   const blob = await readJSON('scontract:' + str_(contractId, 60), {});
   if (!blob.staff) return { ok: false, err: 'not_signed' };
-  const doc = (await readJSON('legalSnap:' + blob.staff.docHash, null)) || STAFF_CONTRACT;
-  const rec = blob.staff;
-  return pdfOut_(doc, rec, 'YWAM Siem Reap staff');
+  const rec = blob.staff, doc = await signedDoc_(rec, 'contract', g.r.campus);
+  return pdfOut_(doc, rec, signedStaffWho_(rec));
 }
 async function portalSignedPdf(username, pin, candidateId, key, docId) {
   const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
   const c = a.cand;
   const rec = ((await readJSON(signBlobKey_(c.id, str_(key, 40)), { docs: {} })).docs || {})[str_(docId, 40)];
   if (!rec) return { ok: false, err: 'not_signed' };
-  const doc = (await readJSON('legalSnap:' + rec.docHash, null)) || LEGAL_DOCS_DEFAULT.find(function (d) { return d.id === docId; });
+  const doc = await signedDoc_(rec, docId, c.campus);
   if (!doc) return { ok: false, err: 'no_doc' };
   const pdf = buildSignedPdf({ doc: doc, record: rec, teamName: teamTitle_(c) });
   const file = (doc.title + ' - ' + rec.name).replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf';
   return { ok: true, name: file, mime: 'application/pdf', dataUrl: 'data:application/pdf;base64,' + pdf.toString('base64') };
 }
 /* the documents, for the admin page: each with whether teams are asked to sign it */
-async function portalLegalDocs(username, pin) {
+async function portalLegalDocs(username, pin, campus) {
   const g = await hrGate_(username, pin); if (g.out) return g.out;
-  return { ok: true, canEdit: isPortalAdmin_(g.s), contacts: legalContacts_(await readJSON('legalDocs', {})), docs: (await legalDocs_(true)).map(function (d) { return { id: d.id, title: d.title, on: d.on, blocks: d.blocks, sign: d.sign || {} }; }) };
+  const cp = visaCampus_(campus || g.s.campus);
+  return Object.assign(await legalPage_(cp), { ok: true, canEdit: isPortalAdmin_(g.s), details: legalDetails_(await legalSet_(), cp), docs: (await legalDocs_(cp, true)).map(function (d) { return { id: d.id, title: d.title, on: d.on, blocks: d.blocks, sign: d.sign || {} }; }) });
 }
-async function portalSaveLegalDocs(username, pin, on, contacts) {
+/* on: which documents are asked for (both campuses); contacts and details: that campus's own — what isn't sent stays */
+async function portalSaveLegalDocs(username, pin, on, contacts, campus, details) {
   const me = await verifyStaff_(username, pin);
   if (!me) return { ok: false };
   if (!isPortalAdmin_(me)) return { ok: false, err: 'not_authorized' };
   const prev = await readJSON('legalDocs', {});
   const off = on && typeof on === 'object' ? LEGAL_DOCS_DEFAULT.map(function (d) { return d.id; }).filter(function (id) { return on[id] === false; }) : (Array.isArray(prev.off) ? prev.off : []);
-  await writeJSON('legalDocs', { off: off, contacts: Array.isArray(contacts) ? legalContacts_({ contacts: contacts }) : legalContacts_(prev), updated: new Date().toISOString(), by: me.id });
-  return portalLegalDocs(username, pin);
+  const cp = visaCampus_(campus || me.campus), home = cp === PORTAL_DEFAULT_CAMPUS, by = Object.assign({}, prev.contactsBy), det = Object.assign({}, prev.details);
+  if (Array.isArray(contacts) && !home) by[cp] = legalContacts_({ contacts: contacts });
+  if (details && typeof details === 'object') det[cp] = cleanLegalDetails_(details);
+  await writeJSON('legalDocs', { off: off, contacts: Array.isArray(contacts) && home ? legalContacts_({ contacts: contacts }) : legalContacts_(prev), contactsBy: by, details: det, updated: new Date().toISOString(), by: me.id });
+  return portalLegalDocs(username, pin, cp);
 }
 /* Staff-side writes on one record beyond the CRM's own: the visa flags the
    applicant watches for (flights confirmed, letter of invitation sent) and
@@ -22791,7 +22987,8 @@ async function portalStaffCand_(username, pin, candidateId) {
    ('vdoc:<id>:<n>', ≤ 3 MB of base64 each) and read part by part — one
    function call can't carry a 4 MB PDF. They live in Blobs, never in the
    repo (it is public). */
-const VISA_INFO_DEFAULT = { siemreap: { org: 'University of the Nations', address: 'Trang Village Slorkrum Commune Siem Reap District, Siem Reap', phone: '+85595539520', email: 'info@ywamsiemreap.org', extra: '' } };
+const VISA_INFO_DEFAULT = { siemreap: { org: 'University of the Nations', address: 'Trang Village Slorkrum Commune Siem Reap District, Siem Reap', phone: '+85595539520', email: 'info@ywamsiemreap.org', extra: '' },
+  poipet: { org: 'University of the Nations', address: 'A09-A12 Phum Mettapheap Sangkat, Krong Poipet, Banteay Meanchey, Cambodia, 010901', phone: '', email: 'info@ywampoipet.org', extra: '' } };
 const VISA_DOCS_MAX = 12, VISA_DOC_PART_B64 = 3 * 1024 * 1024, VISA_DOC_PARTS_MAX = 8;
 function visaCampus_(c) { return Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, c) ? c : PORTAL_DEFAULT_CAMPUS; }
 function visaOpen_(c) {
@@ -28422,7 +28619,7 @@ async function dmGone_(campus, dept, min, today) {
 /* short-term teams here or coming with something wanted by today still missing (thItems_, the same as Outreach Teams' Dashboard) */
 async function thLate_(campus, today) {
   const byC = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id && c.type === 'team') byC[c.id] = c; });
-  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), book = await getHosp_(campus), legal = (await legalDocs_()).map(function (d) { return d.id; }), beds = {};
+  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), book = await getHosp_(campus), legal = (await legalDocs_(campus)).map(function (d) { return d.id; }), beds = {};
   book.bookings.forEach(function (k) { if (k && k.tripId) beds[k.tripId] = (beds[k.tripId] || 0) + Math.max(Number(k.count) || 0, (k.bedIds || []).length); });
   return (await getTeamTrips_()).filter(function (t) {
     if (!t || t.campus !== campus || t.status === 'cancelled' || !t.from || !t.to || t.to < today) return false;
@@ -33908,7 +34105,7 @@ async function thGet(username, pin) {
   const s = await verifyStaff_(username, pin); if (!s || isApplicant_(s)) return { ok: false };
   const campus = s.campus; if (!canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN)) return { ok: false, err: 'not_authorized' };
   const today = baseToday_(), byC = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id && c.type === 'team') byC[c.id] = c; });
-  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), list = orList_(od, campus), book = await getHosp_(campus), legal = (await legalDocs_()).map(function (d) { return d.id; });
+  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), list = orList_(od, campus), book = await getHosp_(campus), legal = (await legalDocs_(campus)).map(function (d) { return d.id; });
   const beds = {}; book.bookings.forEach(function (k) { if (k && k.tripId) beds[k.tripId] = (beds[k.tripId] || 0) + Math.max(Number(k.count) || 0, (k.bedIds || []).length); });
   const all = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.status !== 'cancelled'; }), Y = today.slice(0, 4), teams = [], year = { y: Y, teams: 0, people: 0, countries: 0, gospel: 0 }, lands = {};
   const portal = canPortal_(s);
@@ -35461,6 +35658,10 @@ const HANDLERS = {
   portalRegister: function (a) { return portalRegister(a[0]); },
   stayRequest: function (a) { return stayRequest(a[0], a[1]); },
   portalAuthConfig: function () { return portalAuthConfig(); },
+  portalIntakes: function () { return portalIntakes(); },
+  portalIntakeSave: function (a) { return portalIntakeSave(a[0], a[1], a[2]); },
+  portalIntakeDelete: function (a) { return portalIntakeDelete(a[0], a[1], a[2]); },
+  portalMoveCampus: function (a) { return portalMoveCampus(a[0], a[1], a[2], a[3]); },
   portalLoginGoogle: function (a) { return portalLoginGoogle(a[0]); },
   portalSetPassword: function (a) { return portalSetPassword(a[0], a[1], a[2]); },
   portalBoot: function (a) { return portalBoot(a[0], a[1]); },
@@ -35520,8 +35721,8 @@ const HANDLERS = {
   hrContractPdf: function (a) { return hrContractPdf(a[0], a[1], a[2], a[3]); },
   contractLinkOpen: function (a) { return contractLinkOpen(a[0]); },
   contractLinkSign: function (a) { return contractLinkSign(a[0], a[1], a[2], a[3]); },
-  portalLegalDocs: function (a) { return portalLegalDocs(a[0], a[1]); },
-  portalSaveLegalDocs: function (a) { return portalSaveLegalDocs(a[0], a[1], a[2], a[3]); },
+  portalLegalDocs: function (a) { return portalLegalDocs(a[0], a[1], a[2]); },
+  portalSaveLegalDocs: function (a) { return portalSaveLegalDocs(a[0], a[1], a[2], a[3], a[4], a[5]); },
   portalSetVisaFlags: function (a) { return portalSetVisaFlags(a[0], a[1], a[2], a[3]); },
   portalTeamStep: function (a) { return portalTeamStep(a[0], a[1], a[2], a[3], a[4]); },
   portalSaveTeamNumbers: function (a) { return portalSaveTeamNumbers(a[0], a[1], a[2], a[3]); },

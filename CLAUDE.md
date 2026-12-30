@@ -9826,6 +9826,22 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   the men's and women's rooms) and the rooms that hold them are one tap each (`#hospFamRooms`; a men's or women's dorm only when no other room fits). The guest link asks the same (`stayRequest {family, people}`; `family` on the request).
 - Words inline (`HS_TX`), Khmer a draft. tests/test-hospitality-page.mjs, test-hospitality.mjs, test-portal-page.mjs.
 
+## The portal for both campuses (30 December 2026, Andrew)
+"Have it change based on location … either Siem Reap or Poipet … YWAM GP portal … make 2 different links." Poipet is open (`PORTAL_OPEN`: DTS, DBS, staff, volunteers, teams). Where the
+portal notes above say Siem Reap only, this is how it is.
+- **The campus first**: sign-up asks where, then what (`campusPickHtml_`, `#regWhat`, `#regApplying` "DTS January 2027 · YWAM Poipet"). The header says YWAM GP Portal with the campus
+  under it (`campusNow_`; "Siem Reap · Poipet" while nobody knows). **Two links** (`applyLinkHtml_`, `portal.html?campus=poipet[&apply=team]`), one's own campus first.
+- **School dates for every school** (`portalIntakes` public, `portalIntakeSave` / `portalIntakeDelete` portal admins; Portal ☰ → Forms → School dates, `intakeCardHtml_`): the very rows each
+  school's Database keeps (`dtsDb:<campus>`, `dtsDb:<campus>:<dbs|bcs|sms>`, through `inSchool_`), {year, name, from, to}. **A name can differ from the month it starts: always show it with
+  its dates.** The pick is `answers.dtsSchool` whichever the school; none on file → nothing is asked. SOMD takes no applications.
+- **Legal documents and the staff contract are templates** ({org} {campus} {address} {contact}, legal-docs-default.js and legal-km.js), filled for the campus on the server (`legalFill_`) before they are
+  shown, so the snapshot signed holds the real words. Each campus's address, phone, email, website and reporting contacts: Portal → Legal documents (`legalDetails_`; empty = left out). A record
+  made now keeps `org` and its PDF gets the YWAM GP heading; one signed before has none and prints as it was, under letterhead.jpg.
+- **Forms too** ({campus} / {org}, `formAt_` on both sides); a stored copy an admin edited that still says Siem Reap reads Poipet for a Poipet applicant.
+- **Whose it is**: a new application tells that campus's portal people who work that kind (`tellNewApp_`, push `portalNew`), else its admins. Lists open on one's own campus; both can still be seen.
+  A portal admin moves one across (`portalMoveCampus`, `#p_campus`; not while beds are booked).
+- tests/test-portal-campus.mjs (`PC_SHOTS=<folder>`). Khmer inline or in PENDING_KM, a draft.
+
 ## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
 - **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
   score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for

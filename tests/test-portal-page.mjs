@@ -143,7 +143,7 @@ async function open(viewport, query, seed) {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.googleapis|ERR_CERT|ERR_CONNECTION|ERR_FAILED/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.googleapis|ERR_CERT|ERR_PROXY|ERR_CONNECTION|ERR_FAILED/.test(m.text())) errors.push('console: ' + m.text()); });
   await ctx.route('**accounts.google.com/**', r => r.abort());
   await ctx.route('**/s2/favicons**', r => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAADklEQVQI12P4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64') }));
   await ctx.route('**/.netlify/functions/api', r => {
@@ -369,13 +369,16 @@ async function open(viewport, query, seed) {
   ok('nothing on the gate wears the GP app’s cobalt or paper', await page.evaluate(() => ![...document.querySelectorAll('#main *, header *')].some(el => { const s = getComputedStyle(el); return /rgb\(31, 68, 255\)|rgb\(250, 246, 240\)/.test(s.backgroundColor + s.color + s.borderColor); })));
   await page.click('#toChoose');
   await page.waitForTimeout(150);
-  ok('while only Siem Reap is open there is no campus picker — Poipet is hidden for now', (await page.$$eval('[data-campus]', b => b.length)) === 0 && !/Where/.test(await page.$eval('#main', e => e.textContent)));
+  ok('it asks the campus first — both, and nothing to apply for until one is picked', (await page.$$eval('[data-campus]', b => b.map(x => x.getAttribute('data-campus')).join())) === 'siemreap,poipet' && !(await page.$('[data-apply]')) && /Siem Reap · Poipet/.test(await page.$eval('#brandSub', e => e.textContent)));
+  await page.click('[data-campus="poipet"]'); await page.waitForTimeout(150);
+  ok('Poipet: DTS, DBS, staff, volunteer and team, with the campus under the portal’s name', (await page.$$eval('[data-apply]', b => b.map(x => x.getAttribute('data-apply')).join())) === 'dts,dbs,staff,volunteer,team' && (await page.$eval('#brandSub', e => e.textContent)) === 'Poipet');
+  await page.click('[data-campus="siemreap"]'); await page.waitForTimeout(150);
   ok('Siem Reap shows the seven choices — the four schools, staff, volunteer and team', (await page.$$eval('[data-apply]', b => b.map(x => x.getAttribute('data-apply')).join(','))) === 'dts,dbs,bcs,sms,staff,volunteer,team');
   ok('the secondary schools say they need a completed DTS, DTS does not', (await page.$$eval('[data-apply]', b => b.filter(x => /Requires a completed DTS/.test(x.textContent)).map(x => x.getAttribute('data-apply')).join(','))) === 'dbs,bcs,sms');
   ok('the schools carry their full names', /Biblical Counseling School/.test(await page.$eval('[data-apply="bcs"]', e => e.textContent)) && /Social Media School/.test(await page.$eval('[data-apply="sms"]', e => e.textContent)));
   await page.click('[data-apply="dbs"]');
   await page.waitForTimeout(150);
-  ok('picking DBS opens sign-up with DBS set and no campus picker, all four schools on offer', (await page.$$eval('[data-campus]', b => b.length)) === 0 && await page.$eval('[data-pick="dbs"]', b => b.classList.contains('on')) && !!(await page.$('[data-pick="bcs"]')));
+  ok('picking DBS opens sign-up with DBS and Siem Reap set, all four schools on offer', await page.$eval('[data-campus="siemreap"]', b => b.classList.contains('on')) && await page.$eval('[data-pick="dbs"]', b => b.classList.contains('on')) && !!(await page.$('[data-pick="bcs"]')));
   ok('no horizontal scroll on a phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await page.click('[data-pick="volunteer"]');
   await page.waitForTimeout(150);
@@ -386,6 +389,10 @@ async function open(viewport, query, seed) {
   const { ctx, page } = await open({ width: 390, height: 844 }, '?apply=dts&lang=en');
   ok('?apply=dts lands straight on sign-up with DTS picked', await page.$eval('[data-pick="dts"]', b => b.classList.contains('on')));
   ok('the messenger question is a required choice, WhatsApp or Telegram', (await page.$$eval('[data-msgr]', b => b.map(x => x.textContent).join(','))) === 'WhatsApp,Telegram');
+  await page.click('#regBtn'); await page.waitForTimeout(100);
+  ok('a link with no campus asks for one before anything is sent', /Pick a campus first/.test(await page.$eval('#msg', e => e.textContent)) && /pick a campus above/.test(await page.$eval('#regApplying', e => e.textContent)));
+  await page.click('[data-campus="siemreap"]'); await page.waitForTimeout(100);
+  ok('… and then says exactly what is being applied for', /DTS · YWAM Siem Reap/.test(await page.$eval('#regApplying', e => e.textContent)));
   await page.click('#regBtn');
   ok('an empty form is stopped with a message, no request sent', /full name/i.test(await page.$eval('#msg', e => e.textContent)) && !sent.some(b => b.fn === 'portalRegister'));
   await page.fill('#r_name', 'Anna Example'); await page.fill('#r_email', 'anna@example.org'); await page.fill('#r_phone', '+46 70 000 0000');
@@ -721,7 +728,7 @@ async function open(viewport, query, seed) {
 {
   const { ctx, page } = await open({ width: 390, height: 844 }, '', () => localStorage.setItem('gp-portal', JSON.stringify({ user: 'rithy', pin: '1234' })));
   await page.waitForSelector('.trow');
-  ok('with every applicant at Siem Reap and Poipet hidden, there is no campus chip row', (await page.$$eval('[data-campusfilter]', b => b.length)) === 0);
+  ok('both campuses have a chip, and the list opens on their own', (await page.$$eval('[data-campusfilter]', b => b.map(x => x.getAttribute('data-campusfilter')).join())) === ',siemreap,poipet' && await page.$eval('[data-campusfilter="siemreap"]', b => b.classList.contains('on')));
   await page.waitForSelector('.trow');
   ok('someone on Outreach Teams sees only team applications', (await page.$$eval('.trow', r => r.length)) === 1 && /Grace Church Team/.test(await page.$eval('.tbl', e => e.textContent)) && !/Anna Example|Tom Volunteer/.test(await page.$eval('#main', e => e.textContent)));
   ok('and only the Teams tab — no All, no schools', (await page.$$eval('.whatTab', b => b.map(x => x.getAttribute('data-whatfilter')).join(','))) === 'team' && await page.$eval('[data-whatfilter="team"]', b => b.classList.contains('on')));
@@ -1072,7 +1079,7 @@ async function open(viewport, query, seed) {
   ok('with Google on, the sign-in has our own black Continue with Google button above “or” and the email form', /Continue with Google/.test(await page.$eval('#googleBtn', e => e.textContent)) && (await page.$$('#gsiBtn iframe')).length === 0 && /\bor\b/.test(await page.$eval('.orRow', e => e.textContent)) && !!(await page.$('#l_email')));
   await page.click('#googleBtn'); await page.waitForTimeout(600);
   ok('when Google’s script cannot load, tapping it says so and leaves the email way in', /could not load/.test(await page.$eval('#msg', e => e.textContent)) && !!(await page.$('#loginBtn')) && !(await page.$eval('#googleBtn', b => b.disabled)));
-  await page.click('#toChoose'); await page.waitForTimeout(100); await page.click('[data-apply="dts"]'); await page.waitForTimeout(150);
+  await page.click('#toChoose'); await page.waitForTimeout(100); await page.click('[data-campus="siemreap"]'); await page.waitForTimeout(100); await page.click('[data-apply="dts"]'); await page.waitForTimeout(150);
   ok('sign-up has Continue with Google at the very top, then the details, then a password', !!(await page.$('#r_pw')) && !!(await page.$('#gsiBtn')) && /or fill in your details below/.test(await page.$eval('.orRow', e => e.textContent)) && await page.evaluate(() => document.querySelector('#gsiBtn').getBoundingClientRect().top < document.querySelector('#r_name').getBoundingClientRect().top));
   /* straight from Google with no account: sign-up opens with the email filled in and no password to make */
   await page.evaluate(() => { P.gtoken = 'g.token'; P.reg.email = 'gus@example.org'; P.reg.name = 'Gus Google'; render(); });
@@ -1090,7 +1097,7 @@ async function open(viewport, query, seed) {
 
 /* ---------- a team signs up: its sending church first ---------- */
 {
-  const { ctx, page } = await open({ width: 390, height: 844 }, '?apply=team&lang=en');
+  const { ctx, page } = await open({ width: 390, height: 844 }, '?apply=team&campus=siemreap&lang=en');
   ok('team sign-up asks for the sending church, base or organization, and the leader’s own name', /Sending church, base or organization/.test(await page.$eval('#main', e => e.textContent)) && !!(await page.$('#r_team')) && /team leader/.test(await page.$eval('#main', e => e.textContent)));
   await page.fill('#r_name', 'Pat Leader'); await page.fill('#r_email', 'pat@example.org'); await page.fill('#r_phone', '+61 400 000 001');
   await page.click('[data-msgr="telegram"]'); await page.waitForTimeout(100);
@@ -1321,7 +1328,7 @@ async function open(viewport, query, seed) {
   ok('picking a name asks once whether they are under 18', /Hi Member One/.test(await page.$eval('#main', e => e.textContent)));
   await page.click('[data-signu18="yes"]'); await page.waitForSelector('[data-signdoc="photo"]');
   ok('then the first document: its text with their name in it, the box to tick, a signature box, and an optional witness', /Document 1 of 2/.test(await page.$eval('.signDoc', e => e.textContent)) && /photographed, Member One/.test(await page.$eval('.signDoc', e => e.textContent)) && !!(await page.$('[data-signcheck="agree"]')) && !!(await page.$('[data-sigpad="sig"]')) && !!(await page.$('.signWit')) && await page.$eval('#sign_name', i => i.value) === 'Member One');
-  ok('… under the YWAM Siem Reap letterhead, with the title centred as on the paper', !!(await page.$('.signDoc img.signLetterhead')) && await page.$eval('.signDoc .signTitle', e => e.textContent) === 'Photo Release Form' && await page.$eval('.signDoc .signTitle', e => getComputedStyle(e).textAlign) === 'center');
+  ok('… under the YWAM GP heading, with the title centred as on the paper', /^YWAM GP/.test(await page.$eval('.signDoc .gpHead', e => e.textContent)) && !(await page.$('.signDoc img')) && await page.$eval('.signDoc .signTitle', e => e.textContent) === 'Photo Release Form' && await page.$eval('.signDoc .signTitle', e => getComputedStyle(e).textAlign) === 'center');
   await page.click('#signSubmit'); await page.waitForTimeout(150);
   ok('signing with nothing done marks what is missing in red and sends nothing', (await page.$$('.miss')).length >= 2 && !sent.some(b => b.fn === 'portalSignSubmit'));
   const draw = async (sel) => { await page.$eval(sel, c => c.scrollIntoView({ block: 'center' })); const r = await page.$eval(sel, c => { const b = c.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }); await page.mouse.move(r.x + 20, r.y + r.h * 0.7); await page.mouse.down(); for (let i = 1; i <= 12; i++) await page.mouse.move(r.x + 20 + i * (r.w - 40) / 12, r.y + r.h * (i % 2 ? 0.3 : 0.7)); await page.mouse.up(); };
@@ -1354,7 +1361,7 @@ async function open(viewport, query, seed) {
   SIGN_DONE = {};
   const { ctx, page } = await open({ width: 390, height: 844 }, '', () => localStorage.setItem('gp-portal', JSON.stringify({ user: 'team.au', pin: '2468' })));
   await page.waitForSelector('#legalCard', { timeout: 8000 });
-  ok('once the team has arrived, its dashboard has the legal documents to read and sign', /YWAM sends your team the link/.test(await page.$eval('#legalCard', e => e.textContent)) && !!(await page.$('#openSign')));
+  ok('once the team has arrived, its dashboard has the legal documents to read and sign', /signs YWAM GP Siem Reap’s forms .*YWAM GP sends your team the link/.test(await page.$eval('#legalCard', e => e.textContent)) && !!(await page.$('#openSign')));
   await page.click('#openSign'); await page.waitForSelector('[data-signwho]', { timeout: 5000 });
   const so = sent.filter(b => b.fn === 'portalSignOpen').pop();
   ok('Read and sign opens the same signing, signed in — no link made, so the team’s link keeps working', so && so.args[0].user === 'team.au' && so.args[0].pin === '2468' && !sent.some(b => b.fn === 'portalSignLink') && !!(await page.$('#signHome')));
@@ -1394,7 +1401,7 @@ async function open(viewport, query, seed) {
   ok('Save sends the contacts and leaves the documents as they are', lc && lc.args[2] === null && lc.args[3][0].name === 'Dara Pen' && lc.args[3][0].phone === '+855 12 000 000');
   await page.click('[data-legalpreview="acceptance"]'); await page.waitForSelector('.legalPreview');
   ok('Read it shows the document', /orientation/.test(await page.$eval('.legalPreview', e => e.textContent)));
-  ok('… laid out like the paper: the letterhead, the title, headings, bullets with a bold lead-in, the choices and contacts', !!(await page.$('.legalPreview img.signLetterhead[src="letterhead.jpg"]')) && /Acceptance of Place/.test(await page.$eval('.legalPreview .signTitle', e => e.textContent)) && /Part F — Reporting contacts/.test(await page.$eval('.legalPreview .signH', e => e.textContent)) && await page.$eval('.legalPreview .signList li b', e => e.textContent) === 'Physical harm:' && /Nothing to disclose/.test(await page.$eval('.legalPreview', e => e.textContent)) && !!(await page.$('.legalPreview .signContacts')));
+  ok('… laid out like the paper: the heading, the title, headings, bullets with a bold lead-in, the choices and contacts', !!(await page.$('.legalPreview .gpHead')) && /Acceptance of Place/.test(await page.$eval('.legalPreview .signTitle', e => e.textContent)) && /Part F — Reporting contacts/.test(await page.$eval('.legalPreview .signH', e => e.textContent)) && await page.$eval('.legalPreview .signList li b', e => e.textContent) === 'Physical harm:' && /Nothing to disclose/.test(await page.$eval('.legalPreview', e => e.textContent)) && !!(await page.$('.legalPreview .signContacts')));
   await page.click('[data-legalon="photo"]'); await page.waitForTimeout(300);
   const sl = sent.filter(b => b.fn === 'portalSaveLegalDocs').pop();
   ok('switching one off saves it', sl && sl.args[2].photo === false && sl.args[2].acceptance === true && !(await page.$eval('[data-legalon="photo"]', b => b.checked)));
@@ -1464,7 +1471,7 @@ async function open(viewport, query, seed) {
   const { ctx, page } = await open({ width: 390, height: 844 }, '?staff=1&hr=st_1&doc=contract%3Ac9', () => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'uriah', pin: '1234' })); localStorage.setItem('gp-lang', 'km'); });
   await page.waitForSelector('[data-signdoc]', { timeout: 8000 });
   const doc = await page.$eval('.signDoc', e => e.innerText);
-  const latin = doc.replace(/YWAM Siem Reap|YWAM|UofN|Andrew|Lee|Uriah Lyford|\d+\/\d{4}/g, '').match(/[A-Za-z]{4,}/g) || [];
+  const latin = doc.replace(/YWAM GP|YWAM|UofN|\{org\}|\{campus\}|\{address\}|Andrew|Lee|Uriah Lyford|\d+\/\d{4}/g, '').match(/[A-Za-z]{4,}/g) || [];
   ok('in Khmer, the staff contract itself is Khmer: title, rules, conditions, the commitment and the agreement', /កិច្ចសន្យាបុគ្គលិកស្ម័គ្រចិត្ត/.test(await page.$eval('.signTitle', e => e.textContent)) && /វិធាននៃកិច្ចសន្យា/.test(doc) && /លក្ខខណ្ឌនៃកិច្ចសន្យា/.test(doc) && /ផ្នែកទី ១/.test(doc) && latin.length === 0, latin.slice(0, 8).join(' | '));
   ok('… with their name in the agreement and the period in Khmer', /ខ្ញុំ Andrew Lee បានអានកិច្ចសន្យានេះ/.test(doc) && /2 ឆ្នាំ .*11\/2026.*11\/2028/.test(await page.$eval('.signPeriod', e => e.innerText)));
   await ctx.close();
@@ -1779,13 +1786,14 @@ async function open(viewport, query, seed) {
   if(!(await page.$('#toLink'))){ await page.click('#navMenu'); await page.waitForSelector('#toLink'); }
   await page.click('#toLink');
   await page.waitForSelector('#applyLinkCard');
-  ok('Link for applicants opens the portal link, ready to copy', /\/portal\.html$/.test(await page.$eval('#applyLinkBox', i => i.value)) && !!(await page.$('#copyApplyLink')), await page.$eval('#applyLinkBox', i => i.value));
-  ok('with a chip for each kind of application', (await page.$$eval('[data-linkkind]', c => c.map(x => x.getAttribute('data-linkkind')).join(','))) === ',dts,dbs,bcs,sms,staff,volunteer,team', await page.$$eval('[data-linkkind]', c => c.map(x => x.getAttribute('data-linkkind')).join(',')));
-  await page.click('[data-linkkind="team"]');
+  ok('Link for applicants opens the portal link, ready to copy: one for each campus', /\/portal\.html\?campus=siemreap$/.test(await page.$eval('#applyLinkBox_siemreap', i => i.value)) && /\?campus=poipet$/.test(await page.$eval('#applyLinkBox_poipet', i => i.value)) && (await page.$$('[data-linkcopy]')).length === 2);
+  const lk = await page.$$eval('[data-linkkind]', c => c.map(x => x.getAttribute('data-linkkind')));
+  ok('with a chip for each kind of application at that campus', lk.filter(x => /^siemreap/.test(x)).join() === 'siemreap|,siemreap|dts,siemreap|dbs,siemreap|bcs,siemreap|sms,siemreap|staff,siemreap|volunteer,siemreap|team' && lk.filter(x => /^poipet/.test(x)).join() === 'poipet|,poipet|dts,poipet|dbs,poipet|staff,poipet|volunteer,poipet|team', lk.join());
+  await page.click('[data-linkkind="poipet|team"]');
   await page.waitForTimeout(200);
-  ok('picking Teams gives the link straight to the team application', /\/portal\.html\?apply=team$/.test(await page.$eval('#applyLinkBox', i => i.value)));
+  ok('picking Teams gives the link straight to the team application', /\/portal\.html\?campus=poipet&apply=team$/.test(await page.$eval('#applyLinkBox_poipet', i => i.value)) && /campus=siemreap$/.test(await page.$eval('#applyLinkBox_siemreap', i => i.value)));
   const copied = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
-  ok('and copies it', copied === '' || /\?apply=team$/.test(copied), copied);
+  ok('and copies it', copied === '' || /\?campus=poipet&apply=team$/.test(copied), copied);
   ok('the link panel fits a phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await page.click('#closeLink');
   ok('✕ closes it', !(await page.$('#applyLinkCard')));
@@ -1895,7 +1903,7 @@ async function open(viewport, query, seed) {
   await page.waitForSelector('[data-acc]');
   await page.click('#accAdd');
   await page.waitForSelector('#accPanel');
-  ok('Add shows the what-for picker and the account fields, no campus picker while only Siem Reap is open', (await page.$$eval('[data-acccampus]', b => b.length)) === 0 && (await page.$$eval('[data-accpick]', b => b.map(x => x.getAttribute('data-accpick')).join(','))) === 'dts,dbs,bcs,sms,staff,volunteer,team' && /4-digit PIN/.test(await page.$eval('#accPanel', e => e.textContent)));
+  ok('Add shows the what-for picker and the account fields, and the campus, their own to start', (await page.$$eval('[data-acccampus]', b => b.length)) === 2 && await page.$eval('[data-acccampus="siemreap"]', b => b.classList.contains('on')) && (await page.$$eval('[data-accpick]', b => b.map(x => x.getAttribute('data-accpick')).join(','))) === 'dts,dbs,bcs,sms,staff,volunteer,team' && /4-digit PIN/.test(await page.$eval('#accPanel', e => e.textContent)));
   await page.click('[data-accpick="dbs"]');
   await page.waitForTimeout(150);
   await page.fill('#acc_name', 'Made Person');

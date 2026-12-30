@@ -465,7 +465,7 @@ ok('and shows with its icon', /📞/.test(await pp.$eval('#callList', e => e.tex
 
 await pp.click('[data-open="c_lead"]'); await pp.waitForTimeout(400);
 await pp.click('[data-ptab="overview"]').catch(() => {}); await pp.waitForTimeout(200);
-ok('a contact with no account: the link to the DTS application', /\?apply=dts$/.test(await pp.$eval('#leadLinkBox', e => e.value)) && /lena@example.org/.test(await pp.$eval('#leadBox', e => e.textContent)));
+ok('a contact with no account: the link to the DTS application', /\?campus=siemreap&apply=dts$/.test(await pp.$eval('#leadLinkBox', e => e.value)) && /lena@example.org/.test(await pp.$eval('#leadBox', e => e.textContent)));
 await pp.click('#editLeadBtn'); await pp.waitForTimeout(200);
 await pp.fill('#le_phone', '+47 400 00 000'); await pp.click('#saveLeadEdit'); await pp.waitForTimeout(500);
 ok('and their details can be corrected', saves.length === 2 && saves[1].id === 'c_lead' && saves[1].phone === '+47 400 00 000', JSON.stringify(saves[1]));
