@@ -324,21 +324,14 @@ function sbSheetHtml_(M, sh){
     h+=inBox.length ? '<div class="sbRows">'+inBox.map(function(id){ var p=M.people[id], L=leads.indexOf(id)>-1, A=alsoIn.indexOf(id)>-1 && M.placed[id]!==key;
         return '<div class="sbRow">'+avatarHtml(p,'sm')+'<span class="sbRowName">'+esc(p.name)+(p.extra?' <span class="hint">· '+esc(t('typed in'))+'</span>':'')+(A?' <span class="sbAlsoTag">'+esc(t('also'))+'</span>':'')+'</span>'+
           (isMin ? '<button type="button" class="sbLeadBtn'+(L?' on':'')+'" data-sblead="'+esc(key)+'|'+esc(id)+'">'+(L?'👑 '+esc(t('Leader')):esc(t('Make leader')))+'</button>' : '')+
+          (A && (M.placed[id]||'').indexOf(BL_DEPT+'|')!==0 ? '<button type="button" class="sbLeadBtn" data-sbmain="'+esc(key)+'|'+esc(id)+'">'+esc(t('Make main'))+'</button>' : '')+
           (A ? '<button type="button" class="gptX" data-sbalsorm="'+esc(key)+'|'+esc(id)+'" aria-label="'+esc(gpT('{name} no longer also serves here',{name:p.name}))+'">×</button>'
              : '<button type="button" class="gptX" data-sbout="'+esc(id)+'" aria-label="'+esc(gpT('Take {name} out',{name:p.name}))+'">×</button>')+'</div>'; }).join('')+'</div>'
       : '<p class="sub" style="margin:4px 0 10px">'+esc(t('Nobody here yet.'))+'</p>';
     var cand=M.order.filter(function(id){ return inBox.indexOf(id)===-1; }).map(function(id){ var p=M.people[id], w=M.placed[id];
-      return { id:id, name:p.name, sub: w==='_students' ? t('Student') : w ? sbBoxName_(w) : t('Not on the chart'), first: !w, group: !w ? t('Not on the chart yet') : t('Everyone else') }; });
-    h+='<div class="sbAdd"><div class="eyebrow">'+esc(t('Add people'))+'</div>'+ppickHtml_({ key:'sb', people:cand, placeholder:t('Type a name…'), onPick:function(id){ sbMove_(id, key); } })+'</div>';
-    /* someone in two ministries (Nov 2026, Andrew: "put people in multiple ministries"): add them here as well, keeping the
-       main ministry they have — the same "also" as Also serves in… on their own sheet */
-    if(isMin){
-      var cand2=M.order.filter(function(id){ var w=M.placed[id]; return inBox.indexOf(id)===-1 && w && w!=='_students' && w!==key && M.alsoOf(id).length<SB_ALSO_MAX; })
-        .map(function(id){ return { id:id, name:M.people[id].name, sub:gpT('Stays in {box}',{box:sbBoxName_(M.placed[id])}), group:t('Everyone else') }; });
-      if(cand2.length) h+='<div class="sbAdd" id="sbAddAlso"><div class="eyebrow">'+esc(t('Also serves here'))+'</div>'+
-        ppickHtml_({ key:'sbalso', people:cand2, placeholder:t('Type a name…'), onPick:function(id){ sbAlsoAdd_(id, key); } })+
-        '<p class="hint" style="margin:4px 0 0">'+esc(t('For someone in two ministries: they keep their main one and serve here too.'))+'</p></div>';
-    }
+      return { id:id, name:p.name, sub: w==='_students' ? t('Student') : w ? (sbStays_(M, id, key) ? gpT('Stays in {box}',{box:sbBoxName_(w)}) : sbBoxName_(w)) : t('Not on the chart'), first: !w, group: !w ? t('Not on the chart yet') : t('Everyone else') }; });
+    h+='<div class="sbAdd"><div class="eyebrow">'+esc(t('Add people'))+'</div>'+ppickHtml_({ key:'sb', people:cand, placeholder:t('Type a name…'), onPick:function(id){ sbPut_(id, key); } })+
+      (isMin ? '<p class="hint" id="sbAddHint" style="margin:4px 0 0">'+esc(t('Someone already in a ministry stays there and serves here too.'))+'</p>' : '')+'</div>';
     h+='<div class="sbAdd"><div class="eyebrow">'+esc(t('Someone not in the app yet'))+'</div><div class="sbNewRow"><input type="text" id="sbNewName" maxlength="60" placeholder="'+esc(t('Their name'))+'">'+
       '<button type="button" class="btn small" id="sbNewAdd" data-sbnewkey="'+esc(key)+'">'+esc(t('Add'))+'</button></div>'+
       '<p class="hint" style="margin:4px 0 0">'+esc(t('For someone coming this quarter. It is only on this chart.'))+'</p></div>';
@@ -441,6 +434,16 @@ function sbSave_(){
   }, 450);
 }
 function sbDropLeads_(p, id, except){ var keep=(p.also && p.also[id]) || []; Object.keys(p.leads||{}).forEach(function(k){ if(k===except || keep.indexOf(k)>-1) return; p.leads[k]=p.leads[k].filter(function(x){ return x!==id; }); if(!p.leads[k].length) delete p.leads[k]; }); }
+/* ＋ on a ministry ADDS a person (30 Dec 2026, Andrew: "I put them in YDC, but when I try to add them into the evangelism team, it takes
+   them out of the YDC"): someone who already has a place keeps it and serves here too. Only someone with no place yet — or a Director's
+   spot, Campus Leadership, a student — is moved. */
+function sbStays_(M, id, key){ var w=M.placed[id]; return !!w && w!=='_students' && w!==key && sbIsMin_(key); }
+function sbPut_(id, key){
+  var M=sbCurModel_(); if(!M || !sbStays_(M, id, key)){ sbMove_(id, key); return; }
+  var why=sbDropWhy_(M, id, key); if(why){ showMsg(why, 4000); return; }
+  var name=M.people[id].name, main=M.placed[id];
+  sbAlsoAdd_(id, key); showMsg(gpT('{name} is in {box} too, and still in {main}',{name:name, box:sbBoxName_(key), main:sbBoxName_(main)}), 4500);
+}
 function sbMove_(id, target){
   if(!target) return;
   if(target==='_students'){ sbState_().sheet={ kind:'school', id:id }; render(); return; }
@@ -466,7 +469,7 @@ function sbMove_(id, target){
 }
 /* ---- a face let go on a box (Nov 2026, Uriah: "easily move them around … assign first / primary, secondary jobs") ----
    A solid face (their main job) on a ministry, when they already have a main job somewhere else: a small chooser right
-   there — Main job here (moves them) or Second job here (dashed). With no place yet they just land. A dashed face is
+   there — Add here too (dashed; the main job stays) or Move here (moves them). With no place yet they just land. A dashed face is
    that one second job: on another ministry it moves there, on the tray it comes off; the main job stays put. A Director
    spot, Campus Leadership, Students and the tray take a solid face as before, with no question. */
 function sbCurModel_(){ var c=S.sb && S.sb.cur; return c ? sbModel_(c.campus, sbPlan_(c.campus, c.year, c.q)) : null; }
@@ -503,9 +506,9 @@ function sbDropHtml_(M, D){
   return '<div class="sbScrim sbDropScrim" id="sbDropScrim"></div>'+
     '<div class="sbDrop" id="sbDrop" role="dialog" aria-modal="true" aria-label="'+esc(gpT('{name} in {box}',{name:p.name, box:sbBoxName_(D.to)}))+'" style="left:'+left+'px;top:'+top+'px;width:'+W+'px">'+
     '<div class="sbDropHead">'+avatarHtml(p,'sm')+'<div><b>'+esc(p.name)+'</b><span>→ '+esc(sbBoxName_(D.to))+'</span></div></div>'+
-    '<button type="button" class="btn sbDropMain" id="sbDropMain">⭐ '+esc(t('Main job here'))+'<span>'+esc(gpT('moves from {box}',{box:sbBoxName_(cur)}))+'</span></button>'+
     (why ? '<p class="hint sbDropWhy" id="sbDropWhy">'+esc(why)+'</p>'
-         : '<button type="button" class="btn ghost sbDropAlso" id="sbDropAlso">'+esc(t('Second job here'))+'<span>'+esc(gpT('stays in {box} too',{box:sbBoxName_(cur)}))+'</span></button>')+
+         : '<button type="button" class="btn sbDropAlso" id="sbDropAlso">＋ '+esc(t('Add here too'))+'<span>'+esc(gpT('stays in {box} too',{box:sbBoxName_(cur)}))+'</span></button>')+
+    '<button type="button" class="btn ghost sbDropMain" id="sbDropMain">'+esc(t('Move here'))+'<span>'+esc(gpT('moves from {box}',{box:sbBoxName_(cur)}))+'</span></button>'+
     '<button type="button" class="linkbtn" id="sbDropCancel">'+esc(t('Cancel'))+'</button></div>';
 }
 /* the nearest box to where a face was let go: the one under the pointer, else one within a finger's width (the gaps
@@ -716,7 +719,7 @@ function bindSbEdit_(v, B, c, on){
       f.addEventListener('pointermove', move); f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end);
     };
   });
-  document.querySelectorAll('[data-sbbox]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); gpTap(); if(S.ppick){ S.ppick.sb={ q:'' }; S.ppick.sbalso={ q:'' }; } B.sheet={ kind:'box', key:b.getAttribute('data-sbbox') }; render(); }; });
+  document.querySelectorAll('[data-sbbox]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); gpTap(); if(S.ppick){ S.ppick.sb={ q:'' }; } B.sheet={ kind:'box', key:b.getAttribute('data-sbbox') }; render(); }; });
   var tq=document.getElementById('sbTrayQ');
   if(tq) tq.oninput=function(){ B.trayQ=tq.value; var pos=tq.selectionStart; render(); var t2=document.getElementById('sbTrayQ'); if(t2){ t2.focus(); try{ t2.setSelectionRange(pos, pos); }catch(err){} } };
   // the chooser after a drop: main job or second job

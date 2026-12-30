@@ -11642,3 +11642,10 @@ Read out by a screen reader; {name} is the page it goes to.
 - Copy as text → ចម្លងជាអក្សរ
 - Copied. Paste it in the group chat. → បានចម្លង។ បិទភ្ជាប់ក្នុងក្រុមជជែក។
 - Share → ចែករំលែក
+
+## 323. The structure: adding someone keeps the ministry they are in (Dec 2026) — draft Khmer to review
+- Someone already in a ministry stays there and serves here too. → អ្នកដែលនៅក្នុងការបម្រើមួយរួចហើយ នៅតែនៅទីនោះ ហើយបម្រើនៅទីនេះផងដែរ។
+- Make main → ធ្វើជាចម្បង
+- {name} is in {box} too, and still in {main} → {name} ក៏នៅក្នុង {box} ដែរ ហើយនៅតែនៅក្នុង {main}
+- Add here too → បន្ថែមនៅទីនេះផងដែរ
+- Move here → ផ្លាស់មកទីនេះ

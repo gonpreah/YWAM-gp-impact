@@ -21,6 +21,11 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Someone already in a ministry stays there and serves here too.": "អ្នកដែលនៅក្នុងការបម្រើមួយរួចហើយ នៅតែនៅទីនោះ ហើយបម្រើនៅទីនេះផងដែរ។",
+  "Make main": "ធ្វើជាចម្បង",
+  "{name} is in {box} too, and still in {main}": "{name} ក៏នៅក្នុង {box} ដែរ ហើយនៅតែនៅក្នុង {main}",
+  "Add here too": "បន្ថែមនៅទីនេះផងដែរ",
+  "Move here": "ផ្លាស់មកទីនេះ",
   "Back to {name}": "ត្រឡប់ទៅ {name}",
   "A photo of you (optional)": "រូបថតរបស់អ្នក (មិនបង្ខំ)",
   "So our team knows who to welcome. Only our staff see it.": "ដើម្បីឲ្យក្រុមយើងស្គាល់អ្នកដែលត្រូវស្វាគមន៍។ មានតែបុគ្គលិករបស់យើងប៉ុណ្ណោះដែលឃើញ។",

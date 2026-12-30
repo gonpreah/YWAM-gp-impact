@@ -161,7 +161,8 @@ async function teamAsLive(page, n, reset) {
   ok('… and the sheet says so', /Leader/.test(await page.$eval('#sbSheet [data-sblead="Skills Training|Hospitality|st4"]', e => e.textContent)));
   await page.fill('#sbSheet [data-ppickq="sb"]', 'Bo'); await page.waitForTimeout(150);
   await page.click('#sbSheet [data-ppickit="sb|st3"]'); await settle(page);
-  ok('picking a name in the sheet moves them into the box', planOf().place.st3.ministry === 'Hospitality');
+  ok('picking a name in the sheet adds them to the box, and they stay in the ministry they were in', (planOf().also.st3 || []).includes('Skills Training|Hospitality') && planOf().place.st3.ministry !== 'Hospitality', JSON.stringify([planOf().also, planOf().place.st3]));
+  await page.click('#sbSheet [data-sbmain="Skills Training|Hospitality|st3"]'); await settle(page); ok('“Make main” makes it their main ministry', planOf().place.st3.ministry === 'Hospitality', JSON.stringify([planOf().also, planOf().place.st3]));
   await page.click('#sbSheetClose'); await page.waitForTimeout(200);
   ok('✕ closes the sheet', !(await page.$('#sbSheet')));
 
@@ -327,13 +328,13 @@ async function teamAsLive(page, n, reset) {
   await page.fill('#sbSheet [data-ppickq="sb"]', 'Ed'); await page.waitForTimeout(150);
   await page.click('#sbSheet [data-ppickit="sb|st6"]'); await settle(page);
   await page.click('#sbSheet [data-sblead="Leadership Development|GPDTS|st6"]'); await settle(page);
-  ok('the school’s leader and staff go in its box', planOf().place.st6 && planOf().place.st6.ministry === 'GPDTS' && JSON.stringify(planOf().leads['Leadership Development|GPDTS']) === '["st6"]', JSON.stringify(planOf().place.st6));
+  ok('the school’s leader is added to its box, staying in the ministry they were in', (planOf().also.st6 || []).includes('Leadership Development|GPDTS') && planOf().place.st6.ministry === 'Cafe' && JSON.stringify(planOf().leads['Leadership Development|GPDTS']) === '["st6"]', JSON.stringify(planOf().place.st6));
   await page.click('#sbSheetClose'); await page.waitForTimeout(200);
   /* someone in two ministries, added from the box itself (Nov 2026, Andrew) */
   const st3Main = JSON.stringify(planOf().place.st3 || null);
-  await page.evaluate(() => { sbState_().sheet = { kind: 'box', key: 'Community Service|LTN' }; render(); }); await page.waitForSelector('#sbAddAlso');
-  await page.fill('#sbSheet [data-ppickq="sbalso"]', 'Bo'); await page.waitForTimeout(150);
-  await page.click('#sbSheet [data-ppickit="sbalso|st3"]'); await settle(page);
+  await page.evaluate(() => { sbState_().sheet = { kind: 'box', key: 'Community Service|LTN' }; render(); }); await page.waitForSelector('#sbAddHint');
+  await page.fill('#sbSheet [data-ppickq="sb"]', 'Bo'); await page.waitForTimeout(150);
+  await page.click('#sbSheet [data-ppickit="sb|st3"]'); await settle(page);
   ok('＋ on a ministry → “Also serves here”: they join it as a second ministry and keep their main one', JSON.stringify((planOf().also || {}).st3 || []).indexOf('Community Service|LTN') > -1 && JSON.stringify(planOf().place.st3 || null) === st3Main && await page.$('[data-sbdrop="Community Service|LTN"] .sbFace.also') !== null, JSON.stringify(planOf().also));
   ok('… and no profile changed', JSON.stringify(mem.staff.map(s => [s.id, s.dept, s.ministry, s.leads])) === profBefore);
   if (await page.$('#sbSheetClose')) { await page.click('#sbSheetClose'); await page.waitForTimeout(200); }
@@ -518,17 +519,17 @@ const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_
 
   await drag(page, face(CS + '|Cafe', 'le'), box(CS + '|LTN')); await page.waitForSelector('#sbDrop');
   const ch = await page.$eval('#sbDrop', e => { const r = e.getBoundingClientRect(); return { text: e.innerText, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
-  ok('a LEADER dragged onto another ministry: a chooser right there — Main job here, Second job here, Cancel', /Lena Lead/.test(ch.text) && /LTN/.test(ch.text) && ch.in && await page.$('#sbDropMain') !== null && await page.$('#sbDropAlso') !== null && await page.$('#sbDropCancel') !== null, ch.text.replace(/\n/g, ' | '));
+  ok('a LEADER dragged onto another ministry: a chooser right there — Add here too, Move here, Cancel', /Lena Lead/.test(ch.text) && /LTN/.test(ch.text) && ch.in && await page.$('#sbDropMain') !== null && await page.$('#sbDropAlso') !== null && await page.$('#sbDropCancel') !== null, ch.text.replace(/\n/g, ' | '));
   ok('… nothing has moved yet', !planOf());
   await page.click('#sbDropCancel'); await page.waitForTimeout(200);
   ok('Cancel leaves them where they were', !(await page.$('#sbDrop')) && !planOf() && await page.$(face(CS + '|Cafe', 'le')) !== null);
   await drag(page, face(CS + '|Cafe', 'le'), box(CS + '|LTN')); await page.waitForSelector('#sbDropMain'); await page.click('#sbDropMain'); await settle(page);
   f = await faces(page);
-  ok('Main job here: the leader lands in the new ministry — and no longer leads, or shows in, the old one', planOf().place.le.ministry === 'LTN' && !planOf().leads[CS + '|Cafe'] && J(f.le) === J([CS + '|LTN']), J([planOf().place.le, planOf().leads, f.le]));
+  ok('Move here: the leader lands in the new ministry — and no longer leads, or shows in, the old one', planOf().place.le.ministry === 'LTN' && !planOf().leads[CS + '|Cafe'] && J(f.le) === J([CS + '|LTN']), J([planOf().place.le, planOf().leads, f.le]));
 
   await drag(page, face(CS + '|Cafe', 'ra'), box(CS + '|LTN') + ' .sbFace'); await page.waitForSelector('#sbDropAlso'); await page.click('#sbDropAlso'); await settle(page);
   f = await faces(page);
-  ok('let go over a face inside the box still lands; Second job here keeps the main job and adds a dashed face', planOf().place.ra.ministry === 'Cafe' && J(planOf().also.ra) === J([CS + '|LTN']) && J(f.ra) === J([CS + '|Cafe', CS + '|LTN~']), J(f.ra));
+  ok('let go over a face inside the box still lands; Add here too keeps the main job and adds a dashed face', planOf().place.ra.ministry === 'Cafe' && J(planOf().also.ra) === J([CS + '|LTN']) && J(f.ra) === J([CS + '|Cafe', CS + '|LTN~']), J(f.ra));
   await drag(page, face(CS + '|LTN', 'ra', true), box(CS + '|Sry Noi')); await settle(page);
   f = await faces(page);
   ok('the dashed face dragged to another ministry moves THAT second job — the main job stays, no question asked', !(await page.$('#sbDrop')) && planOf().place.ra.ministry === 'Cafe' && J(planOf().also.ra) === J([CS + '|Sry Noi']) && J(f.ra) === J([CS + '|Cafe', CS + '|Sry Noi~']), J(f.ra));
@@ -593,7 +594,7 @@ const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_
   ok('a finger drags a DIRECTOR into a ministry and they land', planNow().place.di.ministry === 'Cafe' && prof('di').dept === 'Campus Leadership' && J((await faces(ph.page)).di.filter(k => !/~$/.test(k))) === J([CS + '|Cafe']), J((await faces(ph.page)).di));
   await centerOn(ph.page, box(CS + '|Sry Noi'));
   await tdrag(ph.page, face(CS + '|Cafe', 'ra'), box(CS + '|LTN')); await ph.page.waitForSelector('#sbDropAlso'); await ph.page.click('#sbDropAlso'); await settle(ph.page);
-  ok('a finger: Second job here — the plan gets the second ministry, the main one stays, the profile waits', planNow().place.ra.ministry === 'Cafe' && J((planNow().also || {}).ra) === J([CS + '|LTN']) && prof('ra').ministry === 'Cafe' && !(prof('ra').ministries || []).length);
+  ok('a finger: Add here too — the plan gets the second ministry, the main one stays, the profile waits', planNow().place.ra.ministry === 'Cafe' && J((planNow().also || {}).ra) === J([CS + '|LTN']) && prof('ra').ministry === 'Cafe' && !(prof('ra').ministries || []).length);
   await ph.page.click('#sbFit'); await ph.page.waitForTimeout(150);
   await tdrag(ph.page, face(CS + '|Cafe', 'ra'), box('Campus Leadership|Skills Training')); await ph.page.waitForTimeout(500);
   const said = await toast(ph.page); await settle(ph.page);

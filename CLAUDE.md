@@ -855,9 +855,10 @@ in the leadership My Ministry, and it shows in Team → Structure … profile fa
   (`[data-sbgroup="srmin"]`, `.sbGroup`, `sbMinBoxHtml_`), the board calling Ponlork School "Ponlork Hope" (`sbMinName_`, also in
   `sbBoxName_`). **Only how the board draws them**: each is still its own ministry — its numbers, profiles, tasks, its own drop
   box — and taxonomy.js is unchanged. Team → Structure's list is unchanged.
-- **Also serves here** (Nov 2026, Andrew: "put people in multiple ministries"): a ministry's ＋ sheet has a second picker
-  (`#sbAddAlso`, people picker key `sbalso`) of people placed elsewhere — a pick adds the ministry as their "also"
-  (`sbAlsoAdd_`), their main place unchanged.
+- **Adding is adding, never moving** (30 Dec 2026, Andrew: "I put them in YDC, but when I try to add them into the evangelism team, it takes them out of
+  the YDC"): ＋ on a ministry (`sbPut_`) keeps the ministry someone is in and adds this one as their "also"; only a person with no place yet is put
+  there as main. One picker (the old second one, `sbalso`, is gone), and an "also" row has **Make main**. A drag asks **Add here too** first
+  (`#sbDropAlso`), then **Move here** (`#sbDropMain`).
 - tests/test-structure.mjs (server), tests/test-structure-board-ui.mjs (mouse and touch; the second ministry, making a
   quarter live, the bell, the pills, SR Ministries, Also serves here). Khmer: docs/khmer-needed.md §135, §137, §141, §143. sw.js SHELL v29.
 
