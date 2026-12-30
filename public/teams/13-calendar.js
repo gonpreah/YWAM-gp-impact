@@ -190,7 +190,9 @@ function calHomeUpcoming_(ev, today){
 }
 function calHomeCardHtml_(){
   calHomeLoad_();
-  var C=S.calHome, today=todayStr(), ev=calHomeUpcoming_(calAllEvents_(C, today, calAddDays_(today, 6)), today);
+  var C=S.calHome, today=todayStr();
+  /* the campus's own events only (30 Dec 2026, Andrew: "just … the campus events, not like the team schedules"): team visits, local outreach, posts and my tasks are on the Calendar */
+  var ev=calHomeUpcoming_(((C && C.ok && C.connected) ? C.events : []).slice().sort(calSortEv_), today); ev.forEach(function(e, i){ e.key=e.cal+'|'+e.date+'|h'+i; });
   var failed=!!(C && !C.ok);   // the card is the one way into the calendar, so a load that failed still shows it
   if(!(C && C.ok && C.connected) && !ev.length && !failed) return '';
   ev=ev.slice(0, 5);
