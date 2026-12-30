@@ -1954,6 +1954,8 @@ ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | ')
   ok('sending it empty marks what is missing and sends nothing', (await page.$$('#stayForm input.miss')).length >= 4 && !sent.some(b => b.fn === 'stayRequest'));
   await page.fill('#st_name', 'Pastor Visit'); await page.click('[data-stcat="speaker"]');
   await page.fill('#st_from', '2027-02-01'); await page.fill('#st_to', '2027-02-05');
+  ok('it asks who is coming: just me, a couple, a family or a group', (await page.$$eval('#stWho [data-stwho]', bs => bs.map(b => b.dataset.stwho).join())) === 'one,couple,family,group' && !(await page.$('#st_males')));
+  await page.click('[data-stwho="group"]'); await page.waitForTimeout(100);
   await page.fill('#st_males', '1'); await page.fill('#st_females', '1');
   await page.fill('#st_phone', '+855 12 000 000'); await page.fill('#st_org', 'Example Church'); await page.fill('#st_notes', 'Vegetarian');
   await page.click('#staySend'); await page.waitForSelector('#stayDone', { timeout: 5000 });
@@ -1968,6 +1970,7 @@ ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | ')
   const { ctx, page } = await open({ width: 390, height: 844 }, '?stay=siemreap');
   await page.waitForSelector('#stayForm');
   await page.fill('#st_name', 'Grace Visitor'); await page.fill('#st_from', '2027-02-01'); await page.fill('#st_to', '2027-02-04');
+  await page.click('[data-stwho="group"]'); await page.waitForTimeout(100);
   await page.fill('#st_females', '2'); await page.fill('#st_email', 'grace@example.org');
   await page.click('#staySend'); await page.waitForSelector('#stayDone', { timeout: 5000 });
   const sr = sent.filter(b => b.fn === 'stayRequest').pop();

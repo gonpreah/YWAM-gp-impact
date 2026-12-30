@@ -12561,12 +12561,13 @@ async function stayRequest(campus, p) {
   if (!from || !to || to <= from) return { ok: false, err: 'bad_dates' };
   if (from < addDays_(today, -1) || from > addDays_(today, 730) || to > addDays_(from, 120)) return { ok: false, err: 'bad_dates' };
   const males = Math.min(50, hospCount_(p.males)), females = Math.min(50, hospCount_(p.females));
-  const count = Math.max(males + females, 1);
+  const family = !!p.family;   // a couple or a family: one room together (a family gives only how many)
+  const count = Math.max(males + females, family ? Math.min(20, hospCount_(p.people)) : 0, 1);
   const email = cleanEmail_(p.email) || '', phone = str_(p.phone, 40);
   if (!email && !phone) return { ok: false, err: 'contact_required' };
   const reqs = (await getStays_(campus)).filter(function (r) { return r.to >= addDays_(today, -30); });
   if (reqs.filter(function (r) { return r.status !== 'declined'; }).length >= STAY_MAX_OPEN) return { ok: false, err: 'too_many' };
-  reqs.push({ id: hospId_('sr'), name: name, category: p.category === 'speaker' ? 'speaker' : 'guest', from: from, to: to, males: males, females: females, count: count,
+  reqs.push({ id: hospId_('sr'), name: name, category: p.category === 'speaker' ? 'speaker' : 'guest', from: from, to: to, males: males, females: females, count: count, family: family,
     email: email, phone: phone, org: str_(p.org, 120), notes: str_(p.notes, 1000), lang: p.lang === 'km' ? 'km' : 'en', at: new Date().toISOString(), status: 'new' });
   await writeJSON(stayKey_(campus), { reqs: reqs });
   let emailed = false;
@@ -12784,7 +12785,7 @@ async function hospRequests_(campus, bookings) {
       people: g.accepted.map(function (p) { return { name: p.name, sex: p.sex, arrive: p.arrive, here: p.here }; }) };
   }), (await getStays_(campus)).filter(function (r) { return r.status !== 'declined' && r.to >= today; }).map(function (r) {
     return { stayId: r.id, kind: 'stay', category: r.category, tripId: '', name: r.name, country: '', from: r.from, to: r.to, size: r.count,
-      males: r.males, females: r.females, couples: null, pending: false, portalStage: '', candidateId: '', bookingId: bookedStay[r.id] || '',
+      males: r.males, females: r.females, family: !!r.family, couples: null, pending: false, portalStage: '', candidateId: '', bookingId: bookedStay[r.id] || '',
       people: [{ name: r.name, sex: '' }], email: r.email || '', phone: r.phone || '', org: r.org || '', notes: r.notes || '', at: r.at, mail: r.mail || {} };
   })).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
 }

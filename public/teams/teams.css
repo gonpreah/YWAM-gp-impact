@@ -10307,15 +10307,13 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 @keyframes guFill { from { stroke-dashoffset:var(--ga); } to { stroke-dashoffset:var(--gb); } }
 @media (prefers-reduced-motion: reduce) { .guRing circle.f { animation:none; } }
 .guTop { display:flex; align-items:center; gap:14px; margin:6px 0; } .guTop .guH { margin:0; } .guTop .guRing b { font-size:17px; }
-.gdColH.guColH { display:flex; align-items:center; gap:11px; }
-.guLn { display:flex; align-items:center; gap:10px; min-height:44px; border-bottom:1px solid var(--border); } .guLn:last-child { border-bottom:0; }
-.guLnT { flex:1; min-width:0; padding:9px 0; border:0; background:none; font:inherit; font-size:15px; line-height:1.3; color:var(--ink); text-align:left; cursor:pointer; }
-.guLn.nx .guLnT { font-weight:650; } .guLn.done .guLnT { color:var(--muted); text-decoration:line-through; } .guLn.done .guTick { background:var(--good); border-color:var(--good); } .guLn .gdPill { flex:none; margin:0; }
-.guGoal { display:flex; align-items:center; gap:8px; padding:4px 0 10px; margin:0 0 10px; border-bottom:1px solid var(--border); }
-.guGoalB { flex:1; min-width:0; display:flex; align-items:center; gap:11px; padding:4px 0; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
-.guGoalB b { font-weight:650; } .guGoalB > span > b { display:block; font-size:15px; line-height:1.25; } .guGoalB small { display:block; margin-top:2px; font-size:13px; color:var(--muted); }
-.guGoal .gdPill { flex:none; margin:0; } .guRing.none circle.f { display:none; } .guGoalX { flex:none; width:32px; height:36px; border:0; background:none; font-size:15px; color:var(--muted); cursor:pointer; }
-.hwGu { display:flex; align-items:center; gap:9px; padding:4px 0 6px; font-size:13.5px; font-weight:600; line-height:1.25; text-align:left; } .hwGu .guRing b { font-size:11px; }
+.gdColH.guColH { display:flex; align-items:center; justify-content:space-between; gap:11px; } .guRing.none circle.f { display:none; }
+.guLn { align-items:center; } .guLn .gdCk { margin-top:0; } .guLn.nx .gdT { font-weight:650; } .guLn .gdPill { flex:none; margin:0; } .gdGuCol .guLn:last-child { border-bottom:0; }
+.gdGuKc { cursor:pointer; }
+.guIn { display:flex; align-items:center; margin:0 0 12px; border-radius:16px; background:var(--surface); }
+.guInB { flex:1; min-width:0; display:flex; align-items:center; gap:11px; padding:9px 0 9px 12px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; } .guInB .b { flex:1; min-width:0; }
+.guInB .b > b { display:block; font-size:15px; font-weight:650; line-height:1.25; } .guInB small { display:block; margin-top:1px; font-size:12.5px; line-height:1.3; color:var(--muted); } .guGo { flex:none; width:34px; height:34px; display:grid; place-items:center; padding-left:2px; border-radius:50%; background:var(--accent); color:var(--accentInk); font-size:13px; }
+.guInX { flex:none; width:38px; height:44px; padding:0; border:0; background:none; font-size:14px; color:var(--muted); cursor:pointer; }
 
 /* Projects on every ministry's page (97-minproj.js) */
 .mpBar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px; } .mpBar .gdPill { margin:0; } .mpBar .gdSeg { flex:none; }
@@ -10354,3 +10352,20 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .myHero #qaBar:has(.qaItem:nth-child(1)) { padding-top:16px; } .myHero .dashPencil { top:5px; right:5px; width:22px; height:22px; font-size:11px; }
 .myHero .dhSleek .dhGrid { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 0; margin:0 -6px; } .myHero .dhSleek .habitBtn.dhBtn { flex:0 0 25%; width:25%; align-items:center; } .homeBaseRow.four { gap:6px 0; margin:6px -6px 0; } .homeBaseRow.four > * { align-items:center; text-align:center; }
 .gdGone .gdT, .gdGone .b b { width:fit-content; max-width:100%; }
+/* SR Hospitality: Stays in four tabs; one person, a couple, a family or a group (Dec 2026) */
+.hospSTabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin:10px 0 8px; padding:4px; background:var(--soft,var(--banner)); border:1px solid var(--line); border-radius:16px; position:sticky; top:4px; z-index:5; }
+.hospSTab { display:flex; flex-direction:column; align-items:center; gap:2px; min-height:52px; justify-content:center; padding:6px 2px; border:0; border-radius:12px; background:none; color:var(--muted); font:inherit; font-size:13px; font-weight:700; cursor:pointer; line-height:1.2; text-align:center; }
+.hospSTab span { font-size:14px; } .hospSTab b { font-size:16px; color:var(--ink); }
+.hospSTab.on { background:var(--surface); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.14); }
+.hospSTab.due b { color:var(--bad); }
+.hospSBar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin:0 0 12px; font-size:13.5px; color:var(--muted); }
+.hospSBar label { display:flex; align-items:center; gap:6px; margin:0; font-size:13.5px; text-transform:none; letter-spacing:0; } .hospSBar select { width:auto; min-height:36px; padding:4px 8px; font-size:16px; margin:0; }
+.hospTonight i { font-style:normal; font-size:inherit; font-weight:700; color:var(--ink); margin:0; }
+.hospSavedLine { background:var(--goodSoft); color:var(--ink); border:1px solid var(--good); border-radius:14px; padding:10px 12px; margin:0 0 10px; font-size:14.5px; } .hospSavedLine .linkbtn { display:inline; padding:0; margin:0; width:auto; }
+.hospWhoKinds { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:6px 0; }
+.hospWhoKind { display:flex; flex-direction:column; align-items:center; gap:3px; min-height:62px; justify-content:center; padding:8px 2px; border:1.5px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; font-weight:700; cursor:pointer; line-height:1.2; text-align:center; }
+.hospWhoKind span { font-size:22px; } .hospWhoKind.on { border-color:var(--accent); background:var(--accentSoft); }
+.hospOneSex { display:flex; gap:8px; margin:8px 0 2px; }
+.hospFamRooms { margin:4px 0 12px; padding:10px 12px; border:1px solid var(--good); border-radius:14px; background:var(--goodSoft); font-size:14px; } .hospFamRooms > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.hospFamRoom { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; min-height:44px; padding:8px 14px; border:1.5px solid var(--good); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; cursor:pointer; } .hospFamRoom small { color:var(--muted); font-size:12.5px; }
+.hospNewRow { flex-wrap:nowrap; margin-bottom:8px; } .hospNewRow .btn { flex:1 1 0; min-width:0; padding:9px 6px; font-size:14px; letter-spacing:0; line-height:1.2; min-height:48px; }

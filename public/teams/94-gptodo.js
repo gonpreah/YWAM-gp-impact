@@ -45,7 +45,6 @@ var GD_TX={
   iLead:{en:'Problems and things in the way. Each one ends as a task, a project, or solved.',km:'បញ្ហា និងអ្វីដែលរារាំង។ នីមួយៗក្លាយជាកិច្ចការ គម្រោង ឬដោះស្រាយរួច។'}, iNone:{en:'No issues. Well done.',km:'គ្មានបញ្ហា។ ល្អណាស់។'}, iAdd:{en:'Add an issue',km:'បន្ថែមបញ្ហា'}, iQ:{en:'What is the problem?',km:'មានបញ្ហាអ្វី?'}, iTask:{en:'Make a task',km:'ធ្វើជាកិច្ចការ'}, iProj:{en:'New project',km:'គម្រោងថ្មី'}, iUp:{en:'Send to our department leader',km:'ផ្ញើទៅអ្នកដឹកនាំផ្នែក'}, iL10:{en:'Take to the L10',km:'យកទៅ L10'}, iTeam:{en:'Give to my team',km:'ឲ្យទៅក្រុមខ្ញុំ'}, iBack:{en:'Give it back',km:'ឲ្យត្រឡប់វិញ'}, iSolved:{en:'Solved',km:'ដោះស្រាយរួច'},
   iDo:{en:'What will we do about it?',km:'យើងនឹងធ្វើអ្វី?'}, iIs:{en:'Issue: {t}',km:'បញ្ហា៖ {t}'}, iNow:{en:'The issue is now a task.',km:'បញ្ហានេះឥឡូវជាកិច្ចការ។'}, iNowP:{en:'Now a project. How important is it?',km:'ឥឡូវជាគម្រោង។ សំខាន់ប៉ុណ្ណា?'}, iAdded:{en:'Added to Issues.',km:'បានបន្ថែមទៅបញ្ហា។'}, iSent:{en:'Sent.',km:'បានផ្ញើ។'}, iDone:{en:'Solved. Well done.',km:'ដោះស្រាយរួច។ ល្អណាស់។'}, iWhat:{en:'What was decided? (you can leave this empty)',km:'សម្រេចអ្វី? (ទុកទទេក៏បាន)'}, onAgenda:{en:'on the L10 agenda',km:'ក្នុងរបៀបវារៈ L10'}, withLead:{en:'With the leadership team',km:'នៅជាមួយក្រុមដឹកនាំ'}, fromMin:{en:'sent up by {name}',km:'ផ្ញើមកដោយ {name}'}, meet:{en:'Open the L10 meeting',km:'បើកកិច្ចប្រជុំ L10'}, iTaskOf:{en:'Now a task: {t}',km:'ឥឡូវជាកិច្ចការ៖ {t}'}, stuckOn:{en:'Stuck: {t}',km:'ជាប់គាំង៖ {t}'},
   week:{en:'This week',km:'សប្ដាហ៍នេះ'}, late:{en:'Overdue',km:'ហួសកំណត់'}, moreWk:{en:'{n} more this week',km:'{n} ទៀតក្នុងសប្ដាហ៍នេះ'}, afterN:{en:'After this week · {n}',km:'ក្រោយសប្ដាហ៍នេះ · {n}'}, noDay:{en:'No day yet · {n}',km:'មិនទាន់មានថ្ងៃ · {n}'}, pick:{en:'Pick',km:'ជ្រើស'}, showAll:{en:'Show all {n}',km:'បង្ហាញទាំង {n}'}, keyW:{en:'The circle:',km:'រង្វង់៖'}, gotDay:{en:'Now {d}.',km:'ឥឡូវ {d}។'},
-  guide:{en:'Learn the YWAM GP app',km:'រៀនប្រើកម្មវិធី YWAM GP'}, guSub:{en:'{d} of {n} · Next: {t}',km:'{d} ក្នុង {n} · បន្ទាប់៖ {t}'}, guNext:{en:'Next: {t}',km:'បន្ទាប់៖ {t}'}, guOpen:{en:'Open the guide',km:'បើកការណែនាំ'}, guOut:{en:'Off your top 3. The guide is under Projects → Mine.',km:'បានយកចេញ។ ការណែនាំនៅក្នុង គម្រោង → របស់ខ្ញុំ។'},
   asksTop:{en:'{name} asks: put “{t}” in your top 3?',km:'{name} សួរ៖ ដាក់ «{t}» ក្នុងអាទិភាព ៣ របស់អ្នក?'}, putIn3:{en:'☆ Put it in',km:'☆ ដាក់ចូល'}, notWk:{en:'Not this week',km:'មិនមែនសប្ដាហ៍នេះ'}, keep3:{en:'Keep my three',km:'ទុកទាំង ៣ ដដែល'},
   remind:{en:'👋 Remind',km:'👋 រំលឹក'}, reminded:{en:'✓ Reminded today',km:'✓ បានរំលឹកថ្ងៃនេះ'}, their3:{en:'☆ Put in their top 3',km:'☆ ដាក់ក្នុងអាទិភាព ៣ របស់គេ'}, their3ok:{en:'✓ For their top 3',km:'✓ សម្រាប់អាទិភាព ៣ របស់គេ'}, didRemind:{en:'{name} gets a reminder on their phone.',km:'{name} ទទួលបានការរំលឹកលើទូរស័ព្ទ។'}, didAdd:{en:'It is in {name}’s top 3 now.',km:'ឥឡូវវានៅក្នុងអាទិភាព ៣ របស់ {name}។'}, didAsk:{en:'{name} already has 3, so they are asked to swap one.',km:'{name} មាន ៣ ហើយ ដូច្នេះយើងសុំឲ្យគេប្ដូរមួយ។'}, noGiven:{en:'Nothing waiting on anyone.',km:'គ្មានអ្វីរង់ចាំអ្នកណាទេ។'}, theyDid:{en:'They finished · {n}',km:'គេបានធ្វើរួច · {n}'}, nOpen:{en:'{n} open',km:'នៅសល់ {n}'},
   teamT:{en:'Team',km:'ក្រុម'}, mineT:{en:'Mine',km:'របស់ខ្ញុំ'}, kanban:{en:'Kanban',km:'Kanban'}, k_todo:{en:'To do',km:'ត្រូវធ្វើ'}, k_doing:{en:'Doing',km:'កំពុងធ្វើ'}, k_done:{en:'Done',km:'រួច'}, rocks:{en:'Rocks',km:'ថ្មធំ'}, rocksH:{en:'Rocks · this quarter’s priorities',km:'ថ្មធំ · អាទិភាពត្រីមាសនេះ'}, details:{en:'Details',km:'លម្អិត'}, onlyYou:{en:'Only you',km:'តែអ្នក'}, onlyMe:{en:'Only me',km:'តែខ្ញុំ'}, sharedH:{en:'Shared with someone',km:'ចែករំលែកជាមួយគេ'}, sharedW:{en:'Shared with {name}',km:'ចែករំលែកជាមួយ {name}'}, byDay:{en:'by {d}',km:'មុន {d}'}, leads:{en:'{name} leads',km:'{name} ដឹកនាំ'},
@@ -188,8 +187,6 @@ function gdMyLists_(){ return gptLists_(null).filter(function(L){ if(L.scope!=='
 function gdLoose_(){ var T=gdT_(), s=T.show||'in'; if(T.kt==='own' || T.pf) return []; var all=((S.gpt||{}).lists||[]).filter(function(L){ return !L.onlyAssigned && L.scope!=='personal'; });
   return (s==='in' || s==='all' ? all.filter(function(L){ return L.mine && L.campus===S.me.campus; }) : all.filter(function(L){ return L.campus+'|'+L.dept+'|'+(L.ministry||'')===s; })).filter(function(L){ return gdIn_('list|'+L.id).some(function(x){ return !x.done; }); }); }
 function gdGuide_(){ return typeof guOn_==='function' && guOn_() && typeof guNext_==='function' && !!guNext_(); }
-/* learning the app is the first of everyone's top 3 until it is finished or swapped out — it never takes a place someone has filled */
-function gdGuTop_(){ return gdGuide_() && lsGet('gp-gd-noguide')!==(S.auth||{}).user && gdTop_().length<3; }
 
 function gdSegHtml_(on){
   var T=gdT_(), late=S.gpt ? gdLive_().filter(function(x){ return !x.done && !x.learn && x.due && x.due<=todayStr() && gdMine_(x); }).length : 0, cur=on==='calendar' ? '' : T.v;
@@ -227,9 +224,7 @@ function gdAgain_(){
   (inP ? ['gdOneTop','gdTasks','gdOneEnd'] : ['gdPage']).forEach(function(id){ var a=document.getElementById(id), b=tmp.querySelector('#'+id); if(a && b && a.innerHTML!==b.innerHTML) a.innerHTML=b.innerHTML; }); bindGd_(); }
 
 function gdTop3Html_(){
-  var it=gdTop_(), gu=gdGuTop_(), n=it.length+(gu?1:0), h='<section class="gdTop3" id="gdTop3"><h3>'+esc(gd_('top'))+' <span>'+esc(gd_('topN',{ n:n }))+'</span></h3>';
-  if(gu){ var gc=guCount_(), gm=guSteps_().length;
-    h+='<div class="gdT3" data-gdt3="g">'+guRing_(40)+'<button class="b" data-gu="open"><b>🧭 '+esc(gd_('guide'))+'</b><small>'+esc(gd_('guSub',{ d:gc, n:gm, t:gu_('s_'+guNext_().id) }))+' ›</small></button><button class="gdStar on" data-gda="guoff" aria-pressed="true" aria-label="'+esc(gd_('topRm'))+'">'+GD_STAR+'</button></div>'; }
+  var it=gdTop_(), n=it.length, h='<section class="gdTop3" id="gdTop3"><h3>'+esc(gd_('top'))+' <span>'+esc(gd_('topN',{ n:n }))+'</span></h3>';
   for(var i=0;i<it.length;i++){ var g=it[i];
     var p=ppickSplit_(g.ref||''), x=p[0]==='task' ? gdTask_(p[1]) : null, y=p[0]==='project' ? gdProj_(p[1]) : p[0]==='rock' ? rkFind_(p[1]) : null, dn=x ? x.done : goalItemPct(g)>=100, G=y ? gdProg_(p[0], y.id) : null;
     var hm=x && gdHomeName_(x), sub=x ? [gptWhen_(x), hm ? (hm.k==='rock' ? '🪨 ' : '📁 ')+hm.title : ''].filter(Boolean).join(' · ') || gd_('task') : y ? gd_(p[0])+(G.n ? ' · '+gd_('dOfN',{ d:G.done, n:G.n }) : '') : gd_('own');
@@ -250,7 +245,7 @@ function gdInboxHtml_(){
   var gv=gdGave_().filter(function(x){ return !x.done; }), iv=T.iv||'today', row=function(x){ return gdRow_(x); }, rowD=function(x){ return gdRow_(x, { nd:true }); };
   var h='<div class="gdSeg gdIv" role="group" id="gdIv">'+[['today',late.length+now.length],['week',late.length+now.length+wk.length],['given',gv.length]].map(function(v){ return '<button class="'+(iv===v[0]?'on':'')+'" data-gda="iv" data-gdv="'+v[0]+'" aria-pressed="'+(iv===v[0])+'">'+esc(gd_(v[0]==='week' ? 'week' : v[0]))+(v[1] ? ' · '+v[1] : '')+'</button>'; }).join('')+'</div>';
   if(iv==='given') return h+gdGivenHtml_(gv);
-  h+=gdTop3Html_();
+  h+=gdTop3Html_()+(gdGuide_() ? guInboxHtml_() : '');   // learning the app, right under my top 3 (95-guide.js)
   var req=((S.gpt||{}).tasks||[]).filter(function(x){ var L=gptListById_(x.listId); return x.status==='request' && x.by!==S.me.id && L && L.mine; });
   if(req.length) h+='<div class="gdCard"><div class="gdDayH">'+esc(gd_('asked'))+'</div>'+req.map(function(x){ return '<div class="gdIss"><b>'+esc(x.title)+'</b><small>'+esc(gd_('by',{ name:(x.from && x.from.label) || firstName_(gptPerson_(x.by).name) }))+'</small><div class="gdActs"><button class="gdPill pri" data-gda="req" data-gdid="'+esc(x.id)+'" data-gdv="1">'+esc(gd_('accept'))+'</button><button class="gdPill" data-gda="req" data-gdid="'+esc(x.id)+'" data-gdv="">'+esc(gd_('decline'))+'</button></div></div>'; }).join('')+'</div>';
   h+='<div class="gdCard" id="gdDays">';
@@ -292,7 +287,7 @@ function gdProjBar_(){
     (own ? '<span class="gdShow"></span>' : '<button class="gdShow" id="gdShow" data-gda="filt"><span>'+esc(gdShowName_())+'</span> <i aria-hidden="true">▾</i></button>')+
     '<span class="gdSeg gdLook" role="group">'+lk.map(function(v){ return '<button class="'+(L===v?'on':'')+'" data-gda="look" data-gdv="'+v+'" aria-pressed="'+(L===v)+'">'+esc(gd_(v))+'</button>'; }).join('')+'</span></div>';
 }
-function gdGuItem_(){ var T=gdT_(); return gdGuide_() && !T.pf && (T.kt==='own' || !T.show || T.show==='in' || T.show==='all'); }   // the guide is one of my projects
+function gdGuItem_(){ var T=gdT_(); return gdGuide_() && (!T.pf || T.pf==='r') && (T.kt==='own' || !T.show || T.show==='in' || T.show==='all'); }   // the guide is the first of my rocks (drawn as one, kept as none: 95-guide.js)
 function gdSubLine_(i){   // whose it is, how far, by when
   var y=i.y, g=gdProg_(i.k, y.id), op;
   if(i.k==='list'){ op=gdIn_(i.key).filter(function(x){ return !x.done; }).length; return ((y.members||[]).length ? '<em>'+esc(gd_('sharedW',{ name:[y.ownerId].concat(y.members).filter(function(id){ return id!==S.me.id; }).map(function(id){ return firstName_(gptPerson_(id).name); }).join(', ') }))+'</em>' : esc(gd_('onlyYou')))+' · '+esc(gd_('nOpen',{ n:op }))+gdLateN_(i.key); }
@@ -301,8 +296,10 @@ function gdSubLine_(i){   // whose it is, how far, by when
 function gdProjHtml_(){
   var T=gdT_(), L=gdLook_(), h=gdProjBar_(), I=gdItems_(), loose=gdLoose_();
   if(L==='kanban') return h+gdKanHtml_(I.concat(gdItems_(true)), loose);
-  if(!I.length && !(gdGuItem_() && T.kt==='own')) h+='<div class="gdCard" id="gdNothing"><p class="gdNone">'+esc(gd_(T.kt==='own' ? 'noOwn' : T.pf ? 'noMatch' : T.show && T.show!=='in' ? 'noProj0' : 'noIn'))+'</p>'+(T.kt!=='own' && (T.pf || !T.show || T.show==='in') ? '<button class="gdPill" data-gda="show" data-gdv="all">'+esc(gd_(pjLeads_() ? 'shAllL' : 'shAll'))+' ›</button>' : '')+'</div>';
-  h+=L==='list' ? gdListHtml_(I) : (I.length || gdGuItem_() ? '<div class="gdCols" id="gdCols" data-noptr>'+(gdGuItem_() ? guProjCol_() : '')+I.map(gdColHtml_).join('')+'</div>' : '');
+  var none='', gu=gdGuItem_(); if(!I.length && !(gu && (T.kt==='own' || T.pf))) none='<div class="gdCard" id="gdNothing"><p class="gdNone">'+esc(gd_(T.kt==='own' ? 'noOwn' : T.pf ? 'noMatch' : T.show && T.show!=='in' ? 'noProj0' : 'noIn'))+'</p>'+(T.kt!=='own' && (T.pf || !T.show || T.show==='in') ? '<button class="gdPill" data-gda="show" data-gdv="all">'+esc(gd_(pjLeads_() ? 'shAllL' : 'shAll'))+' ›</button>' : '')+'</div>';
+  if(!gu) h+=none;
+  h+=L==='list' ? gdListHtml_(I) : (I.length || gu ? '<div class="gdCols" id="gdCols" data-noptr>'+(gu ? guProjCol_() : '')+I.map(gdColHtml_).join('')+'</div>' : '');
+  if(gu) h+=none;   // the first rock is there: what isn't comes after it
   h+=gdTheirsHtml_(I.length)+gdLooseHtml_(loose);
   var fin=gdItems_(true); if(fin.length){ var on=T.dn==='fin'; h+='<button class="gdSec gdFold" data-gda="fold" data-gdv="fin" aria-expanded="'+on+'"><span>'+(on ? '▾ ' : '▸ ')+esc(gd_('doneP',{ n:fin.length }))+'</span></button>'+(on ? fin.map(gdAcHtml_).join('') : ''); }
   return h;
@@ -316,10 +313,9 @@ function gdAcHtml_(i){
   return '<section class="gdAc '+gdDc_(i.k, i.y)+(op?' open':'')+'" data-gdac="'+esc(i.key)+'"><button class="gdAcH" data-gda="exp" data-gdkey="'+esc(i.key)+'" aria-expanded="'+op+'"><span class="b"><b>'+gdPic_(i.k, i.y)+' '+esc(i.y.title)+' '+gdTag_(i.k, i.y)+'</b><small>'+gdSubLine_(i)+'</small></span>'+(i.k==='list' ? '' : gdBar_(g.pct))+'<span class="cv" aria-hidden="true">▾</span></button>'+
     (op ? '<div class="gdAcB">'+(l.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'<div class="gdAcF">'+gdAddRow_(i.key)+'<button class="linkbtn inline" data-gda="go" data-gdkey="'+esc(i.key)+'">'+esc(gd_('details'))+' ›</button></div></div>' : '')+'</section>'; }
 function gdListHtml_(I){
-  var of=function(f){ return I.filter(f); }, sec=function(t1, l){ return l.length ? '<div class="gdGh">'+t1+'</div>'+l.map(gdAcHtml_).join('') : ''; };
-  if(gdT_().kt==='own') return (gdGuItem_() ? guProjLine_() : '')+
-    sec('🔒 '+esc(gd_('onlyMe')), of(function(i){ return i.k!=='list' || !(i.y.members||[]).length; }))+sec('👥 '+esc(gd_('sharedH')), of(function(i){ return i.k==='list' && (i.y.members||[]).length; }));
-  return (gdGuItem_() ? guProjLine_() : '')+sec('🪨 '+esc(gd_('rocksH')), of(function(i){ return i.k==='rock'; }))+sec('📁 '+esc(gd_('projects')), of(function(i){ return i.k==='project'; }));
+  var of=function(f){ return I.filter(f); }, sec=function(t1, l, first){ return l.length || first ? '<div class="gdGh">'+t1+'</div>'+(first||'')+l.map(gdAcHtml_).join('') : ''; }, gu=gdGuItem_() ? guProjLine_() : '';
+  if(gdT_().kt==='own') return sec('🔒 '+esc(gd_('onlyMe')), of(function(i){ return i.k!=='list' || !(i.y.members||[]).length; }), gu)+sec('👥 '+esc(gd_('sharedH')), of(function(i){ return i.k==='list' && (i.y.members||[]).length; }));
+  return sec('🪨 '+esc(gd_('rocksH')), of(function(i){ return i.k==='rock'; }), gu)+sec('📁 '+esc(gd_('projects')), of(function(i){ return i.k==='project'; }));
 }
 function gdLooseHtml_(ls){
   var T=gdT_(); if(!ls.length) return ''; T.exp=T.exp||{};
@@ -331,7 +327,7 @@ function gdCol3_(i){ var y=i.y, g=gdProg_(i.k, y.id); if(y.status==='done' || (i
 function gdKanHtml_(I, loose){
   var n=loose.reduce(function(a, L){ return a+gdIn_('list|'+L.id).filter(function(x){ return !x.done; }).length; }, 0);
   var card=function(i){ var g=gdProg_(i.k, i.y.id); return '<div class="leadCard gdKc '+gdDc_(i.k, i.y)+'" data-gdk="'+esc(i.key)+'" role="button" tabindex="0"><div class="leadTitle">'+esc(i.y.title)+'</div><small>'+esc(gdOwn_(i.y) ? '' : pjTeamName_(i.y))+(g.n ? ' · '+g.done+'/'+g.n : '')+'</small>'+gdTag_(i.k, i.y)+'</div>'; };
-  var lane=function(k, t1){ var l=I.filter(function(i){ return i.k===k; }); return '<div class="gdGh">'+t1+'</div><div class="leadCols" data-gdlane="'+k+'">'+['todo','doing','done'].map(function(c){ var m=l.filter(function(i){ return gdCol3_(i)===c; }); return '<div class="leadCol" data-gdkcol="'+c+'"><div class="leadColHead"><span>'+esc(gd_('k_'+c))+'</span><span class="leadColN">'+m.length+'</span></div>'+(c==='done' ? gdDoneCol_(m, card) : m.map(card).join(''))+'</div>'; }).join('')+'</div>'; };
+  var lane=function(k, t1){ var l=I.filter(function(i){ return i.k===k; }), gu=k==='rock' && gdGuItem_() ? (guCount_() ? 'doing' : 'todo') : ''; return '<div class="gdGh">'+t1+'</div><div class="leadCols" data-gdlane="'+k+'">'+['todo','doing','done'].map(function(c){ var m=l.filter(function(i){ return gdCol3_(i)===c; }); return '<div class="leadCol" data-gdkcol="'+c+'"><div class="leadColHead"><span>'+esc(gd_('k_'+c))+'</span><span class="leadColN">'+(m.length+(gu===c ? 1 : 0))+'</span></div>'+(gu===c ? guKanCard_() : '')+(c==='done' ? gdDoneCol_(m, card) : m.map(card).join(''))+'</div>'; }).join('')+'</div>'; };
   return (n ? '<button class="gdLooseBar" data-gda="golo">📌 '+esc(gd_(n===1 ? 'loose1' : 'looseN',{ n:n }))+' ›</button>' : '')+'<div class="g4LeadBoard" id="gdKan">'+lane('rock', '🪨 '+esc(gd_('rocksH')))+lane('project', '📁 '+esc(gd_('projects')))+'</div><p class="hint">'+esc(t('Tap a card to open it. Hold and drag it to move it.'))+'</p>';
 }
 /* a finished column never grows long (30 Dec 2026, Uriah: "when they're done make it a satisfying archived thing"): it shows what was finished today,
@@ -455,7 +451,7 @@ function gdSheetHtml_(){
     b='<h3>'+esc(gd_('putQ',{ t:pt.title }))+'</h3>'+(into.map(function(q){ return '<button class="gdBox '+gdDc_(q[0], q[1])+'" data-gda="put" data-gdkey="'+q[0]+'|'+esc(q[1].id)+'"><b>'+gdPic_(q[0], q[1])+' '+esc(q[1].title)+'</b><small>'+esc(pjTeamName_(q[1]))+'</small></button>'; }).join('') || '<p class="gdNone">'+esc(gd_('putNo'))+'</p>'); }
   if(H.k==='newi' || H.k==='solve'){ lab=gd_(H.k==='newi' ? 'iQ' : 'iWhat'); var si=H.k==='solve' && gdIssue_(H.id);
     b='<h3>'+esc(gd_(H.k==='newi' ? 'iQ' : 'iSolved'))+'</h3>'+(si ? '<p class="gdLead">'+esc(si.title)+'</p>' : '')+'<input type="text" id="gdIIn" class="gdBig" maxlength="200" placeholder="'+esc(gd_(H.k==='newi' ? 'iQ' : 'iWhat'))+'" aria-label="'+esc(lab)+'" value="'+esc(H.text||'')+'"><button class="btn" data-gda="'+(H.k==='newi' ? 'igo' : 'sgo')+'">'+esc(gd_(H.k==='newi' ? 'iAdd' : 'iSolved'))+'</button>'; }
-  if(H.k==='swap'){ lab=gd_('full'); b='<h3>'+esc(gd_('full'))+'</h3><p class="gdLead">'+esc(gd_('fullQ'))+'</p>'+(gdGuTop_() ? gdOpt_('swap', '🧭', gd_('guide'), '', 'data-gdi="-1"') : '')+gdTop_().map(function(g, i){ return gdOpt_('swap', '★', g.text, '', 'data-gdi="'+i+'"'); }).join('')+'<button class="btn ghost" data-gda="close">'+esc(gd_('keep3'))+'</button>'; }
+  if(H.k==='swap'){ lab=gd_('full'); b='<h3>'+esc(gd_('full'))+'</h3><p class="gdLead">'+esc(gd_('fullQ'))+'</p>'+gdTop_().map(function(g, i){ return gdOpt_('swap', '★', g.text, '', 'data-gdi="'+i+'"'); }).join('')+'<button class="btn ghost" data-gda="close">'+esc(gd_('keep3'))+'</button>'; }
   if(H.k==='pick3'){ lab=gd_('top'); var used={}; gdTop_().forEach(function(g){ used[g.ref]=1; });
     var ro=gdRocks_('now').filter(function(q){ return q.status!=='done'; }).map(function(q){ return ['rock|'+q.id, '🪨', q.title, gd_('rock')]; }), po=gdProjs_().filter(function(q){ return q.status!=='done' && (q.owner===S.me.id || gdPn_(q)<3); }).map(function(q){ return ['project|'+q.id, '📁', q.title, gd_('project')]; }),
       to=gdLive_().filter(function(q){ return !q.done && gdMine_(q); }).sort(function(a, c){ return (a.learn?1:0)-(c.learn?1:0) || (a.due||'9').localeCompare(c.due||'9') || (a.pri||4)-(c.pri||4); }).slice(0, 25).map(function(q){ return ['task|'+q.id, '○', q.title, [gptWhen_(q), (gdHomeName_(q)||{ title:gd_('inbox') }).title].filter(Boolean).join(' · ')]; });
@@ -544,7 +540,7 @@ function gdGoals_(items, msg){ if(S.busy) return; S.busy=true; var T=gdT_(); if(
 function gdRefName_(ref){ var p=ppickSplit_(ref), y=p[0]==='task' ? gdTask_(p[1]) : p[0]==='rock' ? rkFind_(p[1]) : gdProj_(p[1]); return y ? y.title : ''; }
 function gdStar_(ref){ var l=gdTop_(), n=gdRefName_(ref); gpTap();
   if(gdTopHas_(ref)) return gdGoals_(l.filter(function(i){ return i.ref!==ref; }), gd_('topOut'));
-  if(!n) return; if(l.length+(gdGuTop_()?1:0)>=3){ gdT_().sheet={ k:'swap', ref:ref }; render(); return; }
+  if(!n) return; if(l.length>=3){ gdT_().sheet={ k:'swap', ref:ref }; render(); return; }
   gdGoals_(l.concat([{ text:n, pct:0, metricKey:'', ref:ref }]), gd_('topIn')); }
 function gdQuickGo_(){
   var T=gdT_(), H=T.sheet; if(!H || H.busy) return; var q=gdQ_(), p=ppickSplit_(q.to); if(!q.title){ showMsg(gd_('need')); return; }
@@ -623,7 +619,6 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='exp'){ T.exp[key]=!T.exp[key]; render(); return; } if(a==='golo'){ T.look='list'; T.pf=''; gdLoose_().forEach(function(L){ T.exp['list|'+L.id]=true; }); render(); var lo=document.querySelector('.gdLoose'); if(lo) lo.scrollIntoView({ block:'start', behavior:'smooth' }); return; }
     if(a==='putin') return gdOpenSheet_({ k:'putin', id:id }); if(a==='put'){ var pid0=H.id; T.sheet=null; T.exp[key]=true; return gdPut_(pid0, key); }
     if(a==='ndall'){ T.ndAll=true; render(); return; } if(a==='give'){ x=gdTask_(id); if(!x) return; x.due=v; render(); gdSave_({ id:id, due:v }, function(){ showMsg(gd_('gotDay',{ d:gptWhen_({ due:v }) })); }, function(){ x.due=''; }); return; } if(a==='givep') return gdOpenSheet_({ k:'task', id:id, more:true });
-    if(a==='guoff'){ lsSet('gp-gd-noguide', S.auth.user); showMsg(gd_('guOut')); render(); return; }
     if(a==='askno') return gdRun_('gpTaskNudge', [id, S.me.id, 'no']);
     if(a==='nudge'){ var nw=el.getAttribute('data-gdwho'), nn=firstName_(gptPerson_(nw).name); el.disabled=true; return gdRun_('gpTaskNudge', [id, nw, v], function(d){ showMsg(gd_(d.did==='added' ? 'didAdd' : d.did==='asked' ? 'didAsk' : v==='top3' ? 'their3ok' : 'didRemind',{ name:nn }), 5000); }); }
     if(a==='nk'){ H.kind=v; render(); return; } if(a==='npri'){ H.pri=i; render(); return; } if(a==='nday'){ H.due=v; H.time=''; H.more=false; render(); return; } if(a==='nmore' || a==='tmore' || a==='emore'){ H.more=!H.more; render(); return; }
@@ -638,7 +633,7 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='tpri'){ x=gdTask_(H.id); if(!x || (x.pri||4)===i) return; x.pri=i; render(); gdSave_({ id:x.id, pri:i }); return; }
     if(a==='linego') return gdLineGo_();
     if(a==='qgo') return gdQuickGo_(); if(a==='pick3') return gdOpenSheet_({ k:'pick3' });
-    if(a==='swap'){ var l=gdTop_(), n=gdRefName_(H.ref); if(i<0){ lsSet('gp-gd-noguide', S.auth.user); i=l.length; } l[i]={ text:n, pct:0, metricKey:'', ref:H.ref }; return gdGoals_(l, gd_('swapped')); }
+    if(a==='swap'){ var l=gdTop_(), n=gdRefName_(H.ref); l[i]={ text:n, pct:0, metricKey:'', ref:H.ref }; return gdGoals_(l, gd_('swapped')); }
     if(a==='t3tick'){ var g=gdTop_(); if(!g[i]) return; var was=goalItemPct(g[i]); g[i]=Object.assign({}, g[i], { pct:was>=100 ? 0 : 100, done:was<100 }); if(was<100 && typeof gpConfetti==='function') gpConfetti(); return gdGoals_(g); }
     if(a==='resched'){ var late=gdLive_().filter(function(y){ return !y.done && !y.learn && y.due && y.due<todayStr() && gdMine_(y); }), next=function(){ var y=late.shift(); if(y) gdSave_({ id:y.id, due:todayStr() }, next); }; next(); return; }
     if(a==='req'){ run('respondGpTask',[S.auth.user, S.auth.pin, id, !!v],function(d){ if(d && d.ok) gptTake_(d); else showMsg(gd_('notSaved')); render(); }); return; }

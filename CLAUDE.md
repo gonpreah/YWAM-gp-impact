@@ -9642,11 +9642,15 @@ longer makes it by itself — a first-90-days plan still makes its own; rocks al
 - **Ten steps in four chapters** (`GUIDE`; the server's `GUIDE_STEPS` holds the same ids): Your people (find your mentor, ask for a mentor, ask for a
   1-on-1) · Your week (weekly goals, chores and cooking) · Our base (team and structure, the leave form) · Tasks and projects (add a task, open a
   project, star a top 3).
-- **Where it lives** (Andrew, 30 Dec 2026: "I don't like the little bar on the home page … move that into our weekly goal, and in projects that little card"): no card on My
-  Home. **Weekly goals** has it as a first row (`guGoalRow_`, `#guGoal`; the Beta view's goals box a line, `.hwGu`; ✕ takes it out of the goals and GP Tasks' top 3,
-  `gp-gd-noguide`). **GP Tasks → Projects**, Team and Mine: its own card first, all ten steps on it (`guProjCol_` on the Board, `guProjLine_` dropping down in the List,
-  `#gdGuide`, `[data-guln]`). **A ring** (`guRing_`, n/10) fills a little with each step, from where it was. All of it goes once the ten are done. The page with the chapters
-  (`S.view='guide'`, `guideHtml_`, `#guPage`) opens from any of them.
+- **Where it lives: GP Tasks, never My Home** (Andrew, 30 Dec 2026: "Don't have it on My Home. Move it into GP Tasks, in the projects, like a rock … and in the
+  Inbox as well, right underneath my top 3 … make it kind of flow together"; for a day it was a row in the weekly goals and took a top 3 place).
+  - **Projects** (Team and Mine; not when one team or a project priority is picked): the first of the rocks, `#gdGuide` — a column on the Board (`guProjCol_`), a line
+    under 🪨 Rocks in the List (`guProjLine_`), a card in the rocks' To do / Doing on the Kanban (`guKanCard_`). The steps still to do are its tasks (`[data-guln]`,
+    a gdTask's look): the words are Show me, the circle ticks it. **Only drawn as a rock**: nothing is in the store, so no count, scorecard or limit sees it.
+  - **Inbox**: one line right under My top 3 (`guInboxHtml_`, `#guIn`, taking none of the three places): the ring, the next step, a tap is Show me; ✕ hides
+    it there on that phone (`gp-gd-noguide`), Projects keeps it.
+  - **A ring** (`guRing_`, n/10) fills a little with each step, from where it was. All of it goes once the ten are done. The page with the chapters
+    (`S.view='guide'`, `guideHtml_`, `#guPage`) opens from its name in Projects; ← goes back to Projects or the Inbox (`S.guFrom`).
 - **Show me** (`guShow_`): goes to My Home first, then rings each thing to tap in turn (`#guideRing`, the learn ring's own CSS; each step's `path` is
   [selector, words]); the person taps the real thing. On the last screen: "🎉 You found it!", what to do there, **Done ✓** (`[data-gu="done|id"]`).
   "I know this one ✓" ticks without walking; lost → "Take me to My Home". A chapter's last step brings confetti and a cheer (`#guCheer`).
@@ -9836,6 +9840,16 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   "+n this week", a link to the Scorecard. The first four weeks of a year still show last year's. Not where the page already leads with its own numbers (`MK_OWN`). **Never tasks or
   projects on a Dashboard** (Andrew: "in dashboard, it should just show the big things … the metrics that you're tracking").
 - tests/test-minproj-ui.mjs (`MP_SHOTS=<folder>`). Words inline (`MP_TX`), Khmer a draft. sw.js SHELL v107.
+
+## SR Hospitality: Stays in four tabs; a couple or a family in one tap (30 Dec 2026, Andrew)
+"When you add in a couple or a family, it's quite confusing … I don't know what this coming later is … a lot of scrolling … maybe like tabs … not things get lost." Where the notes on Stays above differ, this is how it is.
+- **Stays = ⏳ Needs beds · 📅 Coming · 🏠 Here now · 👋 Left** (`#hospSTabs`, `[data-hosps]`, `S.hospSec`; opens on Needs beds while anyone is in it). `hospLists_(H, cat)` puts everyone in ONE list: Needs beds =
+  requests and bookings with beds still to pick, together, by the day they come (someone already here without a bed is under Here now too); Coming = every bed picked, by Today and tomorrow / 7 days / after that.
+  No "Waiting for beds", "Arriving", "Coming later" sections, no tiles. The name search, Show (`#hospCatSel`) and "n here tonight · n beds free" are on every tab. Links set `S.hospTab='req'` as before.
+- **Cancel or ← on a booking changes nothing and says so**, back where the list was (`hospFormShut_`). A save says where it went (`#hospSavedLine`, See it ›); saved with beds missing, it stays under Needs beds.
+- **How many? = One person · A couple · A family · A group** (`hospWhoKind_`, `hospSetWho_`, `[data-hfwho]`): a couple is two beds, a family only asks how many beds. Both go in ONE room (`hospFamPick_`; never split into
+  the men's and women's rooms) and the rooms that hold them are one tap each (`#hospFamRooms`; a men's or women's dorm only when no other room fits). The guest link asks the same (`stayRequest {family, people}`; `family` on the request).
+- Words inline (`HS_TX`), Khmer a draft. tests/test-hospitality-page.mjs, test-hospitality.mjs, test-portal-page.mjs.
 
 ## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
 - **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health

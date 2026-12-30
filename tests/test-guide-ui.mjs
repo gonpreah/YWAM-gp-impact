@@ -1,4 +1,4 @@
-/* The guide, "Learn the YWAM GP app" (teams/95-guide.js) against the real api.js: the row in the weekly goals, the card in Projects, the page, every step walked from
+/* The guide, "Learn the YWAM GP app" (teams/95-guide.js) against the real api.js: the first rock in Projects (board, list, Kanban), the line under My top 3 in the Inbox, nothing on My Home, the page, every step walked from
    My Home with the ring on something real at each stage, Done, confetti at a chapter's end, what the server keeps. GU_SHOTS=<folder> saves
    pictures. Made-up names. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
@@ -67,23 +67,38 @@ const w = (ms) => p.waitForTimeout(ms || 500);
 const shot = async (n) => { if (process.env.GU_SHOTS) await p.screenshot({ path: path.join(process.env.GU_SHOTS, n + '.png') }); };
 await w(600);
 const flat = async (sel) => (await p.innerText(sel).catch(() => '')).replace(/\s+/g, ' ').replace(/ ?\/ ?/g, '/');
-ok('My Home has no card of its own for it: it is a row in the weekly goals, with its ring at 0/10 and the next step', !(await p.$('#guCard')) && !!(await p.$('#sec-goals #guGoal .guRing')) && /0\/10/.test(await flat('#guGoal')) && /Find your mentor/.test(await flat('#guGoal')), await flat('#guGoal'));
+ok('My Home says nothing of it', !(await p.$('#main [data-gu], #main .guRing')) && !/Learn the YWAM GP app/.test(await flat('#main')));
 ok('the 32-task starter rock is not made any more', !(mem.rocks && (mem.rocks.rocks || []).some((x) => x.learn)));
-await p.locator('#guGoal').scrollIntoViewIfNeeded(); await shot('1-home');
-/* in Projects: its own card first, every step on it; ticking one fills the ring */
-await p.evaluate(() => { S.view = 'tasks'; gdGo_('projects'); gdT_().look = 'board'; render(); }); await w(900);
-ok('Projects: the guide is a card with all ten steps, under Team too', (await p.$$('#gdGuide.gdCol [data-guln]')).length === 10 && await p.evaluate(() => gdT_().kt !== 'own'));
+/* the Inbox: one line right under My top 3, taking none of its places */
+await p.evaluate(() => { S.view = 'tasks'; gdGo_('today'); }); await w(900);
+ok('the Inbox: one line right under My top 3, with the ring and the next step', await p.evaluate(() => { const g = document.getElementById('guIn'); return !!g && g.previousElementSibling === document.getElementById('gdTop3') && !!g.querySelector('.guRing'); }) && /0\/10/.test(await flat('#guIn')) && /Next: Find your mentor/.test(await flat('#guIn')) && /0 of 3/.test(await flat('#gdTop3 h3')), await flat('#guIn'));
+await shot('1-inbox');
+await p.click('#guIn .guInB'); await w(700);
+ok('… a tap on it is Show me: My Home, with the ring', await p.evaluate(() => S.view === 'week' && S.guide && S.guide.id === 'mentor' && !!document.getElementById('guideRing')));
+/* in Projects: the first rock, its steps as its tasks; ticking one fills the ring */
+await p.evaluate(() => { guStop_(); S.view = 'tasks'; gdGo_('projects'); gdT_().look = 'board'; render(); }); await w(900);
+ok('Projects, board: the first column, a rock like the others, its ten steps as its tasks, under Team too', (await p.$$('#gdGuide.gdCol.rk .gdTask[data-guln]')).length === 10 && await p.evaluate(() => gdT_().kt !== 'own' && document.querySelector('#gdCols').firstElementChild.id === 'gdGuide') && /🪨 Learn the YWAM GP app/.test(await flat('#gdGuide .gdColH')));
 const vars = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('#gdGuide .guRing')); return [parseFloat(c.getPropertyValue('--ga')), parseFloat(c.getPropertyValue('--gb'))]; });
-const o0 = (await vars())[1]; await p.click('#gdGuide [data-guln="goals"] .guTick'); await w(300); const o1 = await vars();
-ok('a step ticked there fills the ring, from where it was, and says 1/10', o1[1] < o0 && o1[0] > o1[1] && /1\/10/.test(await flat('#gdGuide .guRing')), [o0, o1]);
-await w(1300); await shot('1b-projects');
-await p.click('#gdGuide [data-guln="goals"] .guTick'); await w(300);
-await p.evaluate(() => { gdT_().look = 'list'; render(); }); await w(300); await p.click('#gdGuide [data-gu="list"]'); await w(300);
-ok('as a List: one line that drops down to its steps', (await p.$$('#gdGuide.gdAc.open [data-guln]')).length === 10); await shot('1c-list');
-await p.evaluate(() => { gdT_().look = 'board'; S.view = 'week'; render(); }); await w(400);
-await p.click('#guGoal [data-gu="open"]'); await w();
+const o0 = (await vars())[1]; await p.click('#gdGuide [data-guln="goals"] .gdCk'); await w(300); const o1 = await vars();
+ok('a step ticked there fills the ring, from where it was, says 1/10 and leaves the open ones', o1[1] < o0 && o1[0] > o1[1] && /1\/10/.test(await flat('#gdGuide .guRing')) && (await p.$$('#gdGuide [data-guln]')).length === 9, [o0, o1]);
+await w(1300); await shot('1b-board');
+await p.evaluate(() => { gdT_().look = 'list'; render(); }); await w(300);
+ok('list: first under Rocks, one line', await p.evaluate(() => /Rocks/.test(document.getElementById('gdGuide').previousElementSibling.textContent) && !document.querySelector('#gdGuide [data-guln]')));
+await shot('1c-list'); await p.click('#gdGuide [data-gu="list"]'); await w(300);
+ok('… that drops down to its steps', (await p.$$('#gdGuide.gdAc.open [data-guln]')).length === 9); await shot('1d-list-open');
+await p.evaluate(() => { gdT_().look = 'kanban'; render(); }); await w(300);
+ok('Kanban: a card in the rocks’ Doing, counted there', await p.evaluate(() => { const c = document.querySelector('[data-gdlane="rock"] [data-gdkcol="doing"]'); return !!c && !!c.querySelector('#gdGuide') && c.querySelector('.leadColN').textContent === '1'; })); await shot('1e-kanban');
+await p.evaluate(() => { gdT_().look = 'board'; gdT_().pf = 'r'; render(); }); await w(300);
+ok('asked for rocks alone it is there; for one team it is not', !!(await p.$('#gdGuide')) && await p.evaluate(() => { gdT_().pf = ''; gdT_().kt = 'own'; render(); const own = !!document.getElementById('gdGuide'); gdT_().kt = 'team'; gdT_().show = pjTeams_()[0].key; render(); const team = !!document.getElementById('gdGuide'); gdT_().show = ''; render(); return own && !team; }));
+ok('it is no rock in the store', !(mem.rocks && (mem.rocks.rocks || []).length) && await p.evaluate(() => !gdItems_().some((i) => i.k === 'rock')));
+await p.evaluate(() => { guMark_('goals', false); render(); }); await w(200);
+await p.click('#gdGuide [data-gu="open"]'); await w();
 ok('the page: four chapters, the first open with its three steps', (await p.$$('[data-guch]')).length === 4 && (await p.$$('[data-guch="people"] [data-gustep]')).length === 3);
 await shot('2-page');
+await p.click('#guPage [data-gu="back"]'); await w(); ok('← goes back to Projects', await p.evaluate(() => S.view === 'tasks' && gdT_().v === 'projects'));
+await p.evaluate(() => gdGo_('today')); await w(); await p.click('#guIn [data-gu="hide"]'); await w(300);
+ok('✕ hides it in the Inbox only', !(await p.$('#guIn')) && await p.evaluate(() => { gdGo_('projects'); return !!document.getElementById('gdGuide'); }));
+await p.evaluate(() => { localStorage.removeItem('gp-gd-noguide'); S.view = 'week'; render(); });
 
 /* every step: Show me starts on My Home, and the ring sits on something real until the end */
 const ring = () => p.evaluate(() => { const g = document.getElementById('guideRing'); if (!g) return null; return { say: g.getAttribute('data-gusay'), end: g.getAttribute('data-guend') === '1', shown: !g.firstChild.hidden, view: S.view }; });
@@ -102,11 +117,12 @@ for (const s of steps) {
 }
 ok('all ten are kept on the server', Object.keys(mem.staff.find((x) => x.id === 'nel').guide.done).length === 10, mem.staff.find((x) => x.id === 'nel').guide);
 await p.evaluate(() => { guStop_(); S.view = 'week'; render(); }); await w();
-ok('finished: it leaves the weekly goals', !(await p.$('#guGoal')));
+ok('finished: it is gone from the Inbox and from Projects', await p.evaluate(() => { gdGo_('today'); const a = !document.getElementById('guIn'); gdGo_('projects'); const b = !document.getElementById('gdGuide'); S.view = 'week'; render(); return a && b; }));
 await p.evaluate(() => { S.me.guide = null; localStorage.removeItem('gp-guide'); S.beta = Object.assign({}, S.beta, { open: { gptodo: 1 }, tester: false }); render(); });
-ok('in beta: someone without it has no card, no page, and keeps the starter rock', await p.evaluate(() => { const a = !document.getElementById('guGoal') && learnAuto_(); S.view = 'guide'; render(); const b = !document.getElementById('guPage'); S.view = 'week'; return a && b; }));
+ok('in beta: someone without it has no card, no page, and keeps the starter rock', await p.evaluate(() => { gdGo_('today'); const a = !document.getElementById('guIn') && learnAuto_(); S.view = 'guide'; render(); const b = !document.getElementById('guPage'); S.view = 'week'; return a && b; }));
 await p.evaluate(() => { localStorage.setItem('gp-beta-view', '1'); S.beta = Object.assign({}, S.beta, { tester: true }); render(); });
-ok('… and an admin with the Beta view on has it', await p.evaluate(() => !!document.querySelector('#guGoal, .hwGu') && !learnAuto_()));
+ok('… and an admin with the Beta view on has it', await p.evaluate(() => { gdGo_('today'); return !!document.getElementById('guIn') && !learnAuto_(); }));
+ok('… and nothing of it on the Beta view’s My Home', await p.evaluate(() => { S.view = 'week'; render(); return !!document.getElementById('hmWidgets') && !document.querySelector('#main [data-gu], #main .guRing'); }));
 ok('nothing wider than the phone, no errors', !(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) && !errs.length, errs);
 
 console.log('=== other people, with real taps: what the ring is on must be what a finger hits ===');
@@ -118,6 +134,8 @@ await Promise.all(WHO.map(async ([u, lang, beta, W]) => {
   await q.route('**fonts.g**', (x) => x.abort());
   await q.addInitScript(([u, lang, beta]) => { localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); localStorage.setItem('gp-guide-test', '1'); localStorage.setItem('gp-lang', lang); localStorage.setItem('gp-beta-view', beta ? '1' : '0'); }, [u, lang, beta]);
   await q.goto(BASE + '/teams.html'); await q.waitForFunction(() => !S.bootStale && S.me && S.me.id && document.querySelector('nav.bottom button'), null, { timeout: 40000 }); await q.waitForTimeout(700);
+  if (u === 'has') { const wide = []; for (const [v, look] of [['today', 'board'], ['projects', 'board'], ['projects', 'list']]) { await q.evaluate(([v, look]) => { gdT_().look = look; S.guList = true; document.documentElement.dataset.theme = 'dark'; gdGo_(v); }, [v, look]); await q.waitForTimeout(700); if (await q.evaluate(() => document.documentElement.scrollWidth > innerWidth || !document.querySelector('#guIn, #gdGuide'))) wide.push(v + look); if (process.env.GU_SHOTS) await q.screenshot({ path: path.join(process.env.GU_SHOTS, 'km-' + v + '-' + look + '.png') }); }
+    ok('in Khmer, 320px: the line and the rock fit', !wide.length, wide); }
   const bad = []; let said = '';
   for (const s of steps) {
     await q.evaluate((id) => guShow_(id), s.id); let end = false, trail = [];
