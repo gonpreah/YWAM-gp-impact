@@ -10005,3 +10005,4 @@ On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a 
   `appRepPh:<id>`; ten a day). Admins get the bell and a push, and see it on top of Admin → App problems: **Copy for Claude**, Working on it, Fixed with a word back (`appReports`), which the sender hears. `appReportPhoto` for admins and the sender.
   Claude with a Connect Claude key reads the same list (`appReports`).
 - tests/test-popup-ui.mjs (`POP_SHOTS=<folder>`).
+- **Project | Rock | List is in the New sheet's sticky head** (`kinds` in gdSheetHtml_, `.gdTopH > .gdKinds`; just the names while typing, in the title's place held sideways): the keyboard used to scroll it away. tests/test-gp-tasks-fit-ui.mjs.

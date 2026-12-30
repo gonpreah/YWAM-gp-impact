@@ -476,7 +476,8 @@ function gdSheetHtml_(){
      you're typing"): the keyboard comes up under it, so nothing has to move, and Add / Done is never behind the keyboard */
   if(GD_TYPE[H.k]){ var btn=''; b=b.replace(/<button class="btn"([^>]*data-gda="(?:qgo|pgo|ego|lgo|igo|sgo|close)"[^>]*)>([^<]*)<\/button>/, function(m, at, tx){ btn='<button class="btn"'+at+'>'+(/"(?:qgo|pgo|igo)"/.test(at) && !H.busy ? esc(gd_('addBtn')) : tx)+'</button>'; return ''; });
     if(!H.iss) b=b.replace(/^<h3>[^<]*<\/h3>/, ''); var tt=H.k==='newp' ? gd_(H.kind==='list' ? 'newL' : H.kind==='rock' ? 'newR' : 'newPj') : H.k==='task' ? gd_('task') : H.k==='edit' || H.k==='editl' ? gd_('editP') : H.k==='solve' ? gd_('iSolved') : lab;
-    b='<div class="gdTopH">'+(['task','edit','editl','ppl'].indexOf(H.k)>-1 ? '<span></span>' : '<button class="gdX" data-gda="close" aria-label="'+esc(gd_('cancel'))+'">✕</button>')+'<b>'+esc(tt)+'</b>'+btn+'</div>'+b; }
+    var kinds=''; if(H.k==='newp') b=b.replace(/<div class="gdKinds"[\s\S]*?<\/div>/, function(m){ kinds=m; return ''; });   // Project | Rock | List stays in the head: with the keyboard up the sheet scrolled it away
+    b='<div class="gdTopH">'+(['task','edit','editl','ppl'].indexOf(H.k)>-1 ? '<span></span>' : '<button class="gdX" data-gda="close" aria-label="'+esc(gd_('cancel'))+'">✕</button>')+'<b>'+esc(tt)+'</b>'+btn+kinds+'</div>'+b; }
   return '<div class="scrim gdScrim" data-gda="close"></div><div class="gtSheet gdSheet'+(GD_TYPE[H.k]?' gdType':'')+'" id="gdSheet" role="dialog" aria-label="'+esc(lab)+'">'+b+'</div>';
 }
 var GD_TYPE={ ppl:1, quick:1, task:1, newp:1, edit:1, editl:1, newi:1, solve:1 };
