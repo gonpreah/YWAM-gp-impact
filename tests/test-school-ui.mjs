@@ -91,7 +91,7 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   await page.click('.mmTabs [data-mmtab="mmplan"]'); await page.waitForSelector('#mmPlan');
   const plan = await page.$$eval('[data-mmplan]', b => b.map(x => x.getAttribute('data-mmplan')));
   await page.click('.mmTabs [data-mmtab="sctoday"]'); await wait(page, 300);
-  ok('YDC (classroom tracking, live since 18 Dec 2026): Dashboard · Class · Grades · Students · By quarter · Our tools (Level test · Tests · Payments · Finance) · Our plan (Rocks · Tasks) — no Scorecard', tabs.join() === 'Dashboard,Class,Grades,Students,By quarter,Our tools,Our plan' && tools.join() === 'Level test,Tests,Payments,Finance' && plan.join() === 'okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
+  ok('YDC (classroom tracking, live since 18 Dec 2026): Dashboard · Class · Grades · Students · By quarter · Our tools (Parents · Level test · Tests · Payments · Finance) · Our plan (Rocks · Tasks) — no Scorecard', tabs.join() === 'Dashboard,Class,Grades,Students,By quarter,Our tools,Our plan' && tools.join() === 'Parents,Level test,Tests,Payments,Finance' && plan.join() === 'okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
   ok('with no classes yet, Today says to set up', !!(await page.$('#schNoClass')) && !!(await page.$('#schSetupGo')));
   await page.click('#schSetupGo'); await wait(page, 400);
   await page.click('#schAddLoc'); await wait(page, 300);

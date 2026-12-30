@@ -880,6 +880,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
 var MM_SHELL_KEYS=['mediadash','mediaplan','mediakit','somdhr','somdhelp','teamsdb','stus','evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scgrade','scplace','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');
+MM_SHELL_KEYS.push('scfam');   // YDC: parents and enrollment (teams/95-ydcfam.js)
 MM_SHELL_KEYS.push('skhome');   // a community school's Dashboard (teams/85-schoolhome.js)
 MM_SHELL_KEYS.push('hrdash','hrpeople');   // HR's Dashboard and People (teams/78-hrdash.js)
 MM_SHELL_KEYS.push('evhub','cnhome','cnfollow');   // Community Night (teams/79-cnight.js)
@@ -971,7 +972,7 @@ var MM_TOOL_INFO={
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],
   stus:['🎓','Every student, their mentor and strengths, and the class link'],
   till:['🧾','Take orders and count the day’s sales'], rota:['🗓️','Who is on which shift'], week:['📈','The week’s cups, sales and best sellers'], setup:['⚙️','Menu, checklists and shifts'],
-  scplace:['🧭','The English level test: the link to send, and who it placed'], yfin:['💰','Fees in, expenses, advances and the rent'],
+  scfam:['👨‍👩‍👧','The link and QR for parents, who is waiting to start, and payments to check'], scplace:['🧭','The English level test: the link to send, and who it placed'], yfin:['💰','Fees in, expenses, advances and the rent'],
   sctoday:['✅','Take today’s roll'], scstu:['🎒','Every student’s page'], sctest:['📝','Test scores and passing'], scpay:['💵','Who has paid'], scdash:['📊','Enrolment, attendance and results'],
   dtsdb:['🗂️','Speakers, students, events and outreach'], dtsfin:['💰','Fees, income, expenses and the budget'],
   icwed:['📅','Every Wednesday, planned or past'], icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],

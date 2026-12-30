@@ -6809,6 +6809,27 @@ Scorecard** (Our plan for its leaders; `opshome`, `cumenu` in MM_TOP_X). Both ca
   `canHosp_` or `kfOffice_`.
 - tests/test-hosp-fin.mjs, test-hosp-fin-ui.mjs. Khmer §257 (the ABA advance words §256). sw.js SHELL v63.
 
+## YDC for parents: enroll, test, pay, follow along (teams/95-ydcfam.js, public/ydc.html; api.js "YDC for parents", Dec 2026, Uriah)
+"Parents have the one app … enroll their children … the kid can test automatically … then pay … a link and a scan … if we don't have a class
+running in that, just put it in the nearest one … they have to pay before they go, but they can fill out everything before they pay."
+- **The parents' page**: `public/ydc.html?c=<campus>` (public, no staff account; Khmer first with English under it, YDC's own black and yellow; its
+  own Home Screen app, `ydc-manifest.json`). An account is a phone number and a 6-digit PIN → add a child → the level test (YDC's own,
+  one question at a time, kept on the phone half-done) → their level and class → pay → the child's page: attendance, late, weekly quiz and
+  homework, tests, the report card's comment, payments. `&inv=<code>` = a one-use link from YDC; `&poster=1` = the poster to print.
+- **The nearest class** (`yfNear_`; the page's `ydPlaceLevel_` is the same rule): the level taught nearest to the one they tested into, a tie goes
+  to the lower. "Taught" = classes whose level is in `runLevels` (all classes with a level if none is). Several classes there: the parent picks.
+  Written questions still to mark: the level comes from the choices alone (`est`) and marking settles it on the same student.
+- **Pay before the first class**: a child waits in `ydcFam:<school key>.reqs` and is **not a student** — not on a roll, not in a number — until YDC taps
+  "Fee received, let them in" (`ydcFamAccept`: the student, one payment a month paid, the parent linked). Free only by the leader. "I've paid" moves
+  nothing. No bank connection: how to pay (account, ABA link, KHQR picture) is the leader's (`ydcFamSet`). These payments are in the
+  school tool's Payments, not in YDC's Finance book.
+- **YDC's side**: Our tools → **Parents** (`scfam`): the link, QR, Telegram, poster, open / close enrolling (closed until the leader opens it), who is waiting,
+  payments to check, how to pay, parents with an account (a new-PIN link, unlink). The Dashboard has a card only while someone waits (`famWait`
+  on schoolBoard). A student's page makes a link for their own parent (`#ydfStu`), for children already at YDC.
+- **Privacy (children)**: a parent reads only their own children, field by field (`yfKid_`) — never notes, faith, photo, village or anyone else.
+  PINs PBKDF2, sessions and one-use links kept as hashes; five wrong PINs lock 15 minutes; `CLAUDE_KEY_NEVER` has the parents' calls.
+- tests/test-ydc-parents.mjs, test-ydc-parents-ui.mjs (`YDP_SHOTS=<folder>`). Khmer in `YDF_TX` and ydc.html is a draft (docs/khmer-needed.md §321). sw.js SHELL v106.
+
 ## YDC's finances (teams/53-ydcfin.js; api.js "YDC Finance", Dec 2026, Uriah)
 "A finance page for our YDC … how many students total, and how much they paid, but we don't need to track their names … expenses,
 similar to DTS … YDC ABA … send it to the base … expenses are currently paid for by base money … no budget … rent to the base … 2

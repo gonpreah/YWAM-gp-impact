@@ -491,7 +491,7 @@ function credOk_(s, pin) {
    key, the PIN, password and Google sign-in, sign-in links and the admin's account tools (CLAUDE_KEY_NEVER). Turning it off
    (claudeKeyOff) ends it at once. */
 const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
-const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive)/;
+const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive|ydcFam(Join|In|Inv|Home|Out|Child|Test|Answer|Pick|Paid)$)/;
 /* was this call signed in with a Connect Claude key? (set by the entry point) */
 function viaClaudeKey_() { const sc = requestScope.getStore(); return !!(sc && sc.get('__viaKey')); }
 function claudeKeyOk_(s, key) {
@@ -25623,7 +25623,8 @@ async function schoolOut_(g) {
   const ids = {}; doc.students.forEach(function (x) { ids[x.id] = 1; });
   const th = {}; Object.keys(thumbs || {}).forEach(function (k) { if (ids[k] && typeof thumbs[k] === 'string') th[k] = thumbs[k]; });
   return { ok: true, campus: g.campus, dept: g.dept, ministry: g.ministry, canSetup: g.setup, today: baseToday_(), data: doc, rolls: rolls, thumbs: th,
-    metrics: schoolAutoMetrics_(g.dept, g.ministry), optIn: !!schoolConf_(g.dept, g.ministry).optIn };
+    metrics: schoolAutoMetrics_(g.dept, g.ministry), optIn: !!schoolConf_(g.dept, g.ministry).optIn,
+    famWait: g.dept === YF_DEPT && g.ministry === YF_MIN ? yfWaiting_(await readJSON('ydcFam:' + g.key, {})) : undefined };   // parents waiting on YDC (ydcFamGet has them)
 }
 async function schoolBoard(username, pin, scope) {
   const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
@@ -25947,6 +25948,8 @@ async function ydcTestPlace(username, pin, scope, id, how) {
   const h = how && typeof how === 'object' ? how : {};
   const tdoc = ytDoc_(await readJSON(ytKey_(g), {}));
   const r = tdoc.results.find(function (x) { return x && x.id === id; }); if (!r) return { ok: false, err: 'not_found' };
+  if (r.enroll && !r.studentId) return { ok: false, err: 'waiting_pay' };   // a parent enrolled them: they start once the fee is in (ydcFamAccept)
+  if (r.studentId && !h.studentId) h.studentId = r.studentId;   // … and once they are in, marking settles the level of that same student
   const sc = ytScore_(tdoc.test, r), qual = ytLevel_(tdoc.test, sc.total);
   const lv = Math.round(Number(h.level)), level = lv >= 1 && lv <= SCH_LEVELS ? lv : qual;
   let sid = '';
@@ -25972,6 +25975,328 @@ async function ydcTestPlace(username, pin, scope, id, how) {
   await mutateKey_(ytKey_(g), {}, function (raw) { const d = ytDoc_(raw); Object.assign(raw, d); const x = raw.results.find(function (y) { return y && y.id === id; }); if (x) { x.status = 'placed'; x.studentId = sid; x.placedAt = new Date().toISOString(); x.placedBy = g.s.id; } return { ok: true }; });
   await schoolSyncSafe_(g);
   return Object.assign(await schoolOut_(g), { placed: sid, ydTest: await ydcTestGet(username, pin, scope) });
+}
+/* ---- YDC for parents (Dec 2026, Uriah: "parents have the one app … enroll their children … the kid can test automatically … and
+   then pay … a link and a scan … if we don't have a class running in that, put it in the nearest one … they have to pay before they
+   go, but they can fill out everything before they pay"). public/ydc.html?c=<campus> is the parents' page, no staff account.
+   One blob a school, ydcFam:<school key> = {open, pay:{name, acct, link, qr, note}, fams:[{id, phone, name, salt, hash, sess:[{h, at}],
+   kids:[studentId], tries:[ms], at}], reqs:[{id, famId, kh, en, sex, dob, months, state 'test'|'pay'|'in'|'no', level, qual, est, rid,
+   classId, paid:{how, ref, at}|null, studentId, at}], pays:[{id, famId, studentId, months, how, ref, at, done}], invs:[{h, sid|fam, at}], ips}.
+   What a parent sends waits here: a child becomes a student only when YDC's own people say the fee is in (ydcFamAccept), so nothing
+   public ever writes into the school's records. A parent reads their own children only, field by field (yfKid_): never the notes, the
+   faith ticks, a photo, another child, or who else is in the class. */
+const YF_MAX = { fams: 1500, reqs: 1500, wait: 300, kids: 10, sess: 6, perIp: 150, invs: 400, qr: 400 * 1024 };
+const YF_DEPT = 'Youth Education', YF_MIN = 'YDC', YF_HOW = ['aba', 'cash', 'other'], YF_TRIES = 5, YF_LOCK_MS = 15 * 60 * 1000, YF_INV_MS = 30 * 86400000;
+function yfDoc_(raw) {
+  const d = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, L = function (k) { return Array.isArray(d[k]) ? d[k] : []; };
+  return { open: d.open === true, pay: d.pay && typeof d.pay === 'object' ? d.pay : {}, fams: L('fams'), reqs: L('reqs'), pays: L('pays'), invs: L('invs'), ips: d.ips && typeof d.ips === 'object' ? d.ips : {} };
+}
+function yfPhone_(v) { let p = String(v == null ? '' : v).replace(/\D/g, ''); if (p.indexOf('855') === 0 && p.length > 9) p = p.slice(3); p = p.replace(/^0+/, ''); return p.length >= 7 && p.length <= 13 ? '0' + p : ''; }
+function yfHash_(v) { return crypto.createHash('sha256').update('yf|' + v).digest('hex'); }
+function yfKey_(campus) { return CAMPUS_IDS_.indexOf(campus) > -1 ? schoolKey_(campus, YF_DEPT, YF_MIN) : ''; }
+function yfPin_(v) { return /^\d{6}$/.test(String(v == null ? '' : v)); }
+/* the level taught that is nearest to the one they tested into (a tie: the lower, so nobody starts out lost), and its classes */
+function yfNear_(qual, doc) {
+  const run = schSettings_(doc.settings).runLevels, all = doc.classes.filter(function (c) { return c && c.level > 0; });
+  let cls = run.length ? all.filter(function (c) { return run.indexOf(c.level) > -1; }) : all; if (!cls.length) cls = all;
+  let best = 0; cls.forEach(function (c) { const a = Math.abs(c.level - qual), b = Math.abs(best - qual); if (!best || a < b || (a === b && c.level < best)) best = c.level; });
+  return { level: best, classes: cls.filter(function (c) { return c.level === best; }) };
+}
+function yfClass_(doc, c, staff) {
+  if (!c) return null;
+  const l = doc.locations.find(function (x) { return x.id === c.locationId; }), t = c.teacherId && staff ? staff.find(function (x) { return x.id === c.teacherId; }) : null;
+  return { id: c.id, name: c.name, level: c.level || 0, days: c.days || [], time: c.time || '', end: c.end || '', place: l ? l.name : '', teacher: t ? t.name : (c.teacherName || '') };
+}
+function yfFee_(st, s) { if (s && s.fee && s.fee.mode === 'free') return 0; return s && s.fee && s.fee.mode === 'discount' ? Number(s.fee.amount) || 0 : Number(st.fee.amount) || 0; }
+function yfPeriod_(st) { const day = baseToday_(); if (st.fee.per === 'term') { const x = st.terms.find(function (t) { return t.from <= day && day <= t.to; }); return x ? x.id : ''; } return day.slice(0, 7); }
+function yfPayOut_(p) { return { name: p.name || '', acct: p.acct || '', link: p.link || '', qr: p.qr || '', note: p.note || '' }; }
+function yfAvg_(a) { return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length * 10) / 10 : null; }
+function yfKid_(doc, rolls, s, st, staff) {
+  const day = baseToday_(), mo = day.slice(0, 7), n = { p: 0, l: 0, e: 0, a: 0 }, per = yfPeriod_(st), fee = yfFee_(st, s);
+  const mine = rolls.filter(function (r) { return r.marks && r.marks[s.id]; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  mine.forEach(function (r) { if (r.date.slice(0, 7) === mo && n[r.marks[s.id]] !== undefined) n[r.marks[s.id]]++; });
+  const wk = {};
+  rolls.forEach(function (r) {
+    const h = r.hw && r.hw[s.id], q = r.qz && r.qz[s.id]; if (h == null && q == null) return;
+    const x = new Date(r.date + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); const w = x.toISOString().slice(0, 10);
+    const o = wk[w] || (wk[w] = { hw: [], qz: [] }); if (h != null) o.hw.push(Number(h)); if (q != null) o.qz.push(Number(q));
+  });
+  const paid = doc.payments.filter(function (p) { return p.studentId === s.id; }), got = paid.filter(function (p) { return p.period === per; }).reduce(function (a, p) { return a + p.amount; }, 0);
+  const qk = function (d) { return d.slice(0, 4) + '-Q' + (Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1); }, Q = qk(day), g = doc.grades && doc.grades[Q] && doc.grades[Q][s.id];
+  return { id: s.id, kh: s.kh, en: s.en, level: s.level || 0, class: yfClass_(doc, doc.classes.find(function (c) { return c.id === s.classId; }), staff), start: s.start,
+    month: n, days: mine.slice(0, 12).map(function (r) { return { d: r.date, m: r.marks[s.id] }; }).reverse(),
+    weeks: Object.keys(wk).sort().slice(-6).map(function (w) { return { w: w, hw: yfAvg_(wk[w].hw), qz: yfAvg_(wk[w].qz) }; }),
+    tests: doc.tests.filter(function (t) { return t.scores && t.scores[s.id] != null; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 6).map(function (t) { return { d: t.date, s: t.subject, v: t.scores[s.id], of: t.outOf }; }),
+    units: ((doc.units && doc.units[Q] && doc.units[Q][s.id]) || []).slice(0, 4), comment: g && typeof g.comment === 'string' ? g.comment : '',
+    fee: fee, per: st.fee.per, owes: per ? Math.max(0, Math.round((fee - got) * 100) / 100) : 0, period: per,
+    paid: paid.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 6).map(function (p) { return { d: p.date, a: p.amount, p: (st.terms.find(function (t) { return t.id === p.period; }) || {}).name || p.period }; }) };
+}
+async function yfHome_(key, famId) {
+  const F = yfDoc_(await readJSON('ydcFam:' + key, {})), f = F.fams.find(function (x) { return x.id === famId; }); if (!f) return { ok: false, err: 'auth' };
+  const doc = schDoc_(await readJSON('school:' + key, {})), st = schSettings_(doc.settings), rolls = schRollsOut_(await readJSON('schoolRoll:' + key, { rolls: {} })), staff = await getStaff_();
+  const T = ytDoc_(await readJSON('ydcTest:' + key, {}));
+  return { ok: true, campus: key.split(':')[0], open: F.open, name: f.name, phone: f.phone, fee: st.fee, pay: yfPayOut_(F.pay), today: baseToday_(), hasTest: T.test.questions.length > 0,
+    kids: f.kids.map(function (id) { return doc.students.find(function (s) { return s.id === id && s.status !== 'left'; }); }).filter(Boolean).map(function (s) {
+      const p = F.pays.find(function (x) { return x.famId === f.id && x.studentId === s.id && !x.done; });
+      return Object.assign(yfKid_(doc, rolls, s, st, staff), { sent: p ? { how: p.how, at: p.at } : null }); }),
+    reqs: F.reqs.filter(function (r) { return r.famId === f.id && (r.state === 'test' || r.state === 'pay'); }).map(function (r) {
+      const near = r.state === 'pay' && r.level ? yfNear_(r.level, doc) : { classes: [] };
+      return { id: r.id, kh: r.kh, en: r.en, state: r.state, qual: r.qual || 0, level: r.level || 0, est: !!r.est, classId: r.classId || '', months: r.months || 1, paid: r.paid || null,
+        class: yfClass_(doc, doc.classes.find(function (c) { return c.id === r.classId; }), staff), classes: near.classes.map(function (c) { return yfClass_(doc, c, staff); }) }; }) };
+}
+/* a signed-in parent: the token is <family id>.<secret>, the secret kept hashed; {key, f} or null */
+async function yfWho_(campus, token) {
+  const key = yfKey_(campus), m = /^(fa[a-z0-9]{6,30})\.([a-f0-9]{48})$/.exec(String(token || '')); if (!key || !m) return null;
+  const F = yfDoc_(await readJSON('ydcFam:' + key, {})), f = F.fams.find(function (x) { return x.id === m[1]; }), h = yfHash_(m[2]);
+  return f && (f.sess || []).some(function (x) { return x && safeEq_(x.h, h); }) ? { key: key, f: f, F: F } : null;
+}
+async function yfMutate_(key, fn) { return mutateKey_('ydcFam:' + key, {}, function (raw) { Object.assign(raw, yfDoc_(raw)); return fn(raw); }); }
+function yfIp_(raw) {   // false when this address has sent too much today (a whole class may enroll on YDC's own wifi, so it is roomy)
+  const day = baseToday_(), h = yfHash_('ip|' + clientIp_()).slice(0, 16); if (raw.ips.date !== day) raw.ips = { date: day, n: {} };
+  if ((raw.ips.n[h] || 0) >= YF_MAX.perIp) return false; raw.ips.n[h] = (raw.ips.n[h] || 0) + 1; return true;
+}
+function yfSess_(f, secret) { f.sess = (f.sess || []).concat({ h: yfHash_(secret), at: new Date().toISOString() }).slice(-YF_MAX.sess); f.tries = []; }
+async function yfIn_(key, r, secret) { return Object.assign(await yfHome_(key, r.fam), { token: r.fam + '.' + secret }); }
+async function ydcFamInfo(campus) {
+  const key = yfKey_(campus); if (!key) return { ok: false, err: 'not_found' };
+  const F = yfDoc_(await readJSON('ydcFam:' + key, {})), doc = schDoc_(await readJSON('school:' + key, {})), st = schSettings_(doc.settings), T = ytDoc_(await readJSON('ydcTest:' + key, {}));
+  return { ok: true, campus: campus, open: F.open, fee: st.fee, hasTest: T.test.questions.length > 0 };
+}
+async function ydcFamJoin(campus, who, website) {
+  const key = yfKey_(campus); if (!key) return { ok: false, err: 'not_found' };
+  if (website) return { ok: false, err: 'closed' };   // a robot filled the hidden box
+  const w = who && typeof who === 'object' ? who : {}, phone = yfPhone_(w.phone), name = schText_(w.name, 80);
+  if (!name) return { ok: false, err: 'name_needed' }; if (!phone) return { ok: false, err: 'bad_phone' }; if (!yfPin_(w.pin)) return { ok: false, err: 'bad_pin' };
+  const id = schId_('fa'), salt = pinSalt_(), hash = hashSecret_(w.pin, salt), secret = crypto.randomBytes(24).toString('hex');
+  const res = await yfMutate_(key, function (raw) {
+    if (!raw.open) return { abort: true, ok: false, err: 'closed' };
+    if (!yfIp_(raw)) return { abort: true, ok: false, err: 'too_many' };
+    if (raw.fams.some(function (f) { return f.phone === phone; })) return { abort: true, ok: false, err: 'have' };
+    if (raw.fams.length >= YF_MAX.fams) return { abort: true, ok: false, err: 'full' };
+    const f = { id: id, phone: phone, name: name, salt: salt, hash: hash, sess: [], kids: [], tries: [], at: new Date().toISOString() };
+    yfSess_(f, secret); raw.fams.push(f); return { ok: true, fam: id };
+  });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  return yfIn_(key, res, secret);
+}
+async function ydcFamIn(campus, phone, pin) {
+  const key = yfKey_(campus), ph = yfPhone_(phone); if (!key || !ph || !yfPin_(pin)) return { ok: false, err: 'wrong' };
+  const secret = crypto.randomBytes(24).toString('hex');
+  const res = await yfMutate_(key, function (raw) {
+    const f = raw.fams.find(function (x) { return x.phone === ph; }), now = Date.now(); if (!f) return { abort: true, ok: false, err: 'wrong' };
+    f.tries = (f.tries || []).filter(function (t) { return now - t < YF_LOCK_MS; });
+    if (f.tries.length >= YF_TRIES) return { abort: true, ok: false, err: 'locked' };
+    if (!safeEq_(hashSecret_(pin, f.salt), f.hash)) { f.tries.push(now); return { ok: false, err: 'wrong' }; }
+    yfSess_(f, secret); return { ok: true, fam: f.id };
+  });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  return yfIn_(key, res, secret);
+}
+async function ydcFamHome(campus, token) { const w = await yfWho_(campus, token); return w ? yfHome_(w.key, w.f.id) : { ok: false, err: 'auth' }; }
+async function ydcFamOut(campus, token) {
+  const w = await yfWho_(campus, token); if (!w) return { ok: false, err: 'auth' }; const h = yfHash_(String(token).split('.')[1]);
+  await yfMutate_(w.key, function (raw) { const f = raw.fams.find(function (x) { return x.id === w.f.id; }); if (f) f.sess = (f.sess || []).filter(function (x) { return x.h !== h; }); return { ok: true }; });
+  return { ok: true };
+}
+/* put a child in for a place. No test written yet → they go straight to paying, and YDC picks the class when it lets them in */
+async function ydcFamChild(campus, token, child) {
+  const w = await yfWho_(campus, token); if (!w) return { ok: false, err: 'auth' };
+  const c = child && typeof child === 'object' ? child : {}, kh = schText_(c.kh, 80), en = schText_(c.en, 80), dob = schDate_(c.dob);
+  if (!kh && !en) return { ok: false, err: 'name_needed' }; if (!dob || dob > baseToday_()) return { ok: false, err: 'bad_date' }; if (c.agree !== true) return { ok: false, err: 'agree' };
+  const T = ytDoc_(await readJSON('ydcTest:' + w.key, {})), id = schId_('en');
+  const res = await yfMutate_(w.key, function (raw) {
+    if (!raw.open) return { abort: true, ok: false, err: 'closed' };
+    const mine = raw.reqs.filter(function (r) { return r.famId === w.f.id && (r.state === 'test' || r.state === 'pay'); }), f = raw.fams.find(function (x) { return x.id === w.f.id; });
+    if (!f) return { abort: true, ok: false, err: 'auth' };
+    if (mine.length + f.kids.length >= YF_MAX.kids || !yfIp_(raw)) return { abort: true, ok: false, err: 'too_many' };
+    if (raw.reqs.filter(function (r) { return r.state === 'test' || r.state === 'pay'; }).length >= YF_MAX.wait) return { abort: true, ok: false, err: 'full' };
+    raw.reqs.push({ id: id, famId: f.id, kh: kh, en: en, sex: ['m', 'f'].indexOf(c.sex) > -1 ? c.sex : '', dob: dob, months: 1, state: T.test.questions.length ? 'test' : 'pay', level: 0, qual: 0, est: false, rid: '', classId: '', paid: null, studentId: '',
+      agreed: new Date().toISOString(), at: new Date().toISOString() });
+    while (raw.reqs.length > YF_MAX.reqs) { const i = raw.reqs.findIndex(function (r) { return r.state === 'in' || r.state === 'no'; }); if (i < 0) break; raw.reqs.splice(i, 1); }
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  return Object.assign(await yfHome_(w.key, w.f.id), { made: id });
+}
+async function ydcFamTest(campus, token, reqId) {
+  const w = await yfWho_(campus, token); if (!w) return { ok: false, err: 'auth' };
+  if (!w.F.reqs.some(function (r) { return r.id === reqId && r.famId === w.f.id && r.state === 'test'; })) return { ok: false, err: 'not_found' };
+  const t = ytDoc_(await readJSON('ydcTest:' + w.key, {})).test;
+  return { ok: true, title: t.title, intro: t.intro, questions: t.questions.map(function (q) { return { id: q.id, sec: q.sec, q: q.q, kind: q.kind, opts: q.opts, pts: q.pts }; }) };
+}
+/* the answers in: scored here, and the child put in the nearest level we teach. With written questions a teacher still has to mark, the
+   level is worked out from the choices alone (est) and the teacher settles it. The answers join the Level test tab's results. */
+async function ydcFamAnswer(campus, token, reqId, answers) {
+  const w = await yfWho_(campus, token); if (!w) return { ok: false, err: 'auth' };
+  const q0 = w.F.reqs.find(function (r) { return r.id === reqId && r.famId === w.f.id; }); if (!q0 || q0.state !== 'test') return { ok: false, err: 'not_found' };
+  const t = ytDoc_(await readJSON('ydcTest:' + w.key, {})).test, ans = {}, a = answers && typeof answers === 'object' && !Array.isArray(answers) ? answers : {};
+  t.questions.forEach(function (q) { const v = a[q.id]; if (v === '' || v == null) return;
+    if (q.kind === 'mc') { const n = Math.round(Number(v)); if (n >= 0 && n < q.opts.length) ans[q.id] = n; } else { const s = schText_(v, YT_MAX.answer); if (s) ans[q.id] = s; } });
+  const mcMax = t.questions.reduce(function (n, q) { return n + (q.kind === 'mc' ? q.pts : 0); }, 0), sc = ytScore_(t, { answers: ans, teacher: {} }), est = t.questions.some(function (q) { return q.kind !== 'mc'; });
+  const qual = t.bands.length && mcMax ? ytLevel_(t, est ? Math.round(sc.mc * sc.max / mcMax) : sc.mc) : 0, doc = schDoc_(await readJSON('school:' + w.key, {}));
+  const near = t.bands.length && mcMax ? yfNear_(qual || 1, doc) : { level: 0, classes: [] }, rid = schId_('r'), now = new Date().toISOString();
+  const age = Math.floor((Date.now() - new Date(q0.dob + 'T00:00:00Z').getTime()) / 31557600000);
+  const res = await yfMutate_(w.key, function (raw) {
+    const r = raw.reqs.find(function (x) { return x.id === reqId && x.famId === w.f.id; }); if (!r || r.state !== 'test') return { abort: true, ok: false, err: 'not_found' };
+    Object.assign(r, { state: 'pay', qual: qual, level: near.level, est: est, rid: rid, classId: near.classes.length === 1 ? near.classes[0].id : '' }); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  await mutateKey_('ydcTest:' + w.key, {}, function (raw) { Object.assign(raw, ytDoc_(raw));
+    raw.results.push({ id: rid, name: q0.en, nameKh: q0.kh, age: age >= 3 && age <= 99 ? age : 0, phone: '', parent: w.f.name, parentPhone: w.f.phone, at: now, answers: ans, teacher: {}, status: 'open', enroll: reqId });
+    while (raw.results.length > YT_MAX.results) { const i = raw.results.findIndex(function (r) { return r.status !== 'open'; }); if (i === -1) break; raw.results.splice(i, 1); }
+    return { ok: true }; });
+  return Object.assign(await yfHome_(w.key, w.f.id), { made: reqId });
+}
+async function ydcFamPick(campus, token, reqId, classId) {
+  const w = await yfWho_(campus, token); if (!w) return { ok: false, err: 'auth' };
+  const doc = schDoc_(await readJSON('school:' + w.key, {}));
+  const res = await yfMutate_(w.key, function (raw) {
+    const r = raw.reqs.find(function (x) { return x.id === reqId && x.famId === w.f.id && x.state === 'pay'; }); if (!r) return { abort: true, ok: false, err: 'not_found' };
+    if (!r.level || !yfNear_(r.level, doc).classes.some(function (c) { return c.id === classId; })) return { abort: true, ok: false, err: 'bad_class' };
+    r.classId = classId; return { ok: true };
+  });
+  return res && res.ok ? yfHome_(w.key, w.f.id) : (res || { ok: false, err: 'busy' });
+}
+/* "I've paid", for a child waiting to start or one already here. It moves nothing by itself: YDC checks it and says yes */
+async function ydcFamPaid(campus, token, id, x) {
+  const w = await yfWho_(campus, token); if (!w) return { ok: false, err: 'auth' };
+  const p = x && typeof x === 'object' ? x : {}, how = YF_HOW.indexOf(p.how) > -1 ? p.how : 'aba', ref = schText_(p.ref, 60), at = new Date().toISOString(), pid = schId_('fp');
+  const st = schSettings_(schDoc_(await readJSON('school:' + w.key, {})).settings), m = Math.round(Number(p.months)), months = st.fee.per === 'month' && m >= 1 && m <= 3 ? m : 1;
+  const res = await yfMutate_(w.key, function (raw) {
+    const r = raw.reqs.find(function (y) { return y.id === id && y.famId === w.f.id && y.state === 'pay'; });
+    if (r) { r.paid = { how: how, ref: ref, at: at }; r.months = months; return { ok: true }; }
+    const f = raw.fams.find(function (y) { return y.id === w.f.id; }); if (!f || f.kids.indexOf(id) < 0) return { abort: true, ok: false, err: 'not_found' };
+    raw.pays = raw.pays.filter(function (y) { return !(y.studentId === id && !y.done); });
+    raw.pays.push({ id: pid, famId: f.id, studentId: id, months: months, how: how, ref: ref, at: at, done: null });
+    while (raw.pays.length > 2000) raw.pays.shift();
+    return { ok: true };
+  });
+  return res && res.ok ? yfHome_(w.key, w.f.id) : (res || { ok: false, err: 'busy' });
+}
+/* a one-use link YDC made: for a child already at YDC (who = the parent's name, phone and new PIN; a phone we know signs in with its own PIN),
+   or for a parent who forgot their PIN (who = {pin}) */
+async function ydcFamInv(campus, inv, who) {
+  const key = yfKey_(campus); if (!key || !/^[a-f0-9]{32}$/.test(String(inv || ''))) return { ok: false, err: 'not_found' };
+  const h = yfHash_(inv), live = function (i) { return i && i.h === h && Date.now() - new Date(i.at).getTime() < YF_INV_MS; };
+  const F = yfDoc_(await readJSON('ydcFam:' + key, {})), I = F.invs.find(live); if (!I) return { ok: false, err: 'not_found' };
+  if (!who) { const s = I.sid ? schDoc_(await readJSON('school:' + key, {})).students.find(function (x) { return x.id === I.sid; }) : null; if (I.sid && !s) return { ok: false, err: 'not_found' };
+    return { ok: true, kind: I.sid ? 'child' : 'pin', child: s ? (s.kh || s.en) : '' }; }
+  const w = typeof who === 'object' ? who : {}; if (!yfPin_(w.pin)) return { ok: false, err: 'bad_pin' };
+  const phone = yfPhone_(w.phone), name = schText_(w.name, 80); if (I.sid && !phone) return { ok: false, err: 'bad_phone' };
+  const id = schId_('fa'), salt = pinSalt_(), hash = hashSecret_(w.pin, salt), secret = crypto.randomBytes(24).toString('hex');
+  const res = await yfMutate_(key, function (raw) {
+    const i = raw.invs.findIndex(live); if (i < 0) return { abort: true, ok: false, err: 'not_found' }; const v = raw.invs[i]; let f;
+    if (v.fam) { f = raw.fams.find(function (x) { return x.id === v.fam; }); if (!f) return { abort: true, ok: false, err: 'not_found' }; f.salt = salt; f.hash = hash; f.sess = []; }
+    else {
+      f = raw.fams.find(function (x) { return x.phone === phone; });
+      if (f) { const now = Date.now(); f.tries = (f.tries || []).filter(function (t) { return now - t < YF_LOCK_MS; }); if (f.tries.length >= YF_TRIES) return { abort: true, ok: false, err: 'locked' };
+        if (!safeEq_(hashSecret_(w.pin, f.salt), f.hash)) { f.tries.push(now); return { ok: false, err: 'have' }; } }
+      else { if (!name) return { abort: true, ok: false, err: 'name_needed' }; if (raw.fams.length >= YF_MAX.fams) return { abort: true, ok: false, err: 'full' };
+        f = { id: id, phone: phone, name: name, salt: salt, hash: hash, sess: [], kids: [], tries: [], at: new Date().toISOString() }; raw.fams.push(f); }
+      if (f.kids.indexOf(v.sid) < 0) f.kids.push(v.sid);
+    }
+    raw.invs.splice(i, 1); yfSess_(f, secret); return { ok: true, fam: f.id };
+  });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  return yfIn_(key, res, secret);
+}
+/* ---- YDC's own side (schoolGate_; opening it and how to pay: the leader only) ---- */
+async function yfGate_(username, pin, scope) { const g = await schoolGate_(username, pin, scope); if (!g.out && (g.dept !== YF_DEPT || g.ministry !== YF_MIN)) return { out: { ok: false, err: 'no_school' } }; return g; }
+async function yfStaffOut_(g) {
+  const F = yfDoc_(await readJSON('ydcFam:' + g.key, {})), by = {}; F.fams.forEach(function (f) { by[f.id] = f; });
+  const who = function (id) { const f = by[id]; return f ? { name: f.name, phone: f.phone } : { name: '', phone: '' }; };
+  return { ok: true, campus: g.campus, canSetup: g.setup, open: F.open, pay: yfPayOut_(F.pay),
+    reqs: F.reqs.filter(function (r) { return r.state === 'test' || r.state === 'pay'; }).map(function (r) { return Object.assign({}, r, { parent: who(r.famId) }); }),
+    pays: F.pays.filter(function (p) { return !p.done; }).map(function (p) { return Object.assign({}, p, { parent: who(p.famId) }); }),
+    fams: F.fams.map(function (f) { return { id: f.id, name: f.name, phone: f.phone, kids: f.kids, at: f.at }; }) };
+}
+function yfWaiting_(raw) { const F = yfDoc_(raw); return { reqs: F.reqs.filter(function (r) { return r.state === 'pay' || r.state === 'test'; }).length, paid: F.reqs.filter(function (r) { return r.state === 'pay' && r.paid && r.paid.how !== 'cash'; }).length + F.pays.filter(function (p) { return !p.done; }).length }; }
+async function ydcFamGet(username, pin, scope) { const g = await yfGate_(username, pin, scope); return g.out || yfStaffOut_(g); }
+async function ydcFamSet(username, pin, scope, x) {
+  const g = await yfGate_(username, pin, scope); if (g.out) return g.out; if (!g.setup) return { ok: false, err: 'not_setup' };
+  const v = x && typeof x === 'object' ? x : {}, p = v.pay && typeof v.pay === 'object' ? v.pay : null, link = p ? schText_(p.link, 300) : '';
+  if (link && !/^https:\/\/[^\s"'<>]+$/.test(link)) return { ok: false, err: 'bad_link' };
+  if (p && p.qr && !schB64_(p.qr, YF_MAX.qr)) return { ok: false, err: 'bad_file' };
+  const res = await yfMutate_(g.key, function (raw) {
+    if (typeof v.open === 'boolean') raw.open = v.open;
+    if (p) raw.pay = { name: schText_(p.name, 80), acct: schText_(p.acct, 40), link: link, qr: p.qr === undefined ? (raw.pay.qr || '') : (p.qr || ''), note: schText_(p.note, 300), by: g.s.id, at: new Date().toISOString() };
+    return { ok: true };
+  });
+  return res && res.ok ? yfStaffOut_(g) : (res || { ok: false, err: 'busy' });
+}
+/* the payments for `months` periods from `from`: one row a month, so "Still owes" reads them right */
+function yfPayRows_(st, sid, x, by) {
+  const amt = schMoney_(x.amount), day = baseToday_(), now = new Date().toISOString(), n = st.fee.per === 'month' ? Math.max(1, Math.min(3, Math.round(Number(x.months)) || 1)) : 1; if (!amt) return null;
+  const out = [], first = st.fee.per === 'term' ? (st.terms.some(function (t) { return t.id === x.period; }) ? x.period : yfPeriod_(st)) : (/^\d{4}-(0[1-9]|1[0-2])$/.test(String(x.period || '')) ? x.period : day.slice(0, 7)); if (!first) return null;
+  for (let i = 0; i < n; i++) { let per = first; if (st.fee.per === 'month') { const m = Number(first.slice(0, 4)) * 12 + Number(first.slice(5)) - 1 + i; per = Math.floor(m / 12) + '-' + String(m % 12 + 1).padStart(2, '0'); }
+    out.push({ id: schId_('pa'), studentId: sid, amount: amt, date: day, method: YF_HOW.indexOf(x.how) > -1 ? x.how : 'cash', period: per, note: schText_(x.ref, 60), created: now, by: by, at: now, editedBy: by }); }
+  return out;
+}
+/* paid (or the leader lets them come free): the child becomes a student in their class, the payment is recorded, the parent sees them */
+async function ydcFamAccept(username, pin, scope, reqId, x) {
+  const g = await yfGate_(username, pin, scope); if (g.out) return g.out;
+  const v = x && typeof x === 'object' ? x : {}, free = v.free === true, F = yfDoc_(await readJSON('ydcFam:' + g.key, {})), r = F.reqs.find(function (y) { return y.id === reqId; });
+  if (!r) return { ok: false, err: 'not_found' }; if (r.state === 'in' || r.state === 'no') return { ok: false, err: 'done' }; if (free && !g.setup) return { ok: false, err: 'not_setup' };
+  const f = F.fams.find(function (y) { return y.id === r.famId; }); if (!f) return { ok: false, err: 'not_found' };
+  const T = ytDoc_(await readJSON('ydcTest:' + g.key, {})), tr = T.results.find(function (y) { return y.id === r.rid; }), sc = tr ? ytScore_(T.test, tr) : null;
+  const sid = 'st' + String(r.id).slice(2), now = new Date().toISOString();   // the same child twice (two taps, two teachers) is one student
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; }); const st = schSettings_(doc.settings), c = raw.classes.find(function (y) { return y.id === v.classId; });
+    if (raw.students.some(function (y) { return y.id === sid; })) return { ok: true };
+    if (!c) return { abort: true, ok: false, err: 'bad_class' };
+    if (raw.students.length >= SCHOOL_MAX.students || raw.payments.length + 3 > SCHOOL_MAX.payments) return { abort: true, ok: false, err: 'too_many' };
+    const rows = free ? [] : yfPayRows_(st, sid, { amount: v.amount, months: v.months, period: v.period, how: v.how, ref: v.ref }, g.s.id); if (!rows) return { abort: true, ok: false, err: 'bad_amount' };
+    const day = baseToday_(), start = rows.length && /^\d{4}-\d{2}$/.test(rows[0].period) && rows[0].period > day.slice(0, 7) ? rows[0].period + '-01' : day;
+    raw.students.push({ id: sid, kh: r.kh, en: r.en, sex: r.sex, dob: r.dob, village: '', guardian: f.name, guardianPhone: f.phone, classId: c.id, start: start, status: 'active', leftOn: '', notes: '', fee: { mode: free ? 'free' : 'full', amount: 0 },
+      faith: { disc: '', church: '', salv: '', bapt: '' }, hasPhoto: false, level: c.level || r.level || 0, phone: '', age: 0, test: sc ? { rid: r.rid, at: tr.at.slice(0, 10), score: sc.total, max: sc.max, qualifies: ytLevel_(T.test, sc.total) } : undefined,
+      created: now, by: g.s.id, at: now, editedBy: g.s.id });
+    rows.forEach(function (p) { raw.payments.push(p); }); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  await yfMutate_(g.key, function (raw) { const q = raw.reqs.find(function (y) { return y.id === reqId; }), fam = raw.fams.find(function (y) { return y.id === r.famId; });
+    if (q) { q.state = 'in'; q.studentId = sid; q.doneAt = now; q.doneBy = g.s.id; } if (fam && fam.kids.indexOf(sid) < 0) fam.kids.push(sid); return { ok: true }; });
+  if (tr) await mutateKey_('ydcTest:' + g.key, {}, function (raw) { Object.assign(raw, ytDoc_(raw)); const y = raw.results.find(function (z) { return z.id === r.rid; });
+    if (y) { y.studentId = sid; if (!raw.test.questions.some(function (q) { return q.kind === 'open' && !(y.teacher && y.teacher[q.id] != null); })) { y.status = 'placed'; y.placedAt = now; y.placedBy = g.s.id; } } return { ok: true }; });
+  await schoolSyncSafe_(g);
+  return Object.assign(await schoolOut_(g), { fam: await yfStaffOut_(g), placed: sid });
+}
+async function ydcFamDecline(username, pin, scope, reqId) {
+  const g = await yfGate_(username, pin, scope); if (g.out) return g.out;
+  const res = await yfMutate_(g.key, function (raw) { const r = raw.reqs.find(function (y) { return y.id === reqId; }); if (!r || r.state === 'in') return { abort: true, ok: false, err: 'not_found' }; r.state = 'no'; r.doneAt = new Date().toISOString(); r.doneBy = g.s.id; return { ok: true, rid: r.rid }; });
+  if (!res || !res.ok) return res || { ok: false, err: 'busy' };
+  if (res.rid) await mutateKey_('ydcTest:' + g.key, {}, function (raw) { Object.assign(raw, ytDoc_(raw)); raw.results = raw.results.filter(function (y) { return y.id !== res.rid; }); return { ok: true }; });
+  return Object.assign(await schoolOut_(g), { fam: await yfStaffOut_(g) });
+}
+/* a parent's "I've paid" for a child already here: yes ({amount, months, period}) records it, no (null) takes it off the list */
+async function ydcFamPayDone(username, pin, scope, payId, x) {
+  const g = await yfGate_(username, pin, scope); if (g.out) return g.out;
+  const p = yfDoc_(await readJSON('ydcFam:' + g.key, {})).pays.find(function (y) { return y.id === payId && !y.done; }); if (!p) return { ok: false, err: 'not_found' };
+  if (x) { const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+      const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; });
+      if (!raw.students.some(function (s) { return s.id === p.studentId; })) return { abort: true, ok: false, err: 'bad_student' };
+      if (raw.payments.some(function (y) { return y.fam === p.id; })) return { ok: true };   // already recorded by someone else's tap
+      const rows = yfPayRows_(schSettings_(doc.settings), p.studentId, { amount: x.amount, months: x.months, period: x.period, how: p.how, ref: p.ref }, g.s.id); if (!rows) return { abort: true, ok: false, err: 'bad_amount' };
+      if (raw.payments.length + rows.length > SCHOOL_MAX.payments) return { abort: true, ok: false, err: 'too_many' };
+      rows.forEach(function (r) { r.fam = p.id; raw.payments.push(r); }); return { ok: true }; });
+    if (!res || !res.ok) return res || { ok: false, err: 'busy' }; }
+  await yfMutate_(g.key, function (raw) { const y = raw.pays.find(function (z) { return z.id === payId; }); if (y) y.done = { at: new Date().toISOString(), by: g.s.id, yes: !!x }; return { ok: true }; });
+  return Object.assign(await schoolOut_(g), { fam: await yfStaffOut_(g) });
+}
+/* a one-use link, good for 30 days: {sid} for a student's parent, {fam} for a parent who forgot their PIN */
+async function ydcFamInvite(username, pin, scope, x) {
+  const g = await yfGate_(username, pin, scope); if (g.out) return g.out; const v = x && typeof x === 'object' ? x : {}, inv = crypto.randomBytes(16).toString('hex');
+  if (v.sid && !schDoc_(await readJSON('school:' + g.key, {})).students.some(function (s) { return s.id === v.sid; })) return { ok: false, err: 'bad_student' };
+  const res = await yfMutate_(g.key, function (raw) {
+    if (!v.sid && !raw.fams.some(function (f) { return f.id === v.fam; })) return { abort: true, ok: false, err: 'not_found' };
+    raw.invs = raw.invs.filter(function (i) { return Date.now() - new Date(i.at).getTime() < YF_INV_MS && !(v.sid ? i.sid === v.sid : i.fam === v.fam); }).slice(-YF_MAX.invs);
+    raw.invs.push(Object.assign({ h: yfHash_(inv), at: new Date().toISOString(), by: g.s.id }, v.sid ? { sid: v.sid } : { fam: v.fam })); return { ok: true };
+  });
+  return res && res.ok ? { ok: true, inv: inv, campus: g.campus } : (res || { ok: false, err: 'busy' });
+}
+async function ydcFamUnlink(username, pin, scope, famId, sid) {
+  const g = await yfGate_(username, pin, scope); if (g.out) return g.out;
+  const res = await yfMutate_(g.key, function (raw) { const f = raw.fams.find(function (y) { return y.id === famId; }); if (!f) return { abort: true, ok: false, err: 'not_found' }; f.kids = f.kids.filter(function (k) { return k !== sid; }); return { ok: true }; });
+  return res && res.ok ? yfStaffOut_(g) : (res || { ok: false, err: 'busy' });
 }
 /* ---- Bringing in YDC's old app (Lovable) — Dec 2026, Andrew: "transfer the data like the students and their information and the
    attendance and grade". The page reads the files Lovable exports (its CSVs, or their zip) on the phone and sends them here, so the
@@ -35642,6 +35967,24 @@ const HANDLERS = {
   ydcTestMark: function (a) { return ydcTestMark(a[0], a[1], a[2], a[3], a[4]); },
   ydcTestDelete: function (a) { return ydcTestDelete(a[0], a[1], a[2], a[3]); },
   ydcTestPlace: function (a) { return ydcTestPlace(a[0], a[1], a[2], a[3], a[4]); },
+  ydcFamInfo: function (a) { return ydcFamInfo(a[0]); },
+  ydcFamJoin: function (a) { return ydcFamJoin(a[0], a[1], a[2]); },
+  ydcFamIn: function (a) { return ydcFamIn(a[0], a[1], a[2]); },
+  ydcFamHome: function (a) { return ydcFamHome(a[0], a[1]); },
+  ydcFamOut: function (a) { return ydcFamOut(a[0], a[1]); },
+  ydcFamChild: function (a) { return ydcFamChild(a[0], a[1], a[2]); },
+  ydcFamTest: function (a) { return ydcFamTest(a[0], a[1], a[2]); },
+  ydcFamAnswer: function (a) { return ydcFamAnswer(a[0], a[1], a[2], a[3]); },
+  ydcFamPick: function (a) { return ydcFamPick(a[0], a[1], a[2], a[3]); },
+  ydcFamPaid: function (a) { return ydcFamPaid(a[0], a[1], a[2], a[3]); },
+  ydcFamInv: function (a) { return ydcFamInv(a[0], a[1], a[2]); },
+  ydcFamGet: function (a) { return ydcFamGet(a[0], a[1], a[2]); },
+  ydcFamSet: function (a) { return ydcFamSet(a[0], a[1], a[2], a[3]); },
+  ydcFamAccept: function (a) { return ydcFamAccept(a[0], a[1], a[2], a[3], a[4]); },
+  ydcFamDecline: function (a) { return ydcFamDecline(a[0], a[1], a[2], a[3]); },
+  ydcFamPayDone: function (a) { return ydcFamPayDone(a[0], a[1], a[2], a[3], a[4]); },
+  ydcFamInvite: function (a) { return ydcFamInvite(a[0], a[1], a[2], a[3]); },
+  ydcFamUnlink: function (a) { return ydcFamUnlink(a[0], a[1], a[2], a[3], a[4]); },
   schoolImport: function (a) { return schoolImport(a[0], a[1], a[2], a[3]); },
   schoolPhoto: function (a) { return schoolPhoto(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   schoolPhotoGet: function (a) { return schoolPhotoGet(a[0], a[1], a[2], a[3]); },

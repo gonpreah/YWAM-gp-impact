@@ -1,0 +1,30 @@
+{
+  "id": "./ydc.html",
+  "name": "YDC — សម្រាប់ឪពុកម្តាយ",
+  "short_name": "YDC",
+  "description": "YDC for parents: enroll your child, see their attendance and scores.",
+  "lang": "km",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "start_url": "./ydc.html",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "ydc-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "ydc-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "ydc-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
