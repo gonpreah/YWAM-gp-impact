@@ -8902,8 +8902,8 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
 - **Annual Goals** (02-goals-okrs.js, `AG_*`): the year on one page, a line a goal with its next step to tick; late December opens on the year ahead; unfinished goals brought along with a tap. The form
   (`agFormHtml_`, new and Edit alike) asks the goal and how I'll know; why and a step a quarter behind one line. Each box has 🎙 — `lgMic_(f, S.agMic, done)`, the life game's recorder, now usable by any page (Gemini
   writes it down). The SMART letters and lesson are gone; old answers still show as plain lines. No steps → 0–100% buttons.
-- **My Home's apps**: 60px, four columns, a last row not full stands in the middle; the campus's figures on the same columns. **Habits are a band of their own** (`.dhGrid`): up to six side by side, seven or eight in
-  rows of four, a thin line on top (`.dhProg`) filling as they are ticked — lining them up under the apps left a fifth one alone.
+- **My Home's apps**: 60px, four columns, a last row not full stands in the middle; the campus's figures on the same columns. **Habits** (`.dhGrid`): up to six side by side, seven or eight in
+  rows of four — lining them up under the apps left a fifth one alone. No band behind them and no line that fills (Andrew, 30 Dec 2026).
 - **Khmer**: Campus Director is ប្រធានសាខា (Uriah chose it, 30 Dec 2026); campus stays មូលដ្ឋាន, director នាយក, department នាយកដ្ឋាន (`KM_HOUSE`). 360 reviews has a tile on Tests.
 
 ## Students in the GP app (Oct 2026)

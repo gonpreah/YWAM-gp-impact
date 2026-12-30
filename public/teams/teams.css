@@ -10363,13 +10363,13 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .homeBaseRow.four { gap:6px 0; margin:6px -6px 0; } .homeBaseRow.four > * { align-items:center; text-align:center; }
 .gdGone .gdT, .gdGone .b b { width:fit-content; max-width:100%; }
 
-/* the habits, a strip of their own (30 Dec 2026, Uriah: "habits looks weird now … like weird 5 things"): not another grid of apps under the apps, but one
-   soft band with today's habits side by side, evenly, however many there are; seven or eight are two rows of four. The thin line on top fills as they are ticked */
-.myHero .dhSleek .dhGrid { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 0; margin:0; padding:11px 4px 8px; border-radius:20px; background:var(--onTint); position:relative; }
+/* the habits side by side, evenly, however many there are; seven or eight are two rows of four (Uriah, 30 Dec 2026). No band behind them and no
+   line that fills: Andrew didn't like the bar */
+.myHero .dhSleek .dhGrid { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 0; margin:0; padding:6px 0 0; position:relative; }
 .myHero .dhSleek .habitBtn.dhBtn { flex:1 1 0; width:auto; min-width:0; max-width:33.333%; align-items:center; justify-content:flex-start; padding:0 2px; gap:6px; } .myHero .dhSleek .dhGrid:has(.dhBtn:nth-child(7)) .habitBtn.dhBtn { flex:0 0 25%; max-width:25%; }
-.myHero .dhSleek .dhDot { width:44px; height:44px; background:var(--headerBg); box-shadow:0 1px 3px rgba(23,21,15,.10); } .myHero .dhSleek .dhDot.ring { background:conic-gradient(var(--good) calc(var(--p) * 1%), var(--onTint2) 0); }
+.myHero .dhSleek .dhDot { width:44px; height:44px; } .myHero .dhSleek .dhDot.ring { background:conic-gradient(var(--good) calc(var(--p) * 1%), var(--onTint2) 0); }
 .myHero .dhSleek .habitBtn.dhBtn.on .dhDot { box-shadow:0 2px 8px rgba(46,160,90,.35); } .myHero .dhSleek .habitBtn.dhBtn .hLabel { font-size:11px; line-height:1.2; -webkit-line-clamp:3; }
-.myHero .dhSleek .dhHead { margin:0 0 7px; } .dhProg { flex:1; min-width:30px; height:5px; border-radius:9px; background:var(--onTint2); overflow:hidden; } .dhProg i { display:block; height:100%; border-radius:inherit; background:var(--good); transition:width .5s cubic-bezier(.2,.8,.2,1); } .dhSleek .dhProg + .dhCount { margin-left:0; }
+.myHero .dhSleek .dhHead { margin:0 0 7px; }
 @media (max-width:350px) { .myHero .dhSleek .dhDot { width:38px; height:38px; } .myHero .dhSleek .habitBtn.dhBtn .hLabel { font-size:10px; } }
 
 /* Guests: teams, schools and guests with their faces (01-core.js, 30 Dec 2026) */
