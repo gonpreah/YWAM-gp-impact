@@ -88,6 +88,9 @@ ok('an op that isn’t one', (await team('ina', 'constructor', { id: B.id })).er
   G.reply = () => ({ items: [] });
   await api.runIcwTranslate(rb.id); const calls = G.calls.length; await api.runIcwTranslate(rb.id);
   ok('a word that can’t be translated is tried twice, then left as written', calls === 3 && G.calls.length === 3 && words(rb.id).find((e) => /can’t do/.test(e.text)).tr === '' && words(rb.id).find((e) => /can’t do/.test(e.text)).trN === 2, { calls, now: G.calls.length });
+  await play(RT, 'add', { text: 'José saw light', dev: 'a7'.repeat(8) }); let nth = 0;
+  G.reply = (req) => ({ items: JSON.parse(req.messages[0].content).items.map((x) => ({ id: x.id, tr: nth++ ? 'José ឃើញពន្លឺ' : 'José ឃើញNgoàiពន្លឺ' })) });
+  await api.runIcwTranslate(rb.id); ok('a stray foreign letter in a translation is asked again; a name’s own accent isn’t stray', words(rb.id).find((e) => /José/.test(e.text)).tr === 'José ឃើញពន្លឺ', words(rb.id).find((e) => /José/.test(e.text)));
   ok('… and the tries counter never goes out', !JSON.stringify(await play(RT, 'info')).includes('trN'));
   ok('a board id that isn’t one', (await api.runIcwTranslate('../x')).ok === false);
   /* a Send asked again (the page does it by itself on "busy") never writes the word twice */
@@ -96,11 +99,11 @@ ok('an op that isn’t one', (await team('ina', 'constructor', { id: B.id })).er
   ok('the same one-time id twice is one word, answered as saved both times', r.ok && r3.ok && r3.again === true && r3.mine === r.mine && words(rb.id).length === n0 + 1 && words(rb.id).some((e) => e.id === 'eab12cd34ef'), { n: words(rb.id).length - n0, r3 });
   /* the room: every phone on one address together */
   const roomKey = Object.keys(ipsOf(rb.id)).find((k) => k[0] === 'r');
-  ok('each phone has its own count, and the room one', Object.keys(ipsOf(rb.id)).length === 5 && ipsOf(rb.id)[roomKey].length === 5, ipsOf(rb.id));
+  ok('each phone has its own count, and the room one', Object.keys(ipsOf(rb.id)).length === 6 && ipsOf(rb.id)[roomKey].length === 6, ipsOf(rb.id));
   parts(rb.id).find((p) => p.ips && p.ips[roomKey]).ips[roomKey] = Array.from({ length: 600 }, () => Date.now());
   ok('a robot changing its id is stopped by the room’s limit', (await play(RT, 'add', { text: 'again', dev: '0'.repeat(16) })).err === 'too_many');
   ok('… another address isn’t', (await play(RT, 'add', { text: 'from mobile data', dev: '1'.repeat(16) }, '10.0.0.77')).ok);
-  r = await play(RT, 'add', { text: 'an older page, no id', dev: '' }, '10.0.0.88'); ok('a page that sends no id still works (the room’s limit alone)', r.ok && Object.keys(ipsOf(rb.id)).filter((k) => k[0] !== 'r').length === 5);
+  r = await play(RT, 'add', { text: 'an older page, no id', dev: '' }, '10.0.0.88'); ok('a page that sends no id still works (the room’s limit alone)', r.ok && Object.keys(ipsOf(rb.id)).filter((k) => k[0] !== 'r').length === 6);
   delete process.env.ANTHROPIC_API_KEY; delete process.env.URL; globalThis.fetch = realFetch;
   await team('ina', 'remove', { id: rb.id });
   ok('removing a board takes its parts with it', !parts(rb.id).length);
@@ -112,6 +115,34 @@ ok('an op that isn’t one', (await team('ina', 'constructor', { id: B.id })).er
   r = await team('ina', 'hide', { id: ob.id, entryId: 'eold0000001', hidden: true }); ok('… the old one can be hidden', r.ok && mem[OK2].entries[0].hidden === true && r.board.entries.length === 2);
   r = await team('ina', 'del', { id: ob.id, entryId: 'eold0000001' }); ok('… and taken away', r.ok && !mem[OK2].entries.length && r.board.entries.length === 1);
   await team('ina', 'remove', { id: ob.id });
+}
+/* what the words say together: asked for by the team, every word in one theme, hidden ones never sent */
+{
+  const { fakeAnthropic } = await import('./voice-fixtures.mjs'); const G = fakeAnthropic(TMP); G.calls.length = 0;
+  const sb = (await team('ina', 'make', { en: 'Next year', date: '2026-12-30' })).board, ST = sb.token, K = 'icpWord:' + sb.id;
+  ok('no key: the summary isn’t offered', sb.canSum === false && (await team('ina', 'sum', { id: sb.id })).err === 'not_set_up');
+  process.env.ANTHROPIC_API_KEY = 'test-key';
+  ok('no words: nothing to sum up', (await team('ina', 'sum', { id: sb.id })).err === 'no_words' && !G.calls.length);
+  const W = {}; let i = 0;
+  for (const text of ['Be strong', 'A new river', 'New songs', 'A word to hide', 'Walk together']) { const a = await play(ST, 'add', { text, dev: String(++i).repeat(16) }); W[text] = a.mine; await new Promise((z) => setTimeout(z, 5)); }
+  await team('ina', 'hide', { id: sb.id, entryId: W['A word to hide'], hidden: true });
+  ok('nobody asked: the background writes nothing', (await api.runIcwSummary(sb.id)).ok === false && !G.calls.length);
+  ok('someone outside the team can’t ask', (await team('cal', 'sum', { id: sb.id })).err === 'not_authorized' && (await play(ST, 'sum')).err === 'bad_op');
+  const two = (en, km) => ({ en, km: km || 'ខ្មែរ' });
+  G.reply = () => ({ title: two('God is doing a new thing'), text: two('Several shared about newness.'), themes: [{ name: two('Courage'), say: two('Be strong.'), words: [1, 99] }, { name: two('New things'), say: two('Newness.'), words: [2, 3, 1] }] });
+  r = await team('ina', 'sum', { id: sb.id });
+  const sent = JSON.parse(G.calls[0].messages[0].content);
+  ok('one call, with the words on the screen only and no ids', G.calls.length === 1 && sent.words.length === 4 && !JSON.stringify(sent).includes('hide') && !JSON.stringify(sent).includes(W['Be strong']));
+  ok('the thread, and the themes largest first', r.ok && r.board.sum.title.en === 'God is doing a new thing' && r.board.sum.themes[0].name.en === 'New things' && r.board.sum.themes[0].ids.join() === [W['A new river'], W['New songs']].join(), r.board && r.board.sum);
+  ok('… a word is in one theme only, and one left out is kept under Also shared', r.board.sum.themes[1].ids.join() === W['Be strong'] && r.board.sum.themes[2].name.en === 'Also shared' && r.board.sum.themes[2].ids.join() === W['Walk together']);
+  ok('it isn’t on the screens until the team shows it', (await play(ST, 'info')).board.sumOn === false);
+  r = await team('ina', 'save', { id: sb.id, sumOn: true }); ok('… then it is', r.board.sumOn === true && (await play(ST, 'info')).board.sumOn === true && !('sumAsk' in (await play(ST, 'info')).board));
+  r = await team('ina', 'save', { id: sb.id, sum: { title: { en: 'Something new', km: 'ថ្មី' } } }); ok('the team can put it in its own words', r.board.sum.title.en === 'Something new' && r.board.sum.edited === true && r.board.sum.text.en === 'Several shared about newness.' && r.board.sum.themes.length === 3);
+  r = await team('ina', 'hide', { id: sb.id, entryId: W['Walk together'], hidden: true }); ok('a word hidden later leaves the themes too', r.board.sum.themes.length === 2);
+  G.reply = 'rate'; r = await team('ina', 'sum', { id: sb.id }); ok('when it can’t be written: said so, the last one stays', r.board.sumAsk.err === 'busy' && r.board.sum.title.en === 'Something new', r.board && r.board.sumAsk);
+  mem[K].sumAsk = { at: new Date().toISOString() }; const n1 = G.calls.length; r = await team('ina', 'sum', { id: sb.id }); ok('two asking at once is one ask', r.ok && G.calls.length === n1 + 1 || r.ok && G.calls.length === n1, G.calls.length - n1);
+  mem[K].sumAsk = { at: new Date().toISOString(), run: 1 }; const n2 = G.calls.length; await team('ina', 'sum', { id: sb.id }); ok('… and one being written isn’t started again', G.calls.length === n2);
+  delete process.env.ANTHROPIC_API_KEY; await team('ina', 'remove', { id: sb.id });
 }
 const r2 = await team('ina', 'make', { km: 'ឆ្នាំ ២០២៨' }); ok('a second board goes first in the list', r2.list.length === 2 && r2.list[0].id === r2.board.id);
 r = await team('ina', 'remove', { id: B.id }); ok('removed: gone from the list and the store', r.list.length === 1 && !parts(B.id).length && (await play(TOK, 'info')).err === 'not_found');

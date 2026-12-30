@@ -11611,3 +11611,25 @@ The board's "Where my points came from" list, on Team → This week. (The New Ye
 - Scan to enroll your child → ស្កេនដើម្បីចុះឈ្មោះកូនរបស់អ្នក
 - Print → បោះពុម្ព
 - Try again → ព្យាយាមម្តងទៀត
+
+## 322. The words board: what it all says together, and keeping it (Dec 2026) — draft Khmer to review
+- What it all says together → អ្វីដែលពាក្យទាំងអស់និយាយរួមគ្នា
+- Finds the common thread and groups every word by theme, in English and Khmer. → រកចំណុចរួម ហើយដាក់ពាក្យនីមួយៗតាមប្រធានបទ ជាភាសាអង់គ្លេស និងខ្មែរ។
+- Find the common theme → រកចំណុចរួម
+- Write it again → សរសេរម្ដងទៀត
+- Reading every word… this takes about half a minute. → កំពុងអានពាក្យទាំងអស់… ប្រហែលកន្លះនាទី។
+- It could not be written just now. Try again in a minute. → មិនអាចសរសេរបានទេឥឡូវនេះ។ សូមព្យាយាមម្ដងទៀតក្នុងមួយនាទី។
+- {n} words came in after this was written. → មាន {n} ពាក្យចូលមកក្រោយពេលសរសេរនេះ។
+- 1 word came in after this was written. → មាន 1 ពាក្យចូលមកក្រោយពេលសរសេរនេះ។
+- Show it on the big screen → បង្ហាញលើអេក្រង់ធំ
+- Take it off the big screen → ដកចេញពីអេក្រង់ធំ
+- On the big screen and phones now → កំពុងបង្ហាញលើអេក្រង់ធំ និងទូរសព្ទ
+- Change the wording → កែពាក្យ
+- Written by Claude from the words. Read it before you share it. → សរសេរដោយ Claude ពីពាក្យទាំងនោះ។ សូមអានមុនពេលចែករំលែក។
+- The common thread → ចំណុចរួម
+- Summary → សង្ខេប
+- Save or share → រក្សាទុក ឬចែករំលែក
+- PDF or print → PDF ឬបោះពុម្ព
+- Copy as text → ចម្លងជាអក្សរ
+- Copied. Paste it in the group chat. → បានចម្លង។ បិទភ្ជាប់ក្នុងក្រុមជជែក។
+- Share → ចែករំលែក
