@@ -237,7 +237,7 @@ document.addEventListener('click', function(e){
   else if(op==='db' || op==='edit'){ T.edit=op+'|'+a[1]; S.teamView='list'; S.teamForm=null; thTab_('teamsdb'); }
   else if(op==='add'){ T.edit='new|'; S.teamView='list'; thTab_('teamsdb'); }
   else if(op==='tasks') gptOpenMinistry_('Community Service','Outreach Teams');
-  else if(op==='link') mdCopyText_(location.origin+'/portal.html?apply=team', th_('linkOk'));
+  else if(op==='link') mdCopyText_(location.origin+'/portal.html?campus='+S.me.campus+'&apply=team', th_('linkOk'));
   else if(op==='msg'){ var y=thTeam_(a[2]); if(!y) return; if(T.msg && T.msg.k===a[1] && T.msg.id===a[2] && b.id!=='thFirst') T.msg=null; else { T.msg={ k:a[1], id:a[2], v:thMsgText_(a[1], y) }; if(a[1]!=='thanks'){ T.open[a[2]]=true; if(a[1]==='hosp') T.more[a[2]]=true; } } render(); thShow_('.thMsg', b); }
   else if(op==='msgNo'){ T.msg=null; render(); }
   else if(op==='copy' || op==='share'){ var M=T.msg; if(!M) return; if(op==='share'){ try { navigator.share({ text:M.v }).catch(function(){}); } catch(e2){} } else mdCopyText_(M.v, th_('copied'));

@@ -283,7 +283,7 @@ console.log('=== staff sign the legal documents and their contract in the app ==
   ok('… and it is their contract straight away, with both names and who approved it', dg.status === 'signed' && dg.staffName === 'Andrew Lee' && dg.leaderName === 'Sina Sok' && dg.approvedBy === 'st_hr');
   r = await call('hrContractPdf', ['sina', '1234', 'st_andrew', ct.id]);
   const pdf = r.body.ok ? Buffer.from(r.body.dataUrl.split(',')[1], 'base64').toString('latin1') : '';
-  ok('the signed contract is a PDF with the letterhead, both signatures and the commitment', r.body.ok && (pdf.match(/\/Subtype \/Image/g) || []).length === 3 && pdf.includes('Cafe') && pdf.includes('Sina Sok') && pdf.includes('Signature of UofN Leader'));
+  ok('the signed contract is a PDF under the YWAM GP heading, both signatures and the commitment', r.body.ok && (pdf.match(/\/Subtype \/Image/g) || []).length === 2 && /\(YWAM GP\) Tj/.test(pdf) && pdf.includes('Cafe') && pdf.includes('Sina Sok') && pdf.includes('Signature of UofN Leader'));
 
 /* the one-time link: HR sends it, the person signs on their own phone, HR approves from the profile */
 r = await call('hrSendContract', ['sina', '1234', 'st_dara', { from: '2026-11', years: 1 }]);
@@ -315,7 +315,7 @@ dg2 = r.body.staff.find(x => x.id === 'st_dara').contracts.find(c => c.id === lk
 ok('… signed, both names, who approved', dg2.status === 'signed' && dg2.staffName === 'Dara Pen' && dg2.leaderName === 'Sina Sok' && dg2.approvedBy === 'st_hr');
 r = await call('hrContractPdf', ['sina', '1234', 'st_dara', lkId]);
 const pdf2 = r.body.ok ? Buffer.from(r.body.dataUrl.split(',')[1], 'base64').toString('latin1') : '';
-ok('… and its PDF has both signatures', r.body.ok && (pdf2.match(/\/Subtype \/Image/g) || []).length === 3 && pdf2.includes('Sina Sok'));
+ok('… and its PDF has both signatures', r.body.ok && (pdf2.match(/\/Subtype \/Image/g) || []).length === 2 && pdf2.includes('Sina Sok'));
   r = await call('hrContractPdf', ['andrew', '1234', '', ct.id]);
   ok('they open their own signed contract', r.body.ok);
   r = await call('hrContractPdf', ['dara', '1234', '', ct.id]);
