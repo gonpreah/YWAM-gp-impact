@@ -334,7 +334,7 @@ function dashLayout_(){
   if(!(L.v>=4)) apps=apps.filter(function(id){ return id!=='evqr'; });   // Invite was on every dock, nobody's choice: off once
   if(!(L.v>=4)) QA_COMES.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });   // once: a layout saved since then is v 4
   if(L.v===5) apps=apps.filter(function(id){ return id!=='projects' && id!=='bible'; });   // on every dock for a night (Dec 2026, Uriah: "take off the Bible and projects on the default"): off once, still in ＋
-  if(!(L.v>=7)) QA_COMES7.forEach(function(id){ if(apps.indexOf(id)<0 && !(id==='teamshere' && S.me && S.me.campus!=='siemreap') && apps.length<8) apps.push(id); });   // once, and only while it still fits two rows
+  if(!(L.v>=7)) QA_COMES7.forEach(function(id){ if(apps.indexOf(id)<0 && !(id==='teamshere' && S.me && S.me.campus!=='siemreap' && !S.teamsHere) && apps.length<8) apps.push(id); });   // once, and only while it still fits two rows
   var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });
   WL.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });

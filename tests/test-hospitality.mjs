@@ -334,6 +334,10 @@ console.log('=== guests and speakers ask from a link ===');
   ok('… dates the right way round', (await ask({ to: day(39) })).err === 'bad_dates');
   ok('… not in the past', (await ask({ from: day(-10), to: day(-5) })).err === 'bad_dates');
   ok('… a phone or an email', (await ask({ phone: '', email: '' })).err === 'contact_required');
+  { const fam = await ask({ name: 'Bo Family', males: 0, females: 0, family: true, people: 4 });
+    const q = (await call('getHospitality', H)).requests.find(x => x.name === 'Bo Family');
+    ok('a family says only how many: it arrives marked as a family, for four', fam.ok && q && q.family === true && q.size === 4, JSON.stringify(q));
+    if (q) await call('hospStayStatus', [...H, q.stayId, 'declined']); }
   ok('… a real campus', (await call('stayRequest', ['nowhere', { name: 'X', from: day(40), to: day(41), phone: '1' }])).err === 'bad_campus');
   const n0 = (mem['stayReq:siemreap'] || { reqs: [] }).reqs.length;
   ok('a robot filling the hidden box is thanked and nothing is kept', (await ask({ website: 'http://spam.example' })).ok === true && mem['stayReq:siemreap'].reqs.length === n0);

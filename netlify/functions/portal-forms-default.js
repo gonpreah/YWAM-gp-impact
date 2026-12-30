@@ -9,6 +9,9 @@
    Shape: { key, title:{en,km}, sections:[{ id, title:{en,km}, help:{en,km},
      questions:[{ id, type, label:{en,km}, help:{en,km}, required,
        options:[{en,km}], audience:'all'|'khmer'|'international' }] }] }
+   Words that follow the campus: {campus} is "Siem Reap" or "Poipet", {org} is
+   "YWAM GP Siem Reap" or "YWAM GP Poipet" — filled in when the form is shown
+   (formAt_ in api.js, formAt_ in portal.html), from the application's campus.
    Types: short · long · choice · multi · yesno · date · number · email · phone.
    Audience: a question shown only to Khmer applicants (country Cambodia) or
    only to international ones; 'all' is everyone. Ids are stable handles for
@@ -220,7 +223,7 @@ const teamForm = {
          like booking a flight; "Add another location" adds a place in
          Cambodia with its own dates. The total in Cambodia is worked out. */
       q('itinerary', 'stays', 'When will your team be with us, and anywhere else in Cambodia?', 'តើក្រុមរបស់អ្នកនឹងនៅជាមួយយើង និងកន្លែងផ្សេងទៀតក្នុងកម្ពុជា នៅពេលណា?', { required: true,
-        help: T('Pick your arrival and departure for Siem Reap. Serving somewhere else in Cambodia too? Add each place with its dates. The location your team arrives at first is responsible for handling your visa.', 'ជ្រើសរើសថ្ងៃមកដល់ និងចាកចេញសម្រាប់សៀមរាប។ បម្រើនៅកន្លែងផ្សេងក្នុងកម្ពុជាដែរ? បន្ថែមកន្លែងនីមួយៗជាមួយកាលបរិច្ឆេទ។ ទីតាំងដែលក្រុមរបស់អ្នកមកដល់មុនគេ ទទួលខុសត្រូវរៀបចំទិដ្ឋាការរបស់អ្នក។') }),
+        help: T('Pick your arrival and departure for {campus}. Serving somewhere else in Cambodia too? Add each place with its dates. The location your team arrives at first is responsible for handling your visa.', 'ជ្រើសរើសថ្ងៃមកដល់ និងចាកចេញសម្រាប់{campus}។ បម្រើនៅកន្លែងផ្សេងក្នុងកម្ពុជាដែរ? បន្ថែមកន្លែងនីមួយៗជាមួយកាលបរិច្ឆេទ។ ទីតាំងដែលក្រុមរបស់អ្នកមកដល់មុនគេ ទទួលខុសត្រូវរៀបចំទិដ្ឋាការរបស់អ្នក។') }),
       /* "attach" puts an upload box for that kind of document under the
          question once it is answered Yes — here, the flight itinerary. */
       /* Passport copies are optional here, but the letter of invitation is
@@ -256,7 +259,7 @@ const referenceForm = {
   key: 'reference', title: E('Leader reference form'),
   sections: [{
     id: 'basic', title: E('Basic information'),
-    help: E('The applicant has applied to YWAM Siem Reap (Youth With A Mission), an international, interdenominational Christian missionary organization whose training is part of the University of the Nations. Your comments will be considered seriously, so we ask that you complete this form carefully. Your prompt attention (within 7 days) is appreciated. Thank you for your assistance.'),
+    help: E('The applicant has applied to {org} (Youth With A Mission), an international, interdenominational Christian missionary organization whose training is part of the University of the Nations. Your comments will be considered seriously, so we ask that you complete this form carefully. Your prompt attention (within 7 days) is appreciated. Thank you for your assistance.'),
     questions: [
       rq('leaderName', 'short', 'Your full name'),
       rq('leaderEmail', 'email', 'Your email')
@@ -321,7 +324,7 @@ const referenceForm = {
     questions: [
       rq('ready', 'long', 'Do you believe the applicant is ready for short-term / long-term missions? Why or why not?'),
       rq('cambodia', 'long', 'Would you recommend the applicant for ministry in Cambodia, where they will face cultural and spiritual challenges?'),
-      rq('reservations', 'long', 'Do you have any reservations about this applicant joining YWAM Siem Reap?'),
+      rq('reservations', 'long', 'Do you have any reservations about this applicant joining {org}?'),
       rq('recommend', 'choice', 'Would you:', { options: opts([['Highly recommend', ''], ['Recommend with reservations', ''], ['Not recommend this applicant', '']]) }),
       q('additional', 'long', 'Is there any additional information you feel we should know?', '')
     ]

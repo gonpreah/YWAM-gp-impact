@@ -1336,7 +1336,7 @@ function homeHtml(){
   /* The papers to sign live in My contract (☰), not on My Home (Uriah);
      a notice here only when the contract ends soon or a new one is ready. */
   var h='';   // the verse of the day is inside the card now, under your name (miniDashboardHtml)
-  h+=ssHomeHtml_();   // 🎅 Secret Santa and the days till Christmas, in December (20-game.js)
+  h+=recapHomeHtml_()+ssHomeHtml_();   // 🎅 Secret Santa and the days till Christmas, in December (20-game.js)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_();
   h+=phaseBanner(phase, wk);
@@ -1701,8 +1701,7 @@ function goalsCardHtml(wk, compact){   // compact: My Home's own (56-home.js) �
     '<div class="goalCardHead"><span class="goalCardTitle">'+esc(compact ? (isCur ? '🎯 '+t('Weekly Goals') : isLast ? t('Last week') : isNext ? t('Next week') : gpT('Week {n}',{n:wk})) : isCur ? gpT('Week {n}',{n:wk}) : isLast ? t('Last week') : isNext ? t('Next week') : gpT('Week {n}',{n:wk}))+'</span>'+
     '<span class="goalCardDate">'+esc(weekRangeShort_(wk))+'</span></div>'+
     (isLast && !compact ? '<p class="hint" style="margin:0 0 8px">'+esc(t('How did last week go? Move each slider to where it ended.'))+'</p>' : '')+
-    (isNext && !compact ? '<p class="hint" style="margin:0 0 8px">'+esc(t('Plan ahead: write next week’s goals now, and they’ll be waiting on Monday.'))+'</p>' : '')+
-    (isCur && typeof guGoalRow_==='function' ? guGoalRow_() : '');   // learning the app is one of this week's goals (95-guide.js)
+    (isNext && !compact ? '<p class="hint" style="margin:0 0 8px">'+esc(t('Plan ahead: write next week’s goals now, and they’ll be waiting on Monday.'))+'</p>' : '');
 
   if(written.length){
     written.forEach(function(g,i){

@@ -160,7 +160,7 @@ cand().portal.bdayRead.unmatched = [{ name: 'UNKNOWN XAVIER', md: md(day(16)) }]
   await page.addInitScript(() => localStorage.setItem('gp-staff', JSON.stringify({ user: 'hana', pin: '1234' })));
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
-  await page.evaluate(() => { S.view = 'hosp'; render(); });
+  await page.evaluate(() => { S.view = 'hosp'; S.hospSec = 'coming'; render(); });   // under Coming since Stays has four tabs
   await page.waitForSelector('#hospBdays', { timeout: 8000 });
   const t2 = await txt(page, '#hospBdays');
   ok('SR Hospitality’s Overview: “Birthdays while they’re here”, names, team and when', /Birthdays while they’re here/.test(t2) && /Anna Smith/.test(t2) && /Harbour Church/.test(t2) && /in \d+ days/.test(t2), t2.slice(0, 200));

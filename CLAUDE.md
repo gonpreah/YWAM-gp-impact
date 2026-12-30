@@ -9643,11 +9643,15 @@ longer makes it by itself — a first-90-days plan still makes its own; rocks al
 - **Ten steps in four chapters** (`GUIDE`; the server's `GUIDE_STEPS` holds the same ids): Your people (find your mentor, ask for a mentor, ask for a
   1-on-1) · Your week (weekly goals, chores and cooking) · Our base (team and structure, the leave form) · Tasks and projects (add a task, open a
   project, star a top 3).
-- **Where it lives** (Andrew, 30 Dec 2026: "I don't like the little bar on the home page … move that into our weekly goal, and in projects that little card"): no card on My
-  Home. **Weekly goals** has it as a first row (`guGoalRow_`, `#guGoal`; the Beta view's goals box a line, `.hwGu`; ✕ takes it out of the goals and GP Tasks' top 3,
-  `gp-gd-noguide`). **GP Tasks → Projects**, Team and Mine: its own card first, all ten steps on it (`guProjCol_` on the Board, `guProjLine_` dropping down in the List,
-  `#gdGuide`, `[data-guln]`). **A ring** (`guRing_`, n/10) fills a little with each step, from where it was. All of it goes once the ten are done. The page with the chapters
-  (`S.view='guide'`, `guideHtml_`, `#guPage`) opens from any of them.
+- **Where it lives: GP Tasks, never My Home** (Andrew, 30 Dec 2026: "Don't have it on My Home. Move it into GP Tasks, in the projects, like a rock … and in the
+  Inbox as well, right underneath my top 3 … make it kind of flow together"; for a day it was a row in the weekly goals and took a top 3 place).
+  - **Projects** (Team and Mine; not when one team or a project priority is picked): the first of the rocks, `#gdGuide` — a column on the Board (`guProjCol_`), a line
+    under 🪨 Rocks in the List (`guProjLine_`), a card in the rocks' To do / Doing on the Kanban (`guKanCard_`). The steps still to do are its tasks (`[data-guln]`,
+    a gdTask's look): the words are Show me, the circle ticks it. **Only drawn as a rock**: nothing is in the store, so no count, scorecard or limit sees it.
+  - **Inbox**: one line right under My top 3 (`guInboxHtml_`, `#guIn`, taking none of the three places): the ring, the next step, a tap is Show me; ✕ hides
+    it there on that phone (`gp-gd-noguide`), Projects keeps it.
+  - **A ring** (`guRing_`, n/10) fills a little with each step, from where it was. All of it goes once the ten are done. The page with the chapters
+    (`S.view='guide'`, `guideHtml_`, `#guPage`) opens from its name in Projects; ← goes back to Projects or the Inbox (`S.guFrom`).
 - **Show me** (`guShow_`): goes to My Home first, then rings each thing to tap in turn (`#guideRing`, the learn ring's own CSS; each step's `path` is
   [selector, words]); the person taps the real thing. On the last screen: "🎉 You found it!", what to do there, **Done ✓** (`[data-gu="done|id"]`).
   "I know this one ✓" ticks without walking; lost → "Take me to My Home". A chapter's last step brings confetti and a cheer (`#guCheer`).
@@ -9838,6 +9842,70 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   projects on a Dashboard** (Andrew: "in dashboard, it should just show the big things … the metrics that you're tracking").
 - tests/test-minproj-ui.mjs (`MP_SHOTS=<folder>`). Words inline (`MP_TX`), Khmer a draft. sw.js SHELL v107.
 
+## SR Hospitality: Stays in four tabs; a couple or a family in one tap (30 Dec 2026, Andrew)
+"When you add in a couple or a family, it's quite confusing … I don't know what this coming later is … a lot of scrolling … maybe like tabs … not things get lost." Where the notes on Stays above differ, this is how it is.
+- **Stays = ⏳ Needs beds · 📅 Coming · 🏠 Here now · 👋 Left** (`#hospSTabs`, `[data-hosps]`, `S.hospSec`; opens on Needs beds while anyone is in it). `hospLists_(H, cat)` puts everyone in ONE list: Needs beds =
+  requests and bookings with beds still to pick, together, by the day they come (someone already here without a bed is under Here now too); Coming = every bed picked, by Today and tomorrow / 7 days / after that.
+  No "Waiting for beds", "Arriving", "Coming later" sections, no tiles. The name search, Show (`#hospCatSel`) and "n here tonight · n beds free" are on every tab. Links set `S.hospTab='req'` as before.
+- **Cancel or ← on a booking changes nothing and says so**, back where the list was (`hospFormShut_`). A save says where it went (`#hospSavedLine`, See it ›); saved with beds missing, it stays under Needs beds.
+- **How many? = One person · A couple · A family · A group** (`hospWhoKind_`, `hospSetWho_`, `[data-hfwho]`): a couple is two beds, a family only asks how many beds. Both go in ONE room (`hospFamPick_`; never split into
+  the men's and women's rooms) and the rooms that hold them are one tap each (`#hospFamRooms`; a men's or women's dorm only when no other room fits). The guest link asks the same (`stayRequest {family, people}`; `family` on the request).
+- Words inline (`HS_TX`), Khmer a draft. tests/test-hospitality-page.mjs, test-hospitality.mjs, test-portal-page.mjs.
+
+## The portal's staff side: a simpler list, and arrivals leave it (30 Dec 2026, Andrew)
+Where the portal notes above say otherwise about the Applications page, this is how it is.
+- **Arrived people are out of the everyday list** (`isIn_` in portal.html: staff, volunteers and students at `arrived`, or `hired`; not teams, which stay until
+  they leave). **Only the list**: it is worked out on the page, `archived` is never set — closing an application shuts the person's own portal, papers and app.
+  They are one tap away under **Arrived** (newest first, by year), a search finds them (`#moreFound`), their record says so (`#arrBanner`). **Keep in the open list**
+  → `hrArchiveCandidate(…, null)` on someone who has arrived sets `archiveOff`; `{arrived:true}` takes it off. A next step left on arrived staff is no follow-up due; a student's still is.
+- **Top** (`.staffTop`, `.crmHead`): ← GP Home left, 🔥 GPDTS on My Ministry right (DTS tab), then the title with ＋ Add a contact. GPDTS → Database's bar opens the portal in the
+  same window (`?what=dts`, `&add=1` opens the form), and the button back lands on Database (`teams.html?view=gpdts&tab=dtsdb`).
+- **The list, top to bottom**: what waits on us (`#waits`, `[data-wait]`: at Applied, follow-ups due) · campus in even thirds (`#campusSeg`) · the kinds · on DTS the year and one line for the
+  school with its 📱 App link (`#sgCard.slim`) · search + **Filter** (`#fOpen` → `#fPanel`: show, Khmer / international, sort; what is on shows as chips, `[data-clear]`) · **the pipeline**
+  (`#pipe`, still `[data-filter]`): the stages with their counts, tapped to filter, Arrived last. On All a team counts under the stage its own maps to (`T2ALL`). Archive is under the list too.
+- **A record on a phone is a screen of its own** (`body.recOpen`; ← Applications returns to the same place in the list); its tabs are even rows, all in sight.
+
+## The portal for both campuses (30 December 2026, Andrew)
+"Have it change based on location … either Siem Reap or Poipet … YWAM GP portal … make 2 different links." Poipet is open (`PORTAL_OPEN`: DTS, DBS, staff, volunteers, teams). Where the
+portal notes above say Siem Reap only, this is how it is.
+- **The campus first**: sign-up asks where, then what (`campusPickHtml_`, `#regWhat`, `#regApplying` "DTS January 2027 · YWAM Poipet"). The header says YWAM GP Portal with the campus
+  under it (`campusNow_`; "Siem Reap · Poipet" while nobody knows). **Two links** (`applyLinkHtml_`, `portal.html?campus=poipet[&apply=team]`), one's own campus first.
+- **School dates for every school** (`portalIntakes` public, `portalIntakeSave` / `portalIntakeDelete` portal admins; Portal ☰ → Forms → School dates, `intakeCardHtml_`): the very rows each
+  school's Database keeps (`dtsDb:<campus>`, `dtsDb:<campus>:<dbs|bcs|sms>`, through `inSchool_`), {year, name, from, to}. **A name can differ from the month it starts: always show it with
+  its dates.** The pick is `answers.dtsSchool` whichever the school; none on file → nothing is asked. SOMD takes no applications.
+- **Legal documents and the staff contract are templates** ({org} {campus} {address} {contact}, legal-docs-default.js and legal-km.js), filled for the campus on the server (`legalFill_`) before they are
+  shown, so the snapshot signed holds the real words. Each campus's address, phone, email, website and reporting contacts: Portal → Legal documents (`legalDetails_`; empty = left out). A record
+  made now keeps `org` and its PDF gets the YWAM GP heading; one signed before has none and prints as it was, under letterhead.jpg.
+- **Forms too** ({campus} / {org}, `formAt_` on both sides); a stored copy an admin edited that still says Siem Reap reads Poipet for a Poipet applicant.
+- **Whose it is**: a new application tells that campus's portal people who work that kind (`tellNewApp_`, push `portalNew`), else its admins. Lists open on one's own campus; both can still be seen.
+  A portal admin moves one across (`portalMoveCampus`, `#p_campus`; not while beds are booked).
+- tests/test-portal-campus.mjs (`PC_SHOTS=<folder>`). Khmer inline or in PENDING_KM, a draft.
+
+## One team, two campuses (30 Dec 2026, Andrew): sharing teams between Siem Reap and Poipet — in beta, part `shareteams`, on the portal
+"Hey, can you take this team for these dates?" · "being able to see where the campuses are at and where the teams are going" · "push that into beta for now … maybe the portal would be the best
+way for the collaboration". api.js "One team, two campuses"; **public/portal-share.js** (`shr…`, state `P.sht`, its styles at its end) draws the staff side; the team's small card is
+portal.html's `stop…_`. Words {en, km} inline, Khmer a draft. The GP app keeps one line on Outreach Teams' Dashboard (`#thShare`, testers), and phone alerts (`portal.html?share=<id>`, only to those who have the part).
+- **Portal → Teams** (`shrTabHtml_`; the staff boot's `shareOn`): what the other campus asks us (Yes · Offer other dates · Not this time), and Applications | Both campuses: four weeks, a lane a
+  campus, dashed while asked. A tap opens a team there, one added by hand in the Teams Database too. **A team's record → Overview** (`shrRecHtml_`): Share with the other campus — **Split their
+  dates** (the same nights; it says which visits and beds would fall outside) or **Add days**, and a note. **Our own dates change only on their yes.** It can be taken back while it waits.
+- **The team's card** "Visit Poipet too?" (or Siem Reap): Before · After · Not this time, right after its base dates and on its dashboard; small and gentle, only a suggestion; "Add another location"
+  stays beside it. **Shown only once the part is open to everyone** (an applicant is never a tester; staff see it in View as applicant). A pick is an `itinerary` row with `campus`; `other:'no'` on the
+  base row is "not this time". Until then a typed "Poipet" asks nobody, and a team reads only what both campuses already agreed.
+- **On a yes** the team has a second row in `teamTrips`: `sh_<id>` with `shareOf`, stored without `candidateId` (`getTeamTrips_` lends it on read), beta or not. So the Teams Database, beds, schedule,
+  chores, who's here and the team's app follow by themselves; name and head count follow the first row (`shSync_`). Each campus counts its own days; **both together count the team once** (rows for
+  `_both`, taken off in rollup.js, the report and Our year). Never add the two campuses' teams up by hand.
+- **`teamShares`** {list: one a team: st asked | offered | yes | no | off, dates, offer, split, note, travel, msgs}. `teamShareBoard` / `teamShareDo` (Outreach Teams of either campus, Campus Leadership
+  and admins, `betaOk_`; writing only by who runs that side): names, dates and counts, no passports or answers.
+- The team's app: its two stops on Home, visits and chores of the campus it is at, and its numbers a week at each (`s1`, `s2`… are the second campus's).
+- One stop a team. Letters of invitation, the hunt and the invite QR stay with the campus it applied to. tests/test-share-teams.mjs, test-share-teams-ui.mjs (`ST_SHOTS=<folder>`).
+
+## 🌏 Teams on campus: both campuses, and who is coming (30 Dec 2026, Andrew) — live, every staff member
+**The page is 🌏 Guests now** (see "Now 🌏 Guests" below): it keeps this campus switch (`[data-that]`, `S.thAt`), and of the OTHER campus shows only its outreach teams (`guestsFar_`).
+`getTeamsHere` / `teamsAt_` stay for the boot's `teamsHere`.
+"Filter through like Poipet and Siem Reap … teams that are currently there and teams that are upcoming, but smaller." All · Siem Reap · Poipet (`[data-that]`, `S.thAt`), opening on my campus; the teams here
+big, the next 45 days small under them. One call, `getTeamsHere` (`teamsAt_`: SR Hospitality's bookings, and a team in the Teams Database with no beds booked — never one still pending): names, dates, how
+many; faces only of a team staying tonight, at either campus (`whosHereTeamPhotos`). On Poipet it is one of the first apps once a team is here or coming (the boot's `teamsHere`). sw.js SHELL v111.
+
 ## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
 - **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
   score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for
@@ -9869,3 +9937,11 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   words — an answer that drops one is refused. Run 2 (`KM_GEM_RUN` 2) also covers the newer screens' inline {en, km} words (`inlinePairs`); after it:
   save `…/km-gemini?out=1`'s `out` as km-gemini.json, `node scripts/gemini-km.mjs --apply`, `node scripts/apply-km-inline.mjs`,
   build-km-notes, build-tasks-page, the tests. Still unread by a native speaker.
+
+## Our year for everyone, with the year's settled figures (30 Dec 2026, Andrew: "update all of our metrics and data into the app recap … push that out for everybody")
+- **The figures the annual report says** are typed once by an admin: `recapFigures(user, pin, year, {salv, heard, heal, bapt, relief, helped, csKids, ydc, yap, ldStu, teams, vols, meals, beds, gifts})`, each
+  {siemreap, poipet, both} — `both` = done by the two campuses together (the war relief, the Christmas event). Blob `recapFig`; getRecap's `fig`; laid over the app's counts in recap.html (`withFig_`), the split saying
+  "Siem Reap … · Poipet … · Together …" or "All in Poipet". Never written into the weekly entries, **never committed**. There is no screen for typing them yet.
+- **English and Khmer on every screen** (`two()`; the reader's own first, neither smaller), Khmer a draft. The war relief has two screens of its own. A campus with no till report counts its cups as the app did.
+- January and February still tell the year that has just finished (`recapYear_`, recap.html's `YEAR`). **My Home has a slim row** to it from 28 December to the end of January (`recapHomeHtml_`, `#recapHome`), gone on that
+  phone once opened or put away (`gp-recap-seen`). The Cafe's profit and bank figures go only to admins. Words inline.

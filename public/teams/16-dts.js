@@ -80,15 +80,16 @@ function dtsDueHtml_(d){
     var late=x.nextDate<today;
     var row='<span class="dtsDueName">'+esc(x.name)+'</span><span class="dtsDueStep">'+esc(x.nextStep||t('Follow up'))+'</span>'+
       '<span class="dtsDueDate'+(late?' late':'')+'">'+(late?'⏰ ':'')+esc(fmtDayShort_(x.nextDate))+'</span>';
-    return d.portal ? '<a class="dtsDue" data-dtsdue="'+esc(x.id)+'" href="portal.html?open='+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">'+row+'</a>' : '<div class="dtsDue" data-dtsdue="'+esc(x.id)+'">'+row+'</div>';
+    return d.portal ? '<a class="dtsDue" data-dtsdue="'+esc(x.id)+'" href="portal.html?open='+encodeURIComponent(x.id)+'">'+row+'</a>' : '<div class="dtsDue" data-dtsdue="'+esc(x.id)+'">'+row+'</div>';
   }).join('')+'</div>'+(d.dueMore ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('{n} more in the portal',{n:d.dueMore}))+'</p>' : '');
   h+='</div>';
   return h;
 }
-/* the portal's DTS list and ＋ Add a contact, at the top of the Database tab */
+/* the portal's DTS list and ＋ Add a contact, at the top of the Database tab. In the same window (Dec 2026): the portal's
+   “GPDTS on My Ministry” comes straight back here, so the two are one place to go round in */
 function dtsPortalBarHtml_(d){
-  return d.portal && sttStudents_() ? '<div class="dtsBtns dtsPortalBar" id="dtsPortalBar"><a class="btn small" id="dtsOpenPortal" href="'+esc(dtsPortalUrl_(''))+'" target="_blank" rel="noopener">🛂 '+esc(dt_(t('Open the DTS list in the portal')))+'</a>'+
-    '<a class="btn ghost small" href="'+esc(dtsPortalUrl_(''))+'" target="_blank" rel="noopener">＋ '+esc(t('Add a contact'))+'</a></div>' : '';
+  return d.portal && sttStudents_() ? '<div class="dtsBtns dtsPortalBar" id="dtsPortalBar"><a class="btn small" id="dtsOpenPortal" href="'+esc(dtsPortalUrl_(''))+'">🛂 '+esc(dt_(t('DTS applications')))+'</a>'+
+    '<a class="btn ghost small" href="'+esc(dtsPortalUrl_('&add=1'))+'">＋ '+esc(t('Add a contact'))+'</a></div>' : '';
 }
 /* ---- the school by year: this year from the weekly rows, earlier years typed in (dtsSavePast) ---- */
 /* fees: another school sets its own prices, one a country category */
@@ -542,7 +543,7 @@ function dtsFeesHtml_(d, sch){
   if(f.unknown) h+='<div class="card dtsFeeWarn" id="dtsFeeUnknown"><p class="sub" style="margin:0">⚠️ '+esc(t('These students’ country isn’t on the A/B/C list, so their fee isn’t counted yet. Fix the country on their record in the portal.'))+'</p>'+
     acc.filter(function(x){ return !x.feeCat; }).map(function(x){
       var row='<b>'+esc(x.name)+'</b><span class="rowSub">'+esc(x.country || t('No country given'))+'</span>';
-      return d.portal ? '<a class="dtsFeeRow" href="portal.html?open='+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">'+row+'</a>' : '<div class="dtsFeeRow">'+row+'</div>';
+      return d.portal ? '<a class="dtsFeeRow" href="portal.html?open='+encodeURIComponent(x.id)+'">'+row+'</a>' : '<div class="dtsFeeRow">'+row+'</div>';
     }).join('')+'</div>';
   if(acc.length) h+='<div class="card" id="dtsFeeWho"><h3 style="margin-top:0">🎓 '+esc(t('Who is counted'))+'</h3>'+
     ['A','B','C'].filter(function(c){ return f[c]; }).map(function(c){

@@ -842,7 +842,7 @@ function gpViewFromUrl_(){
     else if(v==='tests'){ S.view='tests'; S.tests.sub='home'; S.tests.mc=null; }   // a phone notification about a couple check-up   // a phone notification about a 1-on-1 opens Mentorship
     else if(v==='approvals'){ S.view='admin'; S.adminSub='approvals'; S.adminStaff=null; }   // a phone notification about a new account
     else if(v==='worship'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='Worship'; S.mmTab='whplans'; S.mmTabTouched=true; }   // asked to serve (push): Worship Hub
-    else if(v==='gpdts'){ S.view='ministry'; S.mmBrowseDept='Leadership Development'; S.mmBrowseMinistry=dtsToolMin(S.me && S.me.campus)||'GPDTS'; S.mmTab='dtsdash'; S.mmTabTouched=true; }   // the portal's way back to GPDTS
+    else if(v==='gpdts'){ S.view='ministry'; S.mmBrowseDept='Leadership Development'; S.mmBrowseMinistry=dtsToolMin(S.me && S.me.campus)||'GPDTS'; S.mmTab=qv.get('tab')==='dtsdb' ? 'dtsdb' : 'dtsdash'; S.mmTabTouched=true; }   // the portal's way back to GPDTS
     else if(v==='hr' && qv.get('hr')){ S.view='hr'; S.hrTab='staff'; S.hrSub='person'; S.hrPersonId=qv.get('hr'); S.hrStaff=null; }
   } catch(e){}
 }
@@ -1026,6 +1026,8 @@ function applyBoot(d, fromCache){
   S.qstory = d.qstory || null;   // the quarterly report: ministries I lead with no story written yet (29-report.js)
   if(d.socialAuto && typeof d.socialAuto==='object') SOCIAL_AUTO=d.socialAuto;   // GP Media's followers that count themselves (31-today.js "Our socials")
   S.mediaMine = d.media || null;   // GP Media: what I'm to make or film, gear to bring back, stories waiting (76-media.js): the bell and the Calendar
+  S.teamShare = d.teamShare || null;   // teams both campuses share: what waits for an answer, what came back (in beta, on the portal): one line on Outreach Teams' Dashboard
+  S.teamsHere = d.teamsHere;   // teams here or coming at my campus: Teams on campus is one of the first apps on My Home
   S.localOut = d.localOut || null;   // local outreach: the next 45 days and the days I'm going (44-localout.js): the bell and the Calendar
   S.cnInvMine = Array.isArray(d.cnInv) ? d.cnInv : [];   // my Community Night invites (46-cninvite.js): the bell asks who came
   S.cafeEv = d.cafeEvents || null;   // the Cafe's events in the next 30 days, and whether I'm joining (50-cafeev.js)
@@ -1618,7 +1620,7 @@ function menuQuietMark_(sections){
 var MENU_WHO = {
   beta:'Admins only', base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', shunt:'Only the staff an admin picks to play the scavenger hunt', dtscoach:'Admins, the Poipet DTS team and outreach team leaders', p360:'Everyone',
-  tests:'Everyone', health:'Everyone — their own check-ins, and the base’s figures', jobs:'Every staff member', uofn:'Every staff member — only they see their own', wins:'Every staff member — theirs and their ministries’; Campus Leadership and admins the whole campus', recap:'Beta testers (admins), until it is opened to everyone', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
+  tests:'Everyone', health:'Everyone — their own check-ins, and the base’s figures', jobs:'Every staff member', uofn:'Every staff member — only they see their own', wins:'Every staff member — theirs and their ministries’; Campus Leadership and admins the whole campus', recap:'Everyone on staff', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
   sched:'Everyone', worship:'Everyone', mediastory:'Every staff member', asktech:'Every staff member', teamshere:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
@@ -1955,35 +1957,39 @@ function whosHereHtml_(){
 /* ---------- 🌏 Guests (Dec 2026, Uriah: "a function where I can just see teams on campus … their names and pictures", then "change it to Guests … teams,
    schools, and any guests from the portal who are staying with us or coming up … with their photos and names") ----------
    Everyone with us tonight, then everyone arriving in the next 30 days (api.js getGuests; faces a card at a time, guestPhotos): a card each, a big photo and a
-   name for everyone, a tap makes a photo bigger. All · Teams · Schools · Guests. Hospitality can add a missing face (📷). ☰ → Guests, and an app on My Home. */
+   name for everyone, a tap makes a photo bigger. All · Teams · Schools · Guests. All · Siem Reap · Poipet on top (Andrew, the same day), opening on my
+   campus (S.thAt): of the other campus only its outreach teams. Hospitality can add a missing face (📷). ☰ → Guests, and an app on My Home. */
 var TOC_TX={ title:{en:'Guests',km:'ភ្ញៀវ'}, sum:{en:'{n} people with us tonight',km:'{n} នាក់នៅជាមួយយើងយប់នេះ'}, now:{en:'With us now',km:'នៅជាមួយយើងឥឡូវ'}, coming:{en:'Coming in the next 30 days',km:'មកដល់ក្នុង ៣០ ថ្ងៃខាងមុខ'},
   none:{en:'Nobody is staying with us tonight.',km:'យប់នេះគ្មានអ្នកស្នាក់នៅជាមួយយើងទេ។'}, noneC:{en:'Nobody is coming in the next 30 days yet.',km:'មិនទាន់មានអ្នកមកក្នុង ៣០ ថ្ងៃខាងមុខទេ។'}, until:{en:'Here until {d}',km:'នៅទីនេះរហូតដល់ {d}'}, stays:{en:'Staying with us',km:'ស្នាក់នៅជាមួយយើង'}, arr:{en:'{a} – {b}',km:'{a} – {b}'}, inD:{en:'in {n} days',km:'ក្នុង {n} ថ្ងៃទៀត'}, tom:{en:'tomorrow',km:'ថ្ងៃស្អែក'},
   ppl:{en:'{n} people',km:'{n} នាក់'}, leader:{en:'Leader',km:'អ្នកដឹកនាំ'}, unnamed:{en:'not named yet',km:'មិនទាន់មានឈ្មោះ'}, close:{en:'Close',km:'បិទ'}, maybe:{en:'Not confirmed yet',km:'មិនទាន់បញ្ជាក់'}, fail:{en:'Could not load this. Pull down to try again.',km:'មិនអាចផ្ទុកបានទេ។ ទាញចុះដើម្បីព្យាយាមម្តងទៀត។'},
   all:{en:'All',km:'ទាំងអស់'}, team:{en:'Teams',km:'ក្រុម'}, school:{en:'Schools',km:'សាលា'}, guest:{en:'Guests',km:'ភ្ញៀវ'}, k_team:{en:'Team',km:'ក្រុម'}, k_school:{en:'School',km:'សាលា'}, k_guest:{en:'Guest',km:'ភ្ញៀវ'}, k_speaker:{en:'Speaker',km:'អ្នកបង្រៀន'}, k_volunteer:{en:'Volunteer',km:'អ្នកស្ម័គ្រចិត្ត'},
-  add:{en:'Add a photo of {n}',km:'បន្ថែមរូបថតរបស់ {n}'}, addH:{en:'Tap a face with 📷 to add a photo.',km:'ចុចលើមុខដែលមាន 📷 ដើម្បីបន្ថែមរូបថត។'}, badPh:{en:'That photo could not be saved. Try another one.',km:'មិនអាចរក្សាទុករូបថតនោះបានទេ។ សូមសាករូបផ្សេង។'}, dflt:{en:'Outreach teams on campus',km:'ក្រុមបេសកកម្មនៅលើមូលដ្ឋាន'} };
+  add:{en:'Add a photo of {n}',km:'បន្ថែមរូបថតរបស់ {n}'}, addH:{en:'Tap a face with 📷 to add a photo.',km:'ចុចលើមុខដែលមាន 📷 ដើម្បីបន្ថែមរូបថត។'}, badPh:{en:'That photo could not be saved. Try another one.',km:'មិនអាចរក្សាទុករូបថតនោះបានទេ។ សូមសាករូបផ្សេង។'}, both:{en:'All',km:'ទាំងអស់'}, farH:{en:'Of the other campus you see its outreach teams.',km:'សម្រាប់មូលដ្ឋានផ្សេង អ្នកឃើញតែក្រុមបេសកកម្មប៉ុណ្ណោះ។'}, dflt:{en:'Outreach teams on campus',km:'ក្រុមបេសកកម្មនៅលើមូលដ្ឋាន'} };
 function toc_(k, v){ var x=TOC_TX[k], s=LANG==='km' ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
-function teamsHereOpen_(){ S.view='teamshere'; S.person=null; S.mentee=null; S.thBig=null; S.guests=S.guests||{ f:'all', d:null, ph:{} }; S.guests.want=true; render(); window.scrollTo(0,0); }
+function teamsHereOpen_(){ S.view='teamshere'; S.person=null; S.mentee=null; S.thBig=null; S.thAt=''; S.guests=S.guests||{ f:'all', d:null, ph:{} }; S.guests.want=true; render(); window.scrollTo(0,0); }
+function thAt_(){ return S.thAt || ((S.me && S.me.campus)==='poipet' ? 'poipet' : 'siemreap'); }
+function thCampus_(c){ return CAMPUSES.filter(function(x){ return x.id===c; }).map(function(x){ return t(x.short); })[0]||''; }
 function guKind_(g){ return g.kind==='team' || g.kind==='school' ? g.kind : 'guest'; }
 function guCardHtml_(g, gi){
   var G=S.guests, ph=G.ph[g.key]||{}, days=Math.round((new Date(g.from+'T12:00:00')-new Date(G.d.date+'T12:00:00'))/864e5),
     when=g.here ? (g.to ? toc_('until', { d:fmtDateNice_(g.to) }) : toc_('stays')) : (g.to ? toc_('arr', { a:fmtDateNice_(g.from), b:fmtDateNice_(g.to) }) : fmtDateNice_(g.from))+' · '+(days===1 ? toc_('tom') : toc_('inD', { n:days }));
-  return '<section class="card thTeam" data-thteam="'+esc(g.name)+'" data-guk="'+guKind_(g)+'"><div class="guTop"><h3>'+esc(g.name)+'</h3><span class="guTag gu-'+esc(g.kind)+'">'+esc(toc_('k_'+g.kind))+'</span></div><p class="sub">'+esc((g.count>1 ? toc_('ppl', { n:g.count })+' · ' : '')+when)+(g.maybe ? ' · <em>'+esc(toc_('maybe'))+'</em>' : '')+'</p><div class="thGrid">'+
+  return '<section class="card thTeam" data-thteam="'+esc(g.name)+'" data-guk="'+guKind_(g)+'"><div class="guTop"><h3>'+esc(g.name)+'</h3><span class="guTag gu-'+esc(g.kind)+'">'+esc(toc_('k_'+g.kind))+'</span></div><p class="sub">'+(thAt_()==='all' ? '<span class="toCampus '+(g.campus==='poipet'?'pp':'sr')+'">'+esc(thCampus_(g.campus))+'</span> ' : '')+esc((g.count>1 ? toc_('ppl', { n:g.count })+' · ' : '')+when)+(g.maybe ? ' · <em>'+esc(toc_('maybe'))+'</em>' : '')+'</p>'+(g.far && !g.here ? '</section>' : '<div class="thGrid">'+
     g.people.map(function(p, i){
-      var im=ph[p.key] ? 'data:image/jpeg;base64,'+ph[p.key] : '', add=!im && G.d.canPhoto && g.key && G.got && G.got[g.key], face=im ? '<img src="'+im+'" alt="">' : '<span class="thIni" aria-hidden="true">'+esc(initials(p.name))+'</span>'+(add ? '<i class="guCam" aria-hidden="true">📷</i>' : ''),
+      var im=ph[p.key] ? 'data:image/jpeg;base64,'+ph[p.key] : '', add=!im && G.d.canPhoto && !g.far && g.key && G.got && G.got[g.key], face=im ? '<img src="'+im+'" alt="">' : '<span class="thIni" aria-hidden="true">'+esc(initials(p.name))+'</span>'+(add ? '<i class="guCam" aria-hidden="true">📷</i>' : ''),
         rest='<span class="thPh">'+face+'</span><b>'+esc(p.name)+'</b>'+(p.role==='leader' || p.role==='co' ? '<small>'+esc(toc_('leader'))+'</small>' : '');
       return im ? '<button class="thP" data-thbig="'+gi+'|'+i+'">'+rest+'</button>' : add ? '<label class="thP" aria-label="'+esc(toc_('add', { n:p.name }))+'">'+rest+'<input type="file" accept="image/*" data-guph="'+gi+'|'+i+'" hidden></label>' : '<div class="thP">'+rest+'</div>'; }).join('')+
-    (g.people.length<g.count ? '<div class="thP"><span class="thPh"><span class="thIni">+'+(g.count-g.people.length)+'</span></span><b>'+esc(toc_('unnamed'))+'</b></div>' : '')+'</div></section>';
+    (g.people.length<g.count ? '<div class="thP"><span class="thPh"><span class="thIni">+'+(g.count-g.people.length)+'</span></span><b>'+esc(toc_('unnamed'))+'</b></div>' : '')+'</div></section>');
 }
 function teamsHereHtml_(){
-  var G=S.guests||(S.guests={ f:'all', d:null, ph:{} }), D=G.d, h='<div id="thPage"><button class="linkbtn" id="thBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button><h2 style="margin:4px 0 2px">🌏 '+esc(toc_('title'))+'</h2>';
+  var G=S.guests||(S.guests={ f:'all', d:null, ph:{} }), D=G.d, at=thAt_(), h='<div id="thPage"><button class="linkbtn" id="thBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button><h2 style="margin:4px 0 2px">🌏 '+esc(toc_('title'))+'</h2>'+
+    '<div class="campusSeg thSeg" id="thSeg" role="group">'+[['all',toc_('both')],['siemreap',thCampus_('siemreap')],['poipet',thCampus_('poipet')]].map(function(x){ return '<button class="campusBtn'+(at===x[0]?' on':'')+'" data-that="'+x[0]+'" aria-pressed="'+(at===x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
   if(!D) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(G.err ? toc_('fail') : t('Loading…'))+'</p></div></div>';
-  var L=D.list, n=L.reduce(function(a, g){ return a+(g.here ? g.count : 0); }, 0), kinds=['team','school','guest'].filter(function(k){ return L.some(function(g){ return guKind_(g)===k; }); });
+  var L=D.list, V=L.filter(function(g){ return at==='all' || g.campus===at; }), n=V.reduce(function(a, g){ return a+(g.here ? g.count : 0); }, 0), kinds=['team','school','guest'].filter(function(k){ return V.some(function(g){ return guKind_(g)===k; }); });
   if(G.f!=='all' && kinds.indexOf(G.f)<0) G.f='all';
-  h+='<p class="sub" style="margin:0 0 12px">'+esc(campusName(D.campus))+(n ? ' · <b>'+esc(toc_('sum', { n:n }))+'</b>' : '')+'</p>';
-  if(kinds.length>1) h+='<div class="catChips" id="guSeg" role="group">'+['all'].concat(kinds).map(function(k){ return '<button class="catChip'+(G.f===k?' on':'')+'" data-guf="'+k+'" aria-pressed="'+(G.f===k)+'">'+esc(toc_(k))+(k==='all' ? '' : ' · '+L.filter(function(g){ return guKind_(g)===k; }).length)+'</button>'; }).join('')+'</div>';
-  [[true,'now','none'],[false,'coming','noneC']].forEach(function(p){ var l=L.map(function(g, i){ return [g, i]; }).filter(function(x){ return x[0].here===p[0] && (G.f==='all' || guKind_(x[0])===G.f); });
+  h+='<p class="sub" style="margin:0 0 12px">'+(n ? '<b>'+esc(toc_('sum', { n:n }))+'</b>' : '')+(at===D.campus ? '' : (n ? ' · ' : '')+esc(toc_('farH')))+'</p>';
+  if(kinds.length>1) h+='<div class="catChips" id="guSeg" role="group">'+['all'].concat(kinds).map(function(k){ return '<button class="catChip'+(G.f===k?' on':'')+'" data-guf="'+k+'" aria-pressed="'+(G.f===k)+'">'+esc(toc_(k))+(k==='all' ? '' : ' · '+V.filter(function(g){ return guKind_(g)===k; }).length)+'</button>'; }).join('')+'</div>';
+  [[true,'now','none'],[false,'coming','noneC']].forEach(function(p){ var l=L.map(function(g, i){ return [g, i]; }).filter(function(x){ return V.indexOf(x[0])>-1 && x[0].here===p[0] && (G.f==='all' || guKind_(x[0])===G.f); });
     h+='<h3 class="guH">'+esc(toc_(p[1]))+'</h3>'+(l.length ? '<div id="gu'+(p[0]?'Now':'Coming')+'">'+l.map(function(x){ return guCardHtml_(x[0], x[1]); }).join('')+'</div>' : '<p class="hint" id="'+(p[0]?'thNone':'guNoneC')+'">'+esc(toc_(p[2]))+'</p>'); });
-  if(D.canPhoto && L.some(function(g){ return G.got && G.got[g.key] && g.people.some(function(q){ return !(G.ph[g.key]||{})[q.key]; }); })) h+='<p class="hint">'+esc(toc_('addH'))+'</p>';
+  if(D.canPhoto && V.some(function(g){ return !g.far && G.got && G.got[g.key] && g.people.some(function(q){ return !(G.ph[g.key]||{})[q.key]; }); })) h+='<p class="hint">'+esc(toc_('addH'))+'</p>';
   var B=S.thBig && S.thBig.split('|'), bg=B && L[B[0]], bp=bg && bg.people[B[1]], bi=bp && (G.ph[bg.key]||{})[bp.key];
   if(bi) h+='<div class="thBig" id="thBig" role="dialog" aria-label="'+esc(bp.name)+'"><img src="data:image/jpeg;base64,'+bi+'" alt=""><b>'+esc(bp.name)+'</b><span>'+esc(bg.name)+'</span><button class="btn ghost" id="thBigX">'+esc(toc_('close'))+'</button></div>';
   return h+'</div>';
@@ -2001,6 +2007,7 @@ function bindTeamsHere_(){
   document.querySelectorAll('[data-thbig]').forEach(function(e){ e.onclick=function(){ gpTap(); S.thBig=e.getAttribute('data-thbig'); render(); }; });
   document.querySelectorAll('[data-guph]').forEach(function(e){ e.onchange=function(){ var f=e.files && e.files[0], k=e.getAttribute('data-guph').split('|'), g=G.d.list[k[0]], p=g && g.people[k[1]]; if(!f || !p || S.busy) return;
     schShrink_(f, 480, function(b64){ S.busy=true; run('guestPhotoSave',[S.auth.user,S.auth.pin,g.key,p.key,b64],function(d){ S.busy=false; if(d && d.ok){ G.ph[g.key]=d.photos||{}; showMsg(t('Saved')); } else showMsg(toc_('badPh')); render(); },function(){ S.busy=false; showMsg(t('No connection — try again when you are online.')); }); }); }; });
+  document.querySelectorAll('[data-that]').forEach(function(e){ e.onclick=function(){ gpTap(); S.thAt=e.getAttribute('data-that'); S.thBig=null; render(); }; });
   var g=document.getElementById('thBig'); if(g) g.onclick=function(){ S.thBig=null; render(); };
 }
 /* A short phone copy of a few answers that change slowly (Dec 2026, Uriah: "our Netlify credits are burning too fast"):
@@ -2037,10 +2044,10 @@ function whosHereLoad_(force){
   },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000; });
 }
 /* team photos: one call per team, once */
-function whosTeamPhotosLoad_(){
-  var W=S.whosHere; if(!W) return;
+function whosTeamPhotosLoad_(list){
+  var W=S.whosHere; if(!W && !list) return;
   S.whosPhotos=S.whosPhotos||{};
-  ((W.groups||{}).team||[]).forEach(function(g){
+  (list || (W.groups||{}).team||[]).forEach(function(g){
     if(!g.candidateId || S.whosPhotos[g.candidateId]) return;
     S.whosPhotos[g.candidateId]={};
     run('whosHereTeamPhotos',[S.auth.user,S.auth.pin,g.candidateId],function(d){ (S.whosGot=S.whosGot||{})[g.candidateId]=1; if(d && d.ok){ S.whosPhotos[g.candidateId]=d.photos||{}; if(S.view==='whoshere' || S.view==='teamshere') render(); } });

@@ -88,7 +88,6 @@ function hwWidgetsHtml_(){
       : '<div class="hwEmpty">'+esc(hw_('noRocks'))+'<small>'+esc(hw_('addRock'))+'</small></div>')+
     '<div class="hwSub">'+esc(R.list.length ? hw_('onTrack',{q:R.q}) : 'Q'+R.q)+(typeof pjMine_==='function' && pjMine_().length ? ' · 📁 '+pjMine_().length : '')+'</div></button>';
   h+='<button class="hwW hwText" data-hmw="goals"><div class="hwTop"><span class="hwName">🎯 '+esc(hw_('goals'))+'</span>'+(G.n ? hwRing_(G.avg, 30, 4, '') : '')+'</div>'+
-    (typeof guGoalOn_==='function' && guGoalOn_() ? '<div class="hwGu">'+guRing_(36)+'<span>'+esc(gu_('title'))+'</span></div>' : '')+
     (G.n ? '<div class="hwLines">'+G.items.slice(0,3).map(function(i){ var p=goalItemPct(i), dn=p>=100;
         return '<div class="hwLine'+(dn?' done':'')+'" data-hwgoal><span class="hwLChk">'+(dn?'✓':'')+'</span><span class="hwLTxt">'+esc(i.text)+'</span><span class="hwLBar" title="'+p+'%"><i style="width:'+Math.max(p, 4)+'%;background:'+(dn ? 'var(--good)' : hwCol_(p))+'"></i></span></div>'; }).join('')+'</div>'+more(G.n-3)
       : '<div class="hwEmpty">'+esc(hw_('noGoals'))+'</div>')+
@@ -138,7 +137,7 @@ function hwFullHtml_(){ var k=S.hmOpen;
   return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(k==='rocks' && typeof pjOn_==='function' && pjOn_() ? pj_('projects') : hw_(k))+'</h2>'+(k==='score' && typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '')+hwPageBody_(k)+'</div>'; }
 function homeWidgetsHtml_(){
   if(S.hmOpen) return hwFullHtml_();
-  var h=ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
+  var h=recapHomeHtml_()+ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_()+pgapHtml_();
   h+=habitSheetHtml_();
   h+=dlPrepHtml_()+msPrepHtml_()+hwWidgetsHtml_()+(typeof ooScoreHtml_==='function' ? ooScoreHtml_() : '');   // a mentor's two 1-on-1 scores, under the widgets

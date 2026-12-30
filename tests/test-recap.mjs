@@ -114,7 +114,7 @@ await page.evaluate(() => localStorage.setItem('gp-staff', JSON.stringify({ user
 await page.goto(base + '/recap.html?year=' + Y);
 await page.waitForFunction(() => document.querySelectorAll('#deck .s').length > 4, null, { timeout: 10000 });
 const all = await page.$eval('#deck', (e) => e.textContent);
-ok('the story is built from the year: its staff and nations', /staff from 2 nations/.test(all) && /2 in Siem Reap/.test(all), all.slice(0, 300));
+ok('the story is built from the year: its staff and nations', /staff from 2 nations/.test(all) && /Siem Reap 2 · Poipet 1/.test(all), all.slice(0, 300));
 ok('… salvations added up across ministries (30 + 4 + 11 + LTN’s 2)', /47/.test(all) && /people said yes to Jesus/.test(all), all.slice(0, 600));
 ok('… with the split between the campuses under it (YWAM GP is both, Dec 2026)', /Siem Reap 36 · Poipet 11/.test(all), all.slice(0, 800));
 ok('… ministries ranked by salvations, Outreach Teams first', await page.evaluate(() => { const li = document.querySelector('.rank li'); return li && /Outreach Teams/.test(li.textContent); }));
@@ -132,7 +132,7 @@ const cafe = await page.$eval('#deck', (e) => e.textContent);
 ok('… the Cafe’s has its best sellers from the till (Ice, then Hot) and the profit', /Best sellers/.test(cafe) && /Ice/.test(cafe) && /\$2,000/.test(cafe), cafe.slice(0, 300));
 ok('… and the bank report: what it spent, and what was left over (never called income)', /\$6,005/.test(cafe) && /spent running the cafe/.test(cafe) && /\$2,390/.test(cafe) && /left over for next year/.test(cafe), cafe.slice(0, 400));
 await page.selectOption('#minSel', 'Outreach Teams'); await page.waitForTimeout(300);
-ok('… GP Media’s views come from Siem Reap’s own book, split like the rest', /views on Facebook and Instagram/.test(all) && /Siem Reap 1,200,000 · Poipet 0/.test(all), all.slice(0, 1200));
+ok('… GP Media’s views come from Siem Reap’s own book, split like the rest', /views on Facebook and Instagram/.test(all) && /All in Siem Reap/.test(all), all.slice(0, 1200));
 ok('… a ministry’s story says which campus its numbers are from', /All in Siem Reap/.test(await page.$eval('#deck', (e) => e.textContent)));
 /* Dec 2026 (Andrew): YWAM GP for both campuses, or each campus on its own */
 ok('a campus picker: YWAM GP, Siem Reap, Poipet', (await page.$$eval('#campSel option', (o) => o.map((x) => x.value).join())) === 'all,siemreap,poipet');
@@ -179,6 +179,26 @@ ok('… YDC as the larger of the app’s 24 and the report’s 95, with its foll
 ok('… the training school’s students from the report (21)', /21/.test(all2) && /students in our training schools/.test(all2));
 ok('… and the YAP: 16 young people, 12 of them girls', /16/.test(all2) && /young people given a home/.test(all2) && /12 of them girls/.test(all2));
 ok('… split by campus, all in Poipet', /Siem Reap 0 · Poipet 16/.test(all2) || /Siem Reap 24 · Poipet 92/.test(all2), all2.slice(0, 1600));
+/* the year's settled figures over what the app counted (30 Dec 2026, Andrew) */
+ok('only an admin puts the year’s figures in', (await call('recapFigures', ['bo', '1234', Y, { salv: { both: 5 } }])).ok === false);
+ok('… whole numbers only', (await call('recapFigures', ['ada', '1234', Y, { salv: { both: 1.5 } }])).err === 'bad_number');
+r = await call('recapFigures', ['ada', '1234', Y, { salv: { siemreap: 104, poipet: 198, both: 67 }, relief: { both: 5200 }, yap: { poipet: 16 }, nope: { both: 3 } }]);
+ok('… kept by campus and for both together; an unknown figure is dropped', r.ok && r.fig.salv.both === 67 && !r.fig.nope, JSON.stringify(r));
+await page.goto(base + '/recap.html?year=' + Y);
+await page.waitForFunction(() => document.querySelectorAll('#deck .s').length > 4, null, { timeout: 10000 });
+let all3 = await page.$eval('#deck', (e) => e.textContent);
+ok('… the story says them, with what was done together', /369/.test(all3) && /Siem Reap 104 · Poipet 198 · Together 67/.test(all3), all3.slice(0, 900));
+ok('… the war relief has its own screens', /5,200/.test(all3) && /families with food and finance/.test(all3));
+ok('… a figure of one campus says so', /All in Poipet/.test(all3));
+await page.selectOption('#campSel', 'poipet');
+all3 = await page.$eval('#deck', (e) => e.textContent);
+ok('… Poipet’s own story has only Poipet’s', /198/.test(all3) && !/369/.test(all3) && !/5,200/.test(all3), all3.slice(0, 900));
+await page.evaluate(() => localStorage.setItem('gp-lang', 'km')); await page.reload();
+await page.waitForFunction(() => document.querySelectorAll('#deck .s').length > 4, null, { timeout: 10000 });
+ok('… and every screen has its Khmer, first for a Khmer reader', await page.evaluate(() => [...document.querySelectorAll('#deck .s')].every((s) => /[\u1780-\u17ff]/.test(s.textContent)) && document.querySelector('#deck .s .l').classList.contains('km')));
+await call('betaRelease', ['ada', '1234', 'recap', true]);
+r = await call('getRecap', ['bo', '1234', Y]);
+ok('opened to everyone, the Cafe’s money stays with admins', r.ok && r.cafe.siemreap.cups === 1500 && r.cafe.siemreap.profit === undefined && r.cafe.siemreap.bank === undefined, JSON.stringify(r.cafe));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

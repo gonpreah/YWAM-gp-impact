@@ -10206,6 +10206,7 @@ details.hospBoardHow p { margin:6px 0 0; }
 .guCheerBox p { color:var(--muted); margin:6px 0 14px; }
 
 /* Teams on campus: a big face and a name each (01-core.js, Dec 2026) */
+.campusSeg.thSeg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; max-width:none; margin-bottom:12px; } .thSeg .campusBtn { min-height:44px; } #thPage .toCampus { margin-left:0; } #thComing .whoRow b { font-size:14.5px; } .thPage a.thShare { display:flex; align-items:center; gap:8px; min-height:48px; padding:10px 14px; color:var(--ink); text-decoration:none; font-size:15px; } .thShare > span:first-child { flex:1; min-width:0; } .thShare i { font-style:normal; color:var(--muted); }
 .thTeam h3 { margin:0; } .thTeam .sub { margin:2px 0 12px; }
 .thGrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 10px; }
 @media (min-width:700px) { .thGrid { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
@@ -10307,15 +10308,13 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 @keyframes guFill { from { stroke-dashoffset:var(--ga); } to { stroke-dashoffset:var(--gb); } }
 @media (prefers-reduced-motion: reduce) { .guRing circle.f { animation:none; } }
 .guTop { display:flex; align-items:center; gap:14px; margin:6px 0; } .guTop .guH { margin:0; } .guTop .guRing b { font-size:17px; }
-.gdColH.guColH { display:flex; align-items:center; gap:11px; }
-.guLn { display:flex; align-items:center; gap:10px; min-height:44px; border-bottom:1px solid var(--border); } .guLn:last-child { border-bottom:0; }
-.guLnT { flex:1; min-width:0; padding:9px 0; border:0; background:none; font:inherit; font-size:15px; line-height:1.3; color:var(--ink); text-align:left; cursor:pointer; }
-.guLn.nx .guLnT { font-weight:650; } .guLn.done .guLnT { color:var(--muted); text-decoration:line-through; } .guLn.done .guTick { background:var(--good); border-color:var(--good); } .guLn .gdPill { flex:none; margin:0; }
-.guGoal { display:flex; align-items:center; gap:8px; padding:4px 0 10px; margin:0 0 10px; border-bottom:1px solid var(--border); }
-.guGoalB { flex:1; min-width:0; display:flex; align-items:center; gap:11px; padding:4px 0; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
-.guGoalB b { font-weight:650; } .guGoalB > span > b { display:block; font-size:15px; line-height:1.25; } .guGoalB small { display:block; margin-top:2px; font-size:13px; color:var(--muted); }
-.guGoal .gdPill { flex:none; margin:0; } .guRing.none circle.f { display:none; } .guGoalX { flex:none; width:32px; height:36px; border:0; background:none; font-size:15px; color:var(--muted); cursor:pointer; }
-.hwGu { display:flex; align-items:center; gap:9px; padding:4px 0 6px; font-size:13.5px; font-weight:600; line-height:1.25; text-align:left; } .hwGu .guRing b { font-size:11px; }
+.gdColH.guColH { display:flex; align-items:center; justify-content:space-between; gap:11px; } .guRing.none circle.f { display:none; }
+.guLn { align-items:center; } .guLn .gdCk { margin-top:0; } .guLn.nx .gdT { font-weight:650; } .guLn .gdPill { flex:none; margin:0; } .gdGuCol .guLn:last-child { border-bottom:0; }
+.gdGuKc { cursor:pointer; }
+.guIn { display:flex; align-items:center; margin:0 0 12px; border-radius:16px; background:var(--surface); }
+.guInB { flex:1; min-width:0; display:flex; align-items:center; gap:11px; padding:9px 0 9px 12px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; } .guInB .b { flex:1; min-width:0; }
+.guInB .b > b { display:block; font-size:15px; font-weight:650; line-height:1.25; } .guInB small { display:block; margin-top:1px; font-size:12.5px; line-height:1.3; color:var(--muted); } .guGo { flex:none; width:34px; height:34px; display:grid; place-items:center; padding-left:2px; border-radius:50%; background:var(--accent); color:var(--accentInk); font-size:13px; }
+.guInX { flex:none; width:38px; height:44px; padding:0; border:0; background:none; font-size:14px; color:var(--muted); cursor:pointer; }
 
 /* Projects on every ministry's page (97-minproj.js) */
 .mpBar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px; } .mpBar .gdPill { margin:0; } .mpBar .gdSeg { flex:none; }
@@ -10379,3 +10378,33 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .pgTop .pgRow { flex:1 1 auto; min-width:0; margin:0; } .pgTop > .pgRow:not(.pgT) .pgT { flex:1 1 auto; }
 .mmToolBack.pgTop b { font-size:17px; color:var(--ink); }
 @media (max-width:350px) { .pgTop { gap:9px; } .pgTop .pgT { font-size:20px; } .pgTop .pgIc { width:34px; height:34px; } }
+/* SR Hospitality: Stays in four tabs; one person, a couple, a family or a group (Dec 2026) */
+.hospSTabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin:10px 0 8px; padding:4px; background:var(--soft,var(--banner)); border:1px solid var(--line); border-radius:16px; position:sticky; top:4px; z-index:5; }
+.hospSTab { display:flex; flex-direction:column; align-items:center; gap:2px; min-height:52px; justify-content:center; padding:6px 2px; border:0; border-radius:12px; background:none; color:var(--muted); font:inherit; font-size:13px; font-weight:700; cursor:pointer; line-height:1.2; text-align:center; }
+.hospSTab span { font-size:14px; } .hospSTab b { font-size:16px; color:var(--ink); }
+.hospSTab.on { background:var(--surface); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.14); }
+.hospSTab.due b { color:var(--bad); }
+.hospSBar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin:0 0 12px; font-size:13.5px; color:var(--muted); }
+.hospSBar label { display:flex; align-items:center; gap:6px; margin:0; font-size:13.5px; text-transform:none; letter-spacing:0; } .hospSBar select { width:auto; min-height:36px; padding:4px 8px; font-size:16px; margin:0; }
+.hospTonight i { font-style:normal; font-size:inherit; font-weight:700; color:var(--ink); margin:0; }
+.hospSavedLine { background:var(--goodSoft); color:var(--ink); border:1px solid var(--good); border-radius:14px; padding:10px 12px; margin:0 0 10px; font-size:14.5px; } .hospSavedLine .linkbtn { display:inline; padding:0; margin:0; width:auto; }
+.hospWhoKinds { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:6px 0; }
+.hospWhoKind { display:flex; flex-direction:column; align-items:center; gap:3px; min-height:62px; justify-content:center; padding:8px 2px; border:1.5px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; font-weight:700; cursor:pointer; line-height:1.2; text-align:center; }
+.hospWhoKind span { font-size:22px; } .hospWhoKind.on { border-color:var(--accent); background:var(--accentSoft); }
+.hospOneSex { display:flex; gap:8px; margin:8px 0 2px; }
+.hospFamRooms { margin:4px 0 12px; padding:10px 12px; border:1px solid var(--good); border-radius:14px; background:var(--goodSoft); font-size:14px; } .hospFamRooms > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.hospFamRoom { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; min-height:44px; padding:8px 14px; border:1.5px solid var(--good); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; cursor:pointer; } .hospFamRoom small { color:var(--muted); font-size:12.5px; }
+.hospNewRow { flex-wrap:nowrap; margin-bottom:8px; } .hospNewRow .btn { flex:1 1 0; min-width:0; padding:9px 6px; font-size:14px; letter-spacing:0; line-height:1.2; min-height:48px; }
+
+/* Our year on My Home (59-beta.js, recapHomeHtml_) */
+.recapHome { --rcA:#2A1D78; --rcB:#5B3CF0; --rcC:#C2416B; --rcInk:#fff; display:flex; align-items:stretch; margin:0 0 12px; border-radius:16px; overflow:hidden; background:linear-gradient(100deg,var(--rcA),var(--rcB) 55%,var(--rcC)); }
+.recapHomeGo { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:11px 14px; border:0; background:none; color:var(--rcInk); text-align:left; cursor:pointer; font:inherit; }
+.recapHomeGo > span:first-child { font-size:24px; line-height:1; }
+.recapHomeGo b { display:block; font-size:16px; line-height:1.3; }
+.recapHomeGo small { display:block; font-size:13.5px; line-height:1.4; }
+.recapHomeX { flex:none; width:44px; border:0; background:none; color:var(--rcInk); font-size:15px; cursor:pointer; }
+
+/* one team, two campuses (30 Dec 2026): Siem Reap is the app's blue, Poipet its own orange, in both themes — a team's app (43-teamapp.js) */
+:root { --ppS:#B14A00; --ppInk:#fff; --ppSoft:#FFEDDB; } :root[data-theme="dark"] { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } }
+.sr { --sc:var(--accent); --si:var(--accentInk); --ss:var(--accentSoft); } .pp { --sc:var(--ppS); --si:var(--ppInk); --ss:var(--ppSoft); }
+.tStops { padding:10px 14px; } .tStop { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:7px 0; font-size:14.5px; } .tStop + .tStop { border-top:1px solid var(--line); } .tStop b { color:var(--sc); } .tStop.here { font-weight:700; } .tStops .sub { margin:6px 0 2px; } .toCampus { display:inline-block; margin-left:4px; padding:1px 8px; border-radius:99px; background:var(--ss); color:var(--sc); font-size:12.5px; font-weight:700; }

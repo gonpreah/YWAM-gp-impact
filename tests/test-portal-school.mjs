@@ -182,7 +182,7 @@ const yrTabs = await p.$$eval('[data-dtsyr]', es => es.map(e => e.textContent.tr
 ok('the DTS tab has a tab a year, newest first', yrTabs.length >= 2 && yrTabs[0].indexOf(String(FAR.year)) === 0, JSON.stringify(yrTabs));
 ok('it opens on the school still to come, and lists its applicants', (await p.$eval('[data-dtssch].on', e => e.getAttribute('data-dtssch'))) === 'sc_next' && (await rows()) === 'c_new,c_sub', await rows());
 ok('… with its dates under it', (await p.$eval('#dtsSchoolNow', e => e.textContent)).length > 5);
-ok('the school’s app link is for that school', /This school in the YWAM GP app/.test(await p.$eval('#sgCard', e => e.textContent)));
+ok('the school’s app link is for that school', /This school in the YWAM GP app/.test(await p.$eval('#sgCard', e => e.getAttribute('aria-label') || '')) && /App link/.test(await p.$eval('#sgLoad', e => e.textContent)));
 await p.click(`[data-dtsyr="${FAR.year}"]`); await p.waitForTimeout(300);
 ok('a year’s tab opens its school', (await p.$eval('[data-dtssch].on', e => e.getAttribute('data-dtssch'))) === 'sc_far' && (await rows()) === '', await rows());
 await p.click('[data-dtssch="_none"]'); await p.waitForTimeout(300);
