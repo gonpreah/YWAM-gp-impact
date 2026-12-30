@@ -287,6 +287,31 @@ console.log('=== a team that has left is archived by itself ===');
   delete mem['pdoc:pd_cd_left'];
 }
 
+console.log('=== someone who has arrived: out of the list on the page only, never archived ===');
+{
+  mem.staff.push({ id: 'st_came', username: 'cora.came', name: 'Cora Came', email: 'cora@example.org', kind: 'applicant', campus: 'siemreap', active: true, applicant: { type: 'staff', school: '', candidateId: 'cd_came' }, pinSalt: 'st_came', pinHash: mkHash('2468', 'st_came') });
+  mem.candidates = (mem.candidates || []).concat([{ id: 'cd_came', campus: 'siemreap', name: 'Cora Came', type: 'staff', stage: 'arrived', staffId: 'st_came', email: 'cora@example.org', portal: { createdAt: '2026-01-02', submittedAt: '2026-01-03', form: { answers: {} }, docs: [] }, log: [], archived: null },
+    { id: 'cd_notyet', campus: 'siemreap', name: 'Nita Notyet', type: 'staff', stage: 'interview', staffId: '', log: [], archived: null }]);
+  const cd = () => mem.candidates.find(c => c.id === 'cd_came');
+  let r = await call('portalBoot', ['dara', '1234']);
+  const row = r.body.applicants.find(a => a.id === 'cd_came');
+  ok('staff at Arrived are not archived by opening the portal', row && !row.archived && !cd().archived && row.status === 'arrived');
+  r = await call('portalBoot', ['cora.came', '2468']);
+  ok('… and their own page says Arrived, not closed', r.body.ok && r.body.application.status === 'arrived' && !r.body.application.archived);
+  r = await call('hrArchiveCandidate', ['dara', '1234', 'cd_came', null]);
+  ok('Keep in the open list marks it, nothing else', r.body.ok && r.body.candidate.archiveOff === true && !r.body.candidate.archived && r.body.candidate.stage === 'arrived');
+  r = await call('hrSaveCandidate', ['dara', '1234', { ...cd(), nextStep: 'Say hello' }]);
+  ok('… and an edit keeps the mark', r.body.ok && cd().archiveOff === true);
+  r = await call('hrArchiveCandidate', ['dara', '1234', 'cd_came', { arrived: true }]);
+  ok('Move to Arrived takes it off again, still without archiving', r.body.ok && !cd().archiveOff && !cd().archived);
+  r = await call('hrArchiveCandidate', ['dara', '1234', 'cd_notyet', { arrived: true }]);
+  ok('… and does nothing to someone who has not arrived', r.body.ok === false && r.body.err === 'not_arrived' && !mem.candidates.find(c => c.id === 'cd_notyet').archived);
+  r = await call('hrArchiveCandidate', ['dara', '1234', 'cd_came', { reason: 'Gone home' }]);
+  ok('closing it by hand still archives it', r.body.ok && cd().archived && cd().archived.reason === 'Gone home');
+  mem.staff = mem.staff.filter(x => x.id !== 'st_came');
+  mem.candidates = mem.candidates.filter(c => ['cd_came', 'cd_notyet'].indexOf(c.id) === -1);
+}
+
 console.log('=== legal documents, signed on a phone ===');
 {
   const SIG = '/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAUADwDASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAAYFBAf/xAAsEAABAwIEBAUFAQAAAAAAAAABAAQFAgMGERMhFDFRcSMyQWGhEiJigZGx/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/APTkWTOz1qG0bZZu3bhxnpWW1o1GrLLPM8hzCycsYTXmqbwLWr0HjXyP8HwQgo38iyjbOs/dWW9vrcrAz7dVPHGfFE1QcLISVmnz36aNOjL8TV5j7bLpYYNiGt7iXdFyRd+t97Xqn+Hb4VCAKQAAABsAEGDG4vhn93h6nFTN0Ni3d06VYPTfYnsVvLjkomOlbOlIs7Lin0+unMjseY/SwDhWQi/uwzNXm9A5NHXjWewz3p+Sgq0UoMTykWRRiSDvW6BtxbLxbR9yOdI7qrBzAPVAREQEREBERAREQf/Z';

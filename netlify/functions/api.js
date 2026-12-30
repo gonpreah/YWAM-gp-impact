@@ -16667,6 +16667,16 @@ async function hrArchiveCandidate(username, pin, id, info) {
   if (idx === -1) return { ok: false, err: 'not_found' };
   if (!hrCandOk_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
   const now = new Date().toISOString();
+  const c0 = rows[idx], here = c0.type !== 'team' && !c0.archived && (c0.stage === 'arrived' || !!c0.hired);
+  /* Someone who has arrived is out of the portal's everyday list by the page's own rule (isIn_ in portal.html), never archived —
+     that would close their portal and app. null keeps them in the open list (archiveOff), {arrived:true} lets them go again. */
+  if (here && (info === null || (info && info.arrived === true))) {
+    if (info === null) c0.archiveOff = true; else delete c0.archiveOff;
+    c0.updated = now; c0.updatedBy = g.s.id;
+    await writeJSON('candidates', rows);
+    return { ok: true, candidate: c0 };
+  }
+  if (info && info.arrived === true) return { ok: false, err: 'not_arrived' };
   if (info === null) { if (rows[idx].archived && rows[idx].archived.left) rows[idx].archiveOff = true; rows[idx].archived = null; }
   else {
     /* Cancelled or Rejected, picked in the portal's stage list (Nov 2026, Andrew: "when a student gets

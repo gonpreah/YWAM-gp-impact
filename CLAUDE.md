@@ -9826,6 +9826,19 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   the men's and women's rooms) and the rooms that hold them are one tap each (`#hospFamRooms`; a men's or women's dorm only when no other room fits). The guest link asks the same (`stayRequest {family, people}`; `family` on the request).
 - Words inline (`HS_TX`), Khmer a draft. tests/test-hospitality-page.mjs, test-hospitality.mjs, test-portal-page.mjs.
 
+## The portal's staff side: a simpler list, and arrivals leave it (30 Dec 2026, Andrew)
+Where the portal notes above say otherwise about the Applications page, this is how it is.
+- **Arrived people are out of the everyday list** (`isIn_` in portal.html: staff, volunteers and students at `arrived`, or `hired`; not teams, which stay until
+  they leave). **Only the list**: it is worked out on the page, `archived` is never set — closing an application shuts the person's own portal, papers and app.
+  They are one tap away under **Arrived** (newest first, by year), a search finds them (`#moreFound`), their record says so (`#arrBanner`). **Keep in the open list**
+  → `hrArchiveCandidate(…, null)` on someone who has arrived sets `archiveOff`; `{arrived:true}` takes it off. A next step left on arrived staff is no follow-up due; a student's still is.
+- **Top** (`.staffTop`, `.crmHead`): ← GP Home left, 🔥 GPDTS on My Ministry right (DTS tab), then the title with ＋ Add a contact. GPDTS → Database's bar opens the portal in the
+  same window (`?what=dts`, `&add=1` opens the form), and the button back lands on Database (`teams.html?view=gpdts&tab=dtsdb`).
+- **The list, top to bottom**: what waits on us (`#waits`, `[data-wait]`: at Applied, follow-ups due) · campus in even thirds (`#campusSeg`) · the kinds · on DTS the year and one line for the
+  school with its 📱 App link (`#sgCard.slim`) · search + **Filter** (`#fOpen` → `#fPanel`: show, Khmer / international, sort; what is on shows as chips, `[data-clear]`) · **the pipeline**
+  (`#pipe`, still `[data-filter]`): the stages with their counts, tapped to filter, Arrived last. On All a team counts under the stage its own maps to (`T2ALL`). Archive is under the list too.
+- **A record on a phone is a screen of its own** (`body.recOpen`; ← Applications returns to the same place in the list); its tabs are even rows, all in sight.
+
 ## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
 - **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
   score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for
