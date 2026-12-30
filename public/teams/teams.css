@@ -10416,3 +10416,17 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 :root { --ppS:#B14A00; --ppInk:#fff; --ppSoft:#FFEDDB; } :root[data-theme="dark"] { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } }
 .sr { --sc:var(--accent); --si:var(--accentInk); --ss:var(--accentSoft); } .pp { --sc:var(--ppS); --si:var(--ppInk); --ss:var(--ppSoft); }
 .tStops { padding:10px 14px; } .tStop { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:7px 0; font-size:14.5px; } .tStop + .tStop { border-top:1px solid var(--line); } .tStop b { color:var(--sc); } .tStop.here { font-weight:700; } .tStops .sub { margin:6px 0 2px; } .toCampus { display:inline-block; margin-left:4px; padding:1px 8px; border-radius:99px; background:var(--ss); color:var(--sc); font-size:12.5px; font-weight:700; }
+
+/* the structure's year: two years, four quarters and the whole year (23-structure.js, 30 Dec 2026) */
+.sbYearRow { display:grid; gap:8px; margin:0 0 10px; }
+.sbQs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr); gap:6px; }
+.sbQ { display:grid; justify-items:center; gap:1px; min-width:0; min-height:54px; padding:7px 2px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
+.sbQ b { font-size:16px; line-height:1.3; } .sbQ small { font-size:12px; line-height:1.3; color:var(--muted); max-width:100%; text-align:center; }
+.sbQ.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); } .sbQ.on small { color:var(--accentInk); }
+.sbQ:disabled { cursor:default; border-style:dashed; background:none; color:var(--muted); }
+.sbYearH { font-size:17px; }
+.sbYr { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:start; padding:9px 0; border-top:1px solid var(--line); }
+.sbRuns { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:4px; } .sbArrow { color:var(--muted); }
+.sbRun { min-height:32px; padding:4px 10px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--ink); font:inherit; font-size:14px; line-height:1.35; text-align:left; cursor:pointer; }
+.sbRun small { font-size:12px; font-weight:700; color:var(--accent); } .sbRun i { font-style:normal; color:var(--muted); } .sbRun.off { border-style:dashed; color:var(--muted); }
+.sbStill { margin-top:12px; } .sbStill summary { cursor:pointer; font-weight:700; padding:8px 0; }

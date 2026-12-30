@@ -21,6 +21,14 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "over": "ចប់ហើយ",
+  "Whole year": "ពេញមួយឆ្នាំ",
+  "A plan for later: nobody’s profile changes. You can make Q{q} {year} live once it is the next quarter.": "ផែនការសម្រាប់ពេលក្រោយ៖ ប្រវត្តិរូបគ្មាននរណាផ្លាស់ប្ដូរទេ។ អ្នកអាចធ្វើឱ្យ Q{q} {year} ដំណើរការ នៅពេលវាជាត្រីមាសបន្ទាប់។",
+  "Where everyone is planned to be. Tap a quarter to change it.": "កន្លែងដែលគ្រោងថាអ្នករាល់គ្នានឹងនៅ។ ចុចលើត្រីមាសមួយដើម្បីប្ដូរ។",
+  "Changing during the year": "ផ្លាស់ប្ដូរក្នុងឆ្នាំ",
+  "Nobody yet. Open a later quarter and make a change there.": "មិនទាន់មាននរណាទេ។ បើកត្រីមាសក្រោយ ហើយធ្វើការផ្លាស់ប្ដូរនៅទីនោះ។",
+  "In the same place all year": "នៅកន្លែងដដែលពេញមួយឆ្នាំ",
+  "{campus} · {year}": "{campus} · {year}",
   "Someone already in a ministry stays there and serves here too.": "អ្នកដែលនៅក្នុងការបម្រើមួយរួចហើយ នៅតែនៅទីនោះ ហើយបម្រើនៅទីនេះផងដែរ។",
   "Make main": "ធ្វើជាចម្បង",
   "{name} is in {box} too, and still in {main}": "{name} ក៏នៅក្នុង {box} ដែរ ហើយនៅតែនៅក្នុង {main}",

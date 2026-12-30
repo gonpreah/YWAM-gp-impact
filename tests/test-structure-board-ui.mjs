@@ -78,6 +78,8 @@ async function open(user, vw, touch) {
   await page.waitForTimeout(600);
   return { ctx, page };
 }
+/* a quarter is picked by its year, then Q1–Q4 (30 Dec 2026) */
+const pickQ = async (page, n) => { if (await page.$('[data-sbyear="' + n.year + '"]:not(.on)')) { await page.click('[data-sbyear="' + n.year + '"]'); await page.waitForTimeout(150); } await page.click('#sbQs [data-sbq="' + n.year + '|' + n.q + '"]'); };
 /* it opens on View (Nov 2026); most checks below edit, so they switch to Edit first */
 const openBoard = async (page, edit = true) => { await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'struct'; render(); }); await page.waitForSelector('#sbWrap', { timeout: 8000 }); await page.waitForTimeout(400);
   if (edit && await page.$('#sbModeEdit:not(.on)')) { await page.click('#sbModeEdit'); await page.waitForSelector('#sbTray'); await page.waitForTimeout(200); }
@@ -113,7 +115,7 @@ async function teamAsLive(page, n, reset) {
   await page.evaluate(() => { S.view = 'ministry'; render(); }); await page.waitForTimeout(300);
   ok('Campus Leadership has a Structure tab on its My Ministry row', await page.$('[data-lwtab="struct"]') !== null);
   await openBoard(page);
-  ok('it opens on the quarter ahead, with this quarter beside it', await page.$eval('[data-sbq].on', b => b.getAttribute('data-sbq')) === NEXT.year + '|' + NEXT.q && (await page.$$('[data-sbq]')).length === 2);
+  ok('it opens on the quarter ahead, with that year’s four quarters, the whole year and the year switch', await page.$eval('[data-sbq].on', b => b.getAttribute('data-sbq')) === NEXT.year + '|' + NEXT.q && (await page.$$('#sbQs [data-sbq]')).length === 4 && (await page.$$('[data-sbyear]')).length === 2 && await page.$('#sbWhole') !== null);
   ok('it says the quarter starts from everyone’s profile until the first change', /Starting from everyone’s profile/.test(await page.$eval('.sbFrom', e => e.innerText)));
   const tree = await page.evaluate(() => ({ cols: document.querySelectorAll('.sbCol').length, cafe: [...document.querySelectorAll('[data-sbdrop="Community Service|Cafe"] [data-sbp]')].map(f => f.getAttribute('data-sbp') + (f.classList.contains('lead') ? '👑' : '')), lead: [...document.querySelectorAll('[data-sbdrop="Campus Leadership|Campus Director"] [data-sbp]')].map(f => f.getAttribute('data-sbp')), tray: [...document.querySelectorAll('#sbTrayFaces [data-sbfrom="_off"]')].map(f => f.getAttribute('data-sbp')), poipet: !!document.querySelector('[data-sbp="st7"]') }));
   ok('a tree: Campus Leadership with the director, a column per department plus the students', tree.cols >= 5 && JSON.stringify(tree.lead) === '["st1"]', JSON.stringify(tree));
@@ -358,7 +360,7 @@ async function teamAsLive(page, n, reset) {
 const THIS = { year: now.getUTCFullYear(), q: cq };
 const planNow = () => (mem.structurePlans || []).find(r => r.campus === 'siemreap' && Number(r.year) === THIS.year && Number(r.quarter) === THIS.q);
 const prof = id => mem.staff.find(s => s.id === id);
-const openNow = async (page) => { await openBoard(page, false); await page.click('[data-sbq="' + THIS.year + '|' + THIS.q + '"]'); await page.waitForSelector('#sbLive', { timeout: 8000 }); await page.waitForTimeout(300);
+const openNow = async (page) => { await openBoard(page, false); await pickQ(page, THIS); await page.waitForSelector('#sbLive', { timeout: 8000 }); await page.waitForTimeout(300);
   if (await page.$('#sbModeEdit:not(.on)')) { await page.click('#sbModeEdit'); await page.waitForSelector('#sbTray'); await page.waitForTimeout(200); } };
 const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_().sheet = { kind: 'person', id: id }; render(); }, id); await page.waitForSelector('#sbSheet'); };
 {
@@ -441,13 +443,13 @@ const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_
   await page.click('#sbLiveAgain'); await page.waitForSelector('#sbLive[data-sblive="live"]', { timeout: 8000 });
   ok('Apply again puts the profile back', prof('st3').ministry === 'Cafe' && JSON.stringify(prof('st3').ministries) === '["Youth Education|GP Media"]');
   // the next quarter: made live early, it says so
-  await page.click('[data-sbq="' + NEXT.year + '|' + NEXT.q + '"]'); await page.waitForSelector('#sbLive[data-sblive="off"]', { timeout: 8000 });
+  await pickQ(page, NEXT); await page.waitForSelector('#sbLive[data-sblive="off"]', { timeout: 8000 });
   await page.click('#sbLiveBtn'); await page.waitForSelector('#sbLiveSheet');
   ok('a quarter that hasn’t started says profiles would change today', await page.$('#sbLiveEarly') !== null);
   await page.click('#sbLiveCancel'); await page.waitForTimeout(150);
   ok('… and nothing was written for it', !planOf().live);
   // start again from everyone's profile clears live
-  await page.click('[data-sbq="' + THIS.year + '|' + THIS.q + '"]'); await page.waitForSelector('#sbReset', { timeout: 8000 });
+  await pickQ(page, THIS); await page.waitForSelector('#sbReset', { timeout: 8000 });
   await page.click('#sbReset'); await page.waitForSelector('#sbLive[data-sblive="off"]', { timeout: 8000 });
   ok('“Start again from everyone’s profile” still works and the quarter is no longer live', !planNow().live && Object.keys(planNow().place).length === 0 && prof('st3').ministry === 'Cafe');
   await ctx.close();
@@ -618,6 +620,30 @@ const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_
   await g.page.click('[data-gogpchart]'); await g.page.waitForTimeout(700);
   ok('… and the line opens the YWAM GP chart, where she is', await g.page.evaluate(() => S.teamCampus === 'ywamgp' && S.teamMode === 'org') && /Gwen Home/.test(await g.page.$eval('.orgGpChart', e => e.innerText)) && /lives in Siem Reap/.test(await g.page.$eval('.orgGpChart', e => e.innerText)));
   await g.ctx.close();
+}
+
+/* ---- the whole year: any quarter ahead can be planned, and one page shows everyone's path (30 Dec 2026) ---- */
+{
+  const y = await open('boss', 390), YR = now.getUTCFullYear() + 1, CS2 = 'Community Service';
+  mem.structurePlans = (mem.structurePlans || []).filter(r => r.campus !== 'siemreap'); const before = JSON.stringify(mem.staff);
+  await openBoard(y.page); await pickQ(y.page, { year: YR, q: 3 }); await y.page.waitForSelector('#sbWrap', { timeout: 8000 }); await y.page.waitForTimeout(300);
+  ok('Q3 of next year opens to be edited, and says nobody’s profile changes — no Make live', await y.page.$('#sbFar') !== null && await y.page.$('#sbLive') === null && await y.page.$('#sbTray') !== null);
+  const who = await y.page.evaluate((k) => { const Q = sbQuarter_(), M = sbModel_('siemreap', sbPlan_('siemreap', Q.year, Q.q)); const id = M.order.find(i => M.placed[i] === k + '|Cafe'); sbMove_(id, k + '|LTN'); return { id, name: M.people[id].name }; }, CS2);
+  await settle(y.page);
+  const row = mem.structurePlans.find(r => r.campus === 'siemreap' && Number(r.year) === YR && Number(r.quarter) === 3);
+  ok('a move there is kept on that quarter alone, and no profile is touched', !!row && row.place[who.id].ministry === 'LTN' && mem.structurePlans.filter(r => r.campus === 'siemreap').length === 1 && JSON.stringify(mem.staff) === before);
+  await y.page.click('#sbWhole'); await y.page.waitForSelector('#sbYear', { timeout: 8000 }); await y.page.waitForTimeout(200);
+  const runs = await y.page.$$eval('[data-sbyr="' + who.id + '"] .sbRun', b => b.map(x => x.innerText.replace(/\s+/g, ' ')));
+  ok('Whole year: the Cafe for Q1–Q2, then LTN for Q3–Q4 (Q4 follows on from Q3)', runs.length === 2 && /Q1–Q2 Cafe/.test(runs[0]) && /Q3–Q4 LTN/.test(runs[1]), JSON.stringify(runs));
+  ok('those who move are first; everyone else is folded under “In the same place all year”', await y.page.$('#sbYear > [data-sbyr="' + who.id + '"]') !== null && await y.page.$$eval('#sbYear > [data-sbyr]', r => r.length) === 1 && (await y.page.$$('.sbStill [data-sbyr]')).length > 2);
+  ok('it fits a phone', await y.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  if (process.env.SB_SHOTS) { await y.page.$eval('#sbYears', e => e.scrollIntoView()); await y.page.screenshot({ path: process.env.SB_SHOTS + '/year.png' }); }
+  await y.page.click('[data-sbyr="' + who.id + '"] .sbRun >> nth=1'); await y.page.waitForSelector('#sbWrap', { timeout: 8000 });
+  ok('a tap on a stretch opens the quarter it starts in', await y.page.$eval('#sbQs [data-sbq].on', b => b.getAttribute('data-sbq')) === YR + '|3');
+  if (process.env.SB_SHOTS) { await y.page.$eval('#sbYears', e => e.scrollIntoView()); await y.page.screenshot({ path: process.env.SB_SHOTS + '/q3.png' }); }
+  await y.page.click('[data-sbyear="' + (YR - 1) + '"]'); await y.page.waitForTimeout(300);
+  ok('this year opens on this quarter, and the quarters already over are shut', await y.page.$eval('#sbQs [data-sbq].on', b => b.getAttribute('data-sbq')) === (YR - 1) + '|' + cq && (await y.page.$$('#sbQs [data-sbq]:disabled')).length === cq - 1);
+  await y.ctx.close();
 }
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

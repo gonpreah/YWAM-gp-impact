@@ -1273,7 +1273,7 @@ function bind(){
   bindGpTasks_(); bindVoice_();
   bindPeoplePick_();   // every people picker with a search box on the page (12-tasks.js)
   if(typeof bindGoStruct_==='function') bindGoStruct_('#main [data-gostruct]');   // "Q1's structure is ready — make it live" (23-structure.js)
-  if(S.view==='ministry' && typeof bindSbLead_==='function' && document.querySelector('#sbWrap, [data-sbq]')) bindSbLead_();   // Campus Leadership → Structure, the whiteboard (23-structure.js)
+  if(S.view==='ministry' && typeof bindSbLead_==='function' && document.querySelector('#sbWrap, [data-sbq], [data-sbyear]')) bindSbLead_();   // Campus Leadership → Structure, the whiteboard (23-structure.js)
   if(!document.getElementById('sbWrap')) document.body.classList.remove('sbFullOn');
   bindKhmer_();   // Learn Khmer (15-khmer.js)
   if(typeof bindStuApp_==='function') bindStuApp_();   // the student app's Share and Team tabs (64-stuapp.js)
