@@ -10022,6 +10022,9 @@ On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a 
 {year, n, hold} (`yearSalv_`: the campus's settled figure in `recapFig`, else what was logged) shows as "Salvations 2026" until the calendar year is over and the new one has any
 (`homeBaseHtml_`). `both` (done by the two campuses together) is in neither. tests/test-whos-here-ui.mjs.
 
+**📅 Coming up on My Home is the campus calendar alone** (30 Dec 2026, Andrew): the Google Calendar's events of the next seven days; team visits, local outreach, GP Media's posts and one's own
+tasks are only on the Calendar page (`calHomeCardHtml_`). This replaces what is said above about tasks showing on the card. tests/test-gcal-ui.mjs.
+
 ## Before an improvement plan: the mentor, then leadership together (teams/33-pip.js, api.js pipCare; 30 Dec 2026, Andrew)
 "The mentor will first kind of evaluate … if it's a bigger issue … they'll put the PIP up into the leadership team … discuss it in their meeting together as a group, and then
 decide" — "then the mentor will push that to the person … and goes through the process with them". Where the improvement-plan notes above say a mentor starts one, this is how it is.
