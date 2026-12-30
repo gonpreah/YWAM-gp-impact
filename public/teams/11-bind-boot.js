@@ -2111,7 +2111,7 @@ function gpNewVersion_(){
 }
 function gpReloadForUpdate_(){
   showMsg(t('Updating to the latest version…'));
-  try { if(S.me && !S.guest) sessionStorage.setItem('gp-resume', S.view||''); } catch(e){}
+  try { if(S.me && !S.guest){ gpHereSave_(); sessionStorage.setItem('gp-resume', '@here'); } } catch(e){}
   try { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.update(); }).catch(function(){}); } catch(e){}
   var q=new URLSearchParams(location.search||''); q.set('fresh', String(Date.now()));
   setTimeout(function(){ location.replace(location.pathname+'?'+q.toString()); }, 250);

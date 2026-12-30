@@ -9943,6 +9943,17 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   or card) and heading into the bar, so ids and handlers stay; a page with no back gets `#pgHome`; the back's words stay in the button (font-size 0)
   and in its aria-label. So a new page just draws `← Somewhere` then its `<h2>`. A ministry's `.mmToolBack` row gets the same button. Not on the
   bottom bar's own pages (My Ministry's ← My Home is the same pill, with its words). Going back to My Home lands where it was scrolled (`S.pgHomeY`). tests/test-page-top-ui.mjs opens every app.
+- **Finished tasks in a project** (Uriah: "a little finished tasks hideaway … at least the last 20 … then some way eventually to dump the old tasks";
+  `gdFinHtml_(key)`, 94-gptodo.js, `[data-gdfin]`): under the open tasks of a project, rock or list — in the list, under a board column and on its own
+  page — "✓ Finished · n" opens the newest `GD_FIN` (20), Show all, tick again to put back. **🧹 Clear these** is `gpTasksPutAway(user, pin, ids, on)`:
+  a mark (`away`) on the task, never a delete, so progress and counts stay; Bring back n cleared undoes it. tests/test-gp-finished-ui.mjs.
+- **The Projects list opens one at a time** (Uriah: "a function to try out for a while"; `GD_ONE_OPEN` in 94-gptodo.js, false to go back): opening a
+  project folds the others, and the one tapped stays where the finger is.
+- **A refresh stays on the page you are on** (Uriah: "it'll push you back to the home page. Don't do that"; `gpHereSave_` / `gpHereTake_` / `gpHereAfter_`,
+  01-core.js): on `pagehide` the view, its tabs (`HERE_KEYS`, `HERE_IN`), the open person or project and the scroll go into sessionStorage `gp-here`; read
+  back only after a real refresh or the reload that brings a new version (`gp-resume` = '@here') — an app opened again, a link or a sign-in go where
+  they did. A new page's tab state goes in HERE_KEYS; a page whose data is asked for only by the tap that opens it needs its loader in
+  gpHereAfter_. tests/test-refresh-ui.mjs refreshes every app and every Admin tool.
 - **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).

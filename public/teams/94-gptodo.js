@@ -34,6 +34,7 @@ var GD_TX={
   list:{en:'List',km:'បញ្ជី'}, board:{en:'Board',km:'ក្ដារ'}, rocksQ:{en:'Rocks this quarter',km:'ថ្មធំត្រីមាសនេះ'}, rocksN:{en:'Rocks next quarter',km:'ថ្មធំត្រីមាសក្រោយ'}, highP:{en:'High priority',km:'អាទិភាពខ្ពស់'}, normalP:{en:'Normal priority',km:'អាទិភាពធម្មតា'}, laterP:{en:'Later',km:'ពេលក្រោយ'}, teams:{en:'Not in a project',km:'មិនក្នុងគម្រោង'},
   dOfN:{en:'{d} of {n} done',km:'រួច {d} ក្នុង {n}'}, on:{en:'on track',km:'ដើរតាមផែនការ'}, off:{en:'off track',km:'មិនតាមផែនការ'}, dn:{en:'done',km:'រួចរាល់'}, nobody:{en:'Nobody yet',km:'មិនទាន់មាននរណា'}, inRock:{en:'Part of {name}',km:'ជាផ្នែកនៃ {name}'}, inside:{en:'Projects in this rock',km:'គម្រោងក្នុងថ្មធំនេះ'},
   theirs:{en:'From my team ({n})',km:'ពីក្រុមរបស់ខ្ញុំ ({n})'}, addT:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, addToday:{en:'Add a task for today',km:'បន្ថែមកិច្ចការថ្ងៃនេះ'}, newP:{en:'New project',km:'គម្រោងថ្មី'}, pName:{en:'What is the project?',km:'គម្រោងអ្វី?'}, team:{en:'Whose project?',km:'គម្រោងរបស់អ្នកណា?'}, me:{en:'Just mine',km:'របស់ខ្ញុំ'}, whose:{en:'Whose',km:'របស់អ្នកណា'}, mine:{en:'My teams and mine',km:'ក្រុមខ្ញុំ និងខ្ញុំ'},
+  finN:{en:'Finished · {n}',km:'រួចរាល់ · {n}'}, finAll:{en:'Show all {n}',km:'បង្ហាញទាំងអស់ {n}'}, finLast:{en:'The last {n}. Tick one again to put it back.',km:'{n} ចុងក្រោយ។ ធីកម្តងទៀតដើម្បីដាក់វាមកវិញ។'}, finBack:{en:'Tick one again to put it back.',km:'ធីកម្តងទៀតដើម្បីដាក់វាមកវិញ។'}, finClear:{en:'🧹 Clear these',km:'🧹 សម្អាតទាំងនេះ'}, finQ:{en:'Clear the {n} finished tasks from this list? They still count toward the progress, and you can bring them back.',km:'សម្អាតកិច្ចការដែលរួចរាល់ទាំង {n} ចេញពីបញ្ជីនេះឬ? វានៅតែរាប់ក្នុងវឌ្ឍនភាព ហើយអ្នកអាចយកមកវិញបាន។'}, finGone:{en:'Cleared. They still count.',km:'បានសម្អាត។ វានៅតែរាប់។'}, finOld:{en:'Bring back {n} cleared',km:'យក {n} ដែលបានសម្អាតមកវិញ'},
   doneN:{en:'Done ({n})',km:'រួចរាល់ ({n})'}, doneP:{en:'Finished projects ({n})',km:'គម្រោងដែលរួច ({n})'}, finish:{en:'Finish this project',km:'បញ្ចប់គម្រោងនេះ'}, reopen:{en:'Open it again',km:'បើកឡើងវិញ'}, finished:{en:'Project finished. Well done!',km:'គម្រោងរួចរាល់។ ល្អណាស់!'}, everyone:{en:'Everyone',km:'ទាំងអស់គ្នា'}, noT:{en:'Nothing to do here.',km:'គ្មានអ្វីត្រូវធ្វើនៅទីនេះទេ។'}, back:{en:'Projects',km:'គម្រោង'},
   addIn:{en:'Add a task…',km:'បន្ថែមកិច្ចការ…'}, addBtn:{en:'Add',km:'បន្ថែម'}, ticked:{en:'Done: {t}',km:'រួច៖ {t}'}, nLate:{en:'{n} late',km:'យឺត {n}'},
   pNm:{en:'Name',km:'ឈ្មោះ'}, krN:{en:'{n} key results from before',km:'លទ្ធផលសំខាន់ពីមុន {n}'}, krGo:{en:'Make them tasks',km:'ធ្វើវាជាកិច្ចការ'}, krMade:{en:'Now tasks under this rock.',km:'ឥឡូវជាកិច្ចការក្រោមថ្មធំនេះ។'},
@@ -305,14 +306,29 @@ function gdProjHtml_(){
   var fin=gdItems_(true); if(fin.length){ var on=T.dn==='fin'; h+='<button class="gdSec gdFold" data-gda="fold" data-gdv="fin" aria-expanded="'+on+'"><span>'+(on ? '▾ ' : '▸ ')+esc(gd_('doneP',{ n:fin.length }))+'</span></button>'+(on ? fin.map(gdAcHtml_).join('') : ''); }
   return h;
 }
+/* a finished task's hideaway (30 Dec 2026, Uriah: "when I click the task is finished, the task goes away … a little finished tasks hideaway … at least
+   the last 20 … then some way eventually to dump the old tasks"): under a project's, rock's or list's open tasks, wherever they are drawn. The newest
+   GD_FIN first, all at a tap; ticking one puts it back. Clear puts them out of sight (`away`, gpTasksPutAway) — never deleted, so the progress stays. */
+var GD_FIN=20;
+function gdFinHtml_(key, only){
+  var T=gdT_(), all=gdIn_(key).filter(function(x){ return x.done && (!only || only(x)); }).sort(function(a, b){ return String(b.doneAt||'').localeCompare(String(a.doneAt||'')); }), l=all.filter(function(x){ return !x.away; }), old=all.length-l.length;
+  if(!all.length) return ''; T.fin=T.fin||{}; T.finAll=T.finAll||{};
+  var on=!!T.fin[key], see=T.finAll[key] ? l : l.slice(0, GD_FIN), k=' data-gdkey="'+esc(key)+'">', b=function(a, x){ return '<button class="linkbtn inline" data-gda="'+a+'"'+k+esc(x)+'</button>'; };
+  return '<div class="gdFin" data-gdfin="'+esc(key)+'"><button class="gdFinH" data-gda="fin" aria-expanded="'+on+'"'+k+'<span class="gdFinC" aria-hidden="true">✓</span>'+esc(gd_('finN',{ n:l.length }))+'<span class="cv" aria-hidden="true">'+(on ? '▴' : '▾')+'</span></button>'+
+    (on ? (l.length ? '<p class="gdFinS">'+esc(gd_(see.length<l.length ? 'finLast' : 'finBack', { n:see.length }))+'</p>' : '')+see.map(function(x){ return gdRow_(x, { np:true }); }).join('')+
+      '<div class="gdFinF">'+(see.length<l.length ? b('finall', gd_('finAll',{ n:l.length })) : '')+(l.length ? b('finclear', gd_('finClear')) : '')+(old ? b('finold', gd_('finOld',{ n:old })) : '')+'</div>' : '')+'</div>';
+}
+function gdFinAway_(key, on){ var l=gdIn_(key).filter(function(x){ return x.done && !!x.away!==on; }).map(function(x){ return x.id; }); if(!l.length || (on && !gpAsk_(gd_('finQ',{ n:l.length })))) return; gdRun_('gpTasksPutAway', [l, on], function(){ if(on) showMsg(gd_('finGone')); }); }
 function gdColHtml_(i){
   var l=gdSort_(gdIn_(i.key).filter(function(x){ return !x.done; }));
-  return '<section class="gdCol '+gdDc_(i.k, i.y)+(i.k==='rock'?' rk':'')+'" data-gdcol="'+esc(i.key)+'"><button class="gdColH" data-gda="go" data-gdkey="'+esc(i.key)+'"><b>'+gdPic_(i.k, i.y)+' '+esc(i.y.title)+' '+gdTag_(i.k, i.y)+'</b><small>'+gdSubLine_(i)+'</small></button><div class="gdColB">'+(l.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+gdAddRow_(i.key)+'</div></section>'; }
-/* one line each; a tap drops its tasks down and folds them back */
+  return '<section class="gdCol '+gdDc_(i.k, i.y)+(i.k==='rock'?' rk':'')+'" data-gdcol="'+esc(i.key)+'"><button class="gdColH" data-gda="go" data-gdkey="'+esc(i.key)+'"><b>'+gdPic_(i.k, i.y)+' '+esc(i.y.title)+' '+gdTag_(i.k, i.y)+'</b><small>'+gdSubLine_(i)+'</small></button><div class="gdColB">'+(l.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+gdAddRow_(i.key)+gdFinHtml_(i.key)+'</div></section>'; }
+/* one line each; a tap drops its tasks down and folds them back. GD_ONE_OPEN (30 Dec 2026, Uriah: "a function to try out for a while, where when you open up
+   one project, it'll close the other projects automatically"): false lets several stay open again */
+var GD_ONE_OPEN=true;
 function gdAcHtml_(i){
   var T=gdT_(), op=!!(T.exp=T.exp||{})[i.key], g=gdProg_(i.k, i.y.id), l=op ? gdSort_(gdIn_(i.key).filter(function(x){ return !x.done; })) : [];
   return '<section class="gdAc '+gdDc_(i.k, i.y)+(op?' open':'')+'" data-gdac="'+esc(i.key)+'"><button class="gdAcH" data-gda="exp" data-gdkey="'+esc(i.key)+'" aria-expanded="'+op+'"><span class="b"><b>'+gdPic_(i.k, i.y)+' '+esc(i.y.title)+' '+gdTag_(i.k, i.y)+'</b><small>'+gdSubLine_(i)+'</small></span>'+(i.k==='list' ? '' : gdBar_(g.pct))+'<span class="cv" aria-hidden="true">▾</span></button>'+
-    (op ? '<div class="gdAcB">'+(l.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'<div class="gdAcF">'+gdAddRow_(i.key)+'<button class="linkbtn inline" data-gda="go" data-gdkey="'+esc(i.key)+'">'+esc(gd_('details'))+' ›</button></div></div>' : '')+'</section>'; }
+    (op ? '<div class="gdAcB">'+(l.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'<div class="gdAcF">'+gdAddRow_(i.key)+'<button class="linkbtn inline" data-gda="go" data-gdkey="'+esc(i.key)+'">'+esc(gd_('details'))+' ›</button></div>'+gdFinHtml_(i.key)+'</div>' : '')+'</section>'; }
 function gdListHtml_(I){
   var of=function(f){ return I.filter(f); }, sec=function(t1, l, first){ return l.length || first ? '<div class="gdGh">'+t1+'</div>'+(first||'')+l.map(gdAcHtml_).join('') : ''; }, gu=gdGuItem_() ? guProjLine_() : '';
   if(gdT_().kt==='own') return sec('🔒 '+esc(gd_('onlyMe')), of(function(i){ return i.k!=='list' || !(i.y.members||[]).length; }), gu)+sec('👥 '+esc(gd_('sharedH')), of(function(i){ return i.k==='list' && (i.y.members||[]).length; }));
@@ -321,7 +337,7 @@ function gdListHtml_(I){
 function gdLooseHtml_(ls){
   var T=gdT_(); if(!ls.length) return ''; T.exp=T.exp||{};
   return '<div class="gdGh">'+esc(gd_('teams'))+'</div>'+ls.map(function(L){ var key='list|'+L.id, op=!!T.exp[key], l=gdSort_(gdIn_(key).filter(function(x){ return !x.done; }));
-    return '<section class="gdAc gdLoose '+gdDc_('list', L)+(op?' open':'')+'" data-gdac="'+esc(key)+'"><button class="gdAcH" data-gda="exp" data-gdkey="'+esc(key)+'" aria-expanded="'+op+'"><span class="b"><b>📌 '+esc(gd_('otherT',{ name:L.dept===BL_DEPT ? pj_('lead') : gptTitle_(L) }))+'</b><small>'+esc(gd_('looseS',{ n:l.length }))+'</small></span><span class="cv" aria-hidden="true">▾</span></button>'+(op ? '<div class="gdAcB">'+l.map(function(x){ return '<div class="gdPutR">'+gdRow_(x, { np:true })+(pjTaskItem_(x).can ? '<button class="linkbtn inline" data-gda="putin" data-gdid="'+esc(x.id)+'">'+esc(gd_('putIn'))+'</button>' : '')+'</div>'; }).join('')+gdAddRow_(key)+'</div>' : '')+'</section>'; }).join('');
+    return '<section class="gdAc gdLoose '+gdDc_('list', L)+(op?' open':'')+'" data-gdac="'+esc(key)+'"><button class="gdAcH" data-gda="exp" data-gdkey="'+esc(key)+'" aria-expanded="'+op+'"><span class="b"><b>📌 '+esc(gd_('otherT',{ name:L.dept===BL_DEPT ? pj_('lead') : gptTitle_(L) }))+'</b><small>'+esc(gd_('looseS',{ n:l.length }))+'</small></span><span class="cv" aria-hidden="true">▾</span></button>'+(op ? '<div class="gdAcB">'+l.map(function(x){ return '<div class="gdPutR">'+gdRow_(x, { np:true })+(pjTaskItem_(x).can ? '<button class="linkbtn inline" data-gda="putin" data-gdid="'+esc(x.id)+'">'+esc(gd_('putIn'))+'</button>' : '')+'</div>'; }).join('')+gdAddRow_(key)+gdFinHtml_(key)+'</div>' : '')+'</section>'; }).join('');
 }
 /* Kanban, for everyone since 30 Dec 2026 (Uriah): rocks on top, projects under; a card held (or dragged with a mouse) into another column */
 function gdCol3_(i){ var y=i.y, g=gdProg_(i.k, y.id); if(y.status==='done' || (i.k==='rock' && g.pct>=100)) return 'done'; return g.done || (i.k==='rock' && g.pct>0) || y.stage==='doing' || y.status==='doing' || y.status==='stuck' ? 'doing' : 'todo'; }
@@ -376,9 +392,8 @@ function gdOneHtml_(key){
   if(T.face && who.indexOf(T.face)===-1) T.face='';
   if(who.length>1) h+='<div class="gdWho" id="gdWho"><button class="'+(T.face?'':'on')+'" data-gda="face" data-gdid="">'+esc(gd_('everyone'))+'</button>'+who.map(function(id){ return '<button class="'+(T.face===id?'on':'')+'" data-gda="face" data-gdid="'+esc(id)+'" aria-pressed="'+(T.face===id)+'">'+avatarHtml(gptPerson_(id), 'gdFace')+esc(firstName_(gptPerson_(id).name))+'</button>'; }).join('')+'</div>';
   var see=T.face ? all.filter(function(x){ return (x.assignees||[]).indexOf(T.face)>-1; }) : all, open=gdSort_(see.filter(function(x){ return !x.done; })), dn=see.filter(function(x){ return x.done; }).sort(function(a, b){ return String(b.doneAt||'').localeCompare(String(a.doneAt||'')); }), kids=r ? ((pjT_().d||{}).projects||[]).filter(function(q){ return q.rockId===r.id && !q.lead; }) : [];
-  h='<div id="gdOneTop">'+h+'</div><div class="gdCard">'+gdAddIn_(key)+'<div id="gdTasks">'+(open.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'</div></div><div id="gdOneEnd">';
+  h='<div id="gdOneTop">'+h+'</div><div class="gdCard">'+gdAddIn_(key)+'<div id="gdTasks">'+(open.map(function(x){ return gdRow_(x, { np:true }); }).join('') || '<p class="gdNone">'+esc(gd_('noT'))+'</p>')+'</div>'+gdFinHtml_(key, T.face ? function(x){ return (x.assignees||[]).indexOf(T.face)>-1; } : null)+'</div><div id="gdOneEnd">';
   if(kids.length) h+=gdHead_(gd_('inside'))+kids.map(gdProjRow_).join('');
-  if(dn.length) h+=gdFold_('one', gd_('doneN',{ n:dn.length }), dn.slice(0, 60), { np:true });
   return h+'</div>';
 }
 var GD_PR_IC={ rock:'🪨', urgent:'🔴', high:'🔵', soon:'🟢', normal:'⚪' };
@@ -659,7 +674,10 @@ function gdBind_(){ if(_gdBound) return; _gdBound=true;
     if(a==='look'){ T.look=v; T.x=0; lsSet('gp-gd-look2', v); render(); return; }
     if(a==='iv'){ T.iv=v; T.dn=''; render(); return; } if(a==='kt'){ T.kt=v; T.x=0; T.dn=''; render(); return; } if(a==='filt') return gdOpenSheet_({ k:'filt' });
     if(a==='show' || a==='pf'){ if(a==='pf') T.pf=v; else { T.show=v; if(!H) T.pf=''; } T.x=0; T.sheet=null; render(); return; }
-    if(a==='exp'){ T.exp[key]=!T.exp[key]; render(); return; } if(a==='golo'){ T.look='list'; T.pf=''; gdLoose_().forEach(function(L){ T.exp['list|'+L.id]=true; }); render(); var lo=document.querySelector('.gdLoose'); if(lo) lo.scrollIntoView({ block:'start', behavior:'smooth' }); return; }
+    if(a==='fin' || a==='finall'){ var fk=a==='fin' ? 'fin' : 'finAll'; T[fk]=T[fk]||{}; T[fk][key]=!T[fk][key]; render(); return; } if(a==='finclear' || a==='finold') return gdFinAway_(key, a==='finclear');
+    if(a==='exp'){ var opn=!T.exp[key], was0=el.getBoundingClientRect().top; if(opn && GD_ONE_OPEN) T.exp={}; T.exp[key]=opn; render();
+      if(opn && GD_ONE_OPEN){ var hd=Array.prototype.filter.call(document.querySelectorAll('[data-gda="exp"]'), function(q){ return q.getAttribute('data-gdkey')===key; })[0]; if(hd) window.scrollBy(0, hd.getBoundingClientRect().top-was0); }   // it stays under the finger as the one above it folds
+      return; } if(a==='golo'){ T.look='list'; T.pf=''; gdLoose_().forEach(function(L){ T.exp['list|'+L.id]=true; }); render(); var lo=document.querySelector('.gdLoose'); if(lo) lo.scrollIntoView({ block:'start', behavior:'smooth' }); return; }
     if(a==='putin') return gdOpenSheet_({ k:'putin', id:id }); if(a==='put'){ var pid0=H.id; T.sheet=null; T.exp[key]=true; return gdPut_(pid0, key); }
     if(a==='ndall'){ T.ndAll=true; render(); return; } if(a==='give'){ x=gdTask_(id); if(!x) return; x.due=v; render(); gdSave_({ id:id, due:v }, function(){ showMsg(gd_('gotDay',{ d:gptWhen_({ due:v }) })); }, function(){ x.due=''; }); return; } if(a==='givep') return gdOpenSheet_({ k:'task', id:id, more:true });
     if(a==='askno') return gdRun_('gpTaskNudge', [id, S.me.id, 'no']);
