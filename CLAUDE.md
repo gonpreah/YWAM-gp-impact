@@ -9816,6 +9816,16 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   projects on a Dashboard** (Andrew: "in dashboard, it should just show the big things … the metrics that you're tracking").
 - tests/test-minproj-ui.mjs (`MP_SHOTS=<folder>`). Words inline (`MP_TX`), Khmer a draft. sw.js SHELL v107.
 
+## SR Hospitality: Stays in four tabs; a couple or a family in one tap (30 Dec 2026, Andrew)
+"When you add in a couple or a family, it's quite confusing … I don't know what this coming later is … a lot of scrolling … maybe like tabs … not things get lost." Where the notes on Stays above differ, this is how it is.
+- **Stays = ⏳ Needs beds · 📅 Coming · 🏠 Here now · 👋 Left** (`#hospSTabs`, `[data-hosps]`, `S.hospSec`; opens on Needs beds while anyone is in it). `hospLists_(H, cat)` puts everyone in ONE list: Needs beds =
+  requests and bookings with beds still to pick, together, by the day they come (someone already here without a bed is under Here now too); Coming = every bed picked, by Today and tomorrow / 7 days / after that.
+  No "Waiting for beds", "Arriving", "Coming later" sections, no tiles. The name search, Show (`#hospCatSel`) and "n here tonight · n beds free" are on every tab. Links set `S.hospTab='req'` as before.
+- **Cancel or ← on a booking changes nothing and says so**, back where the list was (`hospFormShut_`). A save says where it went (`#hospSavedLine`, See it ›); saved with beds missing, it stays under Needs beds.
+- **How many? = One person · A couple · A family · A group** (`hospWhoKind_`, `hospSetWho_`, `[data-hfwho]`): a couple is two beds, a family only asks how many beds. Both go in ONE room (`hospFamPick_`; never split into
+  the men's and women's rooms) and the rooms that hold them are one tap each (`#hospFamRooms`; a men's or women's dorm only when no other room fits). The guest link asks the same (`stayRequest {family, people}`; `family` on the request).
+- Words inline (`HS_TX`), Khmer a draft. tests/test-hospitality-page.mjs, test-hospitality.mjs, test-portal-page.mjs.
+
 ## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
 - **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
   score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for
