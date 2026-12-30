@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- Four steps to share the good news (Dec 2026, Uriah: "the 4 spiritual laws evangelistic tool … for the outreach" — the Poipet DTS).
-     YWAM GP's own words, the same four steps many use (God's love, sin, Jesus, our answer), with Bible references only — not Cru's
+     YWAM GP's own words, the same four steps many use (God's love, sin, Jesus, our answer), with the Bible verses in Khmer and English — not Cru's
      "Four Spiritual Laws" booklet, whose name and text are theirs. Khmer first, English under it; swipe or tap through; no sign-in, no
      server, kept offline by the service worker (sw.js PRECACHE). The Khmer is a draft, unreviewed. -->
 <style>
@@ -91,6 +91,8 @@ p .en { font-size:15px; margin-top:2px; }
 .vref { font-weight:800; color:#1D3BCC; font-size:15px; }
 .vref span { font-weight:600; color:var(--muted); font-size:13px; }
 .vtext { font-size:17px; margin-top:4px; font-style:italic; }
+.vkt { font-style:normal; line-height:1.75; }
+.ven { font-size:14.5px; color:var(--muted); }
 .vkm { display:inline-block; margin-top:6px; font-size:14px; font-weight:700; color:var(--cobalt); text-decoration:none; }
 .vnote { color:var(--muted); font-size:11.5px; margin-top:8px; text-align:center; }
 .pray { text-align:left; background:#FFF7E6; border-radius:16px; padding:14px 16px; margin-top:14px; font-size:17px; }
@@ -112,25 +114,25 @@ p .en { font-size:15px; margin-top:2px; }
 <script>
 (function () {
   function two(km, en) { return km + '<span class="en">' + en + '</span>'; }
-  /* a verse: the reference in Khmer and English, the words in English (the Berean Standard Bible, public domain), and the Khmer
-     Standard Version one tap away in the Bible app — the Khmer translations are the Bible Society in Cambodia's, so their words
-     can't be printed here without their leave */
-  function v(km, en, usfm, text) { return { km: km, en: en, usfm: usfm, text: text }; }
+  /* a verse: the reference in Khmer and English, the words in Khmer (kt: the Khmer Standard Version 2005, the same verses as VOTD_KM in
+     api.js, quoted within the Bible Society in Cambodia's allowance, their notice under them; not under this repo's licence) and in
+     English (the Berean Standard Bible, public domain). A verse with no kt opens in Khmer in the Bible app instead. */
+  function v(km, en, usfm, text, kt) { return { km: km, en: en, usfm: usfm, text: text, kt: kt || '' }; }
   var S = [
     { big: '✝️', h: two('ដំណឹងល្អ ក្នុងបួនជំហាន', 'The good news in four steps'),
       p: two('ព្រះមានព្រះហឫទ័យស្រឡាញ់អ្នក ហើយមានផែនការសម្រាប់ជីវិតអ្នក។ សូមអានជាមួយគ្នា ម្តងមួយជំហាន។', 'God loves you and has a plan for your life. Let’s read it together, one step at a time.') },
     { n: '1', big: '❤️', h: two('ព្រះស្រឡាញ់អ្នក', 'God loves you'),
       p: two('ព្រះបានបង្កើតអ្នក ហើយទ្រង់ស្រឡាញ់អ្នកខ្លាំងណាស់។ ទ្រង់ចង់ឲ្យអ្នកស្គាល់ទ្រង់ ហើយមានជីវិតពេញលេញជាមួយទ្រង់ ទាំងឥឡូវនេះ និងជារៀងរហូត។', 'God made you, and He loves you very much. He wants you to know Him and to have a full life with Him — now and forever.'),
-      refs: [v('យ៉ូហាន ៣:១៦', 'John 3:16', 'JHN.3.16', 'For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.'), v('យ៉ូហាន ១០:១០', 'John 10:10', 'JHN.10.10', 'I have come that they may have life, and have it in all its fullness.')] },
+      refs: [v('យ៉ូហាន ៣:១៦', 'John 3:16', 'JHN.3.16', 'For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.', 'ព្រះជាម្ចាស់​ស្រឡាញ់​មនុស្ស​លោក​ខ្លាំង​ណាស់ ហេតុ​នេះ​ហើយ​បាន​ជា​ព្រះអង្គ​ប្រទាន​ព្រះបុត្រា​តែ​មួយ​របស់​ព្រះអង្គ​មក ដើម្បី​អោយ​អស់​អ្នក​ដែល​ជឿ​លើ​ព្រះបុត្រា មាន​ជីវិត​អស់កល្ប​ជានិច្ច គឺ​មិន​អោយ​គេ​វិនាស​ឡើយ។'), v('យ៉ូហាន ១០:១០', 'John 10:10', 'JHN.10.10', 'The thief comes only to steal and kill and destroy. I have come that they may have life, and have it in all its fullness.', 'ចោរ​វា​មក​គិត​តែ​ពី​លួច​ប្លន់ គិត​តែ​ពី​សម្លាប់ និង​បំផ្លាញ​ប៉ុណ្ណោះ។ រីឯ​ខ្ញុំ​វិញ ខ្ញុំ​មក​ដើម្បី​អោយ​មនុស្ស​លោក មាន​ជីវិត​ហើយ​អោយ​គេ​មាន​ជីវិត​ពេញ​បរិបូណ៌។')] },
     { n: '2', big: '🧱', h: two('អំពើបាបញែកយើងចេញពីព្រះ', 'Sin separates us from God'),
       p: two('យើងទាំងអស់គ្នាបានជ្រើសរើសផ្លូវរបស់ខ្លួនឯង ជំនួសឲ្យផ្លូវរបស់ព្រះ។ នេះហើយជាអំពើបាប ហើយវាធ្វើឲ្យយើងនៅឆ្ងាយពីព្រះ។ យើងមិនអាចឆ្លងត្រឡប់ទៅរកទ្រង់ដោយកម្លាំងខ្លួនឯងបានទេ។', 'All of us have chosen our own way instead of God’s way. That is sin, and it keeps us far from God. We cannot cross back to Him by our own effort.'),
-      refs: [v('រ៉ូម ៣:២៣', 'Romans 3:23', 'ROM.3.23', 'For all have sinned and fall short of the glory of God.'), v('រ៉ូម ៦:២៣', 'Romans 6:23', 'ROM.6.23', 'For the wages of sin is death, but the gift of God is eternal life in Christ Jesus our Lord.')] },
+      refs: [v('រ៉ូម ៣:២៣–២៤', 'Romans 3:23–24', 'ROM.3.23-24', 'For all have sinned and fall short of the glory of God, and are justified freely by His grace through the redemption that is in Christ Jesus.', 'គ្រប់ៗ​គ្នា​សុទ្ធ​តែ​បាន​ប្រព្រឹត្ត​អំពើ​បាប ហើយ​គ្មាន​សិរីរុងរឿង​របស់​ព្រះជាម្ចាស់​នៅ​ជា​មួយ តែ​ដោយសារ​ព្រះគុណ និង​ដោយសារ​ការ​ប្រោស​លោះ​ដែល​ស្ថិត​នៅ​ក្នុង​អង្គ​ព្រះគ្រិស្ដយេស៊ូ ព្រះអម្ចាស់​ប្រោស​គេ​អោយ​បាន​សុចរិត​ដោយ​ឥត​គិត​ថ្លៃ​។'), v('រ៉ូម ៦:២៣', 'Romans 6:23', 'ROM.6.23', 'For the wages of sin is death, but the gift of God is eternal life in Christ Jesus our Lord.', 'ដ្បិត​លទ្ធផល​នៃ​បាប គឺ​សេចក្ដី​ស្លាប់ រីឯ​ព្រះអំណោយ​ទាន​របស់​ព្រះជាម្ចាស់​វិញ គឺ​ជីវិត​អស់កល្ប​ជានិច្ច រួម​ជា​មួយ​ព្រះគ្រិស្ដយេស៊ូ ជា​ព្រះអម្ចាស់​នៃ​យើង។')] },
     { n: '3', big: '🌉', h: two('ព្រះយេស៊ូវគឺជាផ្លូវ', 'Jesus is the way'),
       p: two('ព្រះយេស៊ូវបានសុគតជំនួសយើង ហើយបានរស់ឡើងវិញ។ ទ្រង់បានធ្វើជាស្ពាន ដែលនាំយើងត្រឡប់ទៅរកព្រះវិញ។ គ្មានផ្លូវផ្សេងទៀតទេ។', 'Jesus died in our place and rose again. He became the bridge that brings us back to God. There is no other way.'),
-      refs: [v('រ៉ូម ៥:៨', 'Romans 5:8', 'ROM.5.8', 'But God proves His love for us in this: While we were still sinners, Christ died for us.'), v('យ៉ូហាន ១៤:៦', 'John 14:6', 'JHN.14.6', 'Jesus answered, “I am the way and the truth and the life. No one comes to the Father except through Me.”'), v('១ កូរិនថូស ១៥:៣–៤', '1 Corinthians 15:3–4', '1CO.15.3-4', 'Christ died for our sins according to the Scriptures, … He was buried, … He was raised on the third day according to the Scriptures.')] },
+      refs: [v('រ៉ូម ៥:៨', 'Romans 5:8', 'ROM.5.8', 'But God proves His love for us in this: While we were still sinners, Christ died for us.', 'រីឯ​ព្រះជាម្ចាស់​វិញ ព្រះអង្គ​បាន​បង្ហាញ​ព្រះហឫទ័យ​ស្រឡាញ់​របស់​ព្រះអង្គ​ចំពោះ​យើង គឺ​ព្រះគ្រិស្ដ​បាន​សោយ​ទិវង្គត​សំរាប់​យើង ក្នុង​ពេល​ដែល​យើង​នៅ​ជា​មនុស្ស​ជាប់​បាប​នៅ​ឡើយ។'), v('យ៉ូហាន ១៤:៦', 'John 14:6', 'JHN.14.6', 'Jesus answered, “I am the way and the truth and the life. No one comes to the Father except through Me.”', 'ព្រះយេស៊ូ​មាន​ព្រះបន្ទូល​ទៅ​គាត់​ថា៖ «ខ្ញុំ​ហ្នឹង​ហើយ​ជា​ផ្លូវ ជា​សេចក្ដី​ពិត និង​ជា​ជីវិត។ គ្មាន​នរណា​ម្នាក់​អាច​ទៅ​កាន់​ព្រះបិតា​បាន​ឡើយ លើកលែង​តែ​ទៅ​តាម​រយៈ​ខ្ញុំ។'), v('១ កូរិនថូស ១៥:៣–៤', '1 Corinthians 15:3–4', '1CO.15.3-4', 'Christ died for our sins according to the Scriptures, … He was buried, … He was raised on the third day according to the Scriptures.')] },
     { n: '4', big: '🙌', h: two('យើងម្នាក់ៗត្រូវជ្រើសរើស', 'Each of us chooses'),
       p: two('ការដឹងរឿងនេះមិនទាន់គ្រប់គ្រាន់ទេ។ យើងម្នាក់ៗត្រូវទុកចិត្តលើព្រះយេស៊ូវ ហើយទទួលទ្រង់ចូលក្នុងជីវិត។ នេះជាអំណោយទានដោយឥតគិតថ្លៃ មិនមែនជារបស់ដែលយើងរកបានដោយខ្លួនឯងទេ។', 'Knowing this is not enough. Each of us must trust Jesus and welcome Him into our life. It is a free gift — not something we earn.'),
-      refs: [v('យ៉ូហាន ១:១២', 'John 1:12', 'JHN.1.12', 'But to all who did receive Him, to those who believed in His name, He gave the right to become children of God.'), v('អេភេសូរ ២:៨–៩', 'Ephesians 2:8–9', 'EPH.2.8-9', 'For it is by grace you have been saved through faith, and this not from yourselves; it is the gift of God, not by works, so that no one can boast.'), v('វិវរណៈ ៣:២០', 'Revelation 3:20', 'REV.3.20', 'Behold, I stand at the door and knock. If anyone hears My voice and opens the door, I will come in and dine with him, and he with Me.')] },
+      refs: [v('យ៉ូហាន ១:១២', 'John 1:12', 'JHN.1.12', 'But to all who did receive Him, to those who believed in His name, He gave the right to become children of God.', 'រីឯ​អស់​អ្នក​ដែល​បាន​ទទួល​ព្រះអង្គ គឺ​អស់​អ្នក​ដែល​ជឿ​លើ​ព្រះនាម​ព្រះអង្គ ព្រះអង្គ​ប្រទាន​អោយ​គេ​អាច​ទៅ​ជា​បុត្រ​របស់​ព្រះជាម្ចាស់។'), v('អេភេសូរ ២:៨–៩', 'Ephesians 2:8–9', 'EPH.2.8-9', 'For it is by grace you have been saved through faith, and this not from yourselves; it is the gift of God, not by works, so that no one can boast.', 'ព្រះអង្គ​សង្គ្រោះ​បង​ប្អូន​ដោយសារ​ព្រះគុណ តាម​រយៈ​ជំនឿ។ ការ​សង្គ្រោះ​មិន​មែន​មក​ពី​បង​ប្អូន​ទេ គឺ​ជា​ព្រះអំណោយ​ទាន​របស់​ព្រះជាម្ចាស់ ហើយ​ក៏​មិន​មែន​មក​ពី​មនុស្ស​ប្រព្រឹត្ត​អំពើ​ល្អ​ដែរ ដើម្បី​កុំ​អោយ​នរណា​ម្នាក់​អួត​ខ្លួន​បាន។'), v('វិវរណៈ ៣:២០', 'Revelation 3:20', 'REV.3.20', 'Behold, I stand at the door and knock. If anyone hears My voice and opens the door, I will come in and dine with him, and he with Me.', 'មើល៍ យើង​ឈរ​នៅ​មាត់​ទ្វារ ទាំង​គោះ​ទ្វារ​ទៀត​ផង ប្រសិន​បើ​មាន​អ្នក​ណា​ម្នាក់​ឮ​សំឡេង​យើង ហើយ​បើក​ទ្វារ​អោយ យើង​នឹង​ចូល​ទៅ​ក្នុង​ផ្ទះ​អ្នក​នោះ យើង​នឹង​បរិភោគ​រួម​ជា​មួយ​អ្នក​នោះ ហើយ​អ្នក​នោះ​ក៏​នឹង​បរិភោគ​រួម​ជា​មួយ​យើង​ដែរ។')] },
     { big: '🙏', h: two('តើអ្នកចង់ទទួលព្រះយេស៊ូវទេ?', 'Would you like to receive Jesus?'),
       p: two('អ្នកអាចនិយាយជាមួយព្រះឥឡូវនេះ ដោយពាក្យរបស់អ្នកផ្ទាល់។ នេះជាការអធិស្ឋានមួយ ដែលអ្នកអាចប្រើ៖', 'You can talk to God right now, in your own words. Here is a prayer you can use:'),
       pray: two('ព្រះយេស៊ូវអើយ ទូលបង្គំអរព្រះគុណដែលទ្រង់ស្រឡាញ់ទូលបង្គំ ហើយបានសុគតជំនួសទូលបង្គំ។ ទូលបង្គំបានជ្រើសផ្លូវរបស់ខ្លួនឯង ហើយទូលបង្គំសុំទោស។ ឥឡូវនេះ ទូលបង្គំទុកចិត្តលើទ្រង់ ហើយសូមអញ្ជើញទ្រង់ចូលក្នុងជីវិតទូលបង្គំ។ សូមដឹកនាំទូលបង្គំ។ អាម៉ែន។',
@@ -222,9 +224,9 @@ p .en { font-size:15px; margin-top:2px; }
       (s.p ? '<p>' + s.p + '</p>' : '') + (s.pray ? '<div class="pray">' + s.pray + '</div>' : '') +
       (s.steps ? '<ol class="steps">' + s.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' : '') +
       (s.refs ? '<div class="verses">' + s.refs.map(function (r) {
-        return '<blockquote class="verse"><div class="vref">📖 ' + r.km + ' <span>' + r.en + '</span></div><div class="vtext">“' + r.text.replace(/^“|”$/g, '') + '”</div>' +
-          '<a class="vkm" href="https://www.bible.com/bible/85/' + r.usfm + '.KHSV" target="_blank" rel="noopener">អានខនេះជាភាសាខ្មែរ · Read it in Khmer ›</a></blockquote>'; }).join('') +
-        '<div class="vnote">Berean Standard Bible (BSB), public domain · ព្រះគម្ពីរខ្មែរ៖ Khmer Standard Version</div></div>' : '') + '</div>';
+        return '<blockquote class="verse"><div class="vref">📖 ' + r.km + ' <span>' + r.en + '</span></div>' + (r.kt ? '<div class="vtext vkt" lang="km">' + r.kt + '</div>' : '') + '<div class="vtext' + (r.kt ? ' ven' : '') + '" lang="en">“' + r.text.replace(/^“|”$/g, '') + '”</div>' +
+          (r.kt ? '' : '<a class="vkm" href="https://www.bible.com/bible/85/' + r.usfm + '.KHSV" target="_blank" rel="noopener">អានខនេះជាភាសាខ្មែរ · Read it in Khmer ›</a>') + '</blockquote>'; }).join('') +
+        '<div class="vnote">ព្រះគម្ពីរខ្មែរ៖ Khmer Standard Version (KHSV). Text copyright © 1997, 2005 United Bible Societies. Used by permission.<br>English: Berean Standard Bible (BSB), public domain</div></div>' : '') + '</div>';
     D.innerHTML = S.map(function (x, k) { return '<i' + (k === i ? ' class="on"' : '') + '></i>'; }).join('');
     B.disabled = i === 0; N.innerHTML = i === S.length - 1 ? 'ចាប់ផ្តើមម្តងទៀត ↺' : 'បន្ទាប់ ›';
   }

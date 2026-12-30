@@ -235,14 +235,14 @@ try {
   { await call('saveDashLayout', ['dara', '1234', null]);
     const l = await open('dara');
     const ids = () => l.page.$$eval('#qaBar .qaItem[data-qa]', els => els.map(e => e.getAttribute('data-qa')));
-    ok('Strengths and Mentorship are on the dock to start with, Invite is not', (await ids()).join() === 'finance,library,khmer,leave,tests,mentor,asktech,teamshere', (await ids()).join());
+    ok('Strengths and Mentorship are on the dock to start with, Invite is not', (await ids()).join() === 'finance,library,khmer,leave,tests,mentor,asktech,teamshere,evang', (await ids()).join());
     ok('GP Calendar/Tasks isn’t on the dock to start with', !(await ids()).includes('caltasks'));
     await l.page.click('#qaEditBtn'); await l.page.waitForTimeout(300);
     await l.page.click('#qaAdd'); await l.page.waitForSelector('#qaAddSheet');
     await l.page.click('#qaAddSheet [data-qapick="a:caltasks"]'); await l.page.waitForTimeout(600);
     await l.page.click('#qaDone'); await l.page.waitForTimeout(900);
     const st = mem.staff.find(x => x.id === 'st3').dashLayout || {};
-    ok('… added from ＋, it shows and is saved', (await ids()).includes('caltasks') && (st.apps || []).includes('caltasks') && st.v === 7, JSON.stringify(st));
+    ok('… added from ＋, it shows and is saved', (await ids()).includes('caltasks') && (st.apps || []).includes('caltasks') && st.v === 8, JSON.stringify(st));
     await l.ctx.close();
     const l2 = await open('dara');
     ok('… and is still there next time', (await l2.page.$$eval('#qaBar .qaItem[data-qa]', els => els.map(e => e.getAttribute('data-qa')))).includes('caltasks'));

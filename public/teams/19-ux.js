@@ -300,6 +300,7 @@ function gpBannerOpen_(){
 var QA_DEFAULT=['finance','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr (the invite QR) came off the default dock (Dec 2026, Uriah); it is in ☰ and ＋ */
     QA_COMES=['tests','mentor'],   /* on everyone's card to start with too, but theirs to take off, and still in ☰ (Dec 2026, Uriah: "add to the apps the test and strengths page … the mentorship") */
     QA_COMES7=['asktech','teamshere'],   /* Ask Technical, and the outreach teams with their faces (Dec 2026, Uriah): theirs to take off too; Teams on campus where teams stay (SR Hospitality) */
+    QA_COMES8=['evang'],   /* Share Jesus, the evangelism app (Dec 2026, Uriah: "bring that tool over to all of our staff"): theirs to take off, and in ☰ */
     QA_MAX=12, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT.filter(function(id){ return id!=='caltasks'; });   // the calendar can come off (Dec 2026, Andrew: "i cant take out the calender thing")
@@ -309,7 +310,7 @@ var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (
 var DASH_ROW_EXTRA=['reading','gptasks','wgoals'];   // gptasks: the GP Tasks app as a widget (Dec 2026, Andrew)          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
-var QA_SHORT={ asktech:'Technical', finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentorship', tests:'Tests', p360:'360 reviews', aboutme:'About me' };
+var QA_SHORT={ evang:'Share', asktech:'Technical', finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentorship', tests:'Tests', p360:'360 reviews', aboutme:'About me' };
 function qaName_(p){ if(p.id==='teamshere') return LANG==='km' ? 'ភ្ញៀវ' : 'Guests'; if(p.id==='caltasks' && calHomeOn_()) return t('Tasks'); return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
@@ -335,6 +336,7 @@ function dashLayout_(){
   if(!(L.v>=4)) QA_COMES.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });   // once: a layout saved since then is v 4
   if(L.v===5) apps=apps.filter(function(id){ return id!=='projects' && id!=='bible'; });   // on every dock for a night (Dec 2026, Uriah: "take off the Bible and projects on the default"): off once, still in ＋
   if(!(L.v>=7)) QA_COMES7.forEach(function(id){ if(apps.indexOf(id)<0 && !(id==='teamshere' && S.me && S.me.campus!=='siemreap' && !S.teamsHere) && apps.length<8) apps.push(id); });   // once, and only while it still fits two rows
+  if(!(L.v>=8)) QA_COMES8.forEach(function(id){ if(apps.indexOf(id)<0 && apps.length<QA_MAX) apps.push(id); });   // once
   var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });
   WL.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
@@ -348,12 +350,12 @@ function dashLayout_(){
   /* the habits row came to a card already arranged (Dec 2026): it goes in under the widgets, not at the very bottom */
   if(order.length && order.indexOf('row:habits')<0){ var wi=order.indexOf('widgets'); order.splice(wi>-1 ? wi+1 : order.length, 0, 'row:habits'); }
   all.forEach(function(b){ if(order.indexOf(b)<0) order.push(b); });
-  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:7 };
+  return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:8 };
 }
 function dashSet_(L){
   var rows=L.rows.slice(), order=L.order.filter(function(b){ return b.indexOf('row:')!==0 || rows.indexOf(b.slice(4))>-1; });
   rows.forEach(function(r){ if(order.indexOf('row:'+r)<0) order.push('row:'+r); });
-  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:7 }; S.me.quickApps=L.apps.slice(); dashSoon_();
+  S.me.dashLayout={ apps:L.apps.slice(), widgets:L.widgets.slice(), rows:rows, order:order, v:8 }; S.me.quickApps=L.apps.slice(); dashSoon_();
 }
 function qaChosen_(){
   var cat=qaCatalog_(), by={}; cat.forEach(function(p){ by[p.id]=p; });
@@ -363,7 +365,7 @@ function qaIds_(){ return qaChosen_().map(function(p){ return p.id; }); }
 /* Each app is a coloured tile, like an iPhone's own (Dec 2026, Uriah: "more on brand … a little cooler … that kind of iPhone app look with colors that match
    the app, not just white … not so big, but not so small as they were"): a soft gradient in the app's own colours (.qc-* in teams.css) with a white
    picture on it. The usual ones have a solid picture of their own (QA_GLYPH); any other keeps its menu icon, and one that is an emoji keeps that. */
-var QA_COLOR={ asktech:'sky', teamshere:'gold', projects:'sky', finance:'teal', library:'cobalt', khmer:'plum', leave:'gold', tests:'clay', mentor:'ink', caltasks:'sky', bible:'gold', health:'teal', evqr:'ink', jobs:'plum', goals:'gold', sched:'teal', base:'cobalt', ywamgp:'ink', admin:'ink', hr:'plum' };
+var QA_COLOR={ evang:'cobalt', asktech:'sky', teamshere:'gold', projects:'sky', finance:'teal', library:'cobalt', khmer:'plum', leave:'gold', tests:'clay', mentor:'ink', caltasks:'sky', bible:'gold', health:'teal', evqr:'ink', jobs:'plum', goals:'gold', sched:'teal', base:'cobalt', ywamgp:'ink', admin:'ink', hr:'plum' };
 var QA_COLORS=['cobalt','teal','plum','gold','clay'];
 function qaColor_(id){ if(QA_COLOR[id]) return QA_COLOR[id]; var n=0; for(var i=0;i<id.length;i++) n+=id.charCodeAt(i); return QA_COLORS[n%QA_COLORS.length]; }
 var QA_GLYPH=(function(){ var g=function(x){ return '<svg class="qaGl" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+x+'</svg>'; }; return {

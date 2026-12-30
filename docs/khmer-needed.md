@@ -11683,3 +11683,6 @@ In teams/70-problems.js `AP_TX` {en, km}, drafts; api.js `PUSH_TEXT` appRep, app
 
 ## 330. The couple check-up by season, and love languages (30 Dec 2026)
 In teams/98-couple.js {en, km}, drafts: `MC_SEASON` (150 statements, 30 areas and their questions), `MC3_TX`, `LL_KINDS`, `LL_SAY`, `LL_TX`. Please read the ones on intimacy, limits and safety first: they need the gentlest words.
+
+## 331. Share Jesus for all staff (30 Dec 2026)
+In teams/64-stuapp.js `SA_TX` {en, km}, drafts: oSeenStaff, shareSubStaff, oCampus, oLoad, oLoadErr, oRetry, home. The verses in gospel.html are the Khmer Standard Version's own words, not drafts.

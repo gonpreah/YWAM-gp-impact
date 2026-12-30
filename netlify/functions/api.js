@@ -21664,6 +21664,32 @@ async function soTeamTotals_(campus) {
   b.teams.forEach(function (t) { o[t.id] = { week: t.total.week, all: t.total.all }; });
   return o;
 }
+/* The staff's own outreach numbers (Dec 2026, Uriah: "bring that tool over to all of our staff … as an evangelism app"): the same four
+   counters as the students', in a blob of their own, 'staffOut:<campus>' = {counts: {staffId: {date: nums}}}. A person gets back
+   only their own numbers and the campus's total — never who did what. Nothing is written into `entries`. */
+function staffOutKey_(campus) { return 'staffOut:' + campus; }
+function staffOutOut_(doc, id) {
+  const today = baseToday_(), monday = kfMonday_(today), all = soSpan_(), counts = soFix_(doc).counts;
+  Object.keys(counts).forEach(function (k) { Object.keys(counts[k] || {}).forEach(function (d) { soInto_(all, d, soNums_(counts[k][d], SO_MAX.day), today, monday); }); });
+  return { ok: true, stuOut: soMine_(doc, id), campus: all };
+}
+async function staffOutGet(username, pin) {
+  const s = await gptAuth_(username, pin); if (!s || !s.campus) return { ok: false };
+  return staffOutOut_(await readJSON(staffOutKey_(s.campus), {}), s.id);
+}
+async function staffOutSave(username, pin, day, v) {   // one day's own numbers as they now stand, so a resend changes nothing
+  const s = await gptAuth_(username, pin); if (!s || !s.campus) return { ok: false };
+  const date = soDayOk_(day, SO_MAX.back); if (!date) return { ok: false, err: 'bad_date' };
+  const nums = soNums_(v, SO_MAX.day);
+  const m = await mutateKey_(staffOutKey_(s.campus), {}, function (doc) {
+    doc = soFix_(doc); const mine = doc.counts[s.id] || {};
+    if (soAny_(nums)) mine[date] = nums; else delete mine[date];
+    if (Object.keys(mine).length) doc.counts[s.id] = mine; else delete doc.counts[s.id];
+    return { doc: doc };
+  });
+  if (!m || m.busy || !m.doc) return { ok: false, err: 'busy' };
+  return staffOutOut_(m.doc, s.id);
+}
 async function stuOutCall_(s, cand, campus, fn, args) {
   const key = soKey_(campus);
   const board = async function (doc, extra) { return Object.assign({ ok: true, board: soBoard_(doc, await soRoster_(campus, cand), s.id), stuOut: soMine_(doc, s.id) }, extra || {}); };
@@ -30490,7 +30516,7 @@ async function saveDashLayout(username, pin, layout) {
       widgets: cleanIds_(layout.widgets, /^[a-z]{2,20}$/, 8) || [],
       rows: cleanIds_(layout.rows, /^[a-z]{2,20}$/, 6) || [],
       order: cleanIds_(layout.order, /^(apps|widgets|row:[a-z]{2,20})$/, 10) || [],   // the blocks, any way round (Nov 2026)
-      v: layout.v === 2 || layout.v === 3 || layout.v === 4 || layout.v === 5 || layout.v === 6 || layout.v === 7 ? layout.v : undefined   // 7: Ask Technical and Teams on campus came, those two off again; 5: Projects and the Bible came with the dock, eight in two rows; 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
+      v: layout.v === 2 || layout.v === 3 || layout.v === 4 || layout.v === 5 || layout.v === 6 || layout.v === 7 || layout.v === 8 ? layout.v : undefined   // 7: Ask Technical and Teams on campus came, those two off again; 5: Projects and the Bible came with the dock, eight in two rows; 4: Strengths and Mentorship came with the dock; 3: GP Calendar/Tasks on the dock only when chosen (Dec 2026)
     };
     if (!clean.v) delete clean.v;
   }
@@ -36918,6 +36944,8 @@ const HANDLERS = {
   jobPlansAll: function (a) { return jobPlansAll(a[0], a[1], a[2], a[3]); },
   jobSeenSave: function (a) { return jobSeenSave(a[0], a[1], a[2], a[3], a[4]); },
   lifeGameGet: function (a) { return lifeGameGet(a[0], a[1]); },
+  staffOutGet: function (a) { return staffOutGet(a[0], a[1]); },
+  staffOutSave: function (a) { return staffOutSave(a[0], a[1], a[2], a[3]); },
   uofnGet: function (a) { return uofnGet(a[0], a[1]); },
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
   taskWinSet: function (a) { return taskWinSet(a[0], a[1], a[2], a[3]); },

@@ -1716,6 +1716,15 @@ they're in class, not only outreach."
 - Admin → User view → What they can see has **Share** and **Learn** for students (`share`, `khmer` in VIEW_FEATURES / UV_ACCESS).
 - Words inline {en, km} (`SA_TX`), Khmer a draft. tests/test-student-app-ui.mjs (`STUAPP_SHOTS=<folder>`). sw.js SHELL v76.
 
+## Share Jesus for all staff (teams/64-stuapp.js; api.js staffOutGet / staffOutSave, Dec 2026, Uriah)
+"Bring that tool over to all of our staff … as an evangelism app." The students' Share page for every staff member: ☰ → **Share Jesus** and a
+My Home app (`evang`, `QA_COMES8`, put on every dock once — layout v 8 — and theirs to take off; `evangOpen_` → `S.view='stushare'`,
+`saStaff_()`). The same doors, counters, tools and follow-up list; no teams, moments or board. Numbers are asked for when it opens (`staffOutLoad_`, nothing on boot)
+and kept in `staffOut:<campus>`; a person gets only their own and the campus's total (`#soCampus`). Nothing goes into `entries`.
+- **gospel.html shows each verse in Khmer (KHSV 2005) over the English**: nine of ten, the same words as `VOTD_KM`, with the notice. 1 Corinthians
+  15:3–4 is not in `VOTD_KM`, so it still opens in the Bible app until someone pastes its words in as the fifth argument of `v()`.
+- tests/test-staff-share.mjs. Khmer §331.
+
 ## The students' outreach numbers, team moments and the board (end of teams/64-stuapp.js; api.js "The students' outreach numbers", Dec 2026, Uriah)
 "A daily counter and then weekly totals … how many people did they pray for … see get healed … share the gospel with … accepted Jesus …
 one person to put in that 20 … their own personal numbers, team numbers, and then the other team and personal numbers … a fun game …

@@ -39,6 +39,13 @@ var SA_TX = {
   oNextDay:{ en:'The day after', km:'ថ្ងៃបន្ទាប់' },
   oWk:{ en:'this week', km:'សប្តាហ៍នេះ' },
   oAll:{ en:'in all', km:'សរុប' },
+  oSeenStaff:{ en:'Only you see your own numbers. Everyone on staff sees the campus total. Count honestly — every one is a person God loves.', km:'មានតែអ្នកទេដែលឃើញលេខរបស់អ្នក។ បុគ្គលិកទាំងអស់ឃើញតែលេខសរុបរបស់សាខា។ សូមរាប់ដោយស្មោះត្រង់ — ម្នាក់ៗជាមនុស្សដែលព្រះស្រឡាញ់។' },
+  shareSubStaff:{ en:'Every day, wherever you are — at the market, with a friend, on outreach.', km:'រៀងរាល់ថ្ងៃ គ្រប់ទីកន្លែង — នៅផ្សារ ជាមួយមិត្តភក្តិ ឬពេលចេញផ្សាយដំណឹងល្អ។' },
+  oCampus:{ en:'All of us on campus', km:'យើងទាំងអស់គ្នានៅសាខា' },
+  oLoad:{ en:'Loading your numbers…', km:'កំពុងផ្ទុកលេខរបស់អ្នក…' },
+  oLoadErr:{ en:'Your numbers did not load. The tools above and below still work.', km:'លេខរបស់អ្នកមិនបានផ្ទុកទេ។ ឧបករណ៍ខាងលើ និងខាងក្រោមនៅតែប្រើបាន។' },
+  oRetry:{ en:'Try again', km:'ព្យាយាមម្តងទៀត' },
+  home:{ en:'My Home', km:'ទំព័រដើមរបស់ខ្ញុំ' },
   oSaved:{ en:'✓ Saved', km:'✓ បានរក្សាទុក' },
   oPhone:{ en:'Saved on this phone — it will send when you are online.', km:'បានរក្សាទុកលើទូរស័ព្ទនេះ — វានឹងផ្ញើពេលអ្នកមានអ៊ីនធឺណិត។' },
   oTryAgain:{ en:'That did not save. Please try again.', km:'មិនបានរក្សាទុកទេ។ សូមព្យាយាមម្តងទៀត។' },
@@ -166,20 +173,47 @@ function saWk_(){ return (typeof thisWeekYear==='function' ? thisWeekYear() : ne
 function saLx_(o){ return (typeof LANG!=='undefined' && LANG==='km') ? o.km : o.en; }
 function saFilm_(){ var p=SA.ev && SA.ev.page, L=(p && p.links) || []; for(var i=0;i<L.length;i++){ if(L[i] && L[i].kind==='video' && L[i].url) return L[i].url; } return SA_FILM_URL; }
 
+/* Share Jesus for every staff member (Dec 2026, Uriah: "bring that tool over to all of our staff … as an evangelism app"): the same page,
+   from ☰ and My Home's apps (`evang`). Their numbers are the staff's own (staffOutGet / staffOutSave, asked for when the page opens —
+   nothing on boot); a person sees theirs and the campus's total (`#soCampus`). No teams, moments or board. */
+function saStaff_(){ return !S.student && !S.stuPreview; }
+function evangOpen_(){ SA.tool=null; S.view='stushare'; S.person=null; S.mentee=null; S.stuOut=null; SO.err=''; render(); window.scrollTo(0,0); }
+function staffOutLoad_(){
+  if(SO.busy || !S.auth || !S.auth.user) return;
+  if(SO.sending){ setTimeout(staffOutLoad_, 400); return; }
+  SO.busy=true; SO.err='';
+  var here=function(){ if(S.view==='stushare' && !SA.tool) render(); };
+  run('staffOutGet',[S.auth.user,S.auth.pin],function(d){ SO.busy=false; if(d && d.ok){ S.stuOut=d.stuOut; SO.campus=d.campus; staffOutKeep_(d); } else SO.err='oLoadErr'; here(); },
+    function(){ SO.busy=false; if(!staffOutKept_()) SO.err='oLoadErr'; here(); });   // no signal: count on from what this phone last had
+}
+function staffOutKeep_(d){ try { localStorage.setItem('gp-staff-out:'+((S.me && S.me.id) || 'me'), JSON.stringify({ stuOut:d.stuOut, campus:d.campus })); } catch(e){} }
+function staffOutKept_(){
+  var d=null; try { d=JSON.parse(localStorage.getItem('gp-staff-out:'+((S.me && S.me.id) || 'me'))||'null'); } catch(e){} if(!d || !d.stuOut) return false;
+  var td=new Date(Date.now()+7*3600000).toISOString().slice(0,10), wf=soMonday_(td), b=d.stuOut;
+  if(b.weekFrom!==wf){ b.week=soZ_(); if(d.campus) d.campus.week=soZ_(); } b.today=td; b.weekFrom=wf;
+  S.stuOut=b; SO.campus=d.campus; return true;
+}
+function soCampusHtml_(){
+  var w=(SO.campus && SO.campus.week) || soZ_();
+  return SO_K.map(function(c){ return '<span>'+c[1]+' <b>'+(w[c[0]]||0)+'</b> '+esc(sa_(c[2]))+'</span>'; }).join(' · ');
+}
 function stuShareHtml_(){
   if(!SA.ev && !SA.evBusy && S.auth && S.auth.user && !S.stuPreview) setTimeout(saLoadEv_, 0);
   if(SA.tool) return saToolHtml_();
-  var h='<div class="saHero" id="saHero"><div class="saHeroTitle">📣 '+esc(sa_('shareTitle'))+'</div><p class="saHeroSub">'+esc(sa_('shareSub'))+'</p>'+
+  var h='<div class="saHero" id="saHero"><div class="saHeroTitle">📣 '+esc(sa_('shareTitle'))+'</div><p class="saHeroSub">'+esc(sa_(saStaff_() ? 'shareSubStaff' : 'shareSub'))+'</p>'+
     '<div class="saDoors">'+
       '<button type="button" class="saDoor" id="saGospel"><span class="saDoorIc">📖</span><span><b>'+esc(sa_('gospel'))+'</b><small>'+esc(sa_('gospelSub'))+'</small></span></button>'+
       '<a class="saDoor" id="saFilm" href="'+esc(saFilm_())+'" target="_blank" rel="noopener"><span class="saDoorIc">🎬</span><span><b>'+esc(sa_('film'))+'</b><small>'+esc(sa_('filmSub'))+'</small></span></a>'+
       '<button type="button" class="saDoor" id="saQr"><span class="saDoorIc">📱</span><span><b>'+esc(sa_('qr'))+'</b><small>'+esc(sa_('qrSub'))+'</small></span></button>'+
     '</div><button type="button" class="saFilmShare" id="saFilmShare">🔗 '+esc(sa_('shareFilm'))+'</button></div>';
-  h+=soFollowDueHtml_()+soCountsHtml_();
+  if(saStaff_() && !S.stuOut && !SO.err) setTimeout(staffOutLoad_, 0);
+  h+=soFollowDueHtml_()+(saStaff_() && !S.stuOut   // never count before the day's numbers are here: a day is sent whole
+    ? '<div class="card" id="soWait"><p class="hint" style="margin:0">'+esc(sa_(SO.err || 'oLoad'))+'</p>'+(SO.err ? '<button type="button" class="btn" id="soRetry" style="margin-top:8px">'+esc(sa_('oRetry'))+'</button>' : '')+'</div>'
+    : soCountsHtml_());
   h+='<h3>'+esc(sa_('tools'))+'</h3><div class="saTools" id="saTools">'+
     [['story','🙋','tStory','tStorySub'],['ask','💬','tAsk','tAskSub'],['pray','🙏','tPray','tPraySub'],['prayer','✨','tPrayer','tPrayerSub'],['yes','🎉','tYes','tYesSub']].map(function(x){
       return '<button type="button" class="card saTool" data-satool="'+x[0]+'"><span class="saToolIc">'+x[1]+'</span><b>'+esc(sa_(x[2]))+'</b><small>'+esc(sa_(x[3]))+'</small></button>'; }).join('')+'</div>';
-  return '<div id="saPage">'+h+'</div>';
+  return '<div id="saPage">'+(saStaff_() ? '<button class="linkbtn" id="saHome" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(sa_('home'))+'</button>' : '')+h+'</div>';
 }
 function saToolHtml_(){
   var d=saGet_(), k=SA.tool;
@@ -232,6 +266,8 @@ function bindStuShare_(){
   on('saQr', function(){ gpTap(); if(typeof evOpenMine_==='function') evOpenMine_(); });
   on('saFilmShare', function(){ gpTap(); var u=saFilm_(), txt=sa_('film')+' — '+u;
     if(navigator.share){ navigator.share({ title:sa_('film'), text:sa_('film'), url:u }).catch(function(){}); } else saCopy_(txt, document.getElementById('saFilmShare')); });
+  on('saHome', function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); });
+  on('soRetry', function(){ gpTap(); SO.err=''; render(); });
   bindSoShare_(pg);
   pg.querySelectorAll('[data-satool]').forEach(function(b){ b.onclick=function(){ gpTap(); SA.tool=b.getAttribute('data-satool'); render(); window.scrollTo(0,0); }; });
   on('saBack', function(){ gpTap(); SA.tool=null; render(); window.scrollTo(0,0); });
@@ -267,7 +303,7 @@ function bindStuTeam_(){
   document.querySelectorAll('[data-saseg]').forEach(function(b){ b.onclick=function(){ gpTap(); SA.seg=b.getAttribute('data-saseg'); render(); }; });
   bindSoBoard_();
 }
-function bindStuApp_(){ if(!S.student) return; if(S.view==='stushare') bindStuShare_(); if(S.view==='stuteam') bindStuTeam_(); if(S.view==='stuwheel') bindStuWheel_(); }
+function bindStuApp_(){ if(!S.student){ if(S.view==='stushare') bindStuShare_(); return; } if(S.view==='stushare') bindStuShare_(); if(S.view==='stuteam') bindStuTeam_(); if(S.view==='stuwheel') bindStuWheel_(); }
 
 /* ==================== My outreach numbers, team moments and the scoreboard (Dec 2026, Uriah) ====================
    "A daily counter and then weekly totals … how many people did they pray for … see get healed … share the gospel with …
@@ -317,7 +353,8 @@ function soCountsHtml_(){
       '<div class="saCountBtns"><button type="button" class="saMinus" data-socount="'+c[0]+'|-1" aria-label="−1 '+esc(sa_(c[2]))+'">−</button><button type="button" class="saPlus" data-socount="'+c[0]+'|1" aria-label="+1 '+esc(sa_(c[2]))+'">+</button></div>'+
       '<span class="soTot"><span data-sowk="'+c[0]+'">'+soTot_('week',c[0])+'</span> '+esc(sa_('oWk'))+' · <span data-soall="'+c[0]+'">'+soTot_('all',c[0])+'</span> '+esc(sa_('oAll'))+'</span></div>'; }).join('')+'</div>';
   h+='<p class="hint soNote" id="soNote" aria-live="polite">'+esc(SO.note ? sa_(SO.note) : '')+'</p>';
-  h+='<p class="hint" style="margin:0 0 10px">👀 '+esc(sa_('oSeen'))+'</p>';
+  h+='<p class="hint" style="margin:0 0 10px">👀 '+esc(sa_(saStaff_() ? 'oSeenStaff' : 'oSeen'))+'</p>';
+  if(saStaff_()) return h+'<div class="card" id="soCampusCard"><b>🌏 '+esc(sa_('oCampus'))+' · '+esc(sa_('oWk'))+'</b><p style="margin:6px 0 0" id="soCampus">'+soCampusHtml_()+'</p></div>';
   if(SO.mom) h+=soMomFormHtml_();
   else h+='<div class="soActs">'+(myTeam ? '<button type="button" class="btn" id="soMomOpen">👥 '+esc(sa_('mOpen'))+'</button>' : '')+
     '<button type="button" class="btn ghost" id="soBoardGo">🏆 '+esc(sa_('bGo'))+'</button></div>'+
@@ -344,15 +381,16 @@ function soPaint_(){
   var box=document.getElementById('soCounts'); if(!box) return; var day=soDay_(soDate_());
   SO_K.forEach(function(c){ var k=c[0], set=function(sel, v){ var e=box.querySelector(sel); if(e && e.textContent!==String(v)) e.textContent=v; };
     set('[data-son="'+k+'"]', day[k]||0); set('[data-sowk="'+k+'"]', soTot_('week',k)); set('[data-soall="'+k+'"]', soTot_('all',k)); });
+  var cp=document.getElementById('soCampus'); if(cp) cp.innerHTML=soCampusHtml_();
 }
 function soNote_(k){ SO.note=k||''; var n=document.getElementById('soNote'); if(n) n.textContent=k ? sa_(k) : ''; }
 function soFlush_(){
-  if(SO.sending || S.stuPreview || !S.student || !S.auth || !S.auth.user) return;
+  if(SO.sending || S.stuPreview || !S.auth || !S.auth.user) return;
   var p=soPend_(), dates=Object.keys(p).sort(); if(!dates.length) return;
   var date=dates[0], sent=JSON.stringify(p[date]); SO.sending=true;
   var drop=function(){ var q=soPend_(); if(q[date] && JSON.stringify(q[date])===sent){ delete q[date]; soPendPut_(q); } };
-  run('stuOutSave',[S.auth.user,S.auth.pin,date,p[date]],function(d){ SO.sending=false;
-    if(d && d.ok){ S.stuOut=d.stuOut; drop(); SO.at=0; soPaint_(); if(Object.keys(soPend_()).length) soFlush_(); else soNote_('oSaved'); }
+  run(saStaff_() ? 'staffOutSave' : 'stuOutSave',[S.auth.user,S.auth.pin,date,p[date]],function(d){ SO.sending=false;
+    if(d && d.ok){ S.stuOut=d.stuOut; if(d.campus){ SO.campus=d.campus; staffOutKeep_(d); } drop(); SO.at=0; soPaint_(); if(Object.keys(soPend_()).length) soFlush_(); else soNote_('oSaved'); }
     else if(d && (d.err==='bad_date' || d.err==='off')){ drop(); soPaint_(); soFlush_(); }
     else soNote_('oPhone');
   }, function(){ SO.sending=false; soNote_('oPhone'); });
