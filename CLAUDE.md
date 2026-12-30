@@ -6302,7 +6302,7 @@ but you can't delete them."
   the Library), Year goals (average % → Goals & Tasks), each opening through `data-dashgo` (`dashGo_`). Up to `QA_MAX` (10)
   apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps, and the quick apps wrap onto a new row underneath
   too (`.qaBar` flex-wrap — Nov 2026, Andrew: "not like a side scrolling"; it used to scroll sideways).
-- **Editing**: hold anything on the card (`DASH_HOLD_MS` 450) or tap the small ✎ in its top corner (`#qaEditBtn`,
+- **Editing**: hold anything on the card (`DASH_HOLD_MS` 450) or tap the small ✎ in its top left corner (`#qaEditBtn`,
   `.dashPencil`) → `S.qaEdit`: the card gets `.dashEditing` and everything on it wiggles (`dashWiggle`, rows a gentler
   `dashWiggleRow`, every other one out of step; off under reduced motion); a bar on top has ＋ (`#qaAdd` → `#qaAddSheet`:
   Widgets, then Apps, `[data-qapick="w:id" | "a:id"]`) and Done (`#qaDone`). Drag within a group to move (`dashDrag_`:
@@ -9962,7 +9962,7 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   01-core.js): on `pagehide` the view, its tabs (`HERE_KEYS`, `HERE_IN`), the open person or project and the scroll go into sessionStorage `gp-here`; read
   back only after a real refresh or the reload that brings a new version (`gp-resume` = '@here') — an app opened again, a link or a sign-in go where
   they did. A new page's tab state goes in HERE_KEYS; a page whose data is asked for only by the tap that opens it needs its loader in
-  gpHereAfter_. tests/test-refresh-ui.mjs refreshes every app and every Admin tool.
+  gpHereAfter_ (the page of someone I mentor: `menteeOpen_`). tests/test-refresh-ui.mjs refreshes every app and every Admin tool.
 - **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).
@@ -10016,3 +10016,31 @@ On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a 
   teams; Leadership team for Campus Leadership). Made a project or rock, it stays theirs alone; "Give to my team" as before.
 - **"I'm stuck" on a task of one's own makes a private issue** (it went to the whole ministry, or onto leadership's agenda); a task of a team's list, project or rock goes to that team. It asks first, since the button sits above Delete.
 - `runIssuesHome` (hourly, once: `once:issuesHome`) sent back the ones that had already landed on a team: those whose task is in the writer's own list, and an empty project made from one.
+
+## "You have a new notification", and Report an app problem (30 Dec 2026, Andrew; teams/70-problems.js)
+- **The pop-up** (`#gpPop`, `gpPopTick_`): one card for what **people** sent — `notifItems_` marks those `ask` (1-on-1s, mentor requests, which are in the bell now too, leave, tasks, invites, announcements, 360s, app problems) — each once on a phone
+  (`gp-banner-seen`), never the app's own nudges, which he had turned off (`GP_BANNER_ON` stays false), and never while someone types or a sheet is open. Open → the bell. Coming back to the app after three minutes asks again with one small call
+  (`getBell`). A new kind of bell item from a person goes above the `it.ask=true` line. Under a test browser only with `gp-pop-test`.
+- **Report an app problem** (☰ → Operations `appfix`, every staff member; a form of its own — he wanted it apart from Ask Technical, which is only the base): what is wrong, a screenshot, the page and phone by themselves → `appReport` (blob `appReports`, pictures
+  `appRepPh:<id>`; ten a day). Admins get the bell and a push, and see it on top of Admin → App problems: **Copy for Claude**, Working on it, Fixed with a word back (`appReports`), which the sender hears. `appReportPhoto` for admins and the sender.
+  Claude with a Connect Claude key reads the same list (`appReports`).
+- tests/test-popup-ui.mjs (`POP_SHOTS=<folder>`).
+- **Project | Rock | List is in the New sheet's sticky head** (`kinds` in gdSheetHtml_, `.gdTopH > .gdKinds`; just the names while typing, in the title's place held sideways): the keyboard used to scroll it away. tests/test-gp-tasks-fit-ui.mjs.
+
+**Salvations on My Home at the turn of a year** (30 Dec 2026, Andrew: "how come it's 0?"): the app's week year turns on the Monday of the week holding 1 January. The boot's `yearSalv`
+{year, n, hold} (`yearSalv_`: the campus's settled figure in `recapFig`, else what was logged) shows as "Salvations 2026" until the calendar year is over and the new one has any
+(`homeBaseHtml_`). `both` (done by the two campuses together) is in neither. tests/test-whos-here-ui.mjs.
+
+**📅 Coming up on My Home is the campus calendar alone** (30 Dec 2026, Andrew): the Google Calendar's events of the next seven days; team visits, local outreach, GP Media's posts and one's own
+tasks are only on the Calendar page (`calHomeCardHtml_`). This replaces what is said above about tasks showing on the card. tests/test-gcal-ui.mjs.
+
+## Before an improvement plan: the mentor, then leadership together (teams/33-pip.js, api.js pipCare; 30 Dec 2026, Andrew)
+"The mentor will first kind of evaluate … if it's a bigger issue … they'll put the PIP up into the leadership team … discuss it in their meeting together as a group, and then
+decide" — "then the mentor will push that to the person … and goes through the process with them". Where the improvement-plan notes above say a mentor starts one, this is how it is.
+- **The mentee's page** (`#pipMentee[data-pcst]`): 1 You and them (notes only the mentor reads, three ticks, a hint whether it is bigger) → 2 **Bring it to leadership** → 3 the plan, which the
+  mentor writes and shares. A mentor's `pipSave` answers `ask_leadership` until leadership says yes. HR, Campus Directors and the department's director may still start one directly.
+- **Leadership's agenda** (`pipAgendaHtml_`, `#pcAgenda`; " · 🔒 n" on the agenda's row, `pcUpSay_`): the notes, what we decided, Start an improvement plan | Keep walking with them. The mentor hears
+  by push and the bell. Anyone in Campus Leadership of that campus decides, never the mentor alone nor the person.
+- **Never a card on the board**: cards are read by the Advisory Board, GP Tasks and the meeting's record. Blob `pipCare`; the person is never sent any of it, even when in Campus Leadership.
+- **Signing**: the person types their name (`ack.name`, push `pipSigned`); changing the plan's words after that clears it, so they sign again.
+- tests/test-pip.mjs, test-pip-ui.mjs (`PIP_SHOTS=<folder>`). Words {en, km} in `PC_TX`, Khmer a draft.

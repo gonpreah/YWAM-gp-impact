@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "What people reported, and what broke by itself": "អ្វីដែលមនុស្សរាយការណ៍ និងអ្វីដែលខូចដោយខ្លួនឯង",
+  "{name} asks you to be their mentor": "{name} សុំឱ្យអ្នកធ្វើជាអ្នកណែនាំរបស់គេ",
   "Let Claude import for you": "ឱ្យ Claude នាំចូលជំនួសអ្នក",
   "Send Claude the application PDFs and it adds them here. It needs an import key: the key can only add applications to one school. It cannot read or change anything.": "ផ្ញើពាក្យសុំជា PDF ទៅ Claude ហើយវានឹងបន្ថែមនៅទីនេះ។ វាត្រូវការសោនាំចូល៖ សោនេះអាចត្រឹមតែបន្ថែមពាក្យសុំទៅសាលាមួយប៉ុណ្ណោះ។ វាមិនអាចអាន ឬកែអ្វីបានទេ។",
   "Copy the key now. It is shown only once.": "សូមចម្លងសោឥឡូវនេះ។ វាបង្ហាញតែម្ដងប៉ុណ្ណោះ។",

@@ -11677,3 +11677,6 @@ In the files, {en, km}, drafts: 12-tasks.js `GPT_INV_TX` (asks you to join, Acce
 - Turn the key off → បិទសោ
 - Make a key for {school}, {campus} → បង្កើតសោសម្រាប់ {school}, {campus}
 - Could not do that — try again. → មិនអាចធ្វើបានទេ — សូមព្យាយាមម្ដងទៀត។
+
+## 329. New notification, and Report an app problem (30 Dec 2026)
+In teams/70-problems.js `AP_TX` {en, km}, drafts; api.js `PUSH_TEXT` appRep, appRepDone; "{name} asks you to be their mentor" in km.js.

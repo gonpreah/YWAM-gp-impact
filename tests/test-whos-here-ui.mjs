@@ -28,6 +28,7 @@ const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.recapFig = Object.fromEntries([-1, 0].map((d) => [String(new Date(Date.now() + 7 * 3600e3).getUTCFullYear() + d), { fig: { salv: { siemreap: 41, poipet: 73, both: 9 } } }]));
 mem.staff = [
   mk({ id: 'me', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),
   mk({ id: 'mt', name: 'Mealea Sok', username: 'mealea', email: 'm@e.com', dept: 'Campus Leadership', ministry: 'Community Service' }),
@@ -165,6 +166,9 @@ mem.staff = mem.staff.filter((x) => x.id !== 'hh');
   const { ctx, page } = await open('sreilea');
   await page.waitForTimeout(600);
   ok('My Home leaves the beds-filled % to Who’s here (a short figure only)', !/% full/.test(await page.$eval('#goWhosHereHome', e => e.innerText).catch(() => '%')));
+  { const cell = () => page.$$eval('.homeBaseRow .homeBaseCell', (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ').trim()).find((x) => /Salvations/i.test(x))), y = new Date(Date.now() + 7 * 3600e3).getUTCFullYear();
+    const c = await cell(); ok('at the turn of a year Salvations is the year just ending, this campus’s own, and says which', c === '41 Salvations ' + y || c === '41 Salvations ' + (y - 1), c);
+    await page.evaluate(() => { S._r = window.baseR; window.baseR = () => Object.assign({}, S._r(), { headlineFor: () => 5 }); S.yearSalv.hold = false; render(); }); ok('… and the new year’s own once it has any', (await cell()) === '5 Salvations', await cell()); await page.evaluate(() => { window.baseR = S._r; render(); }); }
   ok('My Home shows how many are on campus now, as the base strip’s fourth figure', await page.evaluate(() => S.view === 'week') && !!(await page.$('.homeBaseRow.four #goWhosHereHome')) && /8\s*On campus/.test(await page.$eval('#goWhosHereHome', e => e.innerText).catch(() => 'none')), await page.$eval('#goWhosHereHome', e => e.innerText).catch(() => 'none'));
   await page.click('#goWhosHereHome'); await page.waitForTimeout(900);
   ok('… tap it: Who\'s here, with ← My Home', /8 people on campus/.test(await page.$eval('#main', e => e.innerText)) && /My Home/.test(await page.$eval('#whosBack', e => e.innerText)));

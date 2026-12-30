@@ -7,7 +7,7 @@
 
 /* ---------- 2. Search ---------- */
 /* Other words people type for a page. English; a page's own label (in the app's language) always matches too. */
-var FIND_WORDS={ teamshere:'teams on campus guests visitors speakers schools students outreach who is staying coming arriving faces photos names', mediastory:'media video film camera photo reel facebook instagram post story testimony cover event', asktech:'fix broken repair maintenance technical leak light fan aircon plumbing electric request help', qreport:'report quarter quarterly donors government ministry story pdf print', worship:'music songs band rota roster worship team gp music', intercession:'prayer need wednesday fast fasting', fast:'fasting prayer 21 days intercession', base:'dashboard figures numbers salvations staff', caltasks:'calendar tasks to-do todo events', ywamgp:'organisation organization board leadership structure',
+var FIND_WORDS={ teamshere:'teams on campus guests visitors speakers schools students outreach who is staying coming arriving faces photos names', mediastory:'media video film camera photo reel facebook instagram post story testimony cover event', appfix:'glitch bug broken error not working problem fix request admin claude screenshot', asktech:'fix broken repair maintenance technical leak light fan aircon plumbing electric request help', qreport:'report quarter quarterly donors government ministry story pdf print', worship:'music songs band rota roster worship team gp music', intercession:'prayer need wednesday fast fasting', fast:'fasting prayer 21 days intercession', base:'dashboard figures numbers salvations staff', caltasks:'calendar tasks to-do todo events', ywamgp:'organisation organization board leadership structure',
   projects:'project task to-do todo kanban', bible:'scripture reading plan chronological verse esv devotion', prayer:'pray requests', p360:'feedback review peers', tests:'personality strengths apest gifts couple marriage quiz', leave:'time off holiday vacation pto away',
   library:'books read reading summaries', sched:'cooking chores kitchen duty rota', hosp:'rooms beds bookings guests', students:'dts school', portal:'applications applicants teams',
   hr:'contracts candidates human resources', admin:'accounts approvals settings', kmreview:'translation', khmer:'language vocabulary english flashcards',
@@ -182,7 +182,7 @@ function gpUndo_(text, commit, undo){
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') gpUndoFlush_(); });
 window.addEventListener('pagehide', gpUndoFlush_);
 
-function bindUx_(){ bindFind_(); bindQuickApps_(); if(typeof gameIntroMaybe_==='function') gameIntroMaybe_(); gpBannerTick_(); if(typeof holSchedule_==='function') holSchedule_(); if(typeof santaSchedule_==='function') santaSchedule_(); }
+function bindUx_(){ bindFind_(); bindQuickApps_(); if(typeof gameIntroMaybe_==='function') gameIntroMaybe_(); gpBannerTick_(); if(typeof gpPopTick_==='function') gpPopTick_(); if(typeof holSchedule_==='function') holSchedule_(); if(typeof santaSchedule_==='function') santaSchedule_(); }
 
 /* ---------- The slide-down reminder (Nov 2026, Andrew: "instead of a box pop-up on My Home … a small notification
    slides down from the top, like on a smartphone … swipe it up and it's just in your notification bell … tap it and you

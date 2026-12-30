@@ -441,17 +441,18 @@ document.addEventListener('click', function(e){
     var r=document.createElement('div'); r.className='thBig'; r.id='tkBig'; r.setAttribute('role','dialog'); r.innerHTML='<img alt="" src="data:image/jpeg;base64,'+d.data+'"><button type="button" class="btn ghost">'+esc(tkp_('close'))+'</button>';
     r.onclick=function(){ r.remove(); }; document.body.appendChild(r); }, function(){ b.disabled=false; showMsg(tkp_('none')); });
 }, true);
-function tdAskTechOpen_(){
-  S.at={ what:'', where:'', more:'', photo:'', busy:false, sent:false, rid:'at'+Date.now().toString(36)+Math.random().toString(36).slice(2, 8) };
+function tdAskTechOpen_(kind){
+  S.at={ kind:kind||'base', page:apPage_(), what:'', where:'', more:'', photo:'', busy:false, sent:false, rid:'at'+Date.now().toString(36)+Math.random().toString(36).slice(2, 8) };
   tdAskDraw_(); var i=document.getElementById('atWhat'); if(i) i.focus();
 }
 function tdAskDraw_(){
   var root=document.getElementById('atRoot');
   if(!root){ root=document.createElement('div'); root.id='atRoot'; document.body.appendChild(root); }
   var A=S.at; if(!A){ root.innerHTML=''; return; }
-  var h='<div class="atScrim" id="atScrim"></div><div class="gtSheet atSheet" id="atSheet" role="dialog" aria-modal="true" aria-label="'+esc(t('Ask Technical to fix something'))+'">'+
-    '<div class="gtSheetHead"><b>🔧 '+esc(t('Ask Technical to fix something'))+'</b></div>';
-  if(A.sent) h+='<p class="sub" id="atSent" style="margin:0">✅ '+esc(t('Sent to Technical. They see it on their page, and you can follow it in GP Tasks → Inbox.'))+'</p>'+
+  var app=A.kind==='app', h='<div class="atScrim" id="atScrim"></div><div class="gtSheet atSheet" id="atSheet" role="dialog" aria-modal="true" aria-label="'+esc(app ? ap_('head') : t('Ask Technical to fix something'))+'">'+
+    '<div class="gtSheetHead"><b>'+(app ? '🛠️ '+esc(ap_('head')) : '🔧 '+esc(t('Ask Technical to fix something')))+'</b></div>';
+  if(app) h+=apFormHtml_(A);
+  else if(A.sent) h+='<p class="sub" id="atSent" style="margin:0">✅ '+esc(t('Sent to Technical. They see it on their page, and you can follow it in GP Tasks → Inbox.'))+'</p>'+
     '<button type="button" class="btn" id="atCancel">'+esc(t('Close'))+'</button>';
   else h+='<label class="f" for="atWhat">'+esc(t('What needs fixing?'))+'</label><input type="text" id="atWhat" maxlength="120" value="'+esc(A.what)+'" placeholder="'+esc(t('e.g. The tap is leaking'))+'" autocomplete="off">'+
     '<label class="f" for="atWhere">'+esc(t('Where is it?'))+'</label><input type="text" id="atWhere" maxlength="80" value="'+esc(A.where)+'" placeholder="'+esc(t('e.g. Room 203, the kitchen'))+'" autocomplete="off">'+
@@ -468,6 +469,7 @@ function tdAskDraw_(){
   var crm=document.getElementById('atPhotoRm'); if(crm) crm.onclick=function(){ A.photo=''; tdAskDraw_(); };
   var send=document.getElementById('atSend'); if(send) send.onclick=function(){
     var what=String(A.what||'').replace(/\s+/g, ' ').trim(), where=String(A.where||'').replace(/\s+/g, ' ').trim(), more=String(A.more||'').trim();
+    if(app && what) return apSend_(A, what, more);
     if(!what){ showMsg(t('Say what needs fixing.')); var w=document.getElementById('atWhat'); if(w) w.focus(); return; }
     if(A.busy) return;
     if(!gpOnline_()){ showMsg(t('No connection — try again when you’re back online.')); return; }

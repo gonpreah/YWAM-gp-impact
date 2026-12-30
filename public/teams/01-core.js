@@ -850,9 +850,9 @@ function gpViewFromUrl_(){
    As the page goes away it notes where it was — the view, the tab and what was open in it, how far down — for this tab of the browser only
    (sessionStorage, so an app closed and opened again still starts on My Home). It is read back after a refresh, and after the reload that brings in a
    new version. Only plain words and numbers are kept (HERE_KEYS), never anything typed or anyone's data. */
-var HERE_KEYS=['mmTab','mmBrowseDept','mmBrowseMinistry','lwTab','leadTab','hrTab','cafeTab','finTab','mfTab','hospTab','prTab','goalsTab','supTab','libTab','gameTab','gpmTab','adminSub','adminPersonId','adminCampusTab','hrCampusTab',
+var HERE_KEYS=['mmTab','mmBrowseDept','mmBrowseMinistry','lwTab','leadTab','leadFilter','hrTab','cafeTab','finTab','mfTab','hospTab','prTab','goalsTab','supTab','libTab','gameTab','gpmTab','adminSub','adminPersonId','adminCampusTab','hrCampusTab',
   'teamMode','teamCampus','libBook','libStep','libShelf','libPlan','pipId','thAt','rotaKind','calMonth','calSel','schedKind','schedWeek','whosFrom','mmTabTouched','hmOpen','baseFull','adminUseView'],
-    HERE_IN={ gd:['v','iv','at','look','kt','show','pf','team','exp','fin'], jp:['tab','step','q','role'], pj:['part','look','team'] }, HERE_NO={ setup:1, bdinvite:1, oneonone:1, teamsdb:1 };
+    HERE_IN={ gd:['v','iv','at','look','kt','show','pf','team','exp','fin'], jp:['tab','step','q','role'], pj:['part','look','team'], mt:['sec','rockQ'] }, HERE_NO={ setup:1, bdinvite:1, oneonone:1, teamsdb:1 };
 function hereVal_(v){ return v===null || typeof v==='string' || typeof v==='number' || typeof v==='boolean'; }
 function gpHereSave_(){
   try {
@@ -861,7 +861,7 @@ function gpHereSave_(){
     HERE_KEYS.forEach(function(k){ if(S[k]!==undefined && hereVal_(S[k])) o.k[k]=S[k]; });
     Object.keys(HERE_IN).forEach(function(b){ if(S[b] && typeof S[b]==='object') HERE_IN[b].forEach(function(k){ var x=S[b][k]; if(x!==undefined && (hereVal_(x) || ((k==='exp' || k==='fin') && x))) (o.in[b]=o.in[b]||{})[k]=x; }); });
     if(S.gptPageScope && S.gptPageScope.min) o.scope={ dept:String(S.gptPageScope.dept||''), min:String(S.gptPageScope.min) };
-    if(S.person && S.person.staff && S.person.staff.id) o.p=S.person.staff.id;
+    if(S.person && S.person.staff && S.person.staff.id) o.p=S.person.staff.id; if(S.view==='mentor' && S.mentee && S.mentee.id) o.m=S.mentee.id;
     sessionStorage.setItem('gp-here', JSON.stringify(o));
   } catch(e){}
 }
@@ -873,14 +873,15 @@ function gpHereTake_(always){
     if(!o || o.u!==S.auth.user || HERE_NO[o.v] || typeof o.v!=='string') return false;
     HERE_KEYS.forEach(function(k){ if(k in o.k) S[k]=o.k[k]; });
     if(o.in.gd && typeof gdT_==='function') Object.assign(gdT_(), o.in.gd); if(o.in.jp) S.jp=Object.assign(S.jp||jpFresh_(), o.in.jp); if(o.in.pj && typeof pjT_==='function') Object.assign(pjT_(), o.in.pj);
-    if(o.scope) S.gptPageScope=o.scope;
-    S.view=o.v; S.hereY=o.y||0; S.hereP=o.p||''; S.hereV=o.v; return true;
+    if(o.in.mt && typeof lmT_==='function') Object.assign(lmT_(), o.in.mt); if(o.scope) S.gptPageScope=o.scope;
+    S.view=o.v; S.hereY=o.y||0; S.hereP=o.p||''; S.hereM=o.m||''; S.hereV=o.v; return true;
   } catch(e){ return false; }
 }
 /* once the page is drawn: whoever was open, and how far down — tried until the page is long enough, and given up at a touch */
 function gpHereAfter_(){
   if(S.hereV && !S.me) return; if(S.hereV){ var hv=S.hereV; S.hereV=''; if(hv==='library') libLoad_(); if(hv==='whoshere') whosHereLoad_(); }   // the two whose data is asked for by the tap that opens them
   if(S.hereP && S.me){ var id=S.hereP; S.hereP=''; run('staffProfile', [S.auth.user, S.auth.pin, id], function(d){ if(d && d.ok && S.view==='team' && !S.person){ S.person=d; render(); } }); }
+  if(S.hereM && S.me){ var mid=S.hereM; S.hereM=''; menteeOpen_(mid, true); }
   if(!S.hereY) return; var y=S.hereY, v=S.view, end=Date.now()+5000; S.hereY=0;
   var stop=function(){ end=0; }; ['touchstart','wheel','keydown','mousedown'].forEach(function(e){ window.addEventListener(e, stop, { once:true, passive:true }); });
   (function go(){ if(Date.now()>end || S.view!==v) return; if(document.documentElement.scrollHeight-window.innerHeight>=y-2){ if(Math.abs(window.scrollY-y)>2) window.scrollTo(0,y); if(!S.bootStale) end=Math.min(end, Date.now()+700); } setTimeout(go, 120); })();
@@ -1026,6 +1027,7 @@ function applyBoot(d, fromCache){
     render(); return;
   }   // the quick apps' catalogue follows the menu, which can change with a fresh boot
   if(d) S.whubImported=d.whubImported||null;   // Worship Hub's one-time song import, used up (35-worshiphub.js)
+  if(d && d.yearSalv!==undefined) S.yearSalv=d.yearSalv||null;   // Salvations of the year just ending (homeBaseHtml_)
   if(d && d.ooScore!==undefined) S.ooScore=d.ooScore||null;   // a mentor's 1-on-1 scores for last month (56-home.js)
   if(d && d.voice!==undefined){ S.voiceOn=!!d.voice; S.voiceHear=!!d.voiceHear; S.callOn=!!d.call; }   // talk it through → tasks (21-voice.js)
   if(d && d.googleId!==undefined){ _ggl.cfg={ google:d.googleId||'', redirect:!!d.googleRedirect }; _ggl.asked=true; }   // the site's Google client, for Continue with Google
@@ -1036,7 +1038,7 @@ function applyBoot(d, fromCache){
   S.mentees = d.mentees || [];
   S.mentorRequests = d.mentorRequests || [];
   S.stuMentor = d.stuMentor || null;
-  S.gpTaskInfo = d.gpTaskInfo || null;
+  S.gpTaskInfo = d.gpTaskInfo || null; S.appRep = d.appRep || null; S.bellAt = Date.now();
   S.leadScore = d.leadScore || null;
   S.deptMeet = d.deptMeet || null;   // my own department's meeting (87-deptlook.js)
   S.myScore = d.myScore || null;   // a leader's own role scorecard (beta part myscore, 60-homew.js)
@@ -1417,7 +1419,7 @@ function render(){
   if(S.view!==lastRenderedView){ var back=S.view==='week' && Date.now()-(S.pgBackAt||0)<1500 ? S.pgHomeY||0 : 0; window.scrollTo(0,back); if(back) setTimeout(function(){ if(S.view==='week') window.scrollTo(0,back); },0); lastRenderedView=S.view; }
   bind();
   gpScrollPut_(_gpKeep);
-  if(S.hereV || S.hereY || S.hereP) gpHereAfter_();
+  if(S.hereV || S.hereY || S.hereP || S.hereM) gpHereAfter_();
   gpEaseResume_();
 }
 
@@ -1664,7 +1666,7 @@ var MENU_WHO = {
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', shunt:'Only the staff an admin picks to play the scavenger hunt', dtscoach:'Admins, the Poipet DTS team and outreach team leaders', p360:'Everyone',
   tests:'Everyone', health:'Everyone — their own check-ins, and the base’s figures', jobs:'Every staff member', uofn:'Every staff member — only they see their own', wins:'Every staff member — theirs and their ministries’; Campus Leadership and admins the whole campus', recap:'Everyone on staff', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
-  sched:'Everyone', worship:'Everyone', mediastory:'Every staff member', asktech:'Every staff member', teamshere:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
+  sched:'Everyone', worship:'Everyone', mediastory:'Every staff member', asktech:'Every staff member', appfix:'Every staff member (admins read them)', teamshere:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
   hr:'HR, Campus Leadership and admins', admin:'Admins only', adminoffice:'The Admin ministry, Campus Leadership and admins', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
 };
@@ -1685,6 +1687,7 @@ function renderMenu(){
   var hrN=(S.hrDue||0)+(S.hrFollowUps||0);
   IC.mediastory='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 10.5l5-3v9l-5-3"/></svg>';
   IC.teamshere='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6"/><path d="M4.500 11.500a2.300 2.300 0 1 1 1-4.300M19.500 11.500a2.300 2.300 0 1 0-1-4.300"/></svg>';
+  IC.appfix='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7.500v5M12 16.500h.01"/></svg>';
   IC.asktech='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></svg>';   // a wrench: a work request for Technical
   IC.mycontract='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
   IC.base='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
@@ -1738,7 +1741,7 @@ function renderMenu(){
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
     { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('teamshere', '🌏 '+toc_('title')), it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Annual Goals')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
-    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], S.student || typeof mdStoryOpen_!=='function' || !(typeof featureOn_==='function' && featureOn_('mediastory')) ? [] : [it('mediastory', md_('mStory'))], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], (typeof featureOn_==='function' && featureOn_('cnight') ? [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota'))] : []), [it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : [], typeof aoCan_==='function' && aoCan_() ? [it('adminoffice', '🗂️ '+gT_('Admin office'))] : []) },   // the Admin office sits in Operations (Dec 2026) · Students are in HR now (Nov 2026)
+    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], S.student || typeof mdStoryOpen_!=='function' || !(typeof featureOn_==='function' && featureOn_('mediastory')) ? [] : [it('mediastory', md_('mStory'))], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], (typeof featureOn_==='function' && featureOn_('cnight') ? [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota'))] : []), [it('asktech', t('Ask Technical')), it('appfix', '🛠️ '+ap_('menu'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : [], typeof aoCan_==='function' && aoCan_() ? [it('adminoffice', '🗂️ '+gT_('Admin office'))] : []) },   // the Admin office sits in Operations (Dec 2026) · Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:(S.me.isAdmin || S.me.hr || kmrCan_()) ? t('Admin') : t('Outreach'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : S.canDtsCoach ? [it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }
@@ -1795,6 +1798,7 @@ function renderMenu(){
       else if(id==='coachcall'){ renderMenu(); callOpen_('week'); }   // a voice call with the coach about the week (48-call.js)
       else if(id==='mediastory'){ renderMenu(); mdStoryOpen_(); }   // a story, or a day to film, for GP Media (76-media.js)
       else if(id==='teamshere'){ renderMenu(); teamsHereOpen_(); }
+      else if(id==='appfix'){ renderMenu(); tdAskTechOpen_('app'); }   // something wrong in the app itself, for the admins (70-problems.js)
       else if(id==='asktech'){ renderMenu(); tdAskTechOpen_(); }   // a work request for Technical: a GP Task asked of it (31-today.js)
       else if(id==='khmer'){ khOpen_(); }
       else if(id==='p360'){ S.p3From=''; S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); }

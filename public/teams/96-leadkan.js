@@ -155,6 +155,7 @@ function lkAgendaHtml_(inRun){
   h+='<div class="card lkList">'+(items.length ? items.map(lkItemHtml_).join('') : '<p class="sub" style="margin:0">'+esc(lk_('agNone'))+'</p>')+'</div>';
   if(old.length) h+='<details class="lkOld" id="lkOld"'+(T.old?' open':'')+'><summary>✓ '+esc(lk_('doneN',{ n:old.length }))+'</summary>'+old.slice(0, 40).map(function(c){ var last=String(c.notes||'').split('\n').filter(function(l){ return /^✅/.test(l); }).pop();
     return '<div class="lkOldR"><span><b>'+esc(c.title)+'</b>'+(last ? '<small>'+esc(last.replace(/^✅\s*\d{4}-\d{2}-\d{2}\s*—\s*/,''))+'</small>' : '')+'</span><button class="linkbtn inline" data-lkback="'+esc(c.id)+'">'+esc(lk_('back'))+'</button></div>'; }).join('')+'</details>';
+  if(typeof pipAgendaHtml_==='function') h+=pipAgendaHtml_();   // the staff a mentor has brought (33-pip.js)
   if(inRun) h+=lkAddHtml_()+'<div class="lmSeeBoard"><button class="linkbtn inline" data-leadtab="board" data-lmfilter="project">🧩 '+esc(lk_('seeBoard'))+'</button></div>';
   return h+'</div></div>';
 }

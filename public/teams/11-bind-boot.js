@@ -1868,16 +1868,7 @@ function bind(){
 
   document.querySelectorAll('[data-mentee]').forEach(function(c){
     c.onclick=function(){
-      var id=c.getAttribute('data-mentee');
-      run('getMenteeLogs',[S.auth.user,S.auth.pin,id],function(d){
-        if(d.ok){
-          S.mentee=d.mentee; S.menteeWeek=null; S.menteeLogs=d.logs; S.menteeGoals=d.goals||[];
-          S.menteeProfile=d.profile; S.menteeCheckins=d.checkins||[]; S.menteeSupport=d.support||null; S.menteeLib=d.library||null;
-          S.menteeHabits=d.habits||[]; S.menteeMinistry=d.ministry||null; S.menteeTrips=d.trips||null; S.menteeSmart=d.smartGoals||[];
-          render();
-        }
-        else showMsg('Not available');
-      });
+      menteeOpen_(c.getAttribute('data-mentee'));
     };
   });
   var mBack=document.getElementById('menteeBack'); if(mBack) mBack.onclick=function(){ S.mentee=null; S.menteeWeek=null; render(); };
@@ -2046,6 +2037,19 @@ function runP(fn, args){
   }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
 }
 
+/* the page of someone I mentor — from the tap, and again after a refresh (gpHereAfter_) */
+function menteeOpen_(id, quiet){
+  run('getMenteeLogs',[S.auth.user,S.auth.pin,id],function(d){
+    if(d.ok){
+      if(quiet && S.view!=='mentor') return;
+      S.mentee=d.mentee; S.menteeWeek=null; S.menteeLogs=d.logs; S.menteeGoals=d.goals||[];
+      S.menteeProfile=d.profile; S.menteeCheckins=d.checkins||[]; S.menteeSupport=d.support||null; S.menteeLib=d.library||null;
+      S.menteeHabits=d.habits||[]; S.menteeMinistry=d.ministry||null; S.menteeTrips=d.trips||null; S.menteeSmart=d.smartGoals||[];
+      render();
+    }
+    else if(!quiet) showMsg('Not available');
+  });
+}
 function refreshAll(){
   if(!S.me) return Promise.resolve();
   if(S.teamApp) return new Promise(function(res){ run('getMyBoot',[S.auth.user, S.auth.pin], function(d){ if(d && d.ok && d.teamApp) teamAppApply_(d); S.schedData=null; render(); res(); }, function(){ res(); }); });

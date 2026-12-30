@@ -7,7 +7,10 @@
    Server: api.js "Performance improvement plans" (pipList / pipSave / pipShare / pipAck / pipSelf / pipCheckin /
    pipClose / pipDelete). The boot carries only a glance (S.pipGlance: my own open plan, how many I lead); the
    list loads when Mentorship or a plan is opened and there is something to show (pipNeedLoad_).
-   Who sees a plan: the person (once shared), its maker, their current approved mentor, HR and admins. */
+   Who sees a plan: the person (once shared), its maker, their current approved mentor, HR and admins.
+   BEFORE a plan (Dec 2026, Andrew): the mentor writes what they see (only they read it), and if it's bigger they bring it to
+   leadership, who talk about it in their meeting (pipAgendaHtml_, on the Agenda) and decide together: an improvement plan — the
+   mentor then writes it — or keep walking with them. Server: pipCare. The person is never sent any of it. */
 
 var PIP_RATE = [['met','Met'],['progress','Making progress'],['not','Not yet']];
 var PIP_RATE_EMO = { met:'✅', progress:'🌱', not:'⏳' };
@@ -24,7 +27,7 @@ function pipNeedLoad_(){
   if(!pipOn_() || S.pips || S.pipLoading || S.pipErr) return false;
   if(S.view==='pip') return true;
   var g=S.pipGlance||{};
-  return !!(g.mine || g.led);
+  return !!(g.mine || g.led || g.care);
 }
 function pipLoad_(){
   if(!pipOn_() || S.pipLoading) return;
@@ -32,7 +35,7 @@ function pipLoad_(){
   run('pipList',[S.auth.user,S.auth.pin],function(d){ S.pipLoading=false; if(d && d.ok) pipTake_(d); else S.pipErr=(d && d.err)||'error'; render(); },
     function(e){ S.pipLoading=false; S.pipErr=String(e && e.message || e || 'error'); render(); });
 }
-function pipTake_(d){ S.pips=d; if(d.glance) S.pipGlance=d.glance; }
+function pipTake_(d){ S.pips=d; S.pipsAt=Date.now(); if(d.glance) S.pipGlance=d.glance; }
 function pipAll_(){ var P=S.pips||{}; return (P.mine||[]).concat(P.lead||[]); }
 function pipById_(id){ return pipAll_().filter(function(p){ return p.id===id; })[0] || null; }
 function pipIsOpen_(p){ return p && (p.status==='draft' || p.status==='active' || p.status==='extended'); }
@@ -75,23 +78,103 @@ function pipEdit_(p){
   render(); window.scrollTo(0,0);
 }
 
-/* A mentee's page (Mentorship → a person): their plan, or a way to start one. */
+/* ---------- before a plan: the mentor, then leadership ---------- */
+var PC_TX={
+  h:{en:'Is something not going well?',km:'តើមានអ្វីមួយមិនដំណើរការល្អមែនទេ?'},
+  s1:{en:'You and them',km:'អ្នក និងពួកគេ'}, s2:{en:'Leadership talks',km:'ក្រុមដឹកនាំពិភាក្សា'}, s3:{en:'Improvement plan',km:'ផែនការកែលម្អ'},
+  start:{en:'Start small: write down what you see and talk with {name} about it. Only you can read this.',km:'ចាប់ផ្តើមតូចៗ៖ សរសេរអ្វីដែលអ្នកឃើញ ហើយនិយាយជាមួយ {name}។ មានតែអ្នកទេដែលអាចអានបាន។'},
+  write:{en:'Write what you see',km:'សរសេរអ្វីដែលអ្នកឃើញ'}, ph:{en:'What happened, and when? Keep to what you saw.',km:'តើមានអ្វីកើតឡើង ហើយនៅពេលណា? សរសេរតែអ្វីដែលអ្នកបានឃើញ។'},
+  how:{en:'How big is it?',km:'តើវាធំប៉ុនណា?'},
+  told:{en:'I have talked with them about it',km:'ខ្ញុំបាននិយាយជាមួយពួកគេរួចហើយ'}, again:{en:'It is still happening after we talked',km:'វានៅតែកើតឡើង បន្ទាប់ពីយើងបាននិយាយគ្នា'}, others:{en:'It is affecting the team or the ministry',km:'វាប៉ះពាល់ដល់ក្រុម ឬការបម្រើ'},
+  big:{en:'This looks like a bigger issue. It’s time to bring it to leadership.',km:'នេះហាក់ដូចជាបញ្ហាធំជាងនេះ។ ដល់ពេលនាំវាទៅក្រុមដឹកនាំហើយ។'},
+  talkFirst:{en:'Talk with them about it first, if you can.',km:'សូមនិយាយជាមួយពួកគេជាមុនសិន ប្រសិនបើអាច។'},
+  small:{en:'Keep walking with them for now. If it doesn’t change, bring it to leadership.',km:'សូមបន្តដើរជាមួយពួកគេសិន។ ប្រសិនបើគ្មានការផ្លាស់ប្តូរ សូមនាំវាទៅក្រុមដឹកនាំ។'},
+  add:{en:'Add a note',km:'បន្ថែមកំណត់ចំណាំ'}, save:{en:'Save',km:'រក្សាទុក'}, cancel:{en:'Cancel',km:'បោះបង់'}, up:{en:'Bring it to leadership',km:'នាំវាទៅក្រុមដឹកនាំ'}, better:{en:'It’s better now',km:'ឥឡូវនេះល្អជាងមុនហើយ'},
+  upQ:{en:'Put this on the leadership meeting’s agenda? The leadership team will read your notes. {name} won’t see it.',km:'ដាក់វាក្នុងរបៀបវារៈប្រជុំរបស់ក្រុមដឹកនាំមែនទេ? ក្រុមដឹកនាំនឹងអានកំណត់ចំណាំរបស់អ្នក។ {name} នឹងមិនឃើញវាទេ។'},
+  betterQ:{en:'Close this? Your notes go away.',km:'បិទរឿងនេះមែនទេ? កំណត់ចំណាំរបស់អ្នកនឹងបាត់។'},
+  isUp:{en:'On the leadership meeting’s agenda. They will talk about it together and you’ll hear what they decide.',km:'វាស្ថិតក្នុងរបៀបវារៈប្រជុំរបស់ក្រុមដឹកនាំ។ ពួកគេនឹងពិភាក្សាជាមួយគ្នា ហើយអ្នកនឹងដឹងពីអ្វីដែលពួកគេសម្រេច។'},
+  down:{en:'Take it back',km:'យកវាមកវិញ'}, yes:{en:'Leadership agreed: it’s time for an improvement plan. Write it with care, then share it with {name}.',km:'ក្រុមដឹកនាំយល់ព្រម៖ ដល់ពេលធ្វើផែនការកែលម្អហើយ។ សូមសរសេរវាដោយយកចិត្តទុកដាក់ រួចចែករំលែកជាមួយ {name}។'},
+  back:{en:'Leadership talked about it: keep walking with them for now.',km:'ក្រុមដឹកនាំបានពិភាក្សា៖ សូមបន្តដើរជាមួយពួកគេសិន។'},
+  safe:{en:'If someone may be in danger, don’t wait for a meeting: Team → Advisory Board → Raise a concern.',km:'ប្រសិនបើនរណាម្នាក់អាចមានគ្រោះថ្នាក់ កុំរង់ចាំការប្រជុំ៖ ក្រុម → ក្រុមប្រឹក្សាយោបល់ → រាយការណ៍ពីកង្វល់។'},
+  direct:{en:'Start a plan now',km:'ចាប់ផ្តើមផែនការឥឡូវនេះ'},
+  agH:{en:'Staff to talk about',km:'បុគ្គលិកដែលត្រូវពិភាក្សា'}, agS:{en:'Only the leadership team sees this. It isn’t kept in the meeting’s record.',km:'មានតែក្រុមដឹកនាំទេដែលឃើញ។ វាមិនត្រូវបានរក្សាទុកក្នុងកំណត់ត្រាប្រជុំទេ។'},
+  by:{en:'Brought by {name}, their mentor',km:'លើកឡើងដោយ {name} ដែលជាអ្នកណែនាំ'}, dec:{en:'What did we decide? {name} reads this.',km:'តើយើងបានសម្រេចអ្វី? {name} នឹងអានវា។'},
+  dPlan:{en:'Start an improvement plan',km:'ចាប់ផ្តើមផែនការកែលម្អ'}, dMen:{en:'Keep walking with them',km:'បន្តដើរជាមួយពួកគេ'}, dWait:{en:'Not ready? Leave it here and it stays for the next meeting.',km:'មិនទាន់រួចរាល់? ទុកវានៅទីនេះ ហើយវានឹងនៅសម្រាប់ការប្រជុំលើកក្រោយ។'},
+  dOk:{en:'Decided. Their mentor has been told.',km:'បានសម្រេចហើយ។ អ្នកណែនាំរបស់ពួកគេត្រូវបានជូនដំណឹង។'}, lately:{en:'Decided lately',km:'បានសម្រេចថ្មីៗ'},
+  bellYes:{en:'Leadership agreed to an improvement plan for {name}. You can write it now.',km:'ក្រុមដឹកនាំបានយល់ព្រមលើផែនការកែលម្អសម្រាប់ {name}។ អ្នកអាចសរសេរវាឥឡូវនេះ។'}, bellBack:{en:'Leadership talked about {name}. Read what they decided.',km:'ក្រុមដឹកនាំបានពិភាក្សាអំពី {name}។ សូមអានអ្វីដែលពួកគេសម្រេច។'},
+  signQ:{en:'Type your full name to sign',km:'វាយឈ្មោះពេញរបស់អ្នក ដើម្បីចុះហត្ថលេខា'}, sign:{en:'I’ve read it and I understand. Sign',km:'ខ្ញុំបានអាន ហើយយល់។ ចុះហត្ថលេខា'}, signed:{en:'Signed',km:'បានចុះហត្ថលេខា'}, signNo:{en:'Type your name to sign it.',km:'សូមវាយឈ្មោះរបស់អ្នក ដើម្បីចុះហត្ថលេខា។'},
+  notSigned:{en:'{name} hasn’t signed it yet.',km:'{name} មិនទាន់បានចុះហត្ថលេខានៅឡើយទេ។'}, waitSign:{en:'waiting for {name} to sign',km:'កំពុងរង់ចាំ {name} ចុះហត្ថលេខា'},
+  ask:{en:'Bring it to leadership first.',km:'សូមនាំវាទៅក្រុមដឹកនាំជាមុនសិន។'}, gone:{en:'Someone has already changed this. Open it again.',km:'មានគេបានកែវារួចហើយ។ សូមបើកម្តងទៀត។'}, empty:{en:'Write what you see first.',km:'សូមសរសេរអ្វីដែលអ្នកឃើញជាមុនសិន។'}
+};
+function pc_(k, v){ var x=PC_TX[k]||{}, s=(LANG==='km' && x.km) || x.en || k; if(v) Object.keys(v).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
+function pcT_(){ return S.pipCare || (S.pipCare={ add:'', text:'', dec:{}, open:{} }); }
+function pcRows_(){ return (S.pips && S.pips.care) || []; }
+function pcFirst_(n){ return String(n||'').split(' ')[0]; }
+function pcSteps_(n){ return '<ol class="pcSteps">'+['s1','s2','s3'].map(function(k, i){ return '<li class="'+(i+1<n ? 'done' : i+1===n ? 'now' : '')+'"'+(i+1===n ? ' aria-current="step"' : '')+'><i>'+(i+1<n ? '✓' : i+1)+'</i>'+esc(pc_(k))+'</li>'; }).join('')+'</ol>'; }
+function pcNotes_(c){ return '<div class="pcNotes">'+c.notes.map(function(n){ return '<div class="pcNote"><small>'+esc(pipDate_(String(n.at).slice(0,10)))+(n.byName && n.byName!==S.me.name ? ' · '+esc(n.byName) : '')+'</small><p class="pipText">'+esc(n.text)+'</p></div>'; }).join('')+'</div>'; }
+function pcDecided_(c){ return c.decision && c.decision.note ? '<div class="pcDec"><small>'+esc(c.decision.byName)+' · '+esc(pipDate_(String(c.decision.at).slice(0,10)))+'</small><p class="pipText">'+esc(c.decision.note)+'</p></div>' : ''; }
+function pcAddHtml_(m){ var T=pcT_(); return '<textarea class="pipIn" id="pcText" rows="3" maxlength="1500" placeholder="'+esc(pc_('ph'))+'" aria-label="'+esc(pc_('write'))+'">'+esc(T.text)+'</textarea><div class="pipActs"><button class="btn" data-pc="save|'+esc(m.id)+'">'+esc(pc_('save'))+'</button><button class="btn ghost" data-pc="cancel|">'+esc(pc_('cancel'))+'</button></div>'; }
+/* A mentee's page (Mentorship → a person): their plan, or where it stands before one. */
 function pipMenteeCardHtml_(m){
   if(!pipOn_() || !m) return '';
-  var first=String(m.name||'').split(' ')[0];
+  var first=pcFirst_(m.name), T=pcT_(), adding=T.add===m.id;
   var open=pipAll_().filter(function(p){ return p.staffId===m.id && pipIsOpen_(p); })[0];
   var past=pipAll_().filter(function(p){ return p.staffId===m.id && !pipIsOpen_(p); });
-  var h='<div class="card pipCard" id="pipMentee"><div class="pipHead">📋 '+esc(t('Performance improvement plan'))+'</div>';
-  if(S.pipLoading && !S.pips) h+='<p class="sub" style="margin:6px 0">'+esc(t('Loading…'))+'</p>';
+  var c=pcRows_().filter(function(x){ return x.staffId===m.id && x.iMentor; })[0];
+  var h='<div class="card pipCard" id="pipMentee" data-pcst="'+(open ? 'open' : c ? c.status : 'none')+'"><div class="pipHead">'+(open ? '📋 '+esc(t('Performance improvement plan')) : '💬 '+esc(pc_('h')))+'</div>';
+  if(!S.pips && (S.pipLoading || pipNeedLoad_())) h+='<p class="sub" style="margin:6px 0">'+esc(t('Loading…'))+'</p>';
   else if(open){
-    h+='<div class="pipLine">'+pipStatusHtml_(open)+' <span class="pmeta">'+esc(pipDate_(open.start))+' → '+esc(pipDate_(open.end))+(pipLeftText_(open)?' · '+esc(pipLeftText_(open)):'')+'</span></div>'+
+    h+='<div class="pipLine">'+pipStatusHtml_(open)+' <span class="pmeta">'+esc(pipDate_(open.start))+' → '+esc(pipDate_(open.end))+(pipLeftText_(open)?' · '+esc(pipLeftText_(open)):'')+(pipLive_(open) && !open.ack ? ' · '+esc(pc_('waitSign',{ name:first })) : '')+'</span></div>'+
       '<button class="btn" style="margin:8px 0 0" data-gopip="'+esc(open.id)+'">'+esc(t('Open'))+'</button>';
   } else {
-    h+='<p class="sub" style="margin:4px 0 8px">'+esc(t('For when things aren’t improving: clear goals, the help you’ll give, check-ins, and a clear end date.'))+'</p>'+
-      '<button class="btn ghost" style="margin:0" id="pipStartMentee" data-pipstart="'+esc(m.id)+'">'+esc(gpT('Start a plan for {name}',{name:first}))+'</button>';
+    h+=pcSteps_(!c ? 1 : c.status==='up' ? 2 : c.status==='plan' ? 3 : 1);
+    if(!c) h+='<p class="sub pcSay">'+esc(pc_('start',{ name:first }))+'</p>'+(adding ? pcAddHtml_(m) : '<button class="btn ghost" id="pcOpen" data-pc="add|'+esc(m.id)+'">✏️ '+esc(pc_('write'))+'</button>');
+    else if(c.status==='plan') h+='<p class="sub pcSay">'+esc(pc_('yes',{ name:first }))+'</p>'+pcDecided_(c)+'<button class="btn" style="margin:0" id="pipStartMentee" data-pipstart="'+esc(m.id)+'">📋 '+esc(gpT('Start a plan for {name}',{name:first}))+'</button>';
+    else if(c.status==='up') h+='<p class="sub pcSay">⏳ '+esc(pc_('isUp'))+'</p>'+pcNotes_(c)+(adding ? pcAddHtml_(m) : '<div class="pcLinks"><button class="linkbtn inline" data-pc="add|'+esc(m.id)+'">＋ '+esc(pc_('add'))+'</button><button class="linkbtn inline" data-pc="down|'+esc(c.id)+'">'+esc(pc_('down'))+'</button></div>');
+    else { var g=c.signs, big=g.told && (g.again || g.others);
+      h+=(c.status==='back' ? '<p class="sub pcSay"><b>'+esc(pc_('back'))+'</b></p>'+pcDecided_(c) : '')+pcNotes_(c)+
+        (adding ? pcAddHtml_(m) : '<button class="linkbtn inline" data-pc="add|'+esc(m.id)+'">＋ '+esc(pc_('add'))+'</button>')+
+        '<div class="pipK pcHow">'+esc(pc_('how'))+'</div>'+['told','again','others'].map(function(k){ return '<label class="pcTick"><input type="checkbox" data-pcsign="'+esc(m.id)+'|'+k+'"'+(g[k]?' checked':'')+'><span>'+esc(pc_(k))+'</span></label>'; }).join('')+
+        '<p class="pcHint'+(big?' big':'')+'" id="pcHint">'+(big ? '⬆️ ' : '')+esc(pc_(big ? 'big' : (g.again || g.others) ? 'talkFirst' : 'small'))+'</p>'+
+        '<div class="pipActs"><button class="btn'+(big?'':' ghost')+'" data-pc="up|'+esc(c.id)+'">⬆️ '+esc(pc_('up'))+'</button><button class="btn ghost" data-pc="close|'+esc(c.id)+'">🌱 '+esc(pc_('better'))+'</button></div>'; }
+    h+='<p class="pcSafe">'+esc(pc_('safe'))+'</p>';
+    if((!c || c.status!=='plan') && pipStartable_().some(function(r){ return r.id===m.id; })) h+='<button class="linkbtn inline" data-pipstart="'+esc(m.id)+'">📋 '+esc(pc_('direct'))+'</button>';
   }
   if(past.length) h+='<div class="pipPast">'+past.map(function(p){ return '<button class="linkbtn inline" data-gopip="'+esc(p.id)+'">'+esc(pipDate_(p.start))+' · '+esc(pipStatusText_(p))+'</button>'; }).join('')+'</div>';
   return h+'</div>';
+}
+/* " · 🔒 1" after the agenda's count: staff waiting to be talked about */
+function pcUpSay_(){ if(!S.me || (typeof brOn_==='function' && brOn_())) return ''; var n=S.pips ? pcRows_().filter(function(c){ return c.canDecide && c.person.campus===S.me.campus; }).length : (S.pipGlance||{}).up||0; return n ? ' · 🔒 '+n : ''; }
+/* On leadership's agenda, under the list: the staff their mentors have brought. Never in the Advisory Board's room. */
+function pipAgendaHtml_(){
+  if(!pipOn_() || !S.me || (S.me.dept!==BL_DEPT && !S.me.isAdmin) || (typeof brOn_==='function' && brOn_())) return '';
+  if(!S.pipLoading && !S.pipErr && (!S.pips || Date.now()-(S.pipsAt||0)>120000)) setTimeout(function(){ if(!S.pipLoading && document.getElementById('lkAgenda')) pipLoad_(); }, 0);
+  var T=pcT_(), here=pcRows_().filter(function(c){ return c.person.campus===S.me.campus; }), up=here.filter(function(c){ return c.canDecide; }), old=here.filter(function(c){ return !c.canDecide && c.decision && !c.iMentor; });
+  if(!up.length && !old.length) return '';
+  return '<section id="pcAgenda"><h3>🔒 '+esc(pc_('agH'))+(up.length ? ' <small>· '+up.length+'</small>' : '')+'</h3><p class="hint" style="margin:0 0 8px">'+esc(pc_('agS'))+'</p>'+
+    (up.length ? '<div class="card pcAg">'+up.map(function(c){ var on=!!T.open[c.id], men=pcFirst_(c.byName), sg=['told','again','others'].filter(function(k){ return c.signs[k]; });
+      return '<div class="pcRow" data-pcrow="'+esc(c.id)+'"><button class="pipRow" data-pc="open|'+esc(c.id)+'" aria-expanded="'+on+'">'+avatarHtml(c.person,'sm')+'<span class="rowName"><strong>'+esc(c.person.name)+'</strong><div class="pmeta">'+esc(pc_('by',{ name:c.byName }))+'</div></span><span class="ooChev">'+(on?'▾':'›')+'</span></button>'+
+        (on ? pcNotes_(c)+(sg.length ? '<ul class="pcSigns">'+sg.map(function(k){ return '<li>✓ '+esc(pc_(k))+'</li>'; }).join('')+'</ul>' : '')+
+          '<label class="pipK" for="pcDec_'+esc(c.id)+'">'+esc(pc_('dec',{ name:men }))+'</label><textarea class="pipIn" id="pcDec_'+esc(c.id)+'" data-pcdec="'+esc(c.id)+'" rows="2" maxlength="1000">'+esc(T.dec[c.id]||'')+'</textarea>'+
+          '<div class="pipActs"><button class="btn" data-pc="plan|'+esc(c.id)+'">📋 '+esc(pc_('dPlan'))+'</button><button class="btn ghost" data-pc="mentor|'+esc(c.id)+'">🤝 '+esc(pc_('dMen'))+'</button></div><p class="hint" style="margin:0 0 8px">'+esc(pc_('dWait'))+'</p>' : '')+'</div>'; }).join('')+'</div>' : '')+
+    (old.length ? '<details class="lkOld"><summary>✓ '+esc(pc_('lately'))+' · '+old.length+'</summary>'+old.map(function(c){ return '<div class="lkOldR"><span><b>'+esc(c.person.name)+'</b><small>'+esc(pc_(c.decision.kind==='plan' ? 's3' : 'dMen'))+(c.decision.note ? ' — '+esc(c.decision.note) : '')+'</small></span></div>'; }).join('')+'</details>' : '')+'</section>';
+}
+function bindPipCare_(){
+  var T=pcT_(), ta=document.getElementById('pcText'); if(ta) ta.oninput=function(){ T.text=ta.value; };
+  document.querySelectorAll('[data-pcdec]').forEach(function(i){ i.oninput=function(){ T.dec[i.getAttribute('data-pcdec')]=i.value; }; });
+  document.querySelectorAll('[data-pcsign]').forEach(function(i){ i.onchange=function(){ var a=i.getAttribute('data-pcsign').split('|'), g={}; document.querySelectorAll('[data-pcsign]').forEach(function(q){ if(q.checked) g[q.getAttribute('data-pcsign').split('|')[1]]=true; });
+    pipCall_('pipCare', ['note', { staffId:a[0], signs:g }]); }; });
+  document.querySelectorAll('[data-pc]').forEach(function(b){ b.onclick=function(){
+    var a=b.getAttribute('data-pc').split('|'), op=a[0], id=a[1], c=pcRows_().filter(function(x){ return x.id===id; })[0]; gpTap();
+    if(op==='add'){ T.add=id; T.text=''; render(); var i=document.getElementById('pcText'); if(i) i.focus(); return; }
+    if(op==='cancel'){ T.add=''; T.text=''; return render(); }
+    if(op==='open'){ T.open[id]=!T.open[id]; return render(); }
+    if(op==='save'){ if(!T.text.trim()) return showMsg(pc_('empty')); return pipCall_('pipCare', ['note', { staffId:id, text:T.text }], function(){ T.add=''; T.text=''; }); }
+    if(op==='plan' || op==='mentor') return pipCall_('pipCare', ['decide', { id:id, kind:op, note:T.dec[id]||'' }], function(){ delete T.dec[id]; showMsg(pc_('dOk')); });
+    if(op==='up' && !gpAsk_(pc_('upQ',{ name:pcFirst_(c && c.person.name) }))) return;
+    if(op==='close' && !gpAsk_(pc_('betterQ'))) return;
+    pipCall_('pipCare', [op, { id:id }]);
+  }; });
 }
 
 /* The Mentorship page: my own plan on top; the plans I lead below. */
@@ -131,7 +214,10 @@ function pipRowHtml_(p){
 
 /* ---------- the bell ---------- */
 function pipNotifItems_(){
-  var out=[], g=S.pipGlance; if(!pipOn_() || !g || !g.mine) return out;
+  var out=[], g=S.pipGlance; if(!pipOn_() || !g) return out;
+  var care=function(id, k, when){ var r=personOf(id); if(r) out.push({ when:when, text:'🤝 '+pc_(k,{ name:pcFirst_(r.name) }), actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gomentorship>'+esc(t('Open'))+'</button>' }); };
+  (g.agreed||[]).forEach(function(id){ care(id, 'bellYes', todayStr()); }); (g.back||[]).forEach(function(x){ care(x.id, 'bellBack', x.at); });
+  if(!g.mine) return out;
   var btn='<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gopip="'+esc(g.mine.id)+'">'+esc(t('Open'))+'</button>';
   if(!g.mine.acked) out.push({ when:todayStr(), text:'📋 '+t('Your improvement plan is waiting for you to read it'), actions:btn });
   else if(g.mine.selfDue) out.push({ when:todayStr(), text:'📋 '+t('Time to rate your own progress on your improvement plan'), actions:btn });
@@ -184,10 +270,11 @@ function pipPageHtml_(){
 
   if(p.status!=='draft'){
     h+='<div class="card" id="pipAck">';
-    if(p.ack) h+='<div>✅ '+esc(gpT('{who} read and understood this on {date}.',{who: me ? t('You') : first, date:pipDate_(String(p.ack.at).slice(0,10))}))+'</div>'+(p.ack.note?'<div class="pmeta">“'+esc(p.ack.note)+'”</div>':'');
+    if(p.ack) h+='<div>✅ '+esc(gpT('{who} read and understood this on {date}.',{who: me ? t('You') : first, date:pipDate_(String(p.ack.at).slice(0,10))}))+'</div>'+(p.ack.name ? '<div class="pcSign"><small>'+esc(pc_('signed'))+'</small>'+esc(p.ack.name)+'</div>' : '')+(p.ack.note?'<div class="pmeta">“'+esc(p.ack.note)+'”</div>':'');
     else if(me && pipLive_(p)) h+='<div class="pipK">'+esc(t('Have you read it all?'))+'</div><textarea class="pipIn" id="pipAckNote" maxlength="600" rows="2" placeholder="'+esc(t('Anything you want to say (optional)'))+'">'+esc(S.pipAckNote||'')+'</textarea>'+
-      '<button class="btn" style="margin:8px 0 0" id="pipAckBtn">'+esc(t('I’ve read and understand'))+'</button>';
-    else h+='<div class="pmeta">⏳ '+esc(gpT('{name} hasn’t said they’ve read it yet.',{name:first}))+'</div>';
+      '<label class="pipK" for="pipAckName" style="margin-top:10px">'+esc(pc_('signQ'))+'</label><input type="text" class="pipIn" id="pipAckName" maxlength="80" autocomplete="name" value="'+esc(S.pipAckName||'')+'">'+
+      '<button class="btn" style="margin:8px 0 0" id="pipAckBtn">✍️ '+esc(pc_('sign'))+'</button>';
+    else h+='<div class="pmeta">⏳ '+esc(pc_('notSigned',{name:first}))+'</div>';
     h+='</div>';
   }
 
@@ -274,7 +361,7 @@ function pipCall_(fn, args, then){
 }
 function pipErrText_(e){
   return { need_concern:t('Say what isn’t working first.'), need_goal:t('Add at least one goal.'), bad_date:t('Pick an end date after the start.'),
-    open_exists:t('They already have an open plan.'), not_authorized:t('You can’t do that on this plan.'), empty:t('Rate a goal or write a note first.') }[e] || t('Could not save');
+    open_exists:t('They already have an open plan.'), ask_leadership:pc_('ask'), decided:pc_('gone'), already_up:pc_('gone'), not_found:pc_('gone'), not_authorized:t('You can’t do that on this plan.'), empty:t('Rate a goal or write a note first.') }[e] || t('Could not save');
 }
 function pipFormRead_(){
   var F=S.pipForm; if(!F) return;
@@ -284,6 +371,7 @@ function pipFormRead_(){
   document.querySelectorAll('[data-pipg]').forEach(function(inp){ var a=inp.getAttribute('data-pipg').split('|'); if(F.goals[+a[0]]) F.goals[+a[0]][a[1]]=inp.value; });
 }
 function bindPip_(){
+  bindPipCare_();
   if(pipNeedLoad_() && (S.view==='mentor' || S.view==='pip')) pipLoad_();
   bindGoPip_('#main [data-gopip]');
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
@@ -314,7 +402,8 @@ function bindPip_(){
   on('pipDel', function(){ if(!gpAsk_(t('Delete this draft?'))) return; pipCall_('pipDelete', [p.id], function(){ S.pipId=null; S.view='mentor'; S.mentee=null; }); });
   /* the person */
   var an=document.getElementById('pipAckNote'); if(an) an.oninput=function(){ S.pipAckNote=an.value; };
-  on('pipAckBtn', function(){ pipCall_('pipAck', [p.id, S.pipAckNote||''], function(){ S.pipAckNote=''; showMsg(t('Thank you')); }); });
+  var am=document.getElementById('pipAckName'); if(am) am.oninput=function(){ S.pipAckName=am.value; };
+  on('pipAckBtn', function(){ if(!String(S.pipAckName||'').trim()){ showMsg(pc_('signNo')); if(am) am.focus(); return; } pipCall_('pipAck', [p.id, S.pipAckNote||'', S.pipAckName], function(){ S.pipAckNote=''; S.pipAckName=''; showMsg(t('Thank you')); }); });
   document.querySelectorAll('[data-pipself]').forEach(function(b){ b.onclick=function(){
     var a=b.getAttribute('data-pipself').split('|'); S.pipSelfDraft=S.pipSelfDraft||{}; var d=S.pipSelfDraft[a[0]]||(S.pipSelfDraft[a[0]]={});
     var note=document.querySelector('[data-pipselfnote="'+a[0]+'"]'); if(note) d.note=note.value; d.rating=a[1]; render(); }; });

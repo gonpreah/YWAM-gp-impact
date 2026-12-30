@@ -216,7 +216,7 @@ function lmHubHtml_(){
   var h='<div class="card lmHub" id="lmHub">';
   h+=row('data-lmsec="score"', '📊', t('Scorecard'), shown.length ? gpT('{d} of {n} on track last week',{d:on, n:has||shown.length})+(lg.length ? ' · '+gpT('{n} ministries in the league',{n:lg.length}) : '') : t('No numbers yet'));
   h+=row('data-lmsec="rocks"', '🪨', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
-  h+=row('data-leadtab="board" data-lmfilter="agenda"', '🗒️', t('Agenda'), gpT('{n} items',{n:lmIssues_().length}));
+  h+=row('data-leadtab="board" data-lmfilter="agenda"', '🗒️', t('Agenda'), gpT('{n} items',{n:lmIssues_().length})+pcUpSay_());
   if(!br && typeof lkOn_==='function' && lkOn_()){ var nP=S.gpt && pjT_().d ? pjT_().d.projects.filter(function(p){ return p.campus===S.me.campus && p.dept===BL_DEPT && p.status!=='done' && p.id!=='lc:'+M.todoCard; }).length : null;
     h+=row('data-leadtab="board" data-lmfilter="project"', '🧩', lk_('board'), nP==null ? '' : lk_('boardSay',{ r:lmRocks_('now').length, p:nP })); lkNeed_(); }
   else if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));

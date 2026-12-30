@@ -56,7 +56,7 @@ var ADMIN_SUBS = [
   { id:'reminders', sec:'settings', label:'Reminders', emoji:'🔔', blurb:'Phone reminders for the app' },
   { id:'gcal', sec:'settings', label:'Google Calendar', emoji:'📅', blurb:'The campus calendar in the app' },
   { id:'board', sec:'settings', label:'Advisory Board', emoji:'🛡️', blurb:'Members, roles and their sign-in' },
-  { id:'problems', sec:'settings', label:'App problems', emoji:'🩺', blurb:'What broke on people’s phones or on the server — never who' },
+  { id:'problems', sec:'settings', label:'App problems', emoji:'🩺', blurb:'What people reported, and what broke by itself' },
   { id:'evpage', sec:'settings', label:'Invite QR page', emoji:'📲', blurb:'What people see when they scan someone’s invite QR, and the scans' },
   { id:'bookaudio', sec:'settings', label:'Book audio', emoji:'🎧', blurb:'The Library read aloud with Gemini’s voice: hear a sample, then record every book' }
 ];
@@ -352,6 +352,7 @@ function adminHomeHtml_(){
   /* what is waiting on an admin, first — only when there is something */
   var due=[];
   if(pendingN) due.push('<button class="adminDue hot" data-adminsub="approvals">✅ '+esc(gpT('{n} waiting for approval',{n:pendingN}))+'</button>');
+  if(S.appRep && (S.appRep.open||[]).length) due.push('<button class="adminDue hot" data-adminsub="problems">🛠️ '+esc(ap_('dueN',{n:S.appRep.open.length}))+'</button>');
   if(waitingN) due.push('<button class="adminDue" data-adminsub="leave">🗓️ '+esc(gpT('{n} leave requests waiting',{n:waitingN}))+'</button>');
   h+=due.length ? '<div class="adminDueRow" id="adminDue">'+due.join('')+'</div>' : (loading ? '' : '<p class="sub" id="adminDue">✨ '+esc(t('Nothing is waiting on you.'))+'</p>');
   h+=adminCampusMeHtml_();
