@@ -9,7 +9,7 @@
    One schoolBoard load per open (S.sch), every save answers with the whole board again. The roll is
    kept on this phone when there is no connection (the offline queue, 01-core.js) and sent later.
    Children's details: only the ministry's own people see any of it. */
-var SCH_TABS=['skhome','sctoday','scstu','sctest','scgrade','scplace','scpay','scdash'];
+var SCH_TABS=['skhome','sctoday','scstu','sctest','scgrade','scplace','scfam','scpay','scdash'];
 function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' && !!schoolToolFor(dept, min); }
 /* a community school (SCHOOL_TOOL optIn — Ponlork School, LTN, Sry Noi, GP Education): its page still opens on the shared
    Today and keeps its Scorecard — every metric typed as before — with the school tool's tabs between them. The tool
@@ -20,7 +20,7 @@ function schTabs_(sel){
   if(sel && isYdcMin_(sel.dept, sel.min) && ydTrackOn_()){   // YDC's classroom (end of this file): laid out like YDC's own app
     // Dec 2026 (Andrew: "condense those tabs … the dashboard first … finances in the tools"): what is used most comes first —
     // Dashboard (what to do today, the numbers) · Class (the roll, homework and quiz) · Grades · Students; the rest are Our tools
-    own=[['scdash',t('Dashboard')],['sctoday',yd_('tabClass')],['scgrade',yd_('tab')],['scstu',t('Students')],['scplace',yd_('tabTest')],['sctest',t('Tests')],['scpay',t('Payments')]];
+    own=[['scdash',t('Dashboard')],['sctoday',yd_('tabClass')],['scgrade',yd_('tab')],['scstu',t('Students')],['scfam',ydf_('tab')],['scplace',yd_('tabTest')],['sctest',t('Tests')],['scpay',t('Payments')]];
   }
   if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()){ if(ydTrackOn_()) own.push(['yfin',t('Finance')]); else own.splice(1, 0, ['yfin',t('Finance')]); }   // the last of Our tools   // YDC's finances (teams/53-ydcfin.js)
   if(sel && typeof isMbookMin_==='function' && isMbookMin_(sel)){ var aft=ydTrackOn_() ? 'scstu' : 'yfin', at=own.findIndex(function(x){ return x[0]===aft; }); if(at<0) at=own.findIndex(function(x){ return x[0]==='sctoday'; }); own.splice(at+1, 0, ['mbook',mbTabLabel_(sel)]); }   // YDC's quarterly numbers (teams/41-mbook.js)
@@ -102,8 +102,9 @@ function schPaneHtml_(cur){
   if(cur==='sctest') return h+schTestsHtml_(d);
   if(cur==='scgrade' && ydTrackOn_()) return h+ydGradesHtml_(d);
   if(cur==='scplace' && ydTrackOn_()) return h+ydtHtml_(d);
+  if(cur==='scfam' && ydTrackOn_()) return h+ydfHtml_(d);
   if(cur==='scpay') return h+schPayHtml_(d);
-  if(cur==='scdash') return h+(ydTrackOn_() ? ydHomeHtml_(d) : '')+schDashHtml_(d);
+  if(cur==='scdash') return h+(ydTrackOn_() ? ydfHomeHtml_(d)+ydHomeHtml_(d) : '')+schDashHtml_(d);
   return h+schTodayHtml_(d);
 }
 function schBackHtml_(){ return '<button class="linkbtn" id="schBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('Back'))+'</button>'; }
@@ -238,7 +239,7 @@ function schStudentHtml_(id){
   if(s.notes) h+='<p class="sub schNotes">'+esc(s.notes)+'</p>';
   h+='<div class="schBtnRow"><button class="btn ghost" data-scedit="student|'+esc(s.id)+'">✏️ '+esc(t('Edit'))+'</button>'+
     '<button class="btn ghost" data-screport="'+esc(s.id)+'">📄 '+esc(t('Report card'))+'</button></div></div>';
-  if(ydTrackOn_()) h+=ydStuCardsHtml_(s);
+  if(ydTrackOn_()) h+=ydStuCardsHtml_(s)+ydfStuHtml_(s);
   // faith & life
   var f=s.faith||{};
   var FA=[['disc',t('In discipleship')],['church',t('Brought to a local church')],['salv',t('Salvation')],['bapt',t('Baptism')]];
@@ -938,7 +939,8 @@ Object.assign(YD_TX, {
 function ydRun_(){ var d=schD_(), r=d && d.data.settings && d.data.settings.runLevels; return r && r.length ? r : [5,9]; }
 function ydStuLevel_(s){ return (s && s.level) || ((schClass_(s && s.classId)||{}).level) || 0; }
 function ydLevelOpts_(){ var run=ydRun_(); return run.concat(YD_LEVELS.filter(function(n){ return run.indexOf(n)<0; })).map(function(n){ return [String(n), yd_('levelN',{n:n})+(run.indexOf(n)>-1 ? ' ★' : '')]; }); }
-function ydPlaceLevel_(qual){ var run=ydRun_().slice().sort(function(a,b){ return a-b; }); if(!run.length) return qual; var best=0; run.forEach(function(n){ if(qual && n<=qual) best=n; }); return best || run[0]; }
+/* the nearest level we teach (Dec 2026, Uriah: "we don't have a class running in that, just put it in the nearest one"; a tie: the lower) — as the server's yfNear_ */
+function ydPlaceLevel_(qual){ var run=ydRun_().slice().sort(function(a,b){ return a-b; }); if(!run.length) return qual; var best=run[0]; run.forEach(function(n){ if(qual && Math.abs(n-qual)<Math.abs(best-qual)) best=n; }); return best; }
 function ydStuTopHtml_(s){
   var lv=ydStuLevel_(s), bits=[];
   if(lv) bits.push('<span class="ydLvBadge">'+esc(yd_('levelN',{n:lv}))+'</span>');
@@ -1039,6 +1041,9 @@ function ydtResultHtml_(d){
   if(opens.length) h+='<button class="btn" id="ydtMarkSave"'+(T.busy?' disabled':'')+'>'+esc(yd_('ytSaveMarks'))+'</button>';
   h+='</div>';
   // placing them
+  if(r.enroll && !r.studentId){   // enrolled by a parent: they start once the fee is in (teams/95-ydcfam.js)
+    h+='<div class="card" id="ydtWaitPay"><p style="margin:0 0 8px">'+esc(ydf_('waiting_pay'))+'</p><button class="btn" data-mmtab="scfam">'+esc(ydf_('head'))+'</button></div>'; return h;
+  }
   if(r.status!=='open'){
     h+='<div class="card" id="ydtPlacedCard"><p style="margin:0"><b>'+esc(yd_('ytPlaced'))+'</b></p>'+(r.studentId && schStudent_(r.studentId) ? '<button class="btn ghost" data-scstu="'+esc(r.studentId)+'">'+esc(yd_('ytOpenStu'))+'</button>' : '')+'</div>';
   } else {
@@ -1047,9 +1052,9 @@ function ydtResultHtml_(d){
     h+='<div class="card" id="ydtPlace"><h3 style="margin-top:0">🎯 '+esc(yd_('ytPlace'))+'</h3>'+
       '<label class="f" for="ydtLevel">'+esc(yd_('level'))+'</label><select id="ydtLevel">'+ydLevelOpts_().map(function(x){ return '<option value="'+x[0]+'"'+(String(lv)===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('')+'</select>'+
       '<label class="f" for="ydtClass">'+esc(yd_('ytInClass'))+'</label><select id="ydtClass">'+d.data.classes.map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===cid?' selected':'')+'>'+esc(schClassName_(c))+'</option>'; }).join('')+'</select>'+
-      '<button class="btn" id="ydtPlaceNew"'+(T.busy?' disabled':'')+'>＋ '+esc(yd_('ytAddNew'))+'</button>';
+      '<button class="btn" id="ydtPlaceNew"'+(T.busy?' disabled':'')+'>'+(r.studentId ? esc(yd_('ytSettle')) : '＋ '+esc(yd_('ytAddNew')))+'</button>';
     var kids=d.data.students.filter(function(s){ return s.status!=='left'; }).sort(function(a,b){ return schName_(a).localeCompare(schName_(b)); });
-    if(kids.length) h+='<label class="f" for="ydtSame">'+esc(yd_('ytSame'))+'</label><select id="ydtSame"><option value="">—</option>'+kids.map(function(s){ return '<option value="'+esc(s.id)+'">'+esc(schName_(s))+'</option>'; }).join('')+'</select>'+
+    if(kids.length && !r.studentId) h+='<label class="f" for="ydtSame">'+esc(yd_('ytSame'))+'</label><select id="ydtSame"><option value="">—</option>'+kids.map(function(s){ return '<option value="'+esc(s.id)+'">'+esc(schName_(s))+'</option>'; }).join('')+'</select>'+
       '<button class="btn ghost" id="ydtPlaceSame"'+(T.busy?' disabled':'')+'>'+esc(yd_('ytSameBtn'))+'</button>';
     h+='</div>';
   }
@@ -1217,7 +1222,7 @@ function ydiRead_(files){
 function bindYdcBeta_(){
   if(!ydTrackOn_()) return;
   var d=schD_(); if(!d) return;
-  bindYdHome_();
+  bindYdHome_(); bindYdf_();
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   document.querySelectorAll('[data-ydopencard]').forEach(function(b){ b.onclick=function(){ gpTap(); var Y=ydS_(), s=schStudent_(b.getAttribute('data-ydopencard')); if(!s) return;
     if(s.classId) Y.classId=s.classId; Y.q=ydQuarterOf_(schToday_()); Y.view='grades'; Y.edit=s.id; Y.form=null; S.schPage=null; S.mmTab='scgrade'; render(); window.scrollTo(0,0); }; });
@@ -1298,6 +1303,7 @@ function bindYdcBeta_(){
 /* ---------- YDC: the Dashboard first, what to do today on top (Dec 2026, Andrew: "condense those tabs … the dashboard
    first … by what you would need the most and use the most … easier for the teachers, the admin and the YDC leader") ---------- */
 Object.assign(YD_TX, {
+  ytSettle:{en:'Confirm their level and class',km:'បញ្ជាក់កម្រិត និងថ្នាក់'},
   ytMakeLink:{en:'Make the link to send to students',km:'បង្កើតតំណដើម្បីផ្ញើទៅសិស្ស'},
   st1:{en:'Tap the class',km:'ចុចថ្នាក់'}, st2:{en:'Tap anyone who is absent, late or excused',km:'ចុចអ្នកណាដែលអវត្តមាន មកយឺត ឬមានច្បាប់'},
   st3:{en:'Type the homework and quiz scores (out of 10) if there were any',km:'វាយពិន្ទុកិច្ចការផ្ទះ និងសំណួរខ្លី (ពី ១០) បើមាន'}, st4:{en:'Save',km:'រក្សាទុក'},

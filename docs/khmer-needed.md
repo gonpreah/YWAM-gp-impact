@@ -11440,3 +11440,174 @@ The board's "Where my points came from" list, on Team → This week. (The New Ye
 - Fireworks popped → កាំជ្រួចដែលបានបំផ្ទុះ
 - {n} when one holds points, up to {m} a day → {n} ពេលមួយណាមានពិន្ទុ រហូតដល់ {m} ក្នុងមួយថ្ងៃ
 - Finish a project → បញ្ចប់គម្រោងមួយ
+
+## 321. YDC for parents (Dec 2026) — draft Khmer to review
+- Parents → ឪពុកម្តាយ
+- Parents and enrollment → ឪពុកម្តាយ និងការចុះឈ្មោះ
+- Send parents this link, or let them scan it. They add their child, the child takes the level test and is put in the nearest class, and they pay. → ផ្ញើតំណនេះទៅឪពុកម្តាយ ឬឲ្យពួកគេស្កេន។ ពួកគេបន្ថែមកូន កូនធ្វើតេស្តកម្រិត រួចត្រូវបានដាក់ក្នុងថ្នាក់ជិតបំផុត ហើយពួកគេបង់ប្រាក់។
+- Enrolling is closed. Parents with an account can still sign in. → ការចុះឈ្មោះបានបិទ។ ឪពុកម្តាយដែលមានគណនីនៅតែអាចចូលបាន។
+- Open enrolling → បើកការចុះឈ្មោះ
+- Close enrolling → បិទការចុះឈ្មោះ
+- The YDC leader opens it. → អ្នកដឹកនាំ YDC ជាអ្នកបើក។
+- Poster to print → ផ្ទាំងរូបភាពសម្រាប់បោះពុម្ព
+- Before you send it → មុនពេលផ្ញើ
+- No level test yet, so children skip it and you pick their class. → មិនទាន់មានតេស្តកម្រិត ដូច្នេះកុមាររំលងវា ហើយអ្នកជ្រើសថ្នាក់ឲ្យ។
+- No class has a level. Give each class its level so children are placed by themselves. → គ្មានថ្នាក់ណាមានកម្រិតទេ។ សូមកំណត់កម្រិតឲ្យថ្នាក់នីមួយៗ ដើម្បីដាក់កុមារដោយស្វ័យប្រវត្តិ។
+- The fee isn’t set. → មិនទាន់កំណត់តម្លៃ។
+- Parents can’t see how to pay by bank yet. Add it below. → ឪពុកម្តាយមិនទាន់ឃើញរបៀបបង់តាមធនាគារទេ។ សូមបន្ថែមខាងក្រោម។
+- Waiting to start · {n} → រង់ចាំចាប់ផ្តើម · {n}
+- Nobody is waiting. → គ្មាននរណារង់ចាំទេ។
+- Hasn’t taken the test → មិនទាន់ធ្វើតេស្ត
+- Not paid → មិនទាន់បង់
+- Will pay cash here → នឹងបង់សាច់ប្រាក់នៅទីនេះ
+- Says they paid by bank → ប្រាប់ថាបានបង់តាមធនាគារ
+- Tested Level {q}, put in Level {n} → តេស្តបានកម្រិត {q} ដាក់ក្នុងកម្រិត {n}
+- written answers still to mark → ចម្លើយសរសេរមិនទាន់ដាក់ពិន្ទុ
+- Transaction {r} → ប្រតិបត្តិការ {r}
+- Parent → ឪពុកម្តាយ
+- Fee received, let them in → បានទទួលប្រាក់ ឲ្យចូលរៀន
+- Amount each month (US$) → ចំនួនក្នុងមួយខែ (US$)
+- Amount (US$) → ចំនួន (US$)
+- Months paid → ចំនួនខែដែលបានបង់
+- First month → ខែដំបូង
+- Paid by → បង់តាម
+- Class → ថ្នាក់
+- Let them come free → ឲ្យរៀនដោយឥតគិតថ្លៃ
+- Let {name} start without paying? → ឲ្យ {name} ចាប់ផ្តើមដោយមិនបង់ប្រាក់?
+- Take off the list → ដកចេញពីបញ្ជី
+- Take {name} off the list? → ដក {name} ចេញពីបញ្ជី?
+- They’re in ✓ → បានចូលរៀន ✓
+- Payments to check · {n} → ការបង់ប្រាក់ត្រូវពិនិត្យ · {n}
+- Received, record it → បានទទួល កត់ត្រា
+- Not received → មិនបានទទួល
+- Take this off the list? Nothing is recorded. → ដកវាចេញពីបញ្ជី? គ្មានអ្វីត្រូវបានកត់ត្រាទេ។
+- How parents pay → របៀបឪពុកម្តាយបង់ប្រាក់
+- Parents see this on the Pay page. They can always pay cash at YDC. → ឪពុកម្តាយឃើញវានៅទំព័របង់ប្រាក់។ ពួកគេតែងតែអាចបង់សាច់ប្រាក់នៅ YDC។
+- Account name → ឈ្មោះគណនី
+- Account number → លេខគណនី
+- ABA payment link → តំណបង់ប្រាក់ ABA
+- A note for parents → កំណត់ចំណាំសម្រាប់ឪពុកម្តាយ
+- KHQR picture → រូបភាព KHQR
+- Remove the picture → ដករូបភាពចេញ
+- Parents with an account · {n} → ឪពុកម្តាយមានគណនី · {n}
+- New PIN link → តំណលេខសម្ងាត់ថ្មី
+- Send this to {name}. It works once, for 30 days. → ផ្ញើវាទៅ {name}។ ប្រើបានម្តង ក្នុងរយៈពេល ៣០ ថ្ងៃ។
+- Unlink {name} → ផ្តាច់ {name}
+- This parent will no longer see {name}. Go ahead? → ឪពុកម្តាយនេះនឹងលែងឃើញ {name}។ បន្ត?
+- Their parent’s page → ទំព័រឪពុកម្តាយ
+- Make a link for their parent, to follow attendance and scores on their own phone. → បង្កើតតំណសម្រាប់ឪពុកម្តាយ ដើម្បីតាមដានវត្តមាន និងពិន្ទុនៅលើទូរស័ព្ទ។
+- Make the parent’s link → បង្កើតតំណឪពុកម្តាយ
+- Children waiting to start: {n} → កុមារ {n} នាក់រង់ចាំចាប់ផ្តើម
+- Payments to check: {n} → ការបង់ប្រាក់ {n} ត្រូវពិនិត្យ
+- Open → បើក
+- The link has to start with https:// → តំណត្រូវចាប់ផ្តើមដោយ https://
+- Their parent enrolled them. Let them in from Parents once the fee is in. → ឪពុកម្តាយបានចុះឈ្មោះ។ ឲ្យចូលពីផ្នែកឪពុកម្តាយ ពេលបានទទួលប្រាក់។
+- Somebody already did that. → មាននរណាម្នាក់បានធ្វើរួចហើយ។
+
+**The parents’ page (public/ydc.html)** — please check the agreement and the payment lines first.
+- Siem Reap → សៀមរាប
+- Poipet → ប៉ោយប៉ែត
+- That phone number or PIN isn’t right → លេខទូរស័ព្ទ ឬលេខសម្ងាត់មិនត្រឹមត្រូវ
+- Too many tries. Wait 15 minutes → ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំ ១៥ នាទី
+- This number already has an account. Use its PIN to sign in → លេខនេះមានគណនីរួចហើយ។ សូមចូលដោយលេខសម្ងាត់របស់អ្នក
+- Check the phone number → សូមពិនិត្យលេខទូរស័ព្ទ
+- The PIN needs 6 numbers → លេខសម្ងាត់ត្រូវមាន ៦ ខ្ទង់
+- The two PINs aren’t the same → លេខសម្ងាត់ទាំងពីរមិនដូចគ្នា
+- Write the name → សូមសរសេរឈ្មោះ
+- Check the date of birth → សូមពិនិត្យថ្ងៃខែឆ្នាំកំណើត
+- Tick the box to agree → សូមធីកប្រអប់យល់ព្រម
+- YDC isn’t enrolling right now → YDC មិនទាន់បើកចុះឈ្មោះទេ
+- Too many for today. Ask YDC → ច្រើនពេកសម្រាប់ថ្ងៃនេះ។ សូមសួរ YDC
+- The list is full. Ask YDC → បញ្ជីពេញហើយ។ សូមសួរ YDC
+- That isn’t here any more. Ask YDC → រកមិនឃើញ។ សូមសួរ YDC
+- Choose a class → សូមជ្រើសរើសថ្នាក់
+- No internet. Try again → គ្មានអ៊ីនធឺណិត។ សូមព្យាយាមម្តងទៀត
+- Sun → អាទិត្យ
+- Mon → ចន្ទ
+- Tue → អង្គារ
+- Wed → ពុធ
+- Thu → ព្រហស្បតិ៍
+- Fri → សុក្រ
+- Sat → សៅរ៍
+- Upgrade your life. → កសាងជីវិតរបស់អ្នក
+- Enroll my child → ចុះឈ្មោះកូន
+- I already have an account → ចូលគណនី
+- Make a parent account → បង្កើតគណនីឪពុកម្តាយ
+- Your name (parent or guardian) → ឈ្មោះរបស់អ្នក (ឪពុក ម្តាយ ឬអាណាព្យាបាល)
+- Phone number → លេខទូរស័ព្ទ
+- Choose a 6-number PIN → បង្កើតលេខសម្ងាត់ ៦ ខ្ទង់
+- Type the PIN again → វាយលេខសម្ងាត់ម្តងទៀត
+- Next → បន្ទាប់
+- Back → ត្រឡប់
+- Sign in → ចូលគណនី
+- PIN → លេខសម្ងាត់
+- Sign in → ចូល
+- Forgot your PIN? Ask YDC to send you a new link → ភ្លេចលេខសម្ងាត់? សូមសួរ YDC ឲ្យផ្ញើតំណថ្មី
+- Go to the start → ទៅទំព័រដើម
+- Choose a new PIN → បង្កើតលេខសម្ងាត់ថ្មី
+- Your name → ឈ្មោះរបស់អ្នក
+- 6-number PIN → លេខសម្ងាត់ ៦ ខ្ទង់
+- If you already have an account, use the PIN you have → បើអ្នកមានគណនីរួចហើយ សូមប្រើលេខសម្ងាត់ចាស់
+- New 6-number PIN → លេខសម្ងាត់ថ្មី ៦ ខ្ទង់
+- Continue → បន្ត
+- Add your child → បន្ថែមកូន
+- Name in Khmer → ឈ្មោះជាភាសាខ្មែរ
+- Name in English letters → ឈ្មោះជាអក្សរឡាតាំង
+- Date of birth → ថ្ងៃខែឆ្នាំកំណើត
+- Boy → ប្រុស
+- Girl → ស្រី
+- I am the parent or guardian, and I agree to YDC keeping this and my child’s school results → ខ្ញុំជាឪពុកម្តាយ ឬអាណាព្យាបាល ហើយយល់ព្រមឲ្យ YDC រក្សាទុកព័ត៌មាននេះ និងលទ្ធផលសិក្សា
+- Level test → តេស្តកម្រិត
+- Please don’t help. It finds the right class. Nobody passes or fails → កុំជួយឆ្លើយ។ តេស្តនេះរកថ្នាក់ដែលត្រឹមត្រូវ គ្មានជាប់ ឬធ្លាក់ទេ
+- Start → ចាប់ផ្តើម
+- Do it later → ធ្វើពេលក្រោយ
+- Finish the test → ផ្ញើតេស្ត
+- Choose a class → ជ្រើសរើសថ្នាក់
+- YDC will tell you which class → YDC នឹងប្រាប់អ្នកអំពីថ្នាក់
+- Great job! → ល្អណាស់!
+- The test says Level  →  គឺជាថ្នាក់ជិតបំផុតដែលយើងមាន
+- Level  →  គឺជាកន្លែងល្អដើម្បីចាប់ផ្តើម
+- A teacher will check this and confirm the level → គ្រូនឹងពិនិត្យម្តងទៀត មុនពេលបញ្ជាក់កម្រិត
+- Pay → បង់ប្រាក់
+- Pay later → បង់ពេលក្រោយ
+- YDC will tell you the fee → YDC នឹងប្រាប់អ្នកអំពីតម្លៃ
+- Please pay before the first class → សូមបង់មុនពេលចូលរៀនថ្ងៃដំបូង
+- Bank app → ធនាគារ
+- Cash at YDC → សាច់ប្រាក់នៅ YDC
+- Open ABA → បើកកម្មវិធី ABA
+- Transaction number (if you have it) → លេខយោងប្រតិបត្តិការ (បើមាន)
+- Ask YDC how to pay by bank → សូមសួរ YDC អំពីរបៀបបង់តាមធនាគារ
+- I will pay at YDC → ខ្ញុំនឹងបង់នៅ YDC
+- I have paid → ខ្ញុំបានបង់រួច
+- Thank you! → អរគុណ!
+- Bring the money to YDC before class → សូមយកប្រាក់មក YDC មុនពេលចូលរៀន
+- YDC will check the payment and confirm it here → YDC នឹងពិនិត្យការបង់ប្រាក់ រួចបញ្ជាក់នៅទីនេះ
+- Home → ទំព័រដើម
+- The level test is next → នៅសល់តេស្តកម្រិត
+- Pay at YDC before class → សូមបង់នៅ YDC មុនពេលចូលរៀន
+- YDC is checking the payment → YDC កំពុងពិនិត្យការបង់ប្រាក់
+- Pay before the first class → សូមបង់ប្រាក់មុនពេលចូលរៀន
+- Take the test → ធ្វើតេស្ត
+- Change how I pay → ប្តូររបៀបបង់ប្រាក់
+- The YWAM GP library → បណ្ណាល័យ YWAM GP
+- Sign out → ចេញពីគណនី
+- l → យឺត
+- e → ច្បាប់
+- a → អវត្តមាន
+- Attendance this month → វត្តមានខែនេះ
+- No class days yet → មិនទាន់មានថ្ងៃរៀន
+- Weekly scores (out of 10) → ពិន្ទុប្រចាំសប្តាហ៍ (ពី ១០)
+- Week of → សប្តាហ៍
+- Quiz → តេស្តខ្លី
+- Homework → កិច្ចការផ្ទះ
+- No scores yet → មិនទាន់មានពិន្ទុ
+- Tests → តេស្ត
+- From the teacher → ពីគ្រូ
+- Still to pay → នៅសល់ត្រូវបង់
+- Paid → បង់ប្រាក់រួចហើយ
+- Payments → ការបង់ប្រាក់
+- YDC is checking your payment → YDC កំពុងពិនិត្យការបង់ប្រាក់របស់អ្នក
+- Learn English at YDC! → រៀនភាសាអង់គ្លេសនៅ YDC!
+- Scan to enroll your child → ស្កេនដើម្បីចុះឈ្មោះកូនរបស់អ្នក
+- Print → បោះពុម្ព
+- Try again → ព្យាយាមម្តងទៀត
