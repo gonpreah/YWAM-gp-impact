@@ -10042,5 +10042,7 @@ decide" — "then the mentor will push that to the person … and goes through t
 - **Leadership's agenda** (`pipAgendaHtml_`, `#pcAgenda`; " · 🔒 n" on the agenda's row, `pcUpSay_`): the notes, what we decided, Start an improvement plan | Keep walking with them. The mentor hears
   by push and the bell. Anyone in Campus Leadership of that campus decides, never the mentor alone nor the person.
 - **Never a card on the board**: cards are read by the Advisory Board, GP Tasks and the meeting's record. Blob `pipCare`; the person is never sent any of it, even when in Campus Leadership.
+- **Staff fees more than 90 days late** are under the same heading (`debtTalk_` / `debtTalked`, `#pcFees`; Andrew): read each time from the finance tool's debt report, 61–90 days folded as
+  "getting close". ✓ Talked about it puts them away for 28 days (`debtTalk:<campus>`), then back with the last note while still owed. Kept apart from the plan on purpose: debt isn't performance.
 - **Signing**: the person types their name (`ack.name`, push `pipSigned`); changing the plan's words after that clears it, so they sign again.
 - tests/test-pip.mjs, test-pip-ui.mjs (`PIP_SHOTS=<folder>`). Words {en, km} in `PC_TX`, Khmer a draft.

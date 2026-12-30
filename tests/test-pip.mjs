@@ -241,5 +241,18 @@ r = await call('pipClose', ['dee', '1234', idPen, { kind: 'improved' }]);
 ok('the department’s director closes it', r.ok && r.plan.status === 'improved');
 
 console.log('');
+console.log('=== staff fees more than 90 days late ===');
+const fin = (people) => mem.set('fin2:siemreap', JSON.stringify({ rev: 1, state: { debt: { asOf: '2026-12-29', people } } }));
+fin([{ n: 'Tim Mentor', b: [50, 50, 50, 50, 120] }, { n: 'Nobody Known', b: [0, 0, 0, 0, 40] }, { n: 'Matt Mate', b: [16, 16, 16, 16, 0] }, { n: 'Pen Ding', b: [30, 30, 0, 0, 0] }, { n: 'Eve Other', b: [0, 0, 0, 0, -20] }, { n: 'Cal Director', b: [0, 0, 0, 0, 90] }, { n: 'Left Person', b: [0, 0, 0, 0, 70], staffId: '-' }]);
+r = await call('pipList', ['stu', '1234']);
+ok('over 90 days is listed, longest and biggest first; a credit, a newer debt and someone not on staff are not', r.debt.due.map((x) => x.name + x.tot).join() === 'Tim Mentor320,Cal Director90,Nobody Known40', JSON.stringify(r.debt.due.map((x) => x.name)));
+ok('61–90 days is only “getting close”', r.debt.near.map((x) => x.name).join() === 'Matt Mate');
+r = await call('pipList', ['cal', '1234']); ok('never one’s own row', !r.debt.due.some((x) => /Cal/.test(x.name)));
+for (const w of ['tim', 'mona', 'hana', 'pol']) { r = await call('pipList', [w, '1234']); ok('not sent to ' + w, !(r.debt && r.debt.due.length)); }
+r = await call('debtTalked', ['mona', '1234', 'st_tim', 'x']); ok('only leadership marks it', !r.ok && r.err === 'not_authorized');
+r = await call('getMyBoot', ['stu', '1234']); ok('leadership’s glance counts them', r.pips.debt === 3);
+r = await call('debtTalked', ['stu', '1234', 'st_tim', 'Pays $50 a month. Dee talks with Tim.']); ok('talked about: put away with the note', r.ok && r.debt.due.length === 2 && r.debt.done[0].last.note.includes('$50'));
+{ const d = JSON.parse(mem.get('debtTalk:siemreap')); d.st_tim.at = new Date(Date.now() - 29 * 864e5).toISOString(); mem.set('debtTalk:siemreap', JSON.stringify(d)); }
+r = await call('pipList', ['stu', '1234']); ok('back after four weeks while still owed, with the last note', r.debt.due[0].name === 'Tim Mentor' && r.debt.due[0].last.note.includes('$50'));
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

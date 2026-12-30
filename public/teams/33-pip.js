@@ -100,6 +100,9 @@ var PC_TX={
   agH:{en:'Staff to talk about',km:'បុគ្គលិកដែលត្រូវពិភាក្សា'}, agS:{en:'Only the leadership team sees this. It isn’t kept in the meeting’s record.',km:'មានតែក្រុមដឹកនាំទេដែលឃើញ។ វាមិនត្រូវបានរក្សាទុកក្នុងកំណត់ត្រាប្រជុំទេ។'},
   by:{en:'Brought by {name}, their mentor',km:'លើកឡើងដោយ {name} ដែលជាអ្នកណែនាំ'}, dec:{en:'What did we decide? {name} reads this.',km:'តើយើងបានសម្រេចអ្វី? {name} នឹងអានវា។'},
   dPlan:{en:'Start an improvement plan',km:'ចាប់ផ្តើមផែនការកែលម្អ'}, dMen:{en:'Keep walking with them',km:'បន្តដើរជាមួយពួកគេ'}, dWait:{en:'Not ready? Leave it here and it stays for the next meeting.',km:'មិនទាន់រួចរាល់? ទុកវានៅទីនេះ ហើយវានឹងនៅសម្រាប់ការប្រជុំលើកក្រោយ។'},
+  fees:{en:'Behind on staff fees',km:'យឺតយ៉ាវក្នុងការបង់ថ្លៃបុគ្គលិក'}, feesS:{en:'More than 90 days late, from the finance office’s report of {d}.',km:'យឺតជាង ៩០ ថ្ងៃ តាមរបាយការណ៍របស់ការិយាល័យហិរញ្ញវត្ថុ ថ្ងៃ {d}។'}, owes:{en:'Owes ${t} · ${o} is over 90 days late',km:'ជំពាក់ ${t} · ${o} យឺតជាង ៩០ ថ្ងៃ'},
+  feeQ:{en:'What did we decide? (a payment plan, who talks with them)',km:'តើយើងបានសម្រេចអ្វី? (ផែនការបង់ប្រាក់ និងអ្នកណានិយាយជាមួយពួកគេ)'}, feeOk:{en:'Talked about it',km:'បានពិភាក្សាហើយ'}, feeBack:{en:'They come back in 4 weeks if it is still owed.',km:'ពួកគេនឹងបង្ហាញម្តងទៀតក្នុងរយៈពេល ៤ សប្តាហ៍ ប្រសិនបើនៅតែជំពាក់។'},
+  feeLast:{en:'Last time',km:'លើកមុន'}, near:{en:'Getting close: 2 to 3 months late',km:'ជិតដល់៖ យឺត ២ ទៅ ៣ ខែ'}, nearO:{en:'owes ${t}',km:'ជំពាក់ ${t}'},
   dOk:{en:'Decided. Their mentor has been told.',km:'បានសម្រេចហើយ។ អ្នកណែនាំរបស់ពួកគេត្រូវបានជូនដំណឹង។'}, lately:{en:'Decided lately',km:'បានសម្រេចថ្មីៗ'},
   bellYes:{en:'Leadership agreed to an improvement plan for {name}. You can write it now.',km:'ក្រុមដឹកនាំបានយល់ព្រមលើផែនការកែលម្អសម្រាប់ {name}។ អ្នកអាចសរសេរវាឥឡូវនេះ។'}, bellBack:{en:'Leadership talked about {name}. Read what they decided.',km:'ក្រុមដឹកនាំបានពិភាក្សាអំពី {name}។ សូមអានអ្វីដែលពួកគេសម្រេច។'},
   signQ:{en:'Type your full name to sign',km:'វាយឈ្មោះពេញរបស់អ្នក ដើម្បីចុះហត្ថលេខា'}, sign:{en:'I’ve read it and I understand. Sign',km:'ខ្ញុំបានអាន ហើយយល់។ ចុះហត្ថលេខា'}, signed:{en:'Signed',km:'បានចុះហត្ថលេខា'}, signNo:{en:'Type your name to sign it.',km:'សូមវាយឈ្មោះរបស់អ្នក ដើម្បីចុះហត្ថលេខា។'},
@@ -144,20 +147,32 @@ function pipMenteeCardHtml_(m){
   return h+'</div>';
 }
 /* " · 🔒 1" after the agenda's count: staff waiting to be talked about */
-function pcUpSay_(){ if(!S.me || (typeof brOn_==='function' && brOn_())) return ''; var n=S.pips ? pcRows_().filter(function(c){ return c.canDecide && c.person.campus===S.me.campus; }).length : (S.pipGlance||{}).up||0; return n ? ' · 🔒 '+n : ''; }
+function pcUpSay_(){ if(!S.me || (typeof brOn_==='function' && brOn_())) return ''; var n=S.pips ? pcRows_().filter(function(c){ return c.canDecide && c.person.campus===S.me.campus; }).length+pcFees_().due.length : ((S.pipGlance||{}).up||0)+((S.pipGlance||{}).debt||0); return n ? ' · 🔒 '+n : ''; }
+/* staff fees more than 90 days late (debtTalk_ in api.js) */
+function pcFees_(){ var d=(S.pips && S.pips.debt)||{}; return { asOf:d.asOf||'', due:d.due||[], near:d.near||[], done:d.done||[] }; }
+function pcFeesHtml_(){
+  var D=pcFees_(), T=pcT_(), m=function(n){ return Number(n||0).toLocaleString('en-US'); }; if(!D.due.length && !D.near.length && !D.done.length) return '';
+  var last=function(r){ return r.last ? '<div class="pcDec"><small>'+esc(pc_('feeLast'))+' · '+esc(pipDate_(String(r.last.at).slice(0,10)))+(r.last.byName ? ' · '+esc(r.last.byName) : '')+' · $'+m(r.last.amt)+'</small>'+(r.last.note ? '<p class="pipText">'+esc(r.last.note)+'</p>' : '')+'</div>' : ''; };
+  return '<div id="pcFees"><div class="lbListH">💵 '+esc(pc_('fees'))+'</div>'+
+    (D.due.length ? '<p class="hint" style="margin:0 0 8px">'+esc(pc_('feesS',{ d:pipDate_(D.asOf)||'—' }))+'</p><div class="card pcAg">'+D.due.map(function(r){ var k='$'+r.key, on=!!T.open[k];
+      return '<div class="pcRow" data-pcfee="'+esc(r.key)+'"><button class="pipRow" data-pc="open|'+esc(k)+'" aria-expanded="'+on+'">'+avatarHtml({ id:r.id, name:r.name, photo:r.photo },'sm')+'<span class="rowName"><strong>'+esc(r.name)+'</strong><div class="pmeta">'+esc(pc_('owes',{ t:m(r.tot), o:m(r.old) }))+'</div></span><span class="ooChev">'+(on?'▾':'›')+'</span></button>'+
+        (on ? last(r)+'<label class="pipK" for="pcFee_'+esc(r.key)+'">'+esc(pc_('feeQ'))+'</label><textarea class="pipIn" id="pcFee_'+esc(r.key)+'" data-pcdec="'+esc(k)+'" rows="2" maxlength="600">'+esc(T.dec[k]||'')+'</textarea><div class="pipActs"><button class="btn" data-pc="fee|'+esc(k)+'">✓ '+esc(pc_('feeOk'))+'</button></div><p class="hint" style="margin:0 0 8px">'+esc(pc_('feeBack'))+'</p>' : '')+'</div>'; }).join('')+'</div>' : '')+
+    [['near',D.near],['feeOk',D.done]].map(function(g){ return g[1].length ? '<details class="lkOld"><summary>'+esc(pc_(g[0]))+' · '+g[1].length+'</summary>'+g[1].map(function(r){ return '<div class="lkOldR"><span><b>'+esc(r.name)+'</b><small>'+esc(pc_('nearO',{ t:m(r.tot) }))+(g[0]==='feeOk' && r.last && r.last.note ? ' — '+esc(r.last.note) : '')+'</small></span></div>'; }).join('')+'</details>' : ''; }).join('')+'</div>';
+}
 /* On leadership's agenda, under the list: the staff their mentors have brought. Never in the Advisory Board's room. */
 function pipAgendaHtml_(){
   if(!pipOn_() || !S.me || (S.me.dept!==BL_DEPT && !S.me.isAdmin) || (typeof brOn_==='function' && brOn_())) return '';
   if(!S.pipLoading && !S.pipErr && (!S.pips || Date.now()-(S.pipsAt||0)>120000)) setTimeout(function(){ if(!S.pipLoading && document.getElementById('lkAgenda')) pipLoad_(); }, 0);
-  var T=pcT_(), here=pcRows_().filter(function(c){ return c.person.campus===S.me.campus; }), up=here.filter(function(c){ return c.canDecide; }), old=here.filter(function(c){ return !c.canDecide && c.decision && !c.iMentor; });
-  if(!up.length && !old.length) return '';
-  return '<section id="pcAgenda"><h3>🔒 '+esc(pc_('agH'))+(up.length ? ' <small>· '+up.length+'</small>' : '')+'</h3><p class="hint" style="margin:0 0 8px">'+esc(pc_('agS'))+'</p>'+
+  var T=pcT_(), here=pcRows_().filter(function(c){ return c.person.campus===S.me.campus; }), up=here.filter(function(c){ return c.canDecide; }), old=here.filter(function(c){ return !c.canDecide && c.decision && !c.iMentor; }), fee=pcFeesHtml_();
+  if(!up.length && !old.length && !fee) return '';
+  var n=up.length+pcFees_().due.length;
+  return '<section id="pcAgenda"><h3>🔒 '+esc(pc_('agH'))+(n ? ' <small>· '+n+'</small>' : '')+'</h3><p class="hint" style="margin:0 0 8px">'+esc(pc_('agS'))+'</p>'+
     (up.length ? '<div class="card pcAg">'+up.map(function(c){ var on=!!T.open[c.id], men=pcFirst_(c.byName), sg=['told','again','others'].filter(function(k){ return c.signs[k]; });
       return '<div class="pcRow" data-pcrow="'+esc(c.id)+'"><button class="pipRow" data-pc="open|'+esc(c.id)+'" aria-expanded="'+on+'">'+avatarHtml(c.person,'sm')+'<span class="rowName"><strong>'+esc(c.person.name)+'</strong><div class="pmeta">'+esc(pc_('by',{ name:c.byName }))+'</div></span><span class="ooChev">'+(on?'▾':'›')+'</span></button>'+
         (on ? pcNotes_(c)+(sg.length ? '<ul class="pcSigns">'+sg.map(function(k){ return '<li>✓ '+esc(pc_(k))+'</li>'; }).join('')+'</ul>' : '')+
           '<label class="pipK" for="pcDec_'+esc(c.id)+'">'+esc(pc_('dec',{ name:men }))+'</label><textarea class="pipIn" id="pcDec_'+esc(c.id)+'" data-pcdec="'+esc(c.id)+'" rows="2" maxlength="1000">'+esc(T.dec[c.id]||'')+'</textarea>'+
           '<div class="pipActs"><button class="btn" data-pc="plan|'+esc(c.id)+'">📋 '+esc(pc_('dPlan'))+'</button><button class="btn ghost" data-pc="mentor|'+esc(c.id)+'">🤝 '+esc(pc_('dMen'))+'</button></div><p class="hint" style="margin:0 0 8px">'+esc(pc_('dWait'))+'</p>' : '')+'</div>'; }).join('')+'</div>' : '')+
-    (old.length ? '<details class="lkOld"><summary>✓ '+esc(pc_('lately'))+' · '+old.length+'</summary>'+old.map(function(c){ return '<div class="lkOldR"><span><b>'+esc(c.person.name)+'</b><small>'+esc(pc_(c.decision.kind==='plan' ? 's3' : 'dMen'))+(c.decision.note ? ' — '+esc(c.decision.note) : '')+'</small></span></div>'; }).join('')+'</details>' : '')+'</section>';
+    (old.length ? '<details class="lkOld"><summary>✓ '+esc(pc_('lately'))+' · '+old.length+'</summary>'+old.map(function(c){ return '<div class="lkOldR"><span><b>'+esc(c.person.name)+'</b><small>'+esc(pc_(c.decision.kind==='plan' ? 's3' : 'dMen'))+(c.decision.note ? ' — '+esc(c.decision.note) : '')+'</small></span></div>'; }).join('')+'</details>' : '')+fee+'</section>';
 }
 function bindPipCare_(){
   var T=pcT_(), ta=document.getElementById('pcText'); if(ta) ta.oninput=function(){ T.text=ta.value; };
@@ -170,6 +185,7 @@ function bindPipCare_(){
     if(op==='cancel'){ T.add=''; T.text=''; return render(); }
     if(op==='open'){ T.open[id]=!T.open[id]; return render(); }
     if(op==='save'){ if(!T.text.trim()) return showMsg(pc_('empty')); return pipCall_('pipCare', ['note', { staffId:id, text:T.text }], function(){ T.add=''; T.text=''; }); }
+    if(op==='fee') return pipCall_('debtTalked', [id.slice(1), T.dec[id]||''], function(){ delete T.dec[id]; delete T.open[id]; });
     if(op==='plan' || op==='mentor') return pipCall_('pipCare', ['decide', { id:id, kind:op, note:T.dec[id]||'' }], function(){ delete T.dec[id]; showMsg(pc_('dOk')); });
     if(op==='up' && !gpAsk_(pc_('upQ',{ name:pcFirst_(c && c.person.name) }))) return;
     if(op==='close' && !gpAsk_(pc_('betterQ'))) return;
