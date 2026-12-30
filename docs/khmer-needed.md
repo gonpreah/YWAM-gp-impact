@@ -11642,3 +11642,20 @@ Read out by a screen reader; {name} is the page it goes to.
 - Copy as text → ចម្លងជាអក្សរ
 - Copied. Paste it in the group chat. → បានចម្លង។ បិទភ្ជាប់ក្នុងក្រុមជជែក។
 - Share → ចែករំលែក
+
+## 323. The structure: adding someone keeps the ministry they are in (Dec 2026) — draft Khmer to review
+- Someone already in a ministry stays there and serves here too. → អ្នកដែលនៅក្នុងការបម្រើមួយរួចហើយ នៅតែនៅទីនោះ ហើយបម្រើនៅទីនេះផងដែរ។
+- Make main → ធ្វើជាចម្បង
+- {name} is in {box} too, and still in {main} → {name} ក៏នៅក្នុង {box} ដែរ ហើយនៅតែនៅក្នុង {main}
+- Add here too → បន្ថែមនៅទីនេះផងដែរ
+- Move here → ផ្លាស់មកទីនេះ
+
+## 324. The structure: the year and its quarters (Dec 2026) — draft Khmer to review
+- over → ចប់ហើយ
+- Whole year → ពេញមួយឆ្នាំ
+- A plan for later: nobody’s profile changes. You can make Q{q} {year} live once it is the next quarter. → ផែនការសម្រាប់ពេលក្រោយ៖ ប្រវត្តិរូបគ្មាននរណាផ្លាស់ប្ដូរទេ។ អ្នកអាចធ្វើឱ្យ Q{q} {year} ដំណើរការ នៅពេលវាជាត្រីមាសបន្ទាប់។
+- Where everyone is planned to be. Tap a quarter to change it. → កន្លែងដែលគ្រោងថាអ្នករាល់គ្នានឹងនៅ។ ចុចលើត្រីមាសមួយដើម្បីប្ដូរ។
+- Changing during the year → ផ្លាស់ប្ដូរក្នុងឆ្នាំ
+- Nobody yet. Open a later quarter and make a change there. → មិនទាន់មាននរណាទេ។ បើកត្រីមាសក្រោយ ហើយធ្វើការផ្លាស់ប្ដូរនៅទីនោះ។
+- In the same place all year → នៅកន្លែងដដែលពេញមួយឆ្នាំ
+- {campus} · {year} → {campus} · {year}

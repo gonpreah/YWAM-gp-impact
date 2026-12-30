@@ -4370,7 +4370,6 @@ function attInHtml_(){
       '<label for="attTitle">Title</label><input type="text" id="attTitle" data-attf="title" maxlength="120" placeholder="e.g. Audit 2026, Bank letter" value="'+esc(F.title)+'">'+
       '<label for="attDate">Date it is for <span class="ls">(if it has one)</span></label><input type="date" id="attDate" data-attf="date" value="'+esc(F.date)+'">'+
       '<label for="attNote">Note <span class="ls">(optional)</span></label><input type="text" id="attNote" data-attf="note" maxlength="400" placeholder="What it is, who it is from" value="'+esc(F.note)+'">'+
-      '<input type="file" id="attFile" accept="'+ATT_ACCEPT+'" hidden>'+
       '<div class="inBtns"><button class="btn" id="attPick"'+(B?' disabled':'')+'>'+(B ? esc(B) : '📎 Choose a file and add it')+'</button></div>'+
       '<p class="inTip" style="margin-top:8px">PDF, photos (JPEG, PNG), Excel or CSV, Word, PowerPoint — up to about 20 MB.</p>'+
     '</div>';
@@ -4433,6 +4432,9 @@ function attRemove_(id){
     if(d && d.ok){ ATT=d.att||[]; render(); toast('Removed'); } else toast('It couldn’t be removed — try again'); })
   .catch(function(){ toast('No connection — try again'); });
 }
+/* the file box lives outside the page's own drawing: inside it, a redraw while the phone's file chooser was open (the "Saved" line, a
+   newer copy coming in) threw the box away, and the file picked went nowhere with nothing said (30 Dec 2026) */
+(function(){ var i=document.createElement('input'); i.type='file'; i.id='attFile'; i.accept=ATT_ACCEPT; i.hidden=true; document.body.appendChild(i); })();
 document.addEventListener('input', function(e){ var k=e.target.dataset && e.target.dataset.attf; if(!k) return; (S.attF||(S.attF={}))[k]=e.target.value; });
 document.addEventListener('change', function(e){ var k=e.target.dataset && e.target.dataset.attf; if(k){ (S.attF||(S.attF={}))[k]=e.target.value; return; }
   if(e.target.id!=='attFile') return; var f=e.target.files && e.target.files[0]; e.target.value=''; if(f) attUpload_(f); });

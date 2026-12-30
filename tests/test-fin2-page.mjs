@@ -171,6 +171,7 @@ ok('a joint ABA used before is offered again', await page.evaluate(() => { advFo
 await page.evaluate(() => { S.tab = 'input'; render(); });
 ok('Input ends with Other attachments', await page.evaluate(() => { const c = [...document.querySelectorAll('#pane .inCard')]; return c.length && c[c.length - 1].id === 'inAtt' && /Other attachments/.test(c[c.length - 1].innerText); }));
 await page.click('#inAtt summary'); await page.fill('#attTitle', 'Audit letter'); await page.fill('#attNote', 'From the auditor');
+ok('a redraw while a file is being chosen doesn’t lose the box it goes to', await page.evaluate(() => { const a = document.getElementById('attFile'); render(); return document.getElementById('attFile') === a; }));
 await page.setInputFiles('#attFile', { name: 'audit.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made up') });
 for (let i = 0; i < 40 && !(((mem['fin2att:siemreap'] || {}).list || []).length && /Audit letter/.test(await page.$eval('#inAtt', e => e.innerText))); i++) await page.waitForTimeout(500);
 ok('a PDF is added and listed', /Audit letter/.test(await page.$eval('#inAtt', e => e.innerText)) && (mem['fin2att:siemreap'] || {}).list && mem['fin2att:siemreap'].list.length === 1);

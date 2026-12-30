@@ -324,21 +324,14 @@ function sbSheetHtml_(M, sh){
     h+=inBox.length ? '<div class="sbRows">'+inBox.map(function(id){ var p=M.people[id], L=leads.indexOf(id)>-1, A=alsoIn.indexOf(id)>-1 && M.placed[id]!==key;
         return '<div class="sbRow">'+avatarHtml(p,'sm')+'<span class="sbRowName">'+esc(p.name)+(p.extra?' <span class="hint">· '+esc(t('typed in'))+'</span>':'')+(A?' <span class="sbAlsoTag">'+esc(t('also'))+'</span>':'')+'</span>'+
           (isMin ? '<button type="button" class="sbLeadBtn'+(L?' on':'')+'" data-sblead="'+esc(key)+'|'+esc(id)+'">'+(L?'👑 '+esc(t('Leader')):esc(t('Make leader')))+'</button>' : '')+
+          (A && (M.placed[id]||'').indexOf(BL_DEPT+'|')!==0 ? '<button type="button" class="sbLeadBtn" data-sbmain="'+esc(key)+'|'+esc(id)+'">'+esc(t('Make main'))+'</button>' : '')+
           (A ? '<button type="button" class="gptX" data-sbalsorm="'+esc(key)+'|'+esc(id)+'" aria-label="'+esc(gpT('{name} no longer also serves here',{name:p.name}))+'">×</button>'
              : '<button type="button" class="gptX" data-sbout="'+esc(id)+'" aria-label="'+esc(gpT('Take {name} out',{name:p.name}))+'">×</button>')+'</div>'; }).join('')+'</div>'
       : '<p class="sub" style="margin:4px 0 10px">'+esc(t('Nobody here yet.'))+'</p>';
     var cand=M.order.filter(function(id){ return inBox.indexOf(id)===-1; }).map(function(id){ var p=M.people[id], w=M.placed[id];
-      return { id:id, name:p.name, sub: w==='_students' ? t('Student') : w ? sbBoxName_(w) : t('Not on the chart'), first: !w, group: !w ? t('Not on the chart yet') : t('Everyone else') }; });
-    h+='<div class="sbAdd"><div class="eyebrow">'+esc(t('Add people'))+'</div>'+ppickHtml_({ key:'sb', people:cand, placeholder:t('Type a name…'), onPick:function(id){ sbMove_(id, key); } })+'</div>';
-    /* someone in two ministries (Nov 2026, Andrew: "put people in multiple ministries"): add them here as well, keeping the
-       main ministry they have — the same "also" as Also serves in… on their own sheet */
-    if(isMin){
-      var cand2=M.order.filter(function(id){ var w=M.placed[id]; return inBox.indexOf(id)===-1 && w && w!=='_students' && w!==key && M.alsoOf(id).length<SB_ALSO_MAX; })
-        .map(function(id){ return { id:id, name:M.people[id].name, sub:gpT('Stays in {box}',{box:sbBoxName_(M.placed[id])}), group:t('Everyone else') }; });
-      if(cand2.length) h+='<div class="sbAdd" id="sbAddAlso"><div class="eyebrow">'+esc(t('Also serves here'))+'</div>'+
-        ppickHtml_({ key:'sbalso', people:cand2, placeholder:t('Type a name…'), onPick:function(id){ sbAlsoAdd_(id, key); } })+
-        '<p class="hint" style="margin:4px 0 0">'+esc(t('For someone in two ministries: they keep their main one and serve here too.'))+'</p></div>';
-    }
+      return { id:id, name:p.name, sub: w==='_students' ? t('Student') : w ? (sbStays_(M, id, key) ? gpT('Stays in {box}',{box:sbBoxName_(w)}) : sbBoxName_(w)) : t('Not on the chart'), first: !w, group: !w ? t('Not on the chart yet') : t('Everyone else') }; });
+    h+='<div class="sbAdd"><div class="eyebrow">'+esc(t('Add people'))+'</div>'+ppickHtml_({ key:'sb', people:cand, placeholder:t('Type a name…'), onPick:function(id){ sbPut_(id, key); } })+
+      (isMin ? '<p class="hint" id="sbAddHint" style="margin:4px 0 0">'+esc(t('Someone already in a ministry stays there and serves here too.'))+'</p>' : '')+'</div>';
     h+='<div class="sbAdd"><div class="eyebrow">'+esc(t('Someone not in the app yet'))+'</div><div class="sbNewRow"><input type="text" id="sbNewName" maxlength="60" placeholder="'+esc(t('Their name'))+'">'+
       '<button type="button" class="btn small" id="sbNewAdd" data-sbnewkey="'+esc(key)+'">'+esc(t('Add'))+'</button></div>'+
       '<p class="hint" style="margin:4px 0 0">'+esc(t('For someone coming this quarter. It is only on this chart.'))+'</p></div>';
@@ -420,6 +413,11 @@ function sbChange_(fn){
   render();
 }
 var _sbSaveT=null;
+/* a later quarter with no changes of its own starts from this one: asked for again after a change here */
+function sbLaterStale_(c){
+  Object.keys(S.structCache).forEach(function(k){ var x=S.structCache[k]; if(!x || !x.plan || k===c.key) return;
+    for(var y=c.year; y<=c.year+1; y++) for(var q=1; q<=4; q++) if(y*10+q>c.year*10+c.q && k===sbKey_(c.campus, y, q) && (x.plan.inherited || !x.plan.leads)) delete S.structCache[k]; });
+}
 function sbSave_(){
   var B=sbState_(), c=B.cur; if(!c) return;
   B.saving++; B.saved=0;
@@ -431,7 +429,7 @@ function sbSave_(){
       if(d && d.ok && d.applied && d.applied.length) sbPatchRoster_(d.applied);   // a live quarter: those profiles changed just now
       if(B.saving!==n) return;   // a newer change is on its way
       B.saving=0;
-      if(d && d.ok){ B.saved=Date.now(); if(d.doc){ cache.doc=d.doc; cache.source='saved'; } if(d.diff) cache.diff=d.diff; if(cache.plan && d.plan) cache.plan.live=d.plan.live||null; }
+      if(d && d.ok){ B.saved=Date.now(); if(d.doc){ cache.doc=d.doc; cache.source='saved'; } if(d.diff) cache.diff=d.diff; if(cache.plan && d.plan) cache.plan.live=d.plan.live||null; sbLaterStale_(c); }
       else showMsg(d && d.err==='not_authorized' ? t('Only Campus Leadership and admins can change the structure.') : t('Could not save'));
       var done=(d && d.ok && d.applied || []).filter(function(x){ return !x.waits; });   // a move that waits for an admin changed no profile
       if(done.length) showMsg(done.length===1 ? gpT('{name}’s profile is updated',{name:done[0].name}) : gpT('{n} profiles updated',{n:done.length}));
@@ -441,6 +439,16 @@ function sbSave_(){
   }, 450);
 }
 function sbDropLeads_(p, id, except){ var keep=(p.also && p.also[id]) || []; Object.keys(p.leads||{}).forEach(function(k){ if(k===except || keep.indexOf(k)>-1) return; p.leads[k]=p.leads[k].filter(function(x){ return x!==id; }); if(!p.leads[k].length) delete p.leads[k]; }); }
+/* ＋ on a ministry ADDS a person (30 Dec 2026, Andrew: "I put them in YDC, but when I try to add them into the evangelism team, it takes
+   them out of the YDC"): someone who already has a place keeps it and serves here too. Only someone with no place yet — or a Director's
+   spot, Campus Leadership, a student — is moved. */
+function sbStays_(M, id, key){ var w=M.placed[id]; return !!w && w!=='_students' && w!==key && sbIsMin_(key); }
+function sbPut_(id, key){
+  var M=sbCurModel_(); if(!M || !sbStays_(M, id, key)){ sbMove_(id, key); return; }
+  var why=sbDropWhy_(M, id, key); if(why){ showMsg(why, 4000); return; }
+  var name=M.people[id].name, main=M.placed[id];
+  sbAlsoAdd_(id, key); showMsg(gpT('{name} is in {box} too, and still in {main}',{name:name, box:sbBoxName_(key), main:sbBoxName_(main)}), 4500);
+}
 function sbMove_(id, target){
   if(!target) return;
   if(target==='_students'){ sbState_().sheet={ kind:'school', id:id }; render(); return; }
@@ -466,7 +474,7 @@ function sbMove_(id, target){
 }
 /* ---- a face let go on a box (Nov 2026, Uriah: "easily move them around … assign first / primary, secondary jobs") ----
    A solid face (their main job) on a ministry, when they already have a main job somewhere else: a small chooser right
-   there — Main job here (moves them) or Second job here (dashed). With no place yet they just land. A dashed face is
+   there — Add here too (dashed; the main job stays) or Move here (moves them). With no place yet they just land. A dashed face is
    that one second job: on another ministry it moves there, on the tray it comes off; the main job stays put. A Director
    spot, Campus Leadership, Students and the tray take a solid face as before, with no question. */
 function sbCurModel_(){ var c=S.sb && S.sb.cur; return c ? sbModel_(c.campus, sbPlan_(c.campus, c.year, c.q)) : null; }
@@ -503,9 +511,9 @@ function sbDropHtml_(M, D){
   return '<div class="sbScrim sbDropScrim" id="sbDropScrim"></div>'+
     '<div class="sbDrop" id="sbDrop" role="dialog" aria-modal="true" aria-label="'+esc(gpT('{name} in {box}',{name:p.name, box:sbBoxName_(D.to)}))+'" style="left:'+left+'px;top:'+top+'px;width:'+W+'px">'+
     '<div class="sbDropHead">'+avatarHtml(p,'sm')+'<div><b>'+esc(p.name)+'</b><span>→ '+esc(sbBoxName_(D.to))+'</span></div></div>'+
-    '<button type="button" class="btn sbDropMain" id="sbDropMain">⭐ '+esc(t('Main job here'))+'<span>'+esc(gpT('moves from {box}',{box:sbBoxName_(cur)}))+'</span></button>'+
     (why ? '<p class="hint sbDropWhy" id="sbDropWhy">'+esc(why)+'</p>'
-         : '<button type="button" class="btn ghost sbDropAlso" id="sbDropAlso">'+esc(t('Second job here'))+'<span>'+esc(gpT('stays in {box} too',{box:sbBoxName_(cur)}))+'</span></button>')+
+         : '<button type="button" class="btn sbDropAlso" id="sbDropAlso">＋ '+esc(t('Add here too'))+'<span>'+esc(gpT('stays in {box} too',{box:sbBoxName_(cur)}))+'</span></button>')+
+    '<button type="button" class="btn ghost sbDropMain" id="sbDropMain">'+esc(t('Move here'))+'<span>'+esc(gpT('moves from {box}',{box:sbBoxName_(cur)}))+'</span></button>'+
     '<button type="button" class="linkbtn" id="sbDropCancel">'+esc(t('Cancel'))+'</button></div>';
 }
 /* the nearest box to where a face was let go: the one under the pointer, else one within a finger's width (the gaps
@@ -716,7 +724,7 @@ function bindSbEdit_(v, B, c, on){
       f.addEventListener('pointermove', move); f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end);
     };
   });
-  document.querySelectorAll('[data-sbbox]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); gpTap(); if(S.ppick){ S.ppick.sb={ q:'' }; S.ppick.sbalso={ q:'' }; } B.sheet={ kind:'box', key:b.getAttribute('data-sbbox') }; render(); }; });
+  document.querySelectorAll('[data-sbbox]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); gpTap(); if(S.ppick){ S.ppick.sb={ q:'' }; } B.sheet={ kind:'box', key:b.getAttribute('data-sbbox') }; render(); }; });
   var tq=document.getElementById('sbTrayQ');
   if(tq) tq.oninput=function(){ B.trayQ=tq.value; var pos=tq.selectionStart; render(); var t2=document.getElementById('sbTrayQ'); if(t2){ t2.focus(); try{ t2.setSelectionRange(pos, pos); }catch(err){} } };
   // the chooser after a drop: main job or second job
@@ -784,14 +792,43 @@ function bindSbLook_(){
 }
 
 /* ---- Campus Leadership → My Ministry → Structure ---- */
+var SB_MONTHS=[['Jan','Mar'],['Apr','Jun'],['Jul','Sep'],['Oct','Dec']];
+function sbMonths_(q){ return SB_MONTHS[q-1].map(function(m){ return t(m); }).join('–'); }
+function sbFar_(Q){ var n=nextQuarter_(); return Q.year*10+Q.q > n.year*10+n.q; }
+/* the year at a glance: each person once, their quarters run together while nothing changes ("Q1–Q2 YDC → Q3–Q4 Evangelism"); those who
+   move come first. A tap on a stretch opens that quarter. Read from the four quarters' own plans; nothing is stored. */
+function sbYearHtml_(campus, year){
+  var now=new Date().getFullYear()*10+currentQuarter_(), qs=[1,2,3,4].filter(function(q){ return year*10+q>=now; }), wait=false, bad=false, M={};
+  qs.forEach(function(q){ var k=sbKey_(campus, year, q); if(S.structError[k]) bad=true; else if(!S.structCache[k]){ wait=true; sbLoad_(campus, year, q); } else M[q]=sbModel_(campus, sbPlan_(campus, year, q)); });
+  if(bad) return '<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><button class="btn ghost" id="sbRetry">'+esc(t('Try again'))+'</button></div>';
+  if(wait) return '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
+  var ids=[], ppl={}; qs.forEach(function(q){ M[q].order.forEach(function(id){ if(!ppl[id]){ ppl[id]=M[q].people[id]; ids.push(id); } }); });
+  var at=function(q, id){ var m=M[q], w=m.placed[id]; if(!w) return { k:'_', main:t('Not on the chart'), also:[] };
+    if(w==='_students'){ var sc=String(m.plan.students[id]||'').toUpperCase(); return { k:'s'+sc, main:'🎓 '+sc, also:[] }; }
+    var al=m.alsoOf(id); return { k:w+'~'+al.slice().sort().join(','), main:sbKeyShort_(w), also:al.map(sbKeyShort_) }; };
+  var rows=ids.map(function(id){ var runs=[]; qs.forEach(function(q){ var a=at(q, id), L=runs[runs.length-1]; if(L && L.a.k===a.k) L.to=q; else runs.push({ from:q, to:q, a:a }); }); return { id:id, runs:runs }; });
+  var moves=rows.filter(function(r){ return r.runs.length>1; }), still=rows.filter(function(r){ return r.runs.length===1; });
+  var row=function(r){ return '<div class="sbYr" data-sbyr="'+esc(r.id)+'">'+avatarHtml(ppl[r.id],'sm')+'<div><b>'+esc(ppl[r.id].name)+'</b><div class="sbRuns">'+r.runs.map(function(x){
+      return '<button type="button" class="sbRun'+(x.a.k==='_'?' off':'')+'" data-sbq="'+year+'|'+x.from+'"><small>'+(x.from===x.to ? 'Q'+x.from : 'Q'+x.from+'–Q'+x.to)+'</small> '+esc(x.a.main)+(x.a.also.length ? ' <i>+ '+x.a.also.map(esc).join(', ')+'</i>' : '')+'</button>'; }).join('<span class="sbArrow" aria-hidden="true">→</span>')+'</div></div></div>'; };
+  return '<div class="card" id="sbYear"><b class="sbYearH">'+esc(gpT('{campus} · {year}',{campus:campusShort(campus), year:year}))+'</b><p class="sub" style="margin:2px 0 10px">'+esc(t('Where everyone is planned to be. Tap a quarter to change it.'))+'</p>'+
+    '<div class="eyebrow" id="sbYearMoves">'+esc(t('Changing during the year'))+' · '+moves.length+'</div>'+(moves.length ? moves.map(row).join('') : '<p class="hint">'+esc(t('Nobody yet. Open a later quarter and make a change there.'))+'</p>')+
+    '<details class="sbStill"'+(moves.length ? '' : ' open')+'><summary>'+esc(t('In the same place all year'))+' · '+still.length+'</summary>'+still.map(row).join('')+'</details></div>';
+}
 function sbLeadHtml_(){
   var B=sbState_(), campus=B.campus || S.me.campus, Q=sbQuarter_(), now={ year:new Date().getFullYear(), q:currentQuarter_() }, nx=nextQuarter_();
   if(!S.me.isAdmin) campus=S.me.campus;
   var h='<div class="sbTop"><div><h3 style="margin:0">🗺️ '+esc(t('The structure'))+'</h3><p class="sub" style="margin:2px 0 0">'+
     esc(t('Who is in which department and ministry this quarter, and who leads. Make the quarter live and it becomes everyone’s profile.'))+'</p></div></div>';
-  h+='<div class="sbPick"><div class="deptChips" style="margin:0">'+[[now.year, now.q, t('now')],[nx.year, nx.q, t('next')]].map(function(x){
-    var on=x[0]===Q.year && x[1]===Q.q; return '<button class="deptChip'+(on?' on':'')+'" data-sbq="'+x[0]+'|'+x[1]+'">Q'+x[1]+' '+x[0]+' · '+esc(x[2])+'</button>'; }).join('')+'</div>'+
+  /* the year and its four quarters (30 Dec 2026, Andrew: "show the year in all the quarters … see in advance where people will be"): any
+     quarter from this one to the end of next year; one that is over is in Team → Structure. Whole year: everyone's path through it. */
+  h+='<div class="sbYearRow"><div class="deptChips" style="margin:0" id="sbYears">'+[now.year, now.year+1].map(function(y){
+      return '<button class="deptChip'+(y===Q.year?' on':'')+'" data-sbyear="'+y+'" aria-pressed="'+(y===Q.year)+'">'+y+'</button>'; }).join('')+'</div>'+
+    '<div class="sbQs" id="sbQs">'+[1,2,3,4].map(function(q){ var past=Q.year*10+q<now.year*10+now.q, on=!B.whole && q===Q.q, tag=Q.year===now.year && q===now.q ? t('now') : Q.year===nx.year && q===nx.q ? t('next') : past ? t('over') : '';
+      return '<button class="sbQ'+(on?' on':'')+'" data-sbq="'+Q.year+'|'+q+'" aria-pressed="'+on+'"'+(past?' disabled':'')+'><b>Q'+q+'</b><small>'+esc(tag || sbMonths_(q))+'</small></button>'; }).join('')+
+      '<button class="sbQ sbQall'+(B.whole?' on':'')+'" id="sbWhole" aria-pressed="'+(!!B.whole)+'"><b>📅</b><small>'+esc(t('Whole year'))+'</small></button></div></div>';
+  h+='<div class="sbPick">'+
     (S.me.isAdmin ? '<div class="deptChips" style="margin:0">'+CAMPUSES.map(function(c){ return '<button class="deptChip'+(c.id===campus?' on':'')+'" data-sbcampus="'+esc(c.id)+'">'+esc(t(c.short))+'</button>'; }).join('')+'</div>' : '')+'</div>';
+  if(B.whole) return h+sbYearHtml_(campus, Q.year);
   var key=sbKey_(campus, Q.year, Q.q);
   if(S.structError[key]) return h+'<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><button class="btn ghost" id="sbRetry">'+esc(t('Try again'))+'</button></div>';
   if(!S.structCache[key]){ sbLoad_(campus, Q.year, Q.q); return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>'; }
@@ -802,7 +839,9 @@ function sbLeadHtml_(){
   B.canEdit=can;
   if(!B.full) h+=sbLookHtml_(look);
   if(can && !B.full) h+='<div class="sbModeRow">'+sbModeHtml_()+'<span class="sub sbModeSub">'+esc(edit ? (look==='list' ? t('Editing: tap ＋ to add someone, tap a person for more.') : t('Editing: drag faces, tap ＋ to add, tap a face for more.')) : (look==='list' ? t('Viewing — nobody can be moved by accident.') : t('Viewing: move around and zoom — nobody can be moved by accident.')))+'</span></div>';
-  if(can) h+=sbLiveHtml_(campus, Q);
+  /* made live only when it is this quarter or the next: a plan for later in the year never touches a profile */
+  if(can && sbFar_(Q)) h+='<p class="hint" id="sbFar" style="margin:0 0 8px">'+esc(gpT('A plan for later: nobody’s profile changes. You can make Q{q} {year} live once it is the next quarter.',{q:Q.q, year:Q.year}))+'</p>';
+  else if(can) h+=sbLiveHtml_(campus, Q);
   h+=sbSchoolsHtml_(campus, plan, Q, edit);
   if(look==='list'){ B.full=false; h+=sbListBoardHtml_(campus, Q.year, Q.q, edit); }
   else h+=sbBoardHtml_(campus, Q.year, Q.q, edit);
@@ -814,7 +853,9 @@ function sbLeadHtml_(){
 function bindSbLead_(){
   var B=sbState_();
   bindSbLook_();
-  document.querySelectorAll('[data-sbq]').forEach(function(b){ b.onclick=function(){ gpTap(); var v=b.getAttribute('data-sbq').split('|'); B.year=Number(v[0]); B.q=Number(v[1]); B.sheet=null; render(); }; });
+  document.querySelectorAll('[data-sbq]').forEach(function(b){ b.onclick=function(){ gpTap(); var v=b.getAttribute('data-sbq').split('|'); B.year=Number(v[0]); B.q=Number(v[1]); B.whole=false; B.sheet=null; B.liveOpen=false; render(); }; });
+  document.querySelectorAll('[data-sbyear]').forEach(function(b){ b.onclick=function(){ gpTap(); var y=Number(b.getAttribute('data-sbyear')), nw=new Date().getFullYear(); B.year=y; B.q=y===nw ? currentQuarter_() : 1; B.sheet=null; B.liveOpen=false; render(); }; });
+  var wh=document.getElementById('sbWhole'); if(wh) wh.onclick=function(){ gpTap(); var Q0=sbQuarter_(); B.year=Q0.year; B.q=Q0.q; B.whole=true; B.sheet=null; B.liveOpen=false; render(); };
   document.querySelectorAll('[data-sbcampus]').forEach(function(b){ b.onclick=function(){ gpTap(); B.campus=b.getAttribute('data-sbcampus'); B.sheet=null; render(); }; });
   bindSbMode_();
   document.querySelectorAll('[data-sbrun]').forEach(function(b){ b.onclick=function(){
@@ -826,7 +867,7 @@ function bindSbLead_(){
       p.schools=have.filter(function(x){ return on.indexOf(x)>-1; });   // in the campus's own order
     });
   }; });
-  var rt=document.getElementById('sbRetry'); if(rt) rt.onclick=function(){ var Q=sbQuarter_(), campus=B.campus||S.me.campus; delete S.structError[sbKey_(campus, Q.year, Q.q)]; render(); };
+  var rt=document.getElementById('sbRetry'); if(rt) rt.onclick=function(){ var Q=sbQuarter_(), campus=B.campus||S.me.campus; [1,2,3,4].forEach(function(q){ delete S.structError[sbKey_(campus, Q.year, q)]; }); render(); };
   var rs=document.getElementById('sbReset');
   if(rs) rs.onclick=function(){
     var c=B.cur; if(!c) return;
@@ -936,7 +977,7 @@ function sbNotifItems_(){
     actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gostruct="'+r.year+'|'+r.q+'">'+esc(t('Open'))+'</button>' }];
 }
 function sbOpenTab_(campus, year, q, editing){
-  var B=sbState_(); B.year=year; B.q=q; B.campus=campus||S.me.campus; B.sheet=null; B.liveOpen=false; B.editing=!!editing;
+  var B=sbState_(); B.year=year; B.q=q; B.campus=campus||S.me.campus; B.whole=false; B.sheet=null; B.liveOpen=false; B.editing=!!editing;
   S.view='ministry'; S.mentee=null; S.person=null; S.mmTab='ministry'; S.mmBrowseDept=BL_DEPT; S.mmBrowseMinistry=S.me.dept===BL_DEPT ? blMyKey_() : ''; S.lwTab='struct'; try{ lwTabKeep_('struct'); }catch(er){}
   render(); window.scrollTo(0,0);
 }
@@ -956,7 +997,7 @@ function bindSbTeam_(){
   var b=document.getElementById('sbTeamBack'); if(b) b.onclick=function(){ S.sbTeam=false; sbState_().full=false; render(); };
   var o=document.getElementById('sbTeamOpen'); if(o) o.onclick=function(){ gpTap(); S.sbTeam=true; render(); window.scrollTo(0,0); };
   var e=document.getElementById('sbTeamEdit'); if(e) e.onclick=function(){   // (no longer drawn: Team → Structure only shows — Nov 2026)
-    gpTap(); var B=sbState_(); B.year=structYear_(); B.q=structQ_(); B.campus=S.teamCampus||S.me.campus; B.sheet=null; B.editing=true;
+    gpTap(); var B=sbState_(); B.year=structYear_(); B.q=structQ_(); B.campus=S.teamCampus||S.me.campus; B.whole=false; B.sheet=null; B.editing=true;
     S.view='ministry'; S.mmBrowseDept=BL_DEPT; S.mmBrowseMinistry=S.me.dept===BL_DEPT ? (S.me.ministry||'') : ''; S.lwTab='struct'; try{ lwTabKeep_('struct'); }catch(er){}
     render(); window.scrollTo(0,0);
   };
