@@ -1074,7 +1074,7 @@ function gtestHtml(){
   if(!gsOK()) return '<p class="sub">'+esc(t('Strengths could not load. Pull down to refresh.'))+'</p>';
   var T=S.gtest||(S.gtest={stage:'intro', answers:gsDraftLoad(), page:0});
   var total=GP_GSPAIRS.length;
-  var h='<button class="linkbtn" id="gsBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>';
+  var h='<button class="linkbtn" id="gsBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(pgBackLabel_())+'</button>';
 
   if(T.stage==='intro'){
     var started=Object.keys(T.answers||{}).length;

@@ -143,14 +143,18 @@ const goTests = async (page) => { await page.evaluate(() => { S.tests.mc = null;
   await goTests(page);
   await page.click('#mcStartNew'); await page.waitForTimeout(400);
   ok('Start waits until a partner is picked', await page.$eval('#mcCreate', (b) => b.disabled));
+  ok('… and each season says what it asks about', (await page.$$('.mcSeason span')).length === 3 && /character, clear limits/.test(await main(page)));
+  await page.screenshot({ path: OUT + '/couple-new.png' });
   await page.fill('[data-ppickq="mcPartner"]', 'Ann'); await page.waitForTimeout(200);
   await page.click('[data-ppickit="mcPartner|st2"]'); await page.waitForTimeout(300);
   await page.click('[data-mcstage="engaged"]'); await page.waitForTimeout(200);
   await page.fill('[data-ppickq="mcCounsel"]', 'Bo'); await page.waitForTimeout(200);
   await page.click('[data-ppickit="mcCounsel|st3"]'); await page.waitForTimeout(300);
   await page.click('#mcCreate'); await page.waitForTimeout(1200);
-  ok('it goes straight to Mark’s own answers, area by area', !!(await page.$('#mcAns')) && (await page.$$('#mcAns .testQ')).length === 50 && /Talking and listening/.test(await main(page)));
-  ok('… fifty now, some of them about what is hard, and it says to read carefully', !!(await page.$('#mcHardNote')) && /I often keep quiet about what I really think/.test(await main(page)) && /Money is a subject that makes us tense/.test(await main(page)));
+  ok('it goes straight to Mark’s own answers, area by area', !!(await page.$('#mcAns')) && (await page.$$('#mcAns .testQ')).length === 50 && /Ready to marry/.test(await main(page)) && /engaged/.test(await page.$eval('#mcSeasonLine', (e) => e.innerText)));
+  ok('… with a word for someone who isn’t safe', !!(await page.$('#mcSafe')));
+  await page.screenshot({ path: OUT + '/couple-ask.png' });
+  ok('… fifty now, some of them about what is hard, and it says to read carefully', !!(await page.$('#mcHardNote')) && /I have doubts that I have not told my partner/.test(await main(page)) && /spending more on the wedding/.test(await main(page)));
   for (let i = 0; i < 50; i++) await page.click('[data-mcq="' + i + '|5"]');
   await page.click('#mcSubmit'); await page.waitForTimeout(1200);
   ok('back on Tests: waiting for Ann', /Waiting for Ann to answer/.test(await main(page)));
@@ -176,8 +180,30 @@ const goTests = async (page) => { await page.evaluate(() => { S.tests.mc = null;
   ok('… someone who gives one answer to nearly everything is gently told to go through them together', mc.tg.a === 'same' && !!(await page.$('#mcHonest_a')) && /Mark gave the same answer to almost every statement/.test(r), JSON.stringify(mc.tg));
   ok('… honest answers still give a strong result', await page.evaluate(() => { const qs = MC_QS2, a = {}, b = {}; qs.forEach((q, i) => { a['q' + i] = q[2] ? 1 : 5; b['q' + i] = q[2] ? 2 : 4; }); const ar = mcResult_({ v: 2, answers: { a, b } }); return ar.every((x) => x.pct === 75 && x.items.every((i) => i.kind === 'strength')) && mcTooGood_({ v: 2, answers: { a, b } }).a === 'best'; }));
   ok('… a check-up from before keeps its forty and its old scoring', await page.evaluate(() => { const a = {}; MC_QS.forEach((q, i) => { a['q' + i] = 5; }); const ar = mcResult_({ answers: { a, b: a } }); return mcQs_({}).length === 40 && ar.every((x) => x.pct === 100); }));
-  ok('… the area where they differ opens with its talk-it-over question', await page.$eval('[data-mcarea="comm"]', (d) => d.open && /Talk together/.test(d.innerText)));
+  ok('… the area where they differ opens with its talk-it-over question', await page.$eval('[data-mcarea="ready"]', (d) => d.open && /Talk together/.test(d.innerText)));
+  ok('… how each feels loved, with a way to take the test, and books to read together', !!(await page.$('#mcLove')) && !!(await page.$('#mcLoveTake')) && (await page.$$('#mcBooks [data-mcbook]')).length === 3);
   await page.screenshot({ path: OUT + '/couple.png', fullPage: true });
+  /* ---------- the love languages ---------- */
+  await page.click('#mcLoveTake'); await page.waitForTimeout(400);
+  ok('love languages: twenty pairs', (await page.$$('#llTest .testQ')).length === 20 && await page.$eval('#llSubmit', (b) => b.disabled));
+  await page.screenshot({ path: OUT + '/love-ask.png' });
+  const lp = await page.evaluate(() => LL_PAIRS);
+  for (let i = 0; i < 20; i++) await page.click('[data-llq="' + i + '|' + (lp[i][1] === 't' ? 1 : 0) + '"]');
+  await page.click('#llSubmit'); await page.waitForTimeout(1200);
+  ok('… the result says it', /Time together/.test(await page.$eval('#llTop', (e) => e.innerText)));
+  ok('… fits the phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await page.screenshot({ path: OUT + '/love.png', fullPage: true });
+  await page.click('#testsHome'); await page.waitForTimeout(900);
+  ok('… and its tile on Tests', /Time together/.test(await page.$eval('#testLove', (e) => e.innerText)));
+  await page.click('[data-mcres]'); await page.waitForTimeout(500);
+  ok('… it is in the couple’s results', /Time together/.test(await page.$eval('[data-mclove="b"]', (e) => e.innerText)));
+  /* ---------- back from a test goes to Tests, not My Home ---------- */
+  for (const [go, back] of [['#pStart, #pSeeMine', '#pBack, #ptypeBack'], ['#gsStart, #gsSeeMine', '#gsBack, #gstrBack'], ['#testLang', '#khBack'], ['#testJobPlan', '#jpBack']]) {
+    await page.evaluate(() => testsOpen_('home')); await page.waitForTimeout(300);
+    await page.click(go); await page.waitForTimeout(900);
+    const lbl = await page.$eval(back, (b) => b.textContent); await page.click(back); await page.waitForTimeout(400);
+    ok('back from ' + go.split(',')[0] + ' is Tests', /Tests/.test(lbl) && await page.evaluate(() => S.view === 'tests'), lbl);
+  }
   await ctx.close();
 }
 {

@@ -37,7 +37,7 @@ function jpYearC_(){
   if(S.jpGlance && S.jpGlance.year) return S.jpGlance.year;
   var d=new Date(); return d.getMonth()>=9 ? d.getFullYear()+1 : d.getFullYear();
 }
-function jpOpen_(tab){ S.view='jobs'; S.jp.tab=tab||S.jp.tab||'plan'; S.jp.job=null; render(); window.scrollTo(0,0); }
+function jpOpen_(tab){ S.view='jobs'; S.jpFrom=''; S.jp.tab=tab||S.jp.tab||'plan'; S.jp.job=null; render(); window.scrollTo(0,0); }
 
 /* ---------- the jobs on a campus ---------- */
 function jpSeats_(campus){
@@ -213,7 +213,7 @@ function jobsHtml_(){
   var J=S.jp, lead=jpLeadsC_();
   if(!lead && (J.tab==='all' || J.tab==='fit')) J.tab='plan';
   var lgOk=typeof lgOn_==='function' && lgOn_(); if(J.tab==='game' && !lgOk) J.tab='plan';
-  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="jpBack">← '+esc(t('My Home'))+'</button>'+
+  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="jpBack">← '+esc(S.jpFrom==='tests' ? t('Tests') : t('My Home'))+'</button>'+
     '<h2 style="margin:6px 0 2px">💼 '+esc(t('Jobs & your plan'))+'</h2>';
   var tabs=[['plan', '📝 '+gpT('My {year} plan',{year:jpYearC_()})], ['jobs', '💼 '+t('Job descriptions')]];
   if(lgOk) tabs.unshift(['game', '🎮 '+lg_('tab')]);   // the life game (54-lifegame.js)
@@ -542,7 +542,7 @@ function bindJobs_(){
   bindGoJobs_('[data-gojobs]');
   var page=document.getElementById('jobsPage'); if(!page) return;
   var J=S.jp, $=function(id){ return document.getElementById(id); };
-  var back=$('jpBack'); if(back) back.onclick=function(){ S.view='week'; render(); window.scrollTo(0,0); };
+  var back=$('jpBack'); if(back) back.onclick=function(){ S.view=S.jpFrom==='tests' ? 'tests' : 'week'; render(); window.scrollTo(0,0); };
   page.querySelectorAll('[data-jptab]').forEach(function(b){ b.onclick=function(){ J.tab=b.getAttribute('data-jptab'); J.job=null; render(); window.scrollTo(0,0); }; });
   page.querySelectorAll('[data-jpjob]').forEach(function(b){ b.onclick=function(){ J.tab='jobs'; J.job=b.getAttribute('data-jpjob'); render(); window.scrollTo(0,0); }; });
   var jb=$('jpJobBack'); if(jb) jb.onclick=function(){ J.job=null; render(); };
