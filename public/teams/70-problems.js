@@ -4,7 +4,6 @@
    "Fixed" takes a row off; it comes back if it happens again. Admins only. Words {en, km}; the Khmer is a draft. */
 var AP_TX={
   menu:{ en:'Report an app problem', km:'រាយការណ៍បញ្ហាកម្មវិធី' }, head:{ en:'Something wrong in the app?', km:'មានអ្វីខុសក្នុងកម្មវិធីមែនទេ?' },
-  at_base:{ en:'On the base', km:'នៅលើមូលដ្ឋាន' }, at_app:{ en:'In the app', km:'ក្នុងកម្មវិធី' },
   what:{ en:'What is wrong?', km:'អ្វីខុស?' }, whatP:{ en:'e.g. The Save button does nothing', km:'ឧ. ប៊ូតុងរក្សាទុកមិនដំណើរការ' },
   more:{ en:'What were you doing? What should happen? (optional)', km:'អ្នកកំពុងធ្វើអ្វី? គួរកើតអ្វីឡើង? (មិនបង្ខំ)' },
   shot:{ en:'Add a screenshot', km:'បន្ថែមរូបថតអេក្រង់' }, shot2:{ en:'Choose another', km:'ជ្រើសផ្សេងទៀត' }, send:{ en:'Send to the admins', km:'ផ្ញើទៅអ្នកគ្រប់គ្រង' },
@@ -75,7 +74,7 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------- a person says something is wrong in the app (30 Dec 2026, Andrew) ----------
-   The same sheet as Ask Technical (31-today.js), with "On the base | In the app" on top; ☰ → Report an app problem opens it on the app.
+   ☰ → Report an app problem: a form of its own, apart from Ask Technical, which is only for what is broken on the base (Andrew, the same day).
    Admin → App problems lists them first: who, where, the picture, Copy for Claude, Working on it, Fixed (which tells the sender). */
 function apPage_(){ var tab=S.view==='ministry' ? (S.mmTab||'') : S.view==='admin' ? (S.adminSub||'') : S.gd && /tasks|projects|issues/.test(S.view||'') ? (S.gd.v||'')+(S.gd.at ? ' '+S.gd.at.split('|')[0] : '') : ''; return String(S.view||'')+(tab ? ' · '+tab : ''); }
 function apPhone_(){ var u=navigator.userAgent||'', k=/iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Other'; return k+' '+window.innerWidth+'×'+window.innerHeight+(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? ' app' : ' browser')+' '+LANG; }
