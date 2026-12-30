@@ -3359,6 +3359,28 @@ function impRows_(){
     return out;
   });
 }
+/* The import key (api.js "The import key"): a portal admin makes one so Claude can add applications sent to it as PDFs.
+   For the campus and school picked below; shown once. */
+function impKeyHtml_(){
+  if(P.boot.role!=='portal-admin') return '';
+  var K=P.impKey||{}, k=K.key, I=P.imp;
+  var sch=function(id){ var a=APPLY.filter(function(x){ return x.type==='student' && x.school===id; })[0]; return a ? a.label : String(id||'').toUpperCase(); };
+  var h='<details class="panel" id="impKey"'+(K.open?' open':'')+'><summary><b>🔑 '+esc(t('Let Claude import for you'))+'</b></summary>'+
+    '<p class="sub">'+esc(t('Send Claude the application PDFs and it adds them here. It needs an import key: the key can only add applications to one school. It cannot read or change anything.'))+'</p>';
+  if(K.token) h+='<p><b>'+esc(t('Copy the key now. It is shown only once.'))+'</b></p><input type="text" id="impKeyTok" readonly value="'+esc(K.token)+'"><button class="btn small" id="impKeyCopy">'+esc(t('Copy'))+'</button>'+
+    '<p class="hint">'+esc(t('Paste it only into the secure form Claude opens, never into a chat.'))+'</p>';
+  if(k) h+='<p class="sub" id="impKeyOn">'+esc(gpT('A key is on for {school}, {campus}, until {date}.',{school:sch(k.school),campus:campusName_(k.campus),date:fmtDate_(k.exp)}))+(k.lastAt ? ' '+esc(gpT('Last used {date}: {n} added.',{date:fmtDate_(k.lastAt),n:k.lastN})) : '')+'</p>'+
+    '<button class="btn ghost small" id="impKeyOff">'+esc(t('Turn the key off'))+'</button>';
+  else if(K.loaded) h+='<button class="btn small" id="impKeyMake">'+esc(gpT('Make a key for {school}, {campus}',{school:sch(I.school),campus:campusName_(I.campus)}))+'</button>';
+  return h+'</details>';
+}
+function impKeyAsk_(act){
+  var K=P.impKey=P.impKey||{}, I=P.imp;
+  run('portalImportKey', [P.auth.user, P.auth.pin, act, { campus:I.campus, school:I.school }], function(d){
+    if(d && d.ok){ K.key=d.key; K.token=d.token||''; K.loaded=true; } else showMsg(t('Could not do that — try again.'));
+    render();
+  }, function(){ showMsg(t('Could not do that — try again.')); });
+}
 function importHtml_(){
   var I=P.imp=P.imp||{ campus:myCampus_(), school:'dts', country:'Cambodia' };
   var scope=Array.isArray(P.boot.scope) ? P.boot.scope : null;
@@ -3376,6 +3398,7 @@ function importHtml_(){
       '<button class="btn small" id="impAgain">'+esc(t('Import another sheet'))+'</button></div>';
     return h;
   }
+  h+=impKeyHtml_();
   h+='<div class="panel">';
   if(openCampuses_().length>1) h+='<label class="f">'+esc(t('Where'))+'</label>'+campusSegHtml_('data-impcampus', I.campus);
   h+='<label class="f">'+esc(t('Which school'))+'</label><div class="chips" style="margin-bottom:0">'+schools.map(function(a){ return '<button class="chip'+(I.school===a.school?' on':'')+'" data-impschool="'+a.school+'">'+esc(a.label)+'</button>'; }).join('')+'</div>'+
@@ -3407,7 +3430,12 @@ function importHtml_(){
 function bindImport_(){
   if(P.view!=='import') return;
   var I=P.imp;
-  on_('toCrm', function(){ P.view='crm'; render(); });
+  on_('toCrm', function(){ P.view='crm'; P.impKey=null; render(); });
+  var kd=document.getElementById('impKey');
+  if(kd) kd.ontoggle=function(){ var K=P.impKey=P.impKey||{}; K.open=kd.open; if(kd.open && !K.loaded && !K.asked){ K.asked=true; impKeyAsk_('get'); } };
+  on_('impKeyMake', function(){ impKeyAsk_('make'); });
+  on_('impKeyOff', function(){ impKeyAsk_('off'); });
+  on_('impKeyCopy', function(){ var i=document.getElementById('impKeyTok'); i.select(); if(navigator.clipboard) navigator.clipboard.writeText(i.value).then(function(){ showMsg(t('Copied')); }, function(){}); });
   var keepCountry=function(){ var c=document.getElementById('imp_country'); if(c && c.value) I.country=c.value; };
   var cs=document.getElementById('imp_country'); if(cs) cs.onchange=function(){ if(cs.value) I.country=cs.value; };
   document.querySelectorAll('[data-impcampus]').forEach(function(b){ b.onclick=function(){ keepCountry(); I.campus=b.getAttribute('data-impcampus'); render(); }; });
