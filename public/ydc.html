@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YDC · សម្រាប់ឪពុកម្តាយ · For parents</title>
+<meta name="description" content="ចុះឈ្មោះកូនរៀនភាសាអង់គ្លេសនៅ YDC · Enroll your child in English class at YDC">
+<meta property="og:title" content="YDC · រៀនភាសាអង់គ្លេស · English class">
+<meta property="og:description" content="ចុះឈ្មោះកូនរបស់អ្នកនៅទីនេះ · Enroll your child here">
+<meta property="og:image" content="https://impact.gonpreah.org/ydc-512.png">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="ydc-180.png">
+<link rel="apple-touch-icon" href="ydc-180.png">
+<link rel="manifest" href="ydc-manifest.json">
+<meta name="apple-mobile-web-app-title" content="YDC">
+<!-- YDC for parents (Dec 2026, Uriah). A parent opens ydc.html?c=<campus> from a link or a QR code: makes an account (phone + a 6-digit
+     PIN), adds a child, the child takes the level test, they are put in the nearest class we teach, they pay — and after that this page
+     shows how their child is doing. &inv=<code> is a one-use link YDC sent (a child already at YDC, or a forgotten PIN); &poster=1 is
+     the poster to print. Everything comes from api.js "YDC for parents" (ydcFam*). Khmer first, English under it, always both.
+     The colours and the badge are YDC's own brand (black, yellow, white), so this page doesn't follow the staff app's theme. -->
+<style>
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+:root { --black:#111; --up:#1C1C1F; --paper:#F6F3EA; --soft:#CFCFCF; --yellow:#FFDD00; --blue:#1F44FF; --lilac:#C9B6FF; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--black); }
+body { color:var(--paper); font-family:'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:17px; line-height:1.5; }
+main { max-width:480px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:16px; min-height:100vh; }
+.k { display:block; font-weight:700; line-height:1.55; }
+.e { display:block; font-size:.86em; color:var(--soft); line-height:1.4; }
+h1, h2, p { margin:0; font-weight:400; }
+h1 .k { font-size:27px; } h1 .e { font-size:18px; font-weight:700; }
+h2 .k { font-size:19px; } h2 .e { font-size:15px; }
+.mid { text-align:center; } .grow { flex:1; }
+.badge { width:168px; height:168px; border-radius:50%; background:#fff; display:block; margin:6px auto 0; object-fit:cover; }
+.badge.txt { display:flex; align-items:center; justify-content:center; color:#111; font-size:52px; font-weight:700; }
+.card { background:var(--up); border-radius:20px; padding:16px 18px; }
+.white { background:#fff; color:#111; } .white .e { color:#4A4A4A; } .yel { background:var(--yellow); color:#111; } .yel .e { color:#111; }
+.btn { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:60px; border:0; border-radius:999px; background:var(--yellow); color:#111; font:inherit; text-align:center; text-decoration:none; cursor:pointer; padding:8px 20px; }
+.btn .e { color:#111; font-weight:700; } .btn .k { font-size:18px; }
+.btn.line { background:transparent; border:2px solid var(--paper); color:var(--paper); } .btn.line .e { color:var(--paper); font-weight:400; }
+.btn[disabled] { opacity:.5; }
+.link { background:none; border:0; color:var(--paper); font:inherit; min-height:44px; padding:8px; cursor:pointer; text-decoration:underline; text-underline-offset:4px; }
+.link .k, .link .e { display:inline; font-weight:400; } .link .e::before { content:' · '; }
+label .k { font-size:16px; }
+input[type=text], input[type=tel], input[type=date], input[type=password], textarea { width:100%; min-height:54px; margin-top:6px; padding:10px 16px; border:2px solid var(--soft); border-radius:16px; background:var(--up); color:var(--paper); color-scheme:dark; font:inherit; font-size:19px; }
+input::placeholder { color:#8c8c92; } textarea { min-height:110px; }
+:focus-visible { outline:3px solid var(--yellow); outline-offset:2px; }
+.tick { display:flex; gap:12px; align-items:flex-start; } .tick input { width:26px; height:26px; flex-shrink:0; margin:2px 0 0; accent-color:var(--yellow); }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.pick { min-height:58px; border-radius:16px; border:2px solid #6a6a70; background:var(--up); color:var(--paper); font:inherit; padding:8px 14px; cursor:pointer; text-align:center; }
+.pick.on { border-color:var(--yellow); background:var(--yellow); color:#111; } .pick.on .e { color:#111; } .pick.left { text-align:left; width:100%; margin-top:10px; }
+.err { background:#fff; color:#9b1c1c; border-radius:14px; padding:12px 16px; } .err .e { color:#9b1c1c; }
+.hp { position:absolute; left:-5000px; width:1px; height:1px; overflow:hidden; }
+.bar { height:8px; border-radius:99px; background:#4A4A4A; overflow:hidden; } .bar i { display:block; height:100%; background:var(--yellow); }
+.q { background:#fff; color:#111; border-radius:22px; padding:18px; } .q p { font-weight:700; font-size:20px; line-height:1.4; } .q small { color:#4A4A4A; font-size:14px; }
+.opt { display:block; width:100%; min-height:54px; margin-top:10px; text-align:left; border:2px solid #8a8a8a; border-radius:14px; background:#fff; color:#111; font:inherit; padding:10px 16px; cursor:pointer; } .opt.on { background:var(--yellow); border-color:#111; font-weight:700; }
+.lvl { align-self:center; background:var(--yellow); color:#111; border-radius:28px; padding:16px 44px 18px; text-align:center; transform:rotate(-2deg); box-shadow:8px 8px 0 #fff; margin:4px 0 12px; } .lvl .e { color:#111; font-weight:700; } .lvl b { display:block; font-size:92px; line-height:1; }
+.head { display:flex; justify-content:space-between; align-items:center; gap:12px; } .big { font-size:26px; font-weight:700; white-space:nowrap; }
+.lvs { background:var(--yellow); color:#111; border-radius:16px; padding:6px 16px; text-align:center; } .lvs .e { color:#111; font-weight:700; }
+.days { display:grid; grid-template-columns:repeat(6, 1fr); gap:7px; margin:12px 0 8px; }
+.day { border-radius:10px; min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:700; background:var(--yellow); color:#111; font-size:15px; line-height:1.2; border:2px solid var(--yellow); } .day small { font-weight:400; font-size:12px; }
+.day.l { background:var(--lilac); border-color:var(--lilac); } .day.e { background:#fff; border-color:#fff; } .day.a { background:transparent; color:var(--paper); border-color:var(--paper); }
+table { width:100%; border-collapse:collapse; margin-top:10px; } th, td { text-align:left; padding:9px 4px; border-top:1px solid #4A4A4A; font-size:16px; font-weight:400; vertical-align:top; } th .k { font-weight:400; font-size:14px; } td.n, th.n { text-align:right; } td.n { font-weight:700; }
+.payqr { display:block; width:220px; max-width:100%; margin:12px auto; border-radius:12px; }
+.dl { display:block; font-size:22px; font-weight:700; letter-spacing:.04em; user-select:all; }
+/* the poster */
+body.poster { background:#fff; } .post { background:#fff; color:#111; width:min(720px, 100%); margin:0 auto; padding:24px; text-align:center; } .post .badge { width:190px; height:190px; } .post .e { color:#111; } .post h1 .k { font-size:44px; } .post h1 .e { font-size:26px; }
+.post .qr { width:min(400px, 86%); margin:18px auto 8px; border:10px solid var(--yellow); border-radius:28px; padding:10px; background:#fff; } .post .qr svg { display:block; width:100%; height:auto; } .post .url { font-size:18px; word-break:break-all; }
+@media print { .noprint { display:none !important; } @page { margin:12mm; } * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><p class="mid"><span class="k">កំពុងផ្ទុក…</span><span class="e">Loading…</span></p></main>
+<script src="socials.js"></script>
+<script>
+(function(){
+  var P=new URLSearchParams(location.search), app=document.getElementById('app'), mem={};
+  function kv(k, v){ try { if(v===undefined) return localStorage.getItem(k) || mem[k] || ''; if(v===null){ delete mem[k]; localStorage.removeItem(k); } else { mem[k]=v; localStorage.setItem(k, v); } } catch(e){ if(v===undefined) return mem[k] || ''; if(v!==null) mem[k]=v; } return ''; }
+  var C=P.get('c') || kv('ydc-campus') || 'siemreap', INV=P.get('inv') || '';
+  if(['siemreap','poipet'].indexOf(C)<0) C='siemreap'; kv('ydc-campus', C);
+  var TK='ydc-parent-'+C, tok=kv(TK), I=null, H=null, V={ view:'', busy:false, err:'', f:{} };
+  var PLACE={ siemreap:['សៀមរាប','Siem Reap'], poipet:['ប៉ោយប៉ែត','Poipet'] }[C];
+  function esc(s){ return String(s==null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+  function bi(km, en){ return '<span class="k" lang="km">'+esc(km)+'</span><span class="e" lang="en">'+esc(en)+'</span>'; }
+  function money(n){ return '$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/, ''); }
+  function dm(iso){ return Number(iso.slice(8,10))+'/'+Number(iso.slice(5,7)); }
+  var KD='០១២៣៤៥៦៧៨៩'; function kn(n){ return String(n).replace(/\d/g, function(d){ return KD[+d]; }); }
+  function api(fn, args){ return fetch('/.netlify/functions/api', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ fn:fn, args:args }) }).then(function(r){ return r.json(); }); }
+  var ERR={
+    wrong:['លេខទូរស័ព្ទ ឬលេខសម្ងាត់មិនត្រឹមត្រូវ','That phone number or PIN isn’t right'], locked:['ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំ ១៥ នាទី','Too many tries. Wait 15 minutes'],
+    have:['លេខនេះមានគណនីរួចហើយ។ សូមចូលដោយលេខសម្ងាត់របស់អ្នក','This number already has an account. Use its PIN to sign in'], bad_phone:['សូមពិនិត្យលេខទូរស័ព្ទ','Check the phone number'],
+    bad_pin:['លេខសម្ងាត់ត្រូវមាន ៦ ខ្ទង់','The PIN needs 6 numbers'], pin_two:['លេខសម្ងាត់ទាំងពីរមិនដូចគ្នា','The two PINs aren’t the same'], name_needed:['សូមសរសេរឈ្មោះ','Write the name'], bad_date:['សូមពិនិត្យថ្ងៃខែឆ្នាំកំណើត','Check the date of birth'],
+    agree:['សូមធីកប្រអប់យល់ព្រម','Tick the box to agree'], closed:['YDC មិនទាន់បើកចុះឈ្មោះទេ','YDC isn’t enrolling right now'], too_many:['ច្រើនពេកសម្រាប់ថ្ងៃនេះ។ សូមសួរ YDC','Too many for today. Ask YDC'], full:['បញ្ជីពេញហើយ។ សូមសួរ YDC','The list is full. Ask YDC'],
+    not_found:['រកមិនឃើញ។ សូមសួរ YDC','That isn’t here any more. Ask YDC'], bad_class:['សូមជ្រើសរើសថ្នាក់','Choose a class'], net:['គ្មានអ៊ីនធឺណិត។ សូមព្យាយាមម្តងទៀត','No internet. Try again'] };
+  function go(view){ V.view=view; V.err=''; draw(); window.scrollTo(0,0); }
+  function call(fn, args, then){ if(V.busy) return; V.busy=true; V.err=''; document.querySelectorAll('.btn').forEach(function(b){ b.disabled=true; });
+    api(fn, args).then(function(r){ V.busy=false; if(r && r.ok){ then(r); return; } if(r && r.err==='auth'){ out(); return; } V.err=(r && r.err) || 'net'; draw(); }).catch(function(){ V.busy=false; V.err='net'; draw(); }); }
+  function adopt(r){ if(r.token){ tok=r.token; kv(TK, tok); } H=r; }
+  function out(){ kv(TK, null); tok=''; H=null; go('front'); }
+  function errHtml(){ var e=V.err && (ERR[V.err] || ERR.net); return e ? '<div class="err" role="alert" id="err">'+bi(e[0], e[1])+'</div>' : ''; }
+  function badge(){ return C==='siemreap' ? '<img class="badge" src="ydc-512.png" alt="YDC Siem Reap">' : '<div class="badge txt">YDC</div>'; }
+  function btn(id, km, en, cls){ return '<button class="btn'+(cls ? ' '+cls : '')+'" id="'+id+'">'+bi(km, en)+'</button>'; }
+  function lnk(id, km, en){ return '<button class="link" id="'+id+'">'+bi(km, en)+'</button>'; }
+  function inp(id, km, en, type, more){ return '<label for="'+id+'">'+bi(km, en)+'<input type="'+(type || 'text')+'" id="'+id+'" value="'+esc(type==='password' ? '' : V.f[id] || '')+'" '+(more || '')+'></label>'; }
+  function pin(id, km, en){ return inp(id, km, en, 'password', 'inputmode="numeric" maxlength="6" autocomplete="'+(id==='pin' && V.view==='in' ? 'current' : 'new')+'-password"'); }
+  function val(id){ var e=document.getElementById(id); return e ? e.value.trim() : ''; }
+  function keep(){ document.querySelectorAll('input[type=text],input[type=tel],input[type=date]').forEach(function(e){ V.f[e.id]=e.value; }); }
+  function on(id, fn){ var e=document.getElementById(id); if(e) e.onclick=function(){ keep(); fn(); }; }
+  var DAYS=[['អាទិត្យ','Sun'],['ចន្ទ','Mon'],['អង្គារ','Tue'],['ពុធ','Wed'],['ព្រហស្បតិ៍','Thu'],['សុក្រ','Fri'],['សៅរ៍','Sat']];
+  function classLine(c){ var t=c.time ? c.time+(c.end ? '–'+c.end : '') : ''; return bi([c.days.map(function(d){ return DAYS[d][0]; }).join(' '), t].filter(Boolean).join(' · ') || c.name, [c.days.map(function(d){ return DAYS[d][1]; }).join(' '), c.place, c.teacher].filter(Boolean).join(' · ') || c.name); }
+  function kidName(k){ return bi(k.kh || k.en, k.kh && k.en ? k.en : ''); }
+  function feeLine(){ var f=(H || I).fee; return f && f.amount ? bi(money(f.amount)+(f.per==='term' ? ' ក្នុងមួយវគ្គ' : ' ក្នុងមួយខែ'), money(f.amount)+(f.per==='term' ? ' a term' : ' a month')) : ''; }
+  function req(){ return H && H.reqs.filter(function(r){ return r.id===V.req; })[0]; }
+  function kid(){ return H && H.kids.filter(function(r){ return r.id===V.kid; })[0]; }
+
+  function front(){
+    var h=badge()+'<h1 class="mid">'+bi('កសាងជីវិតរបស់អ្នក','Upgrade your life.')+'</h1><div class="card mid">'+bi('រៀនភាសាអង់គ្លេសនៅ YDC '+PLACE[0],'English class at YDC '+PLACE[1])+feeLine()+'</div><div class="grow"></div>'+errHtml();
+    if(I.open) h+=btn('join','ចុះឈ្មោះកូន','Enroll my child'); else h+='<div class="card mid" id="closed">'+bi(ERR.closed[0], ERR.closed[1])+'</div>';
+    return h+btn('in','ចូលគណនី','I already have an account','line');
+  }
+  function joinHtml(){ return '<h1>'+bi('បង្កើតគណនីឪពុកម្តាយ','Make a parent account')+'</h1>'+errHtml()+inp('name','ឈ្មោះរបស់អ្នក (ឪពុក ម្តាយ ឬអាណាព្យាបាល)','Your name (parent or guardian)','text','maxlength="80" autocomplete="name"')+
+    inp('phone','លេខទូរស័ព្ទ','Phone number','tel','maxlength="20" autocomplete="tel" placeholder="012 345 678"')+pin('pin','បង្កើតលេខសម្ងាត់ ៦ ខ្ទង់','Choose a 6-number PIN')+pin('pin2','វាយលេខសម្ងាត់ម្តងទៀត','Type the PIN again')+
+    '<div class="hp" aria-hidden="true"><input type="text" id="website" tabindex="-1" autocomplete="off"></div>'+btn('joinGo','បន្ទាប់','Next')+lnk('back','ត្រឡប់','Back'); }
+  function inHtml(){ return badge()+'<h1 class="mid">'+bi('ចូលគណនី','Sign in')+'</h1>'+errHtml()+inp('phone','លេខទូរស័ព្ទ','Phone number','tel','maxlength="20" autocomplete="tel"')+pin('pin','លេខសម្ងាត់','PIN')+btn('inGo','ចូល','Sign in')+
+    '<p class="mid">'+bi('ភ្លេចលេខសម្ងាត់? សូមសួរ YDC ឲ្យផ្ញើតំណថ្មី','Forgot your PIN? Ask YDC to send you a new link')+'</p>'+lnk('back','ត្រឡប់','Back'); }
+  function invHtml(){ var K=V.inv;
+    if(!K) return errHtml()+btn('invFront','ទៅទំព័រដើម','Go to the start');
+    var h=badge()+'<h1 class="mid">'+(K.kind==='pin' ? bi('បង្កើតលេខសម្ងាត់ថ្មី','Choose a new PIN') : bi('មើលការរៀនរបស់ '+K.child,'See how '+K.child+' is doing'))+'</h1>'+errHtml();
+    if(K.kind==='child') h+=inp('name','ឈ្មោះរបស់អ្នក','Your name','text','maxlength="80"')+inp('phone','លេខទូរស័ព្ទ','Phone number','tel','maxlength="20"')+pin('pin','លេខសម្ងាត់ ៦ ខ្ទង់','6-number PIN')+'<p>'+bi('បើអ្នកមានគណនីរួចហើយ សូមប្រើលេខសម្ងាត់ចាស់','If you already have an account, use the PIN you have')+'</p>';
+    else h+=pin('pin','លេខសម្ងាត់ថ្មី ៦ ខ្ទង់','New 6-number PIN')+pin('pin2','វាយលេខសម្ងាត់ម្តងទៀត','Type the PIN again');
+    return h+btn('invGo','បន្ត','Continue'); }
+  function childHtml(){ return '<h1>'+bi('បន្ថែមកូន','Add your child')+'</h1>'+errHtml()+inp('kh','ឈ្មោះជាភាសាខ្មែរ','Name in Khmer','text','maxlength="80"')+inp('en','ឈ្មោះជាអក្សរឡាតាំង','Name in English letters','text','maxlength="80"')+inp('dob','ថ្ងៃខែឆ្នាំកំណើត','Date of birth','date','max="'+H.today+'"')+
+    '<div><span class="k">ភេទ</span><span class="e">Boy or girl</span><div class="two" style="margin-top:6px">'+[['m','ប្រុស','Boy'],['f','ស្រី','Girl']].map(function(x){ return '<button class="pick'+(V.f.sex===x[0] ? ' on' : '')+'" data-sex="'+x[0]+'" aria-pressed="'+(V.f.sex===x[0])+'">'+bi(x[1],x[2])+'</button>'; }).join('')+'</div></div>'+
+    '<label class="card tick"><input type="checkbox" id="agree"'+(V.f.agree ? ' checked' : '')+'><span>'+bi('ខ្ញុំជាឪពុកម្តាយ ឬអាណាព្យាបាល ហើយយល់ព្រមឲ្យ YDC រក្សាទុកព័ត៌មាននេះ និងលទ្ធផលសិក្សា','I am the parent or guardian, and I agree to YDC keeping this and my child’s school results')+'</span></label>'+
+    btn('childGo','បន្ទាប់','Next')+lnk('home','ត្រឡប់','Back'); }
+  function testIntro(){ var r=req(); if(!r) return homeHtml(); return '<h1>'+bi('តេស្តកម្រិត','Level test')+'</h1><div class="card white">'+bi('សូមឲ្យទូរស័ព្ទទៅ '+(r.kh || r.en),'Give the phone to '+(r.en || r.kh))+'</div><div class="card">'+bi('កុំជួយឆ្លើយ។ តេស្តនេះរកថ្នាក់ដែលត្រឹមត្រូវ គ្មានជាប់ ឬធ្លាក់ទេ','Please don’t help. It finds the right class. Nobody passes or fails')+'</div>'+errHtml()+'<div class="grow"></div>'+btn('testGo','ចាប់ផ្តើម','Start')+lnk('home','ធ្វើពេលក្រោយ','Do it later'); }
+  /* one question at a time; a half-done test is kept on this phone */
+  function testHtml(){ var T=V.test, q=T.questions[T.at], a=T.ans[q.id], last=T.at===T.questions.length-1;
+    return '<div class="bar"><i style="width:'+Math.round((T.at+1)/T.questions.length*100)+'%"></i></div><p>'+bi('សំណួរ '+kn(T.at+1)+' / '+kn(T.questions.length),'Question '+(T.at+1)+' of '+T.questions.length)+'</p>'+errHtml()+
+      '<div class="q" lang="en">'+(q.sec ? '<small>'+esc(q.sec)+'</small>' : '')+'<p>'+esc(q.q)+'</p>'+(q.kind==='mc' ? q.opts.map(function(o, i){ return '<button class="opt'+(a===i ? ' on' : '')+'" data-opt="'+i+'" aria-pressed="'+(a===i)+'">'+esc(o)+'</button>'; }).join('') : '<textarea id="open" maxlength="1000" style="background:#fff;color:#111;color-scheme:light" aria-label="Your answer">'+esc(a || '')+'</textarea>')+'</div>'+
+      '<div class="grow"></div>'+(last ? btn('send','ផ្ញើតេស្ត','Finish the test') : btn('next', a===undefined || a==='' ? 'មិនដឹង រំលង' : 'បន្ទាប់', a===undefined || a==='' ? 'I don’t know, skip' : 'Next'))+(T.at ? lnk('prev','ត្រឡប់','Back') : ''); }
+  function classPart(r){ if(r.classes.length>1) return '<div class="card"><h2>'+bi('ជ្រើសរើសថ្នាក់','Choose a class')+'</h2>'+r.classes.map(function(c){ return '<button class="pick left'+(c.id===r.classId ? ' on' : '')+'" data-class="'+esc(c.id)+'" aria-pressed="'+(c.id===r.classId)+'">'+classLine(c)+'</button>'; }).join('')+'</div>';
+    return r['class'] ? '<div class="card">'+classLine(r['class'])+'</div>' : '<div class="card">'+bi('YDC នឹងប្រាប់អ្នកអំពីថ្នាក់','YDC will tell you which class')+'</div>'; }
+  function resultHtml(){ var r=req(); if(!r) return homeHtml(); var h='<h1 class="mid">'+bi('ល្អណាស់!','Great job!')+'</h1>';
+    if(r.level){ h+='<div class="lvl" id="lvl"><span class="k">កម្រិត</span><span class="e">LEVEL</span><b>'+r.level+'</b></div>';
+      if(r.qual!==r.level) h+='<div class="card" id="near">'+(r.qual ? bi('លទ្ធផលតេស្តគឺកម្រិត '+kn(r.qual)+'។ កម្រិត '+kn(r.level)+' គឺជាថ្នាក់ជិតបំផុតដែលយើងមាន','The test says Level '+r.qual+'. Level '+r.level+' is the nearest class we have') : bi('កម្រិត '+kn(r.level)+' គឺជាកន្លែងល្អដើម្បីចាប់ផ្តើម','Level '+r.level+' is a good place to start'))+'</div>'; }
+    h+=classPart(r); if(r.est || !r.level) h+='<div class="card">'+bi('គ្រូនឹងពិនិត្យម្តងទៀត មុនពេលបញ្ជាក់កម្រិត','A teacher will check this and confirm the level')+'</div>';
+    return h+errHtml()+'<div class="grow"></div>'+btn('toPay','បង់ប្រាក់','Pay')+lnk('home','បង់ពេលក្រោយ','Pay later'); }
+  function payHtml(){ var r=req(), k=kid(), x=r || k; if(!x) return homeHtml(); var F=H.fee, fee=k ? k.fee : F.amount, m=F.per==='month' ? (V.months || 1) : 1, p=H.pay, how=V.how || (p.acct || p.qr || p.link ? 'aba' : 'cash');
+    var h='<h1>'+bi('បង់ប្រាក់','Pay')+'</h1><div class="card head"><div>'+kidName(x)+'</div><div class="big" id="total">'+(fee ? money(fee*m) : '')+'</div></div>'+errHtml();
+    if(!fee) h+='<div class="card">'+bi('YDC នឹងប្រាប់អ្នកអំពីតម្លៃ','YDC will tell you the fee')+'</div>';
+    if(r) h+='<div class="card yel">'+bi('សូមបង់មុនពេលចូលរៀនថ្ងៃដំបូង','Please pay before the first class')+'</div>';
+    if(F.per==='month') h+='<div class="two" style="grid-template-columns:repeat(3,1fr)">'+[1,2,3].map(function(n){ return '<button class="pick'+(n===m ? ' on' : '')+'" data-months="'+n+'" aria-pressed="'+(n===m)+'">'+bi(kn(n)+' ខែ', n+(n===1 ? ' month' : ' months'))+'</button>'; }).join('')+'</div>';
+    h+='<div class="two">'+[['aba','ធនាគារ','Bank app'],['cash','សាច់ប្រាក់នៅ YDC','Cash at YDC']].map(function(n){ return '<button class="pick'+(n[0]===how ? ' on' : '')+'" data-how="'+n[0]+'" aria-pressed="'+(n[0]===how)+'">'+bi(n[1],n[2])+'</button>'; }).join('')+'</div>';
+    if(how==='aba'){ if(p.acct || p.qr || p.link) h+='<div class="card white mid" id="how">'+(p.qr ? '<img class="payqr" src="data:image/jpeg;base64,'+esc(p.qr)+'" alt="KHQR">' : '')+(p.name ? '<b>'+esc(p.name)+'</b>' : '')+(p.acct ? '<span class="dl">'+esc(p.acct)+'</span>' : '')+(p.note ? '<p>'+esc(p.note)+'</p>' : '')+'</div>'+(p.link ? '<a class="btn line" href="'+esc(p.link)+'" target="_blank" rel="noopener">'+bi('បើកកម្មវិធី ABA','Open ABA')+'</a>' : '')+inp('ref','លេខយោងប្រតិបត្តិការ (បើមាន)','Transaction number (if you have it)','text','maxlength="60"');
+      else h+='<div class="card" id="how">'+bi('សូមសួរ YDC អំពីរបៀបបង់តាមធនាគារ','Ask YDC how to pay by bank')+'</div>'; }
+    h+='<div class="grow"></div>'+(how==='cash' ? btn('paid','ខ្ញុំនឹងបង់នៅ YDC','I will pay at YDC') : btn('paid','ខ្ញុំបានបង់រួច','I have paid'));
+    return h+lnk('home','បង់ពេលក្រោយ','Pay later'); }
+  function thanksHtml(){ var r=req(); return badge()+'<h1 class="mid">'+bi('អរគុណ!','Thank you!')+'</h1><div class="card mid">'+(V.how==='cash' ? bi('សូមយកប្រាក់មក YDC មុនពេលចូលរៀន','Bring the money to YDC before class') : bi('YDC នឹងពិនិត្យការបង់ប្រាក់ រួចបញ្ជាក់នៅទីនេះ','YDC will check the payment and confirm it here'))+'</div>'+(r && r['class'] ? '<div class="card">'+classLine(r['class'])+'</div>' : '')+btn('home','ទំព័រដើម','Home'); }
+  function homeHtml(){
+    var h='<div class="head"><h1>'+bi('សួស្តី '+H.name,'Hello '+H.name)+'</h1>'+(C==='siemreap' ? '<img src="ydc-180.png" alt="YDC" width="64" height="64" style="border-radius:50%">' : '')+'</div>'+errHtml();
+    H.kids.forEach(function(k){ h+='<button class="card white" data-kid="'+esc(k.id)+'" style="border:0;font:inherit;text-align:left;cursor:pointer"><span class="head"><span>'+kidName(k)+'</span>'+(k.level ? '<span class="lvs">'+bi('កម្រិត '+kn(k.level),'Level '+k.level)+'</span>' : '')+'</span><span class="e" style="margin-top:8px">'+(k.owes ? 'មិនទាន់បង់ប្រាក់ · Not paid yet' : 'មើលវត្តមាន និងពិន្ទុ · See attendance and scores')+'</span></button>'; });
+    H.reqs.forEach(function(r){ h+='<div class="card" data-reqcard="'+esc(r.id)+'"><div class="head"><div>'+kidName(r)+'</div>'+(r.level ? '<span class="lvs">'+bi('កម្រិត '+kn(r.level),'Level '+r.level)+'</span>' : '')+'</div><p style="margin:10px 0">'+(r.state==='test' ? bi('នៅសល់តេស្តកម្រិត','The level test is next') : r.paid ? (r.paid.how==='cash' ? bi('សូមបង់នៅ YDC មុនពេលចូលរៀន','Pay at YDC before class') : bi('YDC កំពុងពិនិត្យការបង់ប្រាក់','YDC is checking the payment')) : bi('សូមបង់ប្រាក់មុនពេលចូលរៀន','Pay before the first class'))+'</p>'+
+      '<button class="btn'+(r.paid ? ' line' : '')+'" data-req="'+esc(r.id)+'">'+(r.state==='test' ? bi('ធ្វើតេស្ត','Take the test') : r.paid ? bi('ប្តូររបៀបបង់ប្រាក់','Change how I pay') : bi('បង់ប្រាក់','Pay'))+'</button></div>'; });
+    if(H.open) h+=btn('add', H.kids.length+H.reqs.length ? 'បន្ថែមកូនម្នាក់ទៀត' : 'បន្ថែមកូន', H.kids.length+H.reqs.length ? 'Add another child' : 'Add my child', H.kids.length+H.reqs.length ? 'line' : '');
+    h+='<div class="grow"></div><a class="card" href="teams.html?guest=1" style="color:inherit;text-decoration:none">'+bi('បណ្ណាល័យ YWAM GP','The YWAM GP library')+'<span class="e">សៀវភៅជាភាសាខ្មែរ និងអង់គ្លេស · Books in Khmer and English</span></a>';
+    return h+lnk('out','ចេញពីគណនី','Sign out'); }
+  function kidHtml(){ var k=kid(); if(!k) return homeHtml(); var n=k.month, came=n.p+n.l+n.e, all=came+n.a, M={ p:['✓',''], l:['យឺត','l'], e:['ច្បាប់','e'], a:['អវត្តមាន','a'] };
+    var h=lnk('home','ត្រឡប់','Back').replace('class="link"','class="link" style="align-self:flex-start"')+'<div class="head"><h1>'+kidName(k)+'</h1>'+(k.level ? '<div class="lvs">'+bi('កម្រិត '+kn(k.level),'Level '+k.level)+'</div>' : '')+'</div>'+errHtml();
+    if(k['class']) h+='<div class="card">'+classLine(k['class'])+'</div>';
+    h+='<div class="card" id="att"><div class="head"><h2>'+bi('វត្តមានខែនេះ','Attendance this month')+'</h2><div class="big">'+(all ? came+' / '+all : '–')+'</div></div>';
+    if(k.days.length) h+='<div class="days">'+k.days.map(function(d){ var m=M[d.m] || M.p; return '<div class="day '+m[1]+'">'+(d.m==='a' ? '✕' : d.m==='l' ? 'L' : d.m==='e' ? 'E' : '✓')+'<small>'+dm(d.d)+'</small></div>'; }).join('')+'</div>'; else h+='<p style="margin-top:8px">'+bi('មិនទាន់មានថ្ងៃរៀន','No class days yet')+'</p>';
+    h+='<p>'+bi('យឺត (L) '+kn(n.l)+' · មានច្បាប់ (E) '+kn(n.e)+' · អវត្តមាន (✕) '+kn(n.a),'Late (L) '+n.l+' · Excused (E) '+n.e+' · Absent (✕) '+n.a)+'</p></div>';
+    h+='<div class="card" id="weeks"><h2>'+bi('ពិន្ទុប្រចាំសប្តាហ៍ (ពី ១០)','Weekly scores (out of 10)')+'</h2>'+(k.weeks.length ? '<table><thead><tr><th>'+bi('សប្តាហ៍','Week of')+'</th><th class="n">'+bi('តេស្តខ្លី','Quiz')+'</th><th class="n">'+bi('កិច្ចការផ្ទះ','Homework')+'</th></tr></thead><tbody>'+k.weeks.slice().reverse().map(function(w){ return '<tr><td>'+dm(w.w)+'</td><td class="n">'+(w.qz==null ? '–' : w.qz)+'</td><td class="n">'+(w.hw==null ? '–' : w.hw)+'</td></tr>'; }).join('')+'</tbody></table>' : '<p style="margin-top:8px">'+bi('មិនទាន់មានពិន្ទុ','No scores yet')+'</p>')+'</div>';
+    var u=k.units.map(function(v, i){ return v==null ? '' : '<tr><td>'+bi('តេស្តមេរៀនទី '+kn(i+1),'Unit test '+(i+1))+'</td><td class="n">'+v+' / 50</td></tr>'; }).join('')+k.tests.map(function(t){ return '<tr><td>'+esc(t.s)+'<span class="e">'+dm(t.d)+'</span></td><td class="n">'+t.v+' / '+t.of+'</td></tr>'; }).join('');
+    if(u) h+='<div class="card" id="tests"><h2>'+bi('តេស្ត','Tests')+'</h2><table><tbody>'+u+'</tbody></table></div>';
+    if(k.comment) h+='<div class="card white" id="comment"><h2>'+bi('ពីគ្រូ','From the teacher')+'</h2><p style="margin-top:6px">'+esc(k.comment)+'</p></div>';
+    h+='<div class="card" id="pays"><div class="head"><h2>'+(k.owes ? bi('នៅសល់ត្រូវបង់','Still to pay') : k.fee ? bi('បង់ប្រាក់រួចហើយ','Paid') : bi('ការបង់ប្រាក់','Payments'))+'</h2><div class="big">'+(k.owes ? money(k.owes) : '')+'</div></div>'+(k.sent ? '<p style="margin-top:8px">'+bi('YDC កំពុងពិនិត្យការបង់ប្រាក់របស់អ្នក','YDC is checking your payment')+'</p>' : '')+
+      (k.paid.length ? '<table><tbody>'+k.paid.map(function(p){ return '<tr><td>'+dm(p.d)+' · '+esc(/^\d{4}-\d{2}$/.test(p.p) ? p.p.slice(5)+'/'+p.p.slice(0,4) : p.p)+'</td><td class="n">'+money(p.a)+'</td></tr>'; }).join('')+'</tbody></table>' : '')+(k.fee ? '<div style="margin-top:12px">'+btn('kidPay','បង់ប្រាក់','Pay', k.owes && !k.sent ? '' : 'line')+'</div>' : '')+'</div>';
+    return h; }
+  function posterHtml(){ var u=location.origin+'/ydc.html?c='+C; return '<div class="post">'+badge()+'<h1>'+bi('រៀនភាសាអង់គ្លេសនៅ YDC!','Learn English at YDC!')+'</h1><div style="margin-top:10px">'+feeLine()+'</div><div class="qr" id="qr">'+gpQrSvg(u,'YDC')+'</div><h2>'+bi('ស្កេនដើម្បីចុះឈ្មោះកូនរបស់អ្នក','Scan to enroll your child')+'</h2><p class="url">'+esc(u.replace(/^https?:\/\//,''))+'</p><div class="noprint" style="margin-top:20px">'+btn('print','បោះពុម្ព','Print')+'</div></div>'; }
+
+  function draw(){
+    var v=V.view, f={ front:front, join:joinHtml, 'in':inHtml, inv:invHtml, child:childHtml, intro:testIntro, test:testHtml, result:resultHtml, pay:payHtml, thanks:thanksHtml, home:homeHtml, kid:kidHtml, poster:posterHtml }[v];
+    app.innerHTML=f(); bind();
+  }
+  function tKey(){ return 'ydc-test-'+V.req; }
+  function tKeep(){ kv(tKey(), JSON.stringify({ at:V.test.at, ans:V.test.ans })); }
+  function openReq(id){ V.req=id; V.kid=''; V.how=''; var r=req(); V.months=r.months || 1; go(r.state==='test' ? 'intro' : 'pay'); }
+  function bind(){
+    on('join', function(){ go('join'); }); on('in', function(){ go('in'); }); on('back', function(){ go('front'); }); on('invFront', function(){ history.replaceState(null,'','ydc.html?c='+C); start(); });
+    on('joinGo', function(){ if(val('pin')!==val('pin2')){ V.err='pin_two'; draw(); return; } call('ydcFamJoin', [C, { name:val('name'), phone:val('phone'), pin:val('pin') }, val('website')], function(r){ adopt(r); go('child'); }); });
+    on('inGo', function(){ call('ydcFamIn', [C, val('phone'), val('pin')], function(r){ adopt(r); go('home'); }); });
+    on('invGo', function(){ if(V.inv.kind==='pin' && val('pin')!==val('pin2')){ V.err='pin_two'; draw(); return; } call('ydcFamInv', [C, INV, { name:val('name'), phone:val('phone'), pin:val('pin') }], function(r){ adopt(r); INV=''; history.replaceState(null,'','ydc.html?c='+C); go('home'); }); });
+    on('home', function(){ go('home'); }); on('out', function(){ if(tok) api('ydcFamOut', [C, tok]).catch(function(){}); out(); }); on('add', function(){ V.f.kh=V.f.en=V.f.dob=V.f.sex=''; V.f.agree=false; go('child'); });
+    document.querySelectorAll('[data-sex]').forEach(function(b){ b.onclick=function(){ keep(); V.f.sex=b.getAttribute('data-sex'); draw(); }; });
+    var ag=document.getElementById('agree'); if(ag) ag.onchange=function(){ V.f.agree=ag.checked; };
+    on('childGo', function(){ call('ydcFamChild', [C, tok, { kh:val('kh'), en:val('en'), dob:val('dob'), sex:V.f.sex || '', agree:!!V.f.agree }], function(r){ adopt(r); openReq(r.made); }); });
+    document.querySelectorAll('[data-req]').forEach(function(b){ b.onclick=function(){ openReq(b.getAttribute('data-req')); }; });
+    document.querySelectorAll('[data-kid]').forEach(function(b){ b.onclick=function(){ V.kid=b.getAttribute('data-kid'); V.req=''; go('kid'); }; });
+    on('testGo', function(){ call('ydcFamTest', [C, tok, V.req], function(r){ var s={}; try { s=JSON.parse(kv(tKey())) || {}; } catch(e){} V.test={ questions:r.questions, at:Math.min(s.at || 0, r.questions.length-1), ans:s.ans || {} }; go('test'); }); });
+    document.querySelectorAll('[data-opt]').forEach(function(b){ b.onclick=function(){ var T=V.test; T.ans[T.questions[T.at].id]=Number(b.getAttribute('data-opt')); tKeep(); draw(); }; });
+    var o=document.getElementById('open'); if(o) o.oninput=function(){ var T=V.test; T.ans[T.questions[T.at].id]=o.value; tKeep(); };
+    on('next', function(){ V.test.at++; tKeep(); go('test'); }); on('prev', function(){ V.test.at--; tKeep(); go('test'); });
+    on('send', function(){ call('ydcFamAnswer', [C, tok, V.req, V.test.ans], function(r){ kv(tKey(), null); adopt(r); go('result'); }); });
+    document.querySelectorAll('[data-class]').forEach(function(b){ b.onclick=function(){ call('ydcFamPick', [C, tok, V.req, b.getAttribute('data-class')], function(r){ adopt(r); draw(); }); }; });
+    on('toPay', function(){ var r=req(); if(r.classes.length>1 && !r.classId){ V.err='bad_class'; draw(); return; } go('pay'); });
+    document.querySelectorAll('[data-months]').forEach(function(b){ b.onclick=function(){ keep(); V.months=Number(b.getAttribute('data-months')); draw(); }; });
+    document.querySelectorAll('[data-how]').forEach(function(b){ b.onclick=function(){ keep(); V.how=b.getAttribute('data-how'); draw(); }; });
+    on('paid', function(){ var p=H.pay, how=V.how || (p.acct || p.qr || p.link ? 'aba' : 'cash'); V.how=how; call('ydcFamPaid', [C, tok, V.req || V.kid, { how:how, ref:val('ref'), months:V.months || 1 }], function(r){ adopt(r); V.f.ref=''; go('thanks'); }); });
+    on('kidPay', function(){ V.months=1; V.how=''; go('pay'); });
+    on('print', function(){ window.print(); });
+  }
+  function fail(e){ V.err=e || 'net'; app.innerHTML=errHtml()+btn('again','ព្យាយាមម្តងទៀត','Try again'); on('again', start); }
+  function start(){
+    if(P.get('poster')==='1'){ document.body.classList.add('poster'); api('ydcFamInfo', [C]).then(function(r){ if(!r.ok) return fail(r.err); I=r; gpQrLoad(function(){ go('poster'); }); }).catch(function(){ fail(); }); return; }
+    api('ydcFamInfo', [C]).then(function(r){ if(!r || !r.ok) return fail(r && r.err); I=r;
+      if(INV) return api('ydcFamInv', [C, INV]).then(function(x){ V.view='inv'; V.inv=x.ok ? x : null; V.err=x.ok ? '' : 'not_found'; draw(); });
+      if(!tok) return go('front');
+      return api('ydcFamHome', [C, tok]).then(function(x){ if(x && x.ok){ adopt(x); go('home'); } else if(x && x.err==='auth') out(); else fail(x && x.err); });
+    }).catch(function(){ fail(); });
+  }
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && tok && (V.view==='home' || V.view==='kid') && !V.busy) api('ydcFamHome', [C, tok]).then(function(x){ if(x && x.ok && (V.view==='home' || V.view==='kid')){ adopt(x); draw(); } }).catch(function(){}); });
+  start();
+})();
+</script>
+</body>
+</html>

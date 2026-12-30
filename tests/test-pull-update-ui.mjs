@@ -62,8 +62,10 @@ await p.evaluate(() => { S.view = 'library'; render(); });
 navs = 0;
 p.evaluate(() => { gpPullRefresh_(); }).catch(() => {});
 await p.waitForTimeout(400);
-ok('after a deploy the pull says it is updating', /Updating to the latest version/.test(await p.evaluate(() => document.body.innerText)).valueOf() || navs > 0);
-await p.waitForURL(/teams\.html/, { timeout: 8000 });
+/* the reload can land while the words are being read, which ends that read: then it is the reload that says it is updating */
+const says = await p.evaluate(() => document.body.innerText).catch(() => '');
+for (let i = 0; i < 80 && navs < 1; i++) await p.waitForTimeout(100);
+ok('after a deploy the pull says it is updating', /Updating to the latest version/.test(says) || navs > 0);
 await p.waitForSelector('nav.bottom button', { timeout: 15000 });
 await p.waitForTimeout(1200);
 ok('… and reloads into the new version', navs >= 1);
