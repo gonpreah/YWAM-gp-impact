@@ -28837,7 +28837,7 @@ async function adminSampleProjects(username, pin, op) {
 }
 function gptTaskOut_(t) {
   const w = t.learn ? learnText_(t) : { title: t.title, notes: t.notes || '' };
-  return { id: t.id, listId: t.listId, title: w.title, km: t.km || undefined, notes: w.notes, due: t.due || '', time: t.time || '', done: !!t.done, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
+  return { id: t.id, listId: t.listId, title: w.title, km: t.km || undefined, notes: w.notes, due: t.due || '', time: t.time || '', done: !!t.done, away: t.done && t.away ? true : undefined, doneAt: t.doneAt || '', doneBy: t.doneBy || '',
     assignees: t.assignees || [], assignedAt: t.assignedAt || {}, status: t.status || 'open', from: t.from || null, photo: !!t.photo, cardId: t.cardId || '', leadId: t.leadId || '', ooId: t.ooId || '', learn: t.learn || '', cnh: t.cnh || '', rockId: t.rockId || '', projId: t.projId || '', stage: t.done ? '' : (t.stage || ''), pri: t.pri || 4, subs: t.subs || [], filed: t.filed || {}, nudge: t.nudge || {}, created: t.created, by: t.by, order: t.order || 0 };
 }
 async function gptAuth_(username, pin) { const s = await verifyStaff_(username, pin); return s && !isApplicant_(s) ? s : null; }
@@ -30048,7 +30048,7 @@ async function saveGpTask(username, pin, task) {
   if (GPT_STAGES.indexOf(x.stage) > -1 && t.status !== 'request') { if (x.stage === 'todo') delete t.stage; else t.stage = x.stage; if (t.done && x.done === undefined) x.done = false; }   // where its card stands: To do, Doing, Stuck (Done is ticked)
   if (x.done) delete t.stage;
   let askDone = false;   // something asked of another ministry (Ask Technical…) was just finished: its asker hears of it
-  if (x.done !== undefined && t.status !== 'request') { askDone = !!x.done && !t.done && !!t.from && !!t.by && t.by !== s.id; t.done = !!x.done; t.doneAt = t.done ? now : ''; t.doneBy = t.done ? s.id : ''; if (t.leadId) await gptLeadDone_(L.campus, t.leadId, t.done, s.id); }
+  if (x.done !== undefined && t.status !== 'request') { askDone = !!x.done && !t.done && !!t.from && !!t.by && t.by !== s.id; t.done = !!x.done; if (!t.done) delete t.away; t.doneAt = t.done ? now : ''; t.doneBy = t.done ? s.id : ''; if (t.leadId) await gptLeadDone_(L.campus, t.leadId, t.done, s.id); }
   if (x.listId && x.listId !== t.listId && edits) { const to = d.lists.find(function (l) { return l.id === x.listId; }); if (to && gptEdits_(s, to)) t.listId = to.id; }
   if (Array.isArray(x.assignees) && (edits || t.by === s.id)) {
     const next = []; x.assignees.forEach(function (id) { if (onCampus[id] && onCampus[id].campus === L.campus && next.indexOf(id) === -1 && next.length < GPT_MAX.assignees) next.push(id); });
@@ -30092,6 +30092,22 @@ async function respondGpTask(username, pin, id, accept) {
   t.status = accept ? 'open' : 'declined'; t.decidedBy = s.id; t.updated = new Date().toISOString();
   await writeJSON('gpTasks', d);
   if (!accept) await pushNow_(t.by, 'taskDeclined', { name: s.name, title: t.title }, 'teams.html?view=tasks');
+  return getGpTasks(username, pin);
+}
+/* finished tasks put out of sight, or brought back (30 Dec 2026, Uriah: "some way eventually to dump the old tasks"): a mark on the task, so a project's
+   progress and everyone's counts stay as they are. Only finished ones, and only tasks this person could change. */
+async function gpTasksPutAway(username, pin, ids, on) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const want = {}; (Array.isArray(ids) ? ids : []).slice(0, 2000).forEach(function (id) { want[String(id)] = 1; });
+  const r = await mutateKey_('gpTasks', {}, function (d) {
+    const byId = {}; (d.lists || []).forEach(function (l) { byId[l.id] = l; });
+    let n = 0; (d.tasks || []).forEach(function (t) {
+      if (!t || !want[t.id] || !t.done || !!t.away === !!on || !(gptEdits_(s, byId[t.listId]) || t.by === s.id || (t.assignees || []).indexOf(s.id) > -1)) return;
+      if (on) t.away = true; else delete t.away; n++;
+    });
+    return n ? { ok: true, n: n } : { abort: true, ok: true, n: 0 };
+  });
+  if (!r || !r.ok) return { ok: false, err: (r && r.err) || 'busy' };
   return getGpTasks(username, pin);
 }
 async function deleteGpTask(username, pin, id) {
@@ -31919,7 +31935,7 @@ function demoStore_(data) {
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
 /* Admin → User view (Dec 2026) signs in to the same made-up campus as its ministry leader or its Campus Director */
 const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
-const DEMO_WRITES = ['saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'gpTaskNudge', 'deleteGpTask', 'respondGpTask',
+const DEMO_WRITES = ['gpTasksPutAway', 'saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'gpTaskNudge', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchFirework', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
@@ -36849,6 +36865,7 @@ const HANDLERS = {
   saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },
   respondGpTask: function (a) { return respondGpTask(a[0], a[1], a[2], a[3]); },
   deleteGpTask: function (a) { return deleteGpTask(a[0], a[1], a[2]); },
+  gpTasksPutAway: function (a) { return gpTasksPutAway(a[0], a[1], a[2], a[3]); },
   clearDoneGpTasks: function (a) { return clearDoneGpTasks(a[0], a[1], a[2]); },
   saveGpTaskFilter: function (a) { return saveGpTaskFilter(a[0], a[1], a[2]); },
   saveLangLevel: function (a) { return saveLangLevel(a[0], a[1], a[2], a[3]); },
