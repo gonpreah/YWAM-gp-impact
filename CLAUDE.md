@@ -6293,7 +6293,7 @@ but you can't delete them."
   the Library), Year goals (average % → Goals & Tasks), each opening through `data-dashgo` (`dashGo_`). Up to `QA_MAX` (10)
   apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps, and the quick apps wrap onto a new row underneath
   too (`.qaBar` flex-wrap — Nov 2026, Andrew: "not like a side scrolling"; it used to scroll sideways).
-- **Editing**: hold anything on the card (`DASH_HOLD_MS` 450) or tap the small ✎ in its top corner (`#qaEditBtn`,
+- **Editing**: hold anything on the card (`DASH_HOLD_MS` 450) or tap the small ✎ in its top left corner (`#qaEditBtn`,
   `.dashPencil`) → `S.qaEdit`: the card gets `.dashEditing` and everything on it wiggles (`dashWiggle`, rows a gentler
   `dashWiggleRow`, every other one out of step; off under reduced motion); a bar on top has ＋ (`#qaAdd` → `#qaAddSheet`:
   Widgets, then Apps, `[data-qapick="w:id" | "a:id"]`) and Done (`#qaDone`). Drag within a group to move (`dashDrag_`:

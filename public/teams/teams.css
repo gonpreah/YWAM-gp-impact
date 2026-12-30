@@ -3530,7 +3530,7 @@ button.homeBaseHead { width:100%; padding:0; border:0; background:none; color:in
 
 /* ---------- My Home's dashboard, arranged like an iPhone's Home Screen (19-ux.js, Nov 2026) ---------- */
 .myHero { position:relative; }
-.dashPencil { position:absolute; top:10px; right:10px; z-index:2; width:26px; height:26px; padding:0; border:0; border-radius:50%;
+.dashPencil { position:absolute; top:10px; left:10px; z-index:2; width:26px; height:26px; padding:0; border:0; border-radius:50%;
   background:var(--onTint2); color:var(--onDark); font:inherit; font-size:13px; line-height:26px; cursor:pointer; }
 .dashPencil:active { opacity:.7; }
 .dashEditBar { display:flex; align-items:center; gap:10px; margin:-4px 0 10px; }
@@ -10369,7 +10369,7 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 #qaBar:has(.qaItem) { grid-template-columns:none; } #qaBar .qaBtn { width:100%; gap:7px; padding:0; } #qaBar .qaIc { width:60px; height:60px; border-radius:17px; } #qaBar .qaIc svg { width:30px; height:30px; } #qaBar .qaIc .qaGl { width:34px; height:34px; } #qaBar .qaIc .findEmoji { font-size:30px; } #qaBar .qaLabel { line-height:1.25; text-align:center; }
 @media (max-width:350px) { #qaBar { gap:14px 0; } #qaBar .qaIc { width:52px; height:52px; border-radius:15px; } #qaBar .qaIc .qaGl { width:29px; height:29px; } #qaBar:has(.qaItem:nth-child(7)) { padding:4px 0; gap:14px 0; } }
 /* …and the habits and the campus's figures stand on the same four columns under them */
-.myHero #qaBar:has(.qaItem:nth-child(1)) { padding-top:16px; } .myHero .dashPencil { top:5px; right:5px; width:22px; height:22px; font-size:11px; }
+.myHero #qaBar:has(.qaItem:nth-child(1)) { padding-top:16px; } .myHero .dashPencil { top:5px; left:5px; width:22px; height:22px; font-size:11px; }
 .homeBaseRow.four { gap:6px 0; margin:6px -6px 0; } .homeBaseRow.four > * { align-items:center; text-align:center; }
 .gdGone .gdT, .gdGone .b b { width:fit-content; max-width:100%; }
 
