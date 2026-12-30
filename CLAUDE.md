@@ -9961,3 +9961,15 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
 - **English and Khmer on every screen** (`two()`; the reader's own first, neither smaller), Khmer a draft. The war relief has two screens of its own. A campus with no till report counts its cups as the app did.
 - January and February still tell the year that has just finished (`recapYear_`, recap.html's `YEAR`). **My Home has a slim row** to it from 28 December to the end of January (`recapHomeHtml_`, `#recapHome`), which stays after
   it is opened; only its ✕ puts it away on that phone (`gp-recap-away`). The Cafe's profit and bank figures go only to admins. Words inline.
+
+## GP Tasks holds still while you type, a list is a list, one guide (30 December 2026, Andrew)
+Where the GP Tasks notes above differ, this is how it is (teams/94-gptodo.js).
+- **A sheet you type in** (`GD_TYPE`, `.gdType`) sits at the TOP of what is on screen with a head that stays (`.gdTopH`: ✕ · what it is · Add / Done), so the keyboard
+  comes up under it and nothing moves. A tapped box lower down is lifted under the head (`gdRoom_`). A choice (a day, a priority, a kind) is drawn round the
+  box being typed in (`gdDraw_`), never with `render()`, which dropped the keyboard. A tap beside the sheet puts the keyboard away and never throws words
+  away; Done saves what an iPhone leaves in the box. It fades in, it doesn't slide. From 900px every GP Tasks sheet is one box in the middle.
+- **A project's page** has its Add a task box above the tasks and no round ＋ (it lay over the box).
+- **New** says New project / New rock / New list. A project that was meant to be a list: Edit → 📝 List (`gdToList_`: the list, then its tasks, then the project goes).
+- **The 32-task "Learn the YWAM GP app" rock is gone** (`runLearnGone`, hourly, once, a copy in `learnGone`) while the guide of ten (95-guide.js) is open to everyone
+  (`guideOn_`); nobody gets one again, and the first-90-days step counts the guide's ten. Don't bring the rock back beside the guide.
+- tests/test-gp-tasks-fit-ui.mjs opens every box at eight sizes, keyboard up and down.

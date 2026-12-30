@@ -9516,7 +9516,7 @@ async function runReminders(now) {
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
-export { runGameBank, runLevelBank, runStarterSets, runStarterGone };
+export { runGameBank, runLevelBank, runStarterSets, runStarterGone, runLearnGone };
 export { runPoipetEos, runBoardScore, runDutyKm };
 export { hospLeftSweep_ as runHospLeftSweep };
 export { stuNameSim_ };
@@ -24138,7 +24138,7 @@ function somdLive_(r) { return !!(r && r.active !== false && !r.archived && !isA
 /* everything the checklist reads, once for however many people */
 async function somdCtx_(staff) {
   const g = await getGpt_();
-  return { staff: staff, tasks: g.tasks, rocks: await getRocks_(), docs: await getReqDocs_(), goals: await getSmartGoals_(), life: (await readJSON('lifeGame', {})).people || {}, ones: await getOneOnOnes_(),
+  return { staff: staff, guide: await guideOn_(), tasks: g.tasks, rocks: await getRocks_(), docs: await getReqDocs_(), goals: await getSmartGoals_(), life: (await readJSON('lifeGame', {})).people || {}, ones: await getOneOnOnes_(),
     projects: (await getProj_()).projects.filter(isObj_), counts: projCounts_(g.tasks) };
 }
 function somdItems_(r, p, books, X) {
@@ -24447,7 +24447,41 @@ const LEARN_ASK = {   // one question for each ministry
   HR: ['Who on staff might be struggling right now, and who could go and see them?', 'តើបុគ្គលិកណាអាចកំពុងពិបាកឥឡូវនេះ ហើយអ្នកណាអាចទៅសួរសុខទុក្ខគេ?'],
   Admin: ['Which paper or permit is due next, and is it ready?', 'តើឯកសារឬលិខិតអនុញ្ញាតណាដល់កំណត់បន្ទាប់ ហើយវារួចរាល់ហើយឬនៅ?'],
   [LEADERSHIP_DEPT]: ['Which leader could take more responsibility, and what do they need from us?', 'តើអ្នកដឹកនាំណាអាចទទួលខុសត្រូវបន្ថែម ហើយគេត្រូវការអ្វីពីយើង?'] };
+/* The guide of ten steps (teams/95-guide.js) is open to everyone: it is THE way to learn the app, and nobody is given the 32-task rock beside it
+   (30 Dec 2026, Andrew: "we pushed two of the same things out … the 32 is just too much, get rid of that"). */
+async function guideOn_() { const d = await readJSON('beta', {}); return !!(d.open && d.open.guide && !(d.off && d.off.guide)); }
+/* … and the rocks already made go, once, with everything made with them: the tasks, their list (unless something of the person's own is in it),
+   the thinking questions nobody touched, and the place in this week's top 3. A copy of all of it is kept in `learnGone`. */
+async function runLearnGone() {
+  return requestScope.run(new Map(), async function () {
+    if (!(await guideOn_())) return { ok: true, waiting: true };
+    const flag = await readJSON('once:learnGone', null); if (flag && flag.at) return { ok: true, already: true };
+    const keep = await readJSON('learnGone', {}), put = function (k, list) { keep[k] = (keep[k] || []).concat(list.filter(function (x) { return !(keep[k] || []).some(function (y) { return y.id === x.id && y.week === x.week; }); })); };
+    const rockOf = function (x) { return !!(x && x.learn && String(x.id).indexOf('rk_learn_') === 0); }, isT = function (t) { return !!(t && t.learn); }, isI = function (i) { return !!(i && i.learn && i.dept === PERSONAL_ROCK_DEPT && i.status === 'open' && !i.level && (!i.updated || i.updated === i.at)); };
+    const g = await getGpt_(), gl = await getGoals_(), wk = isoWeek_(baseToday_()), yr = weekYear_(baseToday_()), refd = function (i) { return !!(i && String(i.ref || '').indexOf('rock|rk_learn_') === 0); };
+    const now = function (r) { const y = yearOf_(r); return y > yr || (y === yr && Number(r.week) >= wk); };
+    put('rocks', (await getRocks_()).filter(rockOf)); put('tasks', g.tasks.filter(isT)); put('lists', g.lists.filter(function (l) { return l.learn; })); put('issues', ((await getProj_()).issues || []).filter(isI));
+    put('goals', gl.filter(function (r) { return now(r) && (r.items || []).some(refd); }).map(function (r) { return { id: r.staffId, week: r.week, items: r.items.filter(refd) }; }));
+    await writeJSON('learnGone', Object.assign(keep, { at: new Date().toISOString() }));
+    const out = { rocks: 0, tasks: 0, issues: 0, goals: 0 };
+    let w = await mutateKey_('gpTasks', {}, function (d) { out.tasks = 0; if (!Array.isArray(d.tasks)) d.tasks = []; if (!Array.isArray(d.lists)) d.lists = [];
+      d.tasks = d.tasks.filter(function (t) { if (!isT(t)) return true; out.tasks++; return false; });
+      d.tasks.forEach(function (t) { if (String(t.rockId || '').indexOf('rk_learn_') === 0) t.rockId = ''; });
+      d.lists = d.lists.filter(function (l) { return !l.learn || d.tasks.some(function (t) { return t.listId === l.id; }); });
+      return { ok: true }; });
+    if (!w || !w.ok) return { ok: false, err: 'tasks' };
+    w = await rocksMutate_(function (d) { out.rocks = 0; d.rocks = d.rocks.filter(function (x) { if (!rockOf(x)) return true; out.rocks++; return false; }); return { ok: true }; });
+    if (!w || !w.ok) return { ok: false, err: 'rocks' };
+    w = await mutateKey_('projects', {}, function (d) { projFix_(d); out.issues = 0; d.issues = d.issues.filter(function (i) { if (!isI(i)) return true; out.issues++; return false; }); return { ok: true }; });
+    if (!w || !w.ok) return { ok: false, err: 'issues' };
+    w = await mutateKey_('goals', [], function (all) { out.goals = 0; all.forEach(function (r) { if (!r || !now(r) || !(r.items || []).some(refd)) return; r.items = r.items.filter(function (i) { return !refd(i); }); out.goals++; }); return { ok: true }; });
+    if (!w || !w.ok) return { ok: false, err: 'goals' };
+    await writeJSON('once:learnGone', Object.assign({ at: new Date().toISOString() }, out));
+    return Object.assign({ ok: true }, out);
+  });
+}
 function learnState_(r, X) {   // what they have ticked themselves: {n, of, id (the rock), steps: {step: done}}
+  if (X.guide) return { n: Object.keys(guideOut_(r).done).length, of: GUIDE_STEPS.length, id: '', made: true, steps: {}, guide: true };
   const steps = {}; (X.tasks || []).forEach(function (t) { if (t && t.learn && t.by === r.id) steps[t.learn] = !!t.done || !!steps[t.learn]; });
   const rock = (X.rocks || []).filter(function (k) { return k && k.learn && k.owner === r.id; }).pop();
   const mine = LEARN_STEPS.filter(function (s) { return steps[s[0]] !== undefined; }).length;   // a rock made before a step was added is finished by the steps it has
@@ -24463,7 +24497,7 @@ async function somdLearn(username, pin, x) {
   const a = await somdAuth_(username, pin); if (a.out) return a.out;
   const s = a.s, p = somdRec_(somdDoc_(await readJSON(SOMD_KEY, {})), s); x = x && typeof x === 'object' ? x : {};
   if (!p || p.finishedAt) return { ok: false, err: 'not_in' };
-  if (!p.learn) {
+  if (!p.learn && !(await guideOn_())) {
     let w = await learnBuild_(s, x, { pj: true, pre: {} });
     if (!w || !w.ok) return w || { ok: false, err: 'busy' };
     w = await somdMutate_(s, function (rec) { rec.learn = new Date().toISOString(); });
@@ -24555,7 +24589,7 @@ async function learnDone_(s) {
 function learnFor_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && !s.awaiting && ['poipet', 'siemreap'].indexOf(s.campus) > -1); }
 async function learnGlance_(s) {
   if (!learnFor_(s)) return null;
-  const st = learnState_(s, { tasks: (await getGpt_()).tasks, rocks: await getRocks_() });
+  const st = learnState_(s, { guide: await guideOn_(), tasks: (await getGpt_()).tasks, rocks: await getRocks_() });
   return { made: st.made || !!s.learnAt, n: st.n, of: st.of };
 }
 async function learnStart(username, pin, x) {

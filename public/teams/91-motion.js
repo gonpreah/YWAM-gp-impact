@@ -61,6 +61,7 @@ function mvOrigin_(){
 function mvZoom_(el, from, opening){
   var r=el.getBoundingClientRect(); if(!r.width || !r.height) return null;
   var tr, s0, slide=el.matches(MV_SLIDE);
+  if(slide && el.classList.contains('gdType')) return mvFade_(el, opening);   // one you type in only fades in where it stays: a box on the move sends an iPhone's page after it
   if(slide) tr='translateY('+Math.round(Math.min(r.height, window.innerHeight))+'px)';
   else if(from && mvAddOk_()){
     var c=mvCenter_(r), o=mvCenter_(from);

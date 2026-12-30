@@ -60,4 +60,20 @@ ok('nothing ticks itself afterwards', mine('new').every((t) => !t.done));
 const t1 = mine('new')[0]; const tk = await call('saveGpTask', 'new', { id: t1.id, done: true });
 ok('they tick it themselves, and the rock follows', tk.ok && mem.rocks.rocks.find((x) => x.id === 'rk_learn_new').taskDone === 1, tk.err);
 ok('an applicant gets none', (await call('learnStart', 'app', {})).ok === false && !mine('app').length);
+
+/* ---- the guide of ten is open to everyone: the 32-task rocks go, once (30 Dec 2026, Andrew) ---- */
+{
+  mem.projects = mem.projects || { projects: [], issues: [] };
+  mem.projects.issues = (mem.projects.issues || []).concat([{ id: 'is1', campus: 'siemreap', dept: '_me', ministry: '', owner: 'new', title: 'What slows us down?', status: 'open', by: 'new', at: 'x', learn: true }, { id: 'is2', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'new', title: 'Given to my team', status: 'open', by: 'new', at: 'x', updated: 'y', learn: true }]);
+  const L = mem.gpTasks.lists.find((l) => l.learn && l.ownerId === 'new'); mem.gpTasks.tasks.push({ id: 'own1', listId: L.id, title: 'My own', by: 'new', assignees: [], status: 'open', created: 'x' });
+  let g = await api.runLearnGone(); ok('nothing goes while the guide is not open to everyone', g.waiting && mine('old').length > 0);
+  mem.beta = { open: { guide: { at: 'x', by: 'a' } } }; const goalsBefore = JSON.stringify(mem.goals.filter((r) => Number(r.week) === 50));
+  g = await api.runLearnGone(); ok('open: the rocks and every one of their tasks are gone', g.ok && g.rocks === 2 && !mine('old').length && !mine('new').length && !mem.rocks.rocks.some((r) => r.learn), g);
+  ok('… their untouched questions too; one given to a team stays', !mem.projects.issues.some((i) => i.id === 'is1') && mem.projects.issues.some((i) => i.id === 'is2'));
+  ok('… and their place in this week’s top 3; older weeks are left', !mem.goals.some((r) => Number(r.week) !== 50 && (r.items || []).some((i) => /rk_learn_/.test(i.ref || ''))) && JSON.stringify(mem.goals.filter((r) => Number(r.week) === 50)) === goalsBefore);
+  ok('a list with a task of their own in it stays; an empty one goes', mem.gpTasks.lists.some((l) => l.id === L.id) && mem.gpTasks.tasks.some((t) => t.id === 'own1') && !mem.gpTasks.lists.some((l) => l.learn && l.ownerId === 'old'));
+  ok('a copy of it all is kept', mem.learnGone.rocks.length === 2 && mem.learnGone.tasks.length > 40);
+  ok('it happens once', (await api.runLearnGone()).already === true);
+  const again2 = await call('learnStart', 'new', { lang: 'en' }); b = await call('getMyBoot', 'new'); ok('nobody is given the rock again: the boot counts the ten steps', !mine('new').length && again2.ok && b.learn.made === true && b.learn.of === 10, b.learn);
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

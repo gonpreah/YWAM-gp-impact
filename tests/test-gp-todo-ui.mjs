@@ -139,7 +139,7 @@ await act(p, '#gdShow'); await shot(p, '6-show'); await act(p, '#gdSheet [data-g
 await act(p, '#gdPlus'); await p.fill('#gdPName', 'Paint the goal posts'); await act(p, '#gdSheet [data-gda="npri"][data-gdi="2"]'); await act(p, '#gdSheet [data-gda="nday"][data-gdv="' + D(7) + '"]'); await p.fill('#gdPFirst', 'Buy paint\nSand the posts tomorrow'); await shot(p, '7-new'); await act(p, '[data-gda="pgo"]'); await w(p, 1200);
 let pj = mem.projects.projects.find((q) => q.title === 'Paint the goal posts');
 ok('a new project: Important, its day, its first tasks', !!pj && pj.pri === 'high' && pj.due === D(7) && pj.owner === 'dara' && !(await p.$('#gdSheet')) && T('Buy paint') && T('Buy paint').projId === pj.id && T('Buy paint').assignees.join() === 'dara' && T('Sand the posts').due === D(1), pj);
-ok('its page has Edit and Delete; ＋ adds a task here', !!(await p.$('#gdPage [data-gda="edit"]')) && !!(await p.$('#gdPage [data-gda="delp"]')) && !(await p.$('#gdPage .gdDots')) && /Task/.test(await p.innerText('#gdPlus')));
+ok('its page has Edit and Delete; its own box adds a task, with no round button over it', !!(await p.$('#gdPage [data-gda="edit"]')) && !!(await p.$('#gdPage [data-gda="delp"]')) && !(await p.$('#gdPage .gdDots')) && !!(await p.$('#gdAddIn')) && !(await p.$('#gdPlus')));
 await p.fill('#gdAddIn', 'Mix it'); await p.press('#gdAddIn', 'Enter'); await w(p, 700);
 ok('typed straight in: it is there, and the box waits for the next with the keyboard still up', /Mix it/.test(await p.innerText('#gdTasks')) && await p.evaluate(() => document.activeElement.id === 'gdAddIn' && document.activeElement.value === ''));
 /* assign from the task */
@@ -293,4 +293,36 @@ for (const [lang, theme, wd] of [['en', 'light', 390], ['km', 'light', 320], ['k
   await k.click('[data-gdlane="project"] .gdShelf'); await k.waitForSelector('#gdSheet .gdShR'); await w(k, 300); ok('the shelf lists them by month', (await k.$$('#gdSheet .gdShR')).length >= 10 && (await k.$$('#gdSheet .gdGh')).length >= 2); await shot(k, '13-shelf');
   await k.click('[data-gda="shback"][data-gdkey="project|old1"]'); await w(k, 700); ok('… and one can be put back', mem.projects.projects.find((x) => x.id === 'old1').status === 'doing'); await k.context().close(); }
 ok('no script errors', !errs.length, errs.slice(0, 4));
+/* ---- typing with the keyboard up (30 Dec 2026, Andrew: "it pushes it up so they can't see what you're typing") ----
+   The keyboard is played by a visual viewport 340px shorter, and slid down the page as an iPhone does. */
+{
+  const k = await open('dara'); await k.waitForSelector('#gdPage');
+  const kbd = async (h, off = 0) => { await k.evaluate(([h, off]) => { const v = window.visualViewport; Object.defineProperty(v, 'height', { value: innerHeight - h, configurable: true }); Object.defineProperty(v, 'offsetTop', { value: off, configurable: true }); v.dispatchEvent(new Event('resize')); v.dispatchEvent(new Event('scroll')); }, [h, off]); await w(k, 420); };
+  const seen = (sel) => k.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(), v = window.visualViewport; return r.top >= v.offsetTop - 1 && r.bottom <= v.offsetTop + v.height + 1; }, sel);
+  const topOf = (sel) => k.$eval(sel, (e) => Math.round(e.getBoundingClientRect().top));
+  await k.tap('#gdPlus'); await w(k); ok('＋ opens with the box ready to type in', await k.evaluate(() => document.activeElement.id) === 'gdQ');
+  const y0 = await topOf('#gdQ'); await kbd(340); ok('the keyboard coming up moves nothing: the box stays where it was, and Add is in sight', await topOf('#gdQ') === y0 && await seen('#gdQ') && await seen('#gdQGo'), [y0, await topOf('#gdQ')]);
+  await shot(k, 'kb-quick'); await kbd(340, 60); ok('… and when an iPhone slides the page under it, the box follows', await seen('#gdQ') && await seen('#gdQGo')); await kbd(340);
+  await k.keyboard.type('Fix the gate'); await k.evaluate(() => { document.getElementById('gdQ').mark = 1; }); await k.tap('#gdSheet [data-gda="qday"] >> nth=1'); await k.tap('#gdSheet [data-gda="qpri"][data-gdi="2"]'); await w(k, 200);
+  ok('choosing a day and a priority keeps the box, its words and the keyboard', await k.evaluate(() => { const e = document.activeElement; return e.id === 'gdQ' && e.mark === 1 && e.value === 'Fix the gate'; }) && /Tomorrow/.test(await k.innerText('#gdSheet .gdPill.on')) && (await k.$$('#gdSheet .gdDot.p2.on')).length === 1);
+  await k.evaluate(() => { const s = document.querySelector('.gdScrim'); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); s.click(); }); await w(k, 300); ok('a tap beside the sheet puts the keyboard away and nothing else', !!(await k.$('#gdSheet')) && await k.$eval('#gdQ', (e) => e.value) === 'Fix the gate' && await k.evaluate(() => document.activeElement.id !== 'gdQ')); await kbd(0);
+  await k.evaluate(() => { const s = document.querySelector('.gdScrim'); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); s.click(); }); await w(k, 200); ok('… and one more never throws the words away', !!(await k.$('#gdQ')) && await k.$eval('#gdQ', (e) => e.value) === 'Fix the gate');
+  await act(k, '#gdQGo'); await w(k, 400); const fg = T('Fix the gate'); ok('it is saved as chosen', !!fg && fg.due === D(1) && fg.pri === 2, fg);
+  await k.evaluate((id) => gdOpenSheet_({ k: 'task', id }), fg.id); await w(k); await k.tap('#gdSubIn'); await kbd(340); ok('a box further down a task is lifted into sight, Done too', await seen('#gdSubIn') && await seen('#gdSheet .gdTopH .btn')); await shot(k, 'kb-step');
+  await k.keyboard.type('Buy hinges'); await k.keyboard.press('Enter'); await w(k, 500); ok('Enter adds the step and the box waits for the next, keyboard still up', T('Fix the gate').subs.length === 1 && await k.evaluate(() => document.activeElement.id === 'gdSubIn' && document.activeElement.value === ''));
+  await k.tap('#gdSheet [data-gdf="notes"]'); await k.keyboard.type('Behind the kitchen'); await k.evaluate(() => { document.querySelector('#gdSheet .gdTopH .btn').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }); await w(k, 600);
+  ok('Done saves the last words even where the phone leaves the focus in the box', T('Fix the gate').notes === 'Behind the kitchen', T('Fix the gate')); await kbd(0);
+
+  /* a list is a list */
+  await go(k, 'projects'); await k.evaluate(() => { S.gd.kt = 'team'; render(); }); await act(k, '#gdPlus'); await k.keyboard.type('Shop for camp'); await k.tap('#gdSheet [data-gda="nk"][data-gdv="list"]'); await w(k, 200);
+  ok('New → List: called a list, no priority, no finish day, the name kept', /New list/.test(await k.innerText('.gdTopH')) && /Name of the list/.test(await k.innerText('#gdSheet')) && !(await k.$('#gdSheet .gdDots')) && !(await k.$('#gdSheet .gdQd')) && await k.$eval('#gdPName', (e) => e.value) === 'Shop for camp'); await shot(k, 'kb-list');
+  await act(k, '#gdSheet [data-gda="pgo"]'); await w(k, 500); ok('… and it is saved as one, not as a project', mem.gpTasks.lists.some((l) => l.title === 'Shop for camp' && l.scope === 'personal') && !mem.projects.projects.some((q) => q.title === 'Shop for camp'));
+  await act(k, '[data-gda="back"]'); await k.evaluate(() => { S.gd.kt = 'team'; render(); }); await act(k, '#gdPlus'); await k.fill('#gdPName', 'Things to borrow'); await k.fill('#gdPFirst', 'A ladder\nA drill'); await act(k, '#gdSheet [data-gda="pgo"]'); await w(k, 900);
+  ok('a project’s own page: its box to type in is above its tasks, with no round button over it', !(await k.$('#gdPlus')) && await topOf('#gdAddIn') < await topOf('#gdTasks')); await shot(k, 'kb-project');
+  await act(k, '#gdPage [data-gda="edit"]'); await shot(k, 'kb-edit'); await act(k, '#gdSheet [data-gda="tolist"]'); await w(k, 1600);
+  const nl = mem.gpTasks.lists.find((l) => l.title === 'Things to borrow'); ok('Edit → List turns a project into a list, its tasks with it', !!nl && nl.ownerId === 'dara' && !mem.projects.projects.some((q) => q.title === 'Things to borrow') && ['A ladder', 'A drill'].every((n) => T(n) && T(n).listId === nl.id && !T(n).projId), [nl, T('A ladder')]);
+  ok('… and opens it, with no priority on it', !!nl && await k.$eval('#gdPage', (e) => e.getAttribute('data-gdat')) === 'list|' + nl.id && !(await k.$('#gdPage .gdTag'))); await shot(k, 'kb-aslist');
+  await k.context().close();
+}
+
 await browser.close(); srv.close(); console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -9,7 +9,7 @@
    on the function page runs it.
 
    The same hour also banks each finished week of the week's board for its all-time board (runGameBank). */
-import { runReminders, runGameBank, runLevelBank, runPoipetEos, runBoardScore, runDutyKm, runStarterGone } from './api.js';
+import { runReminders, runGameBank, runLevelBank, runPoipetEos, runBoardScore, runDutyKm, runStarterGone, runLearnGone } from './api.js';
 import { kmGeminiNudge } from './km-gemini-lib.js';
 import { vocabJobNudge } from './audio.js';
 import { bookTrimNudge } from './book-trim.js';
@@ -57,6 +57,8 @@ export default async function () {
   /* the week's board: bank each finished week's points for the all-time board (api.js "All time") */
   /* the starter rocks, projects and tasks of 24 Dec 2026 are taken away again, once (26 Dec 2026, Andrew); none are put in any more */
   try { const x = await runStarterGone(); if (!x.ok || !x.already) console.log('starter sets removed', JSON.stringify(x)); } catch (e) { console.error('starter removal failed', e && e.message); }
+  /* the 32-task "Learn the YWAM GP app" rocks go, once: the guide of ten steps is the one we keep (30 Dec 2026, Andrew) */
+  try { const x = await runLearnGone(); if (!x.ok || (!x.already && !x.waiting)) console.log('learn rocks removed', JSON.stringify(x)); } catch (e) { console.error('learn rock removal failed', e && e.message); }
   try { await runLevelBank(); } catch (e) { console.error('scorecard levels failed', e && e.message); }   // who has a mentor, rocks on track: kept once a week
   try {
     const g = await runGameBank();
