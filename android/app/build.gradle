@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+
+/* The Google Play app: a Trusted Web Activity, the site itself in the phone's own browser with no address bar. A change to the website reaches
+   phones without a new release; this project changes only for the name, the icon, or Google's yearly target API level. See docs/APP_STORES.md. */
+android {
+    namespace 'org.gonpreah.ywamgp'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'org.gonpreah.ywamgp'   // for ever, once it is on Google Play
+        minSdk 24   // Android 7 and newer
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+        manifestPlaceholders = [host: 'impact.gonpreah.org']
+        resValue 'string', 'start_url', 'https://impact.gonpreah.org/teams.html'
+        resValue 'string', 'files_authority', 'org.gonpreah.ywamgp.files'
+    }
+    /* the upload key is never in the repository: it comes from the environment of whoever builds the release */
+    def store = System.getenv('GP_ANDROID_KEYSTORE')
+    signingConfigs { if (store) { release {
+        storeFile file(store); storePassword System.getenv('GP_ANDROID_KEYSTORE_PASSWORD')
+        keyAlias System.getenv('GP_ANDROID_KEY_ALIAS') ?: 'upload'; keyPassword System.getenv('GP_ANDROID_KEY_PASSWORD') ?: System.getenv('GP_ANDROID_KEYSTORE_PASSWORD')
+    } } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (store) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

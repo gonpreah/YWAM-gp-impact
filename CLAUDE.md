@@ -9967,6 +9967,9 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   each waiting for the other. `mcJoin_` (api.js) makes the unfinished ones of the same two people and version one — on mcList, mcStart and mcAnswer — with
   each one's newest answers and the old ids in `was`; `mcStart` opens the one their partner started (`had`). A counsellor only one of them chose waits
   for the other (`counselorAsk`). An unfinished one older than a finished one of theirs is not shown (`mcOver_`), never deleted.
+- **App Store and Google Play** (Uriah; owned by the US nonprofit): the plan, what people must do and what is missing are in docs/APP_STORES.md. `android/` is
+  the Play app, a Trusted Web Activity (`org.gonpreah.ywamgp`, never to be changed) that opens teams.html, so the site's changes need no new release. Never
+  commit a signing key. The iPhone app is not started.
 - **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).
