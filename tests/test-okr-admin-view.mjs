@@ -1,12 +1,6 @@
-/* An admin's view of every department's rocks (it was: every department's OKRs).
-
-   The Rocks tab opens on the ministry's own rocks, to change as anyone in the ministry can. An admin
-   also gets "Every department's rocks" below — both campuses, grouped by campus and department,
-   folded until opened (a whole base's rocks open at once would bury the page) — and can change any
-   of them or add one for any campus and department. A non-admin gets none of that section.
-   Until Nov 2026 this file tested the same view over OKR objectives, with their editor; the
-   objectives became rocks (teams/28-rocks.js) and the editor is gone. The API is stood in here;
-   tests/test-rocks.mjs holds the server's side (an admin may write any rock). Names are made up. */
+/* A ministry's Rocks page is that ministry's alone — for an admin too (Andrew, 30 Dec 2026). Until then an admin also got "Every department's rocks" under it,
+   both campuses. Every department's are on Campus Leadership's Rocks tab, which an admin opens through Switch and can change. The API is stood in here;
+   tests/test-rocks.mjs holds the server's side. Names are made up. */
 import { PUBLIC, CHROMIUM } from './env.mjs';
 import { testNow, pinClock, weekOf, quarterOf, weekYearOf } from './clock.mjs';
 const NOW = testNow();
@@ -26,6 +20,7 @@ const rock = (id, campus, dept, ministry, title, status) => ({ id, campus, dept,
 const ROCKS = () => [
   rock('k1', 'poipet', 'Community Service', 'Outreach Teams', 'My own ministry’s rock', 'on'),
   rock('k2', 'poipet', 'Youth Education', 'Sports', 'A different department’s rock', 'off'),
+  rock('k4', 'poipet', 'Youth Education', '', 'Youth Education’s own rock', 'on'),
   rock('k3', 'siemreap', 'Skills Training', '', 'The other campus’s rock', 'on')
 ];
 const ADMIN = { id: 'st_admin', name: 'Ada Admin', username: 'ada', campus: 'poipet', dept: 'Community Service', ministry: 'Outreach Teams', role: '', photo: '', mentorId: '', isAdmin: true };
@@ -77,37 +72,14 @@ const text = (p) => p.$eval('#main', e => e.innerText);
   await p.close();
 }
 {
-  const { p, errs, saves } = await open(ADMIN);
+  const { p, errs } = await open(ADMIN);
   let t = await text(p);
-  ok('admin sees the cross-department section', !!(await p.$('#adminRocks')) && t.includes('Every department’s rocks'));
-  ok('but the other departments’ rocks are folded, not shown yet', !t.includes('A different department’s rock') && !t.includes('The other campus’s rock'));
-  const groups = await p.$$eval('[data-accbucket="adminRockAcc"]', e => e.map(x => x.getAttribute('data-acc')));
-  ok('a row for every campus and department that has rocks, both campuses', groups.join(' / ') === 'poipet|Community Service / poipet|Youth Education / siemreap|Skills Training', groups.join(' / '));
-  ok('each says how many are on track', /0 of 1 on track/.test(await p.$eval('[data-acc="poipet|Youth Education"]', e => e.textContent)));
-  await p.click('[data-acc="poipet|Youth Education"]'); await p.waitForTimeout(300);
+  ok('an admin on a ministry’s page sees that ministry’s rock', t.includes('My own ministry’s rock'));
+  ok('… and nobody else’s: no “Every department’s rocks”', !(await p.$('#adminRocks')) && !t.includes('Every department’s rocks') && !t.includes('A different department’s rock') && !t.includes('Youth Education’s own rock') && !t.includes('The other campus’s rock'));
+  await p.evaluate(() => { S.mmBrowseDept = BL_DEPT; S.mmBrowseMinistry = 'Campus Director'; S.lwTab = 'okrs'; S.mmTab = 'okr'; render(); }); await p.waitForTimeout(600);
   t = await text(p);
-  ok('opening it reveals the other department’s rock, with the ministry it belongs to', t.includes('A different department’s rock') && /Sports/.test(await p.$eval('[data-rkadmin="poipet|Youth Education"]', e => e.textContent)));
-  ok('an admin can change it there: three buttons and Edit', (await p.$$('[data-rkadmin="poipet|Youth Education"] [data-rockst]')).length === 3 && !!(await p.$('[data-rkadmin="poipet|Youth Education"] [data-rockedit="k2"]')));
-  await p.click('[data-rockst="k2|on"]'); await p.waitForTimeout(400);
-  ok('a tap saves that rock by its id — its place is the server’s to keep', saves.length === 1 && saves[0].id === 'k2' && saves[0].status === 'on' && saves[0].campus === undefined && saves[0].dept === undefined, saves[0]);
-  await p.click('[data-rockedit="k2"]'); await p.waitForTimeout(300);
-  ok('Edit opens the form in the rock’s place', !!(await p.$('[data-rkadmin="poipet|Youth Education"] #rkForm')) && await p.$eval('[data-rkf="title"]', i => i.value) === 'A different department’s rock');
-  await p.fill('[data-rkf="title"]', 'Renamed by an admin');
-  await p.click('#rkSave'); await p.waitForTimeout(400);
-  ok('… and saves the new title', saves.length === 2 && saves[1].id === 'k2' && saves[1].title === 'Renamed by an admin' && (await text(p)).includes('Renamed by an admin'));
-  /* a new rock for any campus and department */
-  await p.selectOption('#rkAdmCampus', 'siemreap'); await p.waitForTimeout(300);
-  const depts = await p.$$eval('#rkAdmDept option', o => o.map(x => x.value));
-  ok('there is a campus and department picker, Campus Leadership included', depts.includes('Skills Training') && depts.includes('Campus Leadership'), depts.join());
-  await p.selectOption('#rkAdmDept', 'Skills Training');
-  await p.fill('#rkAdmTitle', 'A rock added for Siem Reap');
-  await p.evaluate(() => render()); await p.waitForTimeout(100);
-  ok('typing already in the box stays put through a redraw', await p.$eval('#rkAdmTitle', i => i.value) === 'A rock added for Siem Reap' && await p.$eval('#rkAdmCampus', s => s.value) === 'siemreap');
-  await p.click('#rkAdmAdd'); await p.waitForTimeout(400);
-  const last = saves[saves.length - 1];
-  ok('and it saves for the campus and department picked, this quarter', saves.length === 3 && last.campus === 'siemreap' && last.dept === 'Skills Training' && last.ministry === '' && last.title === 'A rock added for Siem Reap' && last.year === Y && last.q === Q, last);
-  ok('its group opens to show it', (await text(p)).includes('A rock added for Siem Reap'));
-  ok('nothing here says OKR, objective or key result', !/OKR|[Oo]bjective|[Kk]ey result/.test(await text(p)));
+  ok('every department’s are on Campus Leadership’s Rocks tab', t.includes('Youth Education’s own rock'), t.slice(0, 400));
+  ok('… where an admin can change one', !!(await p.$('[data-rockst^="k4|"], [data-lmrockst^="k4|"]')));
   ok('admin: no console/page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await p.close();
 }

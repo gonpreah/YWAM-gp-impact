@@ -4294,9 +4294,8 @@ the source and fails if the old words or the old page code come back.
   department", `[data-rkaddopen]`), a rock's form in its place (`#rkForm`: title, owner by the people picker `rko`, note,
   `#rkSave`, `#rkDel` through gpAsk_). Campus Leadership's tab: leadership's rocks by person, the team's first
   (`rkLeadGroupsHtml_`) — the same ones the meeting shows — and for a department's director that department's. Everyone
-  outside leadership: **Leadership's rocks** to read (`#leadRocks`, `[data-leadrocks]`). Admins: **Every department's
-  rocks**, both campuses, folded (`#adminRocks`, `S.adminRockAcc`, `#rkAdmCampus` / `#rkAdmDept` / `#rkAdmTitle` /
-  `#rkAdmAdd`). A teammate's page: `rocksPersonHtml_` (their focus, their own rocks, their ministry's). Leadership's
+  outside leadership: **Leadership's rocks** to read (`#leadRocks`, `[data-leadrocks]`). An admin sees no more than that on a ministry's page ("Every department's rocks"
+  was taken off, Andrew, 30 Dec 2026): each department's own are on Campus Leadership's tab, the other campus's through Admin → Look at a campus. A teammate's page: `rocksPersonHtml_` (their focus, their own rocks, their ministry's). Leadership's
   Overview tile (`rkLeadTile_`), the department pulse (`rkPulse_`: "3 / 4 on track"), the meeting notes' line
   (`leadRocksLineHtml_`), the quarter report (`rkReportHtml_`; a quarter from before rocks shows the objectives it had),
   Admin → Loose ends (this quarter's open rocks not updated in 30 days — `adminLooseEnds.rocks`). Drafts are in `S.rk`
@@ -9623,8 +9622,11 @@ longer makes it by itself — a first-90-days plan still makes its own; rocks al
 - **Ten steps in four chapters** (`GUIDE`; the server's `GUIDE_STEPS` holds the same ids): Your people (find your mentor, ask for a mentor, ask for a
   1-on-1) · Your week (weekly goals, chores and cooking) · Our base (team and structure, the leave form) · Tasks and projects (add a task, open a
   project, star a top 3).
-- **A card on top of My Home** (`guideCardHtml_`, `#guCard`, put in by `guideAfterRender_()` after every render): n / 10, the next step, **▶ Show me**
-  (`[data-gu="show|id"]`), Hide (for today). It opens the list (`S.view='guide'`, `guideHtml_`, `#guPage`, `[data-guch]`, `[data-gustep]`).
+- **Where it lives** (Andrew, 30 Dec 2026: "I don't like the little bar on the home page … move that into our weekly goal, and in projects that little card"): no card on My
+  Home. **Weekly goals** has it as a first row (`guGoalRow_`, `#guGoal`; the Beta view's goals box a line, `.hwGu`; ✕ takes it out of the goals and GP Tasks' top 3,
+  `gp-gd-noguide`). **GP Tasks → Projects**, Team and Mine: its own card first, all ten steps on it (`guProjCol_` on the Board, `guProjLine_` dropping down in the List,
+  `#gdGuide`, `[data-guln]`). **A ring** (`guRing_`, n/10) fills a little with each step, from where it was. All of it goes once the ten are done. The page with the chapters
+  (`S.view='guide'`, `guideHtml_`, `#guPage`) opens from any of them.
 - **Show me** (`guShow_`): goes to My Home first, then rings each thing to tap in turn (`#guideRing`, the learn ring's own CSS; each step's `path` is
   [selector, words]); the person taps the real thing. On the last screen: "🎉 You found it!", what to do there, **Done ✓** (`[data-gu="done|id"]`).
   "I know this one ✓" ticks without walking; lost → "Take me to My Home". A chapter's last step brings confetti and a cheer (`#guCheer`).
@@ -9801,6 +9803,19 @@ menu icon; the ink tile's is gold (`--qaInk`). The ＋ sheet shows the same tile
 `SMP` / `SMP_AS` in api.js: two small real projects of four tasks a ministry (English and Khmer), nobody on them, no day. `adminSampleProjects(user, pin, op)`, admins only: no op says where they would go, `make` makes them
 once for every ministry with someone in it (`smpMade`: one deleted never comes back), `remove` takes away those nobody touched. `km` on a task or project is its Khmer title, shown by `gdKm_` until someone words it
 themselves. Ticking one is never read into Accomplishments. The Khmer is a draft. tests/test-projects.mjs.
+
+## Projects on every ministry's page, and the big numbers on its Dashboard (teams/97-minproj.js, 30 Dec 2026, Andrew)
+"Do you think it's confusing that each ministry has a task list even when we have our projects and tasks thing already built out?" — "let's go for that … with all of the
+ministries" — "maybe just having it in our plan for now". While GP Tasks is Inbox · Projects · Issues (`mpOn_`), a ministry's old Rocks and Tasks are one part, **Projects**.
+- **Our plan** = 📁 Projects (`mproj`, first and open) then 📊 Scorecard. Projects is GP Tasks' own rocks, projects and other tasks for that ministry alone (`mpHtml_`, `#mpPage`; the same
+  rows, sheets and saves as 94-gptodo.js), List | Board, ＋ New project; one opened shows alone, ← back to Our plan. Leaders have one quiet line to next quarter's rocks and earlier ones.
+  `S.mmTab='okr'` / `'tasks'` from a link land there. **The whole team sees it** (this replaces "Rocks and Tasks are for those who lead"); a team's rock is made only by who leads it
+  (`gdMayRock_`). Where there is no Our plan (GPDTS and the other schools, Worship Hub, the Finances office) it is a tab; on the Admin office one line. Not the SR Ministries, nor
+  Campus Leadership (its own board).
+- **📊 What we track** (`mkStripHtml_`, `#mkStrip`): on a ministry's Dashboard, up to four of its big numbers for the year (picks `MK_PICK`, then those with a goal, core, counted by the app),
+  "+n this week", a link to the Scorecard. The first four weeks of a year still show last year's. Not where the page already leads with its own numbers (`MK_OWN`). **Never tasks or
+  projects on a Dashboard** (Andrew: "in dashboard, it should just show the big things … the metrics that you're tracking").
+- tests/test-minproj-ui.mjs (`MP_SHOTS=<folder>`). Words inline (`MP_TX`), Khmer a draft. sw.js SHELL v107.
 
 ## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
 - **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
