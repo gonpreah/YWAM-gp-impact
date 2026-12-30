@@ -13,7 +13,7 @@
 var MP_TX={
   tab:{en:'Projects',km:'គម្រោង'}, sub:{en:'What {m} is working on. It’s the same as in GP Tasks: change it here and it changes there.',km:'អ្វីដែល {m} កំពុងធ្វើ។ ដូចគ្នានឹង GP Tasks៖ កែនៅទីនេះ វាក៏ប្ដូរនៅទីនោះដែរ។'},
   say:{en:'📁 Projects: what we’re getting done, big and small.',km:'📁 គម្រោង៖ អ្វីដែលយើងកំពុងធ្វើឲ្យរួច ទាំងធំទាំងតូច។'}, sum:{en:'{n} going',km:'{n} កំពុងធ្វើ'},
-  add:{en:'New project',km:'គម្រោងថ្មី'}, addT:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, none:{en:'No projects yet. Start with one thing {m} wants to get done.',km:'មិនទាន់មានគម្រោង។ ចាប់ផ្ដើមជាមួយរឿងមួយដែល {m} ចង់ធ្វើឲ្យរួច។'},
+  office:{en:'Admin office',km:'ការិយាល័យរដ្ឋបាល'}, add:{en:'New project',km:'គម្រោងថ្មី'}, addT:{en:'Add a task',km:'បន្ថែមកិច្ចការ'}, none:{en:'No projects yet. Start with one thing {m} wants to get done.',km:'មិនទាន់មានគម្រោង។ ចាប់ផ្ដើមជាមួយរឿងមួយដែល {m} ចង់ធ្វើឲ្យរួច។'},
   other:{en:'Other tasks',km:'កិច្ចការផ្សេងទៀត'}, old:{en:'Next quarter’s rocks, and earlier ones',km:'ថ្មធំត្រីមាសក្រោយ និងមុនៗ'}, back:{en:'Projects',km:'គម្រោង'},
   track:{en:'What we track',km:'អ្វីដែលយើងតាមដាន'}, soFar:{en:'{y} so far',km:'{y} មកដល់ពេលនេះ'}, wk:{en:'this week',km:'សប្ដាហ៍នេះ'}, board:{en:'Board',km:'ក្ដារ'}, list:{en:'List',km:'បញ្ជី'}, load:{en:'Loading…',km:'កំពុងផ្ទុក…'}, fail:{en:'Couldn’t load the projects.',km:'មិនអាចផ្ទុកគម្រោងបានទេ។'}, again:{en:'Try again',km:'ព្យាយាមម្តងទៀត'}
 };

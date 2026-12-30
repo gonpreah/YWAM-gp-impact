@@ -1118,7 +1118,7 @@ function myMinistryHtml(){
   /* the Admin ministry is its own page, not a ministry shell (Dec 2026, Uriah; teams/67-govreport.js) */
   if(typeof isAdminMin_==='function' && isAdminMin_(sel) && aoCan_()){
     var aoP=mpTab_(sel).length;   // the office has its own tabs: its projects are one line on top, and a page under one ← line
-    if(aoP && S.mmTab==='mproj') return h+'<div class="mmPane"><button type="button" class="linkbtn gdBack" data-mmtab="ministry">← '+esc(t('Admin office'))+'</button>'+mpHtml_(sel)+'</div></div>';
+    if(aoP && S.mmTab==='mproj') return h+'<div class="mmPane"><button type="button" class="linkbtn gdBack" data-mmtab="ministry">← '+esc(mp_('office'))+'</button>'+mpHtml_(sel)+'</div></div>';
     return h+'<div class="mmPane aoPane">'+(aoP ? '<button type="button" class="linkbtn mpOld" style="margin:0 0 10px" data-mmtab="mproj">📁 '+esc(mp_('tab'))+' ›</button>' : '')+aoHtml_(true)+'</div></div>'; }
   var schedH = (typeof dutyHtml==='function') ? schedMinistryHtml_(sel.dept, sel.min) : '';
   var tabs=mmTabsFor_(sel, mine, schedH), simple=mmSimple_(sel), top='', planKeys=[], tools=[], TOPX=mmTopX_(sel);
