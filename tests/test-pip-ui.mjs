@@ -33,6 +33,7 @@ const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem['fin2:siemreap'] = { rev: 1, state: { debt: { asOf: '2026-12-29', people: [{ n: 'Kanha Lim', b: [20, 20, 20, 20, 60] }] } } };
 mem.beta = { open: { gptodo: { at: '', by: 'x' }, projects: { at: '', by: 'x' }, l10: { at: '', by: 'x' } }, off: {} };
 mem.staff = [
   mk({ id: 'st2', name: 'Kanha Lim', username: 'kanha', email: 'k@e.com', mentorId: 'st3', mentorStatus: 'approved' }),
@@ -99,12 +100,15 @@ const plan = () => (mem.pips || [])[0];
   ok('brought to leadership', mem.pipCare[0].status === 'up'); await shot(page, '2-waiting', '#pipMentee');
   { const L = await open('dee'), q = L.page;
     await q.click('nav.bottom [data-tab="ministry"]'); await q.waitForTimeout(600); await q.evaluate(() => { S.lwTab = 'board'; render(); }); await q.waitForSelector('.lmHubRow[data-lmfilter="agenda"]', { timeout: 10000 });
-    ok('the agenda’s row says someone is waiting', /🔒 1/.test(await q.$eval('.lmHubRow[data-lmfilter="agenda"]', e => e.innerText))); await q.click('.lmHubRow[data-lmfilter="agenda"]');
+    ok('the agenda’s row says someone is waiting', /🔒 2/.test(await q.$eval('.lmHubRow[data-lmfilter="agenda"]', e => e.innerText))); await q.click('.lmHubRow[data-lmfilter="agenda"]');
     await q.waitForSelector('#pcAgenda [data-pcrow]', { timeout: 10000 });
     ok('it is on leadership’s agenda, not as a card on the board', /Kanha Lim/.test(await q.$eval('#pcAgenda', e => e.innerText)) && !/Kanha/.test(JSON.stringify(mem['leadBoard:siemreap'] || {})));
     await q.click('#pcAgenda [data-pc^="open"]'); await q.waitForSelector('[data-pcdec]'); await q.fill('[data-pcdec]', 'Agreed together. Meet every Monday.');
     ok('leadership reads the mentor’s notes', /three mornings/.test(await q.$eval('#pcAgenda', e => e.innerText))); await shot(q, '3-leadership', '#pcAgenda');
     ok('fits the phone', await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await q.click('[data-pcfee="st2"] .pipRow'); await q.fill('#pcFee_st2', 'Pays a little each month.'); await shot(q, '3b-fees', '#pcFees');
+    ok('someone over 90 days late on staff fees is there too', /Owes \$140 · \$60 is over 90 days late/.test(await q.$eval('#pcFees', e => e.innerText)));
+    await q.click('[data-pc^="fee|"]'); await q.waitForFunction(() => !document.querySelector('[data-pcfee]'), null, { timeout: 5000 }); ok('talked about, and put away', mem['debtTalk:siemreap'].st2.note === 'Pays a little each month.');
     await q.click('[data-pc^="plan|"]'); await q.waitForFunction(() => !document.querySelector('[data-pcrow]'), null, { timeout: 5000 });
     ok('decided: an improvement plan', mem.pipCare[0].status === 'plan' && mem.pipCare[0].decision.by === 'st4'); await L.ctx.close();
   }

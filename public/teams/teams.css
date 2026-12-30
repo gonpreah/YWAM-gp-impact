@@ -4605,6 +4605,7 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .pcHint { margin:6px 0 4px; font-size:14px; color:var(--muted); } .pcHint.big { color:var(--ink); font-weight:700; } .pcLinks { display:flex; flex-wrap:wrap; gap:4px 18px; }
 .pcSign { margin-top:6px; font-size:19px; font-style:italic; } .pcSign small { display:block; font-size:12px; font-style:normal; color:var(--muted); }
 #pipMentee .pipActs, #pcAgenda .pipActs { display:grid; grid-template-columns:minmax(0,1fr); }
+#pcFees { margin-top:14px; } #pcFees .lkOld { margin-top:10px; }
 .pcSafe { margin:10px 0 4px; font-size:12.5px; color:var(--muted); } #pcAgenda { margin-top:18px; } .pcAg { padding:4px 14px; } .pcRow + .pcRow { border-top:1px solid var(--line); } .pcRow .pipRow { border-bottom:0; } .pcSigns { list-style:none; margin:4px 0 10px; padding:0; font-size:14px; }
 /* ==================== Kitchen Finance (Culinary, teams/32-kitchen.js) ==================== */
 .kfPane { display:grid; gap:14px; }

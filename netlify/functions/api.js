@@ -8929,6 +8929,39 @@ async function pipCare(username, pin, op, x) {
   }
   return Object.assign(await pipListOut_(s), { careId: after.id });
 }
+/* Staff fees more than 90 days late, for the same talk in the leadership meeting (30 Dec 2026, Andrew: "staff that are 3 months in debt to
+   staff fees … also something to discuss"). Read each time from the finance tool's newest staff debt report (its last box, 91 days and over);
+   61–90 days is `near`, only to see. Not a performance matter, so no plan is offered. Campus Leadership and admins, who already see who owes;
+   never one's own row, never anyone else. Blob 'debtTalk:<campus>' = {key: {note, by, at, amt}}: talked about = away for DEBT_TALK_DAYS, then
+   back with that note while it is still owed. */
+const DEBT_TALK_DAYS = 28;
+async function debtTalk_(s, staff) {
+  if (!canLead_(s) || CAMPUS_IDS_.indexOf(s.campus) < 0) return null;
+  const st = (await readJSON(fin2Key_(s.campus), {})).state, D = st && st.debt; if (!D || !Array.isArray(D.people)) return null;
+  const talk = await readJSON('debtTalk:' + s.campus, {}), byId = {}, out = { asOf: isoDate_(String(D.asOf || '').slice(0, 10)) || '', due: [], near: [], done: [] };
+  staff.forEach(function (x) { if (x && x.campus === s.campus && !isApplicant_(x)) byId[x.id] = x; });
+  const active = Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (x) { return x.active !== false && !x.archived; });
+  const since = new Date(Date.now() - DEBT_TALK_DAYS * 864e5).toISOString();
+  D.people.forEach(function (p) {
+    if (!p || typeof p !== 'object' || p.staffId === '-' || !Array.isArray(p.b)) return;
+    const who = fin2DebtWho_(p, byId, active), tot = Math.round(fin2DebtTot_(p)), old = Math.round(Number(p.b[4]) || 0), mid = Math.round(Number(p.b[3]) || 0);
+    if (!(tot > 0) || !(old > 0 || mid > 0) || (who && who.id === s.id)) return;
+    const key = who ? who.id : 'n:' + String(p.n || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 80), t = talk[key];
+    const r = { key: key, name: (who && who.name) || String(p.n || '').slice(0, 80), id: who ? who.id : '', photo: who ? photoOf_(who) : '', ministry: (who && who.ministry) || '', tot: tot, old: old,
+      last: t ? { note: t.note || '', at: t.at, amt: t.amt || 0, byName: (byId[t.by] || {}).name || '' } : null };
+    (old > 0 ? (t && t.at > since ? out.done : out.due) : out.near).push(r);
+  });
+  ['due', 'near', 'done'].forEach(function (k) { out[k].sort(function (a, b) { return b.old - a.old || b.tot - a.tot; }); });
+  return out;
+}
+async function debtTalked(username, pin, key, note) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!canLead_(s)) return { ok: false, err: 'not_authorized' };
+  const L = await debtTalk_(s, await getStaff_()), r = L && L.due.concat(L.done).find(function (x) { return x.key === key; });
+  if (!r) return { ok: false, err: 'not_found' };
+  await mutateKey_('debtTalk:' + s.campus, {}, function (d) { d[r.key] = { note: ooText_(note, 600), by: s.id, at: new Date().toISOString(), amt: r.tot }; return { ok: true }; });
+  return pipListOut_(s);
+}
 /* A plan made (or its draft deleted): the row it came from follows. */
 async function pipCarePlan_(staffId, planId, gone) {
   await mutateKey_('pipCare', [], function (rows) {
@@ -8994,7 +9027,7 @@ async function pipListOut_(s) {
   return { ok: true, hr: hrTeam_(s), today: baseToday_(), ratings: PIP_RATINGS,
     mine: mine.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
     lead: lead.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
-    care: pipCareOut_(care, s, staff),
+    care: pipCareOut_(care, s, staff), debt: await debtTalk_(s, staff),
     glance: pipGlanceOf_(s, rows, staff, care) };
 }
 /* For the boot: my own open plan (shared), and how many open plans I lead — no names. */
@@ -9008,7 +9041,7 @@ function pipGlanceOf_(s, rows, staff, care) {
     agreed: mineC.filter(function (c) { return c.iMentor && c.status === 'plan'; }).map(function (c) { return c.staffId; }), back: mineC.filter(function (c) { return c.iMentor && c.status === 'back' && Date.now() - Date.parse(c.decision.at) < 7 * 864e5; }).map(function (c) { return { id: c.staffId, at: c.decision.at.slice(0, 10) }; })
   };
 }
-async function pipGlance_(s, staff) { return pipGlanceOf_(s, await readJSON('pips', []), staff || await getStaff_(), await readJSON('pipCare', [])); }
+async function pipGlance_(s, staff) { staff = staff || await getStaff_(); const g = pipGlanceOf_(s, await readJSON('pips', []), staff, await readJSON('pipCare', [])), d = await debtTalk_(s, staff); if (d && d.due.length) g.debt = d.due.length; return g; }
 async function pipList(username, pin) {
   const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
   return pipListOut_(s);
@@ -36781,6 +36814,7 @@ const HANDLERS = {
   getStaffDebt: function (a) { return getStaffDebt(a[0], a[1]); },
   p360List: function (a) { return p360List(a[0], a[1]); },
   pipList: function (a) { return pipList(a[0], a[1]); },
+  debtTalked: function (a) { return debtTalked(a[0], a[1], a[2], a[3]); },
   pipCare: function (a) { return pipCare(a[0], a[1], a[2], a[3]); },
   jobPlanGet: function (a) { return jobPlanGet(a[0], a[1], a[2]); },
   jobPlanSave: function (a) { return jobPlanSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
