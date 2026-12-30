@@ -104,6 +104,10 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   await page.waitForTimeout(800);
   const heads = await page.$$eval('#main h3', hs => hs.map(h => (h.firstChild && h.firstChild.nodeType === 3 && h.querySelector('.secBtn') ? h.firstChild.textContent : h.innerText).trim()));   // the heading's own words, not its GP Tasks button
   ok('the sections, in order — no Health or My Ministry below the summary card, and Reading is a row inside it', JSON.stringify(heads) === JSON.stringify(['🎯 Weekly Goals']), heads.join(' | '));   // Dec 2026: habits in the card; Annual goals, Mentorship and About me in ☰
+  ok('Our year on top of My Home stays after it is opened; only its ✕ puts it away', await page.evaluate(() => { const D0 = Date.now; Date.now = () => Date.UTC(2026, 11, 30, 3); const b0 = S.beta, f0 = window.recapOpen_; let opened = 0; window.recapOpen_ = () => { opened++; };
+    S.beta = { tester: true, open: { recap: true } }; lsSet('gp-recap-test', '1'); const put = () => { document.getElementById('recapHome')?.remove(); document.getElementById('main').insertAdjacentHTML('beforeend', recapHomeHtml_()); };
+    put(); document.querySelector('[data-recapgo="1"]').click(); const still = !!document.getElementById('recapHome') && !!recapHomeHtml_(); document.querySelector('[data-recapgo="0"]').click(); const gone = !document.getElementById('recapHome') && !recapHomeHtml_();
+    Date.now = D0; S.beta = b0; window.recapOpen_ = f0; localStorage.removeItem('gp-recap-test'); localStorage.removeItem('gp-recap-away'); return opened === 1 && still && gone; }));
   ok('the habit tracker is in the summary card: today’s tiles, how many done, and its links', !!(await page.$('.myHero #sec-habits.dashHabits')) && (await page.$$('.myHero #sec-habits [data-habit]')).length >= 2 &&
     !!(await page.$('.myHero [data-dashhabit="past"]')) && !!(await page.$('.myHero [data-dashhabit="edit"]')) && !(await page.$('#main > h3#sec-habits, #habitPastOpen')));
   const card = await page.$eval('.myHero', e => e.innerText.replace(/\s+/g, ' '));

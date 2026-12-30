@@ -9953,5 +9953,5 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   {siemreap, poipet, both} — `both` = done by the two campuses together (the war relief, the Christmas event). Blob `recapFig`; getRecap's `fig`; laid over the app's counts in recap.html (`withFig_`), the split saying
   "Siem Reap … · Poipet … · Together …" or "All in Poipet". Never written into the weekly entries, **never committed**. There is no screen for typing them yet.
 - **English and Khmer on every screen** (`two()`; the reader's own first, neither smaller), Khmer a draft. The war relief has two screens of its own. A campus with no till report counts its cups as the app did.
-- January and February still tell the year that has just finished (`recapYear_`, recap.html's `YEAR`). **My Home has a slim row** to it from 28 December to the end of January (`recapHomeHtml_`, `#recapHome`), gone on that
-  phone once opened or put away (`gp-recap-seen`). The Cafe's profit and bank figures go only to admins. Words inline.
+- January and February still tell the year that has just finished (`recapYear_`, recap.html's `YEAR`). **My Home has a slim row** to it from 28 December to the end of January (`recapHomeHtml_`, `#recapHome`), which stays after
+  it is opened; only its ✕ puts it away on that phone (`gp-recap-away`). The Cafe's profit and bank figures go only to admins. Words inline.
