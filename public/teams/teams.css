@@ -6915,6 +6915,20 @@ button.hgPerson { cursor:pointer; }
 .vsGoalRock.off { background:color-mix(in srgb, var(--bad) 10%, transparent); }
 .vsGoalRock small { color:var(--muted); }
 .vsCardTitle { display:block; font-size:16px; margin-top:2px; }
+/* the short vision on My Home: one line, the rest folded */
+.vsHome { padding:0; overflow:hidden; }
+.vsHome summary { list-style:none; cursor:pointer; padding:14px 16px; }
+.vsHome summary::-webkit-details-marker { display:none; }
+.vsHomeTop { display:flex; justify-content:space-between; gap:10px; font-size:12.5px; font-weight:700; color:var(--muted); }
+.vsHomeTop i { font-style:normal; transition:transform .2s; }
+.vsHome[open] .vsHomeTop i { transform:rotate(90deg); }
+.vsHomeWhy { display:block; font-size:16px; line-height:1.5; margin-top:4px; }
+.vsHomeIn { padding:0 16px 16px; }
+.vsHomeIn h4 { font-size:13px; margin:12px 0 6px; color:var(--muted); }
+.vsHomeVals { display:flex; flex-wrap:wrap; gap:6px; }
+.vsHomeVals span { background:var(--headerBg); color:var(--onDark); border-radius:99px; padding:5px 12px; font-size:13.5px; font-weight:700; }
+.vsHomeIn p { margin:0; font-size:14.5px; line-height:1.55; }
+.vsHomeIn ul { margin:0 0 12px; padding-left:18px; display:grid; gap:5px; font-size:14.5px; line-height:1.5; }
 .vsForm .vsRow { border:1px solid var(--line); border-radius:12px; padding:8px; margin:6px 0; display:grid; gap:6px; }
 .vsForm .vsYr { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:2px 0 6px; }
 .vsForm .vsYr input { width:90px; }
@@ -10486,3 +10500,42 @@ body.gdTyping #gdPage { padding-bottom:80vh; }
 @media (prefers-reduced-motion:reduce) { .gpPop { transition:none; } }
 .apMineR { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--border); } .apMineR small { display:block; color:var(--muted); } .apSt { flex:none; align-self:flex-start; font-size:12px; padding:2px 9px; border-radius:99px; background:var(--surface2); color:var(--muted); } .apSt.doing { background:var(--amber); color:var(--amberInk); } .apSt.fixed { color:var(--good); } .apRep .gdActs { margin-top:10px; }
 #atShot { max-height:200px; object-fit:contain; }
+/* YWAM GP's goals for the year (99-yeargoals.js): Khmer on top, the English under it */
+.ygYears { display:flex; gap:8px; margin:0 0 10px; }
+.ygHero { background:var(--headerBg); color:var(--onDark); border-radius:20px; padding:18px; margin-bottom:12px; }
+.ygAsk b { display:block; font-size:21px; line-height:1.55; }
+.ygAsk span { display:block; font-size:14px; margin-top:6px; color:var(--onDarkFaint); }
+.ygCount { margin-top:12px; font-weight:700; color:var(--amber); }
+.ygList { display:grid; gap:10px; }
+.ygRow { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:14px; min-width:0; }
+.ygRow.hit { border-color:var(--good); }
+.ygTop { display:flex; align-items:center; gap:12px; }
+.ygIc { font-size:24px; line-height:1; flex:none; }
+.ygName { flex:1; min-width:0; }
+.ygName b { display:block; font-size:17px; line-height:1.5; overflow-wrap:anywhere; }
+.ygName span { display:block; font-size:12.5px; color:var(--muted); }
+.ygGoal { flex:none; text-align:right; }
+.ygGoal small { display:block; font-size:12px; color:var(--muted); }
+.ygGoal b { font-size:28px; line-height:1.1; font-weight:800; font-variant-numeric:tabular-nums; }
+.ygGoal .ygQ { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:50%; background:var(--amber); color:var(--amberInk); font-size:26px; }
+.ygBar { height:12px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:12px; }
+.ygBar i { display:block; height:100%; border-radius:99px; background:var(--accent); }
+.ygRow.hit .ygBar i { background:var(--good); }
+.ygSub { margin-top:8px; font-size:13.5px; line-height:1.55; color:var(--muted); }
+.ygBy { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+.ygBy small { display:block; font-size:12px; color:var(--muted); }
+.ygBy > div { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+.ygC { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; min-width:0; background:var(--bg); border-radius:12px; padding:8px 12px; }
+.ygC i { font-style:normal; font-size:13px; color:var(--ink); }
+.ygC b { font-size:17px; font-variant-numeric:tabular-nums; }
+.ygRest { margin-top:6px; }
+.ygPray { display:block; color:var(--ink); }
+.ygHit { display:block; color:var(--good); }
+.ygFine { text-align:center; font-size:12.5px; color:var(--muted); margin:12px 0 0; }
+.ygEnd { text-align:center; margin:20px 8px 16px; }
+.ygEnd b { display:block; font-size:18px; line-height:1.6; }
+.ygEnd span { display:block; font-size:13.5px; color:var(--muted); margin-top:4px; }
+.ygF { padding:12px 0; border-top:1px solid var(--line); }
+.ygF2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
+.ygF2 label { font-size:12.5px; color:var(--muted); min-width:0; display:flex; flex-direction:column; justify-content:flex-end; }
+.ygF2 input { width:100%; min-width:0; margin-top:4px; }

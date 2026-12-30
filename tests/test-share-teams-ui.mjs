@@ -88,6 +88,8 @@ ok('yes: now our dates move, and it is a team at both', mem.teamTrips.find((t) =
 
 /* ---------- 5. one calendar, and one team's page ---------- */
 await teamsTab(s, true);
+// The calendar opens a week back, so from a Thursday on the Poipet half (day 18) is past its four weeks: look from this Monday, so the check holds on any day.
+await s.evaluate(() => { const T = shrSt_(); T.at = shrMonday_(T.d.today); render(); }); await s.waitForTimeout(300);
 ok('both campuses on one calendar, a lane each', (await s.$$('[data-shlane]')).length === 2 && (await s.$$eval('.shSeg3 button', (b) => b.map((x) => x.textContent))).join('|') === 'Both|Siem Reap|Poipet'); ok('a shared team has a bar in each', (await s.$$('[data-shbar^="t_hand|"]')).length === 2 && (await s.$$('[data-shbar^="t_river|"]')).length === 1, await s.$$eval('[data-shbar]', (b) => b.map((x) => x.getAttribute('data-shbar')))); ok('fits', (await over(s)) <= 0, await over(s)); await shot(s, '13-calendar', '#shTab');
 await s.click('[data-sht="camp|poipet"]'); await s.waitForTimeout(200); ok('Poipet: its lane alone', (await s.$eval('[data-shlane="siemreap"]', (e) => getComputedStyle(e).display)) === 'none'); await s.click('[data-sht="camp|all"]'); await s.waitForTimeout(200);
 await s.click('[data-shbar="t_river|poipet"]'); await s.waitForTimeout(250); ok('the other campus’s team opens to read, nothing to change', /River Team/i.test(await txt(s, '#shrPick')) && !(await s.$('#shrPick [data-sht^="form|"], #shrPick .shWrite')), await txt(s, '#shrPick'));

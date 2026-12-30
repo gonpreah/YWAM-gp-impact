@@ -1719,6 +1719,7 @@ function ywamGpHtml(){
     '<div><div class="mentorName">'+esc(gpT('Welcome, {name}',{name:S.me.name}))+'</div><div class="orgRole">'+esc(t(S.me.boardRole||'Advisor'))+' · '+esc(t('YWAM GP Advisory Board'))+'</div></div></div></div>';
   h+='<h2>🌏 '+esc(t('YWAM GP'))+'</h2><p class="sub">'+esc(t('One family in four parts: YWAM Poipet, YWAM Siem Reap, YWAM GP’s own leadership, and the YWAM GP Advisory Board.'))+'</p>';
   if(!S.board) h+=visionCardHtml_();   // our vision (58-vision.js)
+  if(!S.board && typeof ygCardHtml_==='function') h+=ygCardHtml_();   // our goals for the year (99-yeargoals.js)
   if(!O) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
   var empty=gpRolesAll_().filter(function(r){ return !O.gp.some(function(p){ return p.gpRole===r[0]; }); }).length;
   if(S.me && S.me.isAdmin && !S.board && empty) h+='<div class="banner" id="orgFillIn">🧩 '+esc(gpT('{n} places on the YWAM GP Leadership Team are not filled yet.',{n:empty}))+

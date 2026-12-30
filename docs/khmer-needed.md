@@ -11683,3 +11683,10 @@ In teams/70-problems.js `AP_TX` {en, km}, drafts; api.js `PUSH_TEXT` appRep, app
 
 ## 330. The couple check-up by season, and love languages (30 Dec 2026)
 In teams/98-couple.js {en, km}, drafts: `MC_SEASON` (150 statements, 30 areas and their questions), `MC3_TX`, `LL_KINDS`, `LL_SAY`, `LL_TX`. Please read the ones on intimacy, limits and safety first: they need the gentlest words.
+
+
+## 331. YWAM GP goals for the year (30 Dec 2026)
+In teams/99-yeargoals.js {en, km}, drafts: `YG_ROWS` (the seven numbers, as on Uriah's goals slide) and `YG_TX`. The Khmer stands above the English on the page, so please read the big question and the prayer line first.
+
+## 332. The vision on My Home (30 December 2026)
+In teams/58-vision.js: `VS_KM` (why we exist, the 2033 target, the five values, this year's goals) and `homeTop` / `homeMore` / `homeBack` in `VS_TX`; in teams/99-yeargoals.js `both`, `shared`, `campuses`, `campusesNow`. Drafts. Please read why we exist first: everyone sees it on My Home.

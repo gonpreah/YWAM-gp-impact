@@ -9859,7 +9859,7 @@ const BOOT_KEYS = ['appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'dep
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10', 'guide', 'staffdebt', 'shareteams'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10', 'guide', 'staffdebt', 'shareteams', 'yeargoals'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
@@ -9911,14 +9911,11 @@ async function betaRemove(username, pin, feature, off) {
    an admin's upload, kept in the store in parts (recapSong:meta, recapSong:<n>) and read only by signed-in staff — never in the code,
    as it is someone else's music. */
 const RECAP_SONG_PART = 1600000, RECAP_SONG_PARTS = 8;
-async function getRecap(username, pin, year) {
-  const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
-  if (!(await betaOk_(s, 'recap'))) return { ok: false, err: 'beta' };
-  const y = Math.round(Number(year)) || Number(baseToday_().slice(0, 4));
-  const cafe = {}, srq = {};
-  for (const c of ['poipet', 'siemreap']) {
-    try { const st = await cafeSettings_(c), r = st.yearReports && st.yearReports[String(y)]; if (r) cafe[c] = r; } catch (e) {}
+/* the SR Ministries' quarterly book for a year (children on average, salvations, healings), and YDC's and GP Media's By quarter book: read by
+   Our year and by the year's goals */
+async function srqYear_(y, only) {   // `only`: one campus's
+  const srq = {};
+  for (const c of only ? [only] : ['poipet', 'siemreap']) {
     try {
       const doc = await readJSON('srq:' + c, { mins: {} });
       Object.keys((doc && doc.mins) || {}).forEach(function (key) {
@@ -9936,6 +9933,9 @@ async function getRecap(username, pin, year) {
       });
     } catch (e) {}
   }
+  return srq;
+}
+async function qbookYear_(y) {
   const qbook = {}, qbookBy = { poipet: {}, siemreap: {} };   // YDC's and GP Media's year, from their By quarter book (and each campus's, for the split)
   for (const c of ['poipet', 'siemreap']) {
     try {
@@ -9948,6 +9948,17 @@ async function getRecap(username, pin, year) {
         qbookBy[c][min] = Object.assign({}, v);
       });
     } catch (e) {}
+  }
+  return { all: qbook, by: qbookBy };
+}
+async function getRecap(username, pin, year) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!(await betaOk_(s, 'recap'))) return { ok: false, err: 'beta' };
+  const y = Math.round(Number(year)) || Number(baseToday_().slice(0, 4));
+  const cafe = {}, srq = await srqYear_(y), Q = await qbookYear_(y), qbook = Q.all, qbookBy = Q.by;
+  for (const c of ['poipet', 'siemreap']) {
+    try { const st = await cafeSettings_(c), r = st.yearReports && st.yearReports[String(y)]; if (r) cafe[c] = r; } catch (e) {}
   }
   let ops = null; try { ops = await opsRecap_(y); } catch (e) { console.error('recap ops', e && e.message); }
   const rep = {};   // each campus's own figures, typed from its report in the Admin office
@@ -10153,6 +10164,87 @@ async function saveVision(username, pin, doc) {
   });
   if (!out || !out.ok) return out || { ok: false, err: 'busy' };
   return Object.assign({ ok: true }, visionOut_(s, await readJSON('vision', {})));
+}
+/* ==================== YWAM GP's goals for the year (teams/99-yeargoals.js, beta part `yeargoals`, 30 Dec 2026, Uriah) ====================
+   From his slideshow: "When we come back next year, what will these numbers be?" — "I'm just thinking if we can build this into our app".
+   Seven numbers for the whole of YWAM GP: what the year before was, the goal prayed for, and where it is now — each with Siem Reap's and
+   Poipet's own part (`by`; "break the 2027 app goals into the numbers both campuses reported"). Nobody types where it is now:
+   ygCount_ works it out on each read, by the same rules as Our year. Blob yearGoals = {'2027': {goals: {key: n}, start: {key: n}, at, by,
+   byName}}; `start` is the year before, offered from the app and changed by whoever sets the goals (visionEditor_). A goal nobody has set is
+   an open question to pray over. The real numbers are typed in the app, never committed. */
+const YG_KEYS = ['staff', 'nations', 'trained', 'schools', 'teams', 'heard', 'views'], YG_NOW = ['staff', 'nations'], YG_C = ['siemreap', 'poipet'], YG_MAX = 1e10;
+const YG_CS = ['GP Education', 'Ponlork School', 'LTN', 'Sry Noi'], YG_LD = ['GPDTS', 'DTS', 'DBS', 'SMS', 'BCS', 'SOMD'];   // taxonomy.js CS_SCHOOL_MINISTRIES, LD_SCHOOL_MINISTRIES (test-compared)
+async function ygNow_() {   // what is true today, whatever the year: all of YWAM GP, and each campus's own
+  const staff = (await getStaff_()).filter(function (s) { return s.active && !s.archived && !isApplicant_(s); });
+  const of = function (l) { const nations = {}; l.forEach(function (s) { const c = String(s.country || '').trim(); if (c) nations[c] = 1; }); return { staff: l.length, nations: Object.keys(nations).length }; };
+  const o = { all: of(staff) }; YG_C.forEach(function (c) { o[c] = of(staff.filter(function (s) { return s.campus === c; })); });
+  return o;
+}
+async function ygCount_(y) {   // what the year has added up to: {all, siemreap, poipet}. `all` is not always the two added up (a team hosted by both is one team)
+  const W = {};
+  (await withTeamRows_(await getEntries_())).filter(inYear_(y)).forEach(function (r) {
+    const n = Number(r.value); if (!r.campus || r.value === '' || r.value == null || isNaN(n)) return;
+    const k = [r.campus, normDept_(r.dept, r.ministry, r.campus), r.ministry, r.metric].join('|'); (W[k] = W[k] || {})[r.week] = n;
+  });
+  const each = function (test) {   // [{c, min, v}]: a count is its weeks added up, a level its highest week
+    return Object.keys(W).map(function (k) { const p = k.split('|'), m = p.slice(3).join('|'); if (!test(m, p[2])) return null;
+      const v = Object.keys(W[k]).map(function (w) { return W[k][w]; });
+      return { c: p[0], min: p[2], v: modeOf_(m) === 'sum' ? v.reduce(function (a, b) { return a + b; }, 0) : Math.max.apply(null, v) }; }).filter(Boolean);
+  };
+  const sum = function (l) { return l.reduce(function (a, x) { return a + x.v; }, 0); }, lvl = function (mins, metric, c) { return sum(each(function (m, min) { return m === metric && mins.indexOf(min) > -1; }).filter(function (x) { return x.c === c; })); };
+  const Q = await qbookYear_(y), at = function (l, c) { return c ? l.filter(function (x) { return x.c === c; }) : l; }, out = { all: { trained: 0, schools: 0, views: 0 } };
+  const teams = each(function (m, min) { return min === 'Outreach Teams' && m === 'Teams Hosted'; }), heard = each(function (m) { return /heard the gospel/i.test(m); }), views = each(function (m, min) { return min === 'GP Media' && (m === 'Facebook Views' || m === 'Instagram Views'); });
+  for (const c of YG_C) {
+    let rep = {}; try { rep = await govRecapNums_(c, y) || {}; } catch (e) {}
+    const srq = await srqYear_(y, c), kids = YG_CS.filter(function (m) { return !srq[m]; }), yd = rep.ydc || {}, book = (Q.by[c] || {}).YDC || {}, md = (Q.by[c] || {})['GP Media'] || {};
+    out[c] = { trained: Math.max(lvl(YG_LD, 'Students Enrolled', c), Number((rep.ylt || {}).students) || 0),
+      schools: Object.keys(srq).reduce(function (a, m) { return a + srq[m].kids; }, 0) + Math.max(lvl(['YDC'], 'Youth Enrolled', c), Number(book.students) || 0, Number(yd.students) || 0) + Math.max(lvl(kids, 'Students Enrolled', c), c === 'poipet' ? Number(yd.csStudents) || 0 : 0),
+      teams: sum(at(teams, c)), heard: sum(at(heard, c)), views: Math.max(sum(at(views, c)), (Number(md.fbViews) || 0) + (Number(md.igViews) || 0)) };
+    ['trained', 'schools', 'views'].forEach(function (k) { out.all[k] += out[c][k]; });
+  }
+  out.all.teams = sum(teams); out.all.heard = sum(heard);
+  /* a year whose figures are settled (recapFig) says those, campus by campus too */
+  const f = ((await readJSON('recapFig', {}))[String(y)] || {}).fig || {};
+  const settle = function (k, from) { if (from.some(function (n) { return !f[n]; })) return; const add = function (w) { return from.reduce(function (a, n) { return a + (Number(f[n][w]) || 0); }, 0); };
+    YG_C.forEach(function (c) { out[c][k] = add(c); }); out.all[k] = add('siemreap') + add('poipet') + add('both'); };
+  settle('trained', ['ldStu']); settle('teams', ['teams']); settle('heard', ['heard']); settle('schools', ['csKids', 'ydc']);
+  Object.keys(out).forEach(function (w) { Object.keys(out[w]).forEach(function (k) { out[w][k] = Math.max(0, Math.round(out[w][k])); }); });
+  return out;
+}
+function ygYears_(d) {   // this year's goals stay up until it is over; with none set for it, or from November, the year ahead is offered
+  const t = baseToday_(), y = Number(t.slice(0, 4)), has = function (n) { return !!(d[String(n)] && Object.keys(d[String(n)].goals || {}).length); }, late = Number(t.slice(5, 7)) >= 11;
+  const list = [y - 1, y, y + 1].filter(function (n) { return has(n) || (n === y && !late) || (n === y + 1 && late); });
+  return { list: list, on: has(y) || !late ? y : y + 1 };
+}
+async function ygOut_(s, year) {
+  const d = await readJSON('yearGoals', {}), Y = ygYears_(d), y = Y.list.indexOf(Math.round(Number(year))) > -1 ? Math.round(Number(year)) : Y.on, rec = d[String(y)] || {};
+  const now = await ygNow_(), cnt = await ygCount_(y), prev = await ygCount_(y - 1), live = {}, was = {}, by = { live: {}, start: {} }, over = y < Number(baseToday_().slice(0, 4));
+  /* each campus's part of a number — only while it is a part of the number shown (one typed over by hand has no parts) */
+  const part = function (w, k, src, total) { if (src.all[k] === total && YG_C.some(function (c) { return src[c][k]; })) by[w][k] = { siemreap: src.siemreap[k], poipet: src.poipet[k] }; };
+  YG_KEYS.forEach(function (k) {
+    if (YG_NOW.indexOf(k) > -1) { if (!over) { live[k] = now.all[k]; part('live', k, now, live[k]); } } else { live[k] = cnt.all[k]; part('live', k, cnt, live[k]); }
+    const src = YG_NOW.indexOf(k) > -1 ? now : prev, v = rec.start && rec.start[k] != null ? rec.start[k] : src.all[k]; if (v) { was[k] = v; part('start', k, src, v); }
+  });
+  return { ok: true, year: y, years: Y.list, goals: rec.goals || {}, start: was, live: live, by: by, begun: Y.list.length > 0 && y <= Number(baseToday_().slice(0, 4)), can: visionEditor_(s), at: rec.at || '', byName: rec.byName || '' };
+}
+async function yearGoalsGet(username, pin, year) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!(await betaOk_(s, 'yeargoals'))) return { ok: false, err: 'beta' };
+  return ygOut_(s, year);
+}
+async function yearGoalsSave(username, pin, year, x) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!(await betaOk_(s, 'yeargoals'))) return { ok: false, err: 'beta' };
+  if (!visionEditor_(s)) return { ok: false, err: 'not_authorized' };
+  const y = Math.round(Number(year)), cal = Number(baseToday_().slice(0, 4)); if (!(y >= cal - 1 && y <= cal + 1)) return { ok: false, err: 'bad_year' };
+  x = x && typeof x === 'object' ? x : {}; let bad = '';
+  const clean = function (o) { const out = {}; o = o && typeof o === 'object' ? o : {}; YG_KEYS.forEach(function (k) { if (o[k] == null || o[k] === '') return; const n = Number(o[k]); if (!(n >= 0 && n <= YG_MAX) || Math.round(n) !== n) { bad = bad || k; return; } if (n) out[k] = n; }); return out; };
+  const goals = clean(x.goals), start = clean(x.start); if (bad) return { ok: false, err: 'bad_number', key: bad };
+  const r = await mutateKey_('yearGoals', {}, function (d) { d[String(y)] = { goals: goals, start: start, at: new Date().toISOString(), by: s.id, byName: s.name || '' }; return { ok: true }; });
+  if (!r || !r.ok) return r || { ok: false, err: 'busy' };
+  return ygOut_(s, y);
 }
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -36927,6 +37019,8 @@ const HANDLERS = {
   betaRemove: function (a) { return betaRemove(a[0], a[1], a[2], a[3]); },
   getVision: function (a) { return getVision(a[0], a[1]); },
   saveVision: function (a) { return saveVision(a[0], a[1], a[2]); },
+  yearGoalsGet: function (a) { return yearGoalsGet(a[0], a[1], a[2]); },
+  yearGoalsSave: function (a) { return yearGoalsSave(a[0], a[1], a[2], a[3]); },
   taskWinsGet: function (a) { return taskWinsGet(a[0], a[1], a[2], a[3]); },
   uofnDoc: function (a) { return uofnDoc(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   uofnReadNow: function (a) { return uofnReadNow(a[0], a[1], a[2], 17000); },   // asked directly: answered before the page's own 20 s limit
