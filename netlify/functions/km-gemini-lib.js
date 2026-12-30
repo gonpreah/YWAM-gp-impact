@@ -18,7 +18,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
-export const KM_GEM_RUN = 1;
+export const KM_GEM_RUN = 2;   // 2 (29 Dec 2026): what PENDING_KM gained since, and the newer screens' own {en, km} words (inlinePairs)
 export const KM_GEM_RUN_MS = 11 * 60 * 1000;
 const KM_GEM_BATCH = 40, KM_GEM_PAR = 3, KM_GEM_LIMIT_WAIT_MS = 25 * 60 * 1000;
 /* strongest first; one the key can't use (404), or is over its limit on (429), gives way to the next */
@@ -42,13 +42,41 @@ export function loadKm(root) {
   throw last || new Error('no_km');
 }
 
+/* The newer screens keep their words beside the code as {en:'…', km:'…'}: every such pair in the pages' files, by its English.
+   Scripts/apply-km-inline.mjs writes the answers back with the same finder, so the two can't disagree. */
+export const KM_INLINE_RE = /\ben\s*:\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")(\s*,\s*km\s*:\s*)('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")(?!\s*\+)/g;
+export function inlineFiles(root) {
+  const d = path.join(root, 'public/teams');
+  return fs.readdirSync(d).filter((f) => f.endsWith('.js')).sort().map((f) => 'public/teams/' + f)
+    .concat(['public/jobs.js', 'public/portal.html', 'netlify/functions/api.js']).filter((f) => fs.existsSync(path.join(root, f)));
+}
+export const litOf = (s) => vm.runInNewContext('(' + s + ')');
+export function inlinePairs(root) {   // {English: its Khmer now}
+  const out = {};
+  inlineFiles(root).forEach((f) => { for (const m of fs.readFileSync(path.join(root, f), 'utf8').matchAll(KM_INLINE_RE)) { const en = litOf(m[1]), km = litOf(m[3]); if (en.trim() && hasKhmer_(km) && !(en in out)) out[en] = km; } });
+  return out;
+}
+function rootOf_(root) {
+  if (root) return root;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return [path.join(here, '../..'), process.cwd(), here].find((r) => fs.existsSync(path.join(r, 'public/km.js'))) || process.cwd();
+}
+
+/* The team's settled words. An answer that drops one its draft had is refused, and asked for again (Dec 2026: the first run turned the
+   Advisory Board into a governing board, and rocks into three different things). */
+export const KM_HOUSE = [['Campus Director', 'ប្រធានសាខា'], ['campus (our base)', 'មូលដ្ឋាន'], ['director (of a campus or a department)', 'នាយក'], ['department', 'នាយកដ្ឋាន'], ['Advisory Board', 'ក្រុមប្រឹក្សាយោបល់'], ['rock / rocks (a quarter’s priority)', 'ថ្មធំ'], ['scorecard', 'តារាងពិន្ទុ'], ['on track', 'ដើរតាមផែនការ'],
+  ['off track', 'មិនដើរតាមផែនការ'], ['mentor', 'អ្នកណែនាំ'], ['Finances office', 'ការិយាល័យហិរញ្ញវត្ថុ'], ['ministry (a team’s work)', 'កិច្ចការបម្រើ']];
+export function houseOk(v, draft) { return !(/ប្រឹក្សាភិបាល/.test(String(v || '')) && !/ប្រឹក្សាភិបាល/.test(String(draft || ''))) && KM_HOUSE.every((h) => { const w = h[1].replace(/^ក្រុម/, ''); return !String(draft || '').includes(w) || String(v || '').includes(w); }); }
+
 const RULES = [
   'You translate the words of a mobile app used by the Cambodian staff of YWAM GP (កូនព្រះ), a Christian mission base in Cambodia, from English into Khmer.',
   'Write natural, plain, spoken Khmer that a young Cambodian staff member reads easily — warm and simple, not stiff or bureaucratic.',
   'Use the glossary below exactly for any word it contains: it was checked by native Khmer speakers. "ministry" (a team’s work) is កិច្ចការបម្រើ.',
+  'Always use the team’s own words: ' + KM_HOUSE.map((h) => h[0] + ' = ' + h[1]).join('; ') + '.',
   'Keep every {placeholder} exactly as written, in a place that reads naturally in Khmer. Keep emoji, numbers, $, %, and these names as they are: YWAM GP, YWAM, GP Media, GP Education, GPDTS, DTS, DBS, BCS, SMS, SOMD, YDC, Facebook, Instagram, YouTube, TikTok, Google, Netlify.',
   'A name that is "GP <something>" puts the Khmer word first (កម្មវិធី GP, បណ្ណាល័យ GP). Never write a bare "GP" for YWAM GP.',
   'Short labels (buttons, tabs, one or two words) must stay short. A key starting "Tab: " is a tab label with very little room: translate only what follows, as short as possible.',
+  'Keep any HTML tags exactly as they are. A line about faith, a test or a job keeps its full meaning.',
   'Bible references stay as references; do not add Bible text.',
   'Answer only with a JSON array of the Khmer strings, in the same order and of the same length as the array you were given.',
 ].join('\n');
@@ -129,9 +157,11 @@ export async function runKmGemini(o) {
   await st.setJSON('kmgem/job', job);
 
   const km = loadKm(o.root), out = await readKmOut(st);
-  const all = Object.keys(km.pending).filter((en) => !(en in km.reviewed));
+  let inline = {}; try { inline = inlinePairs(rootOf_(o.root)); } catch (e) { /* only the page files are missing: km.js is still done */ }
+  const all = Array.from(new Set(Object.keys(km.pending).concat(Object.keys(inline)))).filter((en) => !(en in km.reviewed));
   const tried = job.tried || {};   // refused once: not asked again in this job
-  let todo = all.filter((en) => !(en in out) && !tried[en]);
+  const draft = Object.assign({}, inline, km.pending), good = (en) => (en in out) && houseOk(out[en].km, draft[en]);
+  let todo = all.filter((en) => !good(en) && !tried[en]);
   job.total = all.length;
   const glossary = Object.entries(km.reviewed).filter(([en, v]) => en.length <= 60 && v).map(([en, v]) => en + ' = ' + v).join('\n');
   const dead = {}, per = o.batch || KM_GEM_BATCH, par = o.par || KM_GEM_PAR;
@@ -145,7 +175,7 @@ export async function runKmGemini(o) {
       if (!g.ok) { if (g.err === 'bad_key' || g.err === 'limit') stop = stop === 'bad_key' ? stop : g.err; return; }
       round[i].forEach((en, k) => {
         const v = typeof g.list[k] === 'string' ? g.list[k].trim() : '';
-        if (v && hasKhmer_(v) && slots_(v) === slots_(en)) { out[en] = { km: v, model: g.model }; job.models[g.model] = (job.models[g.model] || 0) + 1; }
+        if (v && hasKhmer_(v) && slots_(v) === slots_(en) && houseOk(v, draft[en])) { out[en] = { km: v, model: g.model }; job.models[g.model] = (job.models[g.model] || 0) + 1; }
         else { tried[en] = 1; job.refused = (job.refused || 0) + 1; }
       });
     });
@@ -156,7 +186,7 @@ export async function runKmGemini(o) {
     if (!mine || !mine.lease || mine.lease.by !== me) return { ok: false, err: 'busy' };   // another run took over
   }
   job.lease = null;
-  const left = all.filter((en) => !(en in out) && !tried[en]).length;
+  const left = all.filter((en) => !good(en) && !tried[en]).length;
   if (stop === 'bad_key') { job.state = 'failed'; job.err = 'gemini_key'; }
   else if (!left) { job.state = 'done'; job.finished = new Date().toISOString(); }
   else if (stop === 'limit') { job.waitUntil = new Date(Date.now() + KM_GEM_LIMIT_WAIT_MS).toISOString(); job.err = 'limit'; }

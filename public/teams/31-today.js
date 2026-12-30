@@ -391,7 +391,7 @@ function tdReqHtml_(can){
   else h+='<ul class="tdReqList">'+list.slice(0, TD_REQ_SHOWN).map(function(x){
     var first=String(x.notes||'').split('\n')[0], who=(x.from && x.from.label) ? t(x.from.label) : '', when=x.created ? tdWhen_(String(x.created).slice(0, 10)) : '';
     return '<li data-tdreq="'+esc(x.id)+'"><span class="tdReqTxt"><b>'+esc(x.title)+'</b>'+(first ? '<small>'+esc(first)+'</small>' : '')+
-      '<small class="tdReqBy">'+esc(nameOf(x.by)||'')+(who ? ' · '+esc(who) : '')+(when ? ' · '+esc(when) : '')+'</small></span>'+
+      '<small class="tdReqBy">'+esc(nameOf(x.by)||'')+(who ? ' · '+esc(who) : '')+(when ? ' · '+esc(when) : '')+'</small>'+(x.photo ? taskPhotoBtn_(x.id) : '')+'</span>'+
       (can ? '<button type="button" class="btn small tdReqDone" data-tdreqdone="'+esc(x.id)+'"'+(S.td.reqBusy===x.id ? ' disabled' : '')+' aria-label="'+esc(gpT('Mark “{title}” done',{title:x.title}))+'">✓ '+esc(t('Done'))+'</button>' : '')+'</li>'; }).join('')+'</ul>';
   if(list.length) h+='<button type="button" class="linkbtn inline" id="tdReqAll">'+esc(list.length>TD_REQ_SHOWN ? gpT('See all {n} in Tasks',{n:list.length}) : t('Open them in Tasks'))+'</button>';
   return h+'</div>';
@@ -429,9 +429,20 @@ function tdReqDone_(id){
 
 /* ---------- "Ask Technical to fix something" (☰ → Operations, and search): any staff member ----------
    One GP Task, asked of Technical through the existing "Ask another ministry" path (saveGpTask {askMin}) — its people
-   hear of it, it lands in its designated list, and it shows on Technical's Today. Text only: GP Tasks holds no photos. */
+   hear of it, it lands in its designated list, and it shows on Technical's Today. With a photo if they take one (Uriah, Dec 2026:
+   "add a take a photo"): shrunk on the phone, kept beside the task (api.js taskPh:<id>), opened with taskPhotoBtn_. */
+var TKP_TX={ take:{en:'Take a photo',km:'ថតរូប'}, again:{en:'Take it again',km:'ថតម្តងទៀត'}, rm:{en:'Remove the photo',km:'ដករូបថតចេញ'}, see:{en:'See the photo',km:'មើលរូបថត'}, close:{en:'Close',km:'បិទ'}, bad:{en:'That photo couldn’t be used. Please try again.',km:'មិនអាចប្រើរូបថតនេះបានទេ។ សូមព្យាយាមម្តងទៀត។'}, none:{en:'The photo couldn’t be opened. Please try again.',km:'មិនអាចបើករូបថតបានទេ។ សូមព្យាយាមម្តងទៀត។'} };
+function tkp_(k){ var x=TKP_TX[k]; return LANG==='km' ? x.km : x.en; }
+function taskPhotoBtn_(id){ return '<button type="button" class="linkbtn inline tkPhoto" data-tkphoto="'+esc(id)+'">📷 '+esc(tkp_('see'))+'</button>'; }
+/* one listener for every page a task shows on; the photo opens over it, drawn outside #main */
+document.addEventListener('click', function(e){
+  var b=e.target && e.target.closest ? e.target.closest('[data-tkphoto]') : null; if(!b || !S.auth) return; e.preventDefault(); e.stopPropagation(); gpTap(); b.disabled=true;
+  run('gpTaskPhoto',[S.auth.user,S.auth.pin,b.getAttribute('data-tkphoto')],function(d){ b.disabled=false; if(!d || !d.ok){ showMsg(tkp_('none')); return; }
+    var r=document.createElement('div'); r.className='thBig'; r.id='tkBig'; r.setAttribute('role','dialog'); r.innerHTML='<img alt="" src="data:image/jpeg;base64,'+d.data+'"><button type="button" class="btn ghost">'+esc(tkp_('close'))+'</button>';
+    r.onclick=function(){ r.remove(); }; document.body.appendChild(r); }, function(){ b.disabled=false; showMsg(tkp_('none')); });
+}, true);
 function tdAskTechOpen_(){
-  S.at={ what:'', where:'', more:'', busy:false, sent:false, rid:'at'+Date.now().toString(36)+Math.random().toString(36).slice(2, 8) };
+  S.at={ what:'', where:'', more:'', photo:'', busy:false, sent:false, rid:'at'+Date.now().toString(36)+Math.random().toString(36).slice(2, 8) };
   tdAskDraw_(); var i=document.getElementById('atWhat'); if(i) i.focus();
 }
 function tdAskDraw_(){
@@ -445,12 +456,16 @@ function tdAskDraw_(){
   else h+='<label class="f" for="atWhat">'+esc(t('What needs fixing?'))+'</label><input type="text" id="atWhat" maxlength="120" value="'+esc(A.what)+'" placeholder="'+esc(t('e.g. The tap is leaking'))+'" autocomplete="off">'+
     '<label class="f" for="atWhere">'+esc(t('Where is it?'))+'</label><input type="text" id="atWhere" maxlength="80" value="'+esc(A.where)+'" placeholder="'+esc(t('e.g. Room 203, the kitchen'))+'" autocomplete="off">'+
     '<label class="f" for="atMore">'+esc(t('Anything else they should know? (optional)'))+'</label><textarea id="atMore" rows="2" maxlength="500">'+esc(A.more)+'</textarea>'+
+    (A.photo ? '<img class="atShot" id="atShot" alt="" src="data:image/jpeg;base64,'+A.photo+'">' : '')+
+    '<label class="btn ghost atCam" for="atPhoto">📷 '+esc(tkp_(A.photo ? 'again' : 'take'))+'</label><input type="file" id="atPhoto" accept="image/*" capture="environment" hidden>'+(A.photo ? '<button type="button" class="linkbtn" id="atPhotoRm">'+esc(tkp_('rm'))+'</button>' : '')+
     '<div class="btnRow"><button type="button" class="btn" id="atSend"'+(A.busy ? ' disabled' : '')+'>'+esc(A.busy ? t('Sending…') : t('Send to Technical'))+'</button>'+
     '<button type="button" class="btn ghost" id="atCancel">'+esc(t('Cancel'))+'</button></div>';
   root.innerHTML=h+'</div>';
   var close=function(){ S.at=null; tdAskDraw_(); };
   document.getElementById('atScrim').onclick=close; document.getElementById('atCancel').onclick=close;
   ['What','Where','More'].forEach(function(k){ var el=document.getElementById('at'+k); if(el) el.oninput=function(){ A[k.toLowerCase()]=el.value; }; });
+  var cam=document.getElementById('atPhoto'); if(cam) cam.onchange=function(){ var f=cam.files && cam.files[0]; if(!f) return; huntShrink_(f, function(b64){ if(S.at!==A) return; if(!b64){ showMsg(tkp_('bad')); return; } A.photo=b64; tdAskDraw_(); }); };
+  var crm=document.getElementById('atPhotoRm'); if(crm) crm.onclick=function(){ A.photo=''; tdAskDraw_(); };
   var send=document.getElementById('atSend'); if(send) send.onclick=function(){
     var what=String(A.what||'').replace(/\s+/g, ' ').trim(), where=String(A.where||'').replace(/\s+/g, ' ').trim(), more=String(A.more||'').trim();
     if(!what){ showMsg(t('Say what needs fixing.')); var w=document.getElementById('atWhat'); if(w) w.focus(); return; }
@@ -458,8 +473,8 @@ function tdAskDraw_(){
     if(!gpOnline_()){ showMsg(t('No connection — try again when you’re back online.')); return; }
     gpTap(); A.busy=true; tdAskDraw_();
     var back=function(msg){ A.busy=false; showMsg(msg); tdAskDraw_(); };
-    run('saveGpTask', [S.auth.user, S.auth.pin, { askMin:TD_TECH.dept+'|'+TD_TECH.min, title:what, notes:(where ? '📍 '+where : '')+(where && more ? '\n' : '')+more, rid:A.rid }], function(d){
-      if(!(d && d.ok)) return back(t('Could not save'));
+    run('saveGpTask', [S.auth.user, S.auth.pin, { askMin:TD_TECH.dept+'|'+TD_TECH.min, title:what, notes:(where ? '📍 '+where : '')+(where && more ? '\n' : '')+more, rid:A.rid, photo:A.photo||undefined }], function(d){
+      if(!(d && d.ok)) return back(d && d.err==='bad_photo' ? tkp_('bad') : t('Could not save'));
       if(S.gpt) gptTake_(d);
       A.busy=false; A.sent=true; tdAskDraw_();
       if(S.view==='ministry') tdRefresh_();

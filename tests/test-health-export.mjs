@@ -60,7 +60,7 @@ async function open(campus) {
     else if (/^getMy/.test(b.fn)) out = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
-  await page.addInitScript(() => localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })));
+  await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })); localStorage.setItem('gp-base-full', '1'); });
   await page.goto('http://localhost:4488/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('#menuBtn', { timeout: 15000 });
   await page.waitForTimeout(800);

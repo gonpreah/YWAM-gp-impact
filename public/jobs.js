@@ -35,7 +35,7 @@ var GP_JOB_SHARED = {
     { en: 'Attract, train and retain strong staff and volunteers, Cambodian and international.', km: 'ទាក់ទាញ បណ្តុះបណ្តាល និងរក្សាបុគ្គលិក និងអ្នកស្ម័គ្រចិត្តដែលមានសមត្ថភាព ទាំងជនជាតិខ្មែរ និងបរទេស។' },
     { en: 'Build simple, scalable systems so each ministry runs well without depending on one person.', km: 'បង្កើតប្រព័ន្ធដែលសាមញ្ញ និងអាចពង្រីកបាន ដើម្បីឲ្យកិច្ចការបម្រើនីមួយៗដំណើរការបានល្អ ដោយមិនពឹងលើមនុស្សតែម្នាក់។' },
     { en: 'Raise up a Cambodian leader for every ministry under them, and plan for handover.', km: 'បណ្តុះអ្នកដឹកនាំជនជាតិខ្មែរម្នាក់សម្រាប់កិច្ចការបម្រើនីមួយៗដែលនៅក្រោមខ្លួន ហើយរៀបផែនការប្រគល់ការងារបន្ត។' },
-    { en: 'Set and track quarterly goals with each ministry leader, and report progress to the campus directors.', km: 'កំណត់ និងតាមដានគោលដៅប្រចាំត្រីមាសជាមួយអ្នកដឹកនាំកិច្ចការបម្រើម្នាក់ៗ ហើយរាយការណ៍ពីវឌ្ឍនភាពទៅនាយកមូលដ្ឋាន។' },
+    { en: 'Set and track quarterly goals with each ministry leader, and report progress to the campus directors.', km: 'កំណត់ និងតាមដានគោលដៅប្រចាំត្រីមាសជាមួយអ្នកដឹកនាំកិច្ចការបម្រើម្នាក់ៗ ហើយរាយការណ៍ពីវឌ្ឍនភាពទៅប្រធានសាខា។' },
     { en: 'Manage the department budget with the accounting team.', km: 'គ្រប់គ្រងថវិការបស់នាយកដ្ឋានជាមួយក្រុមគណនេយ្យ។' },
     { en: 'Keep a healthy spiritual life and model YWAM values: worship, intercession, relationship and servant leadership.', km: 'រក្សាជីវិតខាងវិញ្ញាណឲ្យល្អ ហើយធ្វើជាគំរូនៃតម្លៃរបស់ YWAM៖ ការថ្វាយបង្គំ ការអធិស្ឋានអង្វរករ ទំនាក់ទំនង និងការដឹកនាំដោយចិត្តបម្រើ។' }
   ],
@@ -51,7 +51,7 @@ var GP_JOB_SHARED = {
 var GP_JOBS = {
   /* ---------------- Campus Leadership ---------------- */
   'Campus Leadership|Campus Director#international': { kind: 'campus',
-    title: { en: 'International Campus Director', km: 'នាយកមូលដ្ឋានអន្តរជាតិ' },
+    title: { en: 'International Campus Director', km: 'ប្រធានសាខាអន្តរជាតិ' },
     purpose: { en: 'Develop internationals into effective, long-term missionaries in Cambodia, and grow international partnerships.', km: 'អភិវឌ្ឍបុគ្គលិកបរទេសឲ្យក្លាយជាបេសកជនដែលបម្រើបានល្អ និងយូរអង្វែងនៅកម្ពុជា ហើយពង្រីកភាពជាដៃគូអន្តរជាតិ។' },
     resp: [
       { en: 'Recruit international staff and students, and oversee their arrival, visas and onboarding.', km: 'ជ្រើសរើសបុគ្គលិក និងសិស្សបរទេស ហើយមើលការខុសត្រូវលើការមកដល់ ទិដ្ឋាការ និងការទទួលពួកគេឲ្យចូលធ្វើការ។' },
@@ -63,7 +63,7 @@ var GP_JOBS = {
     measures: { en: 'International staff retention; internationals growing in language and cultural fluency; healthy, growing international partnerships and support.', km: 'បុគ្គលិកបរទេសនៅបម្រើបានយូរ; បុគ្គលិកបរទេសកាន់តែចេះភាសា និងយល់វប្បធម៌; ភាពជាដៃគូ និងការគាំទ្រពីអន្តរជាតិល្អ និងកំពុងរីកចម្រើន។' },
     fit: { work: ['dream', 'rally'], gifts: ['a'], mbti: 'NJ', style: { en: 'Big-picture, decisive', km: 'មើលឃើញរូបភាពធំ ហ៊ានសម្រេចចិត្ត' }, strengths: ['visionary', 'friendmaker', 'mentor'] } },
   'Campus Leadership|Campus Director#national': { kind: 'campus',
-    title: { en: 'National Campus Director', km: 'នាយកមូលដ្ឋានជាតិ' },
+    title: { en: 'National Campus Director', km: 'ប្រធានសាខាថ្នាក់ជាតិ' },
     purpose: { en: 'Develop Cambodian leaders who will lead the campus and the movement, and grow national partnerships.', km: 'អភិវឌ្ឍអ្នកដឹកនាំជនជាតិខ្មែរដែលនឹងដឹកនាំមូលដ្ឋាន និងចលនានេះ ហើយពង្រីកភាពជាដៃគូក្នុងប្រទេស។' },
     resp: [
       { en: 'Identify, disciple and mentor Cambodian staff into leadership, with a clear leadership pathway.', km: 'រកមើល បង្ហាត់បង្រៀនជាសិស្ស និងណែនាំបុគ្គលិកខ្មែរឲ្យឡើងជាអ្នកដឹកនាំ ដោយមានផ្លូវច្បាស់លាស់ទៅកាន់ភាពជាអ្នកដឹកនាំ។' },
@@ -272,7 +272,7 @@ var GP_JOBS = {
     title: { en: 'Accountant', km: 'គណនេយ្យករ' },
     resp: [
       { en: 'Record all income and spending accurately and on time.', km: 'កត់ត្រាចំណូល និងចំណាយទាំងអស់ឲ្យត្រឹមត្រូវ និងទាន់ពេល។' },
-      { en: 'Prepare monthly financial reports for the campus directors.', km: 'រៀបចំរបាយការណ៍ហិរញ្ញវត្ថុប្រចាំខែជូននាយកមូលដ្ឋាន។' },
+      { en: 'Prepare monthly financial reports for the campus directors.', km: 'រៀបចំរបាយការណ៍ហិរញ្ញវត្ថុប្រចាំខែជូនប្រធានសាខា។' },
       { en: 'Keep the campus compliant with NGO and tax requirements, and support audits.', km: 'ធ្វើឲ្យមូលដ្ឋានគោរពតាមលក្ខខណ្ឌសម្រាប់ NGO និងពន្ធដារ ហើយជួយក្នុងពេលធ្វើសវនកម្ម។' },
       { en: 'Train department leaders to manage their budgets.', km: 'បង្ហាត់អ្នកដឹកនាំនាយកដ្ឋានឲ្យចេះគ្រប់គ្រងថវិការបស់ខ្លួន។' }
     ],

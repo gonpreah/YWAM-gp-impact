@@ -537,10 +537,13 @@ function bibTextLoad_(ref){
 /* ---------- 🎧 listening: one <audio> of its own, outside the page, so a redraw never stops it. A reading of several
    chapters plays them one after another. Always streamed from the publisher's address, never kept or copied:
    - the BSB, read by Barry Hays: "These audio versions of God's Word have been dedicated to the public domain (CC0 1.0)"
-     (https://bereanbible.com/audio/), files at https://openbible.com/audio/hays/ — each book's JSON has their names;
+     (https://bereanbible.com/audio/), the same files in two places: the Free Use Bible API's (many servers
+     round the world: asked first — from one server in America it didn't play on a phone here, Uriah, Dec 2026) and
+     https://openbible.com/audio/hays/ (each book's JSON has their names), tried when the first gives nothing in BIB_AUD_WAIT;
    - the ESV: the address bibleAudio gives. ---------- */
-var BIB_HAYS='https://openbible.com/audio/hays/';
-var BIBA={ el:null, on:false, ref:'', tr:'', au:'', parts:[], i:0, urls:{}, wait:false, seek:false, n:0 };
+var BIB_HAYS=['https://audio.bible.helloao.org/api/BSB/', 'https://openbible.com/audio/hays/'], BIB_AUD_WAIT=12000;
+function bibHaysUrl_(part, au, h){ var p=part.split(' '); return h ? BIB_HAYS[1]+au+('00'+p[1]).slice(-3)+'_H.mp3' : BIB_HAYS[0]+p[0]+'/'+p[1]+'/audio/hays.mp3'; }
+var BIBA={ el:null, on:false, ref:'', tr:'', au:'', parts:[], i:0, urls:{}, wait:false, seek:false, n:0, host:0, tm:0 };
 function bibRate_(){ var r=Number(lsGet('gp-bib-rate')); return LIB_RATES.indexOf(r)>-1 ? r : 1; }
 /* what is listened to is the passage on the screen */
 function bibAudHere_(){ return !!(BIBA.on && S.view==='bible' && S.bib && S.bib.read && bibLang_()==='en' && bibReadRef_(S.bib.read)===BIBA.ref); }
@@ -549,24 +552,31 @@ function bibAudEl_(){
   var a=BIBA.el=new Audio(); a.preload='auto';
   ['timeupdate','durationchange','play','pause','playing','waiting'].forEach(function(e){ a.addEventListener(e, bibAudPaint_); });
   a.addEventListener('ended', function(){ if(!BIBA.on || BIBA.wait) return; if(BIBA.i+1<BIBA.parts.length) bibAudPlay_(BIBA.i+1); else bibAudPaint_(); });
-  a.addEventListener('error', function(){ if(BIBA.on && !BIBA.wait) bibAudFail_(); });
+  a.addEventListener('error', function(){ if(BIBA.on && !BIBA.wait) bibAudNext_(); });
+  a.addEventListener('playing', function(){ clearTimeout(BIBA.tm); });
   return a;
 }
+/* nothing from this place: the other one, once, else say so */
+function bibAudNext_(){
+  clearTimeout(BIBA.tm); if(BIBA.tr!=='BSB' || BIBA.host){ bibAudFail_(); return; }
+  BIBA.host=1; BIBA.urls={}; bibAudPlay_(BIBA.i);
+}
 function bibAudFail_(){ delete BIBA.urls[BIBA.parts[BIBA.i]]; bibAudStop_(); showMsg(bx_('noAudio')); if(S.view==='bible') render(); }
-function bibAudStop_(){ BIBA.on=false; BIBA.wait=false; BIBA.n++; if(BIBA.el){ BIBA.el.pause(); BIBA.el.removeAttribute('src'); } }
+function bibAudStop_(){ clearTimeout(BIBA.tm); BIBA.on=false; BIBA.wait=false; BIBA.n++; if(BIBA.el){ BIBA.el.pause(); BIBA.el.removeAttribute('src'); } }
 function bibAudStart_(ref, T){
   var a=bibAudEl_(), m=/^(\S+) (\d+)(?:-(\d+))?/.exec(ref); if(!a || !m) return;
   BIBA.parts=[]; if(T.tr==='ESV' && ref.indexOf(':')>-1) BIBA.parts=[ref]; else for(var c=Number(m[2]); c<=Number(m[3]||m[2]); c++) BIBA.parts.push(m[1]+' '+c);   // the BSB's recordings are whole chapters
-  BIBA.on=true; BIBA.ref=ref; BIBA.tr=T.tr; BIBA.au=T.au||''; BIBA.urls={};
+  BIBA.on=true; BIBA.host=0; BIBA.ref=ref; BIBA.tr=T.tr; BIBA.au=T.au||''; BIBA.urls={};
   if(T.tr==='ESV'){ BIBA.wait=true; try { a.src=LIB_SILENCE; var p=a.play(); if(p && p.catch) p.catch(function(){}); } catch(e){} }   // iPhone: sound has to begin inside the tap
   bibAudPlay_(0); render();
 }
 function bibAudPlay_(i){
   var a=BIBA.el, part=BIBA.parts[i], n=++BIBA.n; BIBA.i=i; BIBA.wait=true; bibAudPaint_();
   var go=function(url){ if(n!==BIBA.n || !BIBA.on) return; BIBA.urls[part]=url; BIBA.wait=false; a.src=url; a.defaultPlaybackRate=a.playbackRate=bibRate_();
+    clearTimeout(BIBA.tm); BIBA.tm=setTimeout(function(){ if(n===BIBA.n && BIBA.on && !a.paused && a.readyState<3) bibAudNext_(); }, BIB_AUD_WAIT);
     var p=a.play(); if(p && p.catch) p.catch(function(){ bibAudPaint_(); }); bibAudPaint_(); };
   if(BIBA.urls[part]){ go(BIBA.urls[part]); return; }
-  if(BIBA.tr==='BSB'){ go(BIB_HAYS+BIBA.au+('00'+part.split(' ')[1]).slice(-3)+'_H.mp3'); return; }
+  if(BIBA.tr==='BSB'){ go(bibHaysUrl_(part, BIBA.au, BIBA.host)); return; }
   var no=function(){ if(n===BIBA.n && BIBA.on) bibAudFail_(); };
   run('bibleAudio',[S.auth.user,S.auth.pin,part], function(d){ if(d && d.ok && /^https:\/\//.test(d.url||'')) go(d.url); else no(); }, no);
 }

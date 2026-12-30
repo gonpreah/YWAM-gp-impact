@@ -91,7 +91,7 @@ function lmWhatHtml_(){
 function lmFirstCol_(){ var c=leadCols_()[0]; return c ? c.id : ''; }
 /* the issues: every card that isn't a project and isn't finished (Dec 2026 — projects live under their rocks) */
 function lmIssues_(){ var done=leadDoneId_(); return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.type!=='project' && c.col!==done; }); }
-function lmProjects_(){ var done=leadDoneId_(), tc=S.meet && S.meet.todoCard; return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.type==='project' && c.col!==done && c.id!==tc; }); }   // the meeting's own to-do card is not a project
+function lmProjects_(){ var done=leadDoneId_(), tc=S.meet && S.meet.todoCard; return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.type==='project' && !c.toProj && c.col!==done && c.id!==tc; }); }   // the meeting's own to-do card is not a project
 function lmNum_(v){ if(v==null || v==='') return '—'; var n=Number(v); return Math.abs(n)>=1000 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n*100)/100); }
 /* is this number where it should be? null when there is no number or no goal to hold it against */
 function lmOn_(m, v){ if(v==null || m.goal==null) return null; return m.dir==='lte' ? v<=m.goal : v>=m.goal; }

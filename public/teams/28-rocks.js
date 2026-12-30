@@ -202,7 +202,7 @@ function rkSuggest_(dept, campus){
 function rkProjCol_(){ var cols=leadCols_().filter(function(c){ return !c.done; }); return (cols[1] || cols[0] || {}).id || ''; }
 function rkProjectsHtml_(r, can){
   if(!S.lead || brOn_()) return '';
-  var done=leadDoneId_(), list=((S.lead.cards)||[]).filter(function(c){ return c.type==='project' && c.rockId===r.id; });
+  var done=leadDoneId_(), list=((S.lead.cards)||[]).filter(function(c){ return c.type==='project' && !c.toProj && c.rockId===r.id; });
   list.sort(function(a,b){ return (a.col===done)-(b.col===done); });
   var h='<div class="rkProjects" data-rkprojects="'+esc(r.id)+'">'+(list.length ? '<span class="rkProjHead">🔨 '+esc(gpT('Projects ({n})',{n:list.length}))+'</span>' : '');
   list.forEach(function(c){ var tk=leadTasks_(c), td=tk.filter(function(x){ return x.done; }).length, fin=c.col===done;

@@ -10202,6 +10202,35 @@ details.hospBoardHow p { margin:6px 0 0; }
 .guCheerBox b { display:block; font-size:20px; }
 .guCheerBox p { color:var(--muted); margin:6px 0 14px; }
 
+/* Teams on campus: a big face and a name each (01-core.js, Dec 2026) */
+.thTeam h3 { margin:0; } .thTeam .sub { margin:2px 0 12px; }
+.thGrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 10px; }
+@media (min-width:700px) { .thGrid { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
+.thP { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-align:center; min-width:0; display:block; width:100%; }
+button.thP { cursor:pointer; }
+.thPh { display:flex; align-items:center; justify-content:center; aspect-ratio:1; border-radius:18px; overflow:hidden; background:var(--surface2); margin:0 0 6px; }
+.thPh img { width:100%; height:100%; object-fit:cover; display:block; }
+.thIni { font-size:26px; font-weight:800; color:var(--muted); }
+.thP b { display:block; font-size:14px; line-height:1.25; overflow-wrap:anywhere; }
+.thP small { display:block; font-size:12px; color:var(--muted); }
+.thBig { position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.86); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:24px; color:var(--onDark); }
+.thBig img { width:min(100%, 420px); max-height:66vh; object-fit:contain; border-radius:20px; margin-bottom:8px; }
+.thBig b { font-size:22px; } .thBig .btn { width:auto; margin-top:12px; color:var(--onDark); }
+/* the photo with Ask Technical */
+.atCam { display:block; text-align:center; margin:10px 0; } .atShot { display:block; width:100%; max-height:220px; object-fit:cover; border-radius:14px; margin:10px 0 0; } .tkPhoto { width:auto; padding:6px 0; }
+/* the narrowest phones: a ministry's tabs keep their whole names */
+@media (max-width:350px) { .mmPane .mmTabs, .mmTabsBar .mmTabs, .mmTabs.mmTop3 { display:flex; flex-wrap:nowrap; } .mmTabs .gtTab, .mmTabs.mmTop3 .gtTab { flex:1 1 auto; width:auto; min-width:min-content; font-size:12px; padding-left:2px; padding-right:2px; } .mmTabs.lwSeg { flex-wrap:wrap; } }
+
+/* Annual Goals: the year on one page (02-goals-okrs.js, 30 Dec 2026) */
+.agHero { padding:14px 18px 16px; } .agHero .yearPick { justify-content:space-between; margin-bottom:8px; } .agHeroIn { display:flex; align-items:center; gap:16px; } .agHeroIn p { margin:0; font-size:16px; line-height:1.4; flex:1; min-width:0; }
+.agRow { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:12px 14px; margin:0 0 10px; } .agRow.full { opacity:.75; }
+.agMain { display:flex; align-items:center; gap:12px; width:100%; background:none; border:0; padding:0; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+.agTx { flex:1; min-width:0; } .agTx b { display:block; font-size:16px; line-height:1.3; } .agTx small { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+.agNext { display:flex; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:14px; } .agNext span { flex:1; min-width:0; overflow-wrap:anywhere; } .agLate { color:var(--bad); }
+.agForm h3 { margin:0 0 4px; } .agQ { margin-top:16px; } .agQ i { font-style:normal; display:inline-flex; width:22px; height:22px; border-radius:50%; align-items:center; justify-content:center; background:var(--accent); color:var(--accentInk); font-size:12px; font-weight:800; } .agQ small { font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted); }
+.agIdeas { display:flex; flex-wrap:wrap; gap:7px; margin:8px 0 0; align-items:center; } .agIdeas small { color:var(--muted); font-size:12.5px; } .agIdeas button { background:var(--surface2); color:var(--ink); border:0; border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; cursor:pointer; text-align:left; }
+.agStep { display:block; margin:0 0 8px; } .agStep span { display:block; font-size:13px; color:var(--muted); margin:0 0 3px; } .agForm .btn { margin-top:10px; } .agMoreH { margin:16px 0 6px; }
+.agOld { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); } .agOld span { flex:1; min-width:0; } .agOld small { color:var(--muted); } .agOld .btn { width:auto; margin:0; white-space:nowrap; }
 /* ---- GP Tasks: Inbox · Projects · Issues (29 Dec 2026, Andrew, from his mock-up; 94-gptodo.js) ---- */
 :root { --gdSoon:#1A8A8A; }
 .gdD-cl { --dc:#6D46C9; } .gdD-ld { --dc:#B8560E; } .gdD-ye { --dc:#0B7D6E; } .gdD-cs { --dc:#B93A63; } .gdD-st { --dc:#6B7A12; } .gdD-me { --dc:#7d776a; } .gdD-sh { --dc:#1F44FF; }
@@ -10295,3 +10324,30 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .mmPane:has(#mkStrip) #thYear { display:none; }
 @media (max-width:359px) { .mmTabs.mmTop3:not(.mmTopMany):not(:has([data-mmtab="hrpeople"])):has(.gtTab:nth-child(4)) { display:flex; gap:1px; } .mmTabs.mmTop3:not(.mmTopMany):not(:has([data-mmtab="hrpeople"])):has(.gtTab:nth-child(4)) .gtTab { flex:1 1 auto; min-width:0; font-size:11.5px; padding-left:2px; padding-right:2px; } }   /* four or five tabs on the smallest phones: each as wide as its word */
 @media (max-width:359px) { .mmTabs.mmTop3.mmTopMany .gtTab { font-size:11.5px; padding-left:2px; padding-right:2px; } }
+
+/* what is finished: stamped as it lands, then on the trophy shelf (94-gptodo.js, 30 Dec 2026) */
+.gdShelf { display:flex; flex-direction:column; align-items:center; gap:2px; width:100%; padding:12px 6px; border:1.5px dashed var(--borderStrong, var(--border)); border-radius:14px; background:var(--amberSoft, var(--surface2)); color:var(--ink); font:inherit; cursor:pointer; text-align:center; } .gdShelf span { font-size:26px; line-height:1.1; } .gdShelf b { font-size:14px; } .gdShelf small { font-size:12px; color:var(--muted); } .gdShelf0 { margin:6px 4px; font-size:12.5px; color:var(--muted); text-align:center; }
+.gdJust { position:relative; animation:gdLand .5s cubic-bezier(.2,1.5,.4,1); } .gdJust::after { content:'✓ ' attr(data-stamp); position:absolute; top:50%; left:50%; padding:3px 10px; border:3px solid var(--good); border-radius:10px; color:var(--good); background:var(--surface); font-weight:900; font-size:16px; white-space:nowrap; transform:translate(-50%,-50%) rotate(-10deg); animation:gdStampIn .45s .15s cubic-bezier(.2,1.6,.4,1) both, gdStampOut .4s 2.1s ease both; pointer-events:none; }
+@keyframes gdLand { from { transform:scale(1.12); } to { transform:none; } } @keyframes gdStampIn { from { opacity:0; transform:translate(-50%,-50%) rotate(-24deg) scale(2.4); } to { opacity:1; transform:translate(-50%,-50%) rotate(-10deg) scale(1); } } @keyframes gdStampOut { to { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .gdJust { animation:none; } .gdJust::after { animation:gdStampOut .1s 2.1s both; } }
+.gdShR { display:flex; align-items:center; gap:10px; border-top:1px solid var(--line); padding:9px 0; } .gdShT { flex:1; min-width:0; text-align:left; background:none; border:0; padding:0; font:inherit; color:var(--ink); cursor:pointer; } .gdShT b { display:block; font-size:15px; overflow-wrap:anywhere; } .gdShT small { color:var(--muted); font-size:12.5px; } .gdShR .linkbtn { flex:none; }
+
+.gdSparks { position:fixed; z-index:9000; width:0; height:0; pointer-events:none; } .gdSparks i { position:absolute; width:7px; height:7px; margin:-3.5px; border-radius:50%; animation:gdSpark .7s cubic-bezier(.1,.8,.3,1) both; } @keyframes gdSpark { from { transform:none; opacity:1; } to { transform:translate(var(--x), var(--y)) scale(.2); opacity:0; } }
+.gdCk.pop { animation:gdPop .35s cubic-bezier(.2,1.8,.4,1); } @keyframes gdPop { from { transform:scale(.6); } 55% { transform:scale(1.35); } to { transform:none; } }
+.gdGone { animation:gdGone .28s .36s ease-in both; pointer-events:none; } .gdGone .gdT, .gdGone .b b { background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat; animation:gdStrike .3s ease-out both; } @keyframes gdStrike { to { background-size:100% 1.5px; } } @keyframes gdGone { to { transform:translateX(28px); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .gdCk.pop, .gdGone, .gdGone .gdT, .gdGone .b b { animation:none; } }
+/* Annual Goals, shorter still: a line to write or say (30 Dec 2026) */
+.agBox { display:flex; gap:8px; align-items:flex-start; margin:0 0 4px; } .agBox textarea { flex:1; min-width:0; margin:0; min-height:48px; resize:none; overflow:hidden; } .agMic { flex:none; width:48px; height:48px; border-radius:50%; border:0; background:var(--accentSoft); color:var(--accent); font-size:20px; cursor:pointer; } .agMic.on { background:var(--bad); color:var(--surface); animation:agPulse .8s ease-in-out infinite alternate; } @keyframes agPulse { from { box-shadow:0 0 0 0 color-mix(in srgb, var(--bad) 45%, transparent); } to { box-shadow:0 0 0 9px color-mix(in srgb, var(--bad) 12%, transparent); } } .agMic:disabled { opacity:.6; } .agMic .spin { display:inline-block; animation:spin 1.4s linear infinite; } .agHear { margin:0 0 6px; font-size:13px; color:var(--muted); } .agMore { display:block; margin:12px 0 4px; } .agForm .agStep { margin:6px 0 0; } .agRow + .btn, .agRow ~ #agCarry { margin-top:12px; }
+.agSays p { margin:8px 0 0; font-size:15px; line-height:1.4; overflow-wrap:anywhere; } .agSays small { display:block; font-size:12.5px; color:var(--muted); } .agPct { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 0; } .agPct small { width:100%; color:var(--muted); font-size:12.5px; } .agPct button { flex:1; min-height:40px; border:1px solid var(--border); border-radius:12px; background:none; color:var(--ink); font:inherit; font-size:14px; cursor:pointer; } .agPct .on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.agTasks { margin-top:12px; border-top:1px solid var(--line); padding-top:10px; } .agTasks summary { cursor:pointer; font-size:14.5px; font-weight:700; }
+@media (prefers-reduced-motion: reduce) { .agMic.on, .agMic .spin { animation:none; } }
+
+/* the quick apps, larger and even (30 Dec 2026, Uriah: "slightly larger, aligning with symmetry"): the same space on both sides, and a last row that isn't
+   full stands in the middle — 5 is 3 + 2, 7 is 4 + 3, 9 is three threes */
+#qaBar { display:flex; flex-wrap:wrap; justify-content:center; gap:16px 0; margin:2px -6px 16px; padding:4px 0; } #qaBar .qaItem { flex:0 0 33.333%; } #qaBar:has(.qaItem:nth-child(4)):not(:has(.qaItem:nth-child(5))) .qaItem, #qaBar:has(.qaItem:nth-child(7)) .qaItem { flex-basis:25%; } #qaBar:has(.qaItem:nth-child(9)):not(:has(.qaItem:nth-child(10))) .qaItem { flex-basis:33.333%; }
+#qaBar:has(.qaItem) { grid-template-columns:none; } #qaBar .qaBtn { width:100%; gap:7px; padding:0; } #qaBar .qaIc { width:60px; height:60px; border-radius:17px; } #qaBar .qaIc svg { width:30px; height:30px; } #qaBar .qaIc .qaGl { width:34px; height:34px; } #qaBar .qaIc .findEmoji { font-size:30px; } #qaBar .qaLabel { line-height:1.25; text-align:center; }
+@media (max-width:350px) { #qaBar { gap:14px 0; } #qaBar .qaIc { width:52px; height:52px; border-radius:15px; } #qaBar .qaIc .qaGl { width:29px; height:29px; } #qaBar:has(.qaItem:nth-child(7)) { padding:4px 0; gap:14px 0; } }
+/* …and the habits and the campus's figures stand on the same four columns under them */
+.myHero #qaBar:has(.qaItem:nth-child(1)) { padding-top:16px; } .myHero .dashPencil { top:5px; right:5px; width:22px; height:22px; font-size:11px; }
+.myHero .dhSleek .dhGrid { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 0; margin:0 -6px; } .myHero .dhSleek .habitBtn.dhBtn { flex:0 0 25%; width:25%; align-items:center; } .homeBaseRow.four { gap:6px 0; margin:6px -6px 0; } .homeBaseRow.four > * { align-items:center; text-align:center; }
+.gdGone .gdT, .gdGone .b b { width:fit-content; max-width:100%; }

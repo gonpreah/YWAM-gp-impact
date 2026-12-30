@@ -8550,7 +8550,9 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   `kmOn`); else `#bibNoKm` says they aren't in the app yet, with `#bibOpenKm` to the chapter in the Bible app.
 - **🎧 Listen** (`#bibListen` → `#bibAud`, `bibAud*_`, one `<audio>` outside the page: play / pause, ±15 s, a slider, speed `gp-bib-rate`): the
   recording of the words shown, always streamed, never copied. BSB: Barry Hays, `https://openbible.com/audio/hays/` ("dedicated to the
-  public domain (CC0 1.0)", https://bereanbible.com/audio/). ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
+  public domain (CC0 1.0)", https://bereanbible.com/audio/). The same files are asked for first
+  from the Free Use Bible API (`BIB_HAYS`, audio.bible.helloao.org, many servers round the world), openbible.com when that gives nothing
+  in `BIB_AUD_WAIT` (`bibAudNext_`) — from openbible.com alone it didn't play on Uriah's phone. ESV: `bibleAudio(user, pin, part)` — one chapter, the https address
   api.esv.org redirects to, never the key. The NIV has none.
 - **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
   dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,
@@ -8853,6 +8855,24 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
 - **A 'people' question** (form type `people`: a list of `{name, email, phone}`, add as many; optional `addLabel`): the team form's `coLeaders` ("Co-leaders", "+ Add a co-leader"), right after the team leader. Server `cleanPeople_` keeps rows with a name (up to 20, trimmed and cut); required means at least one. Page `peopleInputHtml_` / `bindPeople_` write through `ansStore_` like the trip, so it works in the applicant's form and in staff answer editing.
 - **Structure is its own arrangement, separate from profiles** (`place` in each `structurePlans` row: `{staffId: {dept, ministry}}`): an admin taps "✏️ Arrange Q4 2026" on the current or next quarter, then drags a person (pointer events — mouse or finger; chips get `touch-action:none` while arranging) onto a ministry (`[data-drop="Dept|Ministry"]`), the Campus Director box or a department's Overseer spot, or taps them for the Move picker (`structMoveHtml_`). Each move saves at once via `saveStructurePlan(…, students, place)` — pass `null` for the part you are not changing; moving someone back to their profile's place drops them from the map; "Back to profiles" clears it. Profiles are never written. A quarter with no plan starts from the latest earlier arrangement (`planFor_` → `inherited`, `from`); students never carry over. The chart (`orgChartHtml_(campus, roster, students, place, arranging)`) and `saveStructure` both apply the arrangement; changing it updates a snapshot already saved. Leads (crowns) still come from profiles.
 - **A mentor looks back at any week** (`mentorHtml`, `S.menteeWeek`): a ‹ Week N › picker on the mentee page (opens on their newest check-in week; "Back to the latest check-in"; the list of weeks is tappable). The check-in (against the one before it), habits (that week's days against the week before), weekly goals and daily logs all follow the picked week; a week without one says so. The server already sent the whole year (`getMenteeLogs`).
+
+
+**The same day, part two (Uriah):**
+- **One set of projects.** GP Tasks' Board · List · **Kanban** is everyone's (it was leadership's), and leadership's board (96-leadkan.js, Andrew) shows the very same rocks and projects. `leadCardsIn_(campus)`
+  (hourly, once a campus — `projects.leadIn`) makes the meeting board's open project cards, and agenda cards that are really work (tasks on them, or someone has them under way), leadership's shared
+  projects: owner, day, notes, tasks (`projId`) and rock (its own, else a leadership rock of the same name). The card stays, marked `toProj`, so the meeting still checks its tasks; nothing draws it as a second
+  project. Issues and things only to talk about stay on the agenda.
+- **Move** (`↪` on a project's page, `gdMoveP_`, `H.k='mv'`, `#gdMvSel`): to another team I may add to, or to its owner alone (`saveProject {id, dept:'_me'}` → the OWNER's own, never the mover's; it leaves its
+  rock; the owner is pushed `projYours`). Its open tasks follow (`projListFollow_(s, id, pl, who)`). A rock stays with its team.
+- **Done never grows long**: a Kanban's Done column shows today's, three at most (`gdDoneCol_`, both boards), stamped as it lands (`gdStamp_`, `.gdJust`); the rest are on the 🏆 trophy shelf
+  (`H.k='shelf'`, by month, Put back).
+- **Finishing a task** (`gdTick_`): sparks (`gdSparks_`, outside the page), the words struck, the row slides off, then the page is drawn (`S.gdTickMs`, 620 ms; at once in a test browser). The last one due
+  today gets confetti.
+- **Annual Goals** (02-goals-okrs.js, `AG_*`): the year on one page, a line a goal with its next step to tick; late December opens on the year ahead; unfinished goals brought along with a tap. The form
+  (`agFormHtml_`, new and Edit alike) asks the goal and how I'll know; why and a step a quarter behind one line. Each box has 🎙 — `lgMic_(f, S.agMic, done)`, the life game's recorder, now usable by any page (Gemini
+  writes it down). The SMART letters and lesson are gone; old answers still show as plain lines. No steps → 0–100% buttons.
+- **My Home's apps**: 60px, four columns, a last row not full stands in the middle; habits and the campus's figures on the same columns.
+- **Khmer**: Campus Director is ប្រធានសាខា (Uriah chose it, 30 Dec 2026); campus stays មូលដ្ឋាន, director នាយក, department នាយកដ្ឋាន (`KM_HOUSE`). 360 reviews has a tile on Tests.
 
 ## Students in the GP app (Oct 2026)
 - **Profiles from SR Hospitality.** ☰ → Operations → 🎓 Students (`canStudents_`: admin, HR, Hospitality,
@@ -9795,3 +9815,20 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   "+n this week", a link to the Scorecard. The first four weeks of a year still show last year's. Not where the page already leads with its own numbers (`MK_OWN`). **Never tasks or
   projects on a Dashboard** (Andrew: "in dashboard, it should just show the big things … the metrics that you're tracking").
 - tests/test-minproj-ui.mjs (`MP_SHOTS=<folder>`). Words inline (`MP_TX`), Khmer a draft. sw.js SHELL v107.
+
+## 30 December 2026 (Uriah): Base is about the people, Teams on campus, a photo with Ask Technical, Gemini's Khmer put in
+- **Base** (`baseHtml`, 01-core.js) shows the staff count and mix (kind, Khmer / international, countries), On campus now, this week's check-ins, the health
+  score and **the teams staying** (`#baseTeams`). The year's roll-ups (salvations, schools, outreach, churches, media, the explorer) are drawn only for
+  the board's sign-in and guests; Campus Leadership and admins have "See the year's numbers by ministry" (`#baseFullGo`, `S.baseFull`; tests of them set
+  `gp-base-full`). Don't put them back for everyone.
+- **🌏 Teams on campus** (`S.view='teamshere'`, `teamsHereHtml_`, ☰ and a default app in Siem Reap): only the outreach teams of getWhosHere, a big photo and
+  name each (`[data-thbig]` opens one), then `coming` (teams booked in the next `WHOS_COMING` 45 days: name, dates, how many).
+- **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
+  Projects and the Bible came off the defaults (still in ＋).
+- **Ask Technical takes a photo** (`#atPhoto`, shrunk on the phone): `saveGpTask {photo}` on a NEW task → blob `taskPh:<task id>`, `photo: true` on the task;
+  `gpTaskPhoto(user, pin, id)` for whoever may see the task; `taskPhotoBtn_(id)` (`[data-tkphoto]`, one listener, `#tkBig`) on Technical's requests and
+  Projects and on the task itself. Deleted with the task.
+- **Gemini's Khmer**: run 1's answers (16 Dec) had never been put into km.js; now they are. `KM_HOUSE` / `houseOk` (km-gemini-lib.js) hold the team's settled
+  words — an answer that drops one is refused. Run 2 (`KM_GEM_RUN` 2) also covers the newer screens' inline {en, km} words (`inlinePairs`); after it:
+  save `…/km-gemini?out=1`'s `out` as km-gemini.json, `node scripts/gemini-km.mjs --apply`, `node scripts/apply-km-inline.mjs`,
+  build-km-notes, build-tasks-page, the tests. Still unread by a native speaker.

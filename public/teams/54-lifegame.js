@@ -350,12 +350,12 @@ function lifeGameHtml_(){
 function lgBannerHtml_(){ return lgOn_() ? '<button class="lgBanner" id="lgBanner">'+esc(lg_('banner'))+' ▶</button>' : ''; }
 
 /* ---------- speaking an answer: the same recording → voiceAudio → the background function → voiceResult ---------- */
-function lgMicDrop_(){ var M=S.lg.mic; if(!M) return; clearTimeout(M.max); clearTimeout(M.poll); clearTimeout(M.wait); var mr=M.mr; M.mr=null; if(mr){ try{ mr.ondataavailable=null; mr.onstop=null; mr.stop(); }catch(e){} } if(M.stream){ try{ M.stream.getTracks().forEach(function(k){ k.stop(); }); }catch(e){} } S.lg.mic=null; }
-function lgMic_(f){
-  var G=S.lg, M=G.mic;
-  if(M && M.f===f && M.mr){ try{ M.mr.stop(); }catch(e){ lgMicDrop_(); render(); } return; }
+function lgMicDrop_(G){ G=G||S.lg; var M=G.mic; if(!M) return; clearTimeout(M.max); clearTimeout(M.poll); clearTimeout(M.wait); var mr=M.mr; M.mr=null; if(mr){ try{ mr.ondataavailable=null; mr.onstop=null; mr.stop(); }catch(e){} } if(M.stream){ try{ M.stream.getTracks().forEach(function(k){ k.stop(); }); }catch(e){} } G.mic=null; }
+function lgMic_(f, G0, done){   // G0, done: another page's (Annual Goals): its own {mic}, and what to do with the words
+  var G=G0||S.lg, M=G.mic;
+  if(M && M.f===f && M.mr){ try{ M.mr.stop(); }catch(e){ lgMicDrop_(G); render(); } return; }
   if(M) return;
-  M=G.mic={ f:f, mr:null, hearing:false };
+  M=G.mic={ f:f, mr:null, hearing:false, G:G, done:done };
   navigator.mediaDevices.getUserMedia({ audio:true }).then(function(stream){
     if(G.mic!==M){ stream.getTracks().forEach(function(k){ k.stop(); }); return; }
     var mime=typeof gvRecMime_==='function' ? gvRecMime_() : '', mr, chunks=[], at=Date.now();
@@ -369,13 +369,13 @@ function lgMic_(f){
       lgHear_(M, blob, type);
     };
     M.mr=mr; M.stream=stream;
-    try{ mr.start(1000); }catch(e){ lgMicDrop_(); showMsg(lg_('micErr')); render(); return; }
+    try{ mr.start(1000); }catch(e){ lgMicDrop_(G); showMsg(lg_('micErr')); render(); return; }
     M.max=setTimeout(function(){ if(M.mr===mr){ try{ mr.stop(); }catch(e){} } }, S.lgRecMax || 120000);
     render();
   }, function(){ if(G.mic===M) G.mic=null; showMsg(lg_('micBlock')); render(); });
 }
 function lgHear_(M, blob, type){
-  var G=S.lg, id=typeof gvJobId_==='function' ? gvJobId_() : String(Date.now())+Math.random().toString(16).slice(2), ms=S.gvPollMs || (typeof GV_POLL_MS!=='undefined' ? GV_POLL_MS : 2000);
+  var G=M.G||S.lg, id=typeof gvJobId_==='function' ? gvJobId_() : String(Date.now())+Math.random().toString(16).slice(2), ms=S.gvPollMs || (typeof GV_POLL_MS!=='undefined' ? GV_POLL_MS : 2000);
   function live(){ return G.mic===M; }
   function fail(){ if(!live()) return; clearTimeout(M.poll); clearTimeout(M.wait); G.mic=null; showMsg(lg_('micErr')); render(); }
   M.hearing=true; render();
@@ -387,6 +387,7 @@ function lgHear_(M, blob, type){
       if(d && d.ok && d.pending){ M.poll=setTimeout(poll, ms); return; }
       if(!(d && d.ok)){ fail(); return; }
       clearTimeout(M.wait); G.mic=null;
+      if(M.done){ var said=String(d.text||'').trim(); if(said) M.done(said); else showMsg(lg_('micErr')); render(); return; }
       var w=String(d.text||'').trim(), el=document.getElementById('lgIn_'+M.f), cur=String(el ? el.value : (G.d[M.f]||'')).trim();
       if(w){ G.d[M.f]=((cur ? cur+' ' : '')+w).slice(0, M.f==='outside' ? 600 : 900); lgSoon_(); } else showMsg(lg_('micErr'));
       render();

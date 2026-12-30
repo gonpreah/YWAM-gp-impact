@@ -112,7 +112,7 @@ const drag = async (page, fromSel, toSel) => {
 // ---- Di: the default card ----
 {
   const { ctx, page } = await open('di');
-  ok('the default quick apps: Finance (Dec 2026, Uriah), Calendar, Library, Language, Leave (Nov 2026, Andrew), Strengths and Mentorship (Dec 2026, Uriah)', JSON.stringify(await ids(page)) === '["finance","caltasks","library","khmer","leave","tests","mentor","bible"]', JSON.stringify(await ids(page)));
+  ok('the default quick apps: Finance (Dec 2026, Uriah), Calendar, Library, Language, Leave (Nov 2026, Andrew), Strengths and Mentorship (Dec 2026, Uriah)', JSON.stringify(await ids(page)) === '["finance","caltasks","library","khmer","leave","tests","mentor","asktech"]', JSON.stringify(await ids(page)));
   ok('… then the four widgets and the rows', JSON.stringify(await wids(page)) === '["goals","habits","health","tasks"]' || JSON.stringify(await wids(page)) === '["goals","habits","health"]', JSON.stringify(await wids(page)));
   ok('… the base at a glance — and no reading row (Nov 2026: the books come as notes)', !(await rowIds(page)).includes('reading') && (await rowIds(page)).includes('base'), JSON.stringify(await rowIds(page)));
   ok('… the blocks in their first order: apps, widgets, then the rows', JSON.stringify((await blocks(page)).slice(0, 2)) === '["apps","widgets"]', JSON.stringify(await blocks(page)));
@@ -121,7 +121,7 @@ const drag = async (page, fromSel, toSel) => {
   ok('nothing wiggles yet', await page.$eval('.myHero', e => !e.classList.contains('dashEditing')) && await page.$eval('.dashItem', e => getComputedStyle(e).animationName === 'none'));
 
   { const tl = await page.$$eval('#qaBar .qaItem', els => els.map(e => { const i = e.querySelector('.qaIc'), r = i.getBoundingClientRect(), c = getComputedStyle(i); return { w: Math.round(r.width), bg: c.backgroundImage, ink: c.color }; }));
-    ok('each app is a coloured tile, 50px, its picture light on it (Dec 2026, Uriah)', tl.length > 4 && tl.every(x => x.w === 50 && /gradient/.test(x.bg)) && new Set(tl.map(x => x.bg)).size >= 5, JSON.stringify(tl.slice(0, 3)));
+    ok('each app is a coloured tile, 60px, its picture light on it (Dec 2026, Uriah)', tl.length > 4 && tl.every(x => x.w === 60 && /gradient/.test(x.bg)) && new Set(tl.map(x => x.bg)).size >= 5, JSON.stringify(tl.slice(0, 3)));
     ok('… and the ✎ covers none of them', await page.evaluate(() => { const p = document.getElementById('qaEditBtn').getBoundingClientRect(); return [...document.querySelectorAll('#qaBar .qaIc')].every(e => { const r = e.getBoundingClientRect(); return r.right <= p.left + 1 || r.top >= p.bottom - 1; }); })); }
   await page.click('#qaBar [data-qago="library"]'); await page.waitForTimeout(600);
   ok('a tap opens an app (Library)', await page.evaluate(() => S.view) === 'library');
@@ -139,7 +139,7 @@ const drag = async (page, fromSel, toSel) => {
   ok('… everything on it wiggles — apps, widgets and rows', anims.length >= 9 && anims.every(a => /dashWiggle/.test(a)), anims.join(','));
   ok('… a ＋ and Done on top, the ✎ gone', !!(await page.$('.dashEditBar #qaAdd')) && !!(await page.$('.dashEditBar #qaDone')) && !(await page.$('#qaEditBtn')));
   const xs = await page.$$eval('.myHero .qaX', els => els.map(e => e.closest('[data-qa],[data-dashw],[data-dashrow]')).map(e => e && (e.getAttribute('data-qa') || e.getAttribute('data-dashw') || e.getAttribute('data-dashrow'))));
-  ok('… what came with the card has no ✕ — but the calendar can come off (Dec 2026, Andrew)', xs.every(x => ['caltasks', 'tests', 'mentor', 'projects', 'bible'].includes(x)), xs.join());
+  ok('… what came with the card has no ✕ — but the calendar can come off (Dec 2026, Andrew)', xs.every(x => ['caltasks', 'tests', 'mentor', 'asktech', 'teamshere'].includes(x)), xs.join());
   ok('the card only takes the finger while editing', await page.$eval('.myHero', e => getComputedStyle(e).touchAction) === 'none');
   await page.click('.dashItem[data-dashw="habits"] .heroW', { force: true }); await page.waitForTimeout(400);
   ok('… and a tap on a widget while editing does nothing', await page.evaluate(() => S.view === 'week' && S.qaEdit === true));

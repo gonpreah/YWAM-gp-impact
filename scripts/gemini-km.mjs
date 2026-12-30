@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { houseOk } from '../netlify/functions/km-gemini-lib.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KM = path.join(ROOT, 'public', 'km.js');
@@ -45,19 +46,17 @@ const hasKhmer = (s) => /[ក-៿]/.test(String(s));
 const readOut = () => { try { return JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) { return {}; } };
 
 if (flag('apply')) {
-  const got = readOut(), lines = fs.readFileSync(KM, 'utf8').split('\n');
-  const i = lines.findIndex((l) => l.startsWith('var PENDING_KM = {'));
-  if (i < 0) { console.error('PENDING_KM line not found in km.js'); process.exit(1); }
-  const pending = JSON.parse(lines[i].slice('var PENDING_KM = '.length).replace(/;\s*$/, ''));
-  const { reviewed } = loadKm();
-  let n = 0, skipped = 0;
-  for (const [en, r] of Object.entries(got)) {
-    if (!(en in pending) || (en in reviewed)) { skipped++; continue; }
-    if (!r || !r.km || !hasKhmer(r.km) || slots(r.km) !== slots(en)) { skipped++; continue; }
-    if (pending[en] !== r.km) { pending[en] = r.km; n++; }
-  }
-  lines[i] = 'var PENDING_KM = {' + Object.entries(pending).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(', ') + '};';   // the file's own spacing, so the diff is only what changed
-  fs.writeFileSync(KM, lines.join('\n'));
+  const got = readOut(), src = fs.readFileSync(KM, 'utf8'), from = src.indexOf('var PENDING_KM = {');
+  if (from < 0) { console.error('PENDING_KM not found in km.js'); process.exit(1); }
+  const { reviewed, pending } = loadKm(), after = src.indexOf('var REVIEWED_KM', from), to = Math.min(...[after, src.indexOf('var BUILTIN_KM', from), src.length].filter((x) => x > from));
+  const lit = (x) => vm.runInNewContext('(' + x + ')'), S = '"(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\'';
+  let n = 0, skipped = 0;   // each pair where it stands, so the file keeps its shape and only the Khmer changes
+  const part = src.slice(from, to).replace(new RegExp('(' + S + ')(\\s*:\\s*)(' + S + ')', 'g'), (all, k, mid, v) => {
+    const en = lit(k), r = got[en]; if (!r || pending[en] !== lit(v)) return all;
+    if (en in reviewed || !r.km || !hasKhmer(r.km) || slots(r.km) !== slots(en) || !houseOk(r.km, pending[en])) { skipped++; return all; }
+    if (r.km === pending[en]) return all; n++; return k + mid + JSON.stringify(r.km);
+  });
+  fs.writeFileSync(KM, src.slice(0, from) + part + src.slice(to));
   console.log('PENDING_KM: ' + n + ' strings now Gemini’s, ' + skipped + ' left as they were. REVIEWED_KM untouched.');
   console.log('Next: node scripts/build-km-notes.mjs && node tests/test-khmer.mjs, then commit public/km.js.');
   process.exit(0);

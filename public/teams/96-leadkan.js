@@ -48,9 +48,9 @@ function lkHost_(){ return lkOn_() ? '<span id="lkHost" hidden></span>'+(S.gpt &
 /* ---------- what is on the board ---------- */
 function lkIs_(y){ var t0=lkT_().team; return y.campus===S.me.campus && y.dept!==ME_ROCK && (t0==='all' || y.dept===(t0==='lead' ? BL_DEPT : t0)); }
 function lkRocks_(){ return gdRocksOf_('now').filter(lkIs_).map(function(r){ return { k:'rock', y:r, key:'rock|'+r.id }; }); }
-function lkProjs_(){
+function lkProjs_(all){
   var old=calIso_(new Date(Date.now()-30*86400000)), tc=S.meet && S.meet.todoCard;
-  return ((pjT_().d||{}).projects||[]).filter(function(p){ return lkIs_(p) && !(p.status==='done' && p.doneAt && p.doneAt.slice(0,10)<old) && !(p.lead && p.id==='lc:'+tc); })
+  return ((pjT_().d||{}).projects||[]).filter(function(p){ return lkIs_(p) && (all || !(p.status==='done' && p.doneAt && p.doneAt.slice(0,10)<old)) && !(p.lead && p.id==='lc:'+tc); })
     .map(function(p){ return { k:p.lead ? 'card' : 'project', y:p, key:(p.lead ? 'card|' : 'project|')+p.id }; });
 }
 function lkCol_(i){ return i.k==='card' ? (i.y.status==='done' ? 'done' : i.y.status==='todo' ? 'todo' : 'doing') : gdCol3_(i); }
@@ -64,7 +64,7 @@ function lkCard_(i){
 }
 function lkLane_(k, head, items, none){
   return '<div class="gdGh">'+head+'</div>'+(items.length ? '<div class="leadCols" data-lklane="'+k+'">'+['todo','doing','done'].map(function(c){ var l=items.filter(function(i){ return lkCol_(i)===c; });
-    return '<div class="leadCol" data-lkcol="'+c+'"><div class="leadColHead"><span>'+esc(lk_(c))+'</span><span class="leadColN">'+l.length+'</span></div>'+l.map(lkCard_).join('')+'</div>'; }).join('')+'</div>' : '<p class="hint lkNone">'+esc(none)+'</p>');
+    return '<div class="leadCol" data-lkcol="'+c+'"><div class="leadColHead"><span>'+esc(lk_(c))+'</span><span class="leadColN">'+l.length+'</span></div>'+(c==='done' ? gdDoneCol_(l, lkCard_) : l.map(lkCard_).join(''))+'</div>'; }).join('')+'</div>' : '<p class="hint lkNone">'+esc(none)+'</p>');
 }
 function lkLeadTeam_(){ var t0=lkT_().team; return S.me.campus+'|'+(t0==='lead' || t0==='all' ? BL_DEPT : t0)+'|'; }
 
@@ -98,7 +98,7 @@ function lkMove_(key, to){
   if(p[0]==='card'){ var c=S.lead.cards.filter(function(x){ return 'lc:'+x.id===p[1]; })[0], cols=leadCols_(), open=cols.filter(function(x){ return !x.done; }), col=to==='done' ? leadDoneId_() : ((to==='todo' ? open[0] : open[1]||open[0])||{}).id; if(!c || !col || S.busy) return;
     S.busy=true; run('saveLeadCard',[S.auth.user, S.auth.pin, Object.assign({}, c, { col:col })],function(d){ S.busy=false; if(d && d.ok){ S.lead=d; it.y.status=to; showMsg(lk_('moved',{ c:lk_(to) })); } else showMsg(t('Could not save')); render(); }, function(){ S.busy=false; showMsg(t('Could not save')); render(); }); return; }
   var x=pjFind_(p[0], p[1]); if(!x) return; if(!x.can){ showMsg(pj_('noWay')); return; }
-  pjSave_(x, { status:to }, function(){ showMsg(lk_('moved',{ c:lk_(to) })); if(to==='done' && typeof gpConfetti==='function') gpConfetti(); lkMeet_(); });
+  pjSave_(x, { status:to }, function(){ showMsg(lk_('moved',{ c:lk_(to) })); if(to==='done') gdStamp_(key); lkMeet_(); });
 }
 function lkMeet_(){ if(S.meet) setTimeout(function(){ lmLoad_(true); }, 0); }   // the meeting reads the same rocks and tasks: ask it again after one changed here
 

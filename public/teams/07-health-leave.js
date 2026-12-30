@@ -616,7 +616,7 @@ function leadRockCardHtml_(r){
   if(!(r.year===Q.year && r.q===Q.q)) meta.push('<span class="leadRockQ">Q'+esc(r.q)+'</span>');
   if(off) meta.push('<span class="leadRockOff">✗ '+esc(lrk_('off'))+'</span>');
   meta.push('<span class="leadRockPct">'+v+'%</span>');
-  var n=((S.lead && S.lead.cards) || []).filter(function(c){ return c.type==='project' && c.rockId===r.id; }).length;
+  var n=((S.lead && S.lead.cards) || []).filter(function(c){ return c.type==='project' && !c.toProj && c.rockId===r.id; }).length;
   if(n) meta.push('<span class="leadRockN">🔨 '+esc(n===1 ? lrk_('proj1') : lrk_('proj',{n:n}))+'</span>');
   return '<div class="leadCard rock'+(off?' off':'')+'" data-leadrock="'+esc(r.id)+'" role="button" tabindex="0" aria-label="'+esc(r.title)+'">'+
     '<div class="leadTitle">🪨 '+esc(r.title)+'</div><div class="leadMeta">'+meta.join('')+'</div>'+
@@ -672,7 +672,7 @@ function leadBoardHtml_(){
   if(S.leadEdit) h+=leadSettingsHtml_();
   var mine=function(c){ return c.owner===S.me.id || leadTasks_(c).some(function(x){ return !x.done && x.owner===S.me.id; }); };
   var tcard=S.meet && S.meet.todoCard;
-  var cards=S.lead.cards.filter(function(c){ return filter==='all' || (filter==='mine' ? mine(c) : filter==='agenda' ? c.type!=='project' : (c.type===filter && c.id!==tcard)); });
+  var cards=S.lead.cards.filter(function(c){ return c.toProj ? false : filter==='all' || (filter==='mine' ? mine(c) : filter==='agenda' ? c.type!=='project' : (c.type===filter && c.id!==tcard)); });
   if(kTopic) cards=cards.filter(function(c){ return c.topic===kTopic; });
   if(pDept) cards=cards.filter(function(c){ var r=c.rockId ? rkFind_(c.rockId) : null; return r && r.dept===pDept; });
   var cutoff=calIso_(new Date(Date.now()-30*86400000));

@@ -104,7 +104,7 @@ audio)
 
 **The Bible's words** (the verse of the day and the reading plans' reader)
 - Nothing is needed: the whole Berean Standard Bible (public domain) is in the app, with its recording streamed from
-  openbible.com.
+  bible.helloao.org (openbible.com when that has nothing).
 - `GP_ESV_KEY` — a key from api.esv.org. With it English is the ESV, read and heard.
 - `GP_YOUVERSION_KEY` — an app key from platform.youversion.com. With it Khmer is the Khmer Standard Version 2005, and
   English the NIV when there is no ESV key. Make an app there, then accept the licence of those two Bibles for it.

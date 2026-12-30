@@ -245,7 +245,7 @@ function opsProjHtml_(){
     }
     h+='<div class="opsProj'+(late?' late':'')+'" data-opsproj="'+esc(key)+'"><div class="opsProjHead"><div><b>'+esc(x.title)+'</b>'+
       '<small>'+[tag, x.due ? (late ? '⚠️ '+op_('overdue',{d:opsDate_(x.due)}) : op_('due',{d:opsDate_(x.due)})) : ''].filter(Boolean).map(esc).join(' · ')+(x.photo ? ' · 📷' : '')+'</small>'+opsKindChip_(key, x, can)+
-      (x.notes ? '<p class="opsNote">'+esc(x.notes)+'</p>' : '')+'</div>'+
+      (x.notes ? '<p class="opsNote">'+esc(x.notes)+'</p>' : '')+(x.askPhoto ? taskPhotoBtn_(x.id) : '')+'</div>'+
       (o.k==='p' && can ? '<button class="linkbtn opsEdit" data-opsedit="'+esc(x.id)+'" aria-label="'+esc(op_('edit'))+'">✏️</button>' : '')+'</div>'+
       (st.f.ph && st.f.ph.id===x.id && st.f.ph.data ? '<img class="opsPhotoImg" alt="" src="data:image/jpeg;base64,'+st.f.ph.data+'">' : '')+
       (can ? '<div class="opsProjBtns">'+(x.photo ? '<button class="btn ghost opsCam" data-opsphoto="'+esc(x.id)+'">'+esc(st.f.ph && st.f.ph.id===x.id ? op_('photoHide') : op_('photoSee'))+'</button>' : opsPhotoIn_(key, op_('photoBtn')))+

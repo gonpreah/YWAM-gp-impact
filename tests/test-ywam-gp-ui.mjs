@@ -304,7 +304,7 @@ const main = (page) => page.$eval('#main', e => e.innerText);
   const { ctx, page } = await open('kanha', { km: true });
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(400);
   const txt = await main(page);
-  ok('the titles are Khmer too', /នាយកមូលដ្ឋានអន្តរជាតិ/.test(txt) && /ក្រុមប្រឹក្សាយោបល់/.test(txt));
+  ok('the titles are Khmer too', /ប្រធានសាខាអន្តរជាតិ/.test(txt) && /ក្រុមប្រឹក្សាយោបល់/.test(txt));
   await ctx.close();
 }
 

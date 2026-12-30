@@ -132,7 +132,7 @@ ok('full: their goals are left alone and they are asked', goals('kim').length ==
 
 /* projects: the row on top, a new one with its day, priority and first tasks */
 await act(p, '#gdTabs [data-gdv="projects"]'); await shot(p, '5-projects');
-ok('one row: Team · Mine, what to show, Board · List — and no Kanban for staff', (await p.innerText('#gdPBar')).replace(/\s+/g, ' ').trim() === 'Team Mine I’m in ▾ Board List', await p.innerText('#gdPBar'));
+ok('one row: Team · Mine, what to show, Board · List · Kanban', (await p.innerText('#gdPBar')).replace(/\s+/g, ' ').trim() === 'Team Mine I’m in ▾ Board List Kanban', await p.innerText('#gdPBar'));
 ok('Board first: a column a project, rocks first, the ones I’m in', (await p.$$eval('.gdCol[data-gdcol]', (c) => c.map((e) => e.getAttribute('data-gdcol')))).join() === 'rock|r1', await p.$$eval('.gdCol[data-gdcol]', (c) => c.map((e) => e.getAttribute('data-gdcol'))));
 ok('… and the rest of my team’s are one line under them', /From my team \(\d+\)/.test(await p.innerText('#gdTheirs')));
 await act(p, '#gdShow'); await shot(p, '6-show'); await act(p, '#gdSheet [data-gda="show"][data-gdv="all"]'); ok('All my teams shows the others too', (await p.$$('.gdCol[data-gdcol]')).length >= 3 && /All teams/.test(await p.innerText('#gdShow')));
@@ -273,5 +273,23 @@ for (const [lang, theme, wd] of [['en', 'light', 390], ['km', 'light', 320], ['k
   await z.evaluate(() => gdGo_('projects', 'rock|r3')); await w(z); await shot(z, '8-key-results'); ok('a rock shows the key results left in its notes', (await z.$$('.gdKr li')).length === 4);
   await act(z, '[data-gda="krs"]'); await w(z, 700); ok('… and makes them tasks at a tap', !(await z.$('.gdKr')) && !!T('Worship') && T('Worship').rockId === 'r3' && T('YDC').done && (await z.$$('#gdPage .gdTask')).length >= 3); await shot(z, '9-key-tasks');
   await act(z, '#gdPage [data-gda="delp"]'); await z.waitForSelector('#askYes'); await z.evaluate(() => render()); await act(z, '#askYes'); await w(z, 600); ok('… and a rock too', !mem.rocks.rocks.some((q) => q.id === 'r3')); await z.context().close(); }
+/* a project to another team, or to its owner alone (30 Dec 2026) */
+{ const z = await open('dee'); await z.waitForSelector('#gdPage'); await z.evaluate(() => pjCall_('saveProject', { title:'Paint the hall', campus:'siemreap', dept:'Youth Education', ministry:'Sports', owner:'dara' })); await w(z, 700);
+  const P0 = () => mem.projects.projects.find((q) => q.title === 'Paint the hall'); await z.evaluate((id) => gdGo_('projects', 'project|' + id), P0().id); await w(z);
+  await act(z, '#gdPage [data-gda="mv"]'); await z.waitForSelector('#gdMvSel'); await w(z, 300); await shot(z, '10-move'); ok('Move offers its owner alone and the other teams', /Just Dara/.test(await z.$eval('#gdSheet', (e) => e.innerText)) && (await z.$$('#gdMvSel option')).length > 8);
+  await z.selectOption('#gdMvSel', 'siemreap|Community Service|Cafe'); await w(z, 700); ok('… picked, it is that team’s', P0().ministry === 'Cafe' && P0().owner === 'dara' && !(await z.$('#gdMvSel')), P0());
+  await z.evaluate(() => localStorage.setItem('gp-ask-test', '1')); await act(z, '#gdPage [data-gda="mv"]'); await act(z, '#gdSheet [data-gdv="me"]'); await z.waitForSelector('#askYes'); await act(z, '#askYes'); await w(z, 700);
+  ok('… and to its owner alone, after asking', P0().dept === '_me' && P0().owner === 'dara' && !(await z.evaluate(() => gdT_().at)), P0()); await z.context().close(); }
+/* finishing a task: the tick lands and the row slides off before the page is drawn again; the Kanban's Done column keeps today's, the rest on the shelf */
+{ const z = await open('dara'); await z.waitForSelector('#gdPage'); await z.evaluate(() => { S.gdTickMs = 500; }); await z.evaluate(() => run('saveGpTask', [S.auth.user, S.auth.pin, { title: 'Sweep the court', due: todayStr(), pri: 4, listId: gptMain_().id }], gptTake_)); await w(z, 700); await z.evaluate(() => gdGo_('today')); await w(z);
+  const id = T('Sweep the court').id; await z.click('#gdPage [data-gda="tick"][data-gdid="' + id + '"]'); await w(z, 120);
+  ok('a tick: sparks, and the row is struck before it goes', !!(await z.$('.gdSparks')) && !!(await z.$('.gdGone .gdCk.on'))); await shot(z, '11-tick'); await w(z, 900); ok('… and then it is done', T('Sweep the court').done && !(await z.$('.gdGone')) && !(await z.$('.gdSparks'))); await z.context().close();
+  const now0 = new Date(now).toISOString(); mem.projects = mem.projects || { projects: [], issues: [] }; for (let i = 0; i < 9; i++) mem.projects.projects.push({ id: 'old' + i, campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'Finished thing ' + i, owner: 'dara', status: 'done', doneAt: '2026-1' + (i % 2) + '-05T03:00:00.000Z', by: 'dara', at: now0, updated: now0 });
+  mem.projects.projects.push({ id: 'live1', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', title: 'Mark the pitch', owner: 'dara', status: 'doing', by: 'dara', at: now0, updated: now0 });
+  const k = await open('dara'); await k.waitForSelector('#gdPage'); await k.evaluate(() => { gdT_().look = 'kanban'; gdGo_('projects'); }); await w(k, 500);
+  ok('the Kanban is everyone’s, and Done is one shelf, not a long list', !!(await k.$('#gdKan')) && !(await k.$('[data-gdk="project|old1"]')) && /(9|1\d) finished/.test(await k.$eval('[data-gdlane="project"] .gdShelf', (e) => e.innerText)));
+  await k.evaluate(() => gdKanMove_('project|live1', 'done')); await w(k, 700); ok('a card finished lands with its stamp', !!(await k.$('.gdJust [data-gdk="project|live1"]'))); await shot(k, '12-kanban');
+  await k.click('[data-gdlane="project"] .gdShelf'); await k.waitForSelector('#gdSheet .gdShR'); await w(k, 300); ok('the shelf lists them by month', (await k.$$('#gdSheet .gdShR')).length >= 10 && (await k.$$('#gdSheet .gdGh')).length >= 2); await shot(k, '13-shelf');
+  await k.click('[data-gda="shback"][data-gdkey="project|old1"]'); await w(k, 700); ok('… and one can be put back', mem.projects.projects.find((x) => x.id === 'old1').status === 'doing'); await k.context().close(); }
 ok('no script errors', !errs.length, errs.slice(0, 4));
 await browser.close(); srv.close(); console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

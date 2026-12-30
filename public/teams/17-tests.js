@@ -467,6 +467,8 @@ function testsHtml_(){
   if(S.auth && S.auth.user && !S.student && !S.teamApp){ var en9=myEnnea_(); h+=tile('testEnnea', '🔢', t('Enneagram'), esc(en9 ? enneaLine_(en9) : t('Nine ways people see the world · 45 statements · about 7 minutes')), !!en9); }
   if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; h+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
   if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') h+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
+  /* 360 reviews live here too (Uriah, Dec 2026: "put 360 review in the tests page"); its ← comes back */
+  if(S.auth && S.auth.user && !S.student && !S.teamApp && !S.board){ var g3=S.p3Glance||{}; h+=tile('test360', '🪞', t('360 reviews'), esc(g3.asked ? gpT(g3.asked===1 ? '1 waiting for your feedback' : '{n} waiting for your feedback',{n:g3.asked}) : g3.reviewDue ? gpT('Your plan’s {q} review is due',{q:p3QName_(g3.quarter)}) : g3.open ? t('Answers coming in') : t('Feedback from the people you serve with')), false); }
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
   h+='<h3>💍 '+esc(t('Couple check-up'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('For couples getting ready for marriage, and for married couples. Each of you answers on your own; then you see together where you are strong and what to talk about. Only the two of you, and a counsellor if you choose one, ever see it.'))+'</p>';
@@ -710,6 +712,7 @@ function bindTests_(){
   on('testApest', function(){ testsOpen_(myApest_() ? 'apestres' : 'apest'); });
   on('apRetake', function(){ T.apAns={}; testsOpen_('apest'); });
   on('testJobPlan', function(){ jpOpen_('plan'); });
+  on('test360', function(){ S.view='p360'; S.p3Sub='home'; S.p3=null; S.p3From='tests'; render(); window.scrollTo(0,0); });
   on('testUofn', function(){ uoOpen_('tests'); });
   on('testEnnea', function(){ T.enOpen=null; testsOpen_(myEnnea_() ? 'ennres' : 'ennea'); });
   on('enRetake', function(){ T.enAns={}; testsOpen_('ennea'); });
