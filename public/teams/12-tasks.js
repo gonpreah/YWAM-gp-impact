@@ -123,6 +123,7 @@ function gptFiledIn_(x){ var f=x.filed && x.filed[S.me.id]; var L=f && gptListBy
 function gptGiven_(x){ return x.listId!==(gptMain_()||{}).id && (x.assignees.indexOf(S.me.id)>-1 || (x.by===S.me.id && (x.status==='request' || x.status==='declined'))); }
 /* the name a task carries when it shows away from its list */
 function gptChipName_(L){ return L.scope==='personal' && L.ownerId!==S.me.id && (L.members||[]).indexOf(S.me.id)===-1 ? gpT('{name}’s list',{name:firstName_(gptPerson_(L.ownerId).name)}) : gptTitle_(L); }
+function gptAll2_(x){ return ((x && (x.members||x.people))||[]).concat((x && x.invited)||[]); }   // in it, and asked
 function gptSharedWithMe_(L){ return !!L && L.scope==='personal' && L.ownerId!==S.me.id && (L.members||[]).indexOf(S.me.id)>-1; }
 /* the lists to show: a ministry's own (My Ministry's fold — only that ministry's, nothing personal),
    or all you see — Campus Leadership's narrowed by their saved filter (your own ministries' and your
@@ -209,6 +210,7 @@ function gptPageHtml_(scope, embedded){
   /* while Projects is on, Tasks and Projects have the one row of tabs — lists, projects and rocks (71-projects.js) */
   var pjs=!scope && !embedded && gptPjRow_(), pjx=null;
   if(pjs){ pjNeed_(); if(S.wk==='all') S.wk=''; pjx=pjWk_(); }
+  if(!scope && !embedded) h+=gptInvitesHtml_();
   h+=pjs ? pjTabsHtml_(false) : '<div class="gtBar"><div class="gtTabs" role="tablist">'+
     lists.map(function(L){ return '<button class="gtTab'+(S.gptList===L.id?' on':'')+'" data-gptlist="'+esc(L.id)+'" role="tab">'+(g4l && L.scope!=='personal' && g4Dot_(L.dept) ? g4Dot_(L.dept) : gptKindIc_(L))+esc(gptChipName_(L))+gptColorDot_(L)+(gptIsMain_(L) ? gptBadge_(gptInboxCount_()) : '')+'</button>'; }).join('')+
     (scope || olp ? '' : '<button class="gtTab gtNewList" id="gptNewListBtn">＋ '+esc(t('New list'))+'</button>')+'</div>'+
@@ -217,8 +219,8 @@ function gptPageHtml_(scope, embedded){
   if(g4l && g4T_().lists) h+=g4ListsHtml_();
   if(S.gtShareFor){ var SL=gptListById_(S.gtShareFor); if(SL) h+='<div class="scrim" id="gtShareScrim"></div><div class="gtSheet" id="gtShareSheet" role="dialog"><div class="gtSheetHead"><b>'+esc(gpT('Share “{title}”',{title:SL.title}))+'</b></div>'+
     '<p class="hint" style="margin:0 0 6px">'+esc(t('Only the people you add see it. They can add tasks, tick them off and give them out, like you.'))+'</p>'+
-    ppickHtml_({ key:'share', people:ppickPeopleFor_(null, true), chosen:SL.members||[], multi:true, open:true, placeholder:t('Type a name to add them'),
-      onPick:function(id){ gptShare_(SL.id, (SL.members||[]).concat([id])); }, onRemove:function(id){ gptShare_(SL.id, (SL.members||[]).filter(function(x){ return x!==id; })); } })+'</div>'; }
+    ppickHtml_({ key:'share', people:ppickPeopleFor_(null, true), chosen:gptAll2_(SL), waiting:SL.invited||[], multi:true, open:true, placeholder:t('Type a name to add them'),
+      onPick:function(id){ gptShare_(SL.id, gptAll2_(SL).concat([id])); }, onRemove:function(id){ gptShare_(SL.id, gptAll2_(SL).filter(function(x){ return x!==id; })); } })+'</div>'; }
   if(S.gtColorFor) h+='<div class="scrim" id="gtColorScrim"></div><div class="gtSheet" id="gtColorSheet" role="dialog"><div class="gtSheetHead"><b>'+esc(t('Colour on the calendar'))+'</b></div>'+
     '<p class="hint" style="margin:0">'+esc(t('This list’s tasks show in this colour.'))+'</p>'+calSwatchesHtml_('data-gtcolor', (gptListById_(S.gtColorFor)||{}).color||'')+'</div>';
   if(S.gptNewList) h+=gptNewListHtml_();
@@ -254,7 +256,7 @@ function gtMenuHtml_(scope){
      with a finger or the mouse wheel, the one in the middle grows; gtWheelLayout_ places the items */
   return '<div class="scrim gtWheelScrim" id="gtMenuScrim"></div><div class="gtWheel" id="gtWheel" role="menu" aria-label="'+esc(t('List options'))+'">'+
     (pjs ? it('gptNewListBtn', '＋ '+esc(t('New list'))) : '')+(!scope && gptLists_(null).length>1 ? it('gtArrange', '↕️ '+esc(t('Arrange lists…'))) : '')+
-    (L && L.scope==='personal' && L.ownerId===S.me.id && !isMain ? it('gtShareList', '👥 '+esc((L.members||[]).length ? t('Who this list is shared with…') : t('Share list with someone…'))) : '')+
+    (L && L.scope==='personal' && L.ownerId===S.me.id && !isMain ? it('gtShareList', '👥 '+esc((L.members||[]).length ? t('Who this list is shared with…') : t('Share list with someone…'))) : '')+(gptSharedWithMe_(L) ? it('gtLeave', '↩ '+esc(gptIv_('leave'))) : '')+
     (L && L.canEdit && !isMain && !(L.scope==='personal' && L.ownerId!==S.me.id) ? it('gtRename', '✏️ '+esc(t('Rename list'))) : '')+
     (L && L.canEdit ? it('gtColor', '<span class="calDot cal-'+esc(L.color||'task')+'"></span>'+esc(t('Colour on the calendar'))) : '')+
     (!scope ? it('gptAskBtn', '🤝 '+esc(t('Ask another ministry for help'))) : '')+
@@ -534,7 +536,7 @@ function gptNewListHtml_(){
    name, then everyone else on the campus (Uriah, Oct 2026: "assign people in that ministry") */
 function gptInList_(L, p){ return !!L && L.scope!=='personal' && (L.scope==='dept' ? p.dept===L.dept : (p.dept===L.dept && p.ministry===L.ministry) || (p.ministries||[]).indexOf(L.dept+'|'+L.ministry)>-1 || (p.leads||[]).indexOf(L.dept+'|'+L.ministry)>-1); }
 function gptShare_(id, members){
-  var L=gptListById_(id); if(L) L.members=members.slice(); render();
+  var L=gptListById_(id), was=L ? L.members||[] : []; if(L){ L.members=members.filter(function(x){ return was.indexOf(x)>-1; }); L.invited=members.filter(function(x){ return was.indexOf(x)===-1; }); } render();
   run('shareGpTaskList',[S.auth.user,S.auth.pin,id,members],function(d){ if(d && d.ok){ gptTake_(d); } else showMsg(t('Could not save')); render(); });
 }
 /* A new task comes from a form (`form` — S.gtNew, S.gptAsk), and saving it once must make it
@@ -665,6 +667,7 @@ function bindGpTasks_(){
   var saveList=function(payload, msg, after){ run('saveGpTaskList',[S.auth.user,S.auth.pin,payload],function(d){ if(d && d.ok){ gptTake_(d); if(after) after(d); if(msg) showMsg(msg); } else showMsg(t('Could not save')); render(); }); };
   on('gtRename', function(){ S.gtMenu=false; var v=gpAskText_(t('Rename list'), L0.title); if(v && v.trim()) saveList({ id:L0.id, title:v.trim() }, t('Saved')); else render(); });
   on('gtColor', function(){ S.gtMenu=false; S.gtColorFor=L0.id; render(); });
+  on('gtLeave', function(){ S.gtMenu=false; render(); gptAnswer_('leave', 'list', L0.id, gptTitle_(L0)); });
   on('gtShareList', function(){ S.gtMenu=false; S.gtShareFor=L0.id; S.ppick.share={ q:'' }; render(); var x=document.querySelector('[data-ppickq="share"]'); if(x) x.focus(); });
   on('gtShareScrim', function(){ S.gtShareFor=null; render(); });
   on('gtColorScrim', function(){ S.gtColorFor=null; render(); });
@@ -829,8 +832,24 @@ function gptOpenMinistry_(dept, min){ S.gptPageScope={ dept:dept, min:min||'' };
 /* My Home: the line on the card, and the small button by Weekly Goals */
 function gptOpenPage_(from){ if(S.ol) S.ol.list=false; S.gptHw=false; S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.wk=''; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* the bell: given a task, asked for help, a request turned down */
+/* asked into someone's list, project or rock (30 Dec 2026, Andrew): Accept or Decline, at the top of the Inbox here and in the GP Tasks app */
+var GPT_INV_TX={ asks:{en:'{name} asks you to join',km:'{name} សុំឱ្យអ្នកចូលរួម'}, list:{en:'List',km:'បញ្ជី'}, project:{en:'Project',km:'គម្រោង'}, rock:{en:'Rock',km:'ថ្មធំ'}, n:{en:'Open tasks: {n}',km:'កិច្ចការមិនទាន់រួច៖ {n}'}, yes:{en:'Accept',km:'ទទួលយក'}, no:{en:'Decline',km:'បដិសេធ'},
+  inn:{en:'You are in “{t}”.',km:'អ្នកនៅក្នុង “{t}” ហើយ។'}, out:{en:'Declined.',km:'បានបដិសេធ។'}, left:{en:'You left “{t}”.',km:'អ្នកបានចាកចេញពី “{t}”។'}, leave:{en:'Leave',km:'ចាកចេញ'}, leaveQ:{en:'Leave “{t}”? You won’t see it any more, and its open tasks are no longer yours.',km:'ចាកចេញពី “{t}” មែនទេ? អ្នកនឹងមិនឃើញវាទៀតទេ ហើយកិច្ចការដែលមិនទាន់រួចរបស់វា មិនមែនជារបស់អ្នកទៀតទេ។'}, wait:{en:'waiting',km:'រង់ចាំ'}, gone:{en:'That isn’t open any more.',km:'វាមិនបើកទៀតទេ។'} };
+function gptIv_(k, p){ var x=GPT_INV_TX[k], s=LANG==='km' ? x.km : x.en; Object.keys(p||{}).forEach(function(a){ s=s.split('{'+a+'}').join(p[a]); }); return s; }
+function gptInvites_(){ return (S.gpt && S.gpt.invites) || (S.gpTaskInfo && S.gpTaskInfo.invites) || []; }
+function gptInvitesHtml_(){ return gptInvites_().map(function(i){ return '<div class="gtInv" data-gtinv="'+esc(i.k+'|'+i.id)+'">'+avatarHtml(gptPerson_(i.by), 'gdFace')+'<div class="b"><small>'+esc(gptIv_('asks',{ name:firstName_(gptPerson_(i.by).name) }))+'</small><b>'+esc(i.title)+'</b><small>'+esc(gptIv_(i.k)+(i.n ? ' · '+gptIv_('n',{ n:i.n }) : ''))+'</small></div>'+
+  '<div class="a"><button class="btn small" data-gtans="accept|'+esc(i.k+'|'+i.id)+'">'+esc(gptIv_('yes'))+'</button><button class="btn small ghost" data-gtans="decline|'+esc(i.k+'|'+i.id)+'">'+esc(gptIv_('no'))+'</button></div></div>'; }).join(''); }
+var _gtAns=false;
+function gptAnswer_(ans, k, id, title){
+  if(_gtAns) return; if(ans==='leave' && !gpAsk_(gptIv_('leaveQ',{ t:title }))) return; _gtAns=true;
+  run('shareAnswer', [S.auth.user, S.auth.pin, k, id, ans], function(d){ _gtAns=false; if(!d || !d.ok){ showMsg(d && d.err==='gone' ? gptIv_('gone') : t('Could not save')); return; }
+    if(S.gpTaskInfo) S.gpTaskInfo.invites=d.invites||[]; if(S.gptList===id && ans!=='accept') S.gptList=null; if(S.gd && S.gd.at===k+'|'+id && ans!=='accept'){ S.gd.at=''; S.gd.sheet=null; } gptTake_(d);
+    showMsg(ans==='accept' ? gptIv_('inn',{ t:title }) : ans==='leave' ? gptIv_('left',{ t:title }) : gptIv_('out')); render(); }, function(){ _gtAns=false; showMsg(t('No connection — try again when you are online.')); });
+}
+document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('[data-gtans]'); if(!b) return; e.preventDefault(); e.stopPropagation(); gpTap(); var v=b.getAttribute('data-gtans').split('|'), i=gptInvites_().filter(function(x){ return x.k===v[1] && x.id===v[2]; })[0]; gptAnswer_(v[0], v[1], v[2], i ? i.title : (b.getAttribute('data-gttitle')||'')); }, true);
 function gptNotifItems_(){
   var I=S.gpTaskInfo, out=[]; if(!I) return out;
+  gptInvites_().forEach(function(i){ out.push({ when:todayStr(), text:gptIv_('asks',{ name:firstName_(gptPerson_(i.by).name) })+': '+i.title, key:'inv:'+i.k+'|'+i.id, actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gogptasks="1">'+esc(t('Open'))+'</button>' }); });
   (I.notices||[]).forEach(function(n){
     var who=firstName_(gptPerson_(n.by).name);
     var text = n.kind==='assigned' ? (n.from ? gpT('{from} gave you a task: {title}',{from:t(n.from), title:n.title}) : gpT('{name} gave you a task: {title}',{name:who, title:n.title}))
@@ -860,13 +879,13 @@ function ppickHtml_(o){
   PPICK[o.key]=o; var st=S.ppick[o.key]||(S.ppick[o.key]={ q:'' }), chosen=o.chosen||[];
   var inline=!o.drop && (o.inline || PPICK_KEEP[o.key] || String(o.key).indexOf('ml')===0 || String(o.key).indexOf('ws.')===0);   // drop: a drop-down even for a key that is usually open (the beta's add-a-task)
   if(inline){
-    var chips=chosen.map(function(id){ var p=gptPerson_(id); return '<span class="gtChip who">'+GPT_SVG.person+esc(p.name)+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('');
+    var chips=chosen.map(function(id){ var p=gptPerson_(id); var wt=(o.waiting||[]).indexOf(id)>-1; return '<span class="gtChip who'+(wt ? ' wait' : '')+'">'+GPT_SVG.person+esc(p.name)+(wt ? ' · '+esc(gptIv_('wait')) : '')+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('');
     var searching = o.multi || !chosen.length;
     return '<div class="ppick" data-ppickbox="'+esc(o.key)+'">'+(chips ? '<div class="gtPeople">'+chips+'</div>' : '')+
       (searching ? '<label class="gtFind">'+gptIc_('search')+'<input type="search" data-ppickq="'+esc(o.key)+'" value="'+esc(st.q)+'" placeholder="'+esc(o.placeholder||t('Type a name…'))+'" autocomplete="off"></label>'+ppickListHtml_(o, st.q) : '')+'</div>';
   }
   var multi=!!o.multi, one=!multi && chosen.length ? gptPerson_(chosen[0]) : null;
-  var chips2=multi ? chosen.map(function(id){ var p=gptPerson_(id); return '<span class="gtChip who">'+GPT_SVG.person+esc(p.name)+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('') : '';
+  var chips2=multi ? chosen.map(function(id){ var p=gptPerson_(id); return '<span class="gtChip who'+((o.waiting||[]).indexOf(id)>-1 ? ' wait' : '')+'">'+GPT_SVG.person+esc(p.name)+((o.waiting||[]).indexOf(id)>-1 ? ' · '+esc(gptIv_('wait')) : '')+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('') : '';
   var face = one ? one.name : multi && chosen.length ? t('Add someone…') : t('Choose someone');
   return '<div class="ppick ppickDrop'+(st.open?' open':'')+(one?' has':'')+'" data-ppickbox="'+esc(o.key)+'">'+(chips2 ? '<div class="gtPeople">'+chips2+'</div>' : '')+
     '<div class="ppickField">'+GPT_SVG.person+'<input type="search" class="ppickFace" data-ppickq="'+esc(o.key)+'" value="'+esc(st.q)+'" placeholder="'+esc(face)+'" autocomplete="off" role="combobox" aria-expanded="'+(st.open?'true':'false')+'" aria-label="'+esc(o.placeholder||t('Choose someone'))+'">'+

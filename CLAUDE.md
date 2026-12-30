@@ -9979,3 +9979,12 @@ Where the GP Tasks notes above differ, this is how it is (teams/94-gptodo.js).
 private one too — under Mine — with every task in it whichever list that lies in (`sharedHomes_` / `inShared_` in getGpTasks and saveGpTask), and adds, gives out and
 ticks them. Moving, deleting and who is in it stay with its team or its owner (`projMine_`; the page's `gdBoss_`). Each new person gets a phone alert (`projIn`).
 On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a list, and in New. A save that leaves `people` out keeps them. tests/test-projects.mjs, test-gp-todo-ui.mjs.
+
+## Asked first: Accept, Decline, Leave (30 Dec 2026, Andrew: "an option to accept it or decline it … even if you will accept it, you can leave it")
+- Adding someone to a personal list, a project or a rock only **asks** them: `invited` (and `invitedBy`) on the row until they answer; they see nothing of it but its name. A team's own people go
+  straight into their team's project or rock (`peopleSplit_`; they see it anyway). Giving someone a task is as before.
+- The ask is a card at the top of the Inbox (`gptInvitesHtml_`, `.gtInv`, here and in the GP Tasks app), counts in the Inbox's number, and is in the bell. `invites` comes with getGpTasks and the boot's gpTaskInfo
+  (`invitesOf_`). `shareAnswer(user, pin, 'list'|'project'|'rock', id, 'accept'|'decline'|'leave')` is only ever about oneself; the owner hears of a no or a leaving, not a yes.
+- **Leave** (↩ on its page, or the list's ⋮) takes me off its open tasks too, unless it is my own team's. An owner can't leave their own. A face still asked says "waiting".
+- A task's ⋯ "I'm stuck — ask for help" (it read "Something is in the way", which nobody understood) marks it ⚠️ Stuck and makes an issue; opened, it says so, with **Not stuck any more**.
+- tests/test-gp-tasks.mjs, test-projects.mjs, test-gp-todo-ui.mjs.
