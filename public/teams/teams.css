@@ -10372,12 +10372,12 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .hospNewRow { flex-wrap:nowrap; margin-bottom:8px; } .hospNewRow .btn { flex:1 1 0; min-width:0; padding:9px 6px; font-size:14px; letter-spacing:0; line-height:1.2; min-height:48px; }
 
 /* Our year on My Home (59-beta.js, recapHomeHtml_) */
-.recapHome { display:flex; align-items:stretch; margin:0 0 12px; border-radius:16px; overflow:hidden; background:linear-gradient(100deg,#2A1D78,#5B3CF0 55%,#C2416B); }
-.recapHomeGo { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:11px 14px; border:0; background:none; color:#fff; text-align:left; cursor:pointer; font:inherit; }
+.recapHome { --rcA:#2A1D78; --rcB:#5B3CF0; --rcC:#C2416B; --rcInk:#fff; display:flex; align-items:stretch; margin:0 0 12px; border-radius:16px; overflow:hidden; background:linear-gradient(100deg,var(--rcA),var(--rcB) 55%,var(--rcC)); }
+.recapHomeGo { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:11px 14px; border:0; background:none; color:var(--rcInk); text-align:left; cursor:pointer; font:inherit; }
 .recapHomeGo > span:first-child { font-size:24px; line-height:1; }
 .recapHomeGo b { display:block; font-size:16px; line-height:1.3; }
 .recapHomeGo small { display:block; font-size:13.5px; line-height:1.4; }
-.recapHomeX { flex:none; width:44px; border:0; background:none; color:#fff; font-size:15px; cursor:pointer; }
+.recapHomeX { flex:none; width:44px; border:0; background:none; color:var(--rcInk); font-size:15px; cursor:pointer; }
 
 /* one team, two campuses (30 Dec 2026): Siem Reap is the app's blue, Poipet its own orange, in both themes — a team's app (43-teamapp.js) */
 :root { --ppS:#B14A00; --ppInk:#fff; --ppSoft:#FFEDDB; } :root[data-theme="dark"] { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } }
