@@ -162,7 +162,20 @@ const mcOld = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, 
   ok('… one answer in: no love language is shown yet', r.ok && !JSON.stringify(r).includes('"love"'));
   r = await call('mcAnswer', ['lina', '1234', i3, a3]);
   ok('… both in: each one’s love language is there', r.ok && r.list[0].love.a.top[0] === 'h' && r.list[0].love.b.top[0] === 'w');
-  await (blobs.getStore({ name: 'gp-data' })).setJSON('mcheck', []); }
+  /* with "one couple, one check-up": the seasons are never mixed */
+  const gs = blobs.getStore({ name: 'gp-data' }), one = (id, by, st, x) => Object.assign({ id, v: 3, a: by, b: by === 's_dara' ? 's_lina' : 's_dara', counselor: '', stage: st, created: '2026-12-2' + id.slice(-1) + 'T00:00:00.000Z', by, answers: { [by]: { answers: a3, at: '2026-12-2' + id.slice(-1) + 'T01:00:00.000Z' } } }, x || {});
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'dating'), one('mc_2', 's_lina', 'engaged')]);
+  r = await call('mcList', ['dara', '1234']); ok('two of different seasons are not joined: the answers belong to different questions', r.list.length === 2 && !r.list.some((x) => x.both));
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'dating'), one('mc_2', 's_lina', 'dating')]);
+  r = await call('mcList', ['dara', '1234']); ok('… two of the same season are', r.list.length === 1 && r.list[0].both);
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'dating')]);
+  r = await call('mcStart', ['lina', '1234', { partnerId: 's_dara', stage: 'engaged', v: 3 }]); ok('… her partner already answered another season: that one opens', r.had && r.id === 'mc_1' && r.list[0].stage === 'dating');
+  r = await call('mcStart', ['dara', '1234', { partnerId: 's_lina', stage: 'engaged', v: 3 }]); ok('… moved on to a new season, he can start its own', r.ok && !r.had && r.list.length === 2);
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'married', { v: 2 })]);
+  r = await call('mcStart', ['dara', '1234', { partnerId: 's_lina', stage: 'married', v: 3 }]); ok('… an unfinished one with the old questions doesn’t keep them from the new ones', r.ok && !r.had && r.list.some((x) => x.v === 3));
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'engaged', { v: 2, answers: {} })]);
+  r = await call('mcStart', ['lina', '1234', { partnerId: 's_dara', stage: 'married', v: 3 }]); ok('… and one nobody had answered becomes the season’s own', r.had && r.list.length === 1 && r.list[0].v === 3 && r.list[0].stage === 'married');
+  await gs.setJSON('mcheck', []); }
 r = await call('mcStart', ['dara', '1234', { partnerId: 's_dara' }]);
 ok('you can’t be your own partner', !r.ok && r.err === 'bad_partner');
 r = await call('mcStart', ['dara', '1234', { partnerId: 's_old' }]);
@@ -206,8 +219,24 @@ ok('either partner can delete it, answers and all', r.ok && r.list.length === 0 
   r = await call('mcAnswer', ['dara', '1234', 'mc_old', mcOld]);
   ok('a check-up started before keeps its forty statements', r.ok && r.list[0].v === 1 && r.list[0].doneA, JSON.stringify(r).slice(0, 200));
   await gs.setJSON('mcheck', []); }
-for (let i = 0; i < 3; i++) await call('mcStart', ['dara', '1234', { partnerId: 's_lina' }]);
-r = await call('mcStart', ['dara', '1234', { partnerId: 's_tom' }]);
+{ /* each tapped Start and answered their own (30 Dec 2026) */
+  const gs = blobs.getStore({ name: 'gp-data' }), row = (id, a, b, who, ans, x) => Object.assign({ id, v: 2, a, b, counselor: '', stage: 'married', created: '2026-12-2' + id.slice(-1) + 'T00:00:00.000Z', by: a, answers: who ? { [who]: { answers: ans, at: '2026-12-2' + id.slice(-1) + 'T01:00:00.000Z' } } : {} }, x || {});
+  await gs.setJSON('mcheck', [row('mc_1', 's_dara', 's_lina', 's_dara', mcA, { counselor: 's_tom' }), row('mc_2', 's_lina', 's_dara', 's_lina', mcB)]);
+  r = await call('mcList', ['dara', '1234']); ok('two they each started, each half answered: one now, finished, both sets of answers in it', r.list.length === 1 && r.list[0].both && r.list[0].answers.a.q0 === 4 && r.list[0].answers.b.q0 === 1 && (await gs.get('mcheck')).length === 1, JSON.stringify(r).slice(0, 200));
+  l = await call('mcList', ['lina', '1234']); ok('… the same for the other', l.list.length === 1 && l.list[0].both && l.list[0].id === r.list[0].id);
+  tl = await call('mcList', ['tom', '1234']); ok('… a counsellor only one of them chose does not see it until the other agrees', tl.list.length === 0); await call('mcSetCounselor', ['lina', '1234', 'mc_1', 's_tom']); ok('… and does once she picks him too', (await call('mcList', ['tom', '1234'])).list.length === 1);
+  await gs.setJSON('mcheck', [row('mc_1', 's_dara', 's_lina', 's_dara', mcA), row('mc_2', 's_lina', 's_dara')]);
+  l = await call('mcAnswer', ['lina', '1234', 'mc_2', mcB]); ok('answering the one she had open finishes it for both', l.ok && l.list.length === 1 && l.list[0].both);
+  await gs.setJSON('mcheck', [row('mc_1', 's_dara', 's_lina', 's_dara', mcA)]);
+  l = await call('mcStart', ['lina', '1234', { partnerId: 's_dara' }]); ok('starting one your partner already started opens theirs, and shows nothing of his answers', l.ok && l.had && l.id === 'mc_1' && l.list.length === 1 && !JSON.stringify(l).includes('"q0"'));
+  await gs.setJSON('mcheck', [row('mc_1', 's_dara', 's_lina', 's_dara', mcA), row('mc_2', 's_lina', 's_dara', 's_lina', mcB, { answers: { s_lina: { answers: mcB, at: '2026-12-22T01:00:00.000Z' }, s_dara: { answers: mcA, at: '2026-12-22T02:00:00.000Z' } } })]);
+  r = await call('mcList', ['dara', '1234']); ok('an unfinished one left behind by a finished one is out of the way, not deleted', r.list.length === 1 && r.list[0].both && (await gs.get('mcheck')).length === 2);
+  l = await call('mcStart', ['lina', '1234', { partnerId: 's_dara' }]); ok('… and they can still start again later', l.ok && !l.had && l.list.length === 2);
+  await gs.setJSON('mcheck', [row('mc_1', 's_dara', 's_lina', 's_dara', mcA), row('mc_2', 's_tom', 's_dara', 's_tom', mcB)]);
+  r = await call('mcList', ['dara', '1234']); ok('never two different couples', r.list.length === 2 && !r.list.some((x) => x.both)); await gs.setJSON('mcheck', []); }
+for (const p of ['s_lina', 's_tom', 's_eve']) await call('mcStart', ['dara', '1234', { partnerId: p }]);
+{ const gs = blobs.getStore({ name: 'gp-data' }), st = await gs.get('staff'); st.push(Object.assign({}, st.find((x) => x.id === 's_tom'), { id: 's_four', username: 'four', email: 'four@e.com', name: 'Four' })); await gs.setJSON('staff', st); }
+r = await call('mcStart', ['dara', '1234', { partnerId: 's_four' }]);
 ok('no more than three waiting to be finished', !r.ok && r.err === 'too_many');
 r = await call('mcList', ['nobody', '1234']);
 ok('no sign-in, nothing', !r.ok);

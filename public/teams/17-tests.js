@@ -487,6 +487,7 @@ function testsHtml_(){
 }
 function mcOther_(r){ var me=S.me.id; return r.role==='counselor' ? null : (r.a && r.a.id===me ? r.b : r.a); }
 function mcMineDone_(r){ var me=S.me.id; return (r.a && r.a.id===me && r.doneA) || (r.b && r.b.id===me && r.doneB); }
+var MC_HAD={en:'You two already have a check-up going — this is it.',km:'អ្នកទាំងពីរមានការពិនិត្យដែលកំពុងដំណើរការរួចហើយ — នេះហើយ។'};   // one for the two of them, whoever started it
 function mcRowHtml_(r){
   var me=S.me.id, other=mcOther_(r), line, act='';
   var stage=t((MC_STAGES.filter(function(x){ return x[0]===r.stage; })[0]||['','Engaged'])[1]);
@@ -754,7 +755,7 @@ function bindTests_(){
   var sh=document.getElementById('apShare'); if(sh) sh.onchange=function(){ apestSave_({ share:sh.checked }); };
   document.querySelectorAll('[data-mcstage]').forEach(function(b){ b.onclick=function(){ T.mcNew.stage=b.getAttribute('data-mcstage'); render(); }; });
   on('mcCreate', function(){ var N=T.mcNew; if(!N.partner||!N.stage) return; T.busy=true; render();
-    run('mcStart',[S.auth.user,S.auth.pin,{ partnerId:N.partner, counselorId:N.counselor, stage:N.stage, v:3 }],function(d){ mcTake_(d, function(dd){ T.mcOpen=dd.id; T.mcAns={}; T.sub='mcans'; }); }); });
+    run('mcStart',[S.auth.user,S.auth.pin,{ partnerId:N.partner, counselorId:N.counselor, stage:N.stage, v:3 }],function(d){ mcTake_(d, function(dd){ T.mcOpen=dd.id; T.mcAns=dd.had ? null : {}; T.sub='mcans'; if(dd.had){ var h=(T.mc||[]).filter(function(x){ return x.id===dd.id; })[0]; showMsg(lx_(MC_HAD)); if(h && mcMineDone_(h)) T.sub='home'; } }); }); });
   document.querySelectorAll('[data-mcans]').forEach(function(b){ b.onclick=function(){ T.mcOpen=b.getAttribute('data-mcans'); T.mcAns=null; testsOpen_('mcans'); }; });
   document.querySelectorAll('[data-mcres]').forEach(function(b){ b.onclick=function(){ T.mcOpen=b.getAttribute('data-mcres'); testsOpen_('mcres'); }; });
   document.querySelectorAll('[data-mcq]').forEach(function(b){ b.onclick=function(){

@@ -9963,6 +9963,10 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   back only after a real refresh or the reload that brings a new version (`gp-resume` = '@here') — an app opened again, a link or a sign-in go where
   they did. A new page's tab state goes in HERE_KEYS; a page whose data is asked for only by the tap that opens it needs its loader in
   gpHereAfter_ (the page of someone I mentor: `menteeOpen_`). tests/test-refresh-ui.mjs refreshes every app and every Admin tool.
+- **One couple, one check-up** (Uriah: "some people tested separately and now they show up as unfinished"): two partners who each tapped Start had two,
+  each waiting for the other. `mcJoin_` (api.js) makes the unfinished ones of the same two people and version one — on mcList, mcStart and mcAnswer — with
+  each one's newest answers and the old ids in `was`; `mcStart` opens the one their partner started (`had`). A counsellor only one of them chose waits
+  for the other (`counselorAsk`). An unfinished one older than a finished one of theirs is not shown (`mcOver_`), never deleted.
 - **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).
@@ -10051,7 +10055,7 @@ decide" — "then the mentor will push that to the person … and goes through t
 "The questions in married are different to the questions about dating … make it fit based on which relational situation you're in" · "throw in a love language test" · "go back to strengths". Where the couple check-up notes above differ, this is how it is.
 - **A check-up started now is version 3**: fifty statements of its season's own (`MC_SEASON`: dating · engaged · married), ten areas each with five — good, hard, good, hard, good — and a question to talk over; 150 in all, none in two seasons. Dating: character,
   being myself, physical limits, who knows, where this is going… Engaged: ready to marry, the past, a money plan, in-laws, expectations about intimacy, the first year… Married: friendship, repair and forgiveness, trust, fair work at home, children / ministry / rest… Someone must pick the season
-  (nothing is chosen for them); the wrong one can be deleted until somebody has answered. Versions 1 and 2 keep their own statements (`mcQs_`, `mcAreas_`); a page from before asks without `v: 3` and gets 2.
+  (nothing is chosen for them); the wrong one can be deleted until somebody has answered. **One couple, one check-up still holds, a season at a time** (`mcPair_`; mcStart): answers are never joined across seasons. Versions 1 and 2 keep their own statements (`mcQs_`, `mcAreas_`); a page from before asks without `v: 3` and gets 2.
 - Our own words; the themes are those of the Library's marriage books, linked under the result (`MC_BOOKS`). A line says not to write down here that you are afraid of your partner (they see the answers) and who to tell.
 - **💞 Love languages** (`#testLove`; `saveMyLove`, `staff.love`): twenty pairs (`LL_PAIRS` = the server's `LOVE_PAIRS`), five ways: words, time, help, gifts, touch. YWAM GP's own, not Chapman's quiz. **Private**: only the owner's boot, and `love` on a couple check-up once both have answered (`mcLoveHtml_`).
 - **← from a test goes to Tests** when it was opened there (`S.testsCame` in `pgBack_`; `S.khTests`, `S.jpFrom`). tests/test-tests.mjs, test-tests-ui.mjs.
