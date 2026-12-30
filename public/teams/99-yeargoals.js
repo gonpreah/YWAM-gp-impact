@@ -1,7 +1,7 @@
 /* ==================== YWAM GP's goals for the year (beta part `yeargoals`; api.js yearGoalsGet / yearGoalsSave, 30 Dec 2026, Uriah) ====================
    From his slideshow for the staff: "When we come back next year, what will these numbers be?" — then "I'm just thinking if we can build this into our
-   app … Yeah, let's do that." One page (`S.view='yeargoals'`, `?view=yeargoals`, ☰ → YWAM GP goals, a card on the YWAM GP page): eight numbers, each
-   with the year before, the goal we prayed for, and a bar that fills by itself — the app counts where we are, nobody types it. A number with no
+   app … Yeah, let's do that." One page (`S.view='yeargoals'`, `?view=yeargoals`, ☰ → YWAM GP goals, a card on the YWAM GP page): seven numbers, each
+   with the year before, each campus's own part, the goal we prayed for, and a bar that fills by itself — the app counts where we are, nobody types it. A number with no
    goal yet is a question to pray over. YWAM GP's leadership team and admins set the goals (the server's visionEditor_).
    Khmer stands on top and the English under it, whatever language the app is in: most of the team reads Khmer. */
 var YG_ROWS = [
@@ -11,8 +11,7 @@ var YG_ROWS = [
   ['schools','🏫','សិស្សក្នុងសាលាយើង','Students in our schools'],
   ['teams','✈️','ក្រុមបេសកកម្ម','Teams hosted'],
   ['heard','✝️','បានឮដំណឹងល្អ','Heard the gospel'],
-  ['views','▶️','ការមើលអនឡាញ','Facebook and Instagram views'],
-  ['followers','👍','អ្នកតាមដាន','Facebook followers']
+  ['views','▶️','ការមើលសរុប លើបណ្តាញសង្គមរបស់យើង','Total social media views']
 ];
 var YG_TX = {
   menu:{en:'YWAM GP goals',km:'គោលដៅ YWAM GP'},
@@ -21,6 +20,7 @@ var YG_TX = {
   pray:{en:'Ask God: what do You want to do through us in {y}?',km:'សូមសួរព្រះអម្ចាស់៖ តើព្រះអង្គចង់ធ្វើអ្វីតាមរយៈយើងនៅឆ្នាំ {y}?'},
   rowPray:{en:'Pray for this goal',km:'សូមអធិស្ឋានសម្រាប់គោលដៅនេះ'},
   goal:{en:'Goal',km:'គោលដៅ'}, was:{en:'{y}: {n}',km:'ឆ្នាំ {y}៖ {n}'}, now:{en:'Now {n}',km:'ឥឡូវ {n}'}, start:{en:'Counting starts in January',km:'ចាប់ផ្តើមរាប់នៅខែមករា'},
+  both:{en:'{n} together',km:'រួមគ្នា {n}'}, shared:{en:'{n} at both',km:'{n} នៅទាំងពីរ'}, campuses:{en:'{y}, each campus',km:'ឆ្នាំ {y} តាមសាខា'}, campusesNow:{en:'Now, each campus',km:'ឥឡូវ តាមសាខា'},
   left:{en:'{n} to go',km:'នៅសល់ {n}'}, done:{en:'We reached it. Praise God!',km:'យើងបានសម្រេច។ សរសើរតម្កើងព្រះ!'},
   reached:{en:'{n} of {m} goals reached',km:'សម្រេចបាន {n} ក្នុងចំណោម {m} គោលដៅ'}, set:{en:'Set the goals',km:'កំណត់គោលដៅ'}, change:{en:'Change the goals',km:'កែគោលដៅ'},
   by:{en:'Set by {n}, {d}',km:'កំណត់ដោយ {n}, {d}'}, auto:{en:'The app counts these by itself.',km:'កម្មវិធីរាប់លេខទាំងនេះដោយខ្លួនឯង។'},
@@ -29,7 +29,7 @@ var YG_TX = {
   saved:{en:'Goals saved',km:'បានរក្សាទុកគោលដៅ'}, failed:{en:'Could not save. Try again.',km:'មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។'}, bad:{en:'Use a whole number for “{k}”, like 150, 150K or 25M.',km:'សូមប្រើលេខគត់សម្រាប់ «{k}» ដូចជា 150, 150K ឬ 25M។'},
   notAllowed:{en:'YWAM GP’s leadership team and admins set the goals.',km:'ក្រុមដឹកនាំ YWAM GP និងអ្នកគ្រប់គ្រងជាអ្នកកំណត់គោលដៅ។'},
   loading:{en:'Counting…',km:'កំពុងរាប់…'}, err:{en:'Could not load the goals.',km:'មិនអាចបើកគោលដៅបានទេ។'}, again:{en:'Try again',km:'ព្យាយាមម្តងទៀត'},
-  back:{en:'← YWAM GP',km:'← YWAM GP'}, home:{en:'← My Home',km:'← ទំព័រដើម'}, open:{en:'See the goals',km:'មើលគោលដៅ'}, card:{en:'Eight numbers we are praying over together.',km:'លេខប្រាំបីដែលយើងកំពុងអធិស្ឋានជាមួយគ្នា។'}
+  back:{en:'← YWAM GP',km:'← YWAM GP'}, home:{en:'← My Home',km:'← ទំព័រដើម'}, open:{en:'See the goals',km:'មើលគោលដៅ'}, card:{en:'Seven numbers we are praying over together.',km:'លេខប្រាំពីរដែលយើងកំពុងអធិស្ឋានជាមួយគ្នា។'}
 };
 function ygL_(l, k, v){ var s=(YG_TX[k]||{})[l]||''; Object.keys(v||{}).forEach(function(x){ s=s.split('{'+x+'}').join(v[x]); }); return s; }
 function yg_(k, v){ return ygL_(LANG==='km' ? 'km' : 'en', k, v); }
@@ -46,6 +46,14 @@ function ygLoad_(year){
     function(){ if(S.yg!==Y) return; Y.busy=false; Y.err=true; if(S.view==='yeargoals') render(); });
 }
 function ygBi_(k, v, cls){ return '<div class="'+cls+'"><b lang="km">'+esc(ygL_('km',k,v))+'</b><span lang="en">'+esc(ygL_('en',k,v))+'</span></div>'; }
+/* Siem Reap's and Poipet's own part of a number: this year's once it has begun and there is any, else the year before's */
+function ygByHtml_(k, D){
+  var B=D.by||{}, now=!!(D.begun && (B.live||{})[k]), p=now ? B.live[k] : (B.start||{})[k]; if(!p) return '';
+  var total=(now ? D.live : D.start)[k], rest=k==='nations' ? 0 : total-p.siemreap-p.poipet;   // the same nation can be at both
+  var cell=function(c){ return '<span class="ygC" data-ygc="'+c+'"><i>'+esc(t(campusShort(c)))+'</i><b>'+esc(ygFmt_(p[c]))+'</b></span>'; };
+  return '<div class="ygBy" data-ygby="'+k+'"><small>'+esc(now ? yg_('campusesNow') : yg_('campuses',{y:D.year-1}))+'</small><div>'+cell('siemreap')+cell('poipet')+'</div>'+
+    (rest ? '<small class="ygRest">'+esc(rest>0 ? yg_('both',{n:ygFmt_(rest)}) : yg_('shared',{n:ygFmt_(-rest)}))+'</small>' : '')+'</div>';
+}
 function ygRowHtml_(r, D){
   var k=r[0], g=D.goals[k]||0, was=D.start[k], live=D.live[k], pct=g && live!=null ? Math.min(100, Math.round(live/g*100)) : 0, hit=!!(g && live!=null && live>=g);
   var waiting=!live && !D.begun, bits=[]; if(was!=null) bits.push(yg_('was',{y:D.year-1,n:ygFmt_(was)}));
@@ -54,7 +62,7 @@ function ygRowHtml_(r, D){
   return '<div class="ygRow'+(hit?' hit':'')+(g?'':' open')+'" data-yg="'+k+'"><div class="ygTop"><span class="ygIc" aria-hidden="true">'+r[1]+'</span><div class="ygName"><b lang="km">'+esc(r[2])+'</b><span lang="en">'+esc(r[3])+'</span></div>'+
     '<div class="ygGoal" aria-label="'+esc(yg_('goal'))+'">'+(g ? '<small>'+esc(yg_('goal'))+'</small><b>'+esc(ygFmt_(g))+'</b>' : '<b class="ygQ">?</b>')+'</div></div>'+
     (g ? '<div class="ygBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>' : '')+
-    '<div class="ygSub">'+(hit ? '<b class="ygHit">🎉 '+esc(yg_('done'))+'</b> ' : g ? '' : '<b class="ygPray">🙏 '+esc(yg_('rowPray'))+'</b> ')+'<span>'+esc(bits.join(' · '))+'</span></div></div>';
+    '<div class="ygSub">'+(hit ? '<b class="ygHit">🎉 '+esc(yg_('done'))+'</b> ' : g ? '' : '<b class="ygPray">🙏 '+esc(yg_('rowPray'))+'</b> ')+'<span>'+esc(bits.join(' · '))+'</span></div>'+ygByHtml_(k, D)+'</div>';
 }
 function ygFormHtml_(D){
   var F=S.yg.form, y=D.year;

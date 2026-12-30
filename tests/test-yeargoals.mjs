@@ -88,8 +88,10 @@ console.log('=== the app counts ===');
 ok('staff and nations: active staff, never an applicant or someone who left', r.live.staff === 6 && r.live.nations === 2, r.live);
 ok('students trained: each school’s highest week, both campuses', r.live.trained === 20, r.live);
 ok('students in our schools: YDC, the community schools, and the SR Ministries’ quarterly book', r.live.schools === 80 + 40 + 50, r.live);
-ok('teams, the gospel and views add up; Facebook followers of both campuses', r.live.teams === 5 && r.live.heard === 1200 && r.live.views === 2000000 && r.live.followers === 102345, r.live);
+ok('teams, the gospel and views add up; no followers any more', r.live.teams === 5 && r.live.heard === 1200 && r.live.views === 2000000 && !('followers' in r.live), r.live);
 ok('the year before: its settled figure where there is one, else what the app counted', r.start.heard === 8000 && r.start.teams === 9, r.start);
+ok('each campus has its own part of every number', JSON.stringify(r.by.live) === JSON.stringify({ staff: { siemreap: 6, poipet: 0 }, nations: { siemreap: 2, poipet: 0 }, trained: { siemreap: 14, poipet: 6 }, schools: { siemreap: 50, poipet: 120 }, teams: { siemreap: 2, poipet: 3 }, heard: { siemreap: 900, poipet: 300 }, views: { siemreap: 2000000, poipet: 0 } }), r.by.live);
+ok('… last year’s too, with what they did together left over', JSON.stringify(r.by.start.heard) === '{"siemreap":7000,"poipet":0}' && r.start.heard === 8000, r.by.start);
 { const tx = fs.readFileSync(PUBLIC + '/taxonomy.js', 'utf8'), src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8'), list = (s, n) => (new RegExp(n + " = \\[([^\\]]*)\\]").exec(s) || [])[1]?.replace(/ /g, '');
   ok('the server’s lists of schools are taxonomy.js’s', list(src, 'YG_CS') === list(tx, 'CS_SCHOOL_MINISTRIES') && !!list(src, 'YG_LD') && list(src, 'YG_LD').replace(/ /g, '') === list(tx, 'LD_SCHOOL_MINISTRIES').replace(/ /g, '')); }
 
@@ -97,7 +99,7 @@ console.log('=== setting them ===');
 ok('a number that isn’t one is refused, nothing kept', (await call('yearGoalsSave', 'gil', '1234', 2027, { goals: { staff: 'many' } })).err === 'bad_number' && !mem.yearGoals);
 ok('nor a far year', (await call('yearGoalsSave', 'gil', '1234', 2040, { goals: { staff: 9 } })).err === 'bad_year');
 r = await call('yearGoalsSave', 'gil', '1234', 2027, { goals: { staff: 10, teams: 5, nope: 3, heard: '' }, start: { staff: 4 } });
-ok('goals are kept, only the eight, and an empty one stays open', r.ok && JSON.stringify(r.goals) === '{"staff":10,"teams":5}' && r.start.staff === 4 && r.start.heard === 8000 && r.byName === 'Gil Gp', r);
+ok('goals are kept, only the seven, and an empty one stays open', r.ok && JSON.stringify(r.goals) === '{"staff":10,"teams":5}' && r.start.staff === 4 && r.start.heard === 8000 && r.byName === 'Gil Gp', r);
 await call('betaRelease', 'ada', '1234', 'yeargoals', false);
 ok('back in beta it is refused again', (await call('yearGoalsGet', 'gil', '1234')).err === 'beta');
 
@@ -122,18 +124,19 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - wind
   const { ctx, page } = await open('ada', true);
   await page.click('#menuBtn'); await page.click('[data-menu-item="yeargoals"]');
   await page.waitForSelector('#ygList');
-  ok('☰ opens it: eight numbers, Khmer over the English in either language', (await page.$$('[data-yg]')).length === 8 && /បុគ្គលិក\s*Staff/.test(await page.textContent('[data-yg="staff"] .ygName')));
+  ok('☰ opens it: seven numbers, Khmer over the English in either language', (await page.$$('[data-yg]')).length === 7 && /បុគ្គលិក\s*Staff/.test(await page.textContent('[data-yg="staff"] .ygName')));
   ok('a goal has last year, now, what is left and its bar', /Goal\s*10/.test(await page.textContent('[data-yg="staff"] .ygGoal')) && /2026: 4 · Now 6 · 4 to go/.test(await page.textContent('[data-yg="staff"]')) && (await page.getAttribute('[data-yg="staff"] .ygBar', 'aria-valuenow')) === '60', await page.textContent('[data-yg="staff"]'));
   ok('one we reached says so, and is counted', !!(await page.$('[data-yg="teams"].hit')) && /1 of 2/.test(await page.textContent('#ygCount')));
   ok('one with no goal yet is a ? to pray for, big numbers short', /\?/.test(await page.textContent('[data-yg="views"] .ygGoal')) && /Pray for this goal/.test(await page.textContent('[data-yg="views"]')) && /Now 2M/.test(await page.textContent('[data-yg="views"]')) && !(await page.$('[data-yg="views"] .ygBar')));
+  ok('Siem Reap and Poipet side by side under a number', /Now, each campus/.test(await page.textContent('[data-ygby="heard"]')) && /900/.test(await page.textContent('[data-ygby="heard"] [data-ygc="siemreap"]')) && /300/.test(await page.textContent('[data-ygby="heard"] [data-ygc="poipet"]')));
   ok('fits a phone', (await wide(page)) <= 0);
   await page.click('#ygEdit');
   ok('the form starts from what is there', (await page.inputValue('[data-ygf="goals|staff"]')) === '10' && (await page.inputValue('[data-ygf="start|heard"]')) === '8,000');
   await page.fill('[data-ygf="goals|views"]', 'lots'); await page.click('#ygSave'); await page.waitForTimeout(200);
   ok('a word for a number is caught, nothing lost', !!(await page.$('#ygForm')) && (await page.inputValue('[data-ygf="goals|views"]')) === 'lots' && !mem.yearGoals['2027'].goals.views);
-  await page.fill('[data-ygf="goals|views"]', '2.5m'); await page.fill('[data-ygf="goals|followers"]', '150 K'); await page.fill('[data-ygf="goals|heard"]', '20,000'); await page.fill('[data-ygf="goals|staff"]', '');
+  await page.fill('[data-ygf="goals|views"]', '2.5m'); await page.fill('[data-ygf="goals|schools"]', '150 K'); await page.fill('[data-ygf="goals|heard"]', '20,000'); await page.fill('[data-ygf="goals|staff"]', '');
   await page.click('#ygSave'); await page.waitForSelector('#ygList');
-  ok('2.5m, 150 K and 20,000 are understood; an emptied goal opens again', JSON.stringify(mem.yearGoals['2027'].goals) === '{"teams":5,"heard":20000,"views":2500000,"followers":150000}', mem.yearGoals['2027'].goals);
+  ok('2.5m, 150 K and 20,000 are understood; an emptied goal opens again', JSON.stringify(mem.yearGoals['2027'].goals) === '{"schools":150000,"teams":5,"heard":20000,"views":2500000}', mem.yearGoals['2027'].goals);
   await page.click('.pgB, #ygBack'); await page.waitForTimeout(200);
   ok('back goes home', (await page.evaluate(() => S.view)) === 'week');
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
