@@ -97,7 +97,7 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
 
 
 const list = async (page) => page.evaluate(() => gpFindPages_().map((p) => p.id).filter((id) => id.indexOf('tab:') && !QA_SKIP[id]));
-const SHEETS = ['evqr', 'asktech', 'portal', 'portalapp'];   // these open a sheet, or another app
+const SHEETS = ['evqr', 'asktech', 'appfix', 'portal', 'portalapp'];   // these open a sheet, or another app
 { const { ctx, page } = await open('sreilea'); const ids = await list(page); await ctx.close();
   ok('the apps to look at', ids.length > 25, String(ids.length));
   const bad = [], stuck = [], q = ids.filter((x) => SHEETS.indexOf(x) < 0);

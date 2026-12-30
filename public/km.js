@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "What people reported, and what broke by itself": "អ្វីដែលមនុស្សរាយការណ៍ និងអ្វីដែលខូចដោយខ្លួនឯង",
+  "{name} asks you to be their mentor": "{name} សុំឱ្យអ្នកធ្វើជាអ្នកណែនាំរបស់គេ",
   "over": "ចប់ហើយ",
   "Whole year": "ពេញមួយឆ្នាំ",
   "A plan for later: nobody’s profile changes. You can make Q{q} {year} live once it is the next quarter.": "ផែនការសម្រាប់ពេលក្រោយ៖ ប្រវត្តិរូបគ្មាននរណាផ្លាស់ប្ដូរទេ។ អ្នកអាចធ្វើឱ្យ Q{q} {year} ដំណើរការ នៅពេលវាជាត្រីមាសបន្ទាប់។",

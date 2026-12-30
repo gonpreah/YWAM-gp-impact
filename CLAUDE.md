@@ -9996,3 +9996,12 @@ On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a 
   teams; Leadership team for Campus Leadership). Made a project or rock, it stays theirs alone; "Give to my team" as before.
 - **"I'm stuck" on a task of one's own makes a private issue** (it went to the whole ministry, or onto leadership's agenda); a task of a team's list, project or rock goes to that team. It asks first, since the button sits above Delete.
 - `runIssuesHome` (hourly, once: `once:issuesHome`) sent back the ones that had already landed on a team: those whose task is in the writer's own list, and an empty project made from one.
+
+## "You have a new notification", and Report an app problem (30 Dec 2026, Andrew; teams/70-problems.js)
+- **The pop-up** (`#gpPop`, `gpPopTick_`): one card for what **people** sent — `notifItems_` marks those `ask` (1-on-1s, mentor requests, which are in the bell now too, leave, tasks, invites, announcements, 360s, app problems) — each once on a phone
+  (`gp-banner-seen`), never the app's own nudges, which he had turned off (`GP_BANNER_ON` stays false), and never while someone types or a sheet is open. Open → the bell. Coming back to the app after three minutes asks again with one small call
+  (`getBell`). A new kind of bell item from a person goes above the `it.ask=true` line. Under a test browser only with `gp-pop-test`.
+- **Report an app problem** (☰ → Operations `appfix`, every staff member; the same sheet as Ask Technical, `[data-atkind="base|app"]`): what is wrong, a screenshot, the page and phone by themselves → `appReport` (blob `appReports`, pictures
+  `appRepPh:<id>`; ten a day). Admins get the bell and a push, and see it on top of Admin → App problems: **Copy for Claude**, Working on it, Fixed with a word back (`appReports`), which the sender hears. `appReportPhoto` for admins and the sender.
+  Claude with a Connect Claude key reads the same list (`appReports`).
+- tests/test-popup-ui.mjs (`POP_SHOTS=<folder>`).

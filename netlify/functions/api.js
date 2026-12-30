@@ -9149,6 +9149,8 @@ const PUSH_TEXT = {
   fastDay: { en: 'Day {n} of {title}: {focus}', km: 'ថ្ងៃទី {n} នៃ {title}៖ {focus}' },
   daily: { en: 'Your check-in for today isn’t in yet.', km: 'ការរាយការណ៍ប្រចាំថ្ងៃរបស់អ្នកសម្រាប់ថ្ងៃនេះ មិនទាន់មាននៅឡើយទេ។' },
   oneonone: { en: '{n} of 2 1-on-1s with {name} this month.', km: 'ជួបមួយទល់មួយជាមួយ {name} បាន {n} ក្នុងចំណោម 2 ដងក្នុងខែនេះ។' },
+  appRep: { en: '{name} reported a problem in the app: {title}', km: '{name} បានរាយការណ៍បញ្ហាក្នុងកម្មវិធី៖ {title}' },
+  appRepDone: { en: 'Fixed in the app: {title}', km: 'បានជួសជុលក្នុងកម្មវិធី៖ {title}' },
   signup: { en: '{name} made a GP app account — approve or decline it in Admin.', km: '{name} បានបង្កើតគណនីកម្មវិធី GP — សូមអនុម័ត ឬបដិសេធនៅក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   admin: { en: '{n} waiting for your approval in Admin.', km: '{n} កំពុងរង់ចាំការអនុម័តរបស់អ្នក ក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   p360ask: { en: 'A 360 review is waiting for your feedback ({n}).', km: 'ការវាយតម្លៃ 360 កំពុងរង់ចាំមតិរបស់អ្នក ({n})។' },
@@ -9632,7 +9634,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -10101,6 +10103,7 @@ async function getMyBoot(username, pin) {
     smartGoals: (smart && smart.smartGoals) || [],
     tasks: (tasks && tasks.tasks) || [],
     gpTaskInfo: gpTaskInfo || null,
+    appRep: await part(function () { return appRepGlance_(s); }),   // app problems people reported (70-problems.js)
     leadScore: await part(function () { return leadScoreGlance_(s); }),
     deptMeet: await part(function () { return dmGlance_(s); }),   // my own department's meeting (72-deptmeet.js, 87-deptlook.js)
     myScore: await part(function () { return myScoreGlance_(s); }),   // a leader's own role scorecard (beta part myscore, 60-homew.js)   // My Home's Scorecard widget for Campus Leadership (60-homew.js)
@@ -24696,6 +24699,57 @@ async function reportProblem(username, pin, x) {
   return { ok: true };
 }
 /* Admin → 🩺 App problems: the list, newest first; op 'fixed' takes one off (it comes back if it happens again), 'clear' all */
+/* Something wrong in the app, said by a person (30 Dec 2026, Andrew: "if something is glitchy, you can also request that for admin to be able to see
+   … to fix on here on Claude"). Blob `appReports` = {list: [{id, by, what, more, page, phone, photo, at, st open|doing|fixed, note, doneAt}]}, a screenshot
+   in `appRepPh:<id>`. Anyone on staff sends one; admins read, answer and mark them; the sender hears when it is fixed. */
+const APP_REP = { day: 10, keep: 300, photo: 700000, st: ['open', 'doing', 'fixed'] };
+async function appRepList_() { const d = await readJSON('appReports', {}); return Array.isArray(d.list) ? d.list : []; }
+async function appRepGlance_(s) {   // the boot's: my own of the last month, and for an admin what still waits
+  const L = await appRepList_(), from = new Date(Date.now() - 30 * 864e5).toISOString(), out = function (r) { return { id: r.id, by: r.by, what: r.what, page: r.page, st: r.st, note: r.note || '', at: r.at, doneAt: r.doneAt || '' }; };
+  return { mine: L.filter(function (r) { return r.by === s.id && (r.at > from || String(r.doneAt || '') > from); }).slice(-5).reverse().map(out), open: s.isAdmin ? L.filter(function (r) { return r.st !== 'fixed'; }).slice(-30).reverse().map(out) : null };
+}
+async function appReport(username, pin, x) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {}; const what = dutyText_(x.what, 200), photo = x.photo ? String(x.photo) : '', rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
+  if (!what) return { ok: false, err: 'no_what' };
+  if (photo && (photo.length > APP_REP.photo || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(photo))) return { ok: false, err: 'bad_photo' };
+  const now = new Date().toISOString(), id = meetId_('ar_'), gone = []; let again = false;
+  if (photo) await writeJSON('appRepPh:' + id, { data: photo });
+  const w = await mutateKey_('appReports', {}, function (d) {
+    if (!Array.isArray(d.list)) d.list = []; again = !!rid && d.list.some(function (r) { return r.rid === rid && r.by === s.id; }); if (again) return { abort: true, ok: true };
+    if (d.list.filter(function (r) { return r.by === s.id && r.at.slice(0, 10) === now.slice(0, 10); }).length >= APP_REP.day) return { abort: true, ok: false, err: 'too_many' };
+    d.list.push({ id: id, by: s.id, what: what, more: dutyText_(x.more, 1000), page: dutyText_(x.page, 80), phone: dutyText_(x.phone, 80), photo: !!photo, at: now, st: 'open', note: '', rid: rid });
+    gone.length = 0; while (d.list.length > APP_REP.keep) { const i = Math.max(0, d.list.findIndex(function (r) { return r.st === 'fixed'; })); gone.push(d.list.splice(i, 1)[0].id); }
+    return { ok: true };
+  });
+  if (again || !w || !w.ok) gone.push(id);
+  for (const g of gone) try { await store().delete('appRepPh:' + g); } catch (e) { /* left behind, seen by nobody */ }
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  if (!again) for (const a of (await getStaff_()).filter(function (r) { return r.active && r.isAdmin && r.id !== s.id; })) await pushNow_(a.id, 'appRep', { name: s.name, title: what }, 'teams.html?view=approvals');
+  return { ok: true, appRep: await appRepGlance_(s) };
+}
+async function appReports(username, pin, id, st, note) {   // admins: the list; with an id, where it stands and a word back
+  const s = await adminGate_(username, pin); if (!s) return { ok: false, err: 'not_authorized' };
+  let told = null;
+  if (id) {
+    if (APP_REP.st.indexOf(st) === -1) return { ok: false, err: 'bad_status' };
+    const w = await mutateKey_('appReports', {}, function (d) { told = null; const r = (d.list || []).find(function (y) { return y.id === String(id); }); if (!r) return { abort: true, ok: false, err: 'not_found' };
+      if (st === 'fixed' && r.st !== 'fixed') told = { to: r.by, title: r.what }; r.st = st; if (note !== undefined && note !== null) r.note = dutyText_(note, 400); if (st === 'fixed') r.doneAt = r.doneAt || new Date().toISOString(); else delete r.doneAt; return { ok: true }; });
+    if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+    if (told && told.to !== s.id) await pushNow_(told.to, 'appRepDone', { title: told.title }, 'teams.html');
+  }
+  return { ok: true, list: (await appRepList_()).slice().reverse().map(function (r) { return { id: r.id, by: r.by, what: r.what, more: r.more || '', page: r.page || '', phone: r.phone || '', photo: !!r.photo, at: r.at, st: r.st, note: r.note || '', doneAt: r.doneAt || '' }; }), appRep: await appRepGlance_(s) };
+}
+async function appReportPhoto(username, pin, id) {
+  const s = await gptAuth_(username, pin), r = s && (await appRepList_()).find(function (y) { return y.id === String(id); }); if (!r || !(s.isAdmin || r.by === s.id)) return { ok: false, err: 'not_authorized' };
+  const p = await readJSON('appRepPh:' + r.id, null); return p && p.data ? { ok: true, data: p.data } : { ok: false, err: 'not_found' };
+}
+/* what people have sent me, asked again when the app comes back to the front (70-problems.js gpPop): the bell's own parts, nothing else */
+async function getBell(username, pin) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const [m, l, o, b, i, a] = await Promise.all([getMyMentorRequests(username, pin), getTripRequests(username, pin), getMyOneOnOnes(username, pin), getMyBroadcasts(username, pin), gpTaskInfo_(s), appRepGlance_(s)]);
+  return { ok: true, mentorRequests: (m && m.requests) || [], tripRequests: (l && l.requests) || [], oneOnOnes: (o && o.oneOnOnes) || [], broadcasts: (b && b.broadcasts) || [], gpTaskInfo: i || null, appRep: a };
+}
 async function adminProblems(username, pin, op, key) {
   const s = await adminGate_(username, pin);
   if (!s) return { ok: false, err: 'not_authorized' };
@@ -36631,6 +36685,10 @@ const HANDLERS = {
   adminLooseEnds: function (a) { return adminLooseEnds(a[0], a[1]); },
   adminAppUse: function (a) { return adminAppUse(a[0], a[1], a[2]); },
   reportProblem: function (a) { return reportProblem(a[0], a[1], a[2]); },
+  appReport: function (a) { return appReport(a[0], a[1], a[2]); },
+  appReports: function (a) { return appReports(a[0], a[1], a[2], a[3], a[4]); },
+  appReportPhoto: function (a) { return appReportPhoto(a[0], a[1], a[2]); },
+  getBell: function (a) { return getBell(a[0], a[1]); },
   adminProblems: function (a) { return adminProblems(a[0], a[1], a[2], a[3]); },
   adminFeatureUse: function (a) { return adminFeatureUse(a[0], a[1], a[2]); },
   getGame: function (a) { return getGame(a[0], a[1], a[2]); },

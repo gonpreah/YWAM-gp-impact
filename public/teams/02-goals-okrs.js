@@ -1109,6 +1109,11 @@ function notifItems_(){
   (S.broadcasts||[]).forEach(function(b){
     items.push({ when:b.created, text:'📣 '+t('Announcement')+': '+b.text });
   });
+  (S.mentorRequests||[]).forEach(function(p){ items.push({ when:p.mentorAskedAt||p.created||todayStr(), key:'mentor:'+p.id, text:gpT('{name} asks you to be their mentor', {name:p.name}), actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gomentorship="1">'+esc(t('Open'))+'</button>' }); });
+  if(typeof apNotifItems_==='function') items=items.concat(apNotifItems_());   // app problems: reported to an admin, fixed for whoever sent it
+  if(S.me && typeof p3NotifItems_==='function') items=items.concat(p3NotifItems_());
+  /* everything so far came from a person: these are the ones the pop-up shows (gpPop_, 70-problems.js). What follows is the app's own nudges. */
+  items.forEach(function(it){ it.ask=true; });
   /* A nudge, not a server-tracked item — from the check-in's day, Tuesday (the staff meeting, Nov 2026,
      Andrew; it was Friday), through the end of the week, if this week's check-in is still unanswered.
      "when" is that Tuesday's own date, so clearing it only holds through the rest of THIS week: next week's
@@ -1132,7 +1137,6 @@ function notifItems_(){
   }
   /* this month's book now and then (off with GP_BELL_NUDGES), and a teammate's recommendation (18-library-plus.js) */
   if(S.me && !S.student && typeof libNudgeItems_==='function') libNudgeItems_().forEach(function(it){ items.push(it); });
-  if(S.me && typeof p3NotifItems_==='function') p3NotifItems_().forEach(function(it){ items.push(it); });
   /* the campus's fast: the day's focus for those who joined, an invitation for the rest (25-intercession.js) */
   if(typeof somdNotifItems_==='function') somdNotifItems_().forEach(function(it){ items.push(it); });   // SOMD: day 90, or my own steps behind (74-somd.js)
   if(typeof jpNotifItems_==='function') jpNotifItems_().forEach(function(it){ items.push(it); });   // hand in the year's plan (39-jobs.js)
