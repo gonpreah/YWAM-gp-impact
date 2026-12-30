@@ -314,7 +314,6 @@ function rocksTabHtml_(sel){
   }
   /* leadership's rocks, for everyone to see — not to change */
   if(!isBL && myDept!==BL_DEPT && !S.me.isAdmin) h+=leadershipRocksHtml_(which);
-  if(S.me.isAdmin) h+=rkAdminHtml_(which);
   return h+rkEarlierHtml_(campus, earlier)+'</div>';
 }
 function leadershipRocksHtml_(which){
@@ -327,29 +326,8 @@ function leadershipRocksHtml_(which){
   });
   return any ? h : h+'<p class="sub">'+esc(t('No leadership rocks yet for this quarter.'))+'</p>';
 }
-/* an admin sees — and can change — every department's rocks, on both campuses */
-function rkAdminHtml_(which){
-  var T=rkT_(), Q=rkQ_(which), all=rocksAll_().filter(function(r){ return r.year===Q.year && r.q===Q.q; });
-  var pick=T.adm || (T.adm={ campus:S.me.campus, dept:'' });
-  var depts=Object.keys(getDepartments(pick.campus));
-  if(depts.indexOf(pick.dept)===-1) pick.dept=depts[0]||'';
-  var h='<h3 id="adminRocks">🗂️ '+esc(t('Every department’s rocks'))+'</h3><div class="okrAdminNew rkAdminNew">'+
-    '<label class="pick"><span>'+esc(t('Campus'))+'</span><select id="rkAdmCampus">'+CAMPUSES.map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===pick.campus?' selected':'')+'>'+esc(c.short)+'</option>'; }).join('')+'</select></label>'+
-    '<label class="pick"><span>'+esc(t('Department'))+'</span><select id="rkAdmDept">'+depts.map(function(d){ return '<option value="'+esc(d)+'"'+(d===pick.dept?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select></label></div>'+
-    '<div class="lmAddRow rkAdd" style="margin:0 0 10px"><input type="text" id="rkAdmTitle" maxlength="120" value="'+esc(T.d.adm||'')+'" placeholder="'+esc(t('A rock: one thing that must get done this quarter'))+'" aria-label="'+esc(t('Add a rock'))+'"><button class="btn small" id="rkAdmAdd">'+esc(t('Add'))+'</button></div>';
-  if(!all.length) return h+'<p class="sub">'+esc(t('No rocks anywhere yet for this quarter.'))+'</p>';
-  var keys=[], by={};
-  all.forEach(function(r){ var k=r.campus+'|'+r.dept; if(!by[k]){ by[k]=[]; keys.push(k); } by[k].push(r); });
-  keys.sort();
-  h+='<div class="accCard">';
-  keys.forEach(function(k){
-    var p=k.split('|'), list=by[k];
-    h+=accRowHtml('adminRockAcc', k, esc(campusName(p[0]))+' · '+(MIN_EMOJI[p[1]]?MIN_EMOJI[p[1]]+' ':'')+esc(t(p[1])), esc(gpT('{d} of {n} on track',{d:rkOnTrack_(list), n:list.length})), function(){
-      return '<div data-rkadmin="'+esc(k)+'">'+list.map(function(r){ return (T.form && T.form.id===r.id) ? rkFormHtml_() : rockHtml_(r, { edit:true, who:true, where:r.ministry ? t(r.ministry) : '' }); }).join('')+'</div>';
-    });
-  });
-  return h+'</div>';
-}
+/* A ministry's page is that ministry's alone, for admins too (Andrew, 30 Dec 2026: "it'll be confusing if you see all of it on my ministry"): each department's
+   own rocks are on Campus Leadership's Rocks tab, a ministry's on its own page, the other campus's through Admin → Look at a campus. */
 /* What was there before rocks: the objectives of earlier quarters, kept and shown — nothing to change. */
 function rkEarlierHtml_(campus, depts){
   if(!S.base || !S.base.okrs) return '';
@@ -483,12 +461,6 @@ function bindRocks_(){
   each('#rkPlanNext', function(){ T.q='next'; T.form=null; render(); var el=document.getElementById('rocksTab'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' }); });
   var cn=document.getElementById('rkCancel'); if(cn) cn.onclick=function(){ T.form=null; render(); };
   var dl=document.getElementById('rkDel'); if(dl) dl.onclick=function(){ if(!gpAsk_(t('Delete this rock?'))) return; rkCall_('deleteRock', T.form.id, function(){ T.form=null; }); };
-  var ac=document.getElementById('rkAdmCampus'); if(ac) ac.onchange=function(){ T.adm={ campus:ac.value, dept:'' }; render(); };
-  var ad=document.getElementById('rkAdmDept'); if(ad) ad.onchange=function(){ T.adm.dept=ad.value; };
-  var at=document.getElementById('rkAdmTitle'); if(at){ at.oninput=function(){ T.d.adm=at.value; }; at.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var x=document.getElementById('rkAdmAdd'); if(x) x.click(); } }; }
-  var aa=document.getElementById('rkAdmAdd'); if(aa) aa.onclick=function(){ var title=String(T.d.adm||'').trim(), Q=rkQ_(T.q); if(!title){ showMsg(t('Give it a name first.')); return; }
-    if(!T.adm || !T.adm.dept) return;
-    rkCall_('saveRock', { campus:T.adm.campus, dept:T.adm.dept, ministry:'', title:title, owner:'', year:Q.year, q:Q.q, status:'on', note:'' }, function(){ T.d.adm=''; S.adminRockAcc[T.adm.campus+'|'+T.adm.dept]=true; }); };
   var ln=document.getElementById('leadNoteRocks'); if(ln) ln.ontoggle=function(){ S.leadNoteRocksOpen=ln.open; };
   bindScoreBoard_();
 }
