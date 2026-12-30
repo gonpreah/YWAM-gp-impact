@@ -9953,7 +9953,7 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   01-core.js): on `pagehide` the view, its tabs (`HERE_KEYS`, `HERE_IN`), the open person or project and the scroll go into sessionStorage `gp-here`; read
   back only after a real refresh or the reload that brings a new version (`gp-resume` = '@here') — an app opened again, a link or a sign-in go where
   they did. A new page's tab state goes in HERE_KEYS; a page whose data is asked for only by the tap that opens it needs its loader in
-  gpHereAfter_. tests/test-refresh-ui.mjs refreshes every app and every Admin tool.
+  gpHereAfter_ (the page of someone I mentor: `menteeOpen_`). tests/test-refresh-ui.mjs refreshes every app and every Admin tool.
 - **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).

@@ -850,9 +850,9 @@ function gpViewFromUrl_(){
    As the page goes away it notes where it was — the view, the tab and what was open in it, how far down — for this tab of the browser only
    (sessionStorage, so an app closed and opened again still starts on My Home). It is read back after a refresh, and after the reload that brings in a
    new version. Only plain words and numbers are kept (HERE_KEYS), never anything typed or anyone's data. */
-var HERE_KEYS=['mmTab','mmBrowseDept','mmBrowseMinistry','lwTab','leadTab','hrTab','cafeTab','finTab','mfTab','hospTab','prTab','goalsTab','supTab','libTab','gameTab','gpmTab','adminSub','adminPersonId','adminCampusTab','hrCampusTab',
+var HERE_KEYS=['mmTab','mmBrowseDept','mmBrowseMinistry','lwTab','leadTab','leadFilter','hrTab','cafeTab','finTab','mfTab','hospTab','prTab','goalsTab','supTab','libTab','gameTab','gpmTab','adminSub','adminPersonId','adminCampusTab','hrCampusTab',
   'teamMode','teamCampus','libBook','libStep','libShelf','libPlan','pipId','thAt','rotaKind','calMonth','calSel','schedKind','schedWeek','whosFrom','mmTabTouched','hmOpen','baseFull','adminUseView'],
-    HERE_IN={ gd:['v','iv','at','look','kt','show','pf','team','exp','fin'], jp:['tab','step','q','role'], pj:['part','look','team'] }, HERE_NO={ setup:1, bdinvite:1, oneonone:1, teamsdb:1 };
+    HERE_IN={ gd:['v','iv','at','look','kt','show','pf','team','exp','fin'], jp:['tab','step','q','role'], pj:['part','look','team'], mt:['sec','rockQ'] }, HERE_NO={ setup:1, bdinvite:1, oneonone:1, teamsdb:1 };
 function hereVal_(v){ return v===null || typeof v==='string' || typeof v==='number' || typeof v==='boolean'; }
 function gpHereSave_(){
   try {
@@ -861,7 +861,7 @@ function gpHereSave_(){
     HERE_KEYS.forEach(function(k){ if(S[k]!==undefined && hereVal_(S[k])) o.k[k]=S[k]; });
     Object.keys(HERE_IN).forEach(function(b){ if(S[b] && typeof S[b]==='object') HERE_IN[b].forEach(function(k){ var x=S[b][k]; if(x!==undefined && (hereVal_(x) || ((k==='exp' || k==='fin') && x))) (o.in[b]=o.in[b]||{})[k]=x; }); });
     if(S.gptPageScope && S.gptPageScope.min) o.scope={ dept:String(S.gptPageScope.dept||''), min:String(S.gptPageScope.min) };
-    if(S.person && S.person.staff && S.person.staff.id) o.p=S.person.staff.id;
+    if(S.person && S.person.staff && S.person.staff.id) o.p=S.person.staff.id; if(S.view==='mentor' && S.mentee && S.mentee.id) o.m=S.mentee.id;
     sessionStorage.setItem('gp-here', JSON.stringify(o));
   } catch(e){}
 }
@@ -873,14 +873,15 @@ function gpHereTake_(always){
     if(!o || o.u!==S.auth.user || HERE_NO[o.v] || typeof o.v!=='string') return false;
     HERE_KEYS.forEach(function(k){ if(k in o.k) S[k]=o.k[k]; });
     if(o.in.gd && typeof gdT_==='function') Object.assign(gdT_(), o.in.gd); if(o.in.jp) S.jp=Object.assign(S.jp||jpFresh_(), o.in.jp); if(o.in.pj && typeof pjT_==='function') Object.assign(pjT_(), o.in.pj);
-    if(o.scope) S.gptPageScope=o.scope;
-    S.view=o.v; S.hereY=o.y||0; S.hereP=o.p||''; S.hereV=o.v; return true;
+    if(o.in.mt && typeof lmT_==='function') Object.assign(lmT_(), o.in.mt); if(o.scope) S.gptPageScope=o.scope;
+    S.view=o.v; S.hereY=o.y||0; S.hereP=o.p||''; S.hereM=o.m||''; S.hereV=o.v; return true;
   } catch(e){ return false; }
 }
 /* once the page is drawn: whoever was open, and how far down — tried until the page is long enough, and given up at a touch */
 function gpHereAfter_(){
   if(S.hereV && !S.me) return; if(S.hereV){ var hv=S.hereV; S.hereV=''; if(hv==='library') libLoad_(); if(hv==='whoshere') whosHereLoad_(); }   // the two whose data is asked for by the tap that opens them
   if(S.hereP && S.me){ var id=S.hereP; S.hereP=''; run('staffProfile', [S.auth.user, S.auth.pin, id], function(d){ if(d && d.ok && S.view==='team' && !S.person){ S.person=d; render(); } }); }
+  if(S.hereM && S.me){ var mid=S.hereM; S.hereM=''; menteeOpen_(mid, true); }
   if(!S.hereY) return; var y=S.hereY, v=S.view, end=Date.now()+5000; S.hereY=0;
   var stop=function(){ end=0; }; ['touchstart','wheel','keydown','mousedown'].forEach(function(e){ window.addEventListener(e, stop, { once:true, passive:true }); });
   (function go(){ if(Date.now()>end || S.view!==v) return; if(document.documentElement.scrollHeight-window.innerHeight>=y-2){ if(Math.abs(window.scrollY-y)>2) window.scrollTo(0,y); if(!S.bootStale) end=Math.min(end, Date.now()+700); } setTimeout(go, 120); })();
@@ -1417,7 +1418,7 @@ function render(){
   if(S.view!==lastRenderedView){ var back=S.view==='week' && Date.now()-(S.pgBackAt||0)<1500 ? S.pgHomeY||0 : 0; window.scrollTo(0,back); if(back) setTimeout(function(){ if(S.view==='week') window.scrollTo(0,back); },0); lastRenderedView=S.view; }
   bind();
   gpScrollPut_(_gpKeep);
-  if(S.hereV || S.hereY || S.hereP) gpHereAfter_();
+  if(S.hereV || S.hereY || S.hereP || S.hereM) gpHereAfter_();
   gpEaseResume_();
 }
 
