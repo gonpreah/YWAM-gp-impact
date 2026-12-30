@@ -2,6 +2,11 @@
    own forms (Photo Release, Accident Waiver, Liability Release Waiver,
    Acceptance of Place), the English text copied word for word from the paper
    forms. The Khmer halves of the bilingual forms are not here yet.
+   Since 30 Dec 2026 they belong to both campuses: {org} ("YWAM GP Poipet"),
+   {campus}, {address} and {contact} are filled in by api.js (legalFill_) from
+   the campus of whoever signs, BEFORE anything is shown, hashed or kept — what
+   is signed has the real words. {address} and {contact} bring their own " · "
+   or ": " and are nothing at all while a campus has no address on file.
 
    Each person on a team opens the team's signing link, picks their name and
    signs each document on their phone (portalSignOpen / portalSignSubmit in
@@ -30,7 +35,7 @@
 const PHOTO = {
   id: 'photo', title: 'Photo Release Form',
   blocks: [
-    { t: 'p', text: 'While I am a student / staff / volunteer with Youth With A Mission Siem Reap, I give my permission to be photographed or filmed during classes / sanctioned events / activities. It is understood that these images will be used only in publications, websites, videos, or other promotional materials of the above mentioned organizations.' },
+    { t: 'p', text: 'While I am a student / staff / volunteer with Youth With A Mission ({org}), I give my permission to be photographed or filmed during classes / sanctioned events / activities. It is understood that these images will be used only in publications, websites, videos, or other promotional materials of the above mentioned organizations.' },
     { t: 'check', id: 'beyond', text: 'I accept that this usage may apply beyond my association with University of the Nations and does not require notification.' },
     { t: 'check', id: 'noPay', text: 'I also accept that there will be no remuneration for any such use of images in which I am shown.' },
     { t: 'check', id: 'read', text: 'Releasor acknowledges that they have carefully read this agreement, fully understands its legal effects and has signed it of releasor’s own free will.' }
@@ -43,7 +48,7 @@ const ACCIDENT = {
   blocks: [
     { t: 'p', text: 'I HEREBY ASSUME ALL OF THE RISKS OF PARTICIPATING IN VEHICLE USE AND ALL ACTIVITIES ASSOCIATED WITH THIS EVENT, including by way of example and not limitation, any risks that may arise from negligence or carelessness on the part of the persons or entities being released, from dangerous or defective equipment or property owned, maintained, or controlled by them, or because of their possible liability without fault.' },
     { t: 'p', style: 'italic', text: 'For Staff Only: I certify that I have been volunteering in Cambodia for a minimum of three months, have been trained in how to operate a motorcycle and have been approved to drive. In consideration of my application and permitting me to participate in this activity, I hereby take action for myself, my executors, administrators, heirs, next of kin, successors, and assigns as follows:' },
-    { t: 'p', text: '(A) I WAIVE, RELEASE, AND DISCHARGE from any and all liability, including but not limited to, liability arising from the negligence or fault of YWAM Siem Reap or any persons involved, for my death, disability, personal injury, property damage, property theft, or actions of any kind which may hereafter occur to me including my traveling to and from this activity.' },
+    { t: 'p', text: '(A) I WAIVE, RELEASE, AND DISCHARGE from any and all liability, including but not limited to, liability arising from the negligence or fault of {org} or any persons involved, for my death, disability, personal injury, property damage, property theft, or actions of any kind which may hereafter occur to me including my traveling to and from this activity.' },
     { t: 'p', text: '(B) I ACKNOWLEDGE THAT this activity of vehicle use may carry with it the potential for death, serious injury, and property loss. I hereby consent to receive medical treatment through my insurance which may be deemed advisable in the event of injury, accident, and/or illness during this activity.' },
     { t: 'p', style: 'italic', text: 'For Staff Only: (C) I AGREE TO cover all costs of repair or damage that occurs when I have the vehicle, whether fault of my own or someone else.' },
     { t: 'p', style: 'italic', text: 'For Staff Only: (D) I AGREE TO follow all rules, including but not limited to wearing a helmet and ensuring all passengers are wearing helmets, being approved for driving and understand that if these rules are not followed I may not have a right to use the vehicle again.' },
@@ -55,12 +60,12 @@ const ACCIDENT = {
 const LIABILITY = {
   id: 'liability', title: 'Liability Release Waiver',
   blocks: [
-    { t: 'p', text: '{name}, who is herein referred to as the "Releaser", hereby releases, waives and forever discharges the UNIVERSITY OF THE NATIONS, INC., a Cambodian Non-Government Organization, its trustees, directors, officers, agents, employees, if any, successors, insurers and volunteers, who are herein collectively referred to as the "University" from any and all liability, claims, causes of action, loss and damage that may result from any injury to the Releaser’s person or property, even injury resulting in death of the Releaser, arising out of the Releaser being a Student, a Mission Builder, and/or a Full Time or Associate Staff member at or of the University, including without limitation of the generality of the foregoing those arising out of or in any way related to the Releaser participating in any University conducted or sponsored program or activity whether on the YWAM Siem Reap, Cambodia campus, off campus within or outside of Cambodia such as an outreach program, which could be conducted outside of Cambodia.' },
+    { t: 'p', text: '{name}, who is herein referred to as the "Releaser", hereby releases, waives and forever discharges the UNIVERSITY OF THE NATIONS, INC., a Cambodian Non-Government Organization, its trustees, directors, officers, agents, employees, if any, successors, insurers and volunteers, who are herein collectively referred to as the "University" from any and all liability, claims, causes of action, loss and damage that may result from any injury to the Releaser’s person or property, even injury resulting in death of the Releaser, arising out of the Releaser being a Student, a Mission Builder, and/or a Full Time or Associate Staff member at or of the University, including without limitation of the generality of the foregoing those arising out of or in any way related to the Releaser participating in any University conducted or sponsored program or activity whether on the {org}, Cambodia campus, off campus within or outside of Cambodia such as an outreach program, which could be conducted outside of Cambodia.' },
     { t: 'p', text: 'Releaser hereby acknowledges that if Releaser participates in an outreach program conducted or sponsored by the University or travels internationally on University business that he or she is fully aware of the fact that his or her personal health, freedom, safety and/or life may be at risk of loss or damage from contraction of disease, accidents, terrorism, persecution, war, political unrest and any other number of circumstances that might occur while traveling internationally or while participating in an outreach program and that the Releaser will give such risks the Releaser’s full consideration, prayer and thought in deciding whether or not to participate in any such activity and has given such risks the Releaser’s full consideration, prayer and thought in deciding whether or not to sign this instrument and that Releaser has signed this instrument with full knowledge of those risks, voluntarily, and not under any duress or undue influence of whatsoever kind or nature.' },
     { t: 'p', text: 'Releaser hereby knowingly and voluntarily assumes full responsibility for risk of loss of health, bodily injury, death or damage to Releaser’s property arising out of the aforedescribed risks, programs and activities. Releaser hereby agrees to indemnify and hold the University harmless from any and all claims, liability, loss, damage, cost and/or expense, including attorneys’ fees and costs incurred by the University in defending against any such claims and in enforcing this agreement, that may be asserted against the University or that the University may suffer or incur as the result of Releaser being a Student at the University or being a Mission Builder, and/or a Full Time or Associate Staff member at the University as the case may be.' },
     { t: 'p', text: 'Releaser expressly agrees that this release, waiver, and indemnity agreement is intended to be as broad and inclusive as possible for any jurisdiction in which any cause of action or claim may arise or be asserted and is being given as an inducement to the University to allow Releaser to be a Student at the University or be a Mission Builder, and/or a Full Time or Associate Staff member at the University, as the case may be, and that if any portion of this agreement is invalid, it is agreed that the balance shall notwithstanding continue in full legal force and effect. This release, waiver and indemnity agreement shall be binding on Releaser and Releaser’s heirs, personal representatives, successors and assigns and shall insure to the benefit of the University and its trustees, directors, officers, agents, employees (if any), insurers and volunteers.' },
-    { t: 'p', text: 'I, the undersigned, expressedly agree that by signing this release, I give consent to the University of the Nations concerning any legal obligation that may arise from activities undertaken with and for YWAM Siem Reap. I recognize that this document is intended to be as inclusive as possible and agree that if some portion of this document is made invalid, I agree to abide by any other portions of the agreement that remain in full legal force and effect. I recognize that by agreeing to serve in the capacity of a Student, Mission Builder, and/or Staff Associate of the University that I do so at my own risk, recognizing and taking responsibility for the possible risks and dangers possible with the position. This agreement shall be binding on Releaser and Releaser’s heirs, personal representatives, successors and assigns and shall insure to the benefit of the University and its representatives.' },
-    { t: 'p', style: 'italic', text: 'YWAM Siem Reap: Traing Village, Slar Kram Commune, Siem Reap City, Krong Siem Reap, Cambodia, 171201 · info@ywamsiemreap.org · www.ywamsiemreap.org' },
+    { t: 'p', text: 'I, the undersigned, expressedly agree that by signing this release, I give consent to the University of the Nations concerning any legal obligation that may arise from activities undertaken with and for {org}. I recognize that this document is intended to be as inclusive as possible and agree that if some portion of this document is made invalid, I agree to abide by any other portions of the agreement that remain in full legal force and effect. I recognize that by agreeing to serve in the capacity of a Student, Mission Builder, and/or Staff Associate of the University that I do so at my own risk, recognizing and taking responsibility for the possible risks and dangers possible with the position. This agreement shall be binding on Releaser and Releaser’s heirs, personal representatives, successors and assigns and shall insure to the benefit of the University and its representatives.' },
+    { t: 'p', style: 'italic', text: '{org}{contact}' },
     { t: 'check', id: 'read', text: 'RELEASOR ACKNOWLEDGES RELEASOR HAS CAREFULLY READ THIS AGREEMENT, FULLY UNDERSTANDS ITS LEGAL EFFECT AND HAS SIGNED IT OF RELEASOR\'S OWN FREE WILL. In witness whereof, Releaser has executed this instrument on the date below.' }
   ],
   sign: { witness: true }
@@ -83,7 +88,7 @@ const ACCEPTANCE = {
       'I understand that my visa application may be refused, despite the fact that I have paid appropriate application fees, supplied all required documentation and undergone any medical examinations.',
       'I agree that if my visa application is not successful I will not enter into any correspondence with the diplomatic post regarding remuneration for the visa application fees, medical examination charges, deposits, or airfares.'] },
     { t: 'group', id: 'money', title: 'Acknowledgement of Financial Responsibility', items: [
-      'I confirm that I understand the payment schedule and that all fees must be paid upon arrival or on the 1st of each month for stays longer than three months. I also confirm that I am fully aware of my financial obligations, both to the Lord and to YWAM Siem Reap. I therefore accept all responsibility for my living fees, and personal expenses incurred during my involvement with Youth With A Mission.'] },
+      'I confirm that I understand the payment schedule and that all fees must be paid upon arrival or on the 1st of each month for stays longer than three months. I also confirm that I am fully aware of my financial obligations, both to the Lord and to {org}. I therefore accept all responsibility for my living fees, and personal expenses incurred during my involvement with Youth With A Mission.'] },
     { t: 'group', id: 'health', title: 'Acknowledgement of Health Insurance and Vaccination Requirements', items: [
       'I confirm that I will be diligent to purchase an approved Health Insurance Policy and present my Health Insurance to the Registrar prior to arrival at Youth With A Mission.',
       'I confirm that I understand it is a requirement to have Measles, Mumps, Rubella, Tetanus, Diphtheria, Pertussis, Hep A and B, Polio, and possibly Typhoid Vaccinations.'] },
@@ -107,10 +112,10 @@ const ACCEPTANCE = {
 };
 
 const CHILD = {
-  id: 'child', title: 'Child Protection Agreement — YWAM Siem Reap',
+  id: 'child', title: 'Child Protection Agreement — {org}',
   blocks: [
     { t: 'h', text: 'Part A — Scope' },
-    { t: 'p', text: 'This Agreement applies to every person who visits, serves, works or studies with YWAM Siem Reap, including leaders, staff, students, volunteers, partners and guests from Cambodia and other countries. It must be signed before the person begins their role and is read together with the parent policy, which remains binding in full.' },
+    { t: 'p', text: 'This Agreement applies to every person who visits, serves, works or studies with {org}, including leaders, staff, students, volunteers, partners and guests from Cambodia and other countries. It must be signed before the person begins their role and is read together with the parent policy, which remains binding in full.' },
     { t: 'check', id: 'readA', text: 'I have read Part A — Scope.' },
     { t: 'h', text: 'Part B — Our commitment to children' },
     { t: 'p', text: 'We believe every child is created and loved by God. Following Jesus means treating children with dignity, listening to them and protecting them from harm. We want children to feel safe, valued and able to speak up in our community.' },
@@ -162,22 +167,22 @@ const CHILD = {
     { t: 'p', style: 'quote', text: '"Thank you for telling me. This is not your fault. I need to tell someone who can help keep you safe."' },
     { t: 'p', text: 'I will not promise secrecy, question the child repeatedly or investigate myself. I will write down their words, what I observed, the date and time, and any action taken, then pass this securely to the responsible leader. If there is immediate danger, I will seek urgent help to keep the child safe.' },
     { t: 'check', id: 'readD', text: 'I have read Part D — Responding to a disclosure.' },
-    { t: 'h', text: 'Part E — Commitments of YWAM Siem Reap' },
+    { t: 'h', text: 'Part E — Commitments of {org}' },
     { t: 'p', text: 'Following the full child protection policy, leadership will listen to the child, record concerns securely, notify the director immediately and appoint a small team to handle the response. The person accused will be removed from responsibilities during the investigation. Leadership will work with appropriate authorities as required and will not use pastoral care to avoid the law.' },
     { t: 'p', text: 'YWAM will provide professional counseling for the child at its expense for as long as needed and feasible. A person found to have committed child abuse will be dismissed without reinstatement. Breaking other child protection rules can also lead to discipline and loss of responsibilities or position.' },
-    { t: 'check', id: 'readE', text: 'I have read Part E — Commitments of YWAM Siem Reap.' },
+    { t: 'check', id: 'readE', text: 'I have read Part E — Commitments of {org}.' },
     { t: 'h', text: 'Part F — Reporting contacts' },
     { t: 'contacts' },
     { t: 'check', id: 'readF', text: 'I know who to tell about a concern.' },
     { t: 'h', text: 'Part G — Declaration and signature' },
-    { t: 'p', text: 'I have read this agreement, or it has been explained to me in a language I understand. I have had the opportunity to ask questions. I agree to follow these commitments and the full UofN Cambodia Child Protection Policy while I am part of YWAM Siem Reap. I understand the reporting process and the consequences of breaking the policy.' },
+    { t: 'p', text: 'I have read this agreement, or it has been explained to me in a language I understand. I have had the opportunity to ask questions. I agree to follow these commitments and the full UofN Cambodia Child Protection Policy while I am part of {org}. I understand the reporting process and the consequences of breaking the policy.' },
     { t: 'p', text: 'I will honestly disclose any past accusation or conviction involving physical or sexual abuse, and any conviction involving child abuse, violent behavior or improper conduct. An accusation is not the same as a finding of guilt.' },
     { t: 'choice', id: 'disclose', options: [{ id: 'none', text: 'Nothing to disclose' }, { id: 'private', text: 'I have information to disclose privately to the director before starting my role' }] },
     { t: 'field', id: 'role', label: 'Role or team', prefill: 'role' },
     { t: 'field', id: 'dates', label: 'Dates here', prefill: 'dates' },
     { t: 'field', id: 'leader', label: 'Leader receiving this agreement', optional: true },
     { t: 'field', id: 'interpreter', label: 'Interpreter name if used', optional: true },
-    { t: 'p', style: 'italic', text: 'The signed original is kept securely on file at the YWAM Siem Reap office for the duration of the signatory’s involvement and thereafter in line with the parent policy. A copy is given to the signatory on request.' }
+    { t: 'p', style: 'italic', text: 'The signed original is kept securely on file at the {org} office for the duration of the signatory’s involvement and thereafter in line with the parent policy. A copy is given to the signatory on request.' }
   ],
   sign: {}
 };
@@ -208,17 +213,17 @@ export const STAFF_CONTRACT = {
     { t: 'h', text: 'Conditions of Contract' },
     { t: 'list', items: [
       'If Staff (A) or University of the Nations, Cambodia decides to terminate this contract, they must submit a written letter at least 6 months before the intended termination date. In this letter, the reason for termination must be explained explicitly.',
-      'All staff must complete an initial evaluation with members of leadership after serving their first 3 months with YWAM Siem Reap to confirm this location is where they will remain serving.',
+      'All staff must complete an initial evaluation with members of leadership after serving their first 3 months with {org} to confirm this location is where they will remain serving.',
       'If Staff (A) is found to have committed serious acts of misconduct (violent behavior, stealing, major moral failing, etc), University of the Nations, Cambodia has the right to terminate this contract immediately.'] },
     { t: 'h', text: 'Personal Unto-Statement / Commitment' },
-    { t: 'p', text: 'During my time in Siem Reap, I commit to focusing on the following areas to better develop myself and the ministries I am a part of:' },
+    { t: 'p', text: 'During my time in {campus}, I commit to focusing on the following areas to better develop myself and the ministries I am a part of:' },
     { t: 'field', id: 'focus1', label: 'Area 1' },
     { t: 'field', id: 'focus2', label: 'Area 2', optional: true },
     { t: 'field', id: 'focus3', label: 'Area 3', optional: true },
     { t: 'field', id: 'future', label: 'I will focus on these areas because in the future…' },
     { t: 'h', text: 'Agreement with this Contract and our Organizational Values' },
     { t: 'check', id: 'agree', text: 'I, {name}, have read through this contract and agree to adhere to the rules and conditions of this contract. I have also read through the values of this organization and agree to operate within those principles.' },
-    { t: 'p', style: 'italic', text: 'Youth with a Mission, Siem Reap · Traing Village, Slar Kram Commune, Siem Reap City, Krong Siem Reap, Kingdom of Cambodia' }
+    { t: 'p', style: 'italic', text: 'Youth with a Mission ({org}){address}' }
   ],
   sign: { leader: true }
 };

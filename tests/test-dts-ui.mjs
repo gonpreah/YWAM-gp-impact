@@ -125,6 +125,7 @@ await mmGo(p, 'dtsdb'); await p.waitForTimeout(300);
 ok('the follow-up due opens that record in the portal', (await p.getAttribute('[data-dtsdue="c_kh"]', 'href')) === 'portal.html?open=c_kh' && /Call her pastor/.test(await p.$eval('#dtsDue', e => e.textContent)));
 ok('a way into the DTS list in the portal', (await p.getAttribute('#dtsOpenPortal', 'href')) === 'portal.html?what=dts');
 ok('the portal’s DTS list and ＋ Add a contact sit at the top of Database', (await p.$eval('#dtsPortalBar', e => e.innerText)).includes('Add a contact'));
+ok('they open in the same window, and ＋ Add a contact goes straight to the form', await p.$$eval('#dtsPortalBar a', as => as.every(a => !a.target) && as[1].getAttribute('href') === 'portal.html?what=dts&add=1'));
 ok('Database opens on the school coming up, said on one line — the picker folded away', new RegExp(NEXTY + ' · January DTS').test(await p.$eval('#dtsSchoolLine', e => e.textContent)) && !(await p.$('#dtsDbSchools')));
 await p.click('#dtsSchoolChange'); await p.waitForTimeout(200);
 ok('Change opens the picker: the schools of that year, New school, Edit', await p.$eval('[data-dtsschool="sc1"]', e => e.classList.contains('on')) && !!(await p.$('#dtsSchoolAdd')) && !!(await p.$('#dtsSchoolEditBtn')));
@@ -446,7 +447,7 @@ await pp.waitForSelector('[data-whatfilter]', { timeout: 15000 });
 const whats = await pp.$$eval('[data-whatfilter]', b => b.map(x => x.getAttribute('data-whatfilter')));
 ok('a DTS staff member gets only the DTS tab', JSON.stringify(whats) === '["dts"]', JSON.stringify(whats));
 ok('and is told what they see', /You see: DTS/.test(await pp.$eval('.panelHead .sub', e => e.textContent)));
-ok('a button back to GPDTS on My Ministry', (await pp.getAttribute('#toGpdts', 'href')) === 'teams.html?view=gpdts');
+ok('a button back to GPDTS on My Ministry', (await pp.getAttribute('#toGpdts', 'href')) === 'teams.html?view=gpdts&tab=dtsdb');
 ok('the next step shows under a name, late ones marked', /Call her pastor/.test(await pp.$eval('[data-open="c_kh"]', e => e.textContent)) && !!(await pp.$('[data-open="c_kh"] .nextStep.late')));
 await pp.click('[data-filter="due"]'); await pp.waitForTimeout(250);
 ok('Follow-ups due lists only who is due', JSON.stringify(await pp.$$eval('[data-open]', b => b.map(x => x.getAttribute('data-open')))) === '["c_kh"]');
@@ -465,7 +466,7 @@ ok('and shows with its icon', /📞/.test(await pp.$eval('#callList', e => e.tex
 
 await pp.click('[data-open="c_lead"]'); await pp.waitForTimeout(400);
 await pp.click('[data-ptab="overview"]').catch(() => {}); await pp.waitForTimeout(200);
-ok('a contact with no account: the link to the DTS application', /\?apply=dts$/.test(await pp.$eval('#leadLinkBox', e => e.value)) && /lena@example.org/.test(await pp.$eval('#leadBox', e => e.textContent)));
+ok('a contact with no account: the link to the DTS application', /\?campus=siemreap&apply=dts$/.test(await pp.$eval('#leadLinkBox', e => e.value)) && /lena@example.org/.test(await pp.$eval('#leadBox', e => e.textContent)));
 await pp.click('#editLeadBtn'); await pp.waitForTimeout(200);
 await pp.fill('#le_phone', '+47 400 00 000'); await pp.click('#saveLeadEdit'); await pp.waitForTimeout(500);
 ok('and their details can be corrected', saves.length === 2 && saves[1].id === 'c_lead' && saves[1].phone === '+47 400 00 000', JSON.stringify(saves[1]));

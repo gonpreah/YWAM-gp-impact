@@ -110,7 +110,7 @@ function thHtml_(){
   if(!d) h+='<div class="card">'+(T.err ? '<p class="sub" style="margin:0 0 8px">⚠️ '+esc(th_('failed'))+'</p><button class="btn ghost" data-th="retry">'+esc(th_('retry'))+'</button>' : '<p class="sub" style="margin:0">'+esc(th_('loading'))+'</p>')+'</div>';
   else {
     var by=function(st){ return d.teams.filter(function(x){ return x.state===st; }); }, here=by('here'), coming=by('coming'), left=by('left'), nod=by('nodate');
-    h+=thHeroHtml_(here, coming)+thAsksHtml_(d);
+    h+=thHeroHtml_(here, coming)+thShareLineHtml_()+thAsksHtml_(d);
     if(here.length) h+='<h3 class="thH">'+esc(th_('hereH'))+'</h3><div class="thCards">'+here.map(thCardHtml_).join('')+'</div>';
     if(here.length) h+=thDaysHtml_();
     if(coming.length || here.length) h+='<h3 class="thH">'+esc(th_('comingH'))+'</h3>'+(coming.length ? '<div class="thCards">'+(T.all ? coming : coming.slice(0,6)).map(thCardHtml_).join('')+'</div>'+(coming.length>6 && !T.all ? '<button class="btn ghost" data-th="all">'+esc(th_('moreTeams',{n:coming.length-6}))+'</button>' : '') : '<p class="hint">'+esc(th_('comingNo'))+'</p>');
@@ -126,6 +126,11 @@ function thHtml_(){
   return h+'</div>';
 }
 function thNewBtns_(big){ return '<div class="thActs"><button class="btn'+(big ? ' cptBig' : '')+'" data-th="link">🔗 '+esc(th_('link'))+'</button><button class="btn ghost'+(big ? ' cptSecond' : '')+'" data-th="add">＋ '+esc(th_('add'))+'</button></div>'; }
+/* sharing teams with our other campus is on the portal (30 Dec 2026, Andrew), in beta: here one line to it, with what waits for our answer */
+function thShareLineHtml_(){
+  if(!featureOn_('shareteams')) return ''; var n=((S.teamShare||{}).items||[]).filter(function(i){ return i.k==='ask'; }).length;
+  return '<a class="card thShare" id="thShare" href="portal.html?share=1" target="_blank" rel="noopener"><span>↔ '+esc(LANG==='km' ? 'ចែករំលែកក្រុមជាមួយមូលដ្ឋានមួយទៀត' : 'Share teams with our other campus')+(n ? ' <b>· '+esc(LANG==='km' ? 'រង់ចាំចម្លើយ '+n : n+' waiting for us')+'</b>' : '')+'</span>'+betaTag_('shareteams')+'<i aria-hidden="true">›</i></a>';
+}
 /* today's and tomorrow's visits, every team, as they were on the old Today */
 function thDaysHtml_(){ return orHave_() ? '<div id="orToday">'+orTodayComingHtml_()+'</div>' : S.or && S.or.err ? '' : '<div id="orToday" class="card"><p class="sub" style="margin:0">'+esc(th_('loading'))+'</p></div>'; }
 function thHeroHtml_(here, coming){
@@ -237,7 +242,7 @@ document.addEventListener('click', function(e){
   else if(op==='db' || op==='edit'){ T.edit=op+'|'+a[1]; S.teamView='list'; S.teamForm=null; thTab_('teamsdb'); }
   else if(op==='add'){ T.edit='new|'; S.teamView='list'; thTab_('teamsdb'); }
   else if(op==='tasks') gptOpenMinistry_('Community Service','Outreach Teams');
-  else if(op==='link') mdCopyText_(location.origin+'/portal.html?apply=team', th_('linkOk'));
+  else if(op==='link') mdCopyText_(location.origin+'/portal.html?campus='+S.me.campus+'&apply=team', th_('linkOk'));
   else if(op==='msg'){ var y=thTeam_(a[2]); if(!y) return; if(T.msg && T.msg.k===a[1] && T.msg.id===a[2] && b.id!=='thFirst') T.msg=null; else { T.msg={ k:a[1], id:a[2], v:thMsgText_(a[1], y) }; if(a[1]!=='thanks'){ T.open[a[2]]=true; if(a[1]==='hosp') T.more[a[2]]=true; } } render(); thShow_('.thMsg', b); }
   else if(op==='msgNo'){ T.msg=null; render(); }
   else if(op==='copy' || op==='share'){ var M=T.msg; if(!M) return; if(op==='share'){ try { navigator.share({ text:M.v }).catch(function(){}); } catch(e2){} } else mdCopyText_(M.v, th_('copied'));

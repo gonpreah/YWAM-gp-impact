@@ -16,7 +16,7 @@ Deep links for the public website (ywamsiemreap.org):
 
 | Link | Opens |
 |---|---|
-| `portal.html?apply=dts` | Create an account, applying to DTS (Siem Reap unless `&campus=poipet`) |
+| `portal.html?apply=dts` | Create an account, applying to DTS — asks which campus unless the link says `campus=siemreap` or `campus=poipet` |
 | `portal.html?apply=dbs` / `?apply=bcs` / `?apply=sms` | the other schools |
 | `portal.html?apply=staff` | applying as staff |
 | `portal.html?apply=volunteer` | applying as a volunteer |

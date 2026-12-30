@@ -10206,6 +10206,7 @@ details.hospBoardHow p { margin:6px 0 0; }
 .guCheerBox p { color:var(--muted); margin:6px 0 14px; }
 
 /* Teams on campus: a big face and a name each (01-core.js, Dec 2026) */
+.campusSeg.thSeg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; max-width:none; margin-bottom:12px; } .thSeg .campusBtn { min-height:44px; } #thPage .toCampus { margin-left:0; } #thComing .whoRow b { font-size:14.5px; } .thPage a.thShare { display:flex; align-items:center; gap:8px; min-height:48px; padding:10px 14px; color:var(--ink); text-decoration:none; font-size:15px; } .thShare > span:first-child { flex:1; min-width:0; } .thShare i { font-style:normal; color:var(--muted); }
 .thTeam h3 { margin:0; } .thTeam .sub { margin:2px 0 12px; }
 .thGrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 10px; }
 @media (min-width:700px) { .thGrid { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
@@ -10369,3 +10370,16 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 .hospFamRooms { margin:4px 0 12px; padding:10px 12px; border:1px solid var(--good); border-radius:14px; background:var(--goodSoft); font-size:14px; } .hospFamRooms > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .hospFamRoom { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; min-height:44px; padding:8px 14px; border:1.5px solid var(--good); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; cursor:pointer; } .hospFamRoom small { color:var(--muted); font-size:12.5px; }
 .hospNewRow { flex-wrap:nowrap; margin-bottom:8px; } .hospNewRow .btn { flex:1 1 0; min-width:0; padding:9px 6px; font-size:14px; letter-spacing:0; line-height:1.2; min-height:48px; }
+
+/* Our year on My Home (59-beta.js, recapHomeHtml_) */
+.recapHome { --rcA:#2A1D78; --rcB:#5B3CF0; --rcC:#C2416B; --rcInk:#fff; display:flex; align-items:stretch; margin:0 0 12px; border-radius:16px; overflow:hidden; background:linear-gradient(100deg,var(--rcA),var(--rcB) 55%,var(--rcC)); }
+.recapHomeGo { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:11px 14px; border:0; background:none; color:var(--rcInk); text-align:left; cursor:pointer; font:inherit; }
+.recapHomeGo > span:first-child { font-size:24px; line-height:1; }
+.recapHomeGo b { display:block; font-size:16px; line-height:1.3; }
+.recapHomeGo small { display:block; font-size:13.5px; line-height:1.4; }
+.recapHomeX { flex:none; width:44px; border:0; background:none; color:var(--rcInk); font-size:15px; cursor:pointer; }
+
+/* one team, two campuses (30 Dec 2026): Siem Reap is the app's blue, Poipet its own orange, in both themes — a team's app (43-teamapp.js) */
+:root { --ppS:#B14A00; --ppInk:#fff; --ppSoft:#FFEDDB; } :root[data-theme="dark"] { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --ppS:#FFA24A; --ppInk:#17150F; --ppSoft:#46290C; } }
+.sr { --sc:var(--accent); --si:var(--accentInk); --ss:var(--accentSoft); } .pp { --sc:var(--ppS); --si:var(--ppInk); --ss:var(--ppSoft); }
+.tStops { padding:10px 14px; } .tStop { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:7px 0; font-size:14.5px; } .tStop + .tStop { border-top:1px solid var(--line); } .tStop b { color:var(--sc); } .tStop.here { font-weight:700; } .tStops .sub { margin:6px 0 2px; } .toCampus { display:inline-block; margin-left:4px; padding:1px 8px; border-radius:99px; background:var(--ss); color:var(--sc); font-size:12.5px; font-weight:700; }

@@ -147,7 +147,7 @@ function ooScoreHtml_(){
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){
   if(typeof hwOn_==='function' && hwOn_()) return homeWidgetsHtml_();   // My Home with four widgets, in beta (60-homew.js)
-  var h=ssHomeHtml_();   // 🎅 Secret Santa on top of the app while it runs (Dec 2026, Andrew); the verse is under your photo (miniDashboardHtml)
+  var h=recapHomeHtml_()+ssHomeHtml_();   // 🎅 Secret Santa on top of the app while it runs (Dec 2026, Andrew); the verse is under your photo (miniDashboardHtml)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_()+pgapHtml_();
   h+=habitSheetHtml_();

@@ -141,7 +141,7 @@ await call('saveGpTask', ['cora', '1234', { id: doneId, done: true }]);
   const man = JSON.parse(fs.readFileSync(PUBLIC + '/portal-manifest.json', 'utf8')), ph = fs.readFileSync(PUBLIC + '/portal.html', 'utf8');
   ok('the Portal’s manifest and Home Screen icon are its own (an open door)', man.icons.every(i => /^portal-/.test(i.src)) && man.icons.some(i => i.purpose === 'maskable') &&
     man.icons.every(i => fs.existsSync(PUBLIC + '/' + i.src)) && /apple-touch-icon" sizes="180x180" href="portal-180.png"/.test(ph));
-  ok('… and its staff side offers to install it', ph.indexOf('return installCardHtml_(true)+h;') > -1);
+  ok('… and its staff side offers to install it', ph.indexOf('installCardHtml_(true)+h+') > -1);
   mem.staff.find(s => s.id === 'c1').portalStaff = true;
   const { ctx, page } = await open('cora');
   await page.click('#menuBtn'); await page.waitForTimeout(250);
