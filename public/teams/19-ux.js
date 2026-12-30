@@ -7,7 +7,7 @@
 
 /* ---------- 2. Search ---------- */
 /* Other words people type for a page. English; a page's own label (in the app's language) always matches too. */
-var FIND_WORDS={ mediastory:'media video film camera photo reel facebook instagram post story testimony cover event', asktech:'fix broken repair maintenance technical leak light fan aircon plumbing electric request help', qreport:'report quarter quarterly donors government ministry story pdf print', worship:'music songs band rota roster worship team gp music', intercession:'prayer need wednesday fast fasting', fast:'fasting prayer 21 days intercession', base:'dashboard figures numbers salvations staff', caltasks:'calendar tasks to-do todo events', ywamgp:'organisation organization board leadership structure',
+var FIND_WORDS={ teamshere:'teams on campus guests visitors speakers schools students outreach who is staying coming arriving faces photos names', mediastory:'media video film camera photo reel facebook instagram post story testimony cover event', asktech:'fix broken repair maintenance technical leak light fan aircon plumbing electric request help', qreport:'report quarter quarterly donors government ministry story pdf print', worship:'music songs band rota roster worship team gp music', intercession:'prayer need wednesday fast fasting', fast:'fasting prayer 21 days intercession', base:'dashboard figures numbers salvations staff', caltasks:'calendar tasks to-do todo events', ywamgp:'organisation organization board leadership structure',
   projects:'project task to-do todo kanban', bible:'scripture reading plan chronological verse esv devotion', prayer:'pray requests', p360:'feedback review peers', tests:'personality strengths apest gifts couple marriage quiz', leave:'time off holiday vacation pto away',
   library:'books read reading summaries', sched:'cooking chores kitchen duty rota', hosp:'rooms beds bookings guests', students:'dts school', portal:'applications applicants teams',
   hr:'contracts candidates human resources', admin:'accounts approvals settings', kmreview:'translation', khmer:'language vocabulary english flashcards',
@@ -310,7 +310,7 @@ var DASH_ROW_EXTRA=['reading','gptasks','wgoals'];   // gptasks: the GP Tasks ap
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
 var QA_SHORT={ asktech:'Technical', finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentorship', tests:'Tests', p360:'360 reviews', aboutme:'About me' };
-function qaName_(p){ if(p.id==='teamshere') return LANG==='km' ? 'ក្រុម' : 'Teams'; if(p.id==='caltasks' && calHomeOn_()) return t('Tasks'); return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
+function qaName_(p){ if(p.id==='teamshere') return LANG==='km' ? 'ភ្ញៀវ' : 'Guests'; if(p.id==='caltasks' && calHomeOn_()) return t('Tasks'); return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
   var who=S.me.id+'|'+LANG;

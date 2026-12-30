@@ -2057,7 +2057,7 @@ function refreshAll(){
   if(S.student) return runP('getMyBoot',[u,k]).then(function(d){ if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } });
   /* one call, the same one an open makes (Dec 2026, Uriah: "our Netlify credits are burning too fast"): a pull used to
      ask ten things one by one — the roster twice over, each with everyone's photo — where getMyBoot answers them all */
-  S.whosAt=0; S.calHome=null; gpKeepDrop_('who:'); gpKeepDrop_('cal:');   // a pull means "fresh": who's here and Coming up ask again
+  S.whosAt=0; S.calHome=null; if(S.guests) S.guests.want=true; gpKeepDrop_('who:'); gpKeepDrop_('cal:');   // a pull means "fresh": who's here and Coming up ask again
   return runP('getMyBoot',[u,k]).then(function(d){ if(d && d.ok){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } }).then(function(){ render(); });
 }
 

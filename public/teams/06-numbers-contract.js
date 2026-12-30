@@ -3826,7 +3826,7 @@ function lwTilesHtml_(tabList, TABS){
   var fnH=card('fin', '💵', F && F.asOf ? lwb_('finAsOf',{d:hospDate_(F.asOf)}) : '', !S.meet ? plain(lwb_('loading')) : fl || plain(lwb_('finNone')), '');
   /* the page's parts, as My Home's apps are: coloured tiles in a card, two rows of four. No Rocks: they live on My Home and in Projects, and the
      meeting has the team's (Dec 2026, Uriah). A link to the Rocks page still opens it. */
-  var rest=tabList.filter(function(k){ return ['base','board','okrs','money'].indexOf(k)===-1; });
+  var rest=tabList.filter(function(k){ return ['base','board','okrs','money','mentors'].indexOf(k)===-1; });   // Mentors: no icon (30 Dec 2026, Uriah) — "Has a mentor" below opens it
   var SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota'), dmeet:lwb_('a_dmeet') };
   var apps=[['board',lwb_('meet'),'onclick="lwbGo_(\'meet\')"'],['money',lwb_('fin'),'onclick="lwbGo_(\'fin\')"']]
     .concat(rest.map(function(k){ return [k, SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }));

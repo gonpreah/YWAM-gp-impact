@@ -11440,3 +11440,8 @@ The board's "Where my points came from" list, on Team → This week. (The New Ye
 - Fireworks popped → កាំជ្រួចដែលបានបំផ្ទុះ
 - {n} when one holds points, up to {m} a day → {n} ពេលមួយណាមានពិន្ទុ រហូតដល់ {m} ក្នុងមួយថ្ងៃ
 - Finish a project → បញ្ចប់គម្រោងមួយ
+
+## 321. Guests, and a photo on the request to stay (Dec 2026)
+The guests' own form (portal, asked once). The Guests page's words are beside the English in 01-core.js (TOC_TX).
+- A photo of you (optional) → រូបថតរបស់អ្នក (មិនបង្ខំ)
+- So our team knows who to welcome. Only our staff see it. → ដើម្បីឲ្យក្រុមយើងស្គាល់អ្នកដែលត្រូវស្វាគមន៍។ មានតែបុគ្គលិករបស់យើងប៉ុណ្ណោះដែលឃើញ។

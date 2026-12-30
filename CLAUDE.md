@@ -9809,6 +9809,15 @@ themselves. Ticking one is never read into Accomplishments. The Khmer is a draft
   `gp-base-full`). Don't put them back for everyone.
 - **🌏 Teams on campus** (`S.view='teamshere'`, `teamsHereHtml_`, ☰ and a default app in Siem Reap): only the outreach teams of getWhosHere, a big photo and
   name each (`[data-thbig]` opens one), then `coming` (teams booked in the next `WHOS_COMING` 45 days: name, dates, how many).
+  **Now 🌏 Guests** (the same day, Uriah: "change it to Guests app and have it be teams, schools and any guests from the portal … with their photos
+  and names"; the view id is still `teamshere`): **With us now** (`#guNow`) and **Coming in the next 30 days** (`#guComing`), soonest first, chips All ·
+  Teams · Schools · Guests (`[data-guf]`). `getGuests` (campus staff; `guestsOf_`): teams of the Teams Database (`maybe` = flights not confirmed and no
+  beds booked → "Not confirmed yet"), schools (`schoolGroups_`), and SR Hospitality's guest / speaker / volunteer / student bookings — a request only
+  asked for is not a guest until booked. Names and dates only: no phone, room or note. Faces come per card (`guestPhotos`, keys `t:` team, `s:` school,
+  `b:` booking; only someone here or coming on my campus). **Hospitality and admins add a face** with 📷 (`guestPhotoSave`, jpeg; a team member's goes
+  into the team's own `tphotos`). The portal's stay form takes an optional photo of the guest (`stayRequest {photo}` → blob `guestPh:sr:<id>`,
+  freed when the request is dropped). tests/test-whos-here-ui.mjs.
+- **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).
 - **Ask Technical takes a photo** (`#atPhoto`, shrunk on the phone): `saveGpTask {photo}` on a NEW task → blob `taskPh:<task id>`, `photo: true` on the task;

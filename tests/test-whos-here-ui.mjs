@@ -13,6 +13,7 @@ const mem={};
 export function getStore(){ return {
   get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
   setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
 };}
 export const __mem=mem;`);
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
@@ -92,6 +93,34 @@ async function open(user, opts) {
 }
 const call = async (fn, args) => { const r = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {}); return JSON.parse(await r.text()); };
 
+/* ---------- Guests: the server (30 Dec 2026) ---------- */
+const JPG = process.env.TH_FACE || '/9j/' + 'A'.repeat(200);
+{
+  mem.teamTrips.push({ id: 'tt2', candidateId: 'cdU', campus: 'siemreap', name: 'Hope Bay Team', from: day(9), to: day(20), size: 3, status: 'active', metrics: {} }, { id: 'tt3', campus: 'siemreap', name: 'Far Away Team', from: day(50), to: day(60), size: 3, status: 'active', metrics: {} }, { id: 'tt4', campus: 'siemreap', name: 'Cancelled Team', from: day(3), to: day(6), size: 3, status: 'cancelled', metrics: {} });
+  mem.candidates.push({ id: 'cdU', type: 'team', campus: 'siemreap', name: 'Lee Leader', stage: 'docs', portal: { form: { answers: { teamName: 'Hope Bay Team', leaderName: 'Lee Leader' } }, members: [], docs: [] }, log: [] });
+  mem['stayReq:siemreap'] = { reqs: [{ id: 'sr1', name: 'Asked Only', category: 'guest', from: day(3), to: day(5), status: 'new', phone: '099 000 111' }, { id: 'sr2', name: 'Future Guest', category: 'guest', from: day(2), to: day(4), status: 'new', phone: '099 000 222', photo: true }] };
+  mem['guestPh:sr:sr2'] = { data: JPG }; mem['hosp:siemreap'].bookings.find((k) => k.id === 'kNext').stayId = 'sr2';
+  const r = await call('getGuests', ['sreilea', '1234']), nm = (h) => r.list.filter((g) => g.here === h).map((g) => g.name).sort().join('|');
+  ok('Guests: everyone with us tonight', r.ok && nm(true) === 'DTS student|Grace Church Team|Pastor Example|Volunteer Example', nm(true));
+  ok('… and everyone coming in 30 days: the team not booked yet too, marked; nobody cancelled, later, or only asked', nm(false) === 'Future Guest|Hope Bay Team' && r.list.find((g) => g.name === 'Hope Bay Team').maybe === true && !r.list.find((g) => g.name === 'Future Guest').maybe, nm(false));
+  ok('… no phone, no room, no note leaves', !/099 000|bedIds|phone|notes/.test(JSON.stringify(r)) && r.canPhoto === false);
+  const f = await call('guestPhotos', ['sreilea', '1234', 'b:kNext']); ok('the photo a guest sent with the request is theirs', f.ok && f.photos['n:future guest'] === JPG, JSON.stringify(f).slice(0, 120));
+  ok('a team’s photos, on their way too', (await call('guestPhotos', ['sreilea', '1234', 't:cdT'])).photos.leader && (await call('guestPhotos', ['sreilea', '1234', 't:cdU'])).ok);
+  ok('nobody else’s: not a guest who left, not someone unknown, not the other campus, not an applicant', !(await call('guestPhotos', ['sreilea', '1234', 'b:kOld'])).ok && !(await call('guestPhotos', ['sreilea', '1234', 't:nope'])).ok && !(await call('guestPhotos', ['pp', '1234', 't:cdT'])).ok && !(await call('getGuests', ['ap@e.com', '1234'])).ok);
+  ok('staff can’t add a photo; Hospitality can', (await call('guestPhotoSave', ['sreilea', '1234', 'b:kP', 'n:pastor example', JPG])).err === 'not_authorized');
+  mem.staff.push(mk({ id: 'hh', name: 'Hosp Host', username: 'hosp', email: 'hh@e.com', dept: 'Skills Training', ministry: 'Hospitality', staffType: 'ministry' }));
+  ok('… a jpeg only', (await call('guestPhotoSave', ['hosp', '1234', 'b:kP', 'n:pastor example', 'x'.repeat(300)])).err === 'bad_photo');
+  const sv = await call('guestPhotoSave', ['hosp', '1234', 'b:kP', 'n:pastor example', JPG]); ok('… and everyone sees it', sv.ok && (await call('guestPhotos', ['sreilea', '1234', 'b:kP'])).photos['n:pastor example'] === JPG, JSON.stringify(sv).slice(0, 100));
+  const tm = await call('guestPhotoSave', ['hosp', '1234', 't:cdT', 'm1', JPG]); ok('a team member’s goes where the team’s own photos are', tm.ok && mem['tphotos:cdT'].photos.m1.data === JPG && !!mem['tphotos:cdT'].photos.leader);
+  await call('guestPhotoSave', ['hosp', '1234', 't:cdT', 'm1', null]);
+  mem['stayReq:siemreap'].reqs.push({ id: 'srOld', name: 'Long Gone', category: 'guest', from: day(-60), to: day(-50), status: 'new', photo: true }); mem['guestPh:sr:srOld'] = { data: JPG };
+  const a = await call('stayRequest', ['siemreap', { name: 'Photo Guest', from: day(6), to: day(8), males: 1, phone: '099', photo: JPG }]), q = Object.keys(mem).filter((k) => /stay/i.test(k) && mem[k].reqs).map((k) => mem[k].reqs).flat().find((x) => x.name === 'Photo Guest');
+  ok('the request form takes a photo, kept apart from the request', a.ok && q && q.photo === true && mem['guestPh:sr:' + q.id].data === JPG, Object.keys(mem).filter((k) => /stay/i.test(k)).join());
+  const z = await call('stayRequest', ['siemreap', { name: 'Bad Photo', from: day(6), to: day(8), males: 1, phone: '099', photo: 'not a picture' }]);
+  ok('a request long over is dropped, its picture with it', !mem['stayReq:siemreap'].reqs.some((x) => x.id === 'srOld') && !mem['guestPh:sr:srOld'] && !!mem['guestPh:sr:sr2']);
+  ok('… and drops one that isn’t', z.ok && Object.keys(mem).filter((k) => /stay/i.test(k) && mem[k].reqs).map((k) => mem[k].reqs).flat().find((x) => x.name === 'Bad Photo').photo === false);
+}
+mem.staff = mem.staff.filter((x) => x.id !== 'hh');
 /* ---------- the server ---------- */
 {
   const r = await call('getWhosHere', ['sreilea', '1234']);
@@ -113,7 +142,7 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
   await page.click('#menuBtn'); await page.waitForTimeout(250); await page.click('[data-menu-item="base"]'); await page.waitForTimeout(900);
   ok('Base shows how many are on campus now', /On campus now\s*8/.test(await page.$eval('#goWhosHere', e => e.innerText)), await page.$eval('#goWhosHere', e => e.innerText).catch(() => 'none'));
   ok('… and how full the beds are tonight (6 of 8 beds booked)', /75% full/.test(await page.$eval('#goWhosHere', e => e.innerText)));
-  { const b = await page.$eval('#main', e => e.innerText); ok('Base is about the people: staff, who is on campus, the teams staying — no salvations or outreach figures', /STAFF/.test(b) && /Teams on campus/.test(b) && /Grace Church Team/.test(b) && !/Salvations|SALVATIONS|Gospel Totals|Department Explorer|Media reach/.test(b), b.slice(0, 500)); if (process.env.TH_SHOTS) await page.screenshot({ path: process.env.TH_SHOTS + '/base.png' }); }
+  { const b = await page.$eval('#main', e => e.innerText); ok('Base is about the people: staff, who is on campus, the teams staying — no salvations or outreach figures', /STAFF/.test(b) && /teams on campus/i.test(b) && /Grace Church Team/.test(b) && !/Salvations|SALVATIONS|Gospel Totals|Department Explorer|Media reach/.test(b), b.slice(0, 500)); if (process.env.TH_SHOTS) await page.screenshot({ path: process.env.TH_SHOTS + '/base.png' }); }
   await page.click('#goWhosHere'); await page.waitForTimeout(900);
   const txt = await page.$eval('#main', e => e.innerText);
   ok('Who\'s here: tonight, 8 people, by kind', /Who’s here/.test(txt) && /8 people on campus/.test(txt) && /6 of 8 beds filled \(75%\)/.test(txt) && /Staff\s*2/.test(txt) && /Teams\s*2/.test(txt) && /Students\s*1/.test(txt) && /Volunteers\s*2/.test(txt) && /Speakers\s*1/.test(txt), txt.slice(0, 300));
@@ -145,10 +174,16 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
   const { ctx, page } = await open('sreilea', { small: true });
   await page.evaluate(() => { S.view = 'whoshere'; render(); whosHereLoad_(true); }); await page.waitForTimeout(900);
   await page.evaluate(() => teamsHereOpen_()); await page.waitForSelector('.thTeam img');
-  { const o = await page.evaluate(() => ({ t: document.getElementById('thPage').innerText, teams: document.querySelectorAll('.thTeam').length, faces: document.querySelectorAll('.thP').length, imgs: document.querySelectorAll('.thP img').length, wide: document.documentElement.scrollWidth <= 321 }));
-    ok('Teams on campus: only the teams — names, the leader, a photo, until when — and it fits a 320px phone', /Grace Church Team/.test(o.t) && /Pat Leader/.test(o.t) && /Mia Member/.test(o.t) && /Here until/.test(o.t) && !/Sokha Student|Pastor Example|Volunteer Example/.test(o.t) && o.teams === 1 && o.faces === 2 && o.imgs === 1 && o.wide, JSON.stringify(o));
+  await page.waitForFunction(() => S.guests.got && S.guests.d.list.every((g) => !g.key || S.guests.got[g.key] === 1), null, { timeout: 9000 });
+  { const o = await page.evaluate(() => ({ t: document.getElementById('thPage').innerText, now: [...document.querySelectorAll('#guNow .thTeam')].map((e) => e.dataset.thteam).sort().join('|'), next: [...document.querySelectorAll('#guComing .thTeam')].map((e) => e.dataset.thteam).join('|'), imgs: document.querySelectorAll('.thP img').length, wide: document.documentElement.scrollWidth <= 321 }));
+    ok('Guests: who is with us now and who is coming, soonest first, with names, faces and dates — and it fits a 320px phone', o.now === 'DTS student|Grace Church Team|Pastor Example|Volunteer Example' && o.next === 'Future Guest|Hope Bay Team' && /Pat Leader/.test(o.t) && /Sokha Student/.test(o.t) && /in 2 days/.test(o.t) && /Not confirmed yet/.test(o.t) && o.imgs === 3 && o.wide, JSON.stringify(o));
+    await page.click('[data-guf="team"]'); await page.waitForTimeout(200); ok('… Teams shows only the teams', (await page.$$eval('.thTeam', (e) => e.map((x) => x.dataset.guk).join())) === 'team,team'); await page.click('[data-guf="all"]'); await page.waitForTimeout(200);
     await page.click('[data-thbig]'); ok('… a tap makes the photo big, a tap closes it', !!(await page.$('#thBig img'))); if (process.env.TH_SHOTS) await page.screenshot({ path: process.env.TH_SHOTS + '/big.png' }); await page.click('#thBig'); ok('… closed', !(await page.$('#thBig')));
     if (process.env.TH_SHOTS) await page.screenshot({ path: process.env.TH_SHOTS + '/page.png' }); await page.evaluate(() => { S.whosFrom = 'week'; S.view = 'whoshere'; render(); }); }
+  { mem.staff.push(mk({ id: 'hh', name: 'Hosp Host', username: 'hosp', email: 'hh@e.com', dept: 'Skills Training', ministry: 'Hospitality', staffType: 'ministry' }));
+    const h = await open('hosp', { small: true }); await h.page.evaluate(() => teamsHereOpen_()); await h.page.waitForSelector('[data-guph]', { state: 'attached' });
+    ok('Hospitality has a 📷 on a face with no photo', (await h.page.$$('.guCam')).length >= 1 && /Tap a face/.test(await h.page.$eval('#thPage', (e) => e.innerText)));
+    if (process.env.TH_SHOTS) { await h.page.waitForTimeout(800); await h.page.screenshot({ path: process.env.TH_SHOTS + '/hosp.png', fullPage: true }); } await h.ctx.close(); mem.staff = mem.staff.filter((x) => x.id !== 'hh'); }
   ok('Who\'s here fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321) && !!(await page.$('.whoTile')));
   await ctx.close();
 }

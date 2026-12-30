@@ -12564,11 +12564,14 @@ async function stayRequest(campus, p) {
   const count = Math.max(males + females, 1);
   const email = cleanEmail_(p.email) || '', phone = str_(p.phone, 40);
   if (!email && !phone) return { ok: false, err: 'contact_required' };
-  const reqs = (await getStays_(campus)).filter(function (r) { return r.to >= addDays_(today, -30); });
+  const all = await getStays_(campus), reqs = all.filter(function (r) { return r.to >= addDays_(today, -30); });
   if (reqs.filter(function (r) { return r.status !== 'declined'; }).length >= STAY_MAX_OPEN) return { ok: false, err: 'too_many' };
-  reqs.push({ id: hospId_('sr'), name: name, category: p.category === 'speaker' ? 'speaker' : 'guest', from: from, to: to, males: males, females: females, count: count,
+  const sid = hospId_('sr'), pic = guestJpeg_(p.photo);   // a picture of themselves, if they like: staff see who is coming
+  if (pic) await writeJSON('guestPh:sr:' + sid, { data: p.photo, at: new Date().toISOString() });
+  reqs.push({ id: sid, photo: pic, name: name, category: p.category === 'speaker' ? 'speaker' : 'guest', from: from, to: to, males: males, females: females, count: count,
     email: email, phone: phone, org: str_(p.org, 120), notes: str_(p.notes, 1000), lang: p.lang === 'km' ? 'km' : 'en', at: new Date().toISOString(), status: 'new' });
   await writeJSON(stayKey_(campus), { reqs: reqs });
+  for (const r of all) if (r.photo && reqs.indexOf(r) < 0) await inviteSlotFree_('guestPh:sr:' + r.id);   // a request dropped takes its picture with it
   let emailed = false;
   if (email && mailOn_()) { try { emailed = !!(await stayMailNote_(campus, reqs[reqs.length - 1].id, 'got')).ok; } catch (e) { console.error('stay email', e); } }
   await hospTell_(campus, 'hospStay', name, from, to);
@@ -13159,6 +13162,76 @@ async function whosHereTeamPhotos(username, pin, candidateId) {
   }
   const store = await getTeamPhotos_(cand), out = {};
   teamPhotoPeople_(cand).forEach(function (p) { const ph = store.photos && store.photos[p.key]; if (ph && ph.data) out[p.key] = ph.data; });
+  return { ok: true, photos: out };
+}
+/* ---------- Guests (30 Dec 2026, Uriah: "change it to Guests … teams, schools, and any guests from the portal who are staying with us or coming up …
+   in the next few weeks … with their photos and names") ----------
+   Everyone with us tonight or arriving in the next GUEST_DAYS days: outreach teams (the Teams Database, on their booking's dates when they have one),
+   schools (their students accepted or here), and guests, speakers and volunteers SR Hospitality has booked. A request with no beds yet is
+   Hospitality's alone. Names, dates and faces only — never a phone, an email, a note or a room. Photos: a team's are the ones it puts in the portal; a
+   guest may send one with the request; Hospitality adds anyone else's here (`guestPh:<key>` = {photos: {personKey: jpeg}}). */
+const GUEST_DAYS = 30, GUEST_PH_MAX = 280 * 1024;
+function guestKey_(name) { return 'n:' + String(name || '').trim().toLowerCase().slice(0, 80); }
+async function guestsOf_(campus) {
+  const today = baseToday_(), last = addDays_(today, GUEST_DAYS), out = [], inWin = function (f, t, perm) { return !!f && f <= last && (perm || (!!t && t > today)); };
+  const hosp = campus === 'siemreap' || (await readJSON(hospKey_(campus), null)) ? await getHosp_(campus) : { bookings: [] };
+  const cands = await getCandidates_(), byId = {}, pend = await pendingTeamIds_(), nOf = function (k) { return Math.max(Number(k.count) || 0, (k.bedIds || []).length); };
+  cands.forEach(function (c) { if (c && c.id) byId[c.id] = c; });
+  const used = {}, add = function (g) { g.here = g.from <= today; out.push(g); };
+  (await getTeamTrips_()).forEach(function (t) {
+    if (!t || t.campus !== campus || t.status === 'cancelled' || (t.candidateId && !byId[t.candidateId])) return;
+    const k = hosp.bookings.find(function (b) { return b && b.tripId === t.id; }), from = (k && k.from) || t.from, to = (k && k.to) || t.to;
+    if (k) used[k.id] = 1; if (!inWin(from, to)) return;
+    const c = byId[t.candidateId], people = c ? teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) : (k ? whoNames_(k) : []).map(function (n) { return { key: guestKey_(n), name: n }; });
+    add({ kind: 'team', key: c ? 't:' + c.id : k ? 'b:' + k.id : '', name: t.name, from: from, to: to, count: Math.max(Number(t.size) || 0, k ? nOf(k) : 0, people.length), people: people, maybe: !k && !!(c && pend[c.id]) });
+  });
+  (await schoolGroups_(campus, cands)).forEach(function (g) {
+    const k = hosp.bookings.find(function (b) { return b && b.schoolId === g.school.id; }); if (k) used[k.id] = 1;
+    if (!inWin(g.school.from, addDays_(g.school.to, 1)) || !(g.accepted.length || k)) return;
+    add({ kind: 'school', key: 's:' + g.school.id, name: g.label, from: g.school.from, to: g.school.to, count: Math.max(g.accepted.length, k ? nOf(k) : 0), people: g.accepted.map(function (p) { return { key: p.id, name: p.name }; }) });
+  });
+  hosp.bookings.forEach(function (k) {
+    if (!k || used[k.id] || ['team', 'student', 'guest', 'speaker', 'volunteer'].indexOf(k.category) === -1 || !inWin(k.from, k.to, k.permanent)) return;
+    let names = whoNames_(k); if (!names.length && k.category !== 'team') names = [k.name];
+    add({ kind: k.category === 'student' ? 'school' : k.category, key: 'b:' + k.id, name: k.name, from: k.from, to: k.permanent ? '' : k.to || '', count: Math.max(nOf(k), names.length, 1), people: names.filter(Boolean).map(function (n) { return { key: guestKey_(n), name: n }; }) });
+  });
+  return out.sort(function (a, b) { return (a.here === b.here ? 0 : a.here ? -1 : 1) || String(a.from).localeCompare(String(b.from)) || String(a.name).localeCompare(String(b.name)); });
+}
+async function getGuests(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  const campus = CAMPUS_IDS_.indexOf(s.campus) > -1 ? s.campus : 'siemreap';
+  return { ok: true, campus: campus, date: baseToday_(), days: GUEST_DAYS, canPhoto: canHosp_(s), list: await guestsOf_(campus) };
+}
+async function guestPhotos(username, pin, key) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  const campus = CAMPUS_IDS_.indexOf(s.campus) > -1 ? s.campus : 'siemreap', g = (await guestsOf_(campus)).find(function (x) { return x.key && x.key === String(key || ''); });
+  if (!g) return { ok: false, err: 'not_found' };   // only of someone here or coming, on my campus
+  const out = {}, has = {}; g.people.forEach(function (p) { has[p.key] = 1; });
+  if (g.key.indexOf('t:') === 0) { const st = await readJSON('tphotos:' + g.key.slice(2), { photos: {} }); Object.keys(st.photos || {}).forEach(function (k) { if (has[k] && st.photos[k] && st.photos[k].data) out[k] = st.photos[k].data; }); }
+  else {
+    const own = (await readJSON('guestPh:' + g.key, { photos: {} })).photos || {}; Object.keys(own).forEach(function (k) { if (has[k]) out[k] = own[k]; });
+    if (g.key.indexOf('b:') === 0) {   // the picture they sent with their request, for whoever asked
+      const k = (await getHosp_(campus)).bookings.find(function (b) { return b.id === g.key.slice(2); }), r = k && k.stayId ? (await getStays_(campus)).find(function (x) { return x.id === k.stayId; }) : null;
+      if (r && r.photo) { const at = has[guestKey_(r.name)] ? guestKey_(r.name) : g.people.length === 1 ? g.people[0].key : '', ph = at && !out[at] ? await readJSON('guestPh:sr:' + r.id, null) : null; if (ph && ph.data) out[at] = ph.data; }
+    }
+  }
+  return { ok: true, photos: out };
+}
+function guestJpeg_(b) { return typeof b === 'string' && b.length > 100 && b.length <= GUEST_PH_MAX && /^\/9j\/[A-Za-z0-9+/=]+$/.test(b); }
+async function guestPhotoSave(username, pin, key, person, b64) {
+  const a = await hospAuth_(username, pin); if (a.out) return a.out;
+  const g = (await guestsOf_(a.s.campus)).find(function (x) { return x.key && x.key === String(key || ''); }), p = g && g.people.find(function (x) { return x.key === String(person || ''); });
+  if (!p) return { ok: false, err: 'not_found' };
+  if (b64 !== null && !guestJpeg_(b64)) return { ok: false, err: 'bad_photo' };
+  if (g.key.indexOf('t:') === 0) return portalSaveTeamPhotoFor_(a.s, g.key.slice(2), p.key, b64);
+  const w = await mutateKey_('guestPh:' + g.key, { photos: {} }, function (d) { d.photos = d.photos && typeof d.photos === 'object' ? d.photos : {}; if (b64 === null) delete d.photos[p.key]; else d.photos[p.key] = b64; return { ok: true }; });
+  return w && w.ok ? guestPhotos(username, pin, key) : (w || { ok: false, err: 'busy' });
+}
+/* Hospitality adds a team member's face: the same picture the team itself would put in the portal */
+async function portalSaveTeamPhotoFor_(s, candId, person, b64) {
+  const w = await mutateKey_('tphotos:' + candId, { photos: {} }, function (d) { d.photos = d.photos && typeof d.photos === 'object' ? d.photos : {}; if (b64 === null) delete d.photos[person]; else d.photos[person] = { data: b64, at: new Date().toISOString(), by: s.id, fromDoc: '' }; return { ok: true }; });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  const st = await readJSON('tphotos:' + candId, { photos: {} }), out = {}; Object.keys(st.photos).forEach(function (k) { if (st.photos[k] && st.photos[k].data) out[k] = st.photos[k].data; });
   return { ok: true, photos: out };
 }
 async function hospAuth_(username, pin) {
@@ -30474,7 +30547,7 @@ const DEMO_WRITES = ['saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject'
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchFirework', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
-  'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
+  'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'guestPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
   'tickOneOnOneFollowUp', 'updateProfile', 'uploadPhoto', 'savePhotoThumb'];
 const DEMO_NEVER = /^(qbo|voice|staffLogin|staffLink|staffRegister|staffUse|portal|admin|hr|grantAdmin|board|student|demoCall|getTasksBoot|libAudio)/i;
 function demoCanRun_(fn) {
@@ -35555,6 +35628,9 @@ const HANDLERS = {
   portalJoin: function (a) { return portalJoin(a[0], a[1]); },
   getHospitality: function (a) { return getHospitality(a[0], a[1]); },
   getWhosHere: function (a) { return getWhosHere(a[0], a[1], a[2]); },
+  getGuests: function (a) { return getGuests(a[0], a[1]); },
+  guestPhotos: function (a) { return guestPhotos(a[0], a[1], a[2]); },
+  guestPhotoSave: function (a) { return guestPhotoSave(a[0], a[1], a[2], a[3], a[4]); },
   whosHereTeamPhotos: function (a) { return whosHereTeamPhotos(a[0], a[1], a[2]); },
   hospSave: function (a) { return hospSave(a[0], a[1], a[2], a[3]); },
   hospDelete: function (a) { return hospDelete(a[0], a[1], a[2], a[3]); },
