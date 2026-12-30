@@ -1355,13 +1355,13 @@ function render(){
   else if(S.view==='pip') m.innerHTML=pipPageHtml_();
   else if(S.view==='coach') m.innerHTML=coachHtml_();   // the coach (45-coach.js)
   else if(S.view==='jobs') m.innerHTML=jobsHtml_();   // jobs and the year's plan (39-jobs.js)   // a performance improvement plan (33-pip.js)
-  else if(S.view==='tests'){ S.aboutCame=false; m.innerHTML=testsHtml_(); }
+  else if(S.view==='tests'){ S.aboutCame=false; S.testsCame=true; m.innerHTML=testsHtml_(); }
   else if(S.view==='uofn') m.innerHTML=uofnHtml_();
   else if(S.view==='vision' && featureOn_('vision')) m.innerHTML=visionPageHtml_();
   else if(S.view==='beta' && betaTesterC_()) m.innerHTML=betaHtml_();   // beta (59-beta.js)
   else if(S.view==='vision' || S.view==='beta'){ S.view='week'; m.innerHTML=homeHtml(); }   // our vision (58-vision.js)
   else if(S.view==='wins') m.innerHTML=twPageHtml_();   // accomplishments (57-taskwins.js)   // my UofN degree (55-uofn.js)
-  else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
+  else if(S.view==='week'){ S.aboutCame=false; S.testsCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
   else if(typeof gdTakes_==='function' && gdTakes_()) m.innerHTML=gdPageHtml_();   // GP Tasks, the simple way, in place of the next three (94-gptodo.js)
   else if(S.view==='gp4' && typeof g4On_==='function' && g4On_()) m.innerHTML=g4PageHtml_();   // GP Tasks' Projects and Rocks tabs (90-gptabs.js)
@@ -1383,7 +1383,7 @@ function render(){
   else if(S.view==='leave') m.innerHTML=leaveHtml();
   else if(S.view==='guide' && typeof guideHtml_==='function' && guOn_()) m.innerHTML=guideHtml_();   // Learn the YWAM GP app (95-guide.js)
   else if(S.view==='goals') m.innerHTML=goalsPageHtml();
-  else if(S.view==='aboutme'){ S.aboutCame=true; m.innerHTML=aboutPageHtml_(); }   // ☰ → About me (Dec 2026: it left My Home)
+  else if(S.view==='aboutme'){ S.aboutCame=true; S.testsCame=false; m.innerHTML=aboutPageHtml_(); }   // ☰ → About me (Dec 2026: it left My Home)
   else if(S.view==='ministry') m.innerHTML=myMinistryHtml();
   else if(S.view==='teamsdb') m.innerHTML=teamsDbHtml();
   else if(S.view==='hr') m.innerHTML=hrHtml();

@@ -74,6 +74,11 @@ const list = (await call('getGpTasks', 'dee', '1234')).lists.find((l) => l.canEd
 await p.evaluate(() => { S.bellMs = 0; document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('#gpPop.on', { timeout: 6000 }).catch(() => {});
 ok('back in the app, something new since: it is asked for and shown', /You have a new notification/.test(await p.innerText('#gpPop').catch(() => '')) && seen.includes('getBell'), await p.innerText('#gpPop').catch(() => 'none'));
 await p.click('#gpPopNo'); await p.waitForTimeout(400); ok('Later puts it away', !(await p.$('#gpPop')));
+await p.mouse.move(5, 600);   // a mouse left over it holds it
+await p.evaluate(() => { S.popStay = GP_POP_STAY; localStorage.removeItem('gp-banner-seen'); gpPopShow_(); }); await p.waitForTimeout(1500);
+ok('it stays long enough to read', !!(await p.$('#gpPop')) && await p.evaluate(() => GP_POP_STAY === 3000));
+await p.waitForTimeout(2300); ok('… and goes by itself after three seconds, still in the bell', !(await p.$('#gpPop')) && await p.evaluate(() => visibleNotifItems_().some((x) => x.ask)));
+await p.evaluate(() => { delete S.popStay; });
 await call('saveGpTask', 'dee', '1234', { listId: list, title: 'Lock the gate', assignees: ['nel'] }); await p.evaluate(() => { S.view = 'tasks'; render(); }); await p.waitForTimeout(500);
 await p.evaluate(() => { const i = document.createElement('input'); i.id = 'zz'; document.body.appendChild(i); i.focus(); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(1500); ok('never while someone is typing', !(await p.$('#gpPop'))); await p.context().close();
 

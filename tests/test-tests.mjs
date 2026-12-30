@@ -137,6 +137,45 @@ const mcOld = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, 
   const keep = src.slice(src.indexOf('var MC_KEEP={'), src.indexOf('var MC_REV={'));
   ok('couple check-up, version 2: three good statements and two hard ones in each of the ten areas — the fifty the server asks for',
     n2 === 50 && (rev.match(/\{en:'/g) || []).length === 20 && (rev.match(/km:'[^']*[ក-៿]/g) || []).length === 20 && (keep.match(/\[\d,\d,\d\]/g) || []).length === 10); }
+/* ---- the couple check-up by season, and the love languages ---- */
+{ const cp = fs.readFileSync(REPO + '/public/teams/98-couple.js', 'utf8');
+  const M = new Function('lx_', 't', 'esc', cp + ';return { MC_SEASON, mcSeasonQs_, LL_PAIRS };')((x) => x.en, (x) => x, (x) => x);
+  const srvSt = JSON.parse(apiSrc.match(/const MC_STAGES = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  const sets = srvSt.map((st) => M.mcSeasonQs_({ stage: st }));
+  ok('by season: dating, engaged and married each have fifty of their own, three good and two hard in each of ten areas', sets.length === 3 && sets.every((q, i) => q.length === 50 && q.filter((x) => x[2]).length === 20 && new Set(q.map((x) => x[0])).size === 10 && M.MC_SEASON[srvSt[i]].areas.every((a) => a[4].length === 5)));
+  ok('… no statement is asked in two seasons', new Set(sets.flat().map((q) => q[1].en)).size === 150);
+  ok('… every one has its Khmer', kmOf(cp).every(khmer) && (cp.match(/\{en:/g) || []).length === (cp.match(/\bkm:'/g) || []).length, kmOf(cp).filter((x) => !khmer(x)).join(' / '));
+  const each = {}; M.LL_PAIRS.forEach((p) => { const k = [...p].sort().join(''); each[k] = (each[k] || 0) + 1; });
+  ok('love languages: the page and the server have the same twenty pairs, each way against each other twice', apiSrc.match(/const LOVE_PAIRS = '([^']+)'/)[1] === M.LL_PAIRS.join(' ') && Object.keys(each).length === 10 && Object.values(each).every((n) => n === 2));
+  r = await call('saveMyLove', ['dara', '1234', { answers: { q0: 0 } }]);
+  ok('… all twenty are needed', !r.ok && r.err === 'incomplete');
+  const pick = (w) => Object.fromEntries(M.LL_PAIRS.map((p, i) => ['q' + i, p[1] === w ? 1 : 0]));
+  r = await call('saveMyLove', ['dara', '1234', { answers: pick('h') }]);
+  ok('… scored on the server', r.ok && r.love.top[0] === 'h' && r.love.scores.h === 100, JSON.stringify(r));
+  await call('saveMyLove', ['lina', '1234', { answers: pick('w') }]);
+  r = JSON.stringify([await call('teamRoster', ['tom', '1234']), await call('staffProfile', ['tom', '1234', 's_dara'])]);
+  ok('… and nobody else on the team is sent it', r.length > 200 && !/"love"/.test(r));
+  r = await call('mcStart', ['dara', '1234', { partnerId: 's_lina', stage: 'dating', v: 3 }]);
+  const i3 = r.id, a3 = Object.fromEntries(Array.from({ length: 50 }, (_, i) => ['q' + i, 3]));
+  ok('a check-up started now is for its season (version 3)', r.ok && r.list[0].v === 3 && r.list[0].stage === 'dating' && !r.list[0].love);
+  r = await call('mcAnswer', ['dara', '1234', i3, a3]);
+  ok('… one answer in: no love language is shown yet', r.ok && !JSON.stringify(r).includes('"love"'));
+  r = await call('mcAnswer', ['lina', '1234', i3, a3]);
+  ok('… both in: each one’s love language is there', r.ok && r.list[0].love.a.top[0] === 'h' && r.list[0].love.b.top[0] === 'w');
+  /* with "one couple, one check-up": the seasons are never mixed */
+  const gs = blobs.getStore({ name: 'gp-data' }), one = (id, by, st, x) => Object.assign({ id, v: 3, a: by, b: by === 's_dara' ? 's_lina' : 's_dara', counselor: '', stage: st, created: '2026-12-2' + id.slice(-1) + 'T00:00:00.000Z', by, answers: { [by]: { answers: a3, at: '2026-12-2' + id.slice(-1) + 'T01:00:00.000Z' } } }, x || {});
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'dating'), one('mc_2', 's_lina', 'engaged')]);
+  r = await call('mcList', ['dara', '1234']); ok('two of different seasons are not joined: the answers belong to different questions', r.list.length === 2 && !r.list.some((x) => x.both));
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'dating'), one('mc_2', 's_lina', 'dating')]);
+  r = await call('mcList', ['dara', '1234']); ok('… two of the same season are', r.list.length === 1 && r.list[0].both);
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'dating')]);
+  r = await call('mcStart', ['lina', '1234', { partnerId: 's_dara', stage: 'engaged', v: 3 }]); ok('… her partner already answered another season: that one opens', r.had && r.id === 'mc_1' && r.list[0].stage === 'dating');
+  r = await call('mcStart', ['dara', '1234', { partnerId: 's_lina', stage: 'engaged', v: 3 }]); ok('… moved on to a new season, he can start its own', r.ok && !r.had && r.list.length === 2);
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'married', { v: 2 })]);
+  r = await call('mcStart', ['dara', '1234', { partnerId: 's_lina', stage: 'married', v: 3 }]); ok('… an unfinished one with the old questions doesn’t keep them from the new ones', r.ok && !r.had && r.list.some((x) => x.v === 3));
+  await gs.setJSON('mcheck', [one('mc_1', 's_dara', 'engaged', { v: 2, answers: {} })]);
+  r = await call('mcStart', ['lina', '1234', { partnerId: 's_dara', stage: 'married', v: 3 }]); ok('… and one nobody had answered becomes the season’s own', r.had && r.list.length === 1 && r.list[0].v === 3 && r.list[0].stage === 'married');
+  await gs.setJSON('mcheck', []); }
 r = await call('mcStart', ['dara', '1234', { partnerId: 's_dara' }]);
 ok('you can’t be your own partner', !r.ok && r.err === 'bad_partner');
 r = await call('mcStart', ['dara', '1234', { partnerId: 's_old' }]);
@@ -148,7 +187,7 @@ const id = r.id;
 ok('Dara starts one with Lina, Tom as counsellor', r.ok && id && r.list.length === 1 && r.list[0].b.id === 's_lina' && r.list[0].counselor.id === 's_tom');
 r = await call('mcAnswer', ['dara', '1234', id, { q0: 4 }]);
 ok('half the statements is refused', !r.ok && r.err === 'incomplete');
-ok('a check-up started now is version 2', r && (await blobs.getStore({ name: 'gp-data' }).get('mcheck'))[0].v === 2 && (await call('mcList', ['dara', '1234'])).list[0].v === 2);
+ok('a page from before still gets version 2', r && (await blobs.getStore({ name: 'gp-data' }).get('mcheck'))[0].v === 2 && (await call('mcList', ['dara', '1234'])).list[0].v === 2);
 r = await call('mcAnswer', ['dara', '1234', id, mcOld]);
 ok('… and wants all fifty: the old forty are not enough', !r.ok && r.err === 'incomplete');
 r = await call('mcAnswer', ['dara', '1234', id, mcA]);
