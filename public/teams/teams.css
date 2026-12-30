@@ -9612,6 +9612,15 @@ div.orFSumRow { cursor:default; }
 .icwDel { color:var(--bad); }
 .icwFoot { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; }
 .icwEarlier { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--muted); }
+.icwSum { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+.icwSumH { display:block; font-size:15px; }
+.icwSumT { font-family:inherit; font-size:20px; line-height:1.3; font-weight:700; margin:8px 0 0; text-transform:none; letter-spacing:0; } .icwSumT.oth { font-size:18px; color:var(--muted); margin-top:4px; }
+.icwSumP { margin:8px 0 0; line-height:1.5; white-space:pre-wrap; } .icwSumP.oth { color:var(--muted); }
+.icwThemes { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.icwTheme { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:99px; background:var(--accentSoft); font-size:14px; } .icwThN { font-weight:700; color:var(--accent); }
+.icwAi { margin-top:8px; }
+.icwForm textarea { width:100%; font:inherit; font-size:16px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--ink); }
+.icwSpin { display:inline-block; width:16px; height:16px; margin-right:8px; vertical-align:-3px; border-radius:50%; border:2px solid var(--border); border-top-color:var(--accent); animation:spin 1s linear infinite; }
 @media (max-width:420px) { .icwBoard { grid-template-columns:1fr; } .icwQr { max-width:220px; } }
 
 /* My Home's top, shorter (Dec 2026, Uriah) */

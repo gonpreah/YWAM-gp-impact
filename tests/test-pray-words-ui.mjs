@@ -86,6 +86,30 @@ await tv.waitForTimeout(4600); ok('… gone from the big screen', !/river flowin
 await p.click('#icwOpenBtn'); await p.waitForTimeout(700);
 ok('writing closed: the card says so', mem['icpWord:' + id].open === false && /Writing is closed/.test(await txt(p, '#icwClosed')));
 await ph.goto(BASE + '/pray.html?b=' + encodeURIComponent(tok)); await ph.waitForTimeout(1500); ok('… a phone that opens it now can’t write', !(await ph.$('#txt')) && /closed/i.test(await txt(ph, '.closed')));
+/* ---------- what it all says together, and keeping it ---------- */
+{
+  const { fakeAnthropic } = await import('./voice-fixtures.mjs'); const G = fakeAnthropic(TMP); process.env.ANTHROPIC_API_KEY = 'test-key';
+  await call('icpWords', ['ina', '1234', 'hide', { id, entryId: river, hidden: false }]);
+  const two = (en, km) => ({ en, km });
+  G.reply = () => ({ title: two('God is making something new', 'ព្រះកំពុងធ្វើអ្វីមួយថ្មី'), text: two('People saw a river, a new road and a new thing.', 'មនុស្សបានឃើញទន្លេ ផ្លូវថ្មី និងការថ្មី។'), themes: [{ name: two('A new thing', 'ការថ្មី'), say: two('Something new is starting.', 'អ្វីមួយថ្មីកំពុងចាប់ផ្ដើម។'), words: [2, 3] }, { name: two('One river', 'ទន្លេតែមួយ'), say: two('Both campuses drink from it.', 'មូលដ្ឋានទាំងពីរផឹកពីវា។'), words: [1] }] });
+  await p.click('[data-icw="refresh"]'); await p.waitForSelector('#icwSumGo'); ok('the card offers to find the common theme', /common/i.test(await txt(p, '#icwSum')));
+  await p.click('#icwSumGo'); await p.waitForSelector('.icwSumT'); await p.waitForTimeout(300);
+  ok('the thread and the themes with how many words', /something new/.test(await txt(p, '#icwSum')) && /A new thing\s*2/.test(await txt(p, '.icwThemes')) && (await over(p)) <= 1);
+  await p.evaluate(() => document.getElementById('icwSum').scrollIntoView()); await shot(p, '5-summary');
+  ok('not on the big screen yet', !(await tv.$('.tvSumT')));
+  await p.click('#icwSumShow'); await p.waitForSelector('#icwSumIsOn'); await tv.waitForSelector('.tvSumT', { timeout: 9000 });
+  ok('shown: the big screen has the thread, and every word under its theme', /something new/.test(await txt(tv, '.tvSumT')) && (await tv.$$('.tvTheme')).length === 2 && (await tv.$$('.tvWord')).length === 3 && /river flowing/.test(await txt(tv, '#feed')));
+  await shot(tv, '6-big-screen-summary');
+  await call('icpWords', ['ina', '1234', 'save', { id, open: true }]); await call('icpWordPlay', [tok, 'add', { text: 'One more word' }]); await tv.waitForTimeout(4700);
+  ok('a word after the summary still shows', /One more word/.test(await txt(tv, '#feed')) && /Just in/.test(await txt(tv, '#feed')));
+  await p.click('[data-icw="refresh"]'); await p.waitForSelector('#icwSumNew'); ok('… and the card says one came in after', /1 word came in/.test(await txt(p, '#icwSumNew')));
+  await p.click('#icwSumEdit'); await p.fill('#icwS_titleen', 'A new river'); await p.click('#icwSumSave'); await p.waitForTimeout(700); ok('the wording can be changed', /A new river/.test(await txt(p, '.icwSumT')));
+  const plain = await p.evaluate(() => icwPlain_(S.icw.b)); ok('copied as text: the thread and every word', /A new river/.test(plain) && /river flowing/.test(plain) && /ផ្លូវថ្មី/.test(plain) && /One more word/.test(plain), plain);
+  const dc = await phCtx.newPage(); dc.on('pageerror', (e) => errs.push('doc: ' + e)); await dc.goto(await p.getAttribute('#icwPdf', 'href')); await dc.waitForSelector('.docSum');
+  ok('the page to print: the thread, the themes, every word', /A new river/.test(await txt(dc, '.docSum')) && (await dc.$$('.docW')).length === 4 && !!(await dc.$('#print')) && (await over(dc)) <= 1); await shot(dc, '7-document');
+  await dc.goto(BASE + '/pray.html?b=' + encodeURIComponent(tok)); await dc.waitForSelector('#sumCard'); ok('a phone has it on top of the words', /A new river/.test(await txt(dc, '#sumCard')) && (await over(dc)) <= 1); await shot(dc, '8-phone-summary'); await dc.close();
+  delete process.env.ANTHROPIC_API_KEY;
+}
 await p.click('#icwNew'); await p.waitForTimeout(300); ok('another board can be made for another week', !!(await p.$('#icwForm')));
 await p.close(); await ph.close(); await tv.close();
 
