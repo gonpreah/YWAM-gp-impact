@@ -3634,7 +3634,7 @@ async function goalTicksTasks_(s, items) {
     await mutateKey_('gpTasks', {}, function (d) {
       hit = []; rocks = []; boards = [];
       (Array.isArray(d.tasks) ? d.tasks : []).forEach(function (t) {
-        if (ids.indexOf(t.id) === -1 || t.done || t.status === 'request' || t.status === 'declined' || !((t.assignees || []).indexOf(s.id) > -1 || t.by === s.id)) return;
+        if (ids.indexOf(t.id) === -1 || t.done || t.status === 'request' || t.status === 'declined' || !((t.assignees || []).indexOf(s.id) > -1 || t.by === s.id || (!(t.assignees || []).length && gptIn_(s, (d.lists || []).find(function (l) { return l.id === t.listId; }) || {})))) return;   // mine, or nobody's in a team of mine: I starred it, I did it
         t.done = true; t.doneAt = t.updated = new Date().toISOString(); t.doneBy = s.id; hit.push(t.id); if (t.rockId) rocks.push(t.rockId); if (t.leadId) boards.push(t.leadId);
       });
       return hit.length ? { ok: true } : { abort: true, ok: true };
@@ -3646,9 +3646,9 @@ async function goalTicksTasks_(s, items) {
 }
 async function goalFollowsTask_(s, t) {
   try {
-    /* whoever ticked it and whoever it was given to (ticked for them in a meeting), this week's goals and next week's */
-    const ref = 'task|' + t.id, who = [s.id].concat(t.assignees || []), wks = [baseToday_(), addDays_(baseToday_(), 7)].map(function (d) { return weekYear_(d) + '-' + isoWeek_(d); });
-    const mine = function (r) { return who.indexOf(r.staffId) > -1 && wks.indexOf(yearOf_(r) + '-' + Number(r.week)) > -1; };
+    /* everyone who has it in their goals — anyone who sees a task can star it — this week's and next week's */
+    const ref = 'task|' + t.id, wks = [baseToday_(), addDays_(baseToday_(), 7)].map(function (d) { return weekYear_(d) + '-' + isoWeek_(d); });
+    const mine = function (r) { return wks.indexOf(yearOf_(r) + '-' + Number(r.week)) > -1; };
     const want = function (rows) { return rows.some(function (r) { return mine(r) && (r.items || []).some(function (i) { return i.ref === ref && !!i.done !== !!t.done; }); }); };
     if (!want(await getGoals_())) return null;
     let rows = [];
@@ -9522,7 +9522,7 @@ async function runReminders(now) {
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
-export { runGameBank, runLevelBank, runStarterSets, runStarterGone, runLearnGone };
+export { runGameBank, runLevelBank, runStarterSets, runStarterGone, runLearnGone, runIssuesHome };
 export { runPoipetEos, runBoardScore, runDutyKm };
 export { hospLeftSweep_ as runHospLeftSweep };
 export { stuNameSim_ };
@@ -24486,6 +24486,34 @@ async function runLearnGone() {
     return Object.assign({ ok: true }, out);
   });
 }
+/* "I'm stuck" on a task of one's own used to land on the whole team's issues, or on leadership's agenda (30 Dec 2026, Andrew: "other people's issues show
+   up … it should just be specific to your own thing"). Once: each one whose task is in its writer's own list goes back to them, private, and so does a
+   project made from one that has no tasks in it. What moved is kept in `once:issuesHome`. */
+async function runIssuesHome() {
+  return requestScope.run(new Map(), async function () {
+    const flag = await readJSON('once:issuesHome', null); if (flag && flag.at) return { ok: true, already: true };
+    const g = await getGpt_(), mineL = {}, cap = function (x) { const m = /^(?:Stuck: |ជាប់គាំង៖ )([\s\S]+)$/.exec(String((x && x.title) || '')); return m ? m[1].trim() : ''; };
+    g.lists.forEach(function (l) { if (l.scope === 'personal') mineL[l.id] = l.ownerId; });
+    const isOwn = function (x, by) { const w = cap(x); return !!w && !!by && g.tasks.some(function (t) { return !t.projId && !t.rockId && mineL[t.listId] === by && String(t.title).trim() === w; }); };
+    const now = new Date().toISOString(), out = { issues: [], projects: [], cards: [] }, back = [];
+    for (const c of CAMPUS_IDS_) { let got = [];
+      const w = await mutateKey_(leadKey_(c), {}, function (d) { got = []; if (!Array.isArray(d.cards)) return { abort: true, ok: true };
+        d.cards = d.cards.filter(function (k) { if (!k || k.topic !== 'issue' || k.fromIssue || k.toProj || k.doneAt || (k.tasks || []).length || !isOwn(k, k.createdBy)) return true; got.push(k); return false; });
+        return got.length ? { ok: true } : { abort: true, ok: true }; });
+      if (!w || !w.ok) return { ok: false, err: 'cards' };
+      got.forEach(function (k) { out.cards.push(k.id); back.push({ id: 'is_' + k.id, campus: c, dept: PERSONAL_ROCK_DEPT, ministry: '', owner: k.createdBy, title: k.title, note: k.notes || '', status: 'open', by: k.createdBy, at: k.created || now }); }); }
+    const w = await mutateKey_('projects', {}, function (d) { projFix_(d); out.issues = []; out.projects = [];
+      back.forEach(function (b) { if (!d.issues.some(function (i) { return i.id === b.id; })) d.issues.push(b); });
+      d.issues.forEach(function (i) { if (i.dept === PERSONAL_ROCK_DEPT || i.level || !isOwn(i, i.by)) return; out.issues.push(i.id);
+        const p = i.became && i.became.kind === 'project' && d.projects.find(function (y) { return y.id === i.became.id; });
+        if (p && p.title === i.title && p.dept !== PERSONAL_ROCK_DEPT && !g.tasks.some(function (t) { return t.projId === p.id; })) { out.projects.push(p.id); p.dept = PERSONAL_ROCK_DEPT; p.ministry = ''; p.owner = i.by; delete p.people; delete p.invited; delete p.invitedBy; p.updated = now; }
+        i.dept = PERSONAL_ROCK_DEPT; i.ministry = ''; i.owner = i.by; i.updated = now; });
+      return { ok: true }; });
+    if (!w || !w.ok) return { ok: false, err: 'issues' };
+    await writeJSON('once:issuesHome', Object.assign({ at: now }, out));
+    return Object.assign({ ok: true }, out);
+  });
+}
 function learnState_(r, X) {   // what they have ticked themselves: {n, of, id (the rock), steps: {step: done}}
   if (X.guide) return { n: Object.keys(guideOut_(r).done).length, of: GUIDE_STEPS.length, id: '', made: true, steps: {}, guide: true };
   const steps = {}; (X.tasks || []).forEach(function (t) { if (t && t.learn && t.by === r.id) steps[t.learn] = !!t.done || !!steps[t.learn]; });
@@ -29188,13 +29216,13 @@ async function projGlance_(s) {
   if (!(await betaOk_(s, 'projects'))) return null;
   const n = projCounts_((await getGpt_()).tasks), own = projOwn_(s), d = await getProj_();
   let iss = d.issues.filter(function (x) { return x.status === 'open' && x.level !== 'lead' && x.campus === s.campus && projTeam_(s, x) && (x.dept === PERSONAL_ROCK_DEPT || own.indexOf(x.dept + '|' + (x.ministry || '')) > -1 || (x.level === 'dept' && own.indexOf(x.dept + '|') > -1)); })
-    .map(function (x) { return { id: x.id, title: x.title, level: x.level || '', ministry: x.ministry || x.dept, by: x.by, at: (x.level === 'dept' && x.upAt) || x.at }; });
+    .map(function (x) { return { id: x.id, title: x.title, level: x.level || '', own: x.dept === PERSONAL_ROCK_DEPT || undefined, learn: x.learn || undefined, ministry: x.ministry || x.dept, by: x.by, at: (x.level === 'dept' && x.upAt) || x.at }; });
   const up = deptOf_(s) === LEADERSHIP_DEPT ? iss.filter(function (x) { return x.level === 'dept' && x.by !== s.id; }).slice(-20) : [];
-  if (deptOf_(s) === LEADERSHIP_DEPT || s.isAdmin) iss = iss.filter(function (x) { return x.level === 'dept'; });   // a leader's Issues are the leadership team's, and what was pushed up to them on its way there (24 Dec 2026, Andrew)
+  if (deptOf_(s) === LEADERSHIP_DEPT || s.isAdmin) iss = iss.filter(function (x) { return x.level === 'dept' || (x.own && !x.learn); });   // a leader's Issues are the leadership team's, and what was pushed up to them on its way there (24 Dec 2026, Andrew)
   if (canLead_(s)) iss = iss.concat(projLeadCards_(await readJSON(leadKey_(s.campus), {}), s.campus).issues.map(function (x) { return { id: x.id, title: x.title, level: 'lead', ministry: LEADERSHIP_DEPT, by: x.by, at: x.at }; }));
   iss.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
   return { issueN: iss.length, issues: iss.slice(0, 6), up: up, mine: d.projects.filter(function (x) { return (x.owner === s.id || inPeople_(s, x)) && x.status !== 'done' && projTeam_(s, x); }).slice(0, 20)
-    .map(function (x) { const c = n[x.id] || { n: 0, done: 0 }; return { id: x.id, title: x.title, status: x.status, due: x.due || '', taskN: c.n, taskDone: c.done }; }) };
+    .map(function (x) { const c = n[x.id] || { n: 0, done: 0 }; return { id: x.id, title: x.title, sample: x.sample || undefined, status: x.status, due: x.due || '', taskN: c.n, taskDone: c.done }; }) };
 }
 async function getProjects(username, pin) { const a = await projAuth_(username, pin); return a.out || projOut_(a.s); }
 /* the team named by a new project or issue: my own ministry's when none is */
@@ -29258,6 +29286,7 @@ async function saveProject(username, pin, x) {
     if (!prev && rid) rec.rid = rid;
     if (prev && move) { rec.campus = pl.campus; rec.dept = pl.dept; rec.ministry = pl.ministry || ''; if (alone) delete rec.rockId; }   // on its own, it is no part of a team's rock
     if (prev && prev.km && title !== prev.title) delete rec.km;
+    if (rec.sample && (x.sample === false || title !== prev.title)) { delete rec.sample; delete rec.smpN; if (rec.note === SMP_NOTE.en) { rec.note = ''; if (rec.km) rec.km.note = ''; } }   // made their own: no longer a sample
     if (x.note !== undefined || !prev) rec.note = String(x.note == null ? '' : x.note).trim().slice(0, PROJ_MAX.note);
     if (x.due !== undefined || !prev) rec.due = isDate_(x.due) ? x.due : '';
     if (x.time !== undefined || !prev) rec.time = rec.due ? gptTime_(x.time) : '';
@@ -29309,7 +29338,7 @@ async function saveIssue(username, pin, x) {
   const s = a.s; x = x && typeof x === 'object' ? x : {};
   const id = str_(x.id, 90) || '', now = new Date().toISOString(), decision = dutyText_(x.decision, PROJ_MAX.note), rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '';
   let pl = null;
-  if (!id) { pl = projPlace_(s, x); if (pl.dept === PERSONAL_ROCK_DEPT || !projPlaceOk_(s, pl)) return { ok: false, err: 'not_authorized' }; }
+  if (!id) { pl = projPlace_(s, x); if (pl.dept !== PERSONAL_ROCK_DEPT && !projPlaceOk_(s, pl)) return { ok: false, err: 'not_authorized' }; }
   const title = dutyText_(x.title, PROJ_MAX.title); if (!id && !title) return { ok: false, err: 'bad_title' };
   if (id.indexOf('lc:') === 0 || (pl && pl.dept === LEADERSHIP_DEPT)) {   // leadership's: the meeting's own agenda
     const campus = pl ? pl.campus : s.campus;
@@ -29331,7 +29360,7 @@ async function saveIssue(username, pin, x) {
     if (!id) {
       if (rid && d.issues.some(function (y) { return y.rid === rid && y.by === s.id; })) return { abort: true, ok: true };
       if (d.issues.length >= PROJ_MAX.issues) return { abort: true, ok: false, err: 'too_many' };
-      d.issues.push({ id: meetId_('is_'), campus: pl.campus, dept: pl.dept, ministry: pl.ministry, title: title, note: dutyText_(x.note, PROJ_MAX.note), status: 'open', by: s.id, at: now, rid: rid });
+      d.issues.push(Object.assign({ id: meetId_('is_'), campus: pl.campus, dept: pl.dept, ministry: pl.ministry, title: title, note: dutyText_(x.note, PROJ_MAX.note), status: 'open', by: s.id, at: now, rid: rid }, pl.dept === PERSONAL_ROCK_DEPT ? { owner: s.id } : {}));   // my own: nobody else is sent it (projMine_)
       return { ok: true };
     }
     const it = d.issues.find(function (y) { return y.id === id; });

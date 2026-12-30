@@ -9988,3 +9988,11 @@ On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a 
 - **Leave** (↩ on its page, or the list's ⋮) takes me off its open tasks too, unless it is my own team's. An owner can't leave their own. A face still asked says "waiting".
 - A task's ⋯ "I'm stuck — ask for help" (it read "Something is in the way", which nobody understood) marks it ⚠️ Stuck and makes an issue; opened, it says so, with **Not stuck any more**.
 - tests/test-gp-tasks.mjs, test-projects.mjs, test-gp-todo-ui.mjs.
+- **A practice project says SAMPLE** (Andrew, the same day: "make sure that it shows that it's a sample"): `gdSmp_` beside its name wherever `gdTag_` draws, on a task's chip and on My Home; its page says what it is for, with
+  **Make it ours** (`saveProject {sample:false}`; a new name does the same). **Every task has its ☆**, whoever it is given to (it was only mine and those I made, so two people saw stars on different tasks).
+
+## Issues: my own are private, the rest are my team's (30 Dec 2026, Andrew: "it should just be specific to your own thing … showing like a little lock")
+- An issue may be **Just me** (`dept '_me'`, `owner`; `saveIssue {dept:'_me'}`): sent to nobody else, admins and leaders included, shown first under 🔒 Just me. ＋ asks **Whose issue is it?** and starts on Just me (`#gdIFor`, `gdIFor_`: my
+  teams; Leadership team for Campus Leadership). Made a project or rock, it stays theirs alone; "Give to my team" as before.
+- **"I'm stuck" on a task of one's own makes a private issue** (it went to the whole ministry, or onto leadership's agenda); a task of a team's list, project or rock goes to that team. It asks first, since the button sits above Delete.
+- `runIssuesHome` (hourly, once: `once:issuesHome`) sent back the ones that had already landed on a team: those whose task is in the writer's own list, and an empty project made from one.

@@ -11665,4 +11665,4 @@ Read out by a screen reader; {name} is the page it goes to.
 ## 326. People in a project or rock (Dec 2026) — draft Khmer, inline in teams/94-gptodo.js (GD_TX: pplAdd, pplQ, pplS) and PUSH_TEXT.projIn
 
 ## 327. Asked into a list, project or rock; a stuck task (30 Dec 2026)
-In the files, {en, km}, drafts: 12-tasks.js `GPT_INV_TX` (asks you to join, Accept, Decline, Leave, waiting, You are in…, You left…); 94-gptodo.js `GD_TX` (pplS, stuck, isStuck, unstuck and their second lines); api.js `PUSH_TEXT` (projIn, shareNo, shareLeft).
+In the files, {en, km}, drafts: 12-tasks.js `GPT_INV_TX` (asks you to join, Accept, Decline, Leave, waiting, You are in…, You left…); 94-gptodo.js `GD_TX` (pplS, stuck, isStuck, unstuck and their second lines); api.js `PUSH_TEXT` (projIn, shareNo, shareLeft). Also the sample project words (smp, smpT, smpS, smpOwn, smpDone). And whose issue it is (iMine, iMineS, iWho, iForMe, iForTeam, stuckQ, stuckQMe).

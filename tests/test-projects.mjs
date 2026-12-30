@@ -234,8 +234,11 @@ ok('gone, its task kept on its own', r.ok && !pj(r, 'New patio') && mem.gpTasks.
   ok('again makes nothing more', (await call('adminSampleProjects', ['ada', '1234', 'make'])).projects === 0);
   const cam = await call('getProjects', ['cam', '1234']), cs = cam.projects.filter((p) => p.sample); ok('the Cafe sees its own two, with nobody on the tasks', cs.length === 2 && cs.every((p) => p.ministry === 'Cafe' && p.campus === 'siemreap' && p.taskN === 4) && mem.gpTasks.tasks.filter((t) => t.projId === cs[0].id).every((t) => !t.assignees.length && !t.due && t.km), cs);
   const one = mem.gpTasks.tasks.find((t) => t.projId === cs[0].id); await call('saveGpTask', ['cam', '1234', { id: one.id, title: one.km }]); ok('its Khmer sent back as read changes nothing', mem.gpTasks.tasks.find((t) => t.id === one.id).title === one.title);
-  await call('saveGpTask', ['cam', '1234', { id: one.id, title: 'My own words', assignees: ['st_c'] }]); const o2 = mem.gpTasks.tasks.find((t) => t.id === one.id); ok('… worded by them, it is theirs', o2.title === 'My own words' && !o2.km && o2.assignees[0] === 'st_c');
+  await call('saveGpTask', ['cam', '1234', { id: one.id, title: 'My own words', assignees: ['st_c'] }]); const o2 = mem.gpTasks.tasks.find((t) => t.id === one.id); ok('… worded by them, it is theirs', cs[0].sample && o2.title === 'My own words' && !o2.km && o2.assignees[0] === 'st_c');
   await call('deleteProject', ['cam', '1234', cs[1].id]); await call('adminSampleProjects', ['ada', '1234', 'make']); ok('one they deleted does not come back', !mem.projects.projects.some((p) => p.id === cs[1].id));
+  { const md = (await call('getProjects', ['mia', '1234'])).projects.filter((p) => p.sample); await call('saveProject', ['mia', '1234', { id: md[0].id, sample: false }]); await call('saveProject', ['mia', '1234', { id: md[1].id, title: 'Our own film' }]);
+    const a = mem.projects.projects.find((p) => p.id === md[0].id), b = mem.projects.projects.find((p) => p.id === md[1].id); ok('“Make it ours”, or a new name, and it is no sample any more', a && !a.sample && !a.note && a.km.title && b && !b.sample && b.title === 'Our own film' && !b.note, [a, b]);
+    const ft = mem.gpTasks.tasks.find((t) => t.projId === md[0].id); const wk = await call('saveGoals', ['mia', '1234', 1, [{ text: ft.title, ref: 'task|' + ft.id, pct: 100, done: true }]]); ok('a team task nobody has, starred and finished as my goal, is ticked', mem.gpTasks.tasks.find((t) => t.id === ft.id).done, wk); }
   const rm = await call('adminSampleProjects', ['ada', '1234', 'remove']); ok('remove takes away what nobody touched, and leaves what they did', rm.ok && mem.projects.projects.filter((p) => p.sample).map((p) => p.id).join() === cs[0].id && mem.gpTasks.tasks.filter((t) => t.projId === cs[0].id).length === 4, [rm, mem.projects.projects.filter((p) => p.sample).map((p) => p.id)]); }
 console.log('=== the meeting board’s projects are the shared ones ===');
 { const D = P('dee'); let q = await call('saveLeadRock', [...D, { title: 'Staff Offsite', owner: 'st_o', status: 'on' }]); const rk = q.rocks.find((x) => x.title === 'Staff Offsite').id;
@@ -264,6 +267,24 @@ console.log('=== moving a project to another team, or to its owner alone ===');
   ok('only the owner sees it now', !!pj(await call('getProjects', P('cam')), 'Mover') && !pj(await call('getProjects', P('mia')), 'Mover') && !pj(await call('getProjects', P('dee')), 'Mover') && !pj(await call('getProjects', P('ada')), 'Mover'));
   r = await call('saveProject', [...P('dee'), { id: m, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe' }]); ok('and nobody can pull it back out of their list', r.err === 'not_found', r);
   r = await call('saveProject', [...P('cam'), { id: m, ...CAFE }]); ok('the owner can give it back to the team', r.ok && row(m).ministry === 'Cafe' && row(m).owner === 'st_c' && listOf('Mover task').ministry === 'Cafe', row(m));
+}
+console.log('=== an issue of one’s own is private (30 Dec 2026, Andrew) ===');
+{
+  r = await call('saveIssue', [...P('cam'), { dept: '_me', title: 'I am always tired' }]); const id = mem.projects.issues.find((x) => x.title === 'I am always tired').id, sees = async (u) => (await call('getProjects', P(u))).issues.some((x) => x.id === id);
+  ok('its writer sees it; no teammate, director or admin does', r.ok && await sees('cam') && !(await sees('dee')) && !(await sees('oli')) && !(await sees('ada')) && !(await sees('mia')));
+  ok('nor settle it', (await call('saveIssue', [...P('ada'), { id, status: 'solved' }])).err === 'not_found' && (await call('issueMove', [...P('dee'), id, 'up'])).ok === false);
+  ok('it is on their own Home', (await call('getMyBoot', P('cam'))).proj.issues.some((x) => x.id === id && x.own));
+  r = await call('projConvert', [...P('cam'), { kind: 'issue', id, to: 'project' }]); ok('made a project, that is theirs alone too', r.ok && mem.projects.projects.find((x) => x.id === r.made.id).dept === '_me' && !(await call('getProjects', P('ada'))).projects.some((x) => x.id === r.made.id), r.made);
+  /* the ones that had landed on a team go home, once */
+  await call('getGpTasks', P('cam')); const own = mem.gpTasks.lists.find((l) => l.scope === 'personal' && l.ownerId === 'st_c'), at = '2026-12-30T04:00:00.000Z', iss = (o) => Object.assign({ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', note: '', status: 'open', by: 'st_c', at }, o);
+  mem.gpTasks.tasks.push({ id: 'h1', listId: own.id, title: 'Buy clothes', done: false, assignees: [], status: 'open', by: 'st_c', created: at }, { id: 'h2', listId: own.id, title: 'Talk with Nina', done: false, assignees: [], status: 'open', by: 'st_c', created: at });
+  mem.projects.projects.push({ id: 'pj_h', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', owner: 'st_o', title: 'Stuck: Buy clothes', status: 'todo', by: 'st_o', at, updated: at });
+  mem.projects.issues.push(iss({ id: 'is_h1', title: 'Stuck: Buy clothes', status: 'became', became: { kind: 'project', id: 'pj_h' } }), iss({ id: 'is_h2', title: 'Stuck: Fix the grinder' }), iss({ id: 'is_h3', title: 'The fridge leaks' }));
+  const B = mem['leadBoard:siemreap'] || (mem['leadBoard:siemreap'] = { cols: [], cards: [] }); B.cards = B.cards || []; B.cards.push({ id: 'lc_h', title: 'Stuck: Talk with Nina', topic: 'issue', type: 'agenda', col: 'x', createdBy: 'st_c', created: at }, { id: 'lc_k', title: 'Noise at night', topic: 'issue', type: 'agenda', col: 'x', createdBy: 'st_c', created: at });
+  const g = await api.runIssuesHome(), I = (k) => mem.projects.issues.find((x) => x.id === k);
+  ok('a personal task’s issue goes back to its writer, with the empty project made from it', g.ok && I('is_h1').dept === '_me' && I('is_h1').owner === 'st_c' && mem.projects.projects.find((x) => x.id === 'pj_h').owner === 'st_c' && mem.projects.projects.find((x) => x.id === 'pj_h').dept === '_me', g);
+  ok('… off leadership’s agenda too', !mem['leadBoard:siemreap'].cards.some((c) => c.id === 'lc_h') && I('is_lc_h').owner === 'st_c' && mem['leadBoard:siemreap'].cards.some((c) => c.id === 'lc_k'));
+  ok('the team’s own issues stay', I('is_h2').ministry === 'Cafe' && I('is_h3').ministry === 'Cafe'); ok('once', (await api.runIssuesHome()).already === true);
 }
 console.log('=== people added to a project or a rock (30 Dec 2026, Andrew) ===');
 {

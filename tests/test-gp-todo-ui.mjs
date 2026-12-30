@@ -204,8 +204,10 @@ await p.evaluate(() => { const L = S.gpt.lists.find((l) => l.title === 'GP app i
   await m.evaluate(() => { gdGo_('projects', 'list|' + S.gpt.lists.find((l) => l.title === 'GP app ideas').id); }); await w(m, 300); await shot(m, 'inv-leave'); await act(m, '#gdIn [data-gtans^="leave"]'); await w(m, 900); ok('Leave: out of it, and it is off her page', !mem.gpTasks.lists.find((l) => l.title === 'GP app ideas').members.length && !/GP app ideas/.test(await m.innerText('#gdPage'))); await m.context().close(); }
 
 /* issues */
-await act(p, '#gdTabs [data-gdv="issues"]'); await act(p, '#gdPlus'); await p.fill('#gdIIn', 'The balls keep going flat'); await act(p, '[data-gda="igo"]'); await w(p, 300);
-await act(p, '#gdPage [data-gda="newi"]'); await p.fill('#gdIIn', 'Nobody books the field'); await act(p, '[data-gda="igo"]'); await w(p, 300); await shot(p, '16-issues');
+await act(p, '#gdTabs [data-gdv="issues"]'); await act(p, '#gdPlus'); await p.fill('#gdIIn', 'I run out of time'); await shot(p, 'iss-new'); ok('a new issue is mine alone unless I say so', /Only you|only you/.test(await p.innerText('.gdIForS'))); await act(p, '[data-gda="igo"]'); await w(p, 300);
+{ const i = mem.projects.issues.find((y) => y.title === 'I run out of time'); ok('… kept private, with a lock', i.dept === '_me' && i.owner === 'dara' && /🔒 Only you/.test(await p.innerText('[data-gdissue="' + i.id + '"]')), i); }
+await act(p, '#gdPage [data-gda="newi"]'); await p.fill('#gdIIn', 'The balls keep going flat'); await act(p, '#gdIFor .gdPill:nth-child(2)'); ok('typing is kept when I pick my team', (await p.inputValue('#gdIIn')) === 'The balls keep going flat'); await act(p, '[data-gda="igo"]'); await w(p, 300);
+await act(p, '#gdPage [data-gda="newi"]'); await p.fill('#gdIIn', 'Nobody books the field'); await act(p, '#gdIFor .gdPill:nth-child(2)'); await act(p, '[data-gda="igo"]'); await w(p, 300); await shot(p, '16-issues');
 const is = (t) => mem.projects.issues.find((y) => y.title === t);
 await act(p, '[data-gdissue="' + is('The balls keep going flat').id + '"] [data-gda="itask"]'); await p.fill('#gdQ', 'Buy a better pump @kim'); await w(p, 100); await act(p, '#gdQGo'); await w(p, 900);
 x = T('Buy a better pump');
@@ -214,7 +216,7 @@ await act(p, '[data-gdissue="' + is('Nobody books the field').id + '"] [data-gda
 ok('an issue becomes a project, and asks how important', mem.projects.projects.some((y) => y.title === 'Nobody books the field') && !!(await p.$('[data-gda="setpr"]')) && is('Nobody books the field').status === 'became'); await act(p, '#gdSheet [data-gda="setpr"][data-gdv="soon"]');
 /* stuck */
 await go(p, 'today'); await act(p, '#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'); await act(p, '[data-gda="stuck"]'); await w(p, 700);
-ok('a stuck task makes an issue, and says it is stuck', mem.projects.issues.some((y) => y.title === 'Stuck: Buy whistles') && T('Buy whistles').stage === 'stuck'); await go(p, 'today'); ok('the row says Stuck', /⚠️ Stuck/.test(await p.innerText('#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'))); await act(p, '#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'); ok('opened, it says what that means', /Issues page/.test(await p.innerText('#gdStuck'))); await shot(p, 'stuck'); await act(p, '[data-gda="unstuck"]'); await w(p, 600); ok('… and one tap takes it off', !T('Buy whistles').stage && !(await p.$('#gdStuck'))); await act(p, '#gdSheet [data-gda="close"]');
+ok('a stuck task makes an issue, and says it is stuck', mem.projects.issues.some((y) => y.title === 'Stuck: Buy whistles' && y.dept === '_me' && y.owner === 'dara') && T('Buy whistles').stage === 'stuck'); await go(p, 'today'); ok('the row says Stuck', /⚠️ Stuck/.test(await p.innerText('#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'))); await act(p, '#gdDays .gdB[data-gdid="' + T('Buy whistles').id + '"]'); ok('opened, it says what that means', /Issues page/.test(await p.innerText('#gdStuck'))); await shot(p, 'stuck'); await act(p, '[data-gda="unstuck"]'); await w(p, 600); ok('… and one tap takes it off', !T('Buy whistles').stage && !(await p.$('#gdStuck'))); await act(p, '#gdSheet [data-gda="close"]');
 /* tick, and the week's goal goes with it */
 await act(p, '#gdTop3 [data-gda="tick"]'); await w(p, 700);
 ok('ticked in my top 3: the task and the week’s goal are done', T('Buy whistles').done && goals('dara').find((g) => g.ref === 'task|' + T('Buy whistles').id).pct === 100); await shot(p, '17-inbox');
@@ -329,6 +331,16 @@ ok('no script errors', !errs.length, errs.slice(0, 4));
   await k.context().close();
 }
 
+/* ---- a sample says it is one; every task has its star (30 Dec 2026) ---- */
+{
+  const now = new Date().toISOString(), P = { id: 'smp_x_1', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', owner: 'nel', title: 'Practice day', note: 'A project to practise on.', km: { title: 'ថ្ងៃហាត់', note: '' }, sample: true, smpN: 1, due: '', status: 'todo', by: 'nel', at: now, updated: now };
+  mem.projects.projects.push(P); const L = mem.gpTasks.lists.find((l) => l.scope === 'ministry' && l.ministry === 'Sports');
+  mem.gpTasks.tasks.push({ id: 'smp_t1', listId: L.id, title: 'Bring the cones', notes: '', due: '', time: '', done: false, assignees: ['nel'], assignedAt: {}, status: 'open', created: now, by: 'nel', updated: now, order: 0, projId: P.id });
+  const s = await open('dara'); await s.waitForSelector('#gdPage'); await s.evaluate(() => { gdGo_('projects'); S.gd.kt = 'team'; S.gd.look = 'list'; render(); }); await w(s, 400); if (await s.$('#gdTheirs')) { await s.click('#gdTheirs'); await w(s, 400); } ok('SAMPLE on it in Projects', /Practice day\s+SAMPLE/.test(await s.innerText('#gdPage'))); await shot(s, 'smp-list');
+  await go(s, 'projects', 'project|' + P.id); await shot(s, 'smp-one'); ok('its page says it is to practise on, with Make it ours', /sample to practise on/.test(await s.innerText('#gdSmp')) && !!(await s.$('#gdSmp [data-gda="smpown"]')));
+  ok('a task given to someone else, made by someone else, has its star', !!(await s.$('[data-gdrow="smp_t1"] .gdStar')));
+  await act(s, '#gdSmp [data-gda="smpown"]'); await w(s, 700); ok('Make it ours: the mark is gone', !(await s.$('#gdSmp')) && !mem.projects.projects.find((x) => x.id === P.id).sample); await s.context().close();
+}
 /* ---- people in a private project ---- */
 {
   mem.staff.push(mk({ id: 'lin', name: 'Lin Skills', username: 'lin', dept: 'Skills Training', ministry: 'HR' }));
