@@ -171,7 +171,8 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   await page.click('#gtShareList'); await page.waitForTimeout(300);
   await page.fill('[data-ppickq="share"]', 'kan'); await page.waitForTimeout(200);
   await page.click('[data-ppickit="share|c2"]'); await page.waitForTimeout(700);
-  ok('adding Kanha shares it with her — a chip with ×, and the server knows', (mem.gpTasks.lists.find(l => l.id === rd.id).members || []).join() === 'c2' && !!(await page.$('[data-ppickrm="share|c2"]')));
+  ok('adding Kanha asks her — a chip with ×, marked waiting, and the server knows', (mem.gpTasks.lists.find(l => l.id === rd.id).invited || []).join() === 'c2' && !!(await page.$('[data-ppickrm="share|c2"]')) && /waiting/.test(await page.$eval('#gtShareSheet, .gtSheet', e => e.innerText)));
+  await page.evaluate((id) => { gptListById_(id).members=['c2']; gptListById_(id).invited=[]; }, rd.id); { const L=mem.gpTasks.lists.find(l => l.id === rd.id); L.members=['c2']; delete L.invited; }
   await page.click('#gtShareScrim'); await page.waitForTimeout(200);
   ok('… and the list says who it is shared with', /Shared with Kanha/.test(await page.$eval('.gtListHead', e => e.innerText)));
   await page.click('.gtTab[data-gptlist="' + cafeL.id + '"]'); await page.waitForTimeout(300);

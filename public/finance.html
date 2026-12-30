@@ -4403,7 +4403,7 @@ function attUpload_(file){
         if(!d || !d.ok) throw new Error((d && d.err) || 'error');
         upId=d.id; if(d.done){ ATT=d.att||ATT; return true; } return step(n+1); }); };
     return step(0);
-  }).then(function(){ S.attBusy=''; S.attF={ title:'', date:'', note:'' }; render(); toast('📎 Added — it shows at the bottom of the Dashboard'); })
+  }).then(function(){ S.attBusy=''; (S.foldOpen=S.foldOpen||{}).att=true; S.attF={ title:'', date:'', note:'' }; render(); toast('📎 Added — it shows at the bottom of the Dashboard'); })
   .catch(function(e){ S.attBusy=''; render(); var m=e && e.message;
     toast(m==='bad_type' ? 'That kind of file can’t be added' : m==='too_large' ? 'That file is too big' : m==='too_many' ? 'There are too many attachments — remove an old one first' : m==='not_authorized' ? 'Only the Finances office can add attachments' : 'It couldn’t be added — check the connection and try again'); });
 }
