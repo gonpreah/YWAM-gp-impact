@@ -10006,3 +10006,14 @@ On the page: faces and **＋ Add people** (`#gdIn`, sheet `ppl`), the same on a 
   Claude with a Connect Claude key reads the same list (`appReports`).
 - tests/test-popup-ui.mjs (`POP_SHOTS=<folder>`).
 - **Project | Rock | List is in the New sheet's sticky head** (`kinds` in gdSheetHtml_, `.gdTopH > .gdKinds`; just the names while typing, in the title's place held sideways): the keyboard used to scroll it away. tests/test-gp-tasks-fit-ui.mjs.
+
+## Before an improvement plan: the mentor, then leadership together (teams/33-pip.js, api.js pipCare; 30 Dec 2026, Andrew)
+"The mentor will first kind of evaluate … if it's a bigger issue … they'll put the PIP up into the leadership team … discuss it in their meeting together as a group, and then
+decide" — "then the mentor will push that to the person … and goes through the process with them". Where the improvement-plan notes above say a mentor starts one, this is how it is.
+- **The mentee's page** (`#pipMentee[data-pcst]`): 1 You and them (notes only the mentor reads, three ticks, a hint whether it is bigger) → 2 **Bring it to leadership** → 3 the plan, which the
+  mentor writes and shares. A mentor's `pipSave` answers `ask_leadership` until leadership says yes. HR, Campus Directors and the department's director may still start one directly.
+- **Leadership's agenda** (`pipAgendaHtml_`, `#pcAgenda`; " · 🔒 n" on the agenda's row, `pcUpSay_`): the notes, what we decided, Start an improvement plan | Keep walking with them. The mentor hears
+  by push and the bell. Anyone in Campus Leadership of that campus decides, never the mentor alone nor the person.
+- **Never a card on the board**: cards are read by the Advisory Board, GP Tasks and the meeting's record. Blob `pipCare`; the person is never sent any of it, even when in Campus Leadership.
+- **Signing**: the person types their name (`ack.name`, push `pipSigned`); changing the plan's words after that clears it, so they sign again.
+- tests/test-pip.mjs, test-pip-ui.mjs (`PIP_SHOTS=<folder>`). Words {en, km} in `PC_TX`, Khmer a draft.

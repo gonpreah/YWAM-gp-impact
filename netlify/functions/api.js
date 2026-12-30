@@ -8843,7 +8843,7 @@ async function p360Glance_(s) {
    mentor; Campus Leadership on the person's campus (the Campus Directors and their department's director);
    anyone with HR and admins. Nobody else: not a teammate, not the roster or a profile, not the board,
    never an applicant (verifyStaff_ refuses them). A leader starts one only for active staff — a mentor only for
-   their own mentees, Campus Leadership for their campus as above, HR / admins for anyone on staff — and one open plan (draft / active / extended) each. */
+   their own mentees and only once leadership has agreed (pipCare, below), Campus Leadership for their campus as above, HR / admins for anyone on staff — and one open plan (draft / active / extended) each. */
 const PIP_OPEN = ['draft', 'active', 'extended'];
 const PIP_RATINGS = ['met', 'progress', 'not'];
 const PIP_EVERY = ['week', '2weeks'];
@@ -8862,7 +8862,81 @@ function pipClOf_(person, me) {
 /* May `me` start a plan for `person`? */
 function pipCanStart_(me, person) {
   if (!me || !pipStaffOk_(person) || person.id === me.id) return false;
-  return hrTeam_(me) || pipMentorOf_(person, me) || pipClOf_(person, me);
+  return hrTeam_(me) || pipClOf_(person, me);   // a mentor: only once leadership has agreed to a plan (pipAgreed_)
+}
+/* Before a plan: the mentor, then leadership together (Dec 2026, Andrew: "the mentor will first kind of evaluate … if it's a bigger issue
+   and it requires more change in performance, then they'll put the PIP up into the leadership team … discuss it in their meeting together
+   as a group, and then decide"). Store 'pipCare', one open row a person: {id, staffId, campus, by, status watch | up | plan | back | done,
+   notes [{id, at, by, text}], signs {told, again, others}, upAt, decision {kind plan | mentor, note, by, at}, planId, at, updated}.
+   watch = the mentor's own notes, nobody else is ever sent them. up = on the leadership meeting's agenda: Campus Leadership of the
+   person's campus and admins read it. NEVER the person it is about, not even when they are in Campus Leadership; not HR as such, not the
+   Advisory Board, and never a card on the board (a card goes to the board's readers, GP Tasks and the meeting's record). */
+const PIP_CARE_SIGNS = ['told', 'again', 'others'], PIP_CARE_KEEP = 30;
+function pipCareLeader_(me, c) { return !!(me && c && c.staffId !== me.id && canLead_(me) && (me.isAdmin || me.campus === c.campus)); }
+function pipAgreed_(care, me, person) { return pipStaffOk_(person) && person.id !== me.id && pipMentorOf_(person, me) && care.some(function (c) { return c.staffId === person.id && c.status === 'plan'; }); }
+function pipCareOut_(rows, me, staff) {
+  const by = {}; staff.forEach(function (x) { by[x.id] = x; });
+  const since = new Date(Date.now() - PIP_CARE_KEEP * 864e5).toISOString();
+  return rows.map(function (c) {
+    const person = by[c.staffId]; if (!person || c.staffId === me.id || !pipStaffOk_(person) || c.status === 'done') return null;
+    const mentor = pipMentorOf_(person, me), lead = c.status !== 'watch' && pipCareLeader_(me, c) && (c.status === 'up' || String((c.decision || {}).at || '') > since);
+    if (!mentor && !lead) return null;
+    const nm = function (id) { return (by[id] || {}).name || ''; };
+    return { id: c.id, staffId: c.staffId, status: c.status, signs: c.signs || {}, upAt: c.upAt || '', at: c.at, byName: nm(c.by), iMentor: mentor, canDecide: c.status === 'up' && lead,
+      notes: (c.notes || []).map(function (n) { return { id: n.id, at: n.at, text: n.text, byName: nm(n.by) }; }),
+      decision: c.decision ? { kind: c.decision.kind, note: c.decision.note, at: c.decision.at, byName: nm(c.decision.by) } : null,
+      person: { id: person.id, name: person.name || '', photo: photoOf_(person), campus: person.campus || '', ministry: person.ministry || '', dept: person.dept || '' } };
+  }).filter(Boolean);
+}
+async function pipCare(username, pin, op, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const staff = await getStaff_(), now = new Date().toISOString();
+  let after = null;
+  const no = function (err) { return { abort: true, ok: false, err: err }; };
+  const res = await mutateKey_('pipCare', [], function (rows) {
+    const text = ooText_(x.text, 1500);
+    let c = op === 'note' ? rows.find(function (r) { return r.staffId === x.staffId && r.status !== 'done'; }) : rows.find(function (r) { return r.id === x.id && r.status !== 'done'; });
+    const person = staff.find(function (r) { return r.id === (c ? c.staffId : op === 'note' ? x.staffId : ''); });
+    if (op === 'decide') {
+      if (!c) return no('not_found');
+      if (!pipStaffOk_(person) || !pipCareLeader_(s, c)) return no('not_authorized');
+      if (c.status !== 'up') return no('decided');
+      if (x.kind !== 'plan' && x.kind !== 'mentor') return no('bad_kind');
+      c.status = x.kind === 'plan' ? 'plan' : 'back'; c.decision = { kind: x.kind, note: ooText_(x.note, 1000), by: s.id, at: now };
+    } else {
+      if (op !== 'note' && !c) return no('not_found');
+      if (!pipStaffOk_(person) || !pipMentorOf_(person, s)) return no('not_authorized');
+      if (op === 'note') {
+        const signs = {}; PIP_CARE_SIGNS.forEach(function (k) { if (x.signs && x.signs[k]) signs[k] = true; });
+        if (!c) { if (!text) return no('empty'); c = { id: pipId_('pk'), staffId: person.id, campus: person.campus || '', by: s.id, status: 'watch', notes: [], signs: {}, upAt: '', decision: null, planId: '', at: now }; rows.push(c); }
+        if (x.signs) c.signs = signs;
+        if (text) c.notes = c.notes.concat([{ id: pipId_('pn'), at: now, by: s.id, text: text }]).slice(-40);
+      } else if (op === 'up') {
+        if (c.status !== 'watch' && c.status !== 'back') return no('already_up');
+        if (!(c.notes || []).length) return no('empty');
+        c.status = 'up'; c.upAt = now; c.decision = null; c.campus = person.campus || c.campus;
+      } else if (op === 'down') { if (c.status !== 'up') return no('decided'); c.status = 'watch'; c.upAt = '';
+      } else if (op === 'close') { if (c.status === 'up') return no('already_up'); c.status = 'done'; c.closedAt = now;
+      } else return no('bad_op');
+    }
+    c.updated = now; after = copy_(c); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  if (op === 'decide') {
+    const m = staff.find(function (r) { return r.id === after.staffId; });
+    if (m && m.mentorId && m.mentorStatus === 'approved' && m.mentorId !== s.id) await pushNow_(m.mentorId, 'pipDecided', {}, 'teams.html?view=mentor');
+  }
+  return Object.assign(await pipListOut_(s), { careId: after.id });
+}
+/* A plan made (or its draft deleted): the row it came from follows. */
+async function pipCarePlan_(staffId, planId, gone) {
+  await mutateKey_('pipCare', [], function (rows) {
+    const c = rows.find(function (r) { return gone ? r.planId === planId : r.staffId === staffId && r.status !== 'done'; });
+    if (!c || (gone && (!c.decision || c.decision.kind !== 'plan' || rows.some(function (r) { return r.staffId === c.staffId && r.status !== 'done'; })))) return { abort: true, ok: true };
+    if (gone) { c.status = 'plan'; c.planId = ''; } else { c.status = 'done'; c.planId = planId; }
+    c.updated = new Date().toISOString(); return { ok: true };
+  });
 }
 /* Does `me` lead this plan (see it, edit it, check in, close it)? Never the person it is about. */
 function pipLeads_(me, p, staff) {
@@ -8915,22 +8989,26 @@ async function pipListOut_(s) {
   const rows = await readJSON('pips', []);
   const mine = rows.filter(function (p) { return p.staffId === s.id && p.status !== 'draft'; });
   const lead = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  const care = await readJSON('pipCare', []);
   const byNew = function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; };
   return { ok: true, hr: hrTeam_(s), today: baseToday_(), ratings: PIP_RATINGS,
     mine: mine.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
     lead: lead.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
-    glance: pipGlanceOf_(s, rows, staff) };
+    care: pipCareOut_(care, s, staff),
+    glance: pipGlanceOf_(s, rows, staff, care) };
 }
 /* For the boot: my own open plan (shared), and how many open plans I lead — no names. */
-function pipGlanceOf_(s, rows, staff) {
+function pipGlanceOf_(s, rows, staff, care) {
   const open = rows.filter(function (p) { return p.staffId === s.id && pipLive_(p); }).sort(function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; })[0];
-  const led = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  const led = rows.filter(function (p) { return pipLeads_(s, p, staff); }), mineC = pipCareOut_(care || [], s, staff);
   return {
     mine: open ? { id: open.id, status: open.status, acked: !!open.ack, end: open.end, nextCheck: pipNextCheck_(open), selfDue: pipSelfDue_(open) } : null,
-    lead: led.filter(pipIsOpen_).length, led: led.length
+    lead: led.filter(pipIsOpen_).length, led: led.length,
+    care: mineC.length, up: mineC.filter(function (c) { return c.canDecide; }).length,
+    agreed: mineC.filter(function (c) { return c.iMentor && c.status === 'plan'; }).map(function (c) { return c.staffId; }), back: mineC.filter(function (c) { return c.iMentor && c.status === 'back' && Date.now() - Date.parse(c.decision.at) < 7 * 864e5; }).map(function (c) { return { id: c.staffId, at: c.decision.at.slice(0, 10) }; })
   };
 }
-async function pipGlance_(s, staff) { return pipGlanceOf_(s, await readJSON('pips', []), staff || await getStaff_()); }
+async function pipGlance_(s, staff) { return pipGlanceOf_(s, await readJSON('pips', []), staff || await getStaff_(), await readJSON('pipCare', [])); }
 async function pipList(username, pin) {
   const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
   return pipListOut_(s);
@@ -8969,6 +9047,8 @@ async function pipSave(username, pin, rec) {
       const start = p.status === 'draft' ? (isoDate_(rec.start) || p.start) : p.start;
       const end = isoDate_(rec.end) || p.end;
       if (end <= start) return 'bad_date';
+      const was = JSON.stringify([p.concern, p.goals, p.consequence, p.end]);
+      if (p.ack && was !== JSON.stringify([concern, goals, consequence, end])) p.ack = null;   // signed for other words: they read and sign it again
       p.concern = concern; p.goals = goals; p.every = every; p.consequence = consequence; p.start = start; p.end = end;
       const keep = {}; goals.forEach(function (g) { keep[g.id] = true; });
       Object.keys(p.self || {}).forEach(function (k) { if (!keep[k]) delete p.self[k]; });
@@ -8976,7 +9056,7 @@ async function pipSave(username, pin, rec) {
   }
   const staff = await getStaff_();
   const person = staff.find(function (x) { return x.id === rec.staffId; });
-  if (!pipCanStart_(s, person)) return { ok: false, err: 'not_authorized' };
+  if (!pipCanStart_(s, person) && !pipAgreed_(await readJSON('pipCare', []), s, person)) return { ok: false, err: pipStaffOk_(person) && pipMentorOf_(person, s) ? 'ask_leadership' : 'not_authorized' };
   const goals = pipGoals_(rec.goals, []);
   if (!goals.length) return { ok: false, err: 'need_goal' };
   const start = isoDate_(rec.start) || baseToday_();
@@ -8991,6 +9071,7 @@ async function pipSave(username, pin, rec) {
     rows.push(p); return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
+  await pipCarePlan_(person.id, p.id);
   return Object.assign(await pipListOut_(s), { id: p.id, plan: p });
 }
 async function pipShare(username, pin, id) {
@@ -9002,12 +9083,14 @@ async function pipShare(username, pin, id) {
   if (out.ok) await pushNow_(out.plan.staffId, 'pipShared', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
   return out;
 }
-async function pipAck(username, pin, id, note) {
+async function pipAck(username, pin, id, note, name) {
   const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
-  return pipChange_(s, String(id || ''), 'person', function (p) {
+  const out = await pipChange_(s, String(id || ''), 'person', function (p) {
     if (!pipLive_(p)) return 'closed';
-    p.ack = { at: new Date().toISOString(), note: ooText_(note, 600) };
+    p.ack = { at: new Date().toISOString(), note: ooText_(note, 600), name: ooText_(name, 80) };   // name = typed as their signature
   });
+  if (out.ok && out.plan.by !== s.id) await pushNow_(out.plan.by, 'pipSigned', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
+  return out;
 }
 async function pipSelf(username, pin, id, goalId, x) {
   const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
@@ -9080,6 +9163,7 @@ async function pipDelete(username, pin, id) {
     rows.splice(i, 1); return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
+  await pipCarePlan_('', id, true);
   return pipListOut_(s);
 }
 
@@ -9154,7 +9238,9 @@ const PUSH_TEXT = {
   signup: { en: '{name} made a GP app account — approve or decline it in Admin.', km: '{name} បានបង្កើតគណនីកម្មវិធី GP — សូមអនុម័ត ឬបដិសេធនៅក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   admin: { en: '{n} waiting for your approval in Admin.', km: '{n} កំពុងរង់ចាំការអនុម័តរបស់អ្នក ក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   p360ask: { en: 'A 360 review is waiting for your feedback ({n}).', km: 'ការវាយតម្លៃ 360 កំពុងរង់ចាំមតិរបស់អ្នក ({n})។' },
+  pipDecided: { en: 'The leadership team has talked about something you brought to them. Open Mentorship to read what they decided.', km: 'ក្រុមដឹកនាំបានពិភាក្សាអំពីរឿងដែលអ្នកបានលើកឡើង។ សូមបើកផ្នែកណែនាំ ដើម្បីអានអ្វីដែលពួកគេបានសម្រេច។' },
   pipShared: { en: '{name} shared a performance improvement plan with you. Please read it.', km: '{name} បានចែករំលែកផែនការកែលម្អការងារមួយជាមួយអ្នក។ សូមអានវា។' },
+  pipSigned: { en: '{name} read and signed their improvement plan.', km: '{name} បានអាន និងចុះហត្ថលេខាលើផែនការកែលម្អរបស់ពួកគេ។' },
   pipSelf: { en: '{name} rated their own progress on their improvement plan.', km: '{name} បានវាយតម្លៃវឌ្ឍនភាពផ្ទាល់ខ្លួនលើផែនការកែលម្អរបស់ពួកគេ។' },
   pipExtended: { en: 'Your improvement plan has been extended to {date}.', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានពន្យារដល់ {date}។' },
   pipImproved: { en: 'Your improvement plan is closed — you improved. Well done!', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានបិទ — អ្នកបានកែលម្អ។ ល្អណាស់!' },
@@ -9635,7 +9721,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'pipCare', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
    teams can be using it … everybody else won't have access to it yet." A part in BETA_FEATURES is open to beta testers
@@ -36616,6 +36702,7 @@ const HANDLERS = {
   getStaffDebt: function (a) { return getStaffDebt(a[0], a[1]); },
   p360List: function (a) { return p360List(a[0], a[1]); },
   pipList: function (a) { return pipList(a[0], a[1]); },
+  pipCare: function (a) { return pipCare(a[0], a[1], a[2], a[3]); },
   jobPlanGet: function (a) { return jobPlanGet(a[0], a[1], a[2]); },
   jobPlanSave: function (a) { return jobPlanSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   jobPlansAll: function (a) { return jobPlansAll(a[0], a[1], a[2], a[3]); },
@@ -36636,7 +36723,7 @@ const HANDLERS = {
   lifeGameSave: function (a) { return lifeGameSave(a[0], a[1], a[2]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
   pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
-  pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3]); },
+  pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3], a[4]); },
   pipSelf: function (a) { return pipSelf(a[0], a[1], a[2], a[3], a[4]); },
   pipCheckin: function (a) { return pipCheckin(a[0], a[1], a[2], a[3]); },
   pipClose: function (a) { return pipClose(a[0], a[1], a[2], a[3]); },

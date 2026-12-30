@@ -4595,6 +4595,17 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .pipRow { width:100%; display:flex; gap:10px; align-items:center; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:8px 0; color:var(--ink); }
 .pipRow .rowName { flex:1; min-width:0; }
 .pipFold summary { cursor:pointer; font-weight:700; padding:8px 0; }
+.pcSteps { list-style:none; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin:10px 0 12px; padding:0; }
+.pcSteps li { font-size:12.5px; line-height:1.3; color:var(--muted); text-align:center; overflow-wrap:anywhere; } .pcSteps li.now { color:var(--ink); font-weight:700; }
+.pcSteps i { display:flex; align-items:center; justify-content:center; width:26px; height:26px; margin:0 auto 5px; border-radius:50%; border:1.5px solid var(--border2); font-style:normal; font-size:13px; font-weight:700; }
+.pcSteps li.now i { background:var(--accent); border-color:var(--accent); color:var(--accentInk); } .pcSteps li.done i { border-color:var(--good); color:var(--good); }
+.pcSay { margin:0 0 10px; } .pcNote { padding:8px 0; border-top:1px solid var(--line); } .pcNote small, .pcDec small { color:var(--muted); font-size:12px; } .pcNote .pipText, .pcDec .pipText { margin:2px 0 0; }
+.pcDec { margin:0 0 10px; padding:10px 12px; border-radius:var(--rSm); background:var(--accentSoft); color:var(--ink); }
+.pcHow { margin-top:12px; } .pcTick { display:flex; gap:10px; align-items:center; min-height:40px; font-size:15px; cursor:pointer; } .pcTick input { flex:none; width:20px; height:20px; margin:0; }
+.pcHint { margin:6px 0 4px; font-size:14px; color:var(--muted); } .pcHint.big { color:var(--ink); font-weight:700; } .pcLinks { display:flex; flex-wrap:wrap; gap:4px 18px; }
+.pcSign { margin-top:6px; font-size:19px; font-style:italic; } .pcSign small { display:block; font-size:12px; font-style:normal; color:var(--muted); }
+#pipMentee .pipActs, #pcAgenda .pipActs { display:grid; grid-template-columns:minmax(0,1fr); }
+.pcSafe { margin:10px 0 4px; font-size:12.5px; color:var(--muted); } #pcAgenda { margin-top:18px; } .pcAg { padding:4px 14px; } .pcRow + .pcRow { border-top:1px solid var(--line); } .pcRow .pipRow { border-bottom:0; } .pcSigns { list-style:none; margin:4px 0 10px; padding:0; font-size:14px; }
 /* ==================== Kitchen Finance (Culinary, teams/32-kitchen.js) ==================== */
 .kfPane { display:grid; gap:14px; }
 .kfWeek { display:flex; align-items:center; gap:8px; }

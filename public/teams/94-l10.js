@@ -75,7 +75,7 @@ function l10Sum_(k){
   if(k==='todos'){ var W=lmTodoWeek_(); return W.total ? l10_('s_todos',{d:W.done, n:W.total}) : ''; }
   if(k==='rocks'){ var rs=lmRocks_('now'); return l10_('s_rocks',{d:rs.filter(function(x){ return x.status!=='off'; }).length, n:rs.length, g:(r.todos||[]).length}); }
   if(k==='headlines') return l10_('s_heads',{n:(M.headlines||[]).length});
-  if(k==='issues') return l10_('s_issues',{n:lmIssues_().length});
+  if(k==='issues') return l10_('s_issues',{n:lmIssues_().length})+pcUpSay_();
   return l10_('s_wrap',{n:(r.todos||[]).length});
 }
 
