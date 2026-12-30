@@ -1212,6 +1212,37 @@ function mcClean_(answers, n) {
   }
   return out;
 }
+/* One couple, one check-up (30 Dec 2026, Uriah: "some people tested separately and now they show up as unfinished"): two partners who each tapped
+   Start had two, each waiting for ever for the other. mcJoin_ makes the unfinished ones of the same two people (and the same statements) one: each
+   person's newest answers, the ids it took in kept in `was` so a phone still answering an old one finds it. Each named the other and each keeps to
+   the same rule — neither sees anything until both have answered. A counsellor only one of them had chosen waits for the other's yes, as
+   mcSetCounselor does, once anybody has answered. Answers whether anything changed, and which became complete. */
+function mcOpen_(r) { return !(r.answers && r.answers[r.a] && r.answers[r.b]); }
+function mcPair_(r) { return [r.a, r.b].sort().join('|') + '|' + (r.v === 2 ? 2 : 1); }
+function mcFind_(rows, id) { return rows.find(function (x) { return x.id === id; }) || rows.find(function (x) { return (x.was || []).indexOf(id) > -1; }); }
+function mcJoin_(rows) {
+  const first = {}, ready = []; let changed = false;
+  rows.slice().sort(function (x, y) { return String(x.created).localeCompare(String(y.created)); }).forEach(function (r) {
+    if (!r || !r.a || !r.b || !mcOpen_(r) || mcOver_(rows, r)) return;   // nor one left behind by a finished one: starting again is a new one
+    const k = mcPair_(r), f = first[k]; if (!f) { first[k] = r; return; }
+    changed = true; f.answers = f.answers || {};
+    [r.a, r.b].forEach(function (p) { const n = r.answers && r.answers[p], o = f.answers[p]; if (n && (!o || String(n.at) > String(o.at))) f.answers[p] = n; });
+    if ((f.counselor || '') !== (r.counselor || '')) {
+      const c = f.counselor && r.counselor ? '' : f.counselor || r.counselor, by = f.counselor ? f.by : r.by;
+      if (!Object.keys(f.answers).length) f.counselor = f.counselor || r.counselor;
+      else { f.counselor = ''; if (c) f.counselorAsk = { id: c, by: by, at: new Date().toISOString() }; }
+    }
+    f.stage = r.stage || f.stage; f.was = (f.was || []).concat([r.id], r.was || []);
+    rows.splice(rows.indexOf(r), 1);
+    if (!mcOpen_(f)) { ready.push(f); delete first[k]; }
+  });
+  return { changed: changed, ready: ready };
+}
+/* an unfinished one left over from before the two of them finished another: out of sight, and not counted */
+function mcOver_(rows, r) {
+  if (!mcOpen_(r)) return false; const p = [r.a, r.b].sort().join('|');
+  return rows.some(function (y) { return y !== r && !mcOpen_(y) && [y.a, y.b].sort().join('|') === p && [y.answers[y.a].at, y.answers[y.b].at].sort()[1] > r.created; });
+}
 function mcIn_(r, id) { return r.a === id || r.b === id || r.counselor === id; }
 function mcOut_(r, me, people) {
   const done = function (id) { return !!(r.answers && r.answers[id]); };
@@ -1233,8 +1264,13 @@ async function mcCtx_(username, pin) {
 }
 async function mcList(username, pin) {
   const c = await mcCtx_(username, pin); if (!c) return { ok: false };
-  const rows = await readJSON('mcheck', []);
-  return { ok: true, n: MC_N, list: rows.filter(function (r) { return mcIn_(r, c.me); })
+  let rows = await readJSON('mcheck', []);
+  if (mcJoin_(JSON.parse(JSON.stringify(rows))).changed) {   // two people who each started their own: made one, the first time either opens the page
+    let ready = [];
+    const res = await mutateKey_('mcheck', [], function (all) { const j = mcJoin_(all); ready = j.ready; return j.changed ? { ok: true } : { abort: true, ok: true }; });
+    if (res && res.ok) { rows = await readJSON('mcheck', []); for (const r of ready) for (const who of [r.a, r.b, r.counselor]) if (who && who !== c.me) await pushNow_(who, 'mcReady', {}, 'teams.html?view=tests'); }
+  }
+  return { ok: true, n: MC_N, list: rows.filter(function (r) { return mcIn_(r, c.me) && !mcOver_(rows, r); })
     .map(function (r) { return mcOut_(r, c.me, c.people); })
     .sort(function (x, y) { return x.created < y.created ? 1 : -1; }) };
 }
@@ -1247,12 +1283,20 @@ async function mcStart(username, pin, p) {
   const stage = MC_STAGES.indexOf(p.stage) > -1 ? p.stage : 'engaged';
   const id = 'mc_' + crypto.randomBytes(6).toString('hex');
   const res = await mutateKey_('mcheck', [], function (rows) {
-    const open = rows.filter(function (r) { return (r.a === c.me || r.b === c.me) && !(r.answers && r.answers[r.a] && r.answers[r.b]); });
+    /* the two of them already have one going (whichever of them started it): that one, never a second */
+    mcJoin_(rows);
+    const had = rows.find(function (r) { return mcOpen_(r) && !mcOver_(rows, r) && ((r.a === c.me && r.b === partner) || (r.b === c.me && r.a === partner)); });
+    if (had) {
+      if (counselor && counselor !== had.counselor && counselor !== had.a && counselor !== had.b) { if (!Object.keys(had.answers || {}).length) had.counselor = counselor; else if (!had.counselorAsk) had.counselorAsk = { id: counselor, by: c.me, at: new Date().toISOString() }; }
+      return { ok: true, had: had.id };
+    }
+    const open = rows.filter(function (r) { return (r.a === c.me || r.b === c.me) && mcOpen_(r) && !mcOver_(rows, r); });
     if (open.length >= MC_MAX_OPEN) return { abort: true, ok: false, err: 'too_many' };
     rows.push({ id: id, v: 2, a: c.me, b: partner, counselor: counselor, stage: stage, created: new Date().toISOString(), by: c.me, answers: {} });
     return { ok: true };
   });
   if (!res.ok) return res;
+  if (res.had) return Object.assign(await mcList(username, pin), { id: res.had, had: true });
   await pushNow_(partner, 'mcInvite', { name: c.s.name || '' }, 'teams.html?view=tests');
   const out = await mcList(username, pin); out.id = id; return out;
 }
@@ -1261,14 +1305,16 @@ async function mcAnswer(username, pin, id, answers) {
   if (!mcClean_(answers, MC_N)) return { ok: false, err: 'incomplete' };
   let notify = [];
   const res = await mutateKey_('mcheck', [], function (rows) {
-    const r = rows.find(function (x) { return x.id === id; });
+    const r = mcFind_(rows, id);
     if (!r || !(r.a === c.me || r.b === c.me)) return { abort: true, ok: false, err: 'not_found' };
     const clean = mcClean_(answers, mcN_(r));
     if (!clean) return { abort: true, ok: false, err: 'incomplete' };
     r.answers = r.answers || {};
     const wasBoth = !!(r.answers[r.a] && r.answers[r.b]);
     r.answers[c.me] = { answers: clean, at: new Date().toISOString() };
-    notify = (!wasBoth && r.answers[r.a] && r.answers[r.b]) ? [r.a, r.b, r.counselor].filter(function (x) { return x && x !== c.me; }) : [];
+    mcJoin_(rows);   // the other one they may each have started
+    const z = mcFind_(rows, id);
+    notify = (!wasBoth && !mcOpen_(z)) ? [z.a, z.b, z.counselor].filter(function (x) { return x && x !== c.me; }) : [];
     return { ok: true };
   });
   if (!res.ok) return res;
@@ -1279,7 +1325,7 @@ async function mcSetCounselor(username, pin, id, counselorId) {
   const c = await mcCtx_(username, pin); if (!c) return { ok: false };
   const cid = String(counselorId || '');
   const res = await mutateKey_('mcheck', [], function (rows) {
-    const r = rows.find(function (x) { return x.id === id; });
+    const r = mcFind_(rows, id);
     if (!r || !(r.a === c.me || r.b === c.me)) return { abort: true, ok: false, err: 'not_found' };
     if (cid && (cid === r.a || cid === r.b || !c.people[cid] || !c.people[cid].active)) return { abort: true, ok: false, err: 'bad_counselor' };
     /* once either partner has answered, a NEW counsellor (who would see both partners' answers) needs both of them: the
@@ -1299,7 +1345,7 @@ async function mcSetCounselor(username, pin, id, counselorId) {
 async function mcDelete(username, pin, id) {
   const c = await mcCtx_(username, pin); if (!c) return { ok: false };
   const res = await mutateKey_('mcheck', [], function (rows) {
-    const i = rows.findIndex(function (x) { return x.id === id; });
+    const i = rows.indexOf(mcFind_(rows, id));
     if (i === -1 || !(rows[i].a === c.me || rows[i].b === c.me)) return { abort: true, ok: false, err: 'not_found' };
     rows.splice(i, 1);
     return { ok: true };

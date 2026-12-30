@@ -9963,6 +9963,10 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   back only after a real refresh or the reload that brings a new version (`gp-resume` = '@here') — an app opened again, a link or a sign-in go where
   they did. A new page's tab state goes in HERE_KEYS; a page whose data is asked for only by the tap that opens it needs its loader in
   gpHereAfter_ (the page of someone I mentor: `menteeOpen_`). tests/test-refresh-ui.mjs refreshes every app and every Admin tool.
+- **One couple, one check-up** (Uriah: "some people tested separately and now they show up as unfinished"): two partners who each tapped Start had two,
+  each waiting for the other. `mcJoin_` (api.js) makes the unfinished ones of the same two people and version one — on mcList, mcStart and mcAnswer — with
+  each one's newest answers and the old ids in `was`; `mcStart` opens the one their partner started (`had`). A counsellor only one of them chose waits
+  for the other (`counselorAsk`). An unfinished one older than a finished one of theirs is not shown (`mcOver_`), never deleted.
 - **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).
