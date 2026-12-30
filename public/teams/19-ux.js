@@ -552,7 +552,6 @@ function habitsDashRowHtml_(){
   var doneN=list.filter(function(hb){ return habitDoneToday(hb, log); }).length;
   var open=!!S.dhMore;
   var h='<div class="dashHabits dhSleek" id="sec-habits"><div class="dhHead"><span class="dhTitle">'+esc(t('Habits'))+'</span>'+
-    (list.length ? '<span class="dhProg" aria-hidden="true"><i style="width:'+Math.round(doneN/list.length*100)+'%"></i></span>' : '')+
     '<span class="dhCount">'+esc(!all.length ? '' : list.length ? gpT('{done} of {total} done',{done:doneN,total:list.length}) : t('Nothing due today — enjoy the rest.'))+'</span>'+
     (all.length ? '<button class="dhMore'+(open?' on':'')+'" id="dhMore" aria-expanded="'+(open?'true':'false')+'" aria-controls="dhLinks" aria-label="'+esc(t('More habit options'))+'"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '')+
     '</div>';

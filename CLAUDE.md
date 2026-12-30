@@ -3742,6 +3742,9 @@ Andrew made (one line or number a screen, swipe or tap on, a progress bar), now 
   through it as soon as it loads (`songAuto_`; its own `#song` only when opened on its own). Where a browser still says no, the first touch
   starts it ("· touch for sound").
 - **Both campuses, with the split** (Dec 2026, Andrew: "we are YWAM GP Siem Reap and Poipet combined … show below the amount between the 2 campuses"): the story's figures are YWAM GP's, and under salvations, heard the gospel, healings, the community schools' children, the training schools, teams, cups and check-ins a line says "Siem Reap n · Poipet m" (`splitOf_` runs `yearOf_` on each campus's rows — `campD_`; the SR Ministries' book counts for Siem Reap, the Cafe's till report by campus; YDC's and GP Media's quarter books are kept by campus — getRecap's `qbookBy` — so they split too). **Each ministry's story** shows the same under its figures ("All in Siem Reap" when only one campus has it), and a **campus picker** (`#campSel`: YWAM GP · Siem Reap · Poipet, `camp_`) turns the whole story and the ministry list to one campus (no split line then; "Ready, YWAM Poipet?").
+- **One smooth roll, and no wait** (30 Dec 2026, Andrew: "just rolls up, into one consistent thing"): a number counts from 0 to all of it once (`ROLL_MS` 1.1 s) — no
+  stops at a third and two thirds — and the words come in with it. The year is kept on the phone (`gp-recap-keep`, one person's), so it opens at once; the
+  fresh answer replaces it only while the first screen is still up.
 - tests/test-recap.mjs. Khmer §280 (the story's own words are English for now).
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
@@ -8899,8 +8902,8 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
 - **Annual Goals** (02-goals-okrs.js, `AG_*`): the year on one page, a line a goal with its next step to tick; late December opens on the year ahead; unfinished goals brought along with a tap. The form
   (`agFormHtml_`, new and Edit alike) asks the goal and how I'll know; why and a step a quarter behind one line. Each box has 🎙 — `lgMic_(f, S.agMic, done)`, the life game's recorder, now usable by any page (Gemini
   writes it down). The SMART letters and lesson are gone; old answers still show as plain lines. No steps → 0–100% buttons.
-- **My Home's apps**: 60px, four columns, a last row not full stands in the middle; the campus's figures on the same columns. **Habits are a band of their own** (`.dhGrid`): up to six side by side, seven or eight in
-  rows of four, a thin line on top (`.dhProg`) filling as they are ticked — lining them up under the apps left a fifth one alone.
+- **My Home's apps**: 60px, four columns, a last row not full stands in the middle; the campus's figures on the same columns. **Habits** (`.dhGrid`): up to six side by side, seven or eight in
+  rows of four — lining them up under the apps left a fifth one alone. No band behind them and no line that fills (Andrew, 30 Dec 2026).
 - **Khmer**: Campus Director is ប្រធានសាខា (Uriah chose it, 30 Dec 2026); campus stays មូលដ្ឋាន, director នាយក, department នាយកដ្ឋាន (`KM_HOUSE`). 360 reviews has a tile on Tests.
 
 ## Students in the GP app (Oct 2026)
@@ -9950,5 +9953,5 @@ many; faces only of a team staying tonight, at either campus (`whosHereTeamPhoto
   {siemreap, poipet, both} — `both` = done by the two campuses together (the war relief, the Christmas event). Blob `recapFig`; getRecap's `fig`; laid over the app's counts in recap.html (`withFig_`), the split saying
   "Siem Reap … · Poipet … · Together …" or "All in Poipet". Never written into the weekly entries, **never committed**. There is no screen for typing them yet.
 - **English and Khmer on every screen** (`two()`; the reader's own first, neither smaller), Khmer a draft. The war relief has two screens of its own. A campus with no till report counts its cups as the app did.
-- January and February still tell the year that has just finished (`recapYear_`, recap.html's `YEAR`). **My Home has a slim row** to it from 28 December to the end of January (`recapHomeHtml_`, `#recapHome`), gone on that
-  phone once opened or put away (`gp-recap-seen`). The Cafe's profit and bank figures go only to admins. Words inline.
+- January and February still tell the year that has just finished (`recapYear_`, recap.html's `YEAR`). **My Home has a slim row** to it from 28 December to the end of January (`recapHomeHtml_`, `#recapHome`), which stays after
+  it is opened; only its ✕ puts it away on that phone (`gp-recap-away`). The Cafe's profit and bank figures go only to admins. Words inline.

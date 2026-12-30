@@ -122,9 +122,21 @@ ok('… the Cafe’s cups from its till report, not the 50 the weeks counted', /
 ok('… the children: LTN’s average and YDC’s youth', /24/.test(all) && /children in our community schools/.test(all));
 ok('… and it ends with the summary', /To God be the glory/.test(all));
 ok('the song that was put in is fetched for it', await page.evaluate(() => !!document.getElementById('song').src && /Our song/.test(document.getElementById('now').textContent)));
+/* a number rolls up once, in one go: always moving, never resting on the way */
+{
+  const seen = await page.evaluate(() => new Promise((done) => { const i = [...document.querySelectorAll('#deck .s')].findIndex((x) => /cups poured|said yes to Jesus/.test(x.textContent)); enter(i);
+    const el = document.querySelectorAll('#deck .s')[i].querySelector('[data-steps]'), t0 = performance.now(), L = []; (function f() { L.push([performance.now() - t0, Number(el.textContent.replace(/,/g, ''))]); if (performance.now() - t0 < 2000) requestAnimationFrame(f); else done({ L, to: JSON.parse(el.dataset.steps).pop() }); })(); }));
+  const at = (seen.L.find((x) => x[1] === seen.to) || [9e9])[0], third = seen.L.filter((x) => x[1] === Math.round(seen.to / 3));
+  ok('a number rolls up in one go, there within a second and a half', at < 1600 && seen.L.every((x, i) => !i || x[1] >= seen.L[i - 1][1]) && (!third.length || third[third.length - 1][0] - third[0][0] < 250), { at, to: seen.to });
+  await page.evaluate(() => enter(0));
+}
 ok('… and it plays by itself as the year opens, no touch needed', await page.evaluate(() => (window.__plays || 0) > 0));
 
 await page.click('#bMin'); await page.waitForTimeout(300);
+{ /* opened again: the year this phone has shows at once, before the server has answered; with no connection too */
+  const p2 = await ctx.newPage(); await p2.route('**/.netlify/functions/api', (rt) => rt.abort()); await p2.goto(base + '/recap.html?year=' + Y); await p2.waitForTimeout(400);
+  ok('opened again, the year is there without waiting', /people said yes to Jesus/.test(await p2.$eval('#deck', (e) => e.textContent))); await p2.close();
+}
 const opts = await page.$$eval('#minSel option', (o) => o.map((x) => x.textContent));
 ok('a ministry’s own story: the ministries with numbers', opts.includes('Cafe') && opts.includes('Outreach Teams'), opts.join());
 await page.selectOption('#minSel', 'Cafe'); await page.waitForTimeout(300);
