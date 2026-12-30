@@ -44,6 +44,6 @@ JDK 17 or newer, Gradle 8.14, Android SDK 36: `cd android && gradle bundleReleas
 
 ## 3. Both stores need, and we don't have yet
 - **Deleting an account from inside the app**, and a web page to ask for it (required because people can sign up in the app). To decide: what is kept after someone deletes theirs — signed papers and contracts, ministry numbers they entered.
-- **A privacy policy page.** It must say truthfully what is kept (health check-ins, photos, passports in the portal, finances, 1-on-1 notes), who sees it, and which services it goes to (Netlify, Google, Anthropic, Resend, Microsoft). Someone from leadership should read it before it is public.
+- **A privacy policy page** (draft: docs/drafts/privacy-policy.md). It must say truthfully what is kept (health check-ins, photos, passports in the portal, finances, 1-on-1 notes), who sees it, and which services it goes to (Netlify, Google, Anthropic, Resend, Microsoft). Someone from leadership should read it before it is public.
 - **A login for the reviewers** that opens the made-up campus ("Look around"), never the real one.
 - The stores' questions about data, the age rating, pictures of each screen, a short and a long description (English and Khmer).
