@@ -334,7 +334,7 @@ await ctx.close();
 ({ ctx, page } = await open('vichet', { small: true, km: true }));
 await page.evaluate(() => { S.view = 'adminoffice'; render(); });
 await page.waitForSelector('#aoDue');
-ok('in Khmer', /ការិយាល័យរដ្ឋបាល/.test(await txt(page, '.aoHead')));
+ok('in Khmer', /ការិយាល័យរដ្ឋបាល/.test(await txt(page, '.aoHead') + await txt(page, '.pgTop')));
 ok('fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 322), await page.evaluate(() => document.documentElement.scrollWidth));
 await page.click('[data-aotab="reports"]'); await page.waitForSelector('#govProgs');
 ok('the reports fit a 320px phone too', await page.evaluate(() => document.documentElement.scrollWidth <= 322), await page.evaluate(() => document.documentElement.scrollWidth));

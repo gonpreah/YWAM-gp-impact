@@ -1223,6 +1223,7 @@ function render(){
   if(gpTasksApp_()){ gpTaRender_(hb, nav); return; }
   if(S.teamApp){ teamAppRender_(hb, nav); return; }   // a short-term team's own view (43-teamapp.js)
   var notifN = (S.guest || S.student) ? 0 : visibleNotifItems_().length;
+  if(lastRenderedView==='week' && S.view!=='week') S.pgHomeY=window.scrollY;
   if(S.student && (STUDENT_VIEWS.indexOf(S.view)===-1 || (S.view==='sched' && !sOn_('sched')) || (S.view==='library' && !sOn_('library')) || (S.view==='stushare' && !sOn_('share')) || (S.view==='khmer' && !sOn_('khmer')) || (S.view==='stuwheel' && !sOn_('wheel')))) S.view='week';
   if(S.board){ if(BOARD_VIEWS.indexOf(S.view)===-1) S.view='bdover'; }
   else if(S.guest && GUEST_VIEWS.indexOf(S.view)===-1) S.view='week';
@@ -1356,6 +1357,7 @@ function render(){
   else if(S.view==='library') m.innerHTML=libraryHtml();
   else if(S.view==='required') m.innerHTML=reqSignHtml();
   else m.innerHTML=profileHtml();
+  try { gpPageTop_(m); } catch(e){ if(window.console) console.warn('page top', e); }   // one top for every page: ‹, the app's icon, the title (19-ux.js)
   if(S.offlineSince) m.insertAdjacentHTML('afterbegin', gpOfflineBannerHtml_());
   if(S.demo) m.insertAdjacentHTML('afterbegin', gpDemoBarHtml_());   // the preview says so, on every page
   if(S.bootStale) m.insertAdjacentHTML('afterbegin', gpStaleBarHtml_());
@@ -1369,7 +1371,7 @@ function render(){
   /* SR Hospitality is a desk tool as much as a phone one: on a wide screen it
      takes the width (main.wide), its cards in columns; on a phone, unchanged. */
   m.classList.toggle('wide', S.view==='hosp' || !!document.getElementById('gdCols') || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || (S.view==='projects' && pjT_().part==='projects' && (S.wk!=='all' || pjT_().look==='board')) || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
-  if(S.view!==lastRenderedView){ window.scrollTo(0,0); lastRenderedView=S.view; }
+  if(S.view!==lastRenderedView){ var back=S.view==='week' && Date.now()-(S.pgBackAt||0)<1500 ? S.pgHomeY||0 : 0; window.scrollTo(0,back); if(back) setTimeout(function(){ if(S.view==='week') window.scrollTo(0,back); },0); lastRenderedView=S.view; }
   bind();
   gpScrollPut_(_gpKeep);
   gpEaseResume_();

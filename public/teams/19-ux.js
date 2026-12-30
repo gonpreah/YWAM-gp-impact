@@ -796,3 +796,50 @@ function dashNat_(el){
   var r=el.getBoundingClientRect(); el.style.translate=tr; el.style.transition=tn;
   return { left:r.left+window.scrollX, top:r.top+window.scrollY };
 }
+
+/* ---------- one top for every page (30 Dec 2026, Uriah: "give the same layout and back function to any page that opens, especially the apps
+   on the Home Screen") ----------
+   Each page still draws its own back button and title; after a render this puts the two on one line, the same everywhere: a round ‹, the app's own
+   icon as on My Home, the title. The buttons keep their ids and handlers (bind() runs after). A page opened from My Home with no back of its own
+   gets one. Going back to My Home by it lands where My Home was scrolled to. */
+var PG_APP={ calendar:'caltasks', tasks:'caltasks', gp4:'projects', support:'finance', icp:'intercession', bdover:'bdhub', bdcamp:'bdhub', bdfin:'bdhub', bdroom:'bdhub', oneonone:'mentor', ptest:'tests', ptype:'tests', gtest:'tests', gstr:'tests', uofn:'tests' },
+    PG_ICON={ goals:'🎯', health:'💚', admin:'🔑', base:'🏠', bdhub:'🛡️' },
+    PG_NAME={ bdover:'Advisory Board', bdcamp:'Advisory Board', bdfin:'Advisory Board', bdroom:'Advisory Board', calendar:'Calendar', tasks:'GP Tasks', base:'Base', projects:'Projects', gp4:'Projects' }, PG_SKIP={ week:1, ministry:1, profile:1, team:1 };
+var PG_EMOJI=/^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})[\uFE0F\u200D\p{Extended_Pictographic}\p{Emoji_Modifier}]*)\s*/u;
+function pgVis_(e){ return e.offsetParent!==null; }
+function pgHead_(e){ return !!e && /^H[123]$/.test(e.tagName); }
+function gpPageTop_(m){
+  if(document.body.classList.contains('libReading')) return;
+  m.querySelectorAll('.mmToolBack').forEach(function(r){ var b=r.querySelector('button'); if(b && /^\s*←/.test(b.textContent)){ pgBtn_(b); r.classList.add('pgTop'); } });
+  if(S.view==='ministry' ){ var mb=Array.prototype.filter.call(m.querySelectorAll('button.linkbtn'), function(b){ return b.textContent.trim()==='← '+t('My Home') && pgVis_(b); })[0]; if(mb && !mb.closest('.pgTop')){ var mt=document.createElement('div'); mt.className='pgTop bare'; mb.parentNode.insertBefore(mt, mb); mt.appendChild(mb); pgBtn_(mb); pgBare_(mb); } }
+  if(S.view==='ministry' || m.querySelector('.pgTop')) return;
+  var first=Array.prototype.filter.call(m.querySelectorAll('h1,h2,h3,.card'), pgVis_)[0]||null;
+  var bk=Array.prototype.filter.call(m.querySelectorAll('button,a'), function(b){ return /^\s*←/.test(b.textContent) && pgVis_(b) && (!first || (first.compareDocumentPosition(b)&2)); })[0]||null;
+  var home=!PG_SKIP[S.view] && !S.guest && !S.board && !S.student && !S.teamApp && !gpTasksApp_() && !document.querySelector('nav.bottom [data-tab="'+S.view+'"]');
+  if(!bk){
+    if(!home) return;
+    bk=document.createElement('button'); bk.type='button'; bk.className='linkbtn'; bk.id='pgHome'; bk.textContent='← '+t('My Home');
+    bk.onclick=function(){ gpTap(); S.person=null; S.mentee=null; S.view='week'; render(); };
+    var at=first; while(at && at.parentNode && at.parentNode!==m && !at.previousElementSibling) at=at.parentNode;
+    if(pgHead_(first) && at) at.parentNode.insertBefore(bk, at); else m.insertBefore(bk, m.firstChild);
+  }
+  /* what stands beside it: the title, a short row that holds the title, or the first line of the card under it */
+  var a=bk; while(a.parentNode!==m && a.parentNode.children.length===1) a=a.parentNode;
+  var nx=a.nextElementSibling, h=null, row=null;
+  if(nx && !pgHead_(nx) && pgHead_(nx.nextElementSibling) && nx.textContent.length<70 && !nx.querySelector('button,select,input')) nx=nx.nextElementSibling;   // a small line above the title goes under it
+  if(pgHead_(nx)) h=row=nx;
+  else if(nx && nx.classList.contains('card')){ if(pgHead_(nx.firstElementChild)) h=row=nx.firstElementChild; }
+  else if(nx){ var hh=nx.querySelector(':scope > h1, :scope > h2, :scope > h3, :scope > * > h2'); if(hh && nx.querySelector('button') && nx.textContent.length<120){ h=hh; row=nx; } else if(hh && nx.textContent.indexOf(hh.textContent)<60 && !nx.querySelector('.card h2')) h=row=hh; }
+  if(h && h!==nx && (h.textContent.trim().length>40 || nx.querySelector('img,.libCover,[class*="avatar"],.av'))) h=row=null;   // a book beside its cover, a person beside their face, or a sentence: it stays where it is
+  if(!h && PG_NAME[S.view]){ h=row=document.createElement('h2'); h.textContent=t(PG_NAME[S.view]); }
+  var top=document.createElement('div'); top.className='pgTop'+(h ? '' : ' bare'); a.parentNode.insertBefore(top, a); top.appendChild(a); pgBtn_(bk);
+  if(!h){ pgBare_(bk); return; }
+  var id=PG_APP[S.view]||S.view, tn=h.firstChild, em=tn && tn.nodeType===3 ? PG_EMOJI.exec(tn.data) : null, gl=QA_GLYPH[id]||(em || PG_ICON[id] ? '<span class="findEmoji">'+esc(em ? em[1] : PG_ICON[id])+'</span>' : '');
+  if(em){ var sp=document.createElement('span'); sp.className='pgEm'; sp.textContent=em[0]; tn.data=tn.data.slice(em[0].length); h.insertBefore(sp, tn); }   // the icon says it
+  if(gl) top.insertAdjacentHTML('beforeend', '<span class="qaIc qaApp pgIc qc-'+qaColor_(id)+'" aria-hidden="true">'+gl+'</span>');
+  h.classList.add('pgT'); row.classList.add('pgRow'); top.appendChild(row);
+}
+function pgBare_(b){ var ar=/^\s*←\s*/, x=b.firstChild; if(x && x.nodeType===3 && ar.test(x.data)){ var as=document.createElement('span'); as.className='pgEm'; as.textContent='← '; x.data=x.data.replace(ar,''); b.insertBefore(as, x); } }   // its words show, without a second arrow
+function pgBtn_(b){ b.removeAttribute('style'); var x=b.textContent.replace(/^\s*←\s*/,'').trim(); b.classList.add('pgB'); b.setAttribute('aria-label', gpT('Back to {name}',{ name:x })); b.title=x; }
+/* where My Home was, for the way back */
+document.addEventListener('click', function(e){ var b=e.target && e.target.closest && e.target.closest('.pgB'); S.pgBackAt=b ? Date.now() : 0; }, true);

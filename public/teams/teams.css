@@ -10364,3 +10364,15 @@ body:has(#gdPlus) .msg, body:has(#gdPlus) #undoRoot { bottom:calc(150px + env(sa
 /* Guests: teams, schools and guests with their faces (01-core.js, 30 Dec 2026) */
 .guH { margin:18px 2px 8px; font-size:17px; } .guTop { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; } .guTop h3 { margin:0; min-width:0; overflow-wrap:anywhere; } .guTag { flex:none; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--accentSoft); color:var(--accent); } .guTag.gu-school { background:var(--goodSoft); color:var(--good); } .guTag.gu-guest, .guTag.gu-speaker, .guTag.gu-volunteer { background:var(--banner); color:var(--bannerInk); }
 .thTeam .sub em { font-style:normal; font-weight:700; color:var(--amberDeep); } label.thP { cursor:pointer; } .thPh { position:relative; } .guCam { position:absolute; right:6px; bottom:6px; width:30px; height:30px; border-radius:50%; background:var(--surface); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:15px; box-shadow:0 1px 4px var(--shadow); }
+
+/* one top for every page: a round back, the app's icon, the title (19-ux.js gpPageTop_, 30 Dec 2026) */
+.pgTop { display:flex; align-items:center; gap:11px; margin:2px 0 12px; min-width:0; }
+.pgTop .pgB, .pgTop .pgB.linkbtn, .pgTop .pgB.btn { flex:0 0 auto; width:42px; height:42px; min-height:0; margin:0; padding:0; border-radius:50%; background:var(--surface); border:1px solid var(--line); box-shadow:0 1px 3px rgba(23,21,15,.08); display:inline-flex; align-items:center; justify-content:center; font-size:0; letter-spacing:0; line-height:0; color:var(--ink); text-decoration:none; }
+.pgB::before { content:''; width:10px; height:10px; border-left:2.6px solid currentColor; border-bottom:2.6px solid currentColor; border-radius:1px; transform:translateX(2px) rotate(45deg); }
+.pgB:active { transform:scale(.94); }
+.pgTop.bare .pgB { width:auto; padding:0 16px 0 13px; border-radius:21px; gap:7px; font-size:14px; line-height:1.2; font-weight:700; }
+.pgTop .pgIc { flex:0 0 auto; width:38px; height:38px; border-radius:11px; } .pgTop .pgIc .qaGl { width:23px; height:23px; } .pgTop .pgIc .findEmoji { font-size:20px; }
+.pgTop .pgT { margin:0; font-size:23px; line-height:1.25; min-width:0; overflow-wrap:anywhere; } .pgTop .pgEm { display:none; }
+.pgTop .pgRow { flex:1 1 auto; min-width:0; margin:0; } .pgTop > .pgRow:not(.pgT) .pgT { flex:1 1 auto; }
+.mmToolBack.pgTop b { font-size:17px; color:var(--ink); }
+@media (max-width:350px) { .pgTop { gap:9px; } .pgTop .pgT { font-size:20px; } .pgTop .pgIc { width:34px; height:34px; } }

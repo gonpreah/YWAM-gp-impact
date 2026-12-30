@@ -11445,3 +11445,7 @@ The board's "Where my points came from" list, on Team → This week. (The New Ye
 The guests' own form (portal, asked once). The Guests page's words are beside the English in 01-core.js (TOC_TX).
 - A photo of you (optional) → រូបថតរបស់អ្នក (មិនបង្ខំ)
 - So our team knows who to welcome. Only our staff see it. → ដើម្បីឲ្យក្រុមយើងស្គាល់អ្នកដែលត្រូវស្វាគមន៍។ មានតែបុគ្គលិករបស់យើងប៉ុណ្ណោះដែលឃើញ។
+
+## 322. The round back button on every page (Dec 2026)
+Read out by a screen reader; {name} is the page it goes to.
+- Back to {name} → ត្រឡប់ទៅ {name}

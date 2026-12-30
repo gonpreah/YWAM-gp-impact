@@ -9832,6 +9832,12 @@ ministries" — "maybe just having it in our plan for now". While GP Tasks is In
   `b:` booking; only someone here or coming on my campus). **Hospitality and admins add a face** with 📷 (`guestPhotoSave`, jpeg; a team member's goes
   into the team's own `tphotos`). The portal's stay form takes an optional photo of the guest (`stayRequest {photo}` → blob `guestPh:sr:<id>`,
   freed when the request is dropped). tests/test-whos-here-ui.mjs.
+- **One top for every page** (Uriah: "give the same layout and back function to any page that opens, especially the apps on the Home Screen";
+  `gpPageTop_(m)`, end of 19-ux.js, called in render() before bind()): a round ‹ (`.pgB`), the app's coloured icon (`QA_GLYPH`, else the title's emoji
+  or `PG_ICON`) and the title on one line (`.pgTop`). It MOVES the page's own back button (the first one starting with ←, before the first heading
+  or card) and heading into the bar, so ids and handlers stay; a page with no back gets `#pgHome`; the back's words stay in the button (font-size 0)
+  and in its aria-label. So a new page just draws `← Somewhere` then its `<h2>`. A ministry's `.mmToolBack` row gets the same button. Not on the
+  bottom bar's own pages (My Ministry's ← My Home is the same pill, with its words). Going back to My Home lands where it was scrolled (`S.pgHomeY`). tests/test-page-top-ui.mjs opens every app.
 - **Mentors has no icon** in the row of apps on Campus Leadership's page (30 Dec 2026, Uriah); "Has a mentor" under Our people → Set mentors opens it.
 - **Default apps** (`QA_COMES7`, layout `v:7`): Finance, Library, Learn Khmer, Leave, Tests, Mentorship, Ask Technical, Teams on campus (Siem Reap).
   Projects and the Bible came off the defaults (still in ＋).

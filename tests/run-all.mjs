@@ -246,6 +246,7 @@ const BROWSER = [
   'test-goals-page.mjs',   // Goals & Tasks: annual SMART goals with quarterly and monthly steps, and the task list
   'test-habit-schedule.mjs', // habits with a schedule (which days), and the streak that follows it
   'test-whos-here-ui.mjs',    // Base's On campus now and Who's here: staff (away dimmed), teams with portal people, students, guests
+  'test-page-top-ui.mjs',     // one top for every page: the round back, the app's icon, the title
   'test-home-layout-ui.mjs',  // My Home: sections in order, said once; Updates capped; annual goals folded; tiles; 320px Khmer
   'test-gcal.mjs',  // Google Calendar: admins connect by the secret iCal address (never sent back), repeats/exceptions/stays, Cambodia's clock, 30-minute cache
   'test-gcal-ui.mjs',  // the Calendar in the browser: ☰ → Calendar, Admin → Google Calendar, My Home's Coming up
