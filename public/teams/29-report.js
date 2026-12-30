@@ -91,6 +91,9 @@ function qrRolls_(ids){
     Object.keys(e[c]).forEach(function(k){ var o={}; Object.keys(e[c][k]).forEach(function(w){ if(Number(w)<=hi) o[w]=e[c][k][w]; }); cut[k]=o; });
     y[c]=cut;
     if(d.mix) mix=mix.concat(d.mix); else full=false;
+    if(d.both && ids.length>1 && !e._both){   // a team that visited both campuses is one team in the YWAM GP figures (rollup.js)
+      e._both=d.both.now||{}; p._both=d.both.prev||{}; y._both={}; Object.keys(e._both).forEach(function(k){ y._both[k]={}; Object.keys(e._both[k]).forEach(function(w){ if(Number(w)<=hi) y._both[k][w]=e._both[k][w]; }); });
+    }
   });
   return { R:gpRollup({ entries:e, roster:full ? mix : null, week:hi }), Y:gpRollup({ entries:y, week:hi }), P:gpRollup({ entries:p, week:52 }), q0:qrS_().q-1 };
 }

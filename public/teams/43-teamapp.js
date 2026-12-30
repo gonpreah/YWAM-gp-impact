@@ -211,7 +211,7 @@ function teamAppRender_(hb, nav){
     return '<button class="'+(S.view===tab[0] || (S.view==='khmer' && tab[0]==='tres')?'on':'')+'" data-tab="'+tab[0]+'">'+(TEAM_ICONS[tab[0]] || '')+navLabel_(tab[1])+'</button>'; }).join('');
   var m=document.getElementById('main');
   m.innerHTML = !S.tapp ? '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>' :
-    S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : schedHtml()) :
+    S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : tStopSchedHtml_()+schedHtml()) :
     S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() :
     S.view==='thunt' ? huntHtml_() : S.view==='tchurch' ? teamChurchHtml_() : S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
   if(S.tappView && S.tapp) m.insertAdjacentHTML('afterbegin', teamViewBarHtml_());
@@ -349,7 +349,7 @@ function teamHomeHtml_(){
       (tOn_('resources') ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>' : '')+
       (tOn_('outreach') && vs.length ? '<div class="qaItem"><button class="qaBtn" id="teamIcsGo" aria-label="'+esc(t('Add the outreach to my calendar'))+'"><span class="qaIc">'+TEAM_SVG.cal+'</span><span class="qaLabel">'+esc(t('Calendar'))+'</span></button></div>' : '')+
     '</div></div>';
-  h+=cevCardHtml_('team');   // ☕ the Cafe's events: I'll join / not this time (50-cafeev.js)
+  h+=tStopsHtml_()+cevCardHtml_('team');   // ☕ the Cafe's events: I'll join / not this time (50-cafeev.js)
   /* coming up: the next things on the schedule, from today */
   var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
   if(tOn_('outreach')) h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
@@ -367,6 +367,19 @@ function nowHm_(){ var d=new Date(Date.now()+7*3600e3); return d.toISOString().s
 function teamNotHereHtml_(){
   return '<h2>🍽️ '+esc(t('Chores & meals'))+'</h2><div class="card" id="teamSchedLater"><p class="sub" style="margin:0">'+esc(t('The cooking schedule and the morning chores show here from the week you arrive.'))+'</p></div>';
 }
+/* ---------- a team that visits both campuses (Dec 2026, api.js "One team, two campuses"): where it is when ---------- */
+function tStopName_(c){ var x=CAMPUSES.filter(function(p){ return p.id===c; })[0]; return x ? t(x.short) : ''; }
+function tStopsHtml_(){
+  var T=S.tapp.team||{}, L=T.stops, sh=T.share||{}, today=todayStr(); if(!L || L.length<2) return '';
+  return '<div class="card tStops" id="teamStops">'+L.map(function(x, i){ var here=x.from<=today && (x.to>today || i===L.length-1 && x.to===today);
+    return '<div class="tStop'+(here?' here':'')+' '+(x.campus==='poipet'?'pp':'sr')+'"><b>'+esc(tStopName_(x.campus))+'</b><span>'+esc(fmtDateNice_(x.from))+' – '+esc(fmtDateNice_(x.to))+'</span></div>'; }).join('')+
+    (sh.travel ? '<p class="sub">🚐 '+esc([sh.travel.date ? fmtDateNice_(sh.travel.date) : '', sh.travel.time ? orTime_(sh.travel.time) : '', sh.travel.how||''].filter(Boolean).join(' · '))+'</p>' : '')+'</div>';
+}
+/* chores & meals: which campus's, while the week has both */
+function tStopSchedHtml_(){
+  var d=S.schedData, L=d && d.campuses; if(!L || L.length<2) return '';
+  return '<div class="campusSeg" id="teamSchedAt" role="tablist" style="margin-bottom:10px">'+L.map(function(c){ var on=d.campus===c; return '<button class="campusBtn'+(on?' on':'')+'" role="tab" aria-selected="'+on+'" data-tschedat="'+esc(c)+'">'+esc(tStopName_(c))+'</button>'; }).join('')+'</div>';
+}
 /* ---------- the team's numbers, week by week (the portal's own weeks: week 1 is the day they arrive) ---------- */
 function teamNumsHtml_(){
   var A=S.tapp, T=A.team||{}, campus=T.campus||'siemreap', W=(A.trip && A.trip.weeks)||{};
@@ -382,7 +395,7 @@ function teamNumsHtml_(){
   h+=weeks.map(function(w){
     var d=W[String(w.n)], isOpen=open===w.n;
     var st=!w.open ? gpT('Opens {date}',{date:fmtDateNice_(w.from)}) : d ? '✓ '+t('In') : t('Not in yet');
-    var x='<div class="card tnWeek'+(d?' in':'')+'" data-tnweek="'+w.n+'"><button class="tnHead" data-tnopen="'+w.n+'"'+(w.open?'':' disabled')+'><b>'+esc(gpT('Week {n}',{n:w.n}))+'</b> <span class="sub" style="margin:0">'+esc(fmtDateNice_(w.from))+' – '+esc(fmtDateNice_(w.to))+'</span><span class="tnSt">'+esc(st)+'</span></button>';
+    var x='<div class="card tnWeek'+(d?' in':'')+'" data-tnweek="'+w.n+'"><button class="tnHead" data-tnopen="'+w.n+'"'+(w.open?'':' disabled')+'><b>'+esc(gpT('Week {n}',{n:w.num||w.n})+(w.campus ? ' · '+tStopName_(w.campus) : ''))+'</b> <span class="sub" style="margin:0">'+esc(fmtDateNice_(w.from))+' – '+esc(fmtDateNice_(w.to))+'</span><span class="tnSt">'+esc(st)+'</span></button>';
     if(isOpen && w.open){
       var mv=(d && d.metrics)||{};
       /* Dec 2026 (Andrew): fewer boxes — no gospel presentations (it is "heard the gospel"), the hours are worked out by the
@@ -392,22 +405,24 @@ function teamNumsHtml_(){
         if(m===KIDS_BOYS) return kidsGroupHtml_('data-tmv', function(k){ return w.n+'|'+k; }, function(k){ return mv[k]==null?'':mv[k]; });
         return '<label class="f">'+esc(t(m))+'</label><input type="number" inputmode="numeric" min="0" data-tmv="'+w.n+'|'+esc(m)+'" value="'+esc(mv[m]==null?'':String(mv[m]))+'">'; }).join('')+
         (d && d.by && A.byName && A.byName[d.by] ? '<p class="hint">'+esc(gpT('Last saved by {name}',{name:A.byName[d.by]}))+'</p>' : '')+
-        '<button class="btn" data-tmsave="'+w.n+'"'+(S.tnBusy?' disabled':'')+'>'+esc(S.tnBusy ? t('Saving…') : gpT('Save week {n}',{n:w.n}))+'</button>';
+        '<button class="btn" data-tmsave="'+w.n+'"'+(S.tnBusy?' disabled':'')+'>'+esc(S.tnBusy ? t('Saving…') : gpT('Save week {n}',{n:w.num||w.n}))+'</button>';
     }
     return x+'</div>';
   }).join('');
   return h;
 }
 function bindTeamNums_(){
+  document.querySelectorAll('[data-tschedat]').forEach(function(b){ b.onclick=function(){ gpTap(); S.schedAt=b.getAttribute('data-tschedat'); S.schedData=null; render(); }; });
   bindKidsGroups_();
-  document.querySelectorAll('[data-tnopen]').forEach(function(b){ b.onclick=function(){ gpTap(); var n=+b.getAttribute('data-tnopen'); S.tnOpen = S.tnOpen===n ? -1 : n; render(); }; });
+  document.querySelectorAll('[data-tnopen]').forEach(function(b){ b.onclick=function(){ gpTap(); var n=b.getAttribute('data-tnopen'); if(/^\d+$/.test(n)) n=+n;   // 's1': week 1 at the other campus
+    S.tnOpen = S.tnOpen===n ? -1 : n; render(); }; });
   document.querySelectorAll('[data-tmsave]').forEach(function(b){ b.onclick=function(){
     gpTap(); var n=b.getAttribute('data-tmsave'), mets={}, reached=null;   // men / women reached: not asked, so the week keeps what it had
     document.querySelectorAll('[data-tmv^="'+n+'|"]').forEach(function(i){ var k=i.getAttribute('data-tmv').slice(n.length+1); if(i.value!=='') mets[k]=Number(i.value); });
     S.tnBusy=true; render();
-    run('teamSaveWeek',[S.auth.user, S.auth.pin, +n, mets, reached], function(d){
+    run('teamSaveWeek',[S.auth.user, S.auth.pin, /^\d+$/.test(n) ? +n : n, mets, reached], function(d){
       S.tnBusy=false;
-      if(d && d.ok && d.teamApp){ teamAppApply_(d); S.tnOpen=-1; showMsg(gpT('Week {n} saved — thank you!',{n:n})); try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){} }
+      if(d && d.ok && d.teamApp){ teamAppApply_(d); S.tnOpen=-1; showMsg(gpT('Week {n} saved — thank you!',{n:String(n).replace(/^s/,'')})); try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){} }
       else showMsg(d && d.err==='not_yet' ? t('That week hasn’t started yet.') : t('Could not save — try again.'));
       render();
     }, function(){ S.tnBusy=false; showMsg(t('No connection — try again when you are online.')); render(); });
@@ -428,7 +443,7 @@ function teamOutHtml_(){
   if(look==='month') return h+toMonthHtml_(vs)+toIcsBtn_();
   var days={}, nowDone=false; vs.forEach(function(v){ (days[v.date]=days[v.date]||[]).push(v); });
   h+=Object.keys(days).sort().map(function(d){
-    return '<div class="card toDay'+(d<today?' past':'')+(d===today?' today':'')+'" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===today?' · '+esc(t('Today')):'')+'</b>'+days[d].map(function(v){
+    return '<div class="card toDay'+(d<today?' past':'')+(d===today?' today':'')+'" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===today?' · '+esc(t('Today')):'')+(days[d][0].campus ? ' <span class="toCampus '+(days[d][0].campus==='poipet'?'pp':'sr')+'">'+esc(tStopName_(days[d][0].campus))+'</span>' : '')+'</b>'+days[d].map(function(v){
       var past=d===today && !v.allDay && (v.to||'') && v.to<=nowHm_(), nowRow='';
       if(d===today && !v.allDay && !nowDone && v.from && v.from>nowHm_()){ nowDone=true; nowRow=toNowRowHtml_(); }
       return nowRow+'<div class="toVisit'+(v.base?' base':'')+(past?' past':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(toTimeTxt_(v)))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
@@ -444,7 +459,7 @@ function toVisitHtml_(v){
   return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(toTimeTxt_(v)))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
     (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.ride?'<div class="sub toRide" style="margin:0">🚐 '+esc(v.ride==='booked' ? t('Transport arranged') : v.ride)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>';
 }
-function toStay_(vs){ var tr=(S.tapp.trip)||{}, a=tr.from || (vs[0]||{}).date || todayStr(), b=tr.to || (vs[vs.length-1]||{}).date || a; return { from:a, to:b }; }
+function toStay_(vs){ var tm=S.tapp.team||{}, tr=tm.stops ? tm : (S.tapp.trip)||{}, a=tr.from || (vs[0]||{}).date || todayStr(), b=tr.to || (vs[vs.length-1]||{}).date || a; return { from:a, to:b }; }
 function toDayCardHtml_(d, vs){
   var list=vs.filter(function(v){ return v.date===d; });
   return '<div class="card toDay toSelDay" id="toSelDay" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===todayStr()?' · '+esc(t('Today')):'')+'</b>'+

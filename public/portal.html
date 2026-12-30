@@ -360,6 +360,14 @@ details.visaHow > summary { padding:12px 14px; font-weight:800; font-size:15px; 
 .personHead .stayDel { padding:4px 10px; }
 .stayRow { border:1px solid var(--border); border-radius:var(--r); padding:10px; background:var(--bg); }
 .stayRow.open { border-color:var(--ink); }
+/* a visit to our other campus as well: small on purpose, one line once chosen (stopCardHtml_) */
+.stopCard { border:1px solid var(--border2); border-radius:var(--r); padding:10px 12px; background:var(--surface); } .stopCard.set { padding:4px 12px; } .stopCard .stayDates { margin-top:8px; } .stopCard > .btn { margin-top:8px; }
+.stopTop b { display:block; font-size:15.5px; line-height:1.25; } .stopTop p { margin:2px 0 0; font-size:13px; line-height:1.35; color:var(--muted); }
+.stopBtns { display:grid; grid-template-columns:auto auto minmax(0,1fr); gap:6px; margin-top:8px; } .stopBtns.two { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .stopBtns button { min-height:44px; padding:6px 14px; border:1px solid var(--border2); border-radius:var(--rSm); background:transparent; color:var(--ink); font:inherit; font-size:14px; font-weight:600; line-height:1.2; cursor:pointer; } .stopBtns button[aria-pressed="true"], .stopBtns .main { background:var(--ink); color:var(--bg); border-color:var(--ink); } .stopBtns button:disabled { opacity:.4; cursor:default; }
+.stopLine { display:flex; align-items:center; gap:10px; min-height:44px; font-size:14.5px; } .stopLine > span { flex:1; min-width:0; line-height:1.3; } .stopLine small { display:block; font-size:12.5px; color:var(--muted); } .stopLine .linkbtn { flex:none; min-height:44px; margin:0; }
+.stopTyped { margin:0; } .stopMine .stopLine { min-height:36px; } .stopSay { margin:0; } .stopForm { margin-top:10px; } .stopForm .btn { margin-top:10px; }
+.stopTwo { display:grid; gap:6px; margin:10px 0; } .stopTwo > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:9px 12px; border:1px solid var(--border2); border-radius:var(--rSm); font-size:14.5px; } .stopTwo > .q { border-style:dashed; } .stopTwo span { color:var(--muted); }
+@media (max-width:340px) { .stopBtns { grid-template-columns:1fr 1fr; } .stopBtns button:nth-child(3) { grid-column:1 / -1; } .stopBtns.two { grid-template-columns:1fr; } }
 .stayPlace.base { font-weight:600; font-size:14px; margin:0 0 8px; }
 .stayPlaceRow { display:flex; gap:8px; margin:0 0 8px; }
 .stayPlaceRow input { flex:1; min-width:0; }
@@ -678,6 +686,7 @@ body.guideOn { overflow:hidden; }
 <script src="taxonomy.js"></script>
 <script src="duty.js"></script>
 <script src="socials.js" data-optional></script>
+<script src="portal-share.js"></script>
 <script src="outreach-guide.js"></script>
 <script src="personality.js"></script>
 <script>
@@ -846,6 +855,7 @@ var P = { aview:'status', meet:null, teamEdit:null, menuOpen:false, access:null,
   /* portal.html?contract=<token>: the one-time link HR sends — the staff contract, filled out and signed on the person's own phone, no sign-in */
   if(qs.contract){ var ctk=String(qs.contract).replace(/[^a-f0-9]/g,''); P.view='sign'; P.sign={ only:'', staff:null, hr:'', link:ctk, token:null, openFn:'contractLinkOpen', openArgs:[ctk], submitFn:'contractLinkSign', back:'', data:null, who:null, under18:null, idx:0, form:{}, pads:{}, done:false }; }
   if(qs.open) P.openCand=String(qs.open);
+  if(qs.share) P.shareWant=String(qs.share);
   if(qs.what && applyByKey_(String(qs.what))) P.what=String(qs.what);   // GPDTS's page links to its list: ?what=dts
   if(qs.add==='1') P.openLead=true;
   if(qs.filter==='due') P.filter='due';   // portal.html?open=<candidateId> — the GP app's Teams Database links here
@@ -885,6 +895,7 @@ function installCardHtml_(staff){
 function openFromLink_(d){
   if(!d || d.role==='applicant') return;
   if(P.openLead){ P.openLead=false; newLead_(); try { history.replaceState(null, '', location.pathname); } catch(e){} }   // GPDTS's ＋ Add a contact: ?what=dts&add=1
+  if(P.shareWant && typeof shrWant_==='function') shrWant_();   // ?share=<id>
   if(!P.openCand) return;
   var c=(d.applicants||[]).filter(function(x){ return x.id===P.openCand; })[0];
   P.openCand=null;
@@ -942,7 +953,7 @@ function render(){
     + (staffView && P.docGallery ? docGalleryHtml_() : '');
   document.body.classList.toggle('guideOn', !!(P.guideOpen && P.boot));
   document.body.classList.toggle('menuOn', !!P.menuOpen);
-  bind_();
+  bind_(); if(typeof shrBind_==='function') shrBind_();
   } catch (e) {
     /* A dead screen where nothing responds is the worst outcome — show what
        broke and a way out, and keep the error in the console for the report. */
@@ -2275,6 +2286,7 @@ function meHtml_(){
         '<button class="btn small" id="openForm">'+esc(done ? t('Continue my application') : t('Fill out my application'))+'</button>')+'</div>';
   if(app.refNeeded) restH+='<div class="card" id="refCard"><h3 style="margin-top:0">🙏 '+esc(t('Leader reference'))+'</h3>'+refCardHtml_(app)+'</div>';
   if(app.type===TEAM_TYPE && app.status!=='closed') restH+=teamQuickHtml_(app.answers||{}, app.quick, 'me', app.campus, false);   // dates and team size, changed in one place (Dec 2026)
+  if(app.type===TEAM_TYPE && app.status!=='closed') restH+=stopMineHtml_(app);   // a visit to our other campus as well (Dec 2026)
   if(app.type!=='team') restH+=outreachCardHtml_(app);   // a team's outreach schedule is in its GP app now (Dec 2026)
   restH+=legalCardHtml_(app);
   restH+=membersCardHtml_(app);
@@ -2308,7 +2320,7 @@ function meHtml_(){
       '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn small" id="savePw"'+(P.busy?' disabled':'')+'>'+esc(t('Save'))+'</button><button class="linkbtn inline" id="cancelPw">'+esc(t('Cancel'))+'</button></div></div>';
   }
   h+='</div>';
-  h+='<p class="hint">🔒 '+esc(gpT('Only the {campus} applications team can see your application.',{campus:campusName_(app.campus||DEFAULT_CAMPUS)}))+'</p>';
+  h+='<p class="hint">🔒 '+esc(gpT('Only the {campus} applications team can see your application.',{campus:campusName_(app.campus||DEFAULT_CAMPUS)+(app.share && app.share.st==='yes' ? ' & '+campusShort_(app.share.campus) : '')}))+'</p>';
   h+='</div></div>';
   return h;
 }
@@ -2576,6 +2588,8 @@ function crmHtml_(){
       return '<button class="whatTab'+(P.what===k?' on':'')+'" data-whatfilter="'+k+'" role="tab">'+esc(k==='team' ? t('Teams') : k==='volunteer' && LANG==='km' ? 'ស្ម័គ្រចិត្ត' : t(a.label))+' <span class="n">'+n+'</span></button>'; }).join('')+'</div></div>';
   if(dtsTabs) h+=dtsTabs.html;
   h+=schoolGroupsHtml_(dtsTabs && dtsTabs.line);   // a school as a group, with its app link
+  if(teamTab && typeof shrTabHtml_==='function') h+=shrTabHtml_();   // teams our two campuses share, in beta (portal-share.js)
+  if(teamTab && P.shrCal && P.boot.shareOn) return '<div class="crmTop">'+h+'</div>';
   h='<div class="crmTop">'+installCardHtml_(true)+h+'</div><div class="crm'+(P.sel?' open':'')+'"><div class="crmList">';
   /* search, and everything else behind Filter: what to show, from where, in which order — what is on is said under it */
   var sorted=listSort_()!==LIST_SORTS[listSortKey_()][0] || (listSort_()!=='come' && listSortOld_());
@@ -2756,7 +2770,7 @@ function panelHtml_(c, byId){
   if(c.needsVisa && c.portal && c.portal.visa && c.portal.visa.extraDocs) ov+=uofnNoteHtml_(c, 'uofnNote');
   ov+=panelTeamFlowHtml_(c);
   var docsN=((c.portal && c.portal.docs)||[]).length, ppl=(c.portal && c.portal.members)||[];
-  if(c.type==='team' && !c.archived) ov=teamLinksHtml_(c.id, c)+ov;   // the two links to send the team, first thing (Dec 2026)
+  if(c.type==='team' && !c.archived) ov=(typeof shrRecHtml_==='function' ? shrRecHtml_(c) : '')+teamLinksHtml_(c.id, c)+ov;   // the two links to send the team, first thing (Dec 2026)
   var tabs=[
     ['overview','📋',t('Overview'), ov, ''],
     ['trip','✈️',t('Trip'), panelTripHtml_(c), ''],
@@ -4594,7 +4608,7 @@ function basePlace_(){
   return campusName_((c && c.campus) || DEFAULT_CAMPUS);
 }
 function staysOf_(v, base){
-  var a=Array.isArray(v) ? v.map(function(r){ return { place:(r && r.place)||'', from:(r && r.from)||'', to:(r && r.to)||'' }; }) : [];
+  var a=Array.isArray(v) ? v.map(function(r){ var o={ place:(r && r.place)||'', from:(r && r.from)||'', to:(r && r.to)||'' }; if(r && r.campus) o.campus=r.campus; if(r && r.other) o.other=r.other; return o; }) : [];   // campus: a stop at our other campus (stopCardHtml_)
   if(!a.length) a=[{ place:base, from:'', to:'' }];
   a[0].place=base; a[0].base=true;
   return a;
@@ -4657,6 +4671,7 @@ function staysInputHtml_(q, v, prefix){
   var base=basePlace_(), rows=staysOf_(v, base), key=prefix+q.id;
   var h='<div class="stays" data-stays="'+esc(key)+'">';
   rows.forEach(function(r, i){
+    if(i && P.boot && P.boot.shareOn && r.campus && r.campus===stopOther_()) return;   // shown in its own small card
     var open=!!(P.cal && P.cal.key===key && P.cal.row===i), n=daysIncl_(r.from, r.to);
     h+='<div class="stayRow'+(open?' open':'')+'">'+
       (i===0 ? '<div class="stayPlace base">📍 '+esc(base)+'</div>'
@@ -4665,7 +4680,7 @@ function staysInputHtml_(q, v, prefix){
         '<span class="sdPart"><small>'+esc(t('Arrive'))+'</small><b>'+esc(r.from ? fmtDay_(r.from) : t('Add date'))+'</b></span><span class="sdArrow">→</span>'+
         '<span class="sdPart"><small>'+esc(t('Leave'))+'</small><b>'+esc(r.to ? fmtDay_(r.to) : t('Add date'))+'</b></span>'+
         (n ? '<span class="sdDays">'+esc(daysLabel_(n))+'</span>' : '')+'</button>'+
-      (open ? calendarHtml_(r) : '')+'</div>';
+      (open ? calendarHtml_(r) : '')+'</div>'+(i===0 ? stopCardHtml_(rows, key) : '');   // visit our other campus too?
   });
   h+='<button type="button" class="btn ghost small stayAdd" data-stayadd="'+esc(key)+'">+ '+esc(t('Add another location'))+'</button>';
   var trip=tripOf_({ itinerary:rows }, base);
@@ -4675,6 +4690,80 @@ function staysInputHtml_(q, v, prefix){
   }
   return h+'</div>';
 }
+/* ==================== a visit to our other campus as well (Dec 2026, Andrew) ====================
+   Right after a team's days with us, one small card: "Visit Poipet too?" — Before · After · Not this time. It is only a suggestion;
+   "Add another location" stays for any other place. Picked, it is one line with Change, and the stop is a row of the same trip answer with
+   `campus`. Once the application is sent in, api.js "One team, two campuses" asks the other campus; the dashboard's own card (stopMineHtml_) says
+   where that stands, and there each tap is saved at once (portalTeamStop). Words {en, km}; the Khmer is a draft. */
+var STP_TX={
+  ask:{en:'Visit {c} too?',km:'ទៅលេង{c}ដែរទេ?'}, poipet:{en:'Our border campus would love to host you.',km:'នៅជាប់ព្រំដែន ហើយរីករាយទទួលអ្នក។'}, siemreap:{en:'Our Siem Reap campus would love to host you.',km:'នៅសៀមរាប ហើយរីករាយទទួលអ្នក។'},
+  before:{en:'Before',km:'មុន'}, after:{en:'After',km:'ក្រោយ'}, no:{en:'Not this time',km:'មិនមែនលើកនេះទេ'}, noLine:{en:'{c}: not this time',km:'{c}៖ មិនមែនលើកនេះទេ'}, change:{en:'Change',km:'ប្តូរ'}, n1:{en:'1 night',km:'១ យប់'}, nN:{en:'{n} nights',km:'{n} យប់'}, done:{en:'Done',km:'រួចរាល់'},
+  will:{en:'We’ll ask {c}. They will confirm your dates.',km:'យើងនឹងសួរ{c}។ ពួកគេនឹងបញ្ជាក់ថ្ងៃរបស់អ្នក។'}, over:{en:'These days are also days in {h}. Change one of them.',km:'ថ្ងៃទាំងនេះជាន់នឹងថ្ងៃនៅ{h}។ សូមប្តូរមួយ។'}, typed:{en:'That’s our other campus. We’ll ask them for you.',km:'នោះជាមូលដ្ឋានមួយទៀតរបស់យើង។ យើងនឹងសួរពួកគេជំនួសអ្នក។'},
+  asked:{en:'We’ve asked {c}. They will confirm your dates.',km:'យើងបានសួរ{c}ហើយ។ ពួកគេនឹងបញ្ជាក់ថ្ងៃរបស់អ្នក។'}, split:{en:'We’d love you to see both campuses, so we’re asking {c}. Your dates stay the same until they say yes.',km:'យើងចង់ឲ្យអ្នកស្គាល់មូលដ្ឋានទាំងពីរ ដូច្នេះយើងកំពុងសួរ{c}។ ថ្ងៃរបស់អ្នកនៅដដែល រហូតដល់ពួកគេយល់ព្រម។'},
+  yes:{en:'{c} said yes! They’re looking forward to hosting you.',km:'{c}យល់ព្រមហើយ! ពួកគេទន្ទឹងរង់ចាំទទួលអ្នក។'}, offered:{en:'{c} can host you on these days instead:',km:'{c}អាចទទួលអ្នកនៅថ្ងៃទាំងនេះវិញ៖'}, take:{en:'These dates work',km:'ថ្ងៃទាំងនេះល្អ'}, cant:{en:'{c} can’t host you this time.',km:'{c}មិនអាចទទួលអ្នកលើកនេះទេ។'}, both:{en:'Your two campuses',km:'មូលដ្ឋានទាំងពីររបស់អ្នក'}, travel:{en:'You travel on {d}',km:'អ្នកធ្វើដំណើរនៅ {d}'}, from:{en:'Arriving in {c}',km:'មកដល់{c}'}, to:{en:'Leaving',km:'ចាកចេញ'}, save:{en:'Save',km:'រក្សាទុក'}, saved:{en:'Saved. We’ll let you know what they say.',km:'បានរក្សាទុក។ យើងនឹងប្រាប់អ្នកពីចម្លើយរបស់ពួកគេ។'}, fail:{en:'Could not save — try again.',km:'មិនអាចរក្សាទុកបាន — សូមព្យាយាមម្តងទៀត។'}
+};
+function stp_(k, v){ var x=STP_TX[k], o=LANG==='km' ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ o=o.split('{'+i+'}').join(v[i]); }); return o; }
+function stopCampus_(){ var c=(P.view==='crm' && typeof selected_==='function' && P.boot && P.boot.applicants) ? selected_() : (P.boot && P.boot.application); return (c && c.campus) || DEFAULT_CAMPUS; }
+function stopOther_(){ var c=stopCampus_(); return c==='poipet' ? 'siemreap' : c==='siemreap' ? 'poipet' : ''; }
+function stopTyped_(place){ var s=String(place||'').toLowerCase().replace(/[^a-z]+/g,' ').trim().replace(/^(ywam|krong)\s+/,'').replace(/\s+(base|campus|city|town)$/,'').replace(/\s+/g,''); return /^(poipet|paoypaet)$/.test(s) ? 'poipet' : /^(siemreap|siamreap)$/.test(s) ? 'siemreap' : ''; }
+function stopNights_(a, b){ var n=Math.round((Date.parse(b)-Date.parse(a))/864e5); return n===1 ? stp_('n1') : stp_('nN',{n:n}); }
+function stopPlus_(iso, n){ var d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function stopDay_(v){ var d=parseYmd_(v); return d ? d.toLocaleDateString(LANG==='km' ? 'km-KH' : 'en-GB', { day:'numeric', month:'short' }) : ''; }   // no year: our own dates stand right above
+function stopWhen_(a, b){ return stopDay_(a)+' – '+stopDay_(b)+' · '+stopNights_(a, b); }
+function stopPick_(base, when){ var n=5; if(when==='before'){ var soon=stopPlus_(ymd_(new Date()), 2), f=stopPlus_(base.from, -n); return { from:f<soon ? soon : f, to:base.from }; } return { from:base.to, to:stopPlus_(base.to, n) }; }
+/* the small card itself: chosen '' | before | after | no; attr = what a tap carries */
+function stopAskHtml_(base, chosen, attr){
+  var o=stopOther_(), c=campusShort_(o), early=base.from<=stopPlus_(ymd_(new Date()), 3);
+  return '<div class="stopTop"><b>'+esc(stp_('ask',{c:c}))+'</b><p>'+esc(stp_(o))+'</p></div><div class="stopBtns" role="group">'+['before','after','no'].map(function(k){ return '<button type="button" data-stp="'+attr+'|'+k+'" aria-pressed="'+(chosen===k)+'"'+(k==='before' && early ? ' disabled' : '')+'>'+esc(stp_(k))+'</button>'; }).join('')+'</div>';
+}
+function stopLineHtml_(text, sub, attr){ return '<div class="stopLine"><span>'+text+(sub ? '<small>'+esc(sub)+'</small>' : '')+'</span>'+(attr ? '<button type="button" class="linkbtn inline" data-stp="'+attr+'">'+esc(stp_('change'))+'</button>' : '')+'</div>'; }
+function stopCardHtml_(rows, key){
+  var o=stopOther_(), b=rows[0], i=-1; if(!(P.boot && P.boot.shareOn) || !o || key.slice(2)!=='itinerary' || !b.from || !b.to) return '';   // in beta: once it is open to everyone, or staff trying it
+  rows.forEach(function(r, n){ if(i<0 && n && r.campus===o) i=n; });
+  if(i<0 && rows.some(function(r, n){ return n && stopTyped_(r.place)===o; })) return '<p class="hint stopTyped">✓ '+esc(stp_('typed'))+'</p>';
+  var x=i>0 ? rows[i] : null, open=P.stopOpen===key, name=campusShort_(o), when=x ? (x.from<b.from ? 'before' : 'after') : b.other==='no' ? 'no' : '', over=x && x.from && x.to && x.from<b.to && x.to>b.from;
+  var h='<div class="stopCard'+(x || (when==='no' && !open) ? ' set' : '')+'" id="stopCard">';
+  if((x || when==='no') && !open) return h+stopLineHtml_(x ? '<b>'+esc(name)+'</b> '+esc(x.from && x.to ? stopWhen_(x.from, x.to) : '') : esc(stp_('noLine',{c:name})), x ? stp_(over ? 'over' : 'will',{c:name, h:campusShort_(stopCampus_())}) : '', 'open|'+key)+'</div>';
+  h+=stopAskHtml_(b, when, 'form|'+key);
+  if(x){ var cal=!!(P.cal && P.cal.key===key && P.cal.row===i);
+    h+='<button type="button" class="stayDates set" data-stayopen="'+esc(key)+'|'+i+'"><span class="sdPart"><small>'+esc(t('Arrive'))+'</small><b>'+esc(x.from ? fmtDay_(x.from) : t('Add date'))+'</b></span><span class="sdArrow">→</span><span class="sdPart"><small>'+esc(t('Leave'))+'</small><b>'+esc(x.to ? fmtDay_(x.to) : t('Add date'))+'</b></span></button>'+(cal ? calendarHtml_(x) : '')+
+      '<button type="button" class="btn small" data-stp="close|'+esc(key)+'">'+esc(stp_('done'))+'</button>'; }
+  return h+'</div>';
+}
+/* on the team's dashboard: the suggestion for a team that hasn't answered it, else where the request stands */
+function stopMineHtml_(app){
+  var o=stopOther_(), it=(app.answers||{}).itinerary, b=(Array.isArray(it) && it[0]) || {}, x=app.share, today=ymd_(new Date()), name=campusShort_(o), on=P.boot.shareOn, E=on ? P.stopEdit : null; if(!on && !(x && x.st==='yes')) return ''; if(!o || !app.submittedAt || !b.from || !b.to || (b.to<=today && !x)) return '';
+  var h='<div class="card stopMine" id="stopMine" data-stopst="'+esc(x ? x.st : 'none')+'">', dates=function(q){ return '<div class="stopForm"><div class="two2"><div><label class="f" for="stpF">'+esc(stp_('from',{c:name}))+'</label><input type="date" id="stpF" value="'+esc(q.from)+'"></div><div><label class="f" for="stpT">'+esc(stp_('to'))+'</label><input type="date" id="stpT" value="'+esc(q.to)+'"></div></div><button type="button" class="btn small" data-stp="save"'+(P.busy?' disabled':'')+'>'+esc(stp_('save'))+'</button></div>'; };
+  if(!x || E){ if(!x && !E && b.other==='no') return h+stopLineHtml_(esc(stp_('noLine',{c:name})), '', 'edit')+'</div>';
+    return h+stopAskHtml_(b, E ? E.when : '', 'me')+(E && E.from ? dates(E) : '')+'</div>'; }
+  if(x.st==='yes') h+='<h3 style="margin-top:0">📍 '+esc(stp_('both'))+'</h3><p class="sub">'+esc(stp_('yes',{c:name}))+'</p>';
+  else if(x.st==='offered') h+='<b>'+esc(stp_('offered',{c:name}))+'</b>';
+  else h+='<p class="sub stopSay">'+esc(stp_(x.st==='no' ? 'cant' : x.via==='staff' && x.split ? 'split' : 'asked',{c:name}))+'</p>';
+  if(x.st!=='no'){ var home=x.keep && x.keep.from ? x.keep : b, q=x.offer || x, L=[[stopCampus_(), home.from, home.to],[o, q.from, q.to]].sort(function(p, r){ return p[1]<r[1] ? -1 : p[1]>r[1] ? 1 : 0; });
+    h+='<div class="stopTwo">'+L.map(function(p){ return '<div class="'+(p[0]===o && x.st!=='yes' ? 'q' : '')+'"><b>'+esc(campusShort_(p[0]))+'</b><span>'+esc(stopWhen_(p[1], p[2]))+'</span></div>'; }).join('')+'</div>'; }
+  if(x.travel) h+='<p class="hint">🚐 '+esc((x.travel.date ? stp_('travel',{d:fmtDay_(x.travel.date)})+(x.travel.time ? ', '+x.travel.time : '') : '')+(x.travel.how ? (x.travel.date ? ' · ' : '')+x.travel.how : ''))+'</p>';
+  if(x.note) h+='<p class="hint">“'+esc(x.note)+'”</p>';
+  if(x.st==='offered') h+='<div class="stopBtns two"><button type="button" class="main" data-stp="take">'+esc(stp_('take'))+'</button><button type="button" data-stp="me|no">'+esc(stp_('no'))+'</button></div>';
+  else if(on && !(x.st==='yes' && x.from<=today)) h+='<button type="button" class="linkbtn inline" data-stp="edit">'+esc(stp_('change'))+'</button>';
+  return h+'</div>';
+}
+function stopSave_(q){
+  if(P.busy) return; P.busy=true; render();
+  var fail=function(){ P.busy=false; showMsg(stp_('fail')); render(); };
+  run('portalTeamStop', [P.auth.user, P.auth.pin, q], function(d){ if(!(d && d.ok)) return fail(); P.busy=false; P.boot=d; P.answers=d.application.answers||P.answers; P.stopEdit=null; showMsg(stp_(q.op==='no' ? 'noLine' : 'saved',{c:campusShort_(stopOther_())})); render(); }, fail);
+}
+document.addEventListener('click', function(e){
+  var b=e.target && e.target.closest ? e.target.closest('[data-stp]') : null; if(!b || !P.boot || b.closest('[inert]')) return; var a=b.getAttribute('data-stp').split('|'), op=a[0], y=window.scrollY, again=function(){ render(); window.scrollTo(0, y); };
+  if(op==='open'){ P.stopOpen=a[1]; again(); }
+  else if(op==='close'){ P.stopOpen=''; P.cal=null; again(); }
+  else if(op==='form'){ var key=a[1], pre=key.slice(0,2), o=stopOther_(); flushAnswers_(pre); var rows=staysOf_(ansStore_(pre)[key.slice(2)], basePlace_()), i=-1; rows.forEach(function(r, n){ if(i<0 && n && r.campus===o) i=n; });
+    if(i>0) rows.splice(i, 1); delete rows[0].other; if(a[2]==='no'){ rows[0].other='no'; } else { var d=stopPick_(rows[0], a[2]); rows.splice(1, 0, { place:campusName_(o), from:d.from, to:d.to, campus:o }); }
+    ansStore_(pre)[key.slice(2)]=rows; P.stopOpen=''; P.cal=null; if(pre==='a_'){ P.formMissing=null; saveDraft_(false); } again(); }
+  else if(op==='edit'){ var x=P.boot.application.share, it=P.boot.application.answers.itinerary[0]; P.stopEdit=x && x.st!=='no' ? { when:x.from<it.from ? 'before' : 'after', from:x.from, to:x.to } : { when:'' }; again(); }
+  else if(op==='me'){ if(a[1]==='no'){ stopSave_({ op:'no' }); return; } var q=stopPick_(P.boot.application.answers.itinerary[0], a[1]); P.stopEdit={ when:a[1], from:q.from, to:q.to }; again(); }
+  else if(op==='save'){ var f=document.getElementById('stpF').value, u=document.getElementById('stpT').value; if(!f || !u || u<=f){ showMsg(t('The leaving day is before the arriving day.')); return; } P.stopEdit.from=f; P.stopEdit.to=u; stopSave_({ from:f, to:u }); }
+  else if(op==='take') stopSave_({ op:'take' });
+});
 function calendarHtml_(r){
   var today=ymd_(new Date()), wk=[];
   for(var i=0;i<7;i++) wk.push(new Date(2024,0,1+i).toLocaleDateString(LANG==='km'?'km-KH':'en-GB',{ weekday:'narrow' }));

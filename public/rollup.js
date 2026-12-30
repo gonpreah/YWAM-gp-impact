@@ -116,6 +116,9 @@ function gpRollup(D){
   var MAXW    = Number(D.week) || 52;
 
   function entriesOf(cid){ return ENTRIES[cid] || {}; }
+  /* A team that visits both campuses counts at each of them, and once for the two together: the server sends what to take away
+     again as the made-up campus '_both' (api.js SH_BOTH), added only when more than one campus is asked for. */
+  function once(ids){ return ids.length>1 && ENTRIES._both ? ids.concat('_both') : ids; }
   function entryWeeks(campus, dept, ministry, metric){
     return entriesOf(campus)[dept+'|'+ministry+'|'+metric];
   }
@@ -141,7 +144,7 @@ function gpRollup(D){
      departments it oversees, so counting it would double every figure. */
   function metricWeekSum(ids, metric, w){
     var total=0, any=false;
-    ids.forEach(function(cid){
+    once(ids).forEach(function(cid){
       var entries = entriesOf(cid);
       for(var k in entries){ var parts=k.split('|'); if(parts[0]===BL_DEPT) continue;
         if(parts[2]===metric){ var v=entries[k][w]; if(v!==undefined && v!==null && !isNaN(Number(v))){ total+=Number(v); any=true; } } }
@@ -150,7 +153,7 @@ function gpRollup(D){
   }
   function headlineFor(ids, metric, quarter){
     var total=0, any=false;
-    ids.forEach(function(cid){
+    once(ids).forEach(function(cid){
       var entries = entriesOf(cid);
       for(var k in entries){
         var parts = k.split('|');
@@ -251,7 +254,7 @@ function gpRollup(D){
   /* One metric added across a named set of ministries in one department. */
   function ministryRollup(ids, dept, ministries, metric, quarter){
     var mode = modeOf(metric), vals = [];
-    ids.forEach(function(cid){
+    once(ids).forEach(function(cid){
       ministries.forEach(function(min){
         vals.push(aggregate(entryWeeks(cid, dept, min, metric), mode, quarter));
       });
@@ -264,7 +267,7 @@ function gpRollup(D){
      gives that week's level and a 'sum' metric that week's events. */
   function ministryRollupWeek(ids, dept, ministries, metric, week){
     var vals = [];
-    ids.forEach(function(cid){
+    once(ids).forEach(function(cid){
       ministries.forEach(function(min){
         var weeks = entryWeeks(cid, dept, min, metric);
         var v = weeks ? Number(weeks[week]) : NaN;
@@ -580,7 +583,7 @@ function gpOpenDrill(title, rows){
     rows.forEach(function(r){
       var weeks = Object.keys(r.weeks).map(Number).sort(function(a,b){ return a-b; });
       h += '<div class="ddRow"><div class="ddRowHead"><span>'+
-        gpDrillEsc(gpDrillT(gpCampusShort(r.campus)))+' · '+gpMinEmoji(r.dept)+gpDrillEsc(gpDrillT(r.dept))+
+        gpDrillEsc(r.campus==='_both' ? (typeof LANG!=='undefined' && LANG==='km' ? 'ក្រុមដែលទៅទាំងពីរ រាប់តែម្តង' : 'Teams at both campuses, counted once') : gpDrillT(gpCampusShort(r.campus)))+' · '+gpMinEmoji(r.dept)+gpDrillEsc(gpDrillT(r.dept))+
         ' · '+gpDrillEsc(gpDrillT(r.ministry))+'</span>'+
         '<span class="ddRowVal">'+fmt(r.total, r.metric)+'</span></div>'+
         '<div class="ddWeeks">'+weeks.map(function(w){
@@ -813,7 +816,7 @@ function gpBindDrill(R){
       var quarter  = (qAttr===null || qAttr==='') ? null : Number(qAttr);
 
       var rows = R.drillRows(function(campus, d, min, met){
-        if(ids.indexOf(campus)===-1) return false;
+        if(ids.indexOf(campus)===-1 && !(campus==='_both' && ids.length>1)) return false;
         if(mets ? mets.indexOf(met)===-1 : met!==metric) return false;
         if(dept && d!==dept) return false;
         if(ministry && min!==ministry) return false;
