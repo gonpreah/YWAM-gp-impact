@@ -25,7 +25,7 @@ export const __mem=mem;
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
   JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
 fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
-for (const f of ['api.js', 'team-seed.js', 'portal-forms-default.js', 'legal-docs-default.js', 'legal-pdf.js', 'library-audio-lib.js']) {
+for (const f of ['api.js', 'team-seed.js', 'portal-forms-default.js', 'legal-docs-default.js', 'legal-pdf.js', 'library-audio-lib.js', 'portal-import.js']) {
   fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
 }
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
@@ -130,5 +130,32 @@ console.log('=== an account a portal admin makes with that email takes over the 
   ok('an applicant cannot import', r2.body && r2.body.ok === false && !r2.body.added);
 }
 
+{ /* the import key */
+  const door = (await import(TMP + '/portal-import.js')).default;
+  const post = async (key, body) => { const res = await door(new Request('http://x/', { method: 'POST', headers: key ? { authorization: 'Bearer ' + key } : {}, body: JSON.stringify(body) })); return { status: res.status, body: await res.json() }; };
+  const IN = { campus: 'siemreap', school: 'dts' }, YR = { year: '2027', country: 'Cambodia', file: 'pdfs' };
+  const NEW = [{ name: 'Vanna Keyed', phone: '010 222 333', submittedAt: '2026-12-30T05:00:00.000Z', answers: { firstName: 'Vanna' } }];
+  let r = await call('portalImportKey', ['dara', '1234', 'make', IN]);
+  ok('key: portal staff who are not admins cannot make one', r.body.err === 'not_authorized');
+  r = await call('portalImportKey', ['sina', '1234', 'make', IN]);
+  const key = r.body.token;
+  ok('key: a portal admin gets it once; only a hash is kept', /^[a-f0-9]{48}$/.test(key) && !JSON.stringify(mem).includes(key) && !(await call('portalImportKey', ['sina', '1234', 'get'])).body.token);
+  ok('key: no key, or a wrong one, is refused', (await post('', { rows: NEW })).status === 401 && (await post('a'.repeat(48), { rows: NEW })).status === 401);
+  const before = mem.candidates.length;
+  ok('key: a year with no DTS on file is refused', (await post(key, { opts: YR, rows: NEW })).body.err === 'no_intake' && mem.candidates.length === before);
+  mem['dtsDb:siemreap'] = { schools: [{ id: 'sc27', year: 2027, name: '', from: '2027-01-11', to: '2027-06-20', notes: '' }, { id: 'sc28', year: 2028, name: '', from: '2028-01-10', to: '2028-06-20', notes: '' }], events: [], resp: [], resources: [], teams: [] };
+  r = await post(key, { opts: { ...YR, dry: true }, rows: NEW });
+  ok('key: a dry run says what would be added and writes nothing', r.body.ok && r.body.dry && r.body.added.length === 1 && mem.candidates.length === before);
+  r = await post(key, { opts: { ...YR, campus: 'poipet', school: 'dbs' }, rows: NEW });
+  const c = mem.candidates.find(x => x.name === 'Vanna Keyed');
+  ok('key: it adds to its own campus and school whatever is asked, in the 2027 DTS', r.body.added.length === 1 && c.campus === 'siemreap' && c.school === 'dts' && c.stage === 'applied' && c.dts.schoolId === 'sc27');
+  r = await post(key, { opts: YR, rows: [...NEW, { name: 'Someone Else', phone: '010222333', submittedAt: '2026-12-29T05:00:00.000Z', answers: {} }] });
+  ok('key: sent again it adds nothing, and does not say whose phone matched', r.body.added.length === 0 && r.body.skipped.length === 2 && !('with' in r.body.skipped[1]) && !('id' in r.body.skipped[1]));
+  mem.staff.find(x => x.id === 'st_padmin').portalAdmin = false;
+  ok('key: it stops when its maker is no longer a portal admin', (await post(key, { opts: YR, rows: NEW })).status === 401);
+  mem.staff.find(x => x.id === 'st_padmin').portalAdmin = true;
+  await call('portalImportKey', ['sina', '1234', 'off']);
+  ok('key: turned off, it is refused', (await post(key, { opts: YR, rows: NEW })).status === 401);
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

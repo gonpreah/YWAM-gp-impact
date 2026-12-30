@@ -11667,5 +11667,16 @@ Read out by a screen reader; {name} is the page it goes to.
 ## 327. Asked into a list, project or rock; a stuck task (30 Dec 2026)
 In the files, {en, km}, drafts: 12-tasks.js `GPT_INV_TX` (asks you to join, Accept, Decline, Leave, waiting, You are in…, You left…); 94-gptodo.js `GD_TX` (pplS, stuck, isStuck, unstuck and their second lines); api.js `PUSH_TEXT` (projIn, shareNo, shareLeft). Also the sample project words (smp, smpT, smpS, smpOwn, smpDone). And whose issue it is (iMine, iMineS, iWho, iForMe, iForTeam, stuckQ, stuckQMe).
 
-## 328. New notification, and Report an app problem (30 Dec 2026)
+## 328. The portal's import key (Dec 2026) — draft Khmer to review
+- Let Claude import for you → ឱ្យ Claude នាំចូលជំនួសអ្នក
+- Send Claude the application PDFs and it adds them here. It needs an import key: the key can only add applications to one school. It cannot read or change anything. → ផ្ញើពាក្យសុំជា PDF ទៅ Claude ហើយវានឹងបន្ថែមនៅទីនេះ។ វាត្រូវការសោនាំចូល៖ សោនេះអាចត្រឹមតែបន្ថែមពាក្យសុំទៅសាលាមួយប៉ុណ្ណោះ។ វាមិនអាចអាន ឬកែអ្វីបានទេ។
+- Copy the key now. It is shown only once. → សូមចម្លងសោឥឡូវនេះ។ វាបង្ហាញតែម្ដងប៉ុណ្ណោះ។
+- Paste it only into the secure form Claude opens, never into a chat. → សូមបិទភ្ជាប់តែក្នុងទម្រង់សុវត្ថិភាពដែល Claude បើក កុំដាក់ក្នុងការជជែក។
+- A key is on for {school}, {campus}, until {date}. → មានសោកំពុងប្រើសម្រាប់ {school}, {campus} រហូតដល់ {date}។
+- Last used {date}: {n} added. → ប្រើចុងក្រោយ {date}៖ បានបន្ថែម {n}។
+- Turn the key off → បិទសោ
+- Make a key for {school}, {campus} → បង្កើតសោសម្រាប់ {school}, {campus}
+- Could not do that — try again. → មិនអាចធ្វើបានទេ — សូមព្យាយាមម្ដងទៀត។
+
+## 329. New notification, and Report an app problem (30 Dec 2026)
 In teams/70-problems.js `AP_TX` {en, km}, drafts; api.js `PUSH_TEXT` appRep, appRepDone; "{name} asks you to be their mentor" in km.js.
