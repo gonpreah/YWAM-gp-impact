@@ -912,12 +912,16 @@ function ppickListHtml_(o, q){
   return h+'</div>';
 }
 /* the campus's people for a list: its own people first (a ministry's, or a shared list's), then everyone else */
-function ppickPeopleFor_(L, everyone){
+function ppickPeopleFor_(L, everyone, extra){   // extra: people of the other campus who are in it; sharing (everyone) and Campus Collab offer both campuses
+  var both=everyone || (L && L.campus===GP_ROCK.campus), home=S.me.campus, ex=extra||[]; if(L && L.scope==='personal') ex=ex.concat(L.members||[]);
+  if(both) return (S.roster||[]).filter(function(p){ return CAMPUSES.some(function(c){ return c.id===p.campus; }) && (!everyone || p.id!==S.me.id); })
+    .sort(function(a,b){ return (ex.indexOf(b.id)>-1)-(ex.indexOf(a.id)>-1) || (b.campus===home)-(a.campus===home) || String(a.name).localeCompare(String(b.name)); })
+    .map(function(p){ var f=ex.indexOf(p.id)>-1; return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||''), first:f, group:f ? clb_('inIt') : clbCampus_(p.campus) }; });
   var inList=function(p){ if(!L) return false; if(L.scope==='personal') return (L.members||[]).indexOf(p.id)>-1 || L.ownerId===p.id; return gptInList_(L, p); };
   var gname = !L ? '' : L.scope==='personal' ? t('In this list') : (L.scope==='dept' ? t(L.dept) : t(L.ministry));
-  return (S.roster||[]).filter(function(p){ return p.campus===((L&&L.campus)||S.me.campus) && (!everyone || p.id!==S.me.id); })
+  return (S.roster||[]).filter(function(p){ return p.campus===((L&&L.campus)||S.me.campus) || ex.indexOf(p.id)>-1; })
     .sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); })
-    .map(function(p){ var f=inList(p); return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||''), first:f, group: everyone ? '' : (f ? gname : t('Everyone else')) }; });
+    .map(function(p){ var f=inList(p) || ex.indexOf(p.id)>-1; return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||''), first:f, group: (f ? (gname || clb_('inIt')) : t('Everyone else')) }; });
 }
 function ppickSplit_(v){ var i=v.indexOf('|'); return [v.slice(0,i), v.slice(i+1)]; }
 function bindPeoplePick_(){
