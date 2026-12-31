@@ -491,7 +491,7 @@ function credOk_(s, pin) {
    key, the PIN, password and Google sign-in, sign-in links and the admin's account tools (CLAUDE_KEY_NEVER). Turning it off
    (claudeKeyOff) ends it at once. */
 const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
-const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive|ydcFam(Join|In|Inv|Home|Out|Child|Test|Answer|Pick|Paid)$)/;
+const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|teamAppFixName|hrArchive|ydcFam(Join|In|Inv|Home|Out|Child|Test|Answer|Pick|Paid)$)/;
 /* was this call signed in with a Connect Claude key? (set by the entry point) */
 function viaClaudeKey_() { const sc = requestScope.getStore(); return !!(sc && sc.get('__viaKey')); }
 function claudeKeyOk_(s, key) {
@@ -20003,14 +20003,63 @@ function teamAppJoined_(c) {
 async function teamAppLink(username, pin, candidateId, make) {
   const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
   const c = a.cand;
-  if (!make) return { ok: true, has: !!(c.portal && c.portal.appLink), at: (c.portal && c.portal.appLink && c.portal.appLink.at) || '', people: teamAppJoined_(c) };
+  const accounts = candidateId ? await teamAppAccounts_(c) : undefined;   // staff only: which Google account has which name
+  if (!make) return { ok: true, has: !!(c.portal && c.portal.appLink), at: (c.portal && c.portal.appLink && c.portal.appLink.at) || '', people: teamAppJoined_(c), accounts: accounts };
   if (c.archived && !c.archived.left) return { ok: false, err: 'closed' };
   const token = newDeviceToken_();
   c.portal = c.portal || {};
   c.portal.appLink = { hash: signHash_('team:' + token), at: new Date().toISOString(), by: a.s.id };
   c.updated = c.portal.appLink.at;
   await writeJSON('candidates', a.rows);
-  return { ok: true, token: token, has: true, at: c.portal.appLink.at, people: teamAppJoined_(c) };
+  return { ok: true, token: token, has: true, at: c.portal.appLink.at, people: teamAppJoined_(c), accounts: accounts };
+}
+/* Fix a name (31 Dec 2026, Andrew: two on one team had joined under each other's names, and each then found her own name taken): the staff who
+   run the team see each Google account and the name it has, and give an account its right name. If someone else has that name the two swap.
+   The team leader's own place is never touched. What is kept under a NAME (signed papers, photos, groups) stays with the name; what is kept
+   by account (their tests, Bible plans) stays with the person. */
+async function teamAppAccounts_(c) {
+  const j = (c.portal && c.portal.appJoined) || {}, byId = {};
+  (await getStaff_()).forEach(function (r) { if (r && r.teamMember && r.teamMember.candId === c.id) byId[r.id] = r; });
+  return teamPhotoPeople_(c).filter(function (p) { return p.key !== 'leader' && j[p.key] && byId[j[p.key].id]; })
+    .map(function (p) { const r = byId[j[p.key].id]; return { id: r.id, key: p.key, name: p.name, email: r.email || r.username || '' }; });
+}
+async function teamAppFixName(username, pin, candidateId, accountId, toKey) {
+  if (!candidateId) return { ok: false, err: 'not_authorized' };   // staff, never from the team's own sign-in
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  accountId = str_(accountId, 60); toKey = String(toKey || '');
+  const names = {}; teamPhotoPeople_(a.cand).forEach(function (p) { names[p.key] = p.name; });
+  if (toKey === 'leader' || !Object.prototype.hasOwnProperty.call(names, toKey)) return { ok: false, err: 'bad_person' };
+  const own = {}; (await getStaff_()).forEach(function (r) { if (r && isPortalApplicant_(r) && r.teamMember && r.teamMember.candId === a.cand.id) own[r.id] = 1; });
+  if (!own[accountId]) return { ok: false, err: 'not_found' };
+  let set = {};
+  const w = await mutateKey_('candidates', [], function (rows) {
+    set = {};
+    const c = rows.find(function (x) { return x && x.id === a.cand.id; }), j = c && c.portal && c.portal.appJoined;
+    if (!j) return { abort: true, ok: false, err: 'not_found' };
+    const from = Object.keys(j).find(function (k) { return j[k] && j[k].id === accountId; });
+    if (!from || from === 'leader') return { abort: true, ok: false, err: 'not_found' };
+    if (from !== toKey) {
+      const mine = j[from], other = j[toKey];
+      if (other && own[other.id] && names[from]) { j[from] = Object.assign({}, other, { name: names[from] }); set[other.id] = from; }
+      else if (other && own[other.id]) return { abort: true, ok: false, err: 'taken' };   // the name they'd swap to is off the list
+      else delete j[from];
+      j[toKey] = Object.assign({}, mine, { name: names[toKey] });
+    }
+    set[accountId] = toKey;
+    return { ok: true };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  const s2 = await mutateStaff_(function (all) {
+    all.forEach(function (r) { if (r && set[r.id] && r.teamMember) { r.teamMember = Object.assign({}, r.teamMember, { key: set[r.id] }); r.name = names[set[r.id]]; r.updated = new Date().toISOString(); } });
+    return { ok: true };
+  });
+  if (!s2 || !s2.ok) return s2 || { ok: false, err: 'busy' };
+  await mutateKey_('tests:' + a.cand.id, { people: {} }, function (d) {   // their results show the right name too
+    let any = false; Object.keys(set).forEach(function (id) { if (d.people && d.people[id]) { d.people[id].name = names[set[id]]; any = true; } });
+    return any ? { ok: true } : { abort: true, ok: true };
+  });
+  const c = (await getCandidates_()).find(function (x) { return x && x.id === a.cand.id; }) || a.cand;
+  return { ok: true, people: teamAppJoined_(c), accounts: await teamAppAccounts_(c) };
 }
 async function findTeamApp_(token) {
   token = String(token || '');
@@ -37267,6 +37316,7 @@ const HANDLERS = {
   portalReferenceSubmit: function (a) { return portalReferenceSubmit(a[0], a[1]); },
   portalSignLink: function (a) { return portalSignLink(a[0], a[1], a[2]); },
   teamAppLink: function (a) { return teamAppLink(a[0], a[1], a[2], a[3]); },
+  teamAppFixName: function (a) { return teamAppFixName(a[0], a[1], a[2], a[3], a[4]); },
   teamAppView: function (a) { return teamAppView(a[0], a[1], a[2]); },
   teamAppInfo: function (a) { return teamAppInfo(a[0]); },
   teamAppJoin: function (a) { return teamAppJoin(a[0], a[1], a[2]); },

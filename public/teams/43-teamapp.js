@@ -634,7 +634,7 @@ function teamAppLinkHtml_(tr){
   h+='<p class="hint">'+esc(gpT('{n} of {m} have joined',{n:joined, m:(L.people||[]).length}))+'</p>'+
     /* who, by name: those in first, then who still has to open the link (Dec 2026, Andrew: "it says 0/15") */
     '<div class="tAppWho" data-tappwho="'+esc(tr.candidateId)+'">'+(L.people||[]).slice().sort(function(x,y){ return (y.joined?1:0)-(x.joined?1:0); }).map(function(p){
-      return '<span class="tAppP'+(p.joined?' in':'')+'">'+(p.joined?'✓ ':'')+esc(p.name)+(p.role==='leader' || p.role==='co' ? ' · '+esc(t('Leader')) : '')+'</span>'; }).join('')+'</div></div>';
+      return '<span class="tAppP'+(p.joined?' in':'')+'">'+(p.joined?'✓ ':'')+esc(p.name)+(p.role==='leader' || p.role==='co' ? ' · '+esc(t('Leader')) : '')+'</span>'; }).join('')+'</div>'+(typeof teamFixHtml_==='function' ? teamFixHtml_(tr.candidateId, L) : '')+'</div>';
   return h;
 }
 function bindTeamAppLink_(){
@@ -645,11 +645,12 @@ function bindTeamAppLink_(){
     render();
     run('teamAppLink',[S.auth.user, S.auth.pin, id, !!make], function(d){
       L.busy=false;
-      if(d && d.ok){ L.has=d.has; L.people=d.people; if(d.token) L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?team='+d.token; }
+      if(d && d.ok){ L.has=d.has; L.people=d.people; L.accounts=d.accounts||[]; if(d.token) L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?team='+d.token; }
       else showMsg(t('Could not make the link — try again.'));
       render();
     }, function(){ L.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
   };
+  if(typeof bindTeamFix_==='function') bindTeamFix_(function(id){ return map[id]; }, S.auth);
   document.querySelectorAll('[data-tappopen]').forEach(function(b){ b.onclick=function(){ gpTap(); load(b.getAttribute('data-tappopen'), false); }; });
   document.querySelectorAll('[data-tappmake]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-tappmake'); if(map[id] && map[id].has && !gpAsk_(t('Make a new link? The one already sent stops working.'))) return; load(id, true); }; });
   document.querySelectorAll('[data-tappcopy]').forEach(function(b){ b.onclick=function(){ gpTap(); var L=map[b.getAttribute('data-tappcopy')]; if(L && L.url) gpCopyText_(L.url); }; });

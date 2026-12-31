@@ -94,6 +94,31 @@ ok('… but Mia can sign in again with the same Google account', r.ok && r.user 
 r = await call('teamAppJoin', [TOKEN, 'leader', 'tok-lead']);
 ok('the leader joins as themself — the same account as the portal', r.ok && r.user === 'leader@e.com' && mem.staff.filter(x => x.email === 'leader@e.com').length === 1);
 
+/* Fix a name (31 Dec 2026): two joined under each other's names */
+{ const TK = (await call('teamAppLink', ['ola', '1234', 'c_mix', true])); ok('(no such team yet)', !TK.ok); }
+mem.candidates.push({ id: 'c_mix', type: 'team', campus: 'siemreap', stage: 'arrived', name: 'Lea Lead', staffId: 'app_mix', email: 'lea@e.com', portal: { submittedAt: day(-9), form: { answers: { teamName: 'Mixed Church', leaderName: 'Lea Lead' } },
+  members: [{ id: 'x1', name: 'Ada One', sex: 'f' }, { id: 'x2', name: 'Bea Two', sex: 'f' }, { id: 'x3', name: 'Cat Three', sex: 'f' }], signed: { x1: { photo: { name: 'Ada One' } } } } });
+mem.staff.push(mk({ id: 'app_mix', name: 'Lea Lead', username: 'lea@e.com', email: 'lea@e.com', kind: 'applicant', applicant: { type: 'team', candidateId: 'c_mix' } }));
+Object.assign(ACCOUNTS, { 'tok-ada': { email: 'ada@gmail.com', sub: 'g-ada' }, 'tok-bea': { email: 'bea@gmail.com', sub: 'g-bea' } });
+{ const tk = (await call('teamAppLink', ['ola', '1234', 'c_mix', true])).token;
+  const jA = await call('teamAppJoin', [tk, 'x2', 'tok-ada']), jB = await call('teamAppJoin', [tk, 'x1', 'tok-bea']);
+  const who = e => mem.staff.find(x => x.email === e), join = () => mem.candidates.find(x => x.id === 'c_mix').portal.appJoined;
+  mem['tests:c_mix'] = { people: { [who('ada@gmail.com').id]: { name: 'Bea Two', personality: { type: 'ENFP' } } } };
+  let L = await call('teamAppLink', ['ola', '1234', 'c_mix']);
+  ok('Fix a name: staff see each Google account and the name it has', L.accounts.map(x => x.email + '=' + x.name).join() === 'bea@gmail.com=Ada One,ada@gmail.com=Bea Two', JSON.stringify(L.accounts));
+  ok('… the team’s own leader is not sent the emails, and can’t change a name', (await call('teamAppLink', ['lea@e.com', '1234', ''])).accounts === undefined && !(await call('teamAppFixName', ['lea@e.com', '1234', '', who('ada@gmail.com').id, 'x1'])).ok && !(await call('teamAppFixName', ['lea@e.com', '1234', 'c_mix', who('ada@gmail.com').id, 'x1'])).ok);
+  ok('… nor someone at the Cafe, nor a team member', !(await call('teamAppFixName', ['cora', '1234', 'c_mix', who('ada@gmail.com').id, 'x1'])).ok && !(await call('teamAppFixName', [jA.user, jA.token, 'c_mix', who('ada@gmail.com').id, 'x1'])).ok);
+  ok('… never the leader’s place, a name not on the team, or an account of another team', (await call('teamAppFixName', ['ola', '1234', 'c_mix', who('ada@gmail.com').id, 'leader'])).err === 'bad_person' && (await call('teamAppFixName', ['ola', '1234', 'c_mix', who('ada@gmail.com').id, 'zz'])).err === 'bad_person' && (await call('teamAppFixName', ['ola', '1234', 'c_mix', mia().id, 'x1'])).err === 'not_found' && (await call('teamAppFixName', ['ola', '1234', 'c_mix', 'app_mix', 'x1'])).err === 'not_found');
+  let F = await call('teamAppFixName', ['ola', '1234', 'c_mix', who('ada@gmail.com').id, 'x1']);
+  ok('Ada’s account gets her own name and the two swap', F.ok && join().x1.id === who('ada@gmail.com').id && join().x2.id === who('bea@gmail.com').id && who('ada@gmail.com').name === 'Ada One' && who('ada@gmail.com').teamMember.key === 'x1' && who('bea@gmail.com').name === 'Bea Two' && who('bea@gmail.com').teamMember.key === 'x2', JSON.stringify(F));
+  ok('… both stay signed in, each app saying her own name', (await call('teamCall', [jA.user, jA.token, 'getMyBoot', []])).staff.name === 'Ada One' && (await call('teamCall', [jB.user, jB.token, 'getMyBoot', []])).staff.name === 'Bea Two');
+  ok('… tapping her own name on the link works again', (await call('teamAppJoin', [tk, 'x1', 'tok-ada'])).ok);
+  ok('… signed papers stay with the name, a test result with the person', mem.candidates.find(x => x.id === 'c_mix').portal.signed.x1.photo.name === 'Ada One' && mem['tests:c_mix'].people[who('ada@gmail.com').id].name === 'Ada One');
+  F = await call('teamAppFixName', ['ola', '1234', 'c_mix', who('ada@gmail.com').id, 'x3']);
+  ok('a name nobody has is simply given, and the old one is free', F.ok && join().x3.id === who('ada@gmail.com').id && !join().x1 && join().x2.id === who('bea@gmail.com').id);
+  await call('teamAppFixName', ['ola', '1234', 'c_mix', who('ada@gmail.com').id, 'x2']);   // swapped again for the page below: Ada is Bea Two
+}
+
 /* ---------- 3. the wall: a team member never reaches the application ---------- */
 r = await call('portalBoot', [MIA.user, MIA.pin]);
 ok('Mia in the portal: sent to the team app, never shown the application', !r.ok && r.err === 'team_app' && !JSON.stringify(r).includes('passport'));
@@ -448,6 +473,10 @@ await page.waitForSelector('[data-tappopen="c_team"]', { timeout: 15000 });
 await page.click('[data-tappopen="c_team"]'); await page.waitForSelector('[data-tappmake]', { timeout: 8000 });
 ok('… on the Teams Database, opening it shows who has joined', /3 of 4 have joined/.test(await txt(page, '.tAppLink')), await txt(page, '.tAppLink'));
 ok('… and who, by name: those in ticked, the leader among them', /✓ Leader Lee/.test(await txt(page, '[data-tappwho="c_team"]')) && /Co Cora/.test(await txt(page, '[data-tappwho="c_team"]')) && !/✓ Co Cora/.test(await txt(page, '[data-tappwho="c_team"]')));
+await page.click('[data-tfixopen="c_team"]'); await page.waitForSelector('[data-tfix="c_team"] [data-tfixsel]');
+ok('… with Fix a name there too', /mia@gmail\.com/.test(await txt(page, '[data-tfix="c_team"]')) && !/Leader Lee/.test(await txt(page, '[data-tfix="c_team"]')));
+if (process.env.TA_SHOTS) await (await page.$('.tAppLink')).screenshot({ path: process.env.TA_SHOTS + '/fixname-db.png' });
+await page.click('[data-tfixclose="c_team"]');
 ok('… a co-leader reads as a leader there', /Co Cora · Leader/.test(await txt(page, '[data-tappwho="c_team"]')));
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
 await page.click('[data-tappmake]'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForSelector('.tAppUrl', { timeout: 8000 });
@@ -496,6 +525,14 @@ await page.click('#slShow'); await page.waitForSelector('#slMake, #slTally', { t
 ok('… and shows where the signing stands, with Make a new signing link for an admin', /have signed everything/.test(await txt(page, '#signLinkCard')) && /A link was made/.test(await txt(page, '#signLinkCard')) && !!(await page.$('#slMake')) && !(await page.$('#signStaffOnly')));
 await page.click('#tappLoad'); await page.waitForSelector('#tappWho', { timeout: 8000 });
 ok('… the app card lists everyone on the team, those not in the app yet first', (await page.$$('#tappWho [data-tappwho]')).length === 4 && /Not yet/.test(await txt(page, '#tappWho [data-tappwho]:first-child')) && /In the app/.test(await txt(page, '#tappWho [data-tappwho="m1"]')));
+await page.goto(BASE + '/portal.html?open=c_mix', { waitUntil: 'load' }); await page.waitForSelector('#tappLoad', { timeout: 15000 });
+await page.click('#tappLoad'); await page.waitForSelector('[data-tfixopen]', { timeout: 8000 }); await page.click('[data-tfixopen]'); await page.waitForSelector('[data-tfixsel]');
+if (process.env.TA_SHOTS) await (await page.$('#tappCard')).screenshot({ path: process.env.TA_SHOTS + '/fixname.png' });
+{ const id = mem.staff.find(x => x.email === 'ada@gmail.com').id;
+  ok('Fix a name on the record: each Google account with its name chosen', (await page.$$('.tFixRow')).length === 2 && await page.$eval('[data-tfixsel="' + id + '"]', e => e.value) === 'x2');
+  await page.selectOption('[data-tfixsel="' + id + '"]', 'x1'); await page.click('[data-acct="' + id + '"]'); await page.waitForTimeout(700);
+  ok('… choosing the right name and Save puts it right', mem.staff.find(x => x.id === id).name === 'Ada One' && await page.$eval('[data-tfixsel="' + id + '"]', e => e.value) === 'x1'); }
+await page.goto(BASE + '/portal.html?open=c_team', { waitUntil: 'load' }); await page.waitForSelector('#tappSee', { timeout: 15000 });
 await page.click('#tappSee');
 await page.waitForURL(/teams\.html\?teamview=1/, { timeout: 15000 }); await page.waitForSelector('#teamHero', { timeout: 15000 }); await page.waitForTimeout(300);
 if (process.env.TA_SHOTS) await page.screenshot({ path: process.env.TA_SHOTS + '/teamview.png', fullPage: true });
