@@ -837,6 +837,7 @@ function gpViewFromUrl_(){
     else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['game','plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (39-jobs.js)
     else if(v==='uofn'){ S.view='uofn'; }
     else if(v==='vision'){ S.view='vision'; }
+    else if(v==='collab'){ S.view='collab'; }   // Campus Collab (100-collab.js)
     else if(v==='yeargoals'){ S.view='yeargoals'; }   // YWAM GP's goals for the year (99-yeargoals.js)
     else if(v==='beta'){ S.view='beta'; }   // beta (59-beta.js)   // our vision (58-vision.js)
     else if(v==='wins'){ S.view='wins'; }   // accomplishments from finished tasks (57-taskwins.js)   // my UofN degree (55-uofn.js)
@@ -853,7 +854,7 @@ function gpViewFromUrl_(){
    new version. Only plain words and numbers are kept (HERE_KEYS), never anything typed or anyone's data. */
 var HERE_KEYS=['mmTab','mmBrowseDept','mmBrowseMinistry','lwTab','leadTab','leadFilter','hrTab','cafeTab','finTab','mfTab','hospTab','prTab','goalsTab','supTab','libTab','gameTab','gpmTab','adminSub','adminPersonId','adminCampusTab','hrCampusTab',
   'teamMode','teamCampus','libBook','libStep','libShelf','libPlan','pipId','thAt','rotaKind','calMonth','calSel','schedKind','schedWeek','whosFrom','mmTabTouched','hmOpen','baseFull','adminUseView'],
-    HERE_IN={ gd:['v','iv','at','look','kt','show','pf','team','exp','fin'], jp:['tab','step','q','role'], pj:['part','look','team'], mt:['sec','rockQ'] }, HERE_NO={ setup:1, bdinvite:1, oneonone:1, teamsdb:1 };
+    HERE_IN={ clb:['tab','at','from'], gd:['v','iv','at','look','kt','show','pf','team','exp','fin'], jp:['tab','step','q','role'], pj:['part','look','team'], mt:['sec','rockQ'] }, HERE_NO={ setup:1, bdinvite:1, oneonone:1, teamsdb:1 };
 function hereVal_(v){ return v===null || typeof v==='string' || typeof v==='number' || typeof v==='boolean'; }
 function gpHereSave_(){
   try {
@@ -1297,6 +1298,7 @@ function render(){
     week: NAV_SVG_OPEN+'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
     team: NAV_SVG_OPEN+'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3.5 20c.6-3.4 3-5.4 5.5-5.4s4.9 2 5.5 5.4"/><path d="M14.8 15c1.9.2 3.6 1.9 4.1 5"/></svg>',
     health: NAV_SVG_OPEN+'<path d="M12 20.5s-7.5-4.6-9.8-9.6C.6 7.3 2.4 4 5.7 4c2 0 3.5 1.1 4.3 2.5C10.8 5.1 12.3 4 14.3 4c3.3 0 5.1 3.3 3.5 6.9C15.5 15.9 12 20.5 12 20.5Z"/></svg>',
+    collab: NAV_SVG_OPEN+'<circle cx="7.5" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2 19c.4-3.4 2.4-5.2 5.5-5.2 2 0 3.5.8 4.5 2.2 1-1.4 2.5-2.2 4.5-2.2 3.1 0 5.1 1.8 5.5 5.2"/></svg>',
     ywamgp: NAV_SVG_OPEN+'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9Z"/></svg>',
     ministry: NAV_SVG_OPEN+'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>',
     library: NAV_SVG_OPEN+'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
@@ -1359,9 +1361,10 @@ function render(){
   else if(S.view==='tests'){ S.aboutCame=false; S.testsCame=true; m.innerHTML=testsHtml_(); }
   else if(S.view==='uofn') m.innerHTML=uofnHtml_();
   else if(S.view==='vision' && featureOn_('vision')) m.innerHTML=visionPageHtml_();
+  else if(S.view==='collab' && clbOn_()) m.innerHTML=clbHtml_();   // both campuses' leadership together (100-collab.js)
   else if(S.view==='yeargoals' && ygOn_()) m.innerHTML=yearGoalsHtml_();   // YWAM GP's goals for the year (99-yeargoals.js)
   else if(S.view==='beta' && betaTesterC_()) m.innerHTML=betaHtml_();   // beta (59-beta.js)
-  else if(S.view==='vision' || S.view==='beta' || S.view==='yeargoals'){ S.view='week'; m.innerHTML=homeHtml(); }   // our vision (58-vision.js)
+  else if(S.view==='vision' || S.view==='beta' || S.view==='collab' || S.view==='yeargoals'){ S.view='week'; m.innerHTML=homeHtml(); }   // our vision (58-vision.js)
   else if(S.view==='wins') m.innerHTML=twPageHtml_();   // accomplishments (57-taskwins.js)   // my UofN degree (55-uofn.js)
   else if(S.view==='week'){ S.aboutCame=false; S.testsCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
@@ -1667,7 +1670,7 @@ var MENU_WHO = {
   beta:'Admins only', base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', shunt:'Only the staff an admin picks to play the scavenger hunt', dtscoach:'Admins, the Poipet DTS team and outreach team leaders', p360:'Everyone',
   tests:'Everyone', health:'Everyone — their own check-ins, and the base’s figures', jobs:'Every staff member', uofn:'Every staff member — only they see their own', wins:'Every staff member — theirs and their ministries’; Campus Leadership and admins the whole campus', recap:'Everyone on staff', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
-  yeargoals:'Every staff member', goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
+  collab:'Campus Leadership of both campuses, YWAM GP’s own team and admins', yeargoals:'Every staff member', goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
   sched:'Everyone', worship:'Everyone', mediastory:'Every staff member', asktech:'Every staff member', appfix:'Every staff member (admins read them)', teamshere:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
   hr:'HR, Campus Leadership and admins', admin:'Admins only', adminoffice:'The Admin ministry, Campus Leadership and admins', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
@@ -1742,7 +1745,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('teamshere', '🌏 '+toc_('title')), it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], typeof ygOn_==='function' && ygOn_() ? [it('yeargoals', '🎯 '+yg_('menu'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Annual Goals')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof clbOn_==='function' && clbOn_() ? [it('collab', clb_('t'))] : [], typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('teamshere', '🌏 '+toc_('title')), it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], typeof ygOn_==='function' && ygOn_() ? [it('yeargoals', '🎯 '+yg_('menu'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Annual Goals')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], S.student || typeof mdStoryOpen_!=='function' || !(typeof featureOn_==='function' && featureOn_('mediastory')) ? [] : [it('mediastory', md_('mStory'))], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], (typeof featureOn_==='function' && featureOn_('cnight') ? [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota'))] : []), [it('asktech', t('Ask Technical')), it('appfix', '🛠️ '+ap_('menu'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : [], typeof aoCan_==='function' && aoCan_() ? [it('adminoffice', '🗂️ '+gT_('Admin office'))] : []) },   // the Admin office sits in Operations (Dec 2026) · Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:(S.me.isAdmin || S.me.hr || kmrCan_()) ? t('Admin') : t('Outreach'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : S.canDtsCoach ? [it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
@@ -1810,6 +1813,7 @@ function renderMenu(){
       else if(id==='wins'){ twOpenPage_(); }
       else if(id==='recap'){ recapOpen_(); }
       else if(id==='yeargoals'){ ygOpen_('week'); }
+      else if(id==='collab'){ clbOpen_(); }
       else if(id==='beta'){ S.view='beta'; render(); window.scrollTo(0,0); }
       else if(id==='health'){ S.view='health'; render(); window.scrollTo(0,0); }
       else if(id==='evqr'){ evOpenMine_(); }   // my invite QR (47-invite.js)

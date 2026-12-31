@@ -11699,3 +11699,6 @@ In PENDING_KM, shown in public/teamfix.js to staff when two people on a team joi
 - Name for {email}
 - Fixed. Ask them to pull down in their app to refresh it.
 - Could not change the name. Try again.
+
+## 334. Campus Collab (31 December 2026)
+In teams/100-collab.js {en, km}, drafts: `CLB_TX`. Please check the page's name first (សហការមូលដ្ឋានទាំងពីរ), then `sees` (it says who can see the page) and `minQ`.

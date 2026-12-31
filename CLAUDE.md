@@ -2111,6 +2111,17 @@ schedules move into the app (nothing is written to Google).
   fresh Pick the days starts on the visit's own weekday; picking a repeat makes a several-day visit one day again. The line under it says it
   ("Every Tue, Thu · from … until … · 3:00 PM–5:00 PM", `orRepeatText_`). Khmer §273.
 
+## 🤝 Campus Collab: both campuses' leadership, together (teams/100-collab.js; api.js `collabIn_`, 31 Dec 2026, Andrew) — live
+"Another structure like YWAM GP, which is both campuses … its own leadership Kanban board … just people in both leadership … then when you click on it you can add the person in that ministry or
+department." It is YWAM GP's own place in the stores (`GP_CAMPUS` / `GP_DEPT`: rocks, projects, issues), opened to Campus Leadership of BOTH campuses, YWAM GP's people and admins (`collabIn_` / the page's
+`clbIn_`), with one shared task list ("Campus Collab"). ☰ → Campus Collab (and an icon on Campus Leadership's page, `?view=collab`): **Board** (projects together, YWAM GP's rocks; To do · Doing ·
+Done) · **To talk about** (issues with campus 'gp') · **Who**. A card opens there as GP Tasks' own page for one.
+- **Anyone from either campus can be added** — here, and to any ministry's or person's project, rock or list (`cleanPeople2_`, `shareGpTaskList` no longer ask for one campus); asked first, as before. Someone added
+  sees that one thing in GP Tasks, nothing else of Collab. Add people has "Or choose a ministry, both campuses" (`clbMinHtml_`) with Add all.
+- **A task goes across campuses only inside what they are in**: a Collab project or rock (anyone), else the owner and people of its project, rock or list (`far` in saveGpTask). A plain ministry task can't.
+- Whoever leads one there (from any ministry) can add people, never move it off. YWAM GP's rocks are still read by all staff on the YWAM GP page; its projects are not.
+- tests/test-collab.mjs (`CLB_SHOTS=<folder>`). Words {en, km} in `CLB_TX`, Khmer a draft. sw.js SHELL v118.
+
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
 "Look at everybody's passports with their names … find the birthdays … if they have their birthdays during the time that they're
 serving with us, so that we can honor them … a little birthday cake … for the hospitality team."

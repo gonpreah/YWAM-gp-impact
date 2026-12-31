@@ -294,10 +294,11 @@ console.log('=== people added to a project or a rock (30 Dec 2026, Andrew) ===')
   ok('a private project is its owner’s alone: not even an admin’s', !pj(await call('getProjects', P('mia')), 'Camp plans') && !pj(await call('getProjects', P('ada')), 'Camp plans'));
   r = await call('saveProject', [...P('mia'), { id: priv, people: ['st_m'] }]); ok('nobody adds themselves', r.err === 'not_found' && !row(priv).people, r);
   r = await call('saveProject', [...P('cam'), { id: priv, people: ['st_m', 'st_p', 'st_x', 'st_c', 'st_m', 'nobody'] }]);
-  ok('its owner adds people of the campus: once each, never an applicant, the other campus or themselves', r.ok && JSON.stringify(row(priv).invited) === '["st_m"]' && !row(priv).people && row(priv).dept === '_me' && row(priv).owner === 'st_c', row(priv));
+  ok('its owner adds people of either campus: once each, never an applicant or themselves', r.ok && JSON.stringify(row(priv).invited) === '["st_m","st_p"]' && !row(priv).people && row(priv).dept === '_me' && row(priv).owner === 'st_c', row(priv));
   let g = await call('getGpTasks', P('mia')); ok('asked, they see the ask and nothing of it yet', !pj(await call('getProjects', P('mia')), 'Camp plans') && !g.tasks.some((t) => t.title === 'Book the bus') && g.invites.length === 1 && g.invites[0].k === 'project' && g.invites[0].by === 'st_c', g.invites);
   ok('an admin or a teammate can’t say yes for them', (await call('shareAnswer', [...P('ada'), 'project', priv, 'accept'])).ok === false && !row(priv).people);
-  r = await call('shareAnswer', [...P('mia'), 'project', priv, 'accept']); ok('Accept: they are in it', r.ok && row(priv).people[0] === 'st_m' && !row(priv).invited && !!r.proj, r);
+  r = await call('shareAnswer', [...P('mia'), 'project', priv, 'accept']); ok('Accept: they are in it', r.ok && row(priv).people[0] === 'st_m' && JSON.stringify(row(priv).invited) === '["st_p"]' && !!r.proj, r);
+  await call('shareAnswer', [...P('pip'), 'project', priv, 'decline']); ok('… and someone at the other campus can say no', !row(priv).invited);
   g = await call('getGpTasks', P('mia')); ok('they see it and every task in it', !!pj(await call('getProjects', P('mia')), 'Camp plans') && g.tasks.some((t) => t.title === 'Book the bus') && !(await call('getGpTasks', P('sam'))).tasks.some((t) => t.title === 'Book the bus'));
   ok('… on their boot too', (await call('getMyBoot', P('mia'))).proj.mine.some((x) => x.id === priv));
   r = await call('saveGpTask', [...P('mia'), { id: task('Book the bus').id, done: true }]); ok('they tick a task', r.ok && task('Book the bus').done);

@@ -26,7 +26,9 @@
 
 /* ---------- rocks: what there is ---------- */
 var ROCK_ST=[['on','On track'],['off','Off track'],['done','Done']];
-var GP_ROCK={ campus:'gp', dept:'YWAM GP' };   // YWAM GP's own rocks in the one store (api.js GP_CAMPUS / GP_DEPT)
+var GP_ROCK={ campus:'gp', dept:'YWAM GP' };
+function clbIn_(){ var m=S.me||{}; return !!(m.isAdmin || m.gpHome || m.dept===BL_DEPT); }   // may run Campus Collab (api.js collabIn_)
+   // YWAM GP's own rocks in the one store (api.js GP_CAMPUS / GP_DEPT)
 function rkT_(){ return S.rk || (S.rk={ q:'now', d:{}, form:null, deptAdd:{} }); }
 function rocksAll_(){ return S.rocks || (S.org && S.org.rocks) || []; }
 /* this quarter or the next — the app's 13-week quarters of the week year, as the server's meetQ_ */
@@ -75,7 +77,7 @@ function rkKey_(campus, dept, ministry){ return campus+'|'+dept+'|'+(ministry||'
 /* who may write a rock here — the server's canWriteRock_, only to decide what to draw */
 function rkCanWrite_(campus, dept, ministry){
   var me=S.me; if(!me || !S.auth || !S.auth.user || S.guest || S.stuPreview) return false;
-  if(campus===GP_ROCK.campus) return dept===GP_ROCK.dept && !ministry && !!(me.isAdmin || me.gpHome);   // YWAM GP's own rocks: the people whose job it is, and admins
+  if(campus===GP_ROCK.campus) return dept===GP_ROCK.dept && !ministry && clbIn_();   // YWAM GP's own rocks: the people whose job it is, and admins
   if(dept===ME_ROCK) return !ministry && campus===me.campus;   // one's own rocks (56-home.js)
   if(me.isAdmin) return true;
   if(campus!==me.campus) return false;
