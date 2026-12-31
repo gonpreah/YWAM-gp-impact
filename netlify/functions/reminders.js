@@ -9,7 +9,7 @@
    on the function page runs it.
 
    The same hour also banks each finished week of the week's board for its all-time board (runGameBank). */
-import { runReminders, runGameBank, runLevelBank, runPoipetEos, runBoardScore, runDutyKm, runStarterGone, runLearnGone, runIssuesHome } from './api.js';
+import { runReminders, runGameBank, runLevelBank, runPoipetEos, runBoardScore, runDutyKm, runStarterGone, runLearnGone, runIssuesHome, runDtsWelcome } from './api.js';
 import { kmGeminiNudge } from './km-gemini-lib.js';
 import { vocabJobNudge } from './audio.js';
 import { bookTrimNudge } from './book-trim.js';
@@ -60,6 +60,7 @@ export default async function () {
   /* the 32-task "Learn the YWAM GP app" rocks go, once: the guide of ten steps is the one we keep (30 Dec 2026, Andrew) */
   try { const x = await runLearnGone(); if (!x.ok || (!x.already && !x.waiting)) console.log('learn rocks removed', JSON.stringify(x)); } catch (e) { console.error('learn rock removal failed', e && e.message); }
   try { const x = await runIssuesHome(); if (!x.ok || !x.already) console.log('personal issues went home', JSON.stringify(x)); } catch (e) { console.error('issues home failed', e && e.message); }   // once
+  try { const x = await runDtsWelcome(); if (!x.ok || !x.already) console.log('gpdts welcome day', JSON.stringify(x)); } catch (e) { console.error('gpdts welcome day failed', e && e.message); }   // once
   try { await runLevelBank(); } catch (e) { console.error('scorecard levels failed', e && e.message); }   // who has a mentor, rocks on track: kept once a week
   try {
     const g = await runGameBank();
