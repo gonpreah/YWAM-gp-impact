@@ -10069,3 +10069,5 @@ goal prayed for, and a bar. **Nobody types where we are**: `ygCount_` counts it 
 number with no goal is a "?" to pray over. The goals (and, if the app's is wrong, last year's figure) are set by `visionEditor_`: YWAM GP's leadership team and admins. Khmer above English in
 either language. Blob `yearGoals`; this year's stay up until 31 December, next year's beside them from November (`ygYears_`). Never commit the real numbers. **The vision on My Home** (`visionHomeHtml_`, 58-vision.js, `#vsHome`; Uriah: "no one ever sees it"): one line under the card, folded, for all staff once the
 beta part `vision` is open; ← from the whole plan goes back there (`S.vsFrom`). tests/test-yeargoals.mjs (`YG_SHOTS=<folder>`). sw.js SHELL v115.
+
+**Profile & settings starts with the photo** (31 Dec 2026, asked from Poipet): the photo card (Change photo, books read) is right under the title, above My contract (`profileHtml`).

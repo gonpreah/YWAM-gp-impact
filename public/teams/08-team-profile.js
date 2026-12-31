@@ -899,6 +899,11 @@ function profileHtml(){
     return '<option value="'+esc(x.id)+'"'+(S.me.mentorId===x.id?' selected':'')+'>'+esc(x.name)+' · '+esc(x.dept)+'</option>';
   }).join('');
   var h='<h2>'+esc(t('Profile & settings'))+'</h2>';
+  /* my photo first, right under the title (Dec 2026, Poipet) */
+  h+='<div class="card"><div class="pcard">'+avatarHtml(S.me,'lg')+
+     '<div><button class="btn ghost" id="photoBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(S.me.photo?t('Change photo'):t('Add photo'))+'</button>'+
+     '<input type="file" accept="image/*" id="photoInput" style="display:none"></div></div>'+
+     '<button class="libTally" id="profBooks">📚 '+esc(gpT('{n} books read',{n:libBooksRead_()}))+' · '+esc(t('Library'))+' →</button></div>';
   /* My contract lives here now (Oct 2026, Uriah) — the contract, start dates and the papers to sign */
   h+='<button class="card profMyc" id="profMyContract"><span class="profMycIc">📄</span><span class="profMycTxt"><b>'+esc(t('My contract'))+'</b>'+
     '<span class="pmeta">'+esc(t('Your contract, when you started, and the papers every staff member signs'))+'</span></span><span class="profMycGo">›</span></button>';
@@ -906,10 +911,6 @@ function profileHtml(){
   h+=gpInstallCardHtml_();   // until the app is installed
   h+=tourAgainHtml_();   // the hands-on tour, again (42-tour.js)
   h+=claudeCardHtml_();   // Connect Claude: a personal key so Claude can work in the app as you
-  h+='<div class="card"><div class="pcard">'+avatarHtml(S.me,'lg')+
-     '<div><button class="btn ghost" id="photoBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(S.me.photo?t('Change photo'):t('Add photo'))+'</button>'+
-     '<input type="file" accept="image/*" id="photoInput" style="display:none"></div></div>'+
-     '<button class="libTally" id="profBooks">📚 '+esc(gpT('{n} books read',{n:libBooksRead_()}))+' · '+esc(t('Library'))+' →</button></div>';
   h+=skCardHtml_();   // the skill I'm growing (74-somd.js)
   h+=reqProfileCardHtml_();
   h+=myPositionsHtml_();
