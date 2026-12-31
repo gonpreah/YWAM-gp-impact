@@ -104,6 +104,7 @@ const KH = /[ក-៿]/;
   await page.click('nav.bottom [data-tab="profile"]'); await page.waitForTimeout(600);
   const labels = await page.$$eval('#main label.f', (ls) => ls.map((l) => l.innerText.trim()));
   ok('in Khmer every Profile label is Khmer', labels.length > 8 && labels.every((x) => /[ក-៿]/.test(x)), labels.filter((x) => !KH.test(x)).join(' | '));
+  ok('the photo is first on the page, right under the title', await page.evaluate(() => { const c = document.querySelector('#main .card'); return !!c.querySelector('#photoBtn') && !!(c.compareDocumentPosition(document.getElementById('profMyContract')) & 4); }));
   ok('… and the photo, save and PIN buttons', KH.test(await page.$eval('#photoBtn', (e) => e.innerText)) && KH.test(await page.$eval('#saveProfBtn', (e) => e.innerText)) && KH.test(await page.$eval('#pinBtn', (e) => e.innerText)));
   await page.evaluate(() => showMsg('PIN must be 4 digits'));
   ok('a pop-up message written in English shows in Khmer', KH.test(await page.$eval('#msg', (e) => e.textContent)));
