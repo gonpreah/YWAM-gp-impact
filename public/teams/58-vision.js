@@ -31,6 +31,7 @@ var VS_TX = {
   saved:{en:'Saved — everyone sees it now.',km:'បានរក្សាទុក — អ្នករាល់គ្នាឃើញវាឥឡូវនេះ។'},
   updated:{en:'Updated {date} by {name}',km:'បានកែ {date} ដោយ {name}'},
   open:{en:'Open our vision',km:'បើកចក្ខុវិស័យរបស់យើង'},
+  homeTop:{en:'Our vision',km:'ចក្ខុវិស័យរបស់យើង'}, homeMore:{en:'See the whole plan ›',km:'មើលផែនការទាំងមូល ›'}, homeBack:{en:'← My Home',km:'← ទំព័រដើម'},
   back:{en:'← YWAM GP',km:'← YWAM GP'},
   add:{en:'＋ Add one',km:'＋ បន្ថែមមួយ'},
   remove:{en:'Remove',km:'ដកចេញ'},
@@ -120,8 +121,10 @@ function vsSet_(path, v){ var p=path.split('.'), o=S.vs.d; for(var i=0;i<p.lengt
 function bindVision_(){
   var $=function(id){ return document.getElementById(id); };
   var ed=$('vsEdit'); if(ed) ed.onclick=function(){ gpTap(); vsStartEdit_(); };
-  var op=$('vsOpen'); if(op) op.onclick=function(){ gpTap(); S.vs=null; S.view='vision'; render(); window.scrollTo(0,0); };
-  var bk=$('vsBack'); if(bk) bk.onclick=function(){ gpTap(); S.vs=null; S.view='ywamgp'; render(); window.scrollTo(0,0); };
+  var op=$('vsOpen'); if(op) op.onclick=function(){ gpTap(); S.vs=null; S.vsFrom=null; S.view='vision'; render(); window.scrollTo(0,0); };
+  var bk=$('vsBack'); if(bk) bk.onclick=function(){ gpTap(); S.vs=null; var f=S.vsFrom||'ywamgp'; S.vsFrom=null; S.view=f; render(); window.scrollTo(0,0); };
+  var hm=$('vsHome'); if(hm) hm.ontoggle=function(){ S.vsHomeOpen=hm.open; };
+  var hg=$('vsHomeGo'); if(hg) hg.onclick=function(){ gpTap(); S.vs=null; S.vsFrom='week'; S.view='vision'; render(); window.scrollTo(0,0); };
   if(!(S.vs && S.vs.edit)) return;
   document.querySelectorAll('[data-vsf]').forEach(function(el){ el.oninput=function(){ vsSet_(el.getAttribute('data-vsf'), el.value); }; });
   document.querySelectorAll('[data-vsadd]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-vsadd');
@@ -142,7 +145,25 @@ function bindVision_(){
 }
 /* the whole page (☰ → YWAM GP → Open our vision, ?view=vision) and the card on the YWAM GP page */
 function visionPageHtml_(){
-  return '<button class="linkbtn" id="vsBack" style="text-align:left">'+esc(vs_('back'))+'</button><h2>'+esc(vs_('title'))+'</h2><p class="sub">'+esc(vs_('sub'))+'</p>'+visionBodyHtml_();
+  return '<button class="linkbtn" id="vsBack" style="text-align:left">'+esc(vs_(S.vsFrom==='week' ? 'homeBack' : 'back'))+'</button><h2>'+esc(vs_('title'))+'</h2><p class="sub">'+esc(vs_('sub'))+'</p>'+visionBodyHtml_();
+}
+/* On My Home, for everyone (30 Dec 2026, Uriah: "right now it's in like our leadership … no one ever sees it"): why we exist on one line; a tap
+   opens our values, the big target and the year's goals. The rocks and the rest stay on the whole page. The starting words have Khmer here
+   (VS_KM, a draft); words leadership has changed show as written. */
+var VS_KM={
+  'To raise up young Cambodians who know God and make Him known, as part of UofN Cambodia’s vision to transform one nation in one generation.':'បណ្តុះយុវជនខ្មែរឱ្យស្គាល់ព្រះ និងប្រកាសអំពីព្រះអង្គ ជាផ្នែកនៃចក្ខុវិស័យរបស់ UofN កម្ពុជា ដើម្បីផ្លាស់ប្តូរប្រជាជាតិមួយ ក្នុងមួយជំនាន់។',
+  'YWAM GP serves communities, educates youth and develops leaders in every province of Cambodia, for the transformation of the nation. From here we help launch, strengthen and scale campuses around the world, and pioneer one new campus of our own about every five years.':'YWAM GP បម្រើសហគមន៍ អប់រំយុវជន និងបណ្តុះអ្នកដឹកនាំនៅគ្រប់ខេត្តក្នុងប្រទេសកម្ពុជា ដើម្បីផ្លាស់ប្តូរប្រជាជាតិ។ ពីទីនេះ យើងជួយសាខាជុំវិញពិភពលោកឱ្យចាប់ផ្តើម រឹងមាំ និងរីកចម្រើន ហើយបើកសាខាថ្មីមួយរបស់យើង ប្រហែលរៀងរាល់ 5 ឆ្នាំម្តង។',
+  'Faithful':'ស្មោះត្រង់', 'Innovative':'គំនិតច្នៃប្រឌិត', 'Generous':'សប្បុរស', 'Humble':'ការចុះចូល', 'Tenacious':'ការខិតខំប្រឹងប្រែង',
+  'Make Poipet safe':'ធ្វើឱ្យសាខាប៉ោយប៉ែតមានសុវត្ថិភាព', 'Move toward owning Siem Reap’s campus':'ឈានទៅរកការមានទីតាំងផ្ទាល់ខ្លួននៅសៀមរាប',
+  'Train more leaders each year, toward doubling':'បណ្តុះអ្នកដឹកនាំឱ្យបានច្រើនជាងមុនរៀងរាល់ឆ្នាំ ឆ្ពោះទៅទ្វេដង', 'Help other campuses grow':'ជួយសាខាផ្សេងទៀតឱ្យរីកចម្រើន', 'Launch the Phnom Penh hub':'បើកមជ្ឈមណ្ឌលព័ន្ធកិច្ចភ្នំពេញ' };
+function vsSay_(s){ return LANG==='km' && VS_KM[s] || s; }
+function visionHomeHtml_(){
+  var d=vsDoc_(); if(!d || !d.why || S.guest || S.student || S.board || S.teamApp || !featureOn_('vision')) return '';
+  return '<details class="card vsHome" id="vsHome"'+(S.vsHomeOpen?' open':'')+'><summary><span class="vsHomeTop">🧭 '+esc(vs_('homeTop'))+'<i aria-hidden="true">›</i></span><b class="vsHomeWhy">'+esc(vsSay_(d.why))+'</b></summary><div class="vsHomeIn">'+
+    (d.values && d.values.length ? '<h4>'+esc(vs_('values'))+'</h4><div class="vsHomeVals">'+d.values.map(function(v){ return '<span>'+esc(vsSay_(v.title))+'</span>'; }).join('')+'</div>' : '')+
+    (d.ten ? '<h4>'+esc(vs_('ten',{y:d.tenYear}))+'</h4><p>'+esc(vsSay_(d.ten))+'</p>' : '')+
+    (d.goals && d.goals.length ? '<h4>'+esc(vs_('goals',{y:d.year}))+'</h4><ul>'+d.goals.map(function(g){ return '<li>'+esc(vsSay_(g.title))+'</li>'; }).join('')+'</ul>' : '')+
+    '<button class="btn ghost" id="vsHomeGo">'+esc(vs_('homeMore'))+'</button></div></details>';
 }
 function visionCardHtml_(){
   var d=vsDoc_(); if(!d || !featureOn_('vision')) return '';

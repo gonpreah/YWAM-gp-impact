@@ -178,9 +178,18 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
   ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
-  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 26 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 27 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(200);
+  ok('My Home has the vision on one line; a tap opens our values, the target and the goals', !!(await page.$('#vsHome:not([open])')) && /Typed on the page/.test(await page.textContent('.vsHomeWhy')));
+  await page.click('#vsHome summary'); await page.waitForTimeout(150);
+  if (process.env.VS_SHOTS) { await page.evaluate(() => document.getElementById('vsHome').scrollIntoView({ block: 'center' })); await page.screenshot({ path: process.env.VS_SHOTS + '/home-en.png' });
+    await page.evaluate(() => { LANG = 'km'; S.vision.doc = Object.assign({}, S.vision.doc, { why: Object.keys(VS_KM)[0], ten: Object.keys(VS_KM)[1] }); render(); document.getElementById('vsHome').scrollIntoView({ block: 'center' }); }); await page.screenshot({ path: process.env.VS_SHOTS + '/home-km.png' }); await page.evaluate(() => { LANG = 'en'; render(); }); }
+  ok('… and the whole plan is a tap away, with ← back to My Home', !!(await page.$('.vsHomeVals span')) && (await page.$$('.vsHomeIn li')).length > 0);
+  await page.click('#vsHomeGo'); await page.waitForSelector('#vsPage'); await page.click('.pgB, #vsBack'); await page.waitForTimeout(200);
+  ok('… back', (await page.evaluate(() => S.view)) === 'week' && !!(await page.$('#vsHome[open]')));
+  await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(200);
   ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
   ok('… Approve takes it off the waiting list, down to Approved', !(await page.$('[data-betaswipe="vision"]')) && !!(await page.$('#betaApproved')) && !!(await page.$('[data-betarow="vision"].done [data-betarel="vision|0"]')));
   await page.click('[data-betareject="hpbar"]'); await page.waitForTimeout(800);

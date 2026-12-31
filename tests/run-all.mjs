@@ -253,6 +253,7 @@ const BROWSER = [
   'test-home-layout-ui.mjs',  // My Home: sections in order, said once; Updates capped; annual goals folded; tiles; 320px Khmer
   'test-gcal.mjs',  // Google Calendar: admins connect by the secret iCal address (never sent back), repeats/exceptions/stays, Cambodia's clock, 30-minute cache
   'test-gcal-ui.mjs',  // the Calendar in the browser: ☰ → Calendar, Admin → Google Calendar, My Home's Coming up
+  'test-yeargoals.mjs', // YWAM GP's goals for the year: who sets them, what the app counts, the page and its form, the turn of the year
   'test-recap.mjs', // Our year: the recap story — beta only, the Cafe's till report, the SR Ministries' book, the song in parts; the page builds its story from the year
   'test-ydc-parents-ui.mjs', // ydc.html on a phone from the link to the child's page, and YDC's Parents tab
   'test-school-ui.mjs', // the school tool in the browser: set up, students with a photo, the roll online and offline, a paper test, a payment and its receipt, the report card, the dashboard, Khmer
