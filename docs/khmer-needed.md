@@ -11690,3 +11690,12 @@ In teams/99-yeargoals.js {en, km}, drafts: `YG_ROWS` (the seven numbers, as on U
 
 ## 332. The vision on My Home (30 December 2026)
 In teams/58-vision.js: `VS_KM` (why we exist, the 2033 target, the five values, this year's goals) and `homeTop` / `homeMore` / `homeBack` in `VS_TX`; in teams/99-yeargoals.js `both`, `shared`, `campuses`, `campusesNow`. Drafts. Please read why we exist first: everyone sees it on My Home.
+
+## 333. A short-term team: Fix a name (31 December 2026)
+In PENDING_KM, shown in public/teamfix.js to staff when two people on a team joined under each other's names:
+- Names mixed up? Fix a name
+- Fix a name
+- Each Google account and the name it has. Choose the right name and save. If someone else has that name, the two swap.
+- Name for {email}
+- Fixed. Ask them to pull down in their app to refresh it.
+- Could not change the name. Try again.

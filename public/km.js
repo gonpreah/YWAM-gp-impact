@@ -21,6 +21,12 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+"Names mixed up? Fix a name": "ឈ្មោះច្រឡំគ្នាឬ? កែឈ្មោះ",
+"Fix a name": "កែឈ្មោះ",
+"Each Google account and the name it has. Choose the right name and save. If someone else has that name, the two swap.": "គណនី Google នីមួយៗ និងឈ្មោះរបស់វា។ ជ្រើសឈ្មោះត្រឹមត្រូវ ហើយរក្សាទុក។ បើអ្នកផ្សេងមានឈ្មោះនោះ ឈ្មោះទាំងពីរនឹងប្តូរគ្នា។",
+"Name for {email}": "ឈ្មោះសម្រាប់ {email}",
+"Fixed. Ask them to pull down in their app to refresh it.": "កែរួចហើយ។ សូមប្រាប់ពួកគេឲ្យទាញកម្មវិធីចុះក្រោម ដើម្បីផ្ទុកឡើងវិញ។",
+"Could not change the name. Try again.": "មិនអាចប្តូរឈ្មោះបានទេ។ សូមព្យាយាមម្តងទៀត។",
   "What people reported, and what broke by itself": "អ្វីដែលមនុស្សរាយការណ៍ និងអ្វីដែលខូចដោយខ្លួនឯង",
   "{name} asks you to be their mentor": "{name} សុំឱ្យអ្នកធ្វើជាអ្នកណែនាំរបស់គេ",
   "Let Claude import for you": "ឱ្យ Claude នាំចូលជំនួសអ្នក",

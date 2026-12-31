@@ -1406,6 +1406,9 @@ Hospitality's booking follows it as before.
   `teamAppView` out, getDuty answers from the boot's weeks) under `#tvBar` (whose app, ← Back to the portal `#tvBack` → the record
   again, `?open=`) and `#tvWho` ("n of m have joined the app", a tap lists who is in and who isn't yet, `[data-tvwho]`). ☰'s last
   item is Back to the portal. tests/test-team-app.mjs. Khmer §226.
+- **Fix a name** (31 Dec 2026, Andrew: two on one team had joined under each other's names): `public/teamfix.js` (both pages; `[data-tfixopen]`, a row a Google account
+  `[data-tfixsel]` + Save) on the record's app card and the Teams Database card → `teamAppFixName(user, pin, candId, accountId, toKey)` (staff through `teamAppGate_`, never the
+  leader or a Connect Claude key): the account gets that name, and whoever had it takes the old one. `teamAppLink` sends `accounts` (with emails) to staff only.
 - **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
   Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
   app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile

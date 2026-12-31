@@ -5896,6 +5896,10 @@ body.callOn { overflow: hidden; }
 .votdWho > b { font-size:14px; } .votdFaces { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:flex-start; margin:8px 0; } .votdFace { display:flex; flex-direction:column; align-items:center; gap:3px; width:52px; } .votdFace small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
 .votdCh h2 { margin:0; color:var(--vW); font-size:24px; } .votdCh h2 small { font-size:13px; color:var(--vSoft); } .votdCh .votdBtn { align-self:flex-start; } .votdChText { font-size:18px; line-height:1.65; } .votdChText p { margin:0 0 14px; } .votdChText .bibV { color:var(--vMint); font-size:.65em; margin-right:3px; }
 /* the team app link on the Teams Database card: who has joined, by name */
+.tFix { margin:8px 0 0; padding:10px 0 0; border-top:1px solid var(--border); }
+.tFixRow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 8px; align-items:center; padding:8px 0; border-top:1px solid var(--border); }
+.tFixMail { grid-column:1 / -1; font-size:14px; overflow-wrap:anywhere; }
+.tFixRow select { width:100%; min-width:0; margin:0; }
 .tAppWho { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
 .tAppP { font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
 .tAppP.in { color:var(--ink); border-color:var(--accent); font-weight:600; }
