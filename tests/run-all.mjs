@@ -133,6 +133,7 @@ const SERVER = [
 ];
 
 const BROWSER = [
+  'test-worship-base-ui.mjs',   // GP Music: its leader adds people from the base to a plan's team by hand
   'test-problems-ui.mjs', 'test-popup-ui.mjs',    // Admin → App problems, and a phone whose save is turned away: asks again, says so, stays queued
   'test-student-login.mjs',  // students: sign-in set up by their staff (Gmail, username + PIN, a link), the GP app opens the student app, duplicates and merging
   'test-student-outreach.mjs', // the students' outreach numbers: own daily counters, a team moment logged once, the school's board, cheers, the follow-up list

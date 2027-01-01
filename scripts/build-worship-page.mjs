@@ -213,6 +213,55 @@ function gpReview(){
 }
 go('plans');
 (async`);
+  /* ＋ Add from the base (1 Jan 2027): whoever leads GP Music puts any staff member on the plan's team by hand — from either
+     campus, in a role they pick. Someone added this way isn't in Worship and can't open the Hub, so they are never sent a
+     request: their name just says "Added by hand". The server lets only the ministry's leader do it (whubStaff / whubGuest). */
+  swap(`<button class="btn sm" onclick="qaCustom()">+ Add custom role</button>`, `<button class="btn sm" onclick="qaCustom()">+ Add custom role</button>\${window.GP_WS&&(GP_WS.me()||{}).leads?'<button class="btn sm f" id="gpBaseBtn" onclick="gpBase()">+ Add from the base</button>':''}`);
+  swap("async function setLeader(v){\n  const e=curEv(),all=ppl.map(norm);let oldName,oldId,n=v.trim()?findPerson(v):null;", "async function setLeader(v,pid){\n  const e=curEv(),all=ppl.map(norm);let oldName,oldId,n=pid?all.find(x=>x._id==pid):v.trim()?findPerson(v):null;");
+  swap("const n=slotPerson(role,val);if(!n)return {k:'nomatch'};", "const n=slotPerson(role,val);if(!n)return {k:'nomatch'};if(n.guest)return {k:'guest',n};");
+  swap("if(i&&i.k=='nomatch')notes.push(", "if(i&&i.k=='guest')notes.push(`<span data-notr>${esc(name)}</span>: <span>Added by hand</span>`);\n  if(i&&i.k=='nomatch')notes.push(");
+  swap("  if((reqs[n._id]||[]).some(x=>cxMatch(x,role)))return;\n  const ud=cxUnav(n);", "  if(n.guest){const lv=cxUnav(n);status(n.name+' is on the team.'+(lv.length?' They are on approved time off ('+lv.map(d=>fmt(d).slice(0,-5)).join(', ')+').':''));return}\n  if((reqs[n._id]||[]).some(x=>cxMatch(x,role)))return;\n  const ud=cxUnav(n);");
+  swap("const n=slotPerson(role,val);if(!n){skip.push(val.trim());return}", "const n=slotPerson(role,val);if(!n){skip.push(val.trim());return}if(n.guest)return;");
+  swap("people.filter(p=>!tally[p._id])", "people.filter(p=>!tally[p._id]&&!p.guest)");
+  swap("go('plans');\n(async", String.raw`Object.assign(KM,{"+ Add from the base":"+ បន្ថែមពីមូលដ្ឋាន","Add from the base":"បន្ថែមពីមូលដ្ឋាន","Added by hand":"បានបន្ថែមដោយដៃ","Role on the team":"តួនាទីក្នុងក្រុម","Search a name":"ស្វែងរកឈ្មោះ","Add":"បន្ថែម","Added":"បានបន្ថែម","Nobody by that name.":"គ្មាននរណាម្នាក់មានឈ្មោះនេះទេ។","Take off the list":"ដកចេញពីបញ្ជី","Loading…":"កំពុងផ្ទុក…","Done":"រួចរាល់",
+  "They go straight onto this team. They are not asked first, so tell them yourself.":"ពួកគេចូលក្នុងក្រុមនេះភ្លាម។ កម្មវិធីមិនសួរពួកគេជាមុនទេ ដូច្នេះសូមប្រាប់ពួកគេដោយខ្លួនឯង។","Could not load the list. Close this and try again.":"មិនអាចផ្ទុកបញ្ជីបានទេ។ សូមបិទ ហើយព្យាយាមម្តងទៀត។"});
+async function gpBase(){
+  const ov=document.createElement('div');ov.className='modal';ov.id='gpBase';
+  const camps=[['poipet','Poipet'],['siemreap','Siem Reap']],roles=['Worship leader',...(S.instruments||[])];
+  let d=null,camp=(GP_WS.me()||{}).campus||'poipet',busyId='',done={};
+  ov.innerHTML='<div class="card mbox" role="dialog" aria-modal="true" aria-label="Add from the base" style="max-width:440px;display:flex;flex-direction:column;max-height:100%"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>Add from the base</b><button class="btn sm" data-x="1">Done</button></div><p class="mu" style="font-size:13px;margin:6px 0 10px">They go straight onto this team. They are not asked first, so tell them yourself.</p><label>Role on the team</label><select id="gpBaseRole" data-notr style="width:100%;margin-bottom:8px">'+roles.map(r=>'<option value="'+esc(r)+'">'+esc(trs(r))+'</option>').join('')+'</select><div class="row" id="gpBaseCamp" style="gap:6px;margin-bottom:8px"></div><input id="gpBaseQ" placeholder="Search a name" style="width:100%;margin-bottom:6px"><div id="gpBaseList" style="overflow-y:auto;overscroll-behavior:contain;min-height:120px"></div></div>';
+  const el=id=>ov.querySelector('#'+id);
+  const draw=()=>{
+    el('gpBaseCamp').innerHTML=camps.map(c=>'<button class="btn sm '+(c[0]==camp?'f':'')+'" data-c="'+c[0]+'">'+c[1]+'</button>').join('');
+    if(!d){el('gpBaseList').innerHTML='<p class="mu">Loading…</p>';trDom(ov);return}
+    const q=el('gpBaseQ').value.trim().toLowerCase(),role=el('gpBaseRole').value,l=d.people.filter(p=>p.campus==camp&&(!q||p.name.toLowerCase().includes(q)));
+    el('gpBaseList').innerHTML=l.map(p=>'<div class="row" data-who="'+esc(p.id)+'" style="flex-wrap:nowrap;gap:10px;padding:8px 0;border-top:1px solid var(--bd)">'+(p.photo?'<img class="av" style="width:34px;height:34px;flex:none" loading="lazy" alt="" src="'+esc(p.photo)+'">':avatar(p,34))+'<span style="flex:1;min-width:0"><b data-notr>'+esc(p.name)+'</b>'+(p.ministry?'<div class="mu" data-notr style="font-size:12px">'+esc(p.ministry=='Worship'?'GP Music':p.ministry)+'</div>':'')+(p.added?'<a href="#" style="font-size:12px" data-off="'+esc(p.id)+'">Take off the list</a>':'')+'</span>'+(done[p.id+'|'+role]?'<span class="ok">✓ <span>Added</span></span>':'<button class="btn sm f" data-add="'+esc(p.id)+'"'+(busyId?' disabled':'')+'>Add</button>')+'</div>').join('')||'<p class="mu">Nobody by that name.</p>';
+    trDom(ov);
+  };
+  const shut=()=>{ov.remove();render()};
+  ov.oninput=e=>{if(e.target.id=='gpBaseQ'||e.target.id=='gpBaseRole')draw()};
+  ov.onclick=async e=>{
+    if(e.target===ov)return shut();
+    const b=e.target.closest('button,a');if(!b)return;
+    if(b.dataset.x)return shut();
+    if(b.dataset.c){camp=b.dataset.c;return draw()}
+    const id=b.dataset.add||b.dataset.off;if(!id)return;
+    e.preventDefault();if(busyId)return;
+    const p=d.people.find(x=>x.id==id),role=el('gpBaseRole').value;busyId=id;draw();
+    try{
+      if(b.dataset.off){await GP_WS.guest(id,false);p.added=false;status(p.name+' is off the list. Plans they are on already keep their name.')}
+      else{if(!p.added){await GP_WS.guest(id,true);p.added=true}
+        if(role=='Worship leader')await setLeader(p.name,id);else await teamAdd(role,p.name,id);
+        done[id+'|'+role]=1}
+    }catch(x){status('Could not do that: '+(x&&x.message||x))}
+    busyId='';draw();
+  };
+  document.body.appendChild(ov);draw();
+  try{d=await GP_WS.staff()}catch(x){el('gpBaseList').innerHTML='<p class="mu">Could not load the list. Close this and try again.</p>';trDom(ov);return}
+  draw();
+}
+go('plans');
+(async`);
   // the campus in its title
   h = h.replace("$('lg').innerHTML='YWAM <b>SIEM REAP</b><small>Worship</small>';", "$('lg').innerHTML='YWAM <b>'+((window.GP_WS&&GP_WS.me()&&GP_WS.me().campus=='poipet')?'POIPET':'SIEM REAP')+'</b><small>Worship</small>';");
   return h.replace('<!DOCTYPE html>', '<!DOCTYPE html>\n<!-- Built by scripts/build-worship-page.mjs from docs/drafts/worship-hub.html — do not edit. -->');

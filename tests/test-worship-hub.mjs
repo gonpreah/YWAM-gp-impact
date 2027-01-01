@@ -92,6 +92,30 @@ console.log('=== what a member may save ===');
   ok('Poipet has a plan book of its own', pp.ok && pp.docs['app/state'] === null);
 }
 
+console.log('=== someone from the base, added by hand by the ministry\'s leader ===');
+{
+  const st = await call('whubStaff', ['sophea', '1234']);
+  const ids = (st.people || []).map(x => x.id);
+  ok('the leader picks from staff outside Worship, both campuses', st.ok && ids.includes('st_cafe') && ids.includes('st_pp') && !ids.includes('st_mem') && !ids.includes('st_lead'), ids.join(','));
+  ok('…names, campus and ministry only', Object.keys(st.people[0]).sort().join() === 'added,campus,id,ministry,name,photo');
+  for (const u of ['dara', 'dee', 'ada', 'cal']) ok(u + ' (not its leader) can neither see the list nor add', (await call('whubStaff', [u, '1234'])).err === 'not_authorized' && (await call('whubGuest', [u, '1234', 'st_cafe', true])).err === 'not_authorized');
+  const before = await load('sophea', { docs: [], colls: ['people'] });
+  ok('the leader adds someone', (await call('whubGuest', ['sophea', '1234', 'st_cafe', true])).ok);
+  const l = await load('sophea', { docs: [], colls: ['people'] }, before.rev), c = (l.colls.people || []).find(x => x.id === 'st_cafe');
+  ok('they are among the Hub\'s people, marked as added by hand', c && c.data.name === 'Cal Fay' && c.data.guest === true);
+  ok('…and still can\'t open the Hub', (await load('cal')).err === 'not_authorized');
+  ok('a Worship member can\'t be taken off this way', (await call('whubGuest', ['sophea', '1234', 'st_mem', false])).err === 'not_guest' && !!mem['whub:siemreap:people/st_mem']);
+  ok('nobody made up is added', (await call('whubGuest', ['sophea', '1234', 'nobody', true])).err === 'not_found');
+  await call('whubGuest', ['sophea', '1234', 'st_pp', true]);
+  mem.trips = [{ id: 'tg', staffId: 'st_pp', from: day(3), to: day(4), status: 'approved' }];
+  ok('the approved time off of someone added from the other campus shows too', !!(await load('sophea')).away.st_pp);
+  ok('taken off the list again', (await call('whubGuest', ['sophea', '1234', 'st_pp', false])).ok && !(await load('sophea', { docs: [], colls: ['people'] })).colls.people.some(x => x.id === 'st_pp'));
+  const cal = mem.staff.find(x => x.id === 'st_cafe'); cal.ministries = ['Youth Education|Worship'];
+  const j = (await load('sophea', { docs: [], colls: ['people'] })).colls.people.find(x => x.id === 'st_cafe');
+  ok('once they join Worship they are an ordinary member', j && !j.data.guest && j.data.fromApp === true);
+  delete cal.ministries; await call('whubDel', ['sophea', '1234', 'people/st_cafe']);
+}
+
 console.log('=== approved time off ===');
 {
   const nextWed = (() => { const m = monOf(day(7)); const x = new Date(m + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 2); return x.toISOString().slice(0, 10); })();
