@@ -78,6 +78,27 @@ const dayTeam = (n) => p.evaluate(async (n) => { const m = wkKey(sel), d = pd(m)
 const [mon, wed, thu, nextMon] = [await dayTeam(0), await dayTeam(2), await dayTeam(3), await dayTeam(7)];
 ok('Monday\'s team is Wednesday\'s and Thursday\'s too, in the same roles, worship leader and all', mon.day === 1 && wed.day === 3 && thu.day === 4 && [1, 3, 4].every(x => mon.svc.includes(x)) && mon.txt.split(',').length === 6 && wed.txt === mon.txt && thu.txt === mon.txt, [mon.txt, wed.txt, thu.txt].join(' | '));
 ok('the week after starts with an empty team', nextMon.day === 1 && nextMon.txt === '', nextMon.txt);
+/* Done with a week */
+const wk = await p.evaluate(() => wkKey(sel)), tile = (x, n) => x.evaluate(([w, n]) => { const d = pd(w); d.setDate(d.getDate() + n); wcM = [d.getFullYear(), d.getMonth()]; render(); const k = ymd(d), b = [...document.querySelectorAll('.calc')].find(c => (c.getAttribute('onclick') || '').includes(k)); return b ? b.className + ' ' + getComputedStyle(b).backgroundColor : ''; }, [wk, n]);
+const GREEN = 'rgb(43, 125, 60)';
+ok('Done can’t be tapped while roles are empty, and says which', await p.$eval('#gpDoneBtn', b => b.disabled) && /Still to fill: .*Slides/.test(await p.innerText('#gpDoneSay')), await p.innerText('#gpDoneSay')); await shot(p, 'done0');
+await p.evaluate(() => gpDoneSet(true)); ok('…nor got round', !(await p.$('#gpDoneOn')));
+for (const r of roles.slice(3)) { await openRole(p, r); await tap('st_cafe'); await close(p); }
+await p.waitForTimeout(300);
+ok('every role filled: Done opens, and the calendar is not green until it is tapped', !(await p.$eval('#gpDoneBtn', b => b.disabled)) && / pl-work/.test(await tile(p, 0)));
+await p.click('#gpDoneBtn'); await p.waitForTimeout(900);
+const now = await p.evaluate(() => ymd(new Date())), days = await p.evaluate(w => [0, 2, 3].filter(n => addD(w, n) >= ymd(new Date())), wk);
+const cols = []; for (const n of days) cols.push(await tile(p, n));
+ok('tapped: that week’s days turn green', days.length > 0 && cols.every(c => c.includes('gpok') && c.includes(GREEN)), now + ' ' + cols.join(' | '));
+ok('…the week after is as it was', / pl-work/.test(await tile(p, 7)));
+ok('it is kept', !!state().weekOk[wk]); await tile(p, 0); await shot(p, 'done1'); if (process.env.WB_SHOTS) { const w = await open('sophea', { w: 1200 }); await w.evaluate(() => document.documentElement.dataset.theme = 'dark'); await w.waitForTimeout(300); await w.screenshot({ path: process.env.WB_SHOTS + '/wide.png', fullPage: true }); await w.close(); await p.locator('#gpDone').scrollIntoViewIfNeeded(); await shot(p, 'bar'); }
+const d0 = await open('dee'); ok('the director sees it is done, with nothing to tap', await d0.isVisible('#gpDoneOn') && !(await d0.$('#gpDoneOff')));
+await p.evaluate(async (n) => { await slotChange('Slides', ''); }, 0); await p.waitForTimeout(300);
+ok('someone taken off: it isn’t green any more', / pl-work/.test(await tile(p, 0)) && await p.$eval('#gpDoneBtn', b => b.disabled));
+await p.evaluate(async () => { await slotChange('Slides', 'Dara Pen', 'st_mem'); const it = reqs.st_mem.find(x => x.role === 'Slides'); resp.st_mem = { ...(resp.st_mem || {}), [it.id]: { s: 'declined' } }; render(); });
+ok('someone who said no doesn’t fill a role', /Still to fill: Slides$/.test((await p.innerText('#gpDoneSay')).trim()), await p.innerText('#gpDoneSay'));
+await p.evaluate(async () => { await slotChange('Slides', 'Cal Fay', 'st_cafe'); }); await p.click('#gpDoneOff'); await p.waitForTimeout(900);
+ok('it can be taken back', !state().weekOk[wk] && !!(await p.$('#gpDoneBtn')) && !p.errs.length, p.errs.join());
 const d = await open('dee'); ok('the director plans teams but has no such list', await d.isVisible('.tpcard') && !(await d.$('.gpAdd')) && !!(await d.$('.tpplus')));
 const m = await open('dara'); ok('a member has no such button', !(await m.$('.gpAdd')));
 const k = await open('sophea', { lang: 'km', w: 320 }); await openRole(k, role);

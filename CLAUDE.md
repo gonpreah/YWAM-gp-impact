@@ -7209,6 +7209,8 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
   every role's `.gpAdd` → `#gpBase` for that role: me first, the music team, then staff of Poipet | Siem Reap (`whubStaff` / `whubGuest`), search, or a typed name. Only whoever LEADS the ministry
   (`isLeaderOf_`, `me.leads`; not an admin or the director who doesn't lead it; they keep the plain +). The music team is asked as always; the leader's own request is accepted at once; anyone else is a Hub
   profile with `guest: true` (`g` in `whubIdx`), no way into the Hub, never a request ("Added by hand"), an ordinary one once they join Worship. tests/test-worship-base-ui.mjs.
+- **Done with a week** (1 Jan 2027, GP Music's leader): at the foot of a week's team, **Done** (`#gpDoneBtn`, `gpDoneBar`) opens only once the worship leader and every role have someone who
+  hasn't said no (`gpOpenRoles`); tapped (only whoever leads the ministry), that week's days turn green on the plan editors' calendar. Kept as `weekOk[<Monday>]` in the plan book; green = Done AND still full.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 

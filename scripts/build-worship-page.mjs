@@ -36,6 +36,8 @@ ${tokens}
 :root:root:root{--bg:var(--gp-bg);--pg:var(--gp-bg);--bx:var(--gp-surface);--tx:var(--gp-ink);--mu:var(--gp-muted);--bd:var(--gp-border);
   --in:color-mix(in srgb,var(--gp-ink) 7%,transparent);--cd:var(--gp-surface);--g1:transparent;--g2:transparent;--ac:var(--gp-accent);--acx:var(--gp-accent);--on:var(--gp-accentInk)}
 :root:root:root{--plg:var(--gp-accent)}
+.phdr .calc.pl-done.gpok,.lg.pl-done.gpok{background:#2b7d3c;color:#fff}
+#gpDoneOn{color:var(--gp-good)}#gpDoneBtn:disabled{opacity:.45;cursor:not-allowed}
 html .heroframe.heroframe{background:radial-gradient(ellipse 80% 70% at 75% 10%,color-mix(in srgb,var(--gp-accent) 42%,transparent),transparent 70%),var(--gp-headerBg);
   --bg:var(--gp-headerBg);--acx:var(--gp-amber);--ac:var(--gp-accent);--on:#fff}
 .edp.on{background:color-mix(in srgb,var(--gp-accent) 30%,transparent);box-shadow:0 0 0 2px var(--gp-accent)}
@@ -266,6 +268,38 @@ async function gpBase(role){
   document.body.appendChild(ov);draw();
   try{d=await GP_WS.staff()}catch(x){el('gpBaseList').innerHTML='<p class="mu">Could not load the list. Close this and try again.</p>';trDom(ov);return}
   draw();
+}
+go('plans');
+(async`);
+  /* ===== Done with a week (1 Jan 2027, GP Music's leader: "when I set up full people … I click done, and then the calendar turns
+     green. If I'm not set up the full people yet, do not let me click done"): S.weekOk[<Monday>] = {at, by}. Full = the worship
+     leader and every role have someone who hasn't said no; green = Done AND still full, so a no or an empty role takes it away. ===== */
+  swap("${S.instruments.map(r=>tpPos(r,true,maps)).join('')}</div></div>${reqPanel()}`;", "${S.instruments.map(r=>tpPos(r,true,maps)).join('')}</div>${e?'':gpDoneBar(wkKey(sel))}</div>${reqPanel()}`;");
+  swap("(adm?((wd[w]=wd[w]===undefined?weekDone(w):wd[w])?' pl-done':' pl-work')", "(adm?((wd[w]=wd[w]===undefined?gpWeekOk(w):wd[w])?' pl-done gpok':' pl-work')");
+  swap('<i class="lg pl-done"></i> Plan ready</span>', '<i class="lg pl-done gpok"></i> Team done</span>');
+  swap("if(S.leaderIds)delete S.leaderIds[w]}\n  const mine=", "if(S.leaderIds)delete S.leaderIds[w];if(S.weekOk)delete S.weekOk[w]}\n  const mine=");
+  swap("go('plans');\n(async", String.raw`Object.assign(KM,{"Team done":"ក្រុមរួចរាល់","Team is done":"ក្រុមរួចរាល់ហើយ","Still to fill":"នៅខ្វះ","Every role has someone. Tap Done to turn this week green.":"គ្រប់តួនាទីមានមនុស្សហើយ។ ចុច រួចរាល់ ដើម្បីឲ្យសប្តាហ៍នេះក្លាយជាពណ៌បៃតង។","Not done after all":"មិនទាន់រួចរាល់ទេ","This week is green on the calendar.":"សប្តាហ៍នេះពណ៌បៃតងនៅលើប្រតិទិន។","This week is back to needs work.":"សប្តាហ៍នេះត្រូវរៀបចំបន្តទៀត។"});
+function gpOpenRoles(w){
+  const t=(S.teams||{})[w]||{},sl=t.slots||{},ids=t.ids||{},P=ppl.map(norm);
+  const has=(role,v,id)=>{v=(v||'').trim();if(!v)return false;const p=id?P.find(x=>x._id==id):findPerson(v);if(!p)return true;
+    const it=((reqs||{})[p._id]||[]).find(x=>x.role==role&&!x.ev&&wkKey(x.date)==w);return !it||reqState(p._id,it)!='declined'};
+  return [...(has('Worship leader',(S.leaders||{})[w],(S.leaderIds||{})[w])?[]:['Worship leader']),
+    ...(S.instruments||[]).filter(r=>!Object.keys(sl).some(k=>(k==r||baseOf(k)==r)&&has(k,sl[k],ids[k])))];
+}
+const gpWeekOk=w=>!!(S.weekOk||{})[w]&&!gpOpenRoles(w).length;
+function gpDoneBar(w){
+  if(addD(w,6)<ymd(new Date()))return '';
+  const left=gpOpenRoles(w),on=gpWeekOk(w),lead=gpMine();
+  if(!lead&&!on)return '';
+  return '<div id="gpDone" class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd);gap:12px;align-items:center">'
+    +(on?'<b id="gpDoneOn">✓ <span>Team is done</span></b>'+(lead?'<button class="btn sm" id="gpDoneOff" onclick="gpDoneSet(false)">Not done after all</button>':'')
+      :'<button class="btn f" id="gpDoneBtn"'+(left.length?' disabled':'')+' onclick="gpDoneSet(true)">Done</button><span class="mu" id="gpDoneSay" style="flex:1;min-width:180px;font-size:13px">'
+        +(left.length?'<span>Still to fill</span>: '+left.map(r=>'<span>'+esc(r)+'</span>').join(', '):'Every role has someone. Tap Done to turn this week green.')+'</span>')+'</div>';
+}
+function gpDoneSet(on){
+  const w=wkKey(sel);if(!gpMine()||(on&&gpOpenRoles(w).length))return;
+  S.weekOk=S.weekOk||{};if(on)S.weekOk[w]={at:new Date().toISOString(),by:uid};else delete S.weekOk[w];
+  save();status(on?'This week is green on the calendar.':'This week is back to needs work.');render();
 }
 go('plans');
 (async`);

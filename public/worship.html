@@ -1284,6 +1284,8 @@ header.sc::before{opacity:1}
 :root:root:root{--bg:var(--gp-bg);--pg:var(--gp-bg);--bx:var(--gp-surface);--tx:var(--gp-ink);--mu:var(--gp-muted);--bd:var(--gp-border);
   --in:color-mix(in srgb,var(--gp-ink) 7%,transparent);--cd:var(--gp-surface);--g1:transparent;--g2:transparent;--ac:var(--gp-accent);--acx:var(--gp-accent);--on:var(--gp-accentInk)}
 :root:root:root{--plg:var(--gp-accent)}
+.phdr .calc.pl-done.gpok,.lg.pl-done.gpok{background:#2b7d3c;color:#fff}
+#gpDoneOn{color:var(--gp-good)}#gpDoneBtn:disabled{opacity:.45;cursor:not-allowed}
 html .heroframe.heroframe{background:radial-gradient(ellipse 80% 70% at 75% 10%,color-mix(in srgb,var(--gp-accent) 42%,transparent),transparent 70%),var(--gp-headerBg);
   --bg:var(--gp-headerBg);--acx:var(--gp-amber);--ac:var(--gp-accent);--on:#fff}
 .edp.on{background:color-mix(in srgb,var(--gp-accent) 30%,transparent);box-shadow:0 0 0 2px var(--gp-accent)}
@@ -1644,10 +1646,10 @@ function calWidget(){
     const open=adm&&!isSvc&&!ev&&k>=t;
     let st='';
     if(ev&&!isSvc)st=k<t?' gone':(adm?(evDone(ev)?' ev-done':' ev-work'):(youServe?' ev-done':''));
-    else if(isSvc){const w=wkKey(k);st=k<t?' gone':(adm?((wd[w]=wd[w]===undefined?weekDone(w):wd[w])?' pl-done':' pl-work'):(youServe?' pl-done':''))}
+    else if(isSvc){const w=wkKey(k);st=k<t?' gone':(adm?((wd[w]=wd[w]===undefined?gpWeekOk(w):wd[w])?' pl-done gpok':' pl-work'):(youServe?' pl-done':''))}
     cells+=`<button class="calc${isSvc?' svc':''}${ev?' hasev':''}${open?' anyd':''}${k==t?' today':''}${k==selK?' sel':''}${st}" ${isSvc||ev||open||!adm?`onclick="wcGo('${k}')"`:'disabled'} title="${esc((ev?ev.title+(isSvc?' + ':' · '):'')+(isSvc?planName(k,p||{}):(open&&!ev?trs('Schedule an event on this day'):'')))}"><span class="cnum">${d}</span>${isSvc?`<span class="csv" data-notr>${esc(planName(k,p||{}))}</span>`:''}${ev?`<span class="cev" data-notr>${esc(ev.title||'Event')}${evN>1?' +'+(evN-1):''}</span>`:''}<span class="cdots">${youServe&&k>=t?'<i class="cd y"></i>':''}</span></button>`;
   }
-  const key=adm?`<span><i class="lg pl-work"></i> Plan needs work</span><span><i class="lg pl-done"></i> Plan ready</span><span><i class="lg ev-work"></i> Event needs work</span><span><i class="lg ev-done"></i> Event ready</span><span><i class="lg gone"></i> Past</span><span><i class="cd y"></i> You serve</span>`:`<span><i class="lg pl-done"></i> You serve</span><span><i class="lg ev-done"></i> Your event</span><span><i class="lg gone"></i> Past</span>`;
+  const key=adm?`<span><i class="lg pl-work"></i> Plan needs work</span><span><i class="lg pl-done gpok"></i> Team done</span><span><i class="lg ev-work"></i> Event needs work</span><span><i class="lg ev-done"></i> Event ready</span><span><i class="lg gone"></i> Past</span><span><i class="cd y"></i> You serve</span>`:`<span><i class="lg pl-done"></i> You serve</span><span><i class="lg ev-done"></i> Your event</span><span><i class="lg gone"></i> Past</span>`;
   return `<section class="card calw mini"><div class="calh"><b class="calt" data-notr>${MONTHS[m]} ${y}</b><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" onclick="wcNav(-1)" title="Previous month">‹</button><button class="btn sm" onclick="wcToday()">Today</button><button class="btn sm" onclick="wcNav(1)" title="Next month">›</button></div></div>
   <div class="calg" style="grid-template-rows:auto repeat(${Math.ceil((off+dim)/7)},minmax(44px,1fr))">${DAYS.map(d=>`<span class="cald" data-notr>${d}</span>`).join('')}${cells}</div>
   <div class="calleg">${key}</div></section>`;
@@ -1954,7 +1956,7 @@ function teamPanel(){
   return `<datalist id="pp">${ppl.map(norm).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
   <div class="card tpcard"><div class="tphd"><div class="tag" style="margin:0" title="${e?'':'One team plays '+esc(daysText())+'. Add a person and they get a request automatically.'}">${e?'Team for the event':'Team · '+wkLabel(wkKey(sel))}</div><div class="tpc"><span class="tpi ok">✓</span>${c.a}<span class="tpi no">✕</span>${c.d}<span class="tpi wait">?</span>${c.p}</div><div class="row" style="gap:6px;margin-left:auto"><button class="btn sm" onclick="clearTeam()">Clear team</button><button class="btn sm" onclick="requestAll()">Request all</button>${pn?`<button class="btn sm" onclick="showReminder()" title="Write a reminder for the people who have not answered">Remind (${pn})</button>`:''}</div></div>
   <div class="tqa"><button class="btn sm" onclick="qaCustom()">+ Add custom role</button></div>
-  <div class="tpgrid">${lead}${S.instruments.map(r=>tpPos(r,true,maps)).join('')}</div></div>${reqPanel()}`;
+  <div class="tpgrid">${lead}${S.instruments.map(r=>tpPos(r,true,maps)).join('')}</div>${e?'':gpDoneBar(wkKey(sel))}</div>${reqPanel()}`;
 }
 function teamRead(){
   const e=curEv(),sl=e?(e.slots||{}):effFor(sel).slots,ids=e?(e.ids||{}):effFor(sel).ids,ld=e?(e.leader||''):leaderOf(sel),lid=e?(e.leaderId||''):leaderIdOf(sel),ov=e?{}:((S.plans[sel]||{}).slots||{});
@@ -2467,7 +2469,7 @@ async function clearTeam(){
   const e=curEv(),w=wkKey(sel);
   if(!await ask(e?'Clear the whole team and worship leader for this event? This also removes the requests for it.':'Clear the whole team and worship leader for the '+wkLc(w)+'? This also removes the requests for that week.','Clear team'))return;
   if(e){e.slots={};e.ids={};delete e.leader;delete e.leaderId}
-  else{if(S.teams)delete S.teams[w];if(S.leaders)delete S.leaders[w];if(S.leaderIds)delete S.leaderIds[w]}
+  else{if(S.teams)delete S.teams[w];if(S.leaders)delete S.leaders[w];if(S.leaderIds)delete S.leaderIds[w];if(S.weekOk)delete S.weekOk[w]}
   const mine=x=>e?x.ev==e.id:(!x.ev&&wkKey(x.date)==w);
   let n=0,bad='';
   try{
@@ -3764,6 +3766,29 @@ async function gpBase(role){
   document.body.appendChild(ov);draw();
   try{d=await GP_WS.staff()}catch(x){el('gpBaseList').innerHTML='<p class="mu">Could not load the list. Close this and try again.</p>';trDom(ov);return}
   draw();
+}
+Object.assign(KM,{"Team done":"ក្រុមរួចរាល់","Team is done":"ក្រុមរួចរាល់ហើយ","Still to fill":"នៅខ្វះ","Every role has someone. Tap Done to turn this week green.":"គ្រប់តួនាទីមានមនុស្សហើយ។ ចុច រួចរាល់ ដើម្បីឲ្យសប្តាហ៍នេះក្លាយជាពណ៌បៃតង។","Not done after all":"មិនទាន់រួចរាល់ទេ","This week is green on the calendar.":"សប្តាហ៍នេះពណ៌បៃតងនៅលើប្រតិទិន។","This week is back to needs work.":"សប្តាហ៍នេះត្រូវរៀបចំបន្តទៀត។"});
+function gpOpenRoles(w){
+  const t=(S.teams||{})[w]||{},sl=t.slots||{},ids=t.ids||{},P=ppl.map(norm);
+  const has=(role,v,id)=>{v=(v||'').trim();if(!v)return false;const p=id?P.find(x=>x._id==id):findPerson(v);if(!p)return true;
+    const it=((reqs||{})[p._id]||[]).find(x=>x.role==role&&!x.ev&&wkKey(x.date)==w);return !it||reqState(p._id,it)!='declined'};
+  return [...(has('Worship leader',(S.leaders||{})[w],(S.leaderIds||{})[w])?[]:['Worship leader']),
+    ...(S.instruments||[]).filter(r=>!Object.keys(sl).some(k=>(k==r||baseOf(k)==r)&&has(k,sl[k],ids[k])))];
+}
+const gpWeekOk=w=>!!(S.weekOk||{})[w]&&!gpOpenRoles(w).length;
+function gpDoneBar(w){
+  if(addD(w,6)<ymd(new Date()))return '';
+  const left=gpOpenRoles(w),on=gpWeekOk(w),lead=gpMine();
+  if(!lead&&!on)return '';
+  return '<div id="gpDone" class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd);gap:12px;align-items:center">'
+    +(on?'<b id="gpDoneOn">✓ <span>Team is done</span></b>'+(lead?'<button class="btn sm" id="gpDoneOff" onclick="gpDoneSet(false)">Not done after all</button>':'')
+      :'<button class="btn f" id="gpDoneBtn"'+(left.length?' disabled':'')+' onclick="gpDoneSet(true)">Done</button><span class="mu" id="gpDoneSay" style="flex:1;min-width:180px;font-size:13px">'
+        +(left.length?'<span>Still to fill</span>: '+left.map(r=>'<span>'+esc(r)+'</span>').join(', '):'Every role has someone. Tap Done to turn this week green.')+'</span>')+'</div>';
+}
+function gpDoneSet(on){
+  const w=wkKey(sel);if(!gpMine()||(on&&gpOpenRoles(w).length))return;
+  S.weekOk=S.weekOk||{};if(on)S.weekOk[w]={at:new Date().toISOString(),by:uid};else delete S.weekOk[w];
+  save();status(on?'This week is green on the calendar.':'This week is back to needs work.');render();
 }
 go('plans');
 (async()=>{
