@@ -34743,6 +34743,9 @@ async function whubInvite(username, pin, p) {
    plan. Only whoever LEADS the ministry (isLeaderOf_ — not its members, and not an admin or the director who doesn't lead it).
    They get a profile in the Hub (`guest: true`; `g` in the index) and nothing else: no way into the Hub, so no request to answer.
    whubStaff lists who can be added, both campuses; whubGuest puts one on the list or takes them off it. */
+function whubMember_(x, campus) {
+  return x.campus === campus && x.active !== false && !x.archived && !isPortalApplicant_(x) && (memberOf_(x, WS_DEPT, WS_MIN) || isLeaderOf_(x, WS_DEPT, WS_MIN));
+}
 function whubAddable_(x, campus) {
   return x.active !== false && !x.archived && !isApplicant_(x) && !(x.campus === campus && (memberOf_(x, WS_DEPT, WS_MIN) || isLeaderOf_(x, WS_DEPT, WS_MIN)));
 }
@@ -34750,9 +34753,9 @@ async function whubStaff(username, pin) {
   const g = await whubGate_(username, pin); if (g.err) return g.err;
   const s = g.s; if (!isLeaderOf_(s, WS_DEPT, WS_MIN)) return { ok: false, err: 'not_authorized' };
   const P = (await readJSON('whubIdx:' + s.campus, { rev: 0, p: {} })).p || {};
-  return { ok: true, campus: s.campus, people: (await getStaff_()).filter(function (x) { return whubAddable_(x, s.campus); }).map(function (x) {
-    const e = P['people/' + x.id];
-    return { id: x.id, name: x.name || '', campus: x.campus || '', ministry: x.ministry || '', photo: photoOf_(x), added: !!(e && !e.del) };
+  return { ok: true, campus: s.campus, people: (await getStaff_()).filter(function (x) { return whubAddable_(x, s.campus) || whubMember_(x, s.campus); }).map(function (x) {
+    const e = P['people/' + x.id], m = whubMember_(x, s.campus);   // m: on the music team already (me too) — asked as always, never a guest
+    return { id: x.id, name: x.name || '', campus: x.campus || '', ministry: m ? WS_MIN : x.ministry || '', photo: photoOf_(x), added: m || !!(e && !e.del), ...(m ? { member: true } : {}), ...(x.id === s.id ? { me: true } : {}) };
   }).filter(function (x) { return x.name; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }) };
 }
 async function whubGuest(username, pin, staffId, on) {

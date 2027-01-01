@@ -7202,10 +7202,10 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
   background — it used to keep the hidden header's 60px and drop onto the chart.
 - **No Availability on Requests** (Dec 2026): the build drops the hub's Availability fold and its "Get ready" step; approved
   leave from the app still stops a request.
-- **＋ Add from the base** (1 Jan 2027, asked for by GP Music's leader: "add the people from Poipet base into this team … only me"): on a plan's Teams,
-  `#gpBaseBtn` → `#gpBase` (role, Poipet | Siem Reap, search, Add) puts staff outside Worship on the team by hand. Only whoever LEADS the ministry
-  (`isLeaderOf_`, `me.leads`; not an admin or the director who doesn't lead it): `whubStaff` / `whubGuest`. They get a Hub profile with `guest: true`
-  (`g` in `whubIdx`), no way into the Hub, and never a request ("Added by hand"); once they join Worship it becomes an ordinary one. tests/test-worship-base-ui.mjs.
+- **Each role's own + Add** (1 Jan 2027, asked for by GP Music's leader: "add the people from Poipet base into this team … only me", then "in each function"): on a plan's Teams,
+  every role's `.gpAdd` → `#gpBase` for that role: me first, the music team, then staff of Poipet | Siem Reap (`whubStaff` / `whubGuest`), search, or a typed name. Only whoever LEADS the ministry
+  (`isLeaderOf_`, `me.leads`; not an admin or the director who doesn't lead it; they keep the plain +). The music team is asked as always; the leader's own request is accepted at once; anyone else is a Hub
+  profile with `guest: true` (`g` in `whubIdx`), no way into the Hub, never a request ("Added by hand"), an ordinary one once they join Worship. tests/test-worship-base-ui.mjs.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 

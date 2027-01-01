@@ -1879,7 +1879,7 @@ function tpPerson(key,name,id,lead,can){
 function tpPos(r,can,maps){
   const o=cxObj(),keys=slotKeysFor(maps).filter(k=>k==r||baseOf(k)==r),ent=keys.map(k=>[k,((o.slots||{})[k]||'').trim(),(o.ids||{})[k]]).filter(x=>x[1]),n=ent.length,ps=ent.map(([k,v,id])=>tpPerson(k,v,id,false,can));
   return `<div class="tpos"><div class="tph"><span class="tpn">${esc(r)}</span><span class="tpb">${n}</span></div>
-  <div class="tpl2">${ps.map(x=>x.pill).join('')}${can?(window.innerWidth<=700&&addRole!=r?`<button class="tpplus" title="Add a person" data-r="${esc(r)}" onclick="addRole=this.dataset.r;roleFocus2=true;render()">+</button>`:`<input class="tpin" list="pp" placeholder="+ Add" data-r="${esc(r)}" onchange="addRole='';teamAdd(this.dataset.r,this.value);this.value=''">`):''}</div>${ps.map(x=>x.note).join('')}${can&&n<1&&addRole!=r?slotSug(r):''}</div>`;
+  <div class="tpl2">${ps.map(x=>x.pill).join('')}${can?(gpMine()?`<button class="btn sm gpAdd" data-r="${esc(r)}" onclick="gpBase(this.dataset.r)">+ Add</button>`:window.innerWidth<=700&&addRole!=r?`<button class="tpplus" title="Add a person" data-r="${esc(r)}" onclick="addRole=this.dataset.r;roleFocus2=true;render()">+</button>`:`<input class="tpin" list="pp" placeholder="+ Add" data-r="${esc(r)}" onchange="addRole='';teamAdd(this.dataset.r,this.value);this.value=''">`):''}</div>${ps.map(x=>x.note).join('')}${can&&n<1&&addRole!=r?slotSug(r):''}</div>`;
 }
 async function rolePrompt(){
   const v=await askText('New role','Role name (for example Cajon or Prayer lead)','Add role','');
@@ -1950,10 +1950,10 @@ function showReminder(){
 function teamPanel(){
   const pn=[...new Set(pendingFor().map(x=>x.name))].length,e=curEv(),L=cxLeader(),c=teamCounts(),maps=ctxMaps(),roles=['Worship leader',...S.instruments],cur=roles.includes(qaRole)?qaRole:roles[1]||roles[0];
   const lp=L.n.trim()?tpPerson('Worship leader',L.n,L.id,true,true):null;
-  const lead=`<div class="tpos"><div class="tph"><span class="tpn">Worship leader</span><span class="tpb">${L.n.trim()?1:0}</span></div><div class="tpl2">${lp?lp.pill:''}${window.innerWidth<=700&&addRole!='Worship leader'?`<button class="tpplus" title="Add a person" onclick="addRole='Worship leader';roleFocus2=true;render()">+</button>`:`<input class="tpin" list="pp" placeholder="+ Add" onchange="addRole='';setLeader(this.value);this.value=''">`}</div>${lp?lp.note:''}${L.n.trim()?'':leadSug()}</div>`;
+  const lead=`<div class="tpos"><div class="tph"><span class="tpn">Worship leader</span><span class="tpb">${L.n.trim()?1:0}</span></div><div class="tpl2">${lp?lp.pill:''}${gpMine()?`<button class="btn sm gpAdd" data-r="Worship leader" onclick="gpBase(this.dataset.r)">+ Add</button>`:window.innerWidth<=700&&addRole!='Worship leader'?`<button class="tpplus" title="Add a person" onclick="addRole='Worship leader';roleFocus2=true;render()">+</button>`:`<input class="tpin" list="pp" placeholder="+ Add" onchange="addRole='';setLeader(this.value);this.value=''">`}</div>${lp?lp.note:''}${L.n.trim()?'':leadSug()}</div>`;
   return `<datalist id="pp">${ppl.map(norm).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
   <div class="card tpcard"><div class="tphd"><div class="tag" style="margin:0" title="${e?'':'One team plays '+esc(daysText())+'. Add a person and they get a request automatically.'}">${e?'Team for the event':'Team · '+wkLabel(wkKey(sel))}</div><div class="tpc"><span class="tpi ok">✓</span>${c.a}<span class="tpi no">✕</span>${c.d}<span class="tpi wait">?</span>${c.p}</div><div class="row" style="gap:6px;margin-left:auto"><button class="btn sm" onclick="clearTeam()">Clear team</button><button class="btn sm" onclick="requestAll()">Request all</button>${pn?`<button class="btn sm" onclick="showReminder()" title="Write a reminder for the people who have not answered">Remind (${pn})</button>`:''}</div></div>
-  <div class="tqa"><button class="btn sm" onclick="qaCustom()">+ Add custom role</button>${window.GP_WS&&(GP_WS.me()||{}).leads?'<button class="btn sm f" id="gpBaseBtn" onclick="gpBase()">+ Add from the base</button>':''}</div>
+  <div class="tqa"><button class="btn sm" onclick="qaCustom()">+ Add custom role</button></div>
   <div class="tpgrid">${lead}${S.instruments.map(r=>tpPos(r,true,maps)).join('')}</div></div>${reqPanel()}`;
 }
 function teamRead(){
@@ -2413,7 +2413,9 @@ async function autoReq(role,n,o,val){
   const base={id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),role,note:'',sent:Date.now()};
   const it=e?{...base,date:e.date,ev:e.id}:{...base,date:w,wk:true};
   const items=[...(reqs[n._id]||[]),it];
-  await DB.doc('requests/'+n._id).set({items});reqs[n._id]=items;status('Request sent to '+n.name+'.');
+  await DB.doc('requests/'+n._id).set({items});reqs[n._id]=items;
+  if(n._id==((window.GP_WS&&GP_WS.me())||{}).id){const r={...(resp[n._id]||{}),[it.id]:{s:'accepted',t:Date.now()}};await DB.doc('responses/'+n._id).set({r});resp[n._id]=r;myResp=r;status('You are on the team.');return}
+  status('Request sent to '+n.name+'.');
 }
 function ask(msg,yes){return new Promise(res=>{
   const m=document.createElement('div');m.className='modal';
@@ -3722,36 +3724,40 @@ function gpReview(){
 <div class="card" style="margin-bottom:12px"><div class="tag">Times scheduled</div><p class="mu" style="font-size:12px;margin:4px 0 6px">Each service day and event someone serves on, any role.</p>${schH}</div>
 <div class="card"><div class="tag">Not scheduled this month</div>${none.length?'<p data-notr style="margin:6px 0 0">'+none.map(esc).join(', ')+'</p>':'<p class="mu" style="margin:4px 0 0">Everyone is scheduled at least once.</p>'}</div>`;
 }
-Object.assign(KM,{"+ Add from the base":"+ បន្ថែមពីមូលដ្ឋាន","Add from the base":"បន្ថែមពីមូលដ្ឋាន","Added by hand":"បានបន្ថែមដោយដៃ","Role on the team":"តួនាទីក្នុងក្រុម","Search a name":"ស្វែងរកឈ្មោះ","Add":"បន្ថែម","Added":"បានបន្ថែម","Nobody by that name.":"គ្មាននរណាម្នាក់មានឈ្មោះនេះទេ។","Take off the list":"ដកចេញពីបញ្ជី","Loading…":"កំពុងផ្ទុក…","Done":"រួចរាល់",
-  "They go straight onto this team. They are not asked first, so tell them yourself.":"ពួកគេចូលក្នុងក្រុមនេះភ្លាម។ កម្មវិធីមិនសួរពួកគេជាមុនទេ ដូច្នេះសូមប្រាប់ពួកគេដោយខ្លួនឯង។","Could not load the list. Close this and try again.":"មិនអាចផ្ទុកបញ្ជីបានទេ។ សូមបិទ ហើយព្យាយាមម្តងទៀត។"});
-async function gpBase(){
+Object.assign(KM,{"+ Add":"+ បន្ថែម","(me)":"(ខ្ញុំ)","Add this name anyway":"បន្ថែមឈ្មោះនេះ","You are on the team.":"អ្នកនៅក្នុងក្រុមហើយ។","Add from the base":"បន្ថែមពីមូលដ្ឋាន","Added by hand":"បានបន្ថែមដោយដៃ","Search a name":"ស្វែងរកឈ្មោះ","Add":"បន្ថែម","Added":"បានបន្ថែម","Nobody by that name.":"គ្មាននរណាម្នាក់មានឈ្មោះនេះទេ។","Take off the list":"ដកចេញពីបញ្ជី","Loading…":"កំពុងផ្ទុក…","Done":"រួចរាល់",
+  "The music team gets a request to answer. Everyone else goes straight onto the team, so tell them yourself.":"ក្រុមតន្ត្រីទទួលបានសំណើដើម្បីឆ្លើយតប។ អ្នកផ្សេងទៀតចូលក្នុងក្រុមភ្លាម ដូច្នេះសូមប្រាប់ពួកគេដោយខ្លួនឯង។","Could not load the list. Close this and try again.":"មិនអាចផ្ទុកបញ្ជីបានទេ។ សូមបិទ ហើយព្យាយាមម្តងទៀត។"});
+const gpMine=()=>!!(window.GP_WS&&(GP_WS.me()||{}).leads);
+async function gpBase(role){
   const ov=document.createElement('div');ov.className='modal';ov.id='gpBase';
-  const camps=[['poipet','Poipet'],['siemreap','Siem Reap']],roles=['Worship leader',...(S.instruments||[])];
-  let d=null,camp=(GP_WS.me()||{}).campus||'poipet',busyId='',done={};
-  ov.innerHTML='<div class="card mbox" role="dialog" aria-modal="true" aria-label="Add from the base" style="max-width:440px;display:flex;flex-direction:column;max-height:100%"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>Add from the base</b><button class="btn sm" data-x="1">Done</button></div><p class="mu" style="font-size:13px;margin:6px 0 10px">They go straight onto this team. They are not asked first, so tell them yourself.</p><label>Role on the team</label><select id="gpBaseRole" data-notr style="width:100%;margin-bottom:8px">'+roles.map(r=>'<option value="'+esc(r)+'">'+esc(trs(r))+'</option>').join('')+'</select><div class="row" id="gpBaseCamp" style="gap:6px;margin-bottom:8px"></div><input id="gpBaseQ" placeholder="Search a name" style="width:100%;margin-bottom:6px"><div id="gpBaseList" style="overflow-y:auto;overscroll-behavior:contain;min-height:120px"></div></div>';
+  const camps=[['poipet','Poipet'],['siemreap','Siem Reap']];
+  let d=null,camp=(GP_WS.me()||{}).campus||'poipet',busyId='';
+  const on=()=>{if(role=='Worship leader')return [cxLeader().id];const o=cxObj();return Object.keys(o.ids||{}).filter(k=>(k==role||baseOf(k)==role)&&((o.slots||{})[k]||'').trim()).map(k=>o.ids[k])};
+  ov.innerHTML='<div class="card mbox" role="dialog" aria-modal="true" aria-label="Add from the base" style="max-width:440px;display:flex;flex-direction:column;max-height:100%"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b id="gpBaseRole" data-notr>'+esc(trs(role))+'</b><button class="btn sm" data-x="1">Done</button></div><div class="row" id="gpBaseCamp" style="gap:6px;margin:10px 0 8px"></div><input id="gpBaseQ" placeholder="Search a name" style="width:100%;margin-bottom:6px"><div id="gpBaseList" style="overflow-y:auto;overscroll-behavior:contain;min-height:120px"></div><p class="mu" style="font-size:12px;margin:8px 0 0">The music team gets a request to answer. Everyone else goes straight onto the team, so tell them yourself.</p></div>';
   const el=id=>ov.querySelector('#'+id);
   const draw=()=>{
     el('gpBaseCamp').innerHTML=camps.map(c=>'<button class="btn sm '+(c[0]==camp?'f':'')+'" data-c="'+c[0]+'">'+c[1]+'</button>').join('');
     if(!d){el('gpBaseList').innerHTML='<p class="mu">Loading…</p>';trDom(ov);return}
-    const q=el('gpBaseQ').value.trim().toLowerCase(),role=el('gpBaseRole').value,l=d.people.filter(p=>p.campus==camp&&(!q||p.name.toLowerCase().includes(q)));
-    el('gpBaseList').innerHTML=l.map(p=>'<div class="row" data-who="'+esc(p.id)+'" style="flex-wrap:nowrap;gap:10px;padding:8px 0;border-top:1px solid var(--bd)">'+(p.photo?'<img class="av" style="width:34px;height:34px;flex:none" loading="lazy" alt="" src="'+esc(p.photo)+'">':avatar(p,34))+'<span style="flex:1;min-width:0"><b data-notr>'+esc(p.name)+'</b>'+(p.ministry?'<div class="mu" data-notr style="font-size:12px">'+esc(p.ministry=='Worship'?'GP Music':p.ministry)+'</div>':'')+(p.added?'<a href="#" style="font-size:12px" data-off="'+esc(p.id)+'">Take off the list</a>':'')+'</span>'+(done[p.id+'|'+role]?'<span class="ok">✓ <span>Added</span></span>':'<button class="btn sm f" data-add="'+esc(p.id)+'"'+(busyId?' disabled':'')+'>Add</button>')+'</div>').join('')||'<p class="mu">Nobody by that name.</p>';
+    const q0=el('gpBaseQ').value.trim(),q=q0.toLowerCase(),has=on(),rank=p=>p.me?0:p.member?1:2;
+    const l=d.people.filter(p=>(p.me||p.campus==camp)&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>rank(a)-rank(b));
+    el('gpBaseList').innerHTML=(l.map(p=>'<div class="row" data-who="'+esc(p.id)+'" style="flex-wrap:nowrap;gap:10px;padding:8px 0;border-top:1px solid var(--bd)">'+(p.photo?'<img class="av" style="width:34px;height:34px;flex:none" loading="lazy" alt="" src="'+esc(p.photo)+'">':avatar(p,34))+'<span style="flex:1;min-width:0"><b data-notr>'+esc(p.name)+'</b>'+(p.me?' <span class="mu">(me)</span>':'')+(p.ministry?'<div class="mu" data-notr style="font-size:12px">'+esc(p.ministry=='Worship'?'GP Music':p.ministry)+'</div>':'')+(p.added&&!p.member?'<a href="#" style="font-size:12px" data-off="'+esc(p.id)+'">Take off the list</a>':'')+'</span>'+(has.includes(p.id)?'<span class="ok">✓ <span>Added</span></span>':'<button class="btn sm f" data-add="'+esc(p.id)+'"'+(busyId?' disabled':'')+'>Add</button>')+'</div>').join('')||'<p class="mu">Nobody by that name.</p>')
+      +(q0&&!l.length?'<button class="btn sm" data-typed="1"><span>Add this name anyway</span>: <span data-notr>'+esc(q0)+'</span></button>':'');
     trDom(ov);
   };
-  const shut=()=>{ov.remove();render()};
-  ov.oninput=e=>{if(e.target.id=='gpBaseQ'||e.target.id=='gpBaseRole')draw()};
+  const shut=()=>{ov.remove();render()},put=(n,id)=>role=='Worship leader'?setLeader(n,id):teamAdd(role,n,id);
+  ov.oninput=e=>{if(e.target.id=='gpBaseQ')draw()};
   ov.onclick=async e=>{
     if(e.target===ov)return shut();
     const b=e.target.closest('button,a');if(!b)return;
     if(b.dataset.x)return shut();
     if(b.dataset.c){camp=b.dataset.c;return draw()}
+    if(busyId)return e.preventDefault();
+    if(b.dataset.typed){const n=el('gpBaseQ').value.trim();busyId='typed';try{await put(n)}catch(x){status('Could not do that: '+(x&&x.message||x))}return shut()}
     const id=b.dataset.add||b.dataset.off;if(!id)return;
-    e.preventDefault();if(busyId)return;
-    const p=d.people.find(x=>x.id==id),role=el('gpBaseRole').value;busyId=id;draw();
+    e.preventDefault();
+    const p=d.people.find(x=>x.id==id);busyId=id;draw();
     try{
       if(b.dataset.off){await GP_WS.guest(id,false);p.added=false;status(p.name+' is off the list. Plans they are on already keep their name.')}
-      else{if(!p.added){await GP_WS.guest(id,true);p.added=true}
-        if(role=='Worship leader')await setLeader(p.name,id);else await teamAdd(role,p.name,id);
-        done[id+'|'+role]=1}
+      else{if(!p.added){await GP_WS.guest(id,true);p.added=true}await put(p.name,id)}
     }catch(x){status('Could not do that: '+(x&&x.message||x))}
     busyId='';draw();
   };
