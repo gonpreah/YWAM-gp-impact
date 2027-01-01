@@ -10095,5 +10095,5 @@ This replaces what the reminder notes above say where they differ.
 - **Right away is for what waits on you.** News (`PUSH_LATER` in api.js) is held and rides along with the person's daily reminder; from 9 at night to 7 in the morning (`pushNight_`, Cambodia) everything is
   held and said once at 7. Blob `pushHeld` (`pushHold_`, sent by `runReminders`, dropped after three days); the bell has it all meanwhile. A new push that needs nothing from them goes in `PUSH_LATER`.
 - **Several of one kind are one notification and one buzz** (sw.js `push`: the newest lines together, `renotify` only for the daily one).
-- **The pop-up** (`gpPopNew_`): only items with a button, and announcements (`pop:true`), at most one card in `GP_POP_GAP` (30 minutes, `gp-pop-at`; tests: `S.popGap`). The bell's HR lines come back weekly, not daily.
+- **The pop-up** (`gpPopNew_`): only items with a button, and announcements (`pop:true`), at most one card in `GP_POP_GAP` (30 minutes, `gp-pop-at`; tests: `S.popGap`). It is one small pill at the top that fades in and out slowly (`GP_POP_SLOW` 900 ms, `GP_POP_STAY` 4.5 s): what it is, or how many; a tap opens the bell, ✕ or a push up puts it away. The bell's HR lines come back weekly, not daily.
 - tests/test-reminders.mjs (pinned to ten in the morning: at night nothing is sent right away), test-popup-ui.mjs. Khmer §335.

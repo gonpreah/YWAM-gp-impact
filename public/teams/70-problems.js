@@ -127,8 +127,8 @@ document.addEventListener('click', function(e){ var c=e.target && e.target.close
 /* ---------- "You have a new notification" (30 Dec 2026, Andrew) ----------
    One small card for what PEOPLE sent (notifItems_ marks them `ask`: a 1-on-1, a mentor, leave, a task, an invite, an announcement, an app problem), each once on
    a phone. Never the app's own nudges — he had those turned off (GP_BANNER_ON). Open → the bell. Asked again when the app comes back to the front. */
-var GP_POP_STAY=3000;   // it goes by itself (Andrew, 30 Dec 2026: "like 3 secs"); held under a finger or the mouse it waits, and it is in the bell either way
-var GP_POP_MS=1800, GP_BELL_MS=180000, _gpPop={ timer:0, asking:false };
+var GP_POP_STAY=4500, GP_POP_SLOW=900;   // it goes by itself: about three seconds in full view (Andrew, 30 Dec 2026) after its slow way in; held under a finger or the mouse it waits, and it is in the bell either way
+var GP_POP_MS=3000, GP_BELL_MS=180000, _gpPop={ timer:0, asking:false };
 function gpPopOn_(){ return !!(S.me && S.auth && S.auth.user) && !S.guest && !S.student && !S.board && !S.stuPreview && !S.teamApp && !S.demo && !S.awaiting && !S.worshipOnly && !S.bootStale && !S.offlineSince && S.view!=='login' && !gpTasksApp_() && !(typeof setupWanted_==='function' && setupWanted_()) && !(navigator.webdriver && !lsGet('gp-pop-test')); }
 /* fewer of them (1 Jan 2027, Uriah): only what waits for an answer, and an announcement — news with nothing to do is the bell's — and at most one card in GP_POP_GAP */
 var GP_POP_GAP=30*60000;
@@ -138,14 +138,15 @@ function gpPopShow_(){
   if(!gpPopOn_() || document.hidden || S.bellOpen || document.getElementById('gpPop')) return; var l=gpPopNew_(); if(!l.length) return;
   var a=document.activeElement; if((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('[role="dialog"], .gtSheet, .scrim, #findRoot > *, #askRoot > *, #tourRoot > *')){ _gpPop.timer=setTimeout(function(){ _gpPop.timer=0; gpPopShow_(); }, 6000); return; }   // never over what someone is doing
   l.forEach(gpBannerMark_); lsSet('gp-pop-at', String(Date.now()));
-  var el=document.createElement('div'); el.id='gpPop'; el.className='gpPop'; el.setAttribute('role', 'status');
-  el.innerHTML='<div class="gpPopH"><span class="gpPopIc">'+BELL_SVG+'</span><b>'+esc(l.length===1 ? ap_('pop1') : ap_('popN',{n:l.length}))+'</b></div>'+l.slice(0, 2).map(function(it){ return '<p>'+esc(it.text)+'</p>'; }).join('')+(l.length>2 ? '<p class="m">'+esc(ap_('popMore',{n:l.length-2}))+'</p>' : '')+
-    '<div class="gpPopB"><button type="button" class="btn small" id="gpPopGo">'+esc(ap_('popGo'))+'</button><button type="button" class="btn small ghost" id="gpPopNo">'+esc(ap_('popLater'))+'</button></div>';
-  document.body.appendChild(el); requestAnimationFrame(function(){ el.classList.add('on'); });
-  var away=function(){ el.classList.remove('on'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 250); };
-  document.getElementById('gpPopGo').onclick=function(){ gpTap(); away(); S.bellOpen=true; renderNotifPanel(); }; document.getElementById('gpPopNo').onclick=function(){ gpTap(); away(); };
+  /* small and slow (1 Jan 2027, Uriah: "little slow and small on the top rather than quick large and aggressive"): one pill, a tap opens the bell, ✕ or a push up puts it away */
+  var el=document.createElement('div'), say=l.length===1 ? l[0].text : ap_('popN',{n:l.length}); el.id='gpPop'; el.className='gpPop'; el.setAttribute('role', 'status');
+  el.innerHTML='<button type="button" class="gpPopGo" id="gpPopGo"><span class="gpPopIc" aria-hidden="true">'+BELL_SVG+'</span><span class="gpPopT">'+esc(say)+'</span></button><button type="button" class="gpPopX" id="gpPopNo" aria-label="'+esc(ap_('popLater'))+'">✕</button>';
+  document.body.appendChild(el); void el.offsetWidth; requestAnimationFrame(function(){ el.classList.add('on'); });
+  var y0=null, moved=false, off=false, away=function(){ if(off) return; off=true; el.style.translate=''; el.classList.remove('on'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, GP_POP_SLOW); };
+  document.getElementById('gpPopGo').onclick=function(){ if(moved) return; gpTap(); away(); S.bellOpen=true; renderNotifPanel(); }; document.getElementById('gpPopNo').onclick=function(){ if(moved) return; gpTap(); away(); };
   var stay=typeof S.popStay==='number' ? S.popStay : navigator.webdriver ? 60000 : GP_POP_STAY, go=0, start=function(){ clearTimeout(go); go=setTimeout(away, stay); }, hold=function(){ clearTimeout(go); };
-  el.addEventListener('pointerdown', hold); el.addEventListener('pointerup', start); el.addEventListener('pointercancel', start);
+  el.addEventListener('pointerdown', function(e){ hold(); y0=e.clientY; moved=false; }); el.addEventListener('pointerup', function(){ y0=null; el.style.translate=''; start(); }); el.addEventListener('pointercancel', function(){ y0=null; el.style.translate=''; start(); });
+  el.addEventListener('pointermove', function(e){ if(y0==null) return; var d=Math.min(0, e.clientY-y0); if(d<-6) moved=true; el.style.translate='0 '+d+'px'; if(d<-22){ y0=null; away(); } });
   el.addEventListener('pointerenter', function(e){ if(e.pointerType==='mouse') hold(); }); el.addEventListener('pointerleave', function(e){ if(e.pointerType==='mouse') start(); });
   start();
 }
