@@ -149,8 +149,8 @@ try {
   s = await look(page);
   ok('a test browser without the flag sees the app as it always is', !s.cls && s.snow === 0 && !s.hat, JSON.stringify(s));
   await ctx.close();
-  // The New Year look: 28 December to 5 January
-  const mdNow = ymd(new Date()).slice(5), NY_LIVE = mdNow >= '12-28' || mdNow <= '01-05';   // the server here keeps the real date
+  // The New Year look: 28 to 31 December (the fasting look follows: test-fast-game)
+  const mdNow = ymd(new Date()).slice(5), NY_LIVE = mdNow >= '12-28';   // the server here keeps the real date
   const ny = async (now, o = {}) => {
     const c = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: o.w || 390, height: 780 }, deviceScaleFactor: SHOTS ? 2 : 1, timezoneId: 'Asia/Phnom_Penh', reducedMotion: o.still ? 'reduce' : 'no-preference' }), p = await c.newPage();
     p.on('pageerror', e => errors.push('NY ' + e.message)); await p.route('**fonts.g**', r => r.abort()); await pinClock(p, new Date(now));
@@ -184,8 +184,8 @@ try {
   ok('Off takes it all away', !L.ny && !L.year && !L.hat && !L.sky, JSON.stringify(L));
   await n.p.reload({ waitUntil: 'load' }); await n.p.waitForSelector('nav.bottom button'); await n.p.waitForTimeout(900); L = await nyLook(n.p);
   ok('… and stays off', !L.ny && !L.sky, JSON.stringify(L)); await n.c.close();
-  n = await ny('2027-01-01T03:00:00Z', { th: 'dark', wait: 2600 }); L = await nyLook(n.p);
-  ok('New Year’s Day: still 2027, and My Home says Happy New Year', L.year === '2027' && /Happy New Year/.test(await n.p.locator('.miniDashHead').innerText()), JSON.stringify(L));
+  n = await ny('2026-12-31T03:00:00Z', { th: 'dark', wait: 2600 }); L = await nyLook(n.p);
+  ok('New Year’s Eve: 2027, and My Home says Happy New Year', L.year === '2027' && /Happy New Year/.test(await n.p.locator('.miniDashHead').innerText()), JSON.stringify(L));
   if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-dark.png' }); await n.c.close();
   n = await ny('2026-12-31T03:00:00Z', { km: true, w: 320, still: true }); L = await nyLook(n.p);
   ok('in Khmer at 320px, reduced motion: the year, no fireworks', L.year === '2027' && !L.sky && L.wide <= 0 && /រីករាយឆ្នាំថ្មី/.test(await n.p.locator('.miniDashHead').innerText()), JSON.stringify(L));
@@ -198,7 +198,7 @@ try {
   ok('… and it covers no header button', hit.length === 0, hit.join());
   if (SHOTS) await n.p.screenshot({ path: SHOTS + '/ny-km.png' }); await n.c.close();
   delete mem.beta;
-  n = await ny('2027-01-06T03:00:00Z'); L = await nyLook(n.p); ok('after 5 January it is gone by itself', !L.ny && !L.year && !L.hat && !L.sky, JSON.stringify(L)); await n.c.close();
+  n = await ny('2027-01-01T03:00:00Z'); L = await nyLook(n.p); ok('in January it is gone by itself', !L.ny && !L.year && !L.hat && !L.sky, JSON.stringify(L)); await n.c.close();
   n = await ny('2026-12-27T03:00:00Z'); L = await nyLook(n.p); ok('on the 27th it is still Christmas, not New Year', !L.ny && L.xmas, JSON.stringify(L)); await n.c.close();
   n = await ny('2027-01-06T03:00:00Z', { wait: 1200 });
   await n.p.evaluate(() => { S.gameEarnMs = 50; const me = S.game.me; window._run = run; run = function (fn, a, ok2) { if (fn === 'getGame') return ok2(Object.assign({}, S.game, { me: Object.assign({}, me, { pts: me.pts + 60 }) })); return window._run.apply(null, arguments); }; gameEarned_('saveProject', ['', '', { id: 'x', status: 'done' }], { ok: true }); });

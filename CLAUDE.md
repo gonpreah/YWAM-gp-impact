@@ -6547,8 +6547,25 @@ once a person a year on each phone (`gp-xmas-card`), for staff, students, teams 
 switched off with the look. Not under a test browser unless `gp-xmascard-test` is set.
 tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
 
+## The fasting look, and Bible Workout (teams/102-fastgame.js; api.js swipeDone, 1 Jan 2027)
+Uriah: "change the theme from New Year's to fasting … a little fruit ninja kind of game … cut cheeseburgers and soda pop and unhealthy things
+for points … occasionally a Bible … swipe the bad things and poke the good things … Bible workout". January, by the phone's date, every year
+(`BW_FROM` / `BW_TO`; the server's `SWIPE_FROM` / `SWIPE_TO` are the same days — change both). **New Year now ends on 31 December**
+(`NY_TO`, `FIRE_TO`).
+- **The look** (`bwApply_` from `xmasApply_`, `body.fasting`): a red sign hung under the header (`#bwTag`) — "Bible Workout", or "Fast · day n" while
+  the campus's fast runs (`S.fast`) —, a ninja headband in place of the Santa hat (`xmasHat_` → `BW_BAND`), a soft dawn behind the page. Its switch
+  takes the same place as Christmas's and New Year's (`bwSwitchHtml_`, `[data-bw-set]`, `gp-fast-off`). Not under a test browser unless `gp-fast-test`.
+- **The game** (a tap on the sign → `bwOpen_`, `#bwRoot`, one canvas, never drawn by `render()`): 40 seconds, three hearts. Junk food
+  (`BW_JUNK`) is cut by a swipe (10; three or more in one swipe, 5 each more); a Bible (20), 🙏 (15, a heart back) or 💧 (15, two seconds) is
+  taken by a tap; cutting a good one costs a heart; letting things fall costs nothing. Each Bible shows a **reference, never its words** (`BW_REFS`), and the end
+  offers to open one in the Bible page. The start links to the campus's own fast. **It never tells anyone to stop eating**: keep the care line (`care`).
+- **Points are the server's** (`swipeDone(user, pin, score)`): a round of 100 or more is 5 points, three a day (`GAME_PTS.swipe`, `swipeDayCap`), not two within
+  12 s; `holidayCatch.swipe` / `swipeLast` / `swipeBest`. The board's `swipe` = {left, min, best, top (the campus's best five this year)}. The score is the
+  phone's word, so it is worth no more than that.
+- Words inline {en, km} (`BW_TX`), Khmer a draft. tests/test-fast-game.mjs (`BW_SHOTS=<folder>`).
+
 ## The New Year look (20-game.js, after the Christmas look; Dec 2026, Uriah: "take the Christmas theme off and make it a New Year's theme with like fireworks and a little 2027 thing somewhere")
-From `NY_FROM` (28 Dec) to `NY_TO` (5 Jan), by the phone's date, every year (`nyYear_`): a gold year hung under the header (`#nyYear`, a tap
+From `NY_FROM` (28 Dec) to `NY_TO` (31 Dec; until Jan 2027 it ran to 5 January), by the phone's date, every year (`nyYear_`): a gold year hung under the header (`#nyYear`, a tap
 sets off a show), a party hat in place of the Santa hat (`xmasHat_`), "Happy New Year" on 31 Dec – 2 Jan (`xmasGreeting_`), and fireworks on one
 canvas (`#nySky`, `nyStep_` runs only while something is in the air): quietly behind the page every few seconds, and a nine-rocket show over it
 (no taps taken) the day's first open (`gp-ny-day`). **A rocket** (`#nyRocket`, `nyRocket_`, ten a day a phone) climbs slowly over the page now and

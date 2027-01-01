@@ -11730,3 +11730,6 @@ English buttons, so they stay in English. "Allow" is the button on connect.html 
 - Open Claude’s connectors
 - Send these steps to a teammate
 - Connect Claude to the YWAM GP app
+
+## 337. The fasting look and Bible Workout (1 January 2027)
+In teams/102-fastgame.js {en, km}, drafts: `BW_TX`. Please check the game's name first (ហាត់ប្រាណព្រះគម្ពីរ), then `care` (it is advice about health), `swipe` and `poke`.

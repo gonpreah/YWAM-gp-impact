@@ -114,7 +114,7 @@ console.log('2b3. fireworks at New Year');
 {
   const md = today.slice(5), rnd = Math.random;
   const b0 = await call('getGame', ['kanha', '1234', 'siemreap']);
-  if (!(md >= '12-28' || md <= '01-05')) ok('out of season: none', (await call('catchFirework', ['kanha', '1234'])).err === 'season' && b0.fire === null);
+  if (!(md >= '12-28')) ok('out of season: none', (await call('catchFirework', ['kanha', '1234'])).err === 'season' && b0.fire === null);
   else {
     Math.random = () => 0.9; let c = await call('catchFirework', ['kanha', '1234']); Math.random = rnd;
     ok('about half hold nothing: no points, and it isn’t counted', c.ok && c.pts === 0 && c.left === P.fireDayCap && !c.game, c);
