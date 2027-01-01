@@ -73,6 +73,11 @@ ok('the team says Added by hand, and offers no request', /Cal Fay: Added by hand
 ok('no request was made for them', !mem['whub:poipet:requests/st_cafe'] && !mem['whub:poipet:requests/st_dir']);
 ok('nothing wider than the phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot(p, 'team');
 ok('no script errors', !p.errs.length, p.errs.join(' | '));
+const dayTeam = (n) => p.evaluate(async (n) => { const m = wkKey(sel), d = pd(m); d.setDate(d.getDate() + n); const was = sel; sel = ymd(d); render(); await new Promise(r => setTimeout(r, 200));
+  const o = { day: d.getDay(), svc: svcs().map(x => x.day), txt: [...document.querySelectorAll('.tpp b')].map(x => x.textContent).join() }; sel = was; render(); return o; }, n);
+const [mon, wed, thu, nextMon] = [await dayTeam(0), await dayTeam(2), await dayTeam(3), await dayTeam(7)];
+ok('Monday\'s team is Wednesday\'s and Thursday\'s too, in the same roles, worship leader and all', mon.day === 1 && wed.day === 3 && thu.day === 4 && [1, 3, 4].every(x => mon.svc.includes(x)) && mon.txt.split(',').length === 6 && wed.txt === mon.txt && thu.txt === mon.txt, [mon.txt, wed.txt, thu.txt].join(' | '));
+ok('the week after starts with an empty team', nextMon.day === 1 && nextMon.txt === '', nextMon.txt);
 const d = await open('dee'); ok('the director plans teams but has no such list', await d.isVisible('.tpcard') && !(await d.$('.gpAdd')) && !!(await d.$('.tpplus')));
 const m = await open('dara'); ok('a member has no such button', !(await m.$('.gpAdd')));
 const k = await open('sophea', { lang: 'km', w: 320 }); await openRole(k, role);
