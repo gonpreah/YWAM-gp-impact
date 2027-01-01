@@ -491,7 +491,7 @@ function credOk_(s, pin) {
    key, the PIN, password and Google sign-in, sign-in links and the admin's account tools (CLAUDE_KEY_NEVER). Turning it off
    (claudeKeyOff) ends it at once. */
 const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
-const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive|ydcFam(Join|In|Inv|Home|Out|Child|Test|Answer|Pick|Paid)$)/;
+const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|teamAppFixName|hrArchive|ydcFam(Join|In|Inv|Home|Out|Child|Test|Answer|Pick|Paid)$)/;
 /* was this call signed in with a Connect Claude key? (set by the entry point) */
 function viaClaudeKey_() { const sc = requestScope.getStore(); return !!(sc && sc.get('__viaKey')); }
 function claudeKeyOk_(s, key) {
@@ -3519,7 +3519,7 @@ async function rocksMutate_(fn) {
 function canWriteRock_(s, campus, dept, ministry) {
   if (boardScope.getStore()) return !!(s && s.boardRoom && campus === BOARD_ROOM && dept === LEADERSHIP_DEPT && !ministry);   // in the board room: the board's rocks, by its members
   if (!s || isApplicant_(s) || s.active === false || !campus || !dept) return false;
-  if (campus === GP_CAMPUS) return dept === GP_DEPT && !ministry && !!(s.isAdmin || gpHome_(s));   // YWAM GP's own rocks: the people whose job it is, and admins
+  if (campus === GP_CAMPUS) return dept === GP_DEPT && !ministry && collabIn_(s);   // YWAM GP's own rocks: the people whose job it is, and admins
   if (dept === PERSONAL_ROCK_DEPT) return !ministry && campus === s.campus;   // one's own rocks (whose: rockSave_ / rockDelete_)
   if (s.isAdmin) return true;
   if (campus !== s.campus) return false;
@@ -3572,7 +3572,7 @@ async function rockSave_(s, x, only) {
       if (!rockLive_(prev)) return { abort: true, ok: false, err: 'past' };   // an earlier quarter is history
       if (!((year === n.year && q === n.q) || (year === next.year && q === next.q))) { year = prev.year; q = prev.q; }
     } else if (!(year === next.year && q === next.q)) { year = n.year; q = n.q; }
-    const who = typeof x.owner === 'string' && (inRoom ? inRoom[x.owner] != null : staff.some(function (p) { return p.id === x.owner && (gpRock ? (gpHome_(p) || gpRolesOf_(p).length > 0) : p.campus === campus) && p.active !== false && !p.archived && !isApplicant_(p); }));
+    const who = typeof x.owner === 'string' && (inRoom ? inRoom[x.owner] != null : staff.some(function (p) { return p.id === x.owner && (gpRock ? (collabIn_(p) || gpRolesOf_(p).length > 0) : p.campus === campus) && p.active !== false && !p.archived && !isApplicant_(p); }));
     const owner = meRock ? s.id : who ? x.owner : (prev && x.owner === prev.owner ? prev.owner || '' : '');   // someone who has since left keeps their rock until it is given to another
     const same = function (r) { return r !== prev && r.campus === campus && r.dept === dept && (r.ministry || '') === ministry && (r.owner || '') === owner && r.year === year && r.q === q; };
     if ((!prev || (prev.owner || '') !== owner || prev.year !== year || prev.q !== q) && d.rocks.filter(same).length >= ROCK_MAX.each) return { abort: true, ok: false, err: 'too_many' };
@@ -20003,14 +20003,63 @@ function teamAppJoined_(c) {
 async function teamAppLink(username, pin, candidateId, make) {
   const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
   const c = a.cand;
-  if (!make) return { ok: true, has: !!(c.portal && c.portal.appLink), at: (c.portal && c.portal.appLink && c.portal.appLink.at) || '', people: teamAppJoined_(c) };
+  const accounts = candidateId ? await teamAppAccounts_(c) : undefined;   // staff only: which Google account has which name
+  if (!make) return { ok: true, has: !!(c.portal && c.portal.appLink), at: (c.portal && c.portal.appLink && c.portal.appLink.at) || '', people: teamAppJoined_(c), accounts: accounts };
   if (c.archived && !c.archived.left) return { ok: false, err: 'closed' };
   const token = newDeviceToken_();
   c.portal = c.portal || {};
   c.portal.appLink = { hash: signHash_('team:' + token), at: new Date().toISOString(), by: a.s.id };
   c.updated = c.portal.appLink.at;
   await writeJSON('candidates', a.rows);
-  return { ok: true, token: token, has: true, at: c.portal.appLink.at, people: teamAppJoined_(c) };
+  return { ok: true, token: token, has: true, at: c.portal.appLink.at, people: teamAppJoined_(c), accounts: accounts };
+}
+/* Fix a name (31 Dec 2026, Andrew: two on one team had joined under each other's names, and each then found her own name taken): the staff who
+   run the team see each Google account and the name it has, and give an account its right name. If someone else has that name the two swap.
+   The team leader's own place is never touched. What is kept under a NAME (signed papers, photos, groups) stays with the name; what is kept
+   by account (their tests, Bible plans) stays with the person. */
+async function teamAppAccounts_(c) {
+  const j = (c.portal && c.portal.appJoined) || {}, byId = {};
+  (await getStaff_()).forEach(function (r) { if (r && r.teamMember && r.teamMember.candId === c.id) byId[r.id] = r; });
+  return teamPhotoPeople_(c).filter(function (p) { return p.key !== 'leader' && j[p.key] && byId[j[p.key].id]; })
+    .map(function (p) { const r = byId[j[p.key].id]; return { id: r.id, key: p.key, name: p.name, email: r.email || r.username || '' }; });
+}
+async function teamAppFixName(username, pin, candidateId, accountId, toKey) {
+  if (!candidateId) return { ok: false, err: 'not_authorized' };   // staff, never from the team's own sign-in
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  accountId = str_(accountId, 60); toKey = String(toKey || '');
+  const names = {}; teamPhotoPeople_(a.cand).forEach(function (p) { names[p.key] = p.name; });
+  if (toKey === 'leader' || !Object.prototype.hasOwnProperty.call(names, toKey)) return { ok: false, err: 'bad_person' };
+  const own = {}; (await getStaff_()).forEach(function (r) { if (r && isPortalApplicant_(r) && r.teamMember && r.teamMember.candId === a.cand.id) own[r.id] = 1; });
+  if (!own[accountId]) return { ok: false, err: 'not_found' };
+  let set = {};
+  const w = await mutateKey_('candidates', [], function (rows) {
+    set = {};
+    const c = rows.find(function (x) { return x && x.id === a.cand.id; }), j = c && c.portal && c.portal.appJoined;
+    if (!j) return { abort: true, ok: false, err: 'not_found' };
+    const from = Object.keys(j).find(function (k) { return j[k] && j[k].id === accountId; });
+    if (!from || from === 'leader') return { abort: true, ok: false, err: 'not_found' };
+    if (from !== toKey) {
+      const mine = j[from], other = j[toKey];
+      if (other && own[other.id] && names[from]) { j[from] = Object.assign({}, other, { name: names[from] }); set[other.id] = from; }
+      else if (other && own[other.id]) return { abort: true, ok: false, err: 'taken' };   // the name they'd swap to is off the list
+      else delete j[from];
+      j[toKey] = Object.assign({}, mine, { name: names[toKey] });
+    }
+    set[accountId] = toKey;
+    return { ok: true };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  const s2 = await mutateStaff_(function (all) {
+    all.forEach(function (r) { if (r && set[r.id] && r.teamMember) { r.teamMember = Object.assign({}, r.teamMember, { key: set[r.id] }); r.name = names[set[r.id]]; r.updated = new Date().toISOString(); } });
+    return { ok: true };
+  });
+  if (!s2 || !s2.ok) return s2 || { ok: false, err: 'busy' };
+  await mutateKey_('tests:' + a.cand.id, { people: {} }, function (d) {   // their results show the right name too
+    let any = false; Object.keys(set).forEach(function (id) { if (d.people && d.people[id]) { d.people[id].name = names[set[id]]; any = true; } });
+    return any ? { ok: true } : { abort: true, ok: true };
+  });
+  const c = (await getCandidates_()).find(function (x) { return x && x.id === a.cand.id; }) || a.cand;
+  return { ok: true, people: teamAppJoined_(c), accounts: await teamAppAccounts_(c) };
 }
 async function findTeamApp_(token) {
   token = String(token || '');
@@ -28844,6 +28893,7 @@ function gptMember_(s, L) { return !!L && L.scope === 'personal' && (L.ownerId =
 function gptIn_(s, L) {   // one of the list's own people
   if (!L) return false;
   if (L.scope === 'personal') return gptMember_(s, L);
+  if (L.campus === GP_CAMPUS) return collabIn_(s);
   if (L.campus !== s.campus) return false;
   if (L.scope === 'dept') return deptOf_(s) === L.dept || ministriesOf_(s).some(function (k) { return k.split('|')[0] === L.dept; }) || leadsOf_(s).some(function (k) { return k.split('|')[0] === L.dept; });
   return memberOf_(s, L.dept, L.ministry) || leadsOf_(s).indexOf(L.dept + '|' + L.ministry) > -1;
@@ -29234,7 +29284,7 @@ function gptMinList_(d, campus, dept, ministry, by) {
   let L = d.lists.find(function (l) { return l.campus === campus && l.scope === scope && l.dept === dept && (l.ministry || '') === (ministry || ''); });
   if (!L && d.lists.length < GPT_MAX.lists) {
     L = { id: gptId_('tl'), campus: campus, scope: scope, dept: dept, ministry: ministry || '', ownerId: '', shared: false,
-      title: dept === LEADERSHIP_DEPT ? GPT_LEAD_LIST : (ministry || dept), order: d.lists.length, created: new Date().toISOString(), by: by || '' };
+      title: dept === LEADERSHIP_DEPT ? GPT_LEAD_LIST : campus === GP_CAMPUS ? 'Campus Collab' : (ministry || dept), order: d.lists.length, created: new Date().toISOString(), by: by || '' };
     d.lists.push(L);
     return { list: L, made: true };
   }
@@ -29394,7 +29444,7 @@ async function rockNoteTasks(username, pin, id) {
   const w = await mutateKey_('gpTasks', {}, function (d) {
     if (!Array.isArray(d.lists)) d.lists = []; if (!Array.isArray(d.tasks)) d.tasks = [];
     if (d.tasks.some(function (t) { return t.rockId === rock.id && t.kr; })) return { abort: true, ok: true };   // made already: only the note is left to tidy
-    const L = (isMeRock_(rock) || rock.campus === GP_CAMPUS ? gptMyList_(d, s) : gptMinList_(d, rock.campus, rock.dept, rock.dept === LEADERSHIP_DEPT ? '' : (rock.ministry || ''), s.id)).list;
+    const L = (isMeRock_(rock) ? gptMyList_(d, s) : gptMinList_(d, rock.campus, rock.dept, rock.dept === LEADERSHIP_DEPT ? '' : (rock.ministry || ''), s.id)).list;
     if (!L) return { abort: true, ok: false, err: 'no_list' };
     if (d.tasks.length + krs.length > GPT_MAX.tasks) return { abort: true, ok: false, err: 'too_many' };
     let o = d.tasks.filter(function (t) { return t.listId === L.id; }).length;
@@ -29521,7 +29571,7 @@ const PJ_PEOPLE_MAX = 20;
 function cleanPeople2_(v, staff, campus, owner, was) {
   const out = []; (Array.isArray(v) ? v : []).forEach(function (id) {
     if (typeof id !== 'string' || id === owner || out.indexOf(id) > -1 || out.length >= PJ_PEOPLE_MAX) return;
-    if ((was || []).indexOf(id) > -1 || staff.some(function (p) { return p.id === id && (campus === GP_CAMPUS || p.campus === campus) && p.active !== false && !p.archived && !isApplicant_(p); })) out.push(id); });
+    if ((was || []).indexOf(id) > -1 || staff.some(function (p) { return p.id === id && CAMPUS_IDS_.indexOf(p.campus) > -1 && p.active !== false && !p.archived && !isApplicant_(p); })) out.push(id); });
   return out;
 }
 function inTeam_(s, x) { return !!s && gptIn_(s, { campus: x.campus, scope: x.ministry ? 'ministry' : 'dept', dept: x.dept, ministry: x.ministry || '' }); }
@@ -29535,7 +29585,7 @@ async function peopleTold_(s, now, was, title) {   // whoever was just added hea
 }
 /* a task of a project or rock this person is in with others: theirs to see and work on, whichever list it lies in */
 async function sharedHomes_(s) {
-  const out = {}, add = function (k, x) { if (x && (inPeople_(s, x) || (x.owner === s.id && (x.people || []).length))) out[k + x.id] = 1; };
+  const co = collabIn_(s), out = {}, add = function (k, x) { if (x && ((x.campus === GP_CAMPUS && (co || x.owner === s.id)) || inPeople_(s, x) || (x.owner === s.id && (x.people || []).length))) out[k + x.id] = 1; };
   (await getProj_()).projects.forEach(function (p) { add('p:', p); }); (await getRocks_()).forEach(function (r) { add('r:', r); });
   return out;
 }
@@ -29544,7 +29594,7 @@ function projTeam_(s, x) { return projMine_(s, x) || !!(x && x.campus && x.dept 
 function projMine_(s, x) {   // … and is it their own team's, or theirs
   if (!x || !x.campus || !x.dept) return false;
   if (x.dept === PERSONAL_ROCK_DEPT) return x.owner === s.id;
-  if (x.campus === GP_CAMPUS) return !!(s.isAdmin || gpHome_(s));
+  if (x.campus === GP_CAMPUS) return collabIn_(s) || (!!x.owner && x.owner === s.id);   // Campus Collab, and whoever leads that one, from either campus
   return gptIn_(s, { campus: x.campus, scope: x.ministry ? 'ministry' : 'dept', dept: x.dept, ministry: x.ministry || '' }) || (gptAll_(s) && (x.campus === s.campus || !!s.isAdmin));
 }
 function projCounts_(tasks) {
@@ -29660,17 +29710,18 @@ function projPlace_(s, x) {
   return { campus: campus, dept: dept, ministry: (dept === LEADERSHIP_DEPT || campus === GP_CAMPUS) ? '' : ministry };
 }
 function projPlaceOk_(s, pl) {
+  if (pl.campus === GP_CAMPUS) return pl.dept === GP_DEPT && collabIn_(s);   // only the two leadership teams start something there
   return !!pl.dept && (CAMPUS_IDS_.indexOf(pl.campus) > -1 || (pl.campus === GP_CAMPUS && pl.dept === GP_DEPT)) && projTeam_(s, Object.assign({ owner: s.id }, pl));
 }
 async function projOwner_(s, pl, id, was) {
   if (pl.dept === PERSONAL_ROCK_DEPT) return s.id;
   if (!id || typeof id !== 'string') return '';
   if (id === was) return was;   // someone who has since left keeps it until it is given to another
-  return (await getStaff_()).some(function (p) { return p.id === id && p.active !== false && !p.archived && !isApplicant_(p) && (pl.campus === GP_CAMPUS ? (gpHome_(p) || gpRolesOf_(p).length > 0) : p.campus === pl.campus); }) ? id : '';
+  return (await getStaff_()).some(function (p) { return p.id === id && p.active !== false && !p.archived && !isApplicant_(p) && (pl.campus === GP_CAMPUS || p.campus === pl.campus); }) ? id : '';
 }
 /* a project moved: its open tasks go to the new team's list (or its owner's own list) with it. Written as Andrew's branch has it, plus `who` */
 async function projListFollow_(s, id, pl, who) {
-  const d = await getGpt_(), own = pl.dept === PERSONAL_ROCK_DEPT || pl.campus === GP_CAMPUS, me = who || s;
+  const d = await getGpt_(), own = pl.dept === PERSONAL_ROCK_DEPT, me = who || s;
   const L = (own ? gptMyList_(d, me) : gptMinList_(d, pl.campus, pl.dept, pl.dept === LEADERSHIP_DEPT ? '' : (pl.ministry || ''), s.id)).list; if (!L) return;
   const now = new Date().toISOString(); let n = 0;
   d.tasks.forEach(function (t) {
@@ -29687,6 +29738,7 @@ async function saveProject(username, pin, x) {
   const s = a.s; x = x && typeof x === 'object' ? x : {};
   const id = str_(x.id, 60) || '', prev0 = id ? (await getProj_()).projects.find(function (p) { return p.id === id; }) : null;
   if (id && (!prev0 || !projTeam_(s, prev0))) return { ok: false, err: 'not_found' };
+  if (prev0 && prev0.campus === GP_CAMPUS && !collabIn_(s)) ['dept', 'owner'].forEach(function (k) { delete x[k]; });   // leading one there: who is in it is theirs to say, whose it is isn't
   if (prev0 && !projMine_(s, prev0)) ['dept', 'people', 'owner'].forEach(function (k) { delete x[k]; });   // added to it: whose it is and who is in it aren't theirs to change
   /* whose it is can change (30 Dec 2026, Uriah: "move projects to other teams or just to their individual owner"): to another team I may add to, or
      off the team's list to the one who owns it — theirs alone from then on; its open tasks go with it */
@@ -30298,7 +30350,7 @@ async function saveGpTask(username, pin, task) {
   if (rockOn && x.rockId && !rock) return { ok: false, err: 'no_rock' };
   const home = proj || rock;   // the project or rock a new task is for
   if (!t && !x.listId && home) {
-    const to = (isMeRock_(home) || home.campus === GP_CAMPUS) ? gptMyList_(d, s).list
+    const to = isMeRock_(home) ? gptMyList_(d, s).list
       : gptMinList_(d, home.campus, home.dept, home.dept === LEADERSHIP_DEPT ? '' : (home.ministry || ''), s.id).list;
     if (!to) return { ok: false, err: 'no_list' };
     x.listId = to.id;
@@ -30336,7 +30388,10 @@ async function saveGpTask(username, pin, task) {
   if (x.done !== undefined && t.status !== 'request') { askDone = !!x.done && !t.done && !!t.from && !!t.by && t.by !== s.id; t.done = !!x.done; if (!t.done) delete t.away; t.doneAt = t.done ? now : ''; t.doneBy = t.done ? s.id : ''; if (t.leadId) await gptLeadDone_(L.campus, t.leadId, t.done, s.id); }
   if (x.listId && x.listId !== t.listId && edits) { const to = d.lists.find(function (l) { return l.id === x.listId; }); if (to && gptEdits_(s, to)) t.listId = to.id; }
   if (Array.isArray(x.assignees) && (edits || t.by === s.id)) {
-    const next = []; x.assignees.forEach(function (id) { if (onCampus[id] && onCampus[id].campus === L.campus && next.indexOf(id) === -1 && next.length < GPT_MAX.assignees) next.push(id); });
+    /* someone at the other campus can be given a task of what they are in: a Campus Collab one, or a project, rock or list they were added to */
+    const hNow = proj || rock || (t.projId && x.projId === undefined ? (await getProj_()).projects.find(function (p) { return p.id === t.projId; }) : t.rockId && x.rockId === undefined ? (await getRocks_()).find(function (r) { return r.id === t.rockId; }) : null);
+    const farIn = [].concat(hNow ? [hNow.owner].concat(hNow.people || [], hNow.invited || []) : [], L.members || [], L.ownerId || [], t.assignees || []), far = function (id) { return L.campus === GP_CAMPUS || (hNow && hNow.campus === GP_CAMPUS) || farIn.indexOf(id) > -1; };
+    const next = []; x.assignees.forEach(function (id) { if (onCampus[id] && (onCampus[id].campus === L.campus || far(id)) && next.indexOf(id) === -1 && next.length < GPT_MAX.assignees) next.push(id); });
     t.assignedAt = t.assignedAt || {};
     next.forEach(function (id) { if ((t.assignees || []).indexOf(id) === -1) { t.assignedAt[id] = now; if (id !== s.id) fresh.push(id); } });
     Object.keys(t.assignedAt).forEach(function (id) { if (next.indexOf(id) === -1) delete t.assignedAt[id]; });
@@ -30344,7 +30399,7 @@ async function saveGpTask(username, pin, task) {
   }
   if (rockOn && (edits || t.by === s.id || assigned)) { if (rock) { t.rockId = rock.id; delete t.projId; } else delete t.rockId; }
   /* one of my own tasks put into a team's project or rock moves to that team's list, or nobody else would see it (Dec 2026, Uriah); it stays mine */
-  if (x.id && home && !x.listId && L.scope === 'personal' && L.ownerId === s.id && !(L.members || []).length && !isMeRock_(home) && home.campus !== GP_CAMPUS) {
+  if (x.id && home && !x.listId && L.scope === 'personal' && L.ownerId === s.id && !(L.members || []).length && !isMeRock_(home)) {
     const to = gptMinList_(d, home.campus, home.dept, home.dept === LEADERSHIP_DEPT ? '' : (home.ministry || ''), s.id).list;
     if (to) { t.listId = to.id; if (!(t.assignees || []).length) { t.assignees = [s.id]; t.assignedAt = Object.assign({}, t.assignedAt, { [s.id]: now }); } }
   }
@@ -30497,7 +30552,7 @@ async function shareGpTaskList(username, pin, id, members) {
   if (!L) return { ok: false, err: 'not_found' };
   if (L.scope !== 'personal' || L.ownerId !== s.id) return { ok: false, err: 'not_authorized' };
   const staff = await getStaff_(), ok = {};
-  staff.forEach(function (r) { if (r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === L.campus && r.id !== s.id) ok[r.id] = r; });
+  staff.forEach(function (r) { if (r && r.active !== false && !r.archived && !isApplicant_(r) && r.id !== s.id) ok[r.id] = r; });   // either campus (31 Dec 2026)
   const next = []; (Array.isArray(members) ? members : []).forEach(function (x) { const id = str_(x, 60); if (ok[id] && next.indexOf(id) === -1 && next.length < GPT_MAX_MEMBERS) next.push(id); });
   /* new people are asked first (30 Dec 2026, Andrew: "an option to accept it or decline it"): `invited` until they say yes (shareAnswer) */
   const was = L.members || [], asked = L.invited || [], fresh = next.filter(function (id) { return was.indexOf(id) === -1 && asked.indexOf(id) === -1; });
@@ -31014,6 +31069,10 @@ function gpRolesOf_(s) {
    count them there as before — and they have no campus department or ministry (what they had is kept in `gpWas`), so they
    hold no seat on the campus chart and no Campus Leadership rights. They need at least one YWAM GP role. */
 function gpHome_(s) { return !!(s && s.gpHome); }
+/* 🤝 Campus Collab (31 Dec 2026, Andrew: "another structure like YWAM GP, which is both campuses … just people in both leadership in Poipet and
+   Siem Reap are able to see it"): YWAM GP's own place in the stores (GP_CAMPUS / GP_DEPT: rocks, projects, issues, one task list) is run together
+   by Campus Leadership of both campuses, YWAM GP's own people and admins. Anyone else on either campus is in a project there only once added. */
+function collabIn_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (s.isAdmin || gpHome_(s) || deptOf_(s) === LEADERSHIP_DEPT)); }
 /* YWAM GP's team reads what the Advisory Board reads (gpTeamSees_ — a sibling of boardSees_, NOT a seat on the board):
    people whose job is YWAM GP, and YWAM GP's Director. Both campuses, to read; it gives no write anywhere, and never the
    Board room. Everything the board is never sent, they are never sent by this either. */
@@ -37267,6 +37326,7 @@ const HANDLERS = {
   portalReferenceSubmit: function (a) { return portalReferenceSubmit(a[0], a[1]); },
   portalSignLink: function (a) { return portalSignLink(a[0], a[1], a[2]); },
   teamAppLink: function (a) { return teamAppLink(a[0], a[1], a[2], a[3]); },
+  teamAppFixName: function (a) { return teamAppFixName(a[0], a[1], a[2], a[3], a[4]); },
   teamAppView: function (a) { return teamAppView(a[0], a[1], a[2]); },
   teamAppInfo: function (a) { return teamAppInfo(a[0]); },
   teamAppJoin: function (a) { return teamAppJoin(a[0], a[1], a[2]); },

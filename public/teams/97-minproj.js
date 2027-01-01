@@ -25,7 +25,7 @@ function mpKey_(sel){ return S.me.campus+'|'+sel.dept+'|'+sel.min; }
 function mpSees_(sel){ return sel.dept!==BL_DEPT && (pjLeads_() || pjOwn_().indexOf(sel.dept+'|'+sel.min)>-1); }
 function mpHere_(){ return S.view==='ministry' && !!document.getElementById('mpHost'); }
 /* a team's rocks are for those who lead it; anyone may have rocks of their own */
-function gdMayRock_(key){ if(key==='me' || pjLeads_()) return true; var p=String(key||'').split('|'); if(p[0]===GP_ROCK.campus) return !!S.me.gpHome; return !!p[2] && (S.me.leads||[]).indexOf(p[1]+'|'+p[2])>-1; }
+function gdMayRock_(key){ if(key==='me' || pjLeads_()) return true; var p=String(key||'').split('|'); if(p[0]===GP_ROCK.campus) return clbIn_(); return !!p[2] && (S.me.leads||[]).indexOf(p[1]+'|'+p[2])>-1; }
 /* GP Tasks' own list of what there is, asked about this ministry alone */
 function mpWith_(key, fn){ var T=gdT_(), was={ kt:T.kt, show:T.show, pf:T.pf }; T.kt='team'; T.show=key; T.pf=''; try { return fn(); } finally { T.kt=was.kt; T.show=was.show; T.pf=was.pf; } }
 function mpList_(sel){ return ((S.gpt||{}).lists||[]).filter(function(L){ return L.scope==='ministry' && L.campus===S.me.campus && L.dept===sel.dept && L.ministry===sel.min && !L.onlyAssigned; })[0] || null; }

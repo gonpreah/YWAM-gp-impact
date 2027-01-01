@@ -1406,6 +1406,9 @@ Hospitality's booking follows it as before.
   `teamAppView` out, getDuty answers from the boot's weeks) under `#tvBar` (whose app, ← Back to the portal `#tvBack` → the record
   again, `?open=`) and `#tvWho` ("n of m have joined the app", a tap lists who is in and who isn't yet, `[data-tvwho]`). ☰'s last
   item is Back to the portal. tests/test-team-app.mjs. Khmer §226.
+- **Fix a name** (31 Dec 2026, Andrew: two on one team had joined under each other's names): `public/teamfix.js` (both pages; `[data-tfixopen]`, a row a Google account
+  `[data-tfixsel]` + Save) on the record's app card and the Teams Database card → `teamAppFixName(user, pin, candId, accountId, toKey)` (staff through `teamAppGate_`, never the
+  leader or a Connect Claude key): the account gets that name, and whoever had it takes the old one. `teamAppLink` sends `accounts` (with emails) to staff only.
 - **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
   Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
   app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile
@@ -2107,6 +2110,17 @@ schedules move into the app (nothing is written to Google).
   and Until (the day the team leaves by default). "Every weekday" is weekly on Mon–Fri (`orIsWeekdays_`), so nothing changed on the server; a
   fresh Pick the days starts on the visit's own weekday; picking a repeat makes a several-day visit one day again. The line under it says it
   ("Every Tue, Thu · from … until … · 3:00 PM–5:00 PM", `orRepeatText_`). Khmer §273.
+
+## 🤝 Campus Collab: both campuses' leadership, together (teams/100-collab.js; api.js `collabIn_`, 31 Dec 2026, Andrew) — live
+"Another structure like YWAM GP, which is both campuses … its own leadership Kanban board … just people in both leadership … then when you click on it you can add the person in that ministry or
+department." It is YWAM GP's own place in the stores (`GP_CAMPUS` / `GP_DEPT`: rocks, projects, issues), opened to Campus Leadership of BOTH campuses, YWAM GP's people and admins (`collabIn_` / the page's
+`clbIn_`), with one shared task list ("Campus Collab"). ☰ → Campus Collab (and an icon on Campus Leadership's page, `?view=collab`): **Board** (projects together, YWAM GP's rocks; To do · Doing ·
+Done) · **To talk about** (issues with campus 'gp') · **Who**. A card opens there as GP Tasks' own page for one.
+- **Anyone from either campus can be added** — here, and to any ministry's or person's project, rock or list (`cleanPeople2_`, `shareGpTaskList` no longer ask for one campus); asked first, as before. Someone added
+  sees that one thing in GP Tasks, nothing else of Collab. Add people has "Or choose a ministry, both campuses" (`clbMinHtml_`) with Add all.
+- **A task goes across campuses only inside what they are in**: a Collab project or rock (anyone), else the owner and people of its project, rock or list (`far` in saveGpTask). A plain ministry task can't.
+- Whoever leads one there (from any ministry) can add people, never move it off. YWAM GP's rocks are still read by all staff on the YWAM GP page; its projects are not.
+- tests/test-collab.mjs (`CLB_SHOTS=<folder>`). Words {en, km} in `CLB_TX`, Khmer a draft. sw.js SHELL v118.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
 "Look at everybody's passports with their names … find the birthdays … if they have their birthdays during the time that they're

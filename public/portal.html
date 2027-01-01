@@ -664,6 +664,10 @@ body.guideOn { overflow:hidden; }
 .dtsPickBtn.on{ border-color:var(--ink); background:var(--ink); color:var(--bg); }
 .dtsPickBtn.on span{ color:inherit; opacity:.8; }
 .dtsPickCard.missing{ border-color:var(--warn); box-shadow:inset 3px 0 0 var(--warn); }
+.tFix { margin:8px 0 0; padding:10px 0 0; border-top:1px solid var(--border); }
+.tFixRow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 8px; align-items:center; padding:8px 0; border-top:1px solid var(--border); }
+.tFixMail { grid-column:1 / -1; font-size:14px; overflow-wrap:anywhere; }
+.tFixRow select { width:100%; min-width:0; margin:0; }
 .tappWho { margin:6px 0 0; }
 .tappWhoRow { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:8px; align-items:baseline; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
 .tappWhoRow.in > span:first-child, .tappWhoRow.in .hint { color:var(--good); font-weight:600; }
@@ -686,6 +690,7 @@ body.guideOn { overflow:hidden; }
 <script src="taxonomy.js"></script>
 <script src="duty.js"></script>
 <script src="socials.js" data-optional></script>
+<script src="teamfix.js" data-optional></script>
 <script src="portal-share.js"></script>
 <script src="outreach-guide.js"></script>
 <script src="personality.js"></script>
@@ -3956,6 +3961,7 @@ function teamAppCardHtml_(candId){
   if(ppl.length) h+='<p class="hint" id="tappJoined">'+esc(gpT('{n} of {m} have joined',{n:j.length, m:ppl.length}))+'</p>'+
     '<div class="tappWho" id="tappWho">'+ppl.slice().sort(function(a, b){ return (a.joined?1:0)-(b.joined?1:0); }).map(function(p){
       return '<div class="tappWhoRow'+(p.joined?' in':'')+'" data-tappwho="'+esc(p.key)+'"><span aria-hidden="true">'+(p.joined?'✓':'○')+'</span><span>'+esc(p.name)+'</span><span class="hint">'+esc(p.joined ? t('In the app') : t('Not yet'))+'</span></div>'; }).join('')+'</div>';
+  if(candId && typeof teamFixHtml_==='function') h+=teamFixHtml_(candId, L);
   return h+'</div>';
 }
 function bindTeamAppCard_(){
@@ -3965,11 +3971,12 @@ function bindTeamAppCard_(){
     var L=P.tapp=Object.assign(P.tapp && P.tapp.for===candId ? P.tapp : {}, { for:candId, busy:true }); render();
     run('teamAppLink',[P.auth.user, P.auth.pin, candId, !!make], function(d){
       L.busy=false;
-      if(d && d.ok){ L.has=d.has; L.people=d.people||[]; if(d.token) L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?team='+d.token; }
+      if(d && d.ok){ L.has=d.has; L.people=d.people||[]; L.accounts=d.accounts||[]; if(d.token) L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?team='+d.token; }
       else showMsg(d && d.err==='closed' ? t('This application is closed.') : t('Could not make the link — try again.'));
       render();
     }, function(){ L.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
   };
+  if(typeof bindTeamFix_==='function') bindTeamFix_(function(id){ return P.tapp && P.tapp.for===id ? P.tapp : null; }, P.auth);
   on_('tappLoad', function(){ load(false); });
   on_('tappMake', function(){ if(P.tapp && P.tapp.has && !confirm(t('Make a new link? The one already sent stops working.'))) return; load(true); });
   on_('tappCopy', function(){ if(P.tapp && P.tapp.url) copyText_(P.tapp.url); });

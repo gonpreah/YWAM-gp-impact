@@ -458,7 +458,8 @@ let NM = '';
   await page.evaluate(() => { gpOverOpen_(); }); await page.waitForSelector('#bdOver', { timeout: 10000 });
   ok('… the oversight pages fit', await fits(page));
   await ctx.close();
-  const d = await open('dara');
+  Object.assign(mem.staff.find(r => r.id === 'st4'), { dept: 'Community Service', ministry: 'Cafe' });   // ordinary staff again: both leadership teams may write these
+  const d = await open('kanha');
   await d.page.evaluate(() => { S.view = 'ywamgp'; render(); }); await d.page.waitForSelector('#gpRocks');
   ok('every staff member reads YWAM GP’s rocks on the YWAM GP page — to read only', /Start two new ministries/.test(await d.page.$eval('#gpRocks', e => e.innerText)) && await d.page.$('#gpRocks [data-rockst]') === null && await d.page.$('#gpRocks [data-rkadd]') === null && await d.page.$('#gpRocks .rkBadge') !== null);
   await d.ctx.close();

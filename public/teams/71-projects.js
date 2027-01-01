@@ -74,11 +74,12 @@ function pjOpen_(part, team){ var T=pjT_(); T.part=part||'projects'; if(team) T.
 
 /* ---------- teams ---------- */
 function pjKey_(x){ return x.campus+'|'+x.dept+'|'+(x.ministry||''); }
-function pjTeams_(){   // [{key, name}] — whose work this person may open and add to (the server's projTeam_ decides)
+function pjTeams_(){   // Campus Collab comes last
+  var l=pjTeams0_(); if(clbIn_()) l.push({ key:GP_ROCK.campus+'|'+GP_ROCK.dept+'|', name:'🤝 '+clb_('t') }); return l; }
+function pjTeams0_(){   // [{key, name}] — whose work this person may open and add to (the server's projTeam_ decides)
   var me=S.me, c=me.campus, out=[], push=function(d, m, name){ var k=c+'|'+d+'|'+m; if(!out.some(function(o){ return o.key===k; })) out.push({ key:k, name:name }); };
   var deps=getDepartments(c), own=pjOwn_();
-  if(me.gpHome || me.isAdmin) out.push({ key:GP_ROCK.campus+'|'+GP_ROCK.dept+'|', name:'YWAM GP' });
-  if(me.dept===BL_DEPT || me.isAdmin){
+    if(me.dept===BL_DEPT || me.isAdmin){
     push(BL_DEPT, '', pj_('lead'));
     Object.keys(deps).forEach(function(d){ if(d===BL_DEPT) return; push(d, '', pj_('whole',{name:t(d)})); Object.keys(deps[d]).forEach(function(m){ push(d, m, t(m)); }); });
   } else own.forEach(function(k){ var p=k.split('|'); push(p[0], p[1], p[1] ? t(p[1]) : pj_('whole',{name:t(p[0])})); });
@@ -90,7 +91,7 @@ function pjOwn_(){   // 'Dept|Ministry' of my own teams
   else if(me.dept){ if(me.ministry) l.push(me.dept+'|'+me.ministry); l.push(me.dept+'|'); }
   return l.concat((me.ministries||[]).filter(function(k){ return k.split('|')[0]!==BL_DEPT; }), me.leads||[]).filter(function(k, i, a){ return a.indexOf(k)===i; });
 }
-function pjTeamName_(x){ if(x.campus===GP_ROCK.campus) return 'YWAM GP'; if(x.dept===ME_ROCK) return pj_('own'); if(x.dept===BL_DEPT) return pj_('lead'); return t(x.ministry||x.dept); }
+function pjTeamName_(x){ if(x.campus===GP_ROCK.campus) return clb_('t'); if(x.dept===ME_ROCK) return pj_('own'); if(x.dept===BL_DEPT) return pj_('lead'); return t(x.ministry||x.dept); }
 function pjIn_(x){ return !!x && (x.people||[]).indexOf(S.me.id)>-1; }   // added to it (30 Dec 2026)
 function pjShares_(y){ var h=y && (y.projId ? ((pjT_().d||{}).projects||[]).filter(function(p){ return p.id===y.projId; })[0] : y.rockId ? rkFind_(y.rockId) : null); return !!h && (pjIn_(h) || (h.owner===S.me.id && (h.people||[]).length>0)); }   // a task of something I share with others
 function pjShown_(x, team){   // does the team filter let it through

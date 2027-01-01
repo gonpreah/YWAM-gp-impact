@@ -899,7 +899,7 @@ body.libReading nav.bottom { display:none; } body.libReading { overflow:hidden; 
 .leadMeta { display:flex; flex-wrap:wrap; gap:3px 6px; align-items:center; margin-top:4px; font-size:10.5px; color:var(--muted); font-weight:700; }
 .leadWho { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 3px; border-radius:999px; background:var(--surface2); border:1px solid var(--border); font-size:9.5px; color:var(--ink); }
 .leadDue.late { color:var(--bad); }
-.leadTaskCount.all { color:var(--goodInk); }
+.leadTaskCount.all { color:var(--good); }
 .leadOkrLine { position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--surface2); }
 .leadOkrLine span { display:block; height:100%; }
 .leadSheet .leadTasks.inForm { margin-bottom:10px; }
@@ -5896,6 +5896,10 @@ body.callOn { overflow: hidden; }
 .votdWho > b { font-size:14px; } .votdFaces { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:flex-start; margin:8px 0; } .votdFace { display:flex; flex-direction:column; align-items:center; gap:3px; width:52px; } .votdFace small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
 .votdCh h2 { margin:0; color:var(--vW); font-size:24px; } .votdCh h2 small { font-size:13px; color:var(--vSoft); } .votdCh .votdBtn { align-self:flex-start; } .votdChText { font-size:18px; line-height:1.65; } .votdChText p { margin:0 0 14px; } .votdChText .bibV { color:var(--vMint); font-size:.65em; margin-right:3px; }
 /* the team app link on the Teams Database card: who has joined, by name */
+.tFix { margin:8px 0 0; padding:10px 0 0; border-top:1px solid var(--border); }
+.tFixRow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 8px; align-items:center; padding:8px 0; border-top:1px solid var(--border); }
+.tFixMail { grid-column:1 / -1; font-size:14px; overflow-wrap:anywhere; }
+.tFixRow select { width:100%; min-width:0; margin:0; }
 .tAppWho { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
 .tAppP { font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
 .tAppP.in { color:var(--ink); border-color:var(--accent); font-weight:600; }
@@ -10539,3 +10543,8 @@ body.gdTyping #gdPage { padding-bottom:80vh; }
 .ygF2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
 .ygF2 label { font-size:12.5px; color:var(--muted); min-width:0; display:flex; flex-direction:column; justify-content:flex-end; }
 .ygF2 input { width:100%; min-width:0; margin-top:4px; }
+/* Campus Collab (100-collab.js) */
+.clbWhere { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; } .clbWhere span { font-size:12px; font-weight:600; line-height:1.35; padding:3px 7px; border-radius:9px; background:var(--surface2); color:var(--ink); } #clbPage .leadMeta .gdFaces { flex:0 1 auto; flex-wrap:wrap; } #clbPage .gdBack { display:none; }
+.clbWho { display:grid; gap:12px; } @media (min-width:640px) { .clbWho { grid-template-columns:1fr 1fr; } } .clbWho h3 { margin:0 0 6px; }
+.clbP { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:6px 0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; } .clbP span { min-width:0; } .clbP b { display:block; font-weight:600; } .clbP small { color:var(--muted); }
+.clbMin .gtPickDept { margin:10px 0 5px; } .clbMin #clbAll { margin-top:12px; }
