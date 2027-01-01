@@ -4,6 +4,8 @@
    day's log; only your own reading, never anyone else's; the words from the ESV, kept within the verses Crossway allows;
    who may (staff, not applicants, not a wrong PIN); the boot's glance. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T03:00:00Z');   // plans started "two days ago" must not cross 1 January
 import fs from 'node:fs';
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -200,6 +202,35 @@ console.log('\n=== the Berean Standard Bible in the app ===');
   ok('sw.js doesn\'t download it for everyone', !/bible\/bsb/.test(fs.readFileSync(REPO + '/public/sw.js', 'utf8')));
 }
 ok('no answer carries the key', !JSON.stringify(w).includes('ESV-KEY'));
+
+console.log('\n=== New Year: the year plan goes by the calendar ===');
+{
+  const keep = mem.bibleRead, at = { at: 'x' };
+  mem.staff.push(withPin({ id: 'st_c', name: 'Chan', username: 'chan' }), withPin({ id: 'st_d', name: 'Dy', username: 'dy' }), withPin({ id: 'st_e', name: 'Em', username: 'em' }));
+  mem.bibleRead = { people: {
+    st_a: { plans: { chron: { start: '2026-01-01', done: { 1: 1, 2: 1, 358: 1 }, ...at }, unity: { start: '2026-12-30', done: { 1: 1 } } }, own: {}, log: { '2026-12-24': 1 } },
+    st_b: { plans: { chron: { start: '2026-12-16', done: { 1: 1, 2: [0] }, ...at } }, own: {}, log: {} },
+    st_c: { plans: { chron: { start: '2026-06-10', done: { 1: 1 }, ...at } }, own: {}, log: {} },
+    st_d: { plans: { chron: { start: '2025-11-20', done: { 1: 1 }, ...at } }, own: {}, log: {} },
+    st_e: { plans: { chron: { start: '2027-01-01', done: { 1: 1 }, ...at } }, own: {}, log: {} } } };
+  const plan = async (u) => (await call('getBible', [u, '1234'])).me.plans;
+  pinNodeClock('2026-12-31T16:00:00Z');   // 11 pm on 31 December in Cambodia
+  ok('New Year’s Eve: last year’s plan as it was', (await plan('ana')).chron.start === '2026-01-01' && (await plan('bo')).chron.start === '2026-12-16');
+  pinNodeClock('2027-01-01T17:30:00Z');   // 00:30 on 2 January in Cambodia
+  let p = await plan('ana');
+  ok('2 January: on since last 1 January → this one, ticks fresh, the old year’s kept', p.chron.start === '2027-01-01' && !Object.keys(p.chron.done).length && p.chron.past['2026']['358'] === 1);
+  ok('… other plans untouched', p.unity.start === '2026-12-30' && p.unity.done['1'] === 1);
+  p = await plan('bo'); ok('started in December → 1 January, what was read stays ticked', p.chron.start === '2027-01-01' && p.chron.done['1'] === 1 && JSON.stringify(p.chron.done['2']) === '[0]');
+  p = await plan('chan'); ok('started in June → their own round goes on', p.chron.start === '2026-06-10' && p.chron.done['1'] === 1);
+  p = await plan('dy'); ok('a round over 365 days old → this year’s', p.chron.start === '2027-01-01' && !Object.keys(p.chron.done).length);
+  p = await plan('em'); ok('already on this year: nothing changes', p.chron.start === '2027-01-01' && p.chron.done['1'] === 1);
+  ok('the boot says the same', (await call('getMyBoot', ['ana', '1234'])).bible.plans.chron.start === '2027-01-01');
+  let b = await call('bibleSave', ['ana', '1234', 'tick', { plan: 'chron', day: 2, part: -1, parts: 2, on: true }]);
+  ok('a tick keeps it', b.ok && mem.bibleRead.people.st_a.plans.chron.start === '2027-01-01' && b.me.plans.chron.done['2'] === 1 && mem.bibleRead.people.st_a.plans.chron.past['2026']['1'] === 1);
+  b = await call('bibleSave', ['chan', '1234', 'start', { plan: 'chron', start: '2027-01-01' }]);
+  ok('… and someone on their own round can join everyone', b.ok && b.me.plans.chron.start === '2027-01-01');
+  mem.bibleRead = keep;
+}
 
 srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

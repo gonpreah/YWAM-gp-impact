@@ -7964,8 +7964,23 @@ function bibleRef_(p) {
   return { part: p, book: b, c: c, c2: c2, v: v, v2: v2, q: name + ' ' + span, ref: one && !v ? name : name + ' ' + span,
     at: b + '.' + c + (v ? '.' + v + (v2 !== v ? '-' + v2 : '') : '') };
 }
+/* The year plan goes by the calendar: on 1 January everyone is on Day 1 again (Jan 2027, Uriah: "aligned with the correct new
+   year date"). It counted from the day each person started, so after New Year some were stuck on Day 365 and those who had
+   started in December were days apart. Worked out on every read, kept with their next tick:
+   - started on an earlier 1 January, or more than 365 days ago → this 1 January, ticks fresh (the old year's kept in `past`);
+   - started in last December ("Start today") → this 1 January, what they have read stays ticked;
+   - started on another day of last year → their own round goes on to its end (the plan's page offers the day everyone is on). */
+function bibleYear_(P) {
+  const jan = baseToday_().slice(0, 4) + '-01-01', st = String((P && P.start) || '');
+  if (!/^\d{4}-\d\d-\d\d$/.test(st) || st >= jan) return P;
+  if (st.slice(5, 7) === '12' && Number(st.slice(0, 4)) === Number(jan.slice(0, 4)) - 1) return Object.assign({}, P, { start: jan });
+  if (st.slice(5) !== '01-01' && addDays_(st, BIBLE_PLANS.chron) > baseToday_()) return P;
+  const past = Object.assign({}, P.past); if (P.done && Object.keys(P.done).length) past[st.slice(0, 4)] = P.done;
+  return Object.assign({}, P, { start: jan, done: {}, past: past });
+}
 function bibleRec_(r) {
   r = r && typeof r === 'object' ? r : {};
+  if (r.plans && typeof r.plans === 'object' && r.plans.chron) r = Object.assign({}, r, { plans: Object.assign({}, r.plans, { chron: bibleYear_(r.plans.chron) }) });
   return { plans: r.plans && typeof r.plans === 'object' ? r.plans : {}, own: r.own && typeof r.own === 'object' ? r.own : {}, log: r.log && typeof r.log === 'object' ? r.log : {} };
 }
 function bibleMine_(doc, s) { return bibleRec_(((doc && doc.people) || {})[s.id]); }
@@ -8012,7 +8027,7 @@ async function bibleSave(username, pin, op, x) {
       r.log[today] = Math.min(999, (Number(r.log[today]) || 0) + 1);
       const keep = addDays_(today, -BIBLE_LOG_DAYS); Object.keys(r.log).forEach(function (k) { if (k < keep) delete r.log[k]; });
     };
-    if (op === 'start') { r.plans[plan] = { start: String(x.start), done: (r.plans[plan] && r.plans[plan].done) || {}, at: new Date().toISOString() }; return { ok: true }; }
+    if (op === 'start') { const was = r.plans[plan]; r.plans[plan] = { start: String(x.start), done: (was && was.done) || {}, at: new Date().toISOString() }; if (was && was.past) r.plans[plan].past = was.past; return { ok: true }; }
     if (op === 'stop') { if (!r.plans[plan]) return { abort: true, ok: false, err: 'not_found' }; delete r.plans[plan]; return { ok: true }; }
     if (op === 'tick') {
       const P = r.plans[plan]; if (!P) return { abort: true, ok: false, err: 'not_started' };

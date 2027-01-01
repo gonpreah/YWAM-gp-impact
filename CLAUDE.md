@@ -8643,6 +8643,10 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
 "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …
 themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 (reading groups, Tuesday's check-in) is next.
+- **The year plan goes by the calendar** (2 Jan 2027, Uriah: "aligned with the correct new year date"; `bibleYear_` in api.js, through
+  `bibleRec_` on every read, kept with the next tick): on 1 January everyone's `chron` starts again at Day 1. Started on an earlier
+  1 January or over 365 days ago → fresh ticks (the old year's in `past`); started last December → ticks kept; started on another day
+  of last year → their own round goes on, and the plan's page offers "Read with everyone — Day n today" (`#bibJoin`).
 - **The plans are data**: `public/bible-plans.js` (`GP_BIBLE`: `books` [code, English, Khmer, chapters], `plans`), **built, never
   edited**: `python3 scripts/build-bible-plans.py` from `scripts/bible/themes.json`. The year plan (`chron`, 365 days) is every
   chapter once in our own arrangement of the order things happened (Job beside Genesis, the psalms beside David's life, the

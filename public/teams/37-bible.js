@@ -470,6 +470,8 @@ function bibPlanHtml_(id){
     opts.push([today, P.kind==='year' ? t('Start today from Day 1') : t('Start today')]);
     h+='<div class="bibStart" id="bibStart">'+opts.map(function(o,i){ return '<button class="btn'+(i?' ghost':'')+'" data-bibstart="'+P.id+'|'+o[0]+'">'+esc(o[1])+'</button>'; }).join('')+'</div>';
   }
+  if(rec && P.kind==='year'){ var jan=bibToday_().slice(0,4)+'-01-01';   // on a round of my own: one tap to the day everyone is on
+    if(rec.start!==jan && rec.start<=bibToday_()) h+='<div class="bibStart" id="bibJoin"><button class="btn ghost" data-bibstart="'+P.id+'|'+jan+'">'+esc(gpT('Read with everyone — Day {d} today',{d:bibDaysBetween_(jan, bibToday_())+1}))+'</button></div>'; }
   var cur=rec ? bibDayNo_(P, rec) : 0;
   h+='<div class="bibDays" id="bibDays">'+P.read.map(function(parts, i){ var d=i+1, n=parts.length, dd=rec ? bibDone_(rec, d, n) : 0;
     return '<button class="bibDay'+(dd>=n?' done':'')+(d===cur?' now':'')+'" data-bibread="'+P.id+'|'+d+'|0"'+(d===cur?' id="bibDayNow"':'')+'><span class="bibDayN">'+(dd>=n ? '✓' : d)+'</span><span>'+

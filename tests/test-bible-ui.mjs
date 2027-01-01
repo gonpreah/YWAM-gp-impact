@@ -7,6 +7,8 @@
 import vm from 'node:vm';
 import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
 import { chromium, devices } from 'playwright';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-11-20T03:00:00Z');   // a plan started "three days ago" must not cross 1 January
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -143,6 +145,9 @@ const A = await open('kanha');
   mem.bibleRead.people.st2.plans.chron.start = addDays(today, -3);
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('nav.bottom button'); await page.waitForTimeout(500);
   await page.evaluate(() => { bibOpen_(); }); await page.waitForSelector('[data-bibplancard="chron"]');
+  await page.click('[data-bibplancard="chron"] .bibPlanName'); await page.waitForSelector('#bibJoin');
+  ok('on a round of my own, the plan offers the day everyone is on', /Read with everyone — Day 324 today/.test(await txt(page, '#bibJoin')));
+  await page.evaluate(() => { S.bib.plan = null; render(); }); await page.waitForSelector('[data-bibplancard="chron"]');
   ok('days missed: "2 days behind — catch up from Day 2"', /2 days behind — catch up from Day 2/.test(await txt(page, '[data-bibplancard="chron"]')) && /Day 4 of 365/.test(await txt(page, '[data-bibplancard="chron"]')));
   await page.click('[data-bibplancard="chron"] .bibTick[data-bibtick="chron|4|0"]'); await page.waitForTimeout(700);
   ok('a part ticked straight from Today', await page.$eval('[data-bibtick="chron|4|0"]', (b) => b.getAttribute('aria-pressed') === 'true'));
