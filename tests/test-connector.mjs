@@ -180,6 +180,10 @@ K = await connectAs('dara'); { const g = () => mem['mcpGrant:' + K.access_token.
   await refresh(K.refresh_token); later(9); const L = (await refresh(K.refresh_token)).j; ok('an answer lost, asked again hours later: still connected', !!L.access_token);
   let cur = L; for (let i = 0; i < 3; i++) { cur = (await refresh(cur.refresh_token)).j; later(1.1); }
   ok('… but the first key, after the real one has gone on, ends it: a copy can’t trail along', !!cur.refresh_token && (await refresh(K.refresh_token)).s === 400 && !g()); }
+K = await connectAs('dara'); { const a1 = (await refresh(K.refresh_token)).j, six = []; for (let i = 0; i < 5; i++) six.push((await refresh(K.refresh_token)).j);
+  ok('six renewals at the same moment: every answer works', (await Promise.all([a1].concat(six).map((z) => rpc(z.access_token, 'ping')))).every((z) => z.s === 200));
+  for (let i = 0; i < 9; i++) await refresh(K.refresh_token);
+  ok('a copy can’t quietly push the real one out: the real one’s next turn ends it for both', (await refresh(a1.refresh_token)).s === 400 && !mem['mcpGrant:' + K.access_token.split('_')[1]]); }
 x = await allow('sopheap'); blobs.__f.refuse = 'staff'; r = await swap(x.code, x.a); blobs.__f.refuse = ''; ok('a busy moment says try again, and the same code then works', r.s === 503 && (await swap(x.code, x.a)).s === 200, r.s);
 K = await connectAs('sopheap'); mem['mcpGrant:' + K.access_token.split('_')[1]].lastAt -= 91 * 864e5; ok('unused for 90 days it is over', (await refresh(K.refresh_token)).j.error === 'invalid_grant');
 K = await connectAs('sopheap'); const me = () => mem.staff.find((z) => z.id === 'st1');

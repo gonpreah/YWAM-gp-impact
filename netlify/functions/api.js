@@ -591,8 +591,9 @@ async function connectOff(username, pin, id) {
 async function connectDrop_(id) { if (/^[a-f0-9]{16}$/.test(String(id || ''))) { try { await store().delete('mcpGrant:' + id); } catch (e) { /* its line is gone: it opens nothing */ } } }
 function connectKeys_(g, id, now) {   // one more pair for a connection; g keeps only their hashes: keys still good, renewals still good (renew), renewals used (was)
   const a = crypto.randomBytes(24).toString('hex'), r = crypto.randomBytes(24).toString('hex');
-  g.keys = (g.keys || []).filter(function (k) { return k.exp > now; }).slice(-3).concat([{ h: sha_(a), exp: now + CONNECT_HOUR_MS }]);
-  g.renew = (g.renew || []).concat([sha_(r)]).slice(-4); g.lastAt = now;
+  g.keys = (g.keys || []).filter(function (k) { return k.exp > now; }).slice(-11).concat([{ h: sha_(a), exp: now + CONNECT_HOUR_MS }]);
+  const all = (g.renew || []).concat([sha_(r)]), over = all.slice(0, -12);   // pushed out by too many at once: spent, so using one ends the connection (a copy can't quietly push the real one out)
+  g.renew = all.slice(-12); if (over.length) g.was = (g.was || []).concat(over.map(function (x) { return { h: x, at: 0 }; })).slice(-24); g.lastAt = now;
   return { access_token: 'gpa_' + id + '_' + a, token_type: 'Bearer', expires_in: CONNECT_HOUR_MS / 1000, refresh_token: 'gpr_' + id + '_' + r, scope: 'app' };
 }
 /* POST /oauth/token. Answers {ok, out} or {ok:false, err} with OAuth's own word for it. */
@@ -629,7 +630,7 @@ async function connectToken(f) {
            only while nothing that came from it has been used (g.last). Any other old one means somebody has a copy: the connection ends. When one of
            several is used the rest are spent too (five minutes, for two renewed at the same moment), so a copy can't trail along beside the real one. */
         const i = (g.renew || []).indexOf(h), old = (g.was || []).find(function (x) { return x.h === h; });
-        if (i > -1) { g.was = (g.was || []).concat(g.renew.map(function (x) { return { h: x, at: x === h ? now : now - CONNECT_GRACE_MS + 5 * 60000 }; })).slice(-12); g.last = h; g.renew = []; }
+        if (i > -1) { g.was = (g.was || []).concat(g.renew.map(function (x) { return { h: x, at: x === h ? now : now - CONNECT_GRACE_MS + 5 * 60000 }; })).slice(-24); g.last = h; g.renew = []; }
         else { stolen = !!old && !(old.at > now - CONNECT_GRACE_MS) && g.last !== h; if (stolen || !old) return { abort: true, ok: false }; }
         out = connectKeys_(g, t[1], now); return { ok: true };
       });
