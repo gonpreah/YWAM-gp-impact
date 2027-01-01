@@ -100,12 +100,13 @@ async function open(user, opts) {
   const { ctx, page } = await open('nita');
   await page.evaluate(() => { S.view = 'profile'; render(); }); await page.waitForSelector('#claudeCard', { timeout: 8000 });
   ok('Profile & settings has Connect Claude', /Connect Claude/.test(await page.$eval('#claudeCard', (e) => e.innerText)));
+  await page.click('#claudeKeyFold summary');   // the key is for Claude Code now, under a fold (1 Jan 2027)
   await page.click('#claudeMake'); await page.waitForSelector('#claudeKeyOut', { timeout: 8000 });
   const k = await page.$eval('#claudeKeyOut', (e) => e.value);
   ok('… Make my key shows the key once, and it works', /^gpc_[a-f0-9]{48}$/.test(k) && (await callH('getMyBoot', ['', ''], k)).staff.id === 'cn1');
   await page.click('#claudeDone'); await page.waitForTimeout(200);
   ok('… then the card says it is connected, and the key is gone from the page', !!(await page.$('#claudeOn')) && (await page.content()).indexOf(k) < 0);
-  await page.click('#claudeOff'); await page.waitForTimeout(800);
+  await page.$eval('#claudeKeyFold', (e) => { e.open = true; }); await page.click('#claudeOff'); await page.waitForTimeout(800);
   ok('… Turn it off ends it', (await callH('getMyBoot', ['', ''], k)).err === 'auth' && !!(await page.$('#claudeMake')));
   await ctx.close();
 }

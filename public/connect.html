@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect Claude — YWAM GP</title>
+<meta name="theme-color" content="#FAF6F0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon-180.png">
+<!-- Letting Claude into the app (1 Jan 2027, Uriah: "how do I have my friends just add the Claude connector"). Claude opens this page when
+     someone adds https://<site>/mcp to it: sign in to the app as usual (or this browser already is), tap Allow, and it goes back to Claude.
+     The server checks where it goes back to (connectBack_ in api.js) and makes the code; a sign-in typed here stays in this page's memory.
+     English with Khmer under. -->
+<style>
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2122; }
+:root { --paper:#FAF6F0; --ink:#17150F; --muted:#5d5648; --cobalt:#1F44FF; --card:#fff; --line:#e6ddcf; --soft:#EFEAE0; --good:#1d7a45; --bad:#b3261e; color-scheme:light dark; }
+@media (prefers-color-scheme:dark){ :root { --paper:#14120d; --ink:#F4EFE6; --muted:#b9b0a0; --cobalt:#3F60FF; --card:#211e17; --line:#3a352a; --soft:#2e2a21; --good:#6fd39a; --bad:#ff9a8d; } }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--paper); color:var(--ink); }
+body { font-family:'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:17px; line-height:1.5; padding:calc(28px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+main { max-width:460px; margin:0 auto; }
+.logo { display:block; width:64px; height:64px; border-radius:16px; margin:0 auto 14px; }
+h1 { font-size:25px; line-height:1.25; margin:0 0 4px; text-align:center; text-wrap:balance; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px; margin:18px 0 0; }
+.km { display:block; font-size:.9em; color:var(--muted); font-weight:400; }
+.who { text-align:center; margin:0; } .who b { font-size:19px; }
+ul { list-style:none; margin:0; padding:0; } li { padding:9px 0 9px 32px; position:relative; border-top:1px solid var(--line); } li:first-child { border-top:0; padding-top:0; } li:last-child { padding-bottom:0; }
+li::before { content:'✓'; position:absolute; left:4px; font-weight:700; color:var(--good); } li.no::before { content:'✕'; color:var(--bad); } li.no:first-child { border-top:1px solid var(--line); padding-top:9px; }
+label { display:block; font-weight:600; margin:12px 0 4px; }
+input { width:100%; font:inherit; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; background:var(--paper); color:var(--ink); }
+button { display:block; width:100%; font:inherit; font-weight:700; border:0; border-radius:14px; background:var(--cobalt); color:#fff; padding:13px 18px; margin-top:12px; cursor:pointer; line-height:1.3; }
+button .km { color:inherit; opacity:.85; }
+button.ghost { background:var(--soft); color:var(--ink); } button.text { background:none; color:var(--muted); font-weight:500; text-decoration:underline; }
+button:disabled { opacity:.55; } button:focus-visible, input:focus-visible { outline:3px solid var(--cobalt); outline-offset:2px; }
+.err { color:var(--bad); font-weight:600; margin:12px 0 0; }
+</style>
+</head>
+<body>
+<main id="main" aria-live="polite"></main>
+<script>
+(function(){
+'use strict';
+var Q={}; new URLSearchParams(location.search).forEach(function(v, k){ if(!(k in Q)) Q[k]=v; });
+/* only what the server reads goes to it */
+var ASK={ client_id:Q.client_id||'', redirect_uri:Q.redirect_uri||'', response_type:Q.response_type||'', code_challenge:Q.code_challenge||'', code_challenge_method:Q.code_challenge_method||'', resource:Q.resource||'', state:Q.state||'' };
+var P={ step:'load', auth:null, me:null, client:'Claude', google:'', err:'', busy:false, pin:false };
+var $=function(id){ return document.getElementById(id); };
+function esc(x){ return String(x==null?'':x).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function two(en, km){ return esc(en)+'<span class="km" lang="km">'+esc(km)+'</span>'; }
+function call(fn, args){
+  return fetch('/.netlify/functions/api', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ fn:fn, args:args }) }).then(function(r){ return r.json(); });
+}
+var WORDS={
+  auth:['That sign-in didn’t work. Check it and try again.','ការចូលនេះមិនត្រូវទេ។ សូមពិនិត្យ ហើយសាកម្ដងទៀត។'], locked:['Too many tries. Wait 15 minutes, then try again.','សាកច្រើនដងពេកហើយ។ សូមរង់ចាំ ១៥ នាទី រួចសាកម្ដងទៀត។'],
+  pending:['Your account is still waiting for an admin to say yes.','គណនីរបស់អ្នកនៅរង់ចាំអ្នកគ្រប់គ្រងយល់ព្រមនៅឡើយ។'], staff:['This is for YWAM GP staff accounts only.','ទំព័រនេះសម្រាប់តែគណនីបុគ្គលិក YWAM GP ប៉ុណ្ណោះ។'],
+  'new':['There is no staff profile for that Google account. Try the Google account you use in the app.','គ្មានប្រវត្តិរូបបុគ្គលិកសម្រាប់គណនី Google នេះទេ។ សូមសាកគណនី Google ដែលអ្នកប្រើក្នុងកម្មវិធី។'],
+  google:['Google sign-in didn’t finish. Try again.','ការចូលតាម Google មិនទាន់ចប់ទេ។ សូមសាកម្ដងទៀត។'], net:['No connection. Try again.','គ្មានអ៊ីនធឺណិត។ សូមសាកម្ដងទៀត។'], busy:['The app is busy. Try again in a moment.','កម្មវិធីកំពុងរវល់។ សូមសាកម្ដងទៀតបន្តិចទៀត។']
+};
+function word(e){ return WORDS[e]?e:(/^(applicant|team|student|board)$/.test(e)?'staff':'auth'); }
+function draw(){
+  var h='<img class="logo" src="icon-180.png" alt="">';
+  if(P.step==='load') h+='<h1>'+two('One moment…','សូមរង់ចាំបន្តិច…')+'</h1>';
+  else if(P.step==='bad') h+='<h1>'+two('Start from Claude','ចាប់ផ្ដើមពី Claude')+'</h1><div class="card" id="cnBad"><p style="margin:0">'+two('This page opens by itself when you add the app in Claude. In Claude, open Settings → Connectors → Add custom connector, and paste this address:','ទំព័រនេះបើកដោយខ្លួនឯង ពេលអ្នកបន្ថែមកម្មវិធីនេះក្នុង Claude។ ក្នុង Claude បើក Settings → Connectors → Add custom connector រួចបិទភ្ជាប់អាសយដ្ឋាននេះ៖')+'</p><input id="cnUrl" readonly value="'+esc(location.origin+'/mcp')+'" aria-label="Address"></div>';
+  else if(P.step==='gone') h+='<h1>'+two('Going back to Claude…','កំពុងត្រឡប់ទៅ Claude…')+'</h1>';
+  else if(P.step==='net') h+='<h1>'+two(WORDS.net[0], WORDS.net[1])+'</h1><button id="cnAgain">'+two('Try again','សាកម្ដងទៀត')+'</button>';
+  else if(P.step==='in'){
+    h+='<h1>'+two('Sign in to the YWAM GP app','ចូលកម្មវិធី YWAM GP')+'</h1><div class="card"><p style="margin:0">'+two(P.client+' wants to work in the app for you. First, sign in the way you always do.',P.client+' ចង់ធ្វើការក្នុងកម្មវិធីជំនួសអ្នក។ ដំបូង សូមចូលតាមរបៀបដែលអ្នកធ្លាប់ប្រើ។')+'</p>';
+    if(P.google) h+='<button id="cnGoogle"'+(P.busy?' disabled':'')+'>'+two('Continue with Google','បន្តជាមួយ Google')+'</button>';
+    if(P.pin || !P.google) h+='<form id="cnForm"><label for="cnUser">'+two('Username or email','ឈ្មោះអ្នកប្រើ ឬអ៊ីមែល')+'</label><input id="cnUser" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(P.user||'')+'"><label for="cnPin">'+two('PIN or password','លេខ PIN ឬពាក្យសម្ងាត់')+'</label><input id="cnPin" type="password" autocomplete="current-password"><button'+(P.google?' class="ghost"':'')+(P.busy?' disabled':'')+'>'+two('Sign in','ចូល')+'</button></form>';
+    else h+='<button class="text" id="cnPinGo">'+two('Use a username and PIN instead','ប្រើឈ្មោះអ្នកប្រើ និងលេខ PIN ជំនួស')+'</button>';
+    h+=errLine()+'</div><button class="text" id="cnNo">'+two('Cancel','បោះបង់')+'</button>';
+  } else if(P.step==='ask'){
+    h+='<h1>'+two('Let '+P.client+' work in the app for you?','ឲ្យ '+P.client+' ធ្វើការក្នុងកម្មវិធីជំនួសអ្នកមែនទេ?')+'</h1><div class="card"><p class="who"><b id="cnMe">'+esc(P.me.name)+'</b><span class="km">YWAM GP</span></p></div><div class="card"><ul>'+
+      '<li>'+two('See and change the projects, tasks, rocks and issues you can see and change yourself','មើល និងកែគម្រោង កិច្ចការ ថ្មធំ និងបញ្ហា ដែលខ្លួនអ្នកអាចមើល និងកែបាន')+'</li><li>'+two('See who is on staff, and the calendar','មើលបញ្ជីបុគ្គលិក និងប្រតិទិន')+'</li>'+
+      '<li class="no">'+two('It can’t delete anything, and it can’t see health check-ins, 1-on-1s, finances or HR','វាលុបអ្វីមិនបានទេ ហើយមើលសុខភាព ការជួបម្នាក់ៗ ហិរញ្ញវត្ថុ ឬធនធានមនុស្សមិនបានទេ')+'</li><li class="no">'+two('It can’t change your sign-in','វាប្ដូរការចូលគណនីរបស់អ្នកមិនបានទេ')+'</li></ul></div>';
+    if(P.me.admin) h+='<div class="card" id="cnAdmin"><p style="margin:0">'+two('You are an admin, so Claude will see and can change every team’s projects and tasks. Read what it wants to do before you say yes.','អ្នកជាអ្នកគ្រប់គ្រង ដូច្នេះ Claude នឹងឃើញ ហើយអាចកែគម្រោង និងកិច្ចការរបស់ក្រុមទាំងអស់។ សូមអានអ្វីដែលវាចង់ធ្វើ មុនពេលអ្នកយល់ព្រម។')+'</p></div>';
+    h+=errLine()+'<button id="cnYes"'+(P.busy?' disabled':'')+'>'+two('Allow','អនុញ្ញាត')+'</button><button class="ghost" id="cnNo">'+two('Don’t allow','មិនអនុញ្ញាត')+'</button><button class="text" id="cnOther">'+two('This isn’t me','នេះមិនមែនខ្ញុំទេ')+'</button>'+
+      '<p class="km" style="text-align:center;margin:14px 0 0">'+two('You can turn it off any time in the app: Profile → Connect Claude.','អ្នកអាចបិទវាពេលណាក៏បាន ក្នុងកម្មវិធី៖ Profile → Connect Claude។')+'</p>';
+  }
+  $('main').innerHTML=h; bind();
+}
+function errLine(){ var w=P.err && WORDS[P.err]; return w?'<p class="err" role="alert">'+two(w[0], w[1])+'</p>':''; }
+function bind(){
+  var on=function(id, f){ var el=$(id); if(el) el.onclick=f; };
+  on('cnAgain', function(){ P.step='load'; draw(); start(); });
+  on('cnUrl', function(){ this.select(); });
+  on('cnNo', no);
+  on('cnPinGo', function(){ P.pin=true; draw(); $('cnUser').focus(); });
+  on('cnOther', function(){ P.auth=null; P.me=null; P.err=''; P.step='in'; draw(); });
+  on('cnYes', allow);
+  on('cnGoogle', googleGo);
+  var f=$('cnForm'); if(f) f.onsubmit=function(e){ e.preventDefault(); var u=$('cnUser').value.trim(), p=$('cnPin').value; P.user=u; if(!u || !p || P.busy) return; wait(); call('staffLogin',[u, p]).then(function(r){ took(r, { user:(r && r.user)||u.toLowerCase(), pin:p }); }, lost); };
+}
+function wait(){ P.busy=true; P.err=''; draw(); }
+function lost(){ P.busy=false; P.err='net'; draw(); }
+/* an answer from the app's sign-in → who is this, asked of the server with it */
+function took(r, auth){ if(!r || !r.ok){ P.busy=false; P.err=word((r && r.err)||'auth'); draw(); return; } who(auth, true); }
+function who(auth, said){
+  call('connectInfo',[auth?auth.user:'', auth?auth.pin:'', ASK]).then(function(r){
+    P.busy=false;
+    if(!r || !r.ok){ P.step=r && r.err==='busy'?'net':'bad'; draw(); return; }
+    P.client=r.client||'Claude'; P.google=r.google||'';
+    if(r.me){ P.auth=auth; P.me=r.me; P.err=''; P.step='ask'; } else { P.step='in'; P.err=said?'staff':''; }
+    draw(); if(P.step==='in' && P.google) googleLoad();
+  }, function(){ P.busy=false; P.step='net'; draw(); });
+}
+function allow(){ if(P.busy || !P.auth) return; wait();
+  call('connectAllow',[P.auth.user, P.auth.pin, ASK]).then(function(r){ P.busy=false; if(r && r.ok && r.go){ P.step='gone'; draw(); location.replace(r.go); return; } P.err=r && r.err==='busy'?'busy':'auth'; if(P.err==='auth') P.step='in'; draw(); }, lost); }
+/* No: back to Claude, which says it wasn't connected. Only ever reached once the server has said the address is Claude's own. */
+function no(){ var u=new URL(ASK.redirect_uri); u.searchParams.set('error','access_denied'); if(ASK.state) u.searchParams.set('state', ASK.state); P.step='gone'; draw(); location.replace(u.href); }
+var G={ c:null, loading:false };
+function googleLoad(){ if(G.c || G.loading) return; G.loading=true; var s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true;
+  s.onload=function(){ G.loading=false; try { G.c=google.accounts.oauth2.initTokenClient({ client_id:P.google, scope:'openid email profile',
+    callback:function(t){ if(!t || !t.access_token){ P.err='google'; draw(); return; } wait(); call('staffLoginGoogle',[t.access_token]).then(function(r){ took(r, { user:(r && r.user)||'', pin:(r && r.token)||'' }); }, lost); },
+    error_callback:function(){ P.pin=true; P.err='google'; draw(); } }); } catch(e){ /* the PIN way is there */ } };
+  s.onerror=function(){ G.loading=false; }; document.head.appendChild(s); }
+function googleGo(){ if(G.c) G.c.requestAccessToken(); else { P.pin=true; P.err='google'; draw(); googleLoad(); } }
+function start(){ var a=null; try { a=JSON.parse(localStorage.getItem('gp-staff')||'null'); } catch(e){ /* not signed in here */ } who(a && a.user && a.pin?{ user:a.user, pin:a.pin }:null, false); }
+draw(); start();
+})();
+</script>
+</body>
+</html>

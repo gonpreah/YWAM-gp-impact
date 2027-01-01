@@ -42,6 +42,14 @@
   for = "/bible/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+# the page where someone lets Claude in (the connector): never inside another site's page
+[[headers]]
+  for = "/connect.html"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"
 [[headers]]
   for = "/sw.js"
   [headers.values]

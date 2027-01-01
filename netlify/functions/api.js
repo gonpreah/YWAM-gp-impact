@@ -477,6 +477,8 @@ function credOk_(s, pin) {
     if (safeEq_(hashSecret_(pin, s.secretSalt), s.secretHash)) return true;
   } else if (s.pinHash && safeEq_(hashPin_(pin, s.pinSalt), s.pinHash)) return true;
   if (CLAUDE_KEY_RE.test(String(pin || ''))) return claudeKeyOk_(s, pin);   // Connect Claude: this person's own key, never a way into its own settings
+  const sc = requestScope.getStore(), via = sc && sc.get('__connect');   // the Claude connector: a word made for this one call, for this one person (connectRun)
+  if (via && via.id === s.id && safeEq_(pin, via.pass)) { sc.set('__viaKey', true); return true; }
   // a device token (Google sign-in): long and random, so a plain salted hash is enough
   if (Array.isArray(s.tokens) && /^[a-f0-9]{40,}$/.test(String(pin || ''))) {
     return s.tokens.some(function (t) { return t && safeEq_(hashPin_(pin, t.salt), t.hash); });
@@ -491,7 +493,7 @@ function credOk_(s, pin) {
    key, the PIN, password and Google sign-in, sign-in links and the admin's account tools (CLAUDE_KEY_NEVER). Turning it off
    (claudeKeyOff) ends it at once. */
 const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
-const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|teamAppFixName|hrArchive|ydcFam(Join|In|Inv|Home|Out|Child|Test|Answer|Pick|Paid)$)/;
+const CLAUDE_KEY_NEVER = /^(claudeKey|connect(Info|Allow|Off)$|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|teamAppFixName|hrArchive|ydcFam(Join|In|Inv|Home|Out|Child|Test|Answer|Pick|Paid)$)/;
 /* was this call signed in with a Connect Claude key? (set by the entry point) */
 function viaClaudeKey_() { const sc = requestScope.getStore(); return !!(sc && sc.get('__viaKey')); }
 function claudeKeyOk_(s, key) {
@@ -534,6 +536,124 @@ async function claudeKeyOwner_(key) {
   const list = await getStaff_();
   return list.find(function (r) { return r && r.claudeKey && r.claudeKey.hash && safeEq_(hashPin_(key, r.claudeKey.salt), r.claudeKey.hash); }) || null;
 }
+/* ---------- The Claude connector (1 Jan 2027, Uriah: "how do I have my friends just add the Claude connector") ----------
+   netlify/functions/connect.js is the connector itself (https://<site>/mcp, what a person pastes into Claude's settings) and
+   public/connect.html the page where they sign in to the app and tap Allow. Here is who it lets in. OAuth 2.1 for public clients:
+   Claude sends the person to connect.html; Allow makes a code (ten minutes, one use, blob mcpCodes), sent ONLY to Claude's own address or this
+   computer's (CONNECT_BACK); Claude swaps it, with its PKCE secret, for a key of an hour and a longer one that changes each time it
+   is used. Each connection is blob mcpGrant:<id> (hashes only) and a line on the person's record (staff.mcp = [{id, client, at}]) —
+   take the line off and it ends at once. What it may do: CONNECT_FNS, run as that person, through the handlers' own rights checks. */
+const CONNECT_BACK = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback'];
+const CONNECT_FNS = new Set(['teamRoster', 'getProjects', 'saveProject', 'getGpTasks', 'saveGpTask', 'saveIssue', 'getRocksNow', 'saveRock', 'getCalendar']);
+const CONNECT_MAX = 5, CONNECT_CODE_MS = 10 * 60000, CONNECT_HOUR_MS = 3600 * 1000, CONNECT_IDLE_MS = 90 * 864e5, CONNECT_GRACE_MS = 5 * 60000;
+function sha_(x) { return crypto.createHash('sha256').update(String(x), 'utf8').digest('hex'); }
+/* may Claude be answered here: its own callback, or a program on the person's own computer (Claude Code) */
+function connectBack_(uri) {
+  const u = String(uri || '');
+  if (CONNECT_BACK.indexOf(u) > -1) return 'Claude';
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/[A-Za-z0-9_\-\/]{0,80}$/.test(u) ? 'Claude Code' : '';
+}
+function connectAsk_(q) {   // what Claude asked for in connect.html's address, or null
+  q = q && typeof q === 'object' ? q : {};
+  const client = connectBack_(q.redirect_uri);
+  if (!client || !/^gpcl_[a-f0-9]{24}$/.test(String(q.client_id || '')) || q.response_type !== 'code' || q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43}$/.test(String(q.code_challenge || ''))) return null;
+  return { client: client, clientId: String(q.client_id), back: String(q.redirect_uri), challenge: String(q.code_challenge), resource: str_(q.resource, 300) || '', state: str_(q.state, 2000) || '' };
+}
+function connectListOf_(s) { return (Array.isArray(s && s.mcp) ? s.mcp : []).filter(function (x) { return x && x.id; }); }
+async function connectInfo(username, pin, q) {
+  const ask = connectAsk_(q); if (!ask) return { ok: false, err: 'bad_request' };
+  const s = username ? await gptAuth_(username, pin) : null;
+  return { ok: true, client: ask.client, google: googleClientId_(), me: s ? { name: s.name || '', campus: s.campus || '', admin: !!s.isAdmin } : null };
+}
+async function connectAllow(username, pin, q) {
+  const ask = connectAsk_(q); if (!ask) return { ok: false, err: 'bad_request' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false, err: 'auth' };
+  const code = 'gpo_' + crypto.randomBytes(24).toString('hex'), now = Date.now();
+  const w = await mutateKey_('mcpCodes', {}, function (d) {
+    Object.keys(d).forEach(function (k) { if (!d[k] || !(d[k].exp > now)) delete d[k]; });
+    d[sha_(code)] = { staffId: s.id, client: ask.client, clientId: ask.clientId, back: ask.back, challenge: ask.challenge, resource: ask.resource, exp: now + CONNECT_CODE_MS };
+    return { ok: true };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  const to = new URL(ask.back); to.searchParams.set('code', code); if (ask.state) to.searchParams.set('state', ask.state);
+  return { ok: true, go: to.href };
+}
+async function connectOff(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const w = await mutateStaff_(function (list) {
+    const r = list.find(function (x) { return x && x.id === s.id; }); if (!r || !connectListOf_(r).some(function (x) { return x.id === id; })) return { abort: true, ok: false, err: 'not_found' };   // my own only
+    const left = connectListOf_(r).filter(function (x) { return x.id !== id; }); if (left.length) r.mcp = left; else delete r.mcp;
+    return { ok: true, mcp: left };
+  });
+  if (w && w.ok) await connectDrop_(id);
+  return w && w.ok ? { ok: true, mcp: w.mcp } : (w || { ok: false, err: 'busy' });
+}
+async function connectDrop_(id) { if (/^[a-f0-9]{16}$/.test(String(id || ''))) { try { await store().delete('mcpGrant:' + id); } catch (e) { /* its line is gone: it opens nothing */ } } }
+function connectKeys_(g, id, now) {   // a fresh pair for one connection; g keeps only their hashes
+  const a = crypto.randomBytes(24).toString('hex'), r = crypto.randomBytes(24).toString('hex');
+  g.was = g.refresh || ''; g.wasAt = now; g.access = sha_(a); g.exp = now + CONNECT_HOUR_MS; g.refresh = sha_(r); g.lastAt = now;
+  return { access_token: 'gpa_' + id + '_' + a, token_type: 'Bearer', expires_in: CONNECT_HOUR_MS / 1000, refresh_token: 'gpr_' + id + '_' + r, scope: 'app' };
+}
+/* POST /oauth/token. Answers {ok, out} or {ok:false, err} with OAuth's own word for it. */
+async function connectToken(f) {
+  return requestScope.run(new Map(), async function () {
+    f = f || {}; const now = Date.now(), bad = { ok: false, err: 'invalid_grant' };
+    if (f.grant_type === 'authorization_code') {
+      const h = sha_(f.code || ''); let c = null;
+      const w = await mutateKey_('mcpCodes', {}, function (d) { c = d[h] || null; if (!c) return { abort: true, ok: false }; delete d[h]; return { ok: true }; });   // one use, whatever comes of it
+      if (!c || !w || !w.ok || !(c.exp > now) || c.clientId !== f.client_id || c.back !== f.redirect_uri) return bad;
+      if (!/^[A-Za-z0-9._~-]{43,128}$/.test(String(f.code_verifier || '')) || !safeEq_(crypto.createHash('sha256').update(String(f.code_verifier)).digest('base64url'), c.challenge)) return bad;
+      const id = crypto.randomBytes(8).toString('hex'), g = { staffId: c.staffId, clientId: c.clientId, client: c.client, resource: c.resource, at: now }, out = connectKeys_(g, id, now);
+      await writeJSON('mcpGrant:' + id, g); let gone = [];
+      const m = await mutateStaff_(function (list) {
+        const r = list.find(function (x) { return x && x.id === c.staffId && x.active !== false && !x.archived; }); if (!r) return { abort: true, ok: false };
+        const all = connectListOf_(r).concat([{ id: id, client: c.client, at: new Date(now).toISOString() }]); gone = all.slice(0, -CONNECT_MAX); r.mcp = all.slice(-CONNECT_MAX);
+        return { ok: true };
+      });
+      if (!m || !m.ok) { await connectDrop_(id); return bad; }
+      for (const x of gone) await connectDrop_(x.id);
+      return { ok: true, out: out };
+    }
+    if (f.grant_type === 'refresh_token') {
+      const t = /^gpr_([a-f0-9]{16})_([a-f0-9]{48})$/.exec(String(f.refresh_token || '')); if (!t) return bad;
+      let out = null, stolen = false, staffId = '';
+      const w = await mutateKey_('mcpGrant:' + t[1], {}, function (g) {
+        out = null; stolen = false; if (!g.staffId || (f.client_id && f.client_id !== g.clientId) || !(g.lastAt > now - CONNECT_IDLE_MS)) return { abort: true, ok: false };
+        staffId = g.staffId; const h = sha_(t[2]);
+        /* the one just replaced, moments ago: an answer lost on the way. Later than that, somebody else has a copy: the connection ends */
+        if (!safeEq_(h, g.refresh)) { stolen = safeEq_(h, g.was) && !(g.wasAt > now - CONNECT_GRACE_MS); if (stolen || !safeEq_(h, g.was)) return { abort: true, ok: false }; }
+        out = connectKeys_(g, t[1], now); return { ok: true };
+      });
+      if (stolen) { await mutateStaff_(function (list) { const r = list.find(function (x) { return x && x.id === staffId; }); if (!r) return { abort: true }; r.mcp = connectListOf_(r).filter(function (x) { return x.id !== t[1]; }); return { ok: true }; }); await connectDrop_(t[1]); return bad; }
+      if (!w || !w.ok || !out) return w && w.err === 'busy' ? { ok: false, err: 'busy' } : bad;
+      return await connectOwner_(staffId, t[1]) ? { ok: true, out: out } : bad;
+    }
+    return { ok: false, err: 'unsupported_grant_type' };
+  });
+}
+async function connectOwner_(staffId, id) {
+  const s = (await getStaff_()).find(function (r) { return r && r.id === staffId; });
+  return s && s.active !== false && !s.archived && !isApplicant_(s) && !s.worshipOnly && connectListOf_(s).some(function (x) { return x.id === id; }) ? s : null;
+}
+/* whose key is this, and is it still good? `here` is the connector's own address: a key made for another site opens nothing here */
+async function connectWho(token, here) {
+  return requestScope.run(new Map(), async function () {
+    const t = /^gpa_([a-f0-9]{16})_([a-f0-9]{48})$/.exec(String(token || '')); if (!t) return null;
+    const g = await readJSON('mcpGrant:' + t[1], {});
+    if (!g.staffId || !(g.exp > Date.now()) || !safeEq_(sha_(t[2]), g.access) || (g.resource && here && g.resource.replace(/\/$/, '') !== here)) return null;
+    const s = await connectOwner_(g.staffId, t[1]);
+    return s ? { id: s.id, name: s.name || '', username: s.username, campus: s.campus || '', dept: s.dept || '', ministry: s.ministry || '', title: orgTitle_(s), admin: !!s.isAdmin, today: baseToday_() } : null;
+  });
+}
+/* one of the app's own calls, as that person — nothing outside CONNECT_FNS, and every handler checks their rights as ever */
+async function connectRun(who, fn, args) {
+  if (!who || !CONNECT_FNS.has(fn)) return { ok: false, err: 'not_through_claude' };
+  const pass = crypto.randomBytes(24).toString('hex');
+  return clientScope.run({ ip: '', view: '' }, function () { return requestScope.run(new Map([['__fn', fn], ['__connect', { id: who.id, pass: pass }]]), async function () {
+    try { return await HANDLERS[fn]([who.username, pass].concat(args || [])); } catch (e) { if (e && e.busy) return { ok: false, err: 'busy' }; throw e; }
+  }); });
+}
+export { connectToken, connectWho, connectRun, connectBack_ };
 function newDeviceToken_() { return crypto.randomBytes(24).toString('hex'); }
 function addDeviceToken_(rec) {
   const tok = newDeviceToken_(), salt = pinSalt_();
@@ -1487,6 +1607,7 @@ function selfStaff_(s, extra) {
   return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
     onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {},
     { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } },
+    connectListOf_(s).length ? { mcp: connectListOf_(s) } : {},
     s.homeCampus ? { homeCampus: s.homeCampus } : {}, { guide: guideOut_(s) }, extra || {});
 }
 /* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
@@ -2289,7 +2410,7 @@ async function adminResetPin(username, pin, staffId, newPin) {
     /* a password account (made from the portal) checks only its password, so a new PIN would never
        work while one is there: the admin is replacing how they sign in, so the forgotten password goes */
     delete rows[idx].secretHash; delete rows[idx].secretSalt;
-    rows[idx].tokens = [];   // every phone signed in is signed out: a reset is what follows a lost phone (access audit, Nov 2026)
+    rows[idx].tokens = []; delete rows[idx].mcp;   // every phone signed in is signed out, and Claude's connections end: a reset is what follows a lost phone (access audit, Nov 2026)
     rows[idx].updated = new Date().toISOString();
     resetUsername = rows[idx].username;
     return { ok: true };
@@ -37030,6 +37151,9 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  connectInfo: function (a) { return connectInfo(a[0], a[1], a[2]); },
+  connectAllow: function (a) { return connectAllow(a[0], a[1], a[2]); },
+  connectOff: function (a) { return connectOff(a[0], a[1], String(a[2] || '')); },
   claudeKeyMake: function (a) { return claudeKeyMake(a[0], a[1]); },
   claudeKeyOff: function (a) { return claudeKeyOff(a[0], a[1]); },
   cnInvBoard: function (a) { return cnInvBoard(a[0], a[1], a[2]); },

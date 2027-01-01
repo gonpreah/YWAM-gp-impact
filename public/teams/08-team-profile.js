@@ -848,26 +848,39 @@ function gpInstallCardHtml_(){
   }
   return h;
 }
-/* ---------- Connect Claude (Dec 2026, Uriah) ----------
-   A personal key (api.js claudeKeyMake) that lets Claude work in the app as you, with your rights and nothing more: shown once,
-   copied into Claude's own secure form, never into a chat. Turn it off any time (claudeKeyOff). The key can't change its own
-   settings, your PIN, password or Google sign-in, or anyone's account. */
+/* ---------- Connect Claude (Dec 2026, Uriah; the connector, 1 Jan 2027: "how do I have my friends just add the Claude connector") ----------
+   One address to paste into Claude (Settings → Connectors → Add custom connector): Claude opens connect.html, they sign in and tap Allow.
+   Each Claude let in is a line here with its own Turn off (S.me.mcp, connectOff). Under a fold, the older personal key (claudeKeyMake):
+   only for a Claude Code session, which can keep a key in its own secure form. Neither can change a sign-in or anyone's account. */
+function claudeUrl_(){ return location.origin+'/mcp'; }
 function claudeCardHtml_(){
   if(!S.me || S.student || S.guest || S.board || S.demo || (typeof gpTasksApp_==='function' && gpTasksApp_())) return '';
-  var C=S.me.claude||{ on:false }, h='<div class="card" id="claudeCard"><h3 style="margin-top:0">🤖 '+esc(t('Connect Claude'))+'</h3>';
-  h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Let Claude work in the app for you: add tasks and rocks, check the meeting agenda, share your plans — by talking or typing to Claude. It can do only what you can do, and it can’t change your sign-in.'))+'</p>';
+  var C=S.me.claude||{ on:false }, M=S.me.mcp||[], h='<div class="card" id="claudeCard"><h3 style="margin-top:0">🤖 '+esc(t('Connect Claude'))+'</h3>';
+  h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Work in the app by talking to Claude: see and change projects, tasks and rocks. It can do only what you can do, it deletes nothing, and it can’t change your sign-in.'))+'</p>';
+  M.forEach(function(x){ h+='<div class="claudeOn" data-claudeconn="'+esc(x.id)+'"><span>✅ '+esc(gpT('{app} · connected {date}',{ app:x.client||'', date:String(x.at||'').slice(0,10) }))+'</span><button class="btn ghost" data-claudeconnoff="'+esc(x.id)+'">'+esc(t('Turn it off'))+'</button></div>'; });
+  h+='<details id="claudeHow"'+(M.length?'':' open')+'><summary>'+esc(M.length?t('Connect another Claude'):t('How to connect'))+'</summary>'+
+    '<label class="f">'+esc(t('1. Copy this address'))+'</label><input type="text" id="claudeUrl" readonly value="'+esc(claudeUrl_())+'"><button class="btn" id="claudeUrlCopy">'+esc(t('Copy the address'))+'</button>'+
+    '<p>'+esc(t('2. Open claude.ai in a browser and sign in to Claude. Go to Settings → Connectors → Add custom connector.'))+'</p>'+
+    '<p>'+esc(t('3. Name it YWAM GP, paste the address, and tap Add. Then tap Connect.'))+'</p>'+
+    '<p>'+esc(t('4. Sign in to the app and tap Allow. Now ask Claude, for example: “What are my tasks this week?”'))+'</p></details>';
+  h+='<details id="claudeKeyFold"'+(S.claudeNewKey?' open':'')+'><summary>'+esc(t('For Claude Code: a key instead'))+'</summary>';
   if(S.claudeNewKey){
     h+='<p><b>'+esc(t('Your key — copy it now, it won’t be shown again:'))+'</b></p><input type="text" id="claudeKeyOut" readonly value="'+esc(S.claudeNewKey)+'" style="font-family:monospace">'+
       '<div class="btnRow"><button class="btn" id="claudeCopy">'+esc(t('Copy'))+'</button><button class="btn ghost" id="claudeDone">'+esc(t('Done'))+'</button></div>'+
-      '<p class="hint">'+esc(t('In your Claude chat, ask Claude to connect to the YWAM GP app. Claude shows a secure form: paste the key there, never into the chat itself.'))+'</p>';
+      '<p class="hint">'+esc(t('The key is like a password. Put it only in Claude Code’s own secure form for this site, never in a chat or a message.'))+'</p>';
   } else if(C.on){
     h+='<p id="claudeOn">✅ '+esc(gpT('Connected since {date}',{ date:String(C.at||'').slice(0,10) }))+'</p>'+
       '<div class="btnRow"><button class="btn ghost" id="claudeOff">'+esc(t('Turn it off'))+'</button><button class="btn ghost" id="claudeMake">'+esc(t('Make a new key'))+'</button></div>';
-  } else h+='<button class="btn" id="claudeMake">'+esc(t('Make my key'))+'</button>';
-  return h+'</div>';
+  } else h+='<p class="hint">'+esc(t('Most people don’t need this. It is for people who write code with Claude.'))+'</p><button class="btn ghost" id="claudeMake">'+esc(t('Make my key'))+'</button>';
+  return h+'</details></div>';
 }
 function bindClaudeCard_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('claudeUrlCopy', function(){ gpCopyText_(claudeUrl_()); showMsg(t('Copied')); });
+  on('claudeUrl', function(){ this.select(); });
+  document.querySelectorAll('[data-claudeconnoff]').forEach(function(b){ b.onclick=function(){ if(S.busy) return; if(!gpAsk_(t('Turn off Connect Claude? Claude stops being able to work in the app for you straight away.'))) return;
+    S.busy=true; run('connectOff',[S.auth.user,S.auth.pin,b.getAttribute('data-claudeconnoff')], function(r){ S.busy=false; if(r && r.ok){ S.me.mcp=r.mcp; showMsg(t('Turned off')); } else showMsg(t('Could not save')); render(); },
+      function(){ S.busy=false; showMsg(t('No connection — try again when you are online.')); }); }; });
   on('claudeMake', function(){ if(S.busy) return;
     if(S.me.claude && S.me.claude.on && !gpAsk_(t('Make a new key? The old one stops working.'))) return;
     S.busy=true; run('claudeKeyMake',[S.auth.user,S.auth.pin], function(r){ S.busy=false; if(r && r.ok){ S.claudeNewKey=r.key; S.me.claude=r.claude; } else showMsg(t('Could not save')); render(); },

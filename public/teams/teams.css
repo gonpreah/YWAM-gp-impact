@@ -10550,3 +10550,10 @@ body.gdTyping #gdPage { padding-bottom:80vh; }
 .clbWho { display:grid; gap:12px; } @media (min-width:640px) { .clbWho { grid-template-columns:1fr 1fr; } } .clbWho h3 { margin:0 0 6px; }
 .clbP { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:6px 0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; } .clbP span { min-width:0; } .clbP b { display:block; font-weight:600; } .clbP small { color:var(--muted); }
 .clbMin .gtPickDept { margin:10px 0 5px; } .clbMin #clbAll { margin-top:12px; }
+
+/* Connect Claude (Profile): each Claude let in, and the two folds */
+.claudeOn { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; }
+.claudeOn .btn { width:auto; margin:0; padding:9px 14px; flex:none; }
+#claudeCard details { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; }
+#claudeCard summary { cursor:pointer; font-weight:700; }
+#claudeCard details p { margin:10px 0 0; }

@@ -915,6 +915,23 @@ it won't affect the structure."
   (header `Authorization`, Bearer); Claude then posts `{fn, args}` to `/.netlify/functions/api` with empty first two args.
 - tests/test-claude-key.mjs (server and the card). Khmer §211.
 
+## The Claude connector: one address to paste into Claude (1 Jan 2027, Uriah: "how do I have my friends just add the Claude connector … so that they can edit projects")
+Everyone on staff can work in the app from ordinary Claude chat. Live, not beta. (The personal key above is now only for Claude Code, under a fold.)
+- **For the person**: claude.ai → Settings → Connectors → Add custom connector → `https://<site>/mcp` → Connect → `connect.html`: signed in already, or Google /
+  username + PIN → **Allow**. Profile & settings → Connect Claude has the address, the steps, and a line per Claude let in with **Turn it off**
+  (`claudeCardHtml_`, `[data-claudeconn]`, `[data-claudeconnoff]` → `connectOff`).
+- **netlify/functions/connect.js** (its own paths: `/mcp`, the two `/.well-known/oauth-…` papers, `/oauth/register`, `/oauth/token`): Model Context Protocol by hand
+  (stateless JSON, no stream, no package) and OAuth 2.1 for public clients. `TOOLS` is what Claude can do — get_me, find_people, projects, tasks, rocks, issues,
+  the calendar; **nothing deletes**. Names become people by `T.person` (two Daras → it asks), teams by `T.place`, a new thing carries a one-time `rid` so a retry
+  makes it once. Errors are plain sentences (`Say`). A new tool needs its app call in `CONNECT_FNS`.
+- **api.js "The Claude connector"**: `connectInfo` / `connectAllow` / `connectOff` (the page), `connectToken` / `connectWho` / `connectRun` (the function). Codes: blob
+  `mcpCodes`, ten minutes, one use, PKCE S256, sent only to Claude's own callback or the person's own computer (`CONNECT_BACK`, `connectBack_`). A connection = blob
+  `mcpGrant:<id>` (hashes only: an hour's key and a renewal that changes each time; an old renewal used after 5 minutes ends it; 90 days unused ends it) + a line on
+  `staff.mcp` (five at most) — the line gone, the person inactive or archived, or a PIN reset: it stops at once. Staff only (`gptAuth_`; never applicants,
+  students, teams, worship-only accounts or the board). `connectRun` runs ONLY `CONNECT_FNS`, as that person, so the handlers' own rights checks decide;
+  no health, 1-on-1, finance or HR call is in it — **keep it that way**. An admin's Claude sees every team's work; connect.html says so.
+- tests/test-connector.mjs (the whole walk over HTTP, and the pages; `CN_SHOTS=<folder>`). Khmer §336.
+
 ## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
 Four read-throughs of api.js (sign-in and public doors; private data; ministry / leadership / admin rights; portal,
 students, board, files), each finding proved against the real handlers. Fixed:

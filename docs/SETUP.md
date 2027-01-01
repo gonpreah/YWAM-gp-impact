@@ -175,6 +175,9 @@ to hardest:
    English / Khmer. Another time zone or another language means changes in many places —
    doable with help, but not a setting.
 
+**Claude as a helper in the app:** nothing to set up. Each staff member finds the steps in Profile & settings → Connect Claude: they add
+`https://<your site>/mcp` to Claude as a custom connector, sign in and tap Allow.
+
 **Changing it with Claude Code:** the file `CLAUDE.md` in the repo describes how the whole
 app works, so Claude Code (claude.ai/code) can make changes for you. Open your fork there
 and say what you want changed, in plain words.

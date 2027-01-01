@@ -11710,3 +11710,20 @@ In PENDING_KM, on Profile → Reminders; and api.js `PUSH_TEXT` more, oneononeAl
 - The weekly check-in, and what is on for you today
 - When sign-ups are waiting for approval (Mondays and Thursdays)
 - This month’s book, once a month
+
+## 336. The Claude connector (1 Jan 2027)
+Profile & settings → Connect Claude: how to add the app to Claude. Settings, Connectors, Add custom connector, Add and Connect are Claude's own
+English buttons, so they stay in English. "Allow" is the button on connect.html (អនុញ្ញាត), whose Khmer is written in that page itself.
+
+- Work in the app by talking to Claude: see and change projects, tasks and rocks. It can do only what you can do, it deletes nothing, and it can’t change your sign-in.
+- {app} · connected {date}
+- Connect another Claude
+- How to connect
+- 1. Copy this address
+- Copy the address
+- 2. Open claude.ai in a browser and sign in to Claude. Go to Settings → Connectors → Add custom connector.
+- 3. Name it YWAM GP, paste the address, and tap Add. Then tap Connect.
+- 4. Sign in to the app and tap Allow. Now ask Claude, for example: “What are my tasks this week?”
+- For Claude Code: a key instead
+- The key is like a password. Put it only in Claude Code’s own secure form for this site, never in a chat or a message.
+- Most people don’t need this. It is for people who write code with Claude.
