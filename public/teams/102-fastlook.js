@@ -6,12 +6,12 @@
    - The look, FST_FROM to FST_TO by this phone's date, every year: a small sign hung under the header (our fast's day on it while the campus's fast
      runs, S.fast), a ninja headband on my photo and the team's faces, a soft dawn behind the page. The same On / Off switch beside light / dark as
      Christmas and New Year (gp-fast-off). Not under a test browser unless gp-fast-test is set.
-   - Now and then, FST_DAY a day at most on a phone, something cruises across the page (#fstFly): a thing to fast from — swipe it in two — or something
-     good, with a gold ring: tap it. A tap on the sign sends one at once. None under reduced motion.
+   - Now and then, FST_DAY times a day at most on a phone, a run of FST_RUN things, one after another (Uriah: "increase the intensity a bit"), cruises across the page (#fstFly): a thing to fast from — swipe it in two — or something
+     good, with a gold ring: tap it. A tap on the sign sends a run at once. None under reduced motion.
    - Points are the server's (fastSwipe in api.js): 5 each, three a day; slicing a good one takes 5 back.
    - The daily habit "Fast" is the server's too (habitsOf_): on everyone's habits in January, never shown to a mentor.
    Words {en, km}; the Khmer is a draft. */
-var FST_FROM='01-01', FST_TO='01-31', FST_DAY=10, FST_FIRST=[14000, 24000], FST_EVERY=[50000, 110000], FST_CROSS_MS=9500;
+var FST_FROM='01-01', FST_TO='01-31', FST_DAY=12, FST_FIRST=[9000, 16000], FST_EVERY=[35000, 75000], FST_CROSS_MS=[5200, 7200], FST_RUN=[2, 4], FST_GAP_MS=420;
 var FST_TX={
   month:{en:'Fasting month',km:'ខែតម'}, day:{en:'Fast · day {n}',km:'តម · ថ្ងៃទី {n}'},
   look:{en:'Fasting look',km:'រូបរាងខែតម'}, hint:{en:'A ninja headband, and things to slice or tap now and then, until the end of January.',km:'ក្រណាត់ចងក្បាលនីនចា និងរបស់ដែលត្រូវកាត់ ឬចុចម្ដងម្កាល រហូតដល់ចុងខែមករា។'},
@@ -54,10 +54,10 @@ function fstApply_(){
   var b=document.body, on=fstOn_() && !!S.me; if(!b) return;
   b.classList.toggle('fasting', on);
   var tag=document.getElementById('fstTag'), hd=document.querySelector('header');
-  if(!on){ if(tag) tag.parentNode.removeChild(tag); clearTimeout(_fst.t); _fst.t=0; fstGone_(); return; }
+  if(!on){ if(tag) tag.parentNode.removeChild(tag); clearTimeout(_fst.t); _fst.t=_fst.run=0; fstGone_(); return; }
   if(!tag && hd){
     tag=document.createElement('button'); tag.type='button'; tag.id='fstTag';
-    tag.onclick=function(){ gpTap(); if(!nyStill_()){ fstGone_(); fstFly_(); } };
+    tag.onclick=function(){ gpTap(); if(!nyStill_()){ fstGone_(); fstRun_(); } };
     hd.appendChild(tag);
   }
   if(tag){
@@ -73,22 +73,24 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------- something cruising across ---------- */
-var _fst={ t:0, el:null, it:null, p:null };
+var _fst={ t:0, run:0, el:null, it:null, p:null };
 function fstCount_(add){
   var c={}; try { c=JSON.parse(lsGet('gp-fast-flew')||'{}')||{}; } catch(e){}
   if(c.d!==todayStr()) c={ d:todayStr(), n:0 };
   if(add){ c.n++; lsSet('gp-fast-flew', JSON.stringify(c)); }
   return c.n;
 }
+/* a run: the next one sets off as soon as the last is sliced, tapped or gone */
+function fstRun_(){ _fst.run=FST_RUN[0]-1+Math.floor(Math.random()*(FST_RUN[1]-FST_RUN[0]+1)); fstFly_(); }
+function fstBusy_(){ var a=document.activeElement; return document.hidden || !S.me || S.bellOpen || S.menuOpen || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('#findRoot, #askRoot, .gtSheet, .schedSheet, body.chtOn'); }   // never over someone typing, a menu or a sheet
 function fstNext_(first){
   clearTimeout(_fst.t); _fst.t=0;
+  if(_fst.run>0 && fstOn_() && !nyStill_()){ _fst.run--; _fst.t=setTimeout(function(){ _fst.t=0; if(fstBusy_()){ _fst.run=0; fstNext_(); } else fstFly_(); }, FST_GAP_MS); return; }
   if((navigator.webdriver && !(S && S.fstMs)) || !fstOn_() || nyStill_() || fstCount_()>=FST_DAY) return;
   var r=first ? FST_FIRST : FST_EVERY;
   _fst.t=setTimeout(function(){
-    _fst.t=0; var a=document.activeElement; if(!fstOn_()) return;
-    /* never over someone typing, a menu or a sheet */
-    if(document.hidden || !S.me || S.bellOpen || S.menuOpen || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('#findRoot, #askRoot, .gtSheet, .schedSheet, body.chtOn')) fstNext_();
-    else { fstCount_(true); fstFly_(); }
+    _fst.t=0; if(!fstOn_()) return;
+    if(fstBusy_()) fstNext_(); else { fstCount_(true); fstRun_(); }
   }, (S && S.fstMs) || (r[0]+Math.random()*(r[1]-r[0])));
 }
 function fstFly_(key){
@@ -98,7 +100,7 @@ function fstFly_(key){
   var b=document.createElement('button'); b.type='button'; b.id='fstFly'; b.className=good ? 'good' : 'bad'; b.setAttribute('data-noptr','1'); b.setAttribute('aria-label', fst_(it[0]));
   b.innerHTML='<span class="fstBob"><span class="fstPic">'+it[1]+'</span>'+(good ? '' : '<small>'+esc(fst_(it[0]))+'</small>')+'</span>';
   b.style.top=Math.round(window.innerHeight*(.24+Math.random()*.38))+'px'; if(Math.random()<.5) b.classList.add('rtl');
-  b.style.animationDuration=((S && S.fstCrossMs) || FST_CROSS_MS)+'ms';
+  b.style.animationDuration=Math.round((S && S.fstCrossMs) || FST_CROSS_MS[0]+Math.random()*(FST_CROSS_MS[1]-FST_CROSS_MS[0]))+'ms';
   b.addEventListener('animationend', function(e){ if(e.target===b){ fstGone_(); fstNext_(); } });
   b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); if(_fst.el!==b) return;
     if(good) fstHit_(false); else if(e.detail===0) fstHit_(true, 0);   // from a keyboard there is no swipe
@@ -134,13 +136,13 @@ function fstHit_(sliced, ang){
   if(sliced) fstHalves_(it, c, ang||0); else fstBits_(c, '255,206,84', 14);
   if(!sliced && it.k==='bible'){ r=FST_REFS[Math.floor(Math.random()*FST_REFS.length)]; say=fst_('gBible',{ ref:r[LANG==='km' ? 1 : 0]+' '+r[2] }); }
   else say=oops ? fst_('oops') : sliced ? fst_('cut',{ x:fst_(it.k) }) : fst_(it.k==='cross' ? 'gCross' : 'gPray');
+  fstNext_();
   var F=gameOn_() && S.game && S.game.ok && S.game.swipe;
-  if(!F || !S.auth || !S.auth.user || S.bootStale || S.offlineSince || (!oops && !(F.left>0))){ showMsg(say); fstNext_(); return; }
+  if(!F || !S.auth || !S.auth.user || S.bootStale || S.offlineSince || (!oops && !(F.left>0))){ showMsg(say); return; }
   run('fastSwipe',[S.auth.user,S.auth.pin,oops ? 'oops' : 'good'],function(d){
     if(d && d.ok && d.game && d.game.ok) S.game=d.game;
     if(d && d.ok && d.pts){ gamePop_(d.pts, c.x, c.y); showMsg(say+' '+fst_(d.pts>0 ? 'plus' : 'minus',{ n:Math.abs(d.pts) })); holRefresh_(); } else showMsg(say);
-    fstNext_();
-  },function(){ showMsg(say); fstNext_(); });
+  },function(){ showMsg(say); });
 }
 function fstLayer_(ms){ var w=document.createElement('div'); w.className='fstLayer'; w.setAttribute('aria-hidden','true'); document.body.appendChild(w); setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, ms); return w; }
 /* two halves, cut along the swipe, falling apart; a white line where the blade went; a splash in its colour */

@@ -6558,10 +6558,10 @@ first and taken out the same day: don't bring it back.) January, by the phone's 
 - **The look** (`fstApply_` from `xmasApply_`, `body.fasting`): a red sign hung under the header (`#fstTag`, "Fasting month", or "Fast · day n" while the campus's
   fast runs, `S.fast`), a ninja headband in place of the Santa hat (`xmasHat_` → `FST_BAND`), a soft dawn. Its switch takes Christmas's and New Year's place
   (`fstSwitchHtml_`, `[data-fst-set]`, `gp-fast-off`). Not under a test browser unless `gp-fast-test`; none of it flies under reduced motion.
-- **Something cruises across** (`#fstFly`, `fstFly_`, ten a day a phone, never over typing, a menu or a sheet; a tap on the sign sends one): `FST_BAD` with its name
+- **Something cruises across** (`#fstFly`, `fstFly_`): a run of two to four, one after another (`fstRun_`), every 35–75 s, twelve runs a day a phone, never over typing, a menu or a sheet; a tap on the sign sends a run. Each: `FST_BAD` with its name
   under it — a finger (or held mouse) through it slices it in two (`fstMove_`, document listeners only while one is up); `FST_GOOD` (Bible, cross, praying
   hands, a gold ring) — a tap. A Bible's tap gives a reference, never its words. Scrolling past a good one is not a slice.
-- **Points** (`fastSwipe(user, pin, 'good' | 'oops')`): 5 each, three a day (`GAME_PTS.swipe`, `swipeDayCap`), four seconds apart; slicing a good one takes 5 of
+- **Points** (`fastSwipe(user, pin, 'good' | 'oops')`): 5 each, three a day (`GAME_PTS.swipe`, `swipeDayCap`), not two within a second; slicing a good one takes 5 of
   today's back, never below none. `holidayCatch.swipe` / `swipeLast`; the board's `swipe` = {left}.
 - **The daily Fast habit** ("push an automatic daily habit to everyone's phone … just put fast"): `habitsOf_` adds `{id:'fast'}` in the season as habits are read
   — staff and students, beside their own eight, nothing written — and it is gone in February. Taken off, it stays off that year (`fastOff`); given days of its own, it is

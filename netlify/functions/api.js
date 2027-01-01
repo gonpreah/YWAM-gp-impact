@@ -25528,7 +25528,7 @@ const HOLIDAY_FROM = '11-15', HOLIDAY_TO = '12-27', HOLIDAY_GAP_MS = 30 * 1000, 
 const SANTA_GAP_MS = 60 * 1000;
 const FIRE_FROM = '12-28', FIRE_TO = '12-31', FIRE_GAP_MS = 15 * 1000;   // the New Year look's days (NY_FROM / NY_TO, 20-game.js)
 /* The fasting look (teams/102-fastlook.js; the same days there, FST_FROM / FST_TO). */
-const SWIPE_FROM = '01-01', SWIPE_TO = '01-31', SWIPE_GAP_MS = 4 * 1000;
+const SWIPE_FROM = '01-01', SWIPE_TO = '01-31', SWIPE_GAP_MS = 800;
 function objOf_(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
 function swipeSeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= SWIPE_FROM && md <= SWIPE_TO; }
 function fireSeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= FIRE_FROM && md <= FIRE_TO; }
