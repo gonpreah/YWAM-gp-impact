@@ -118,6 +118,17 @@ const once = await p.evaluate(() => {
 });
 ok('an item that slid down days ago does not slide down again', once === 'not again', once);
 
+/* ---- GP Music: what I play, in the bell from a week before; its leader, the roles nobody has (1 Jan 2027) ---- */
+const wb = await p.evaluate((d) => {
+  S.whubSoon = { member: true, mine: [{ kind: 'week', start: d[1], end: d[2], roles: ['Keys'] }, { kind: 'event', start: d[3], end: d[3], title: 'Night of worship', roles: ['Bass'] }, { kind: 'week', start: d[0], end: d[0], roles: ['Drums'] }], team: { start: d[1], n: 1, empty: ['Bass', 'Drums'] } };
+  const seen = () => visibleNotifItems_().filter(i => /🎵/.test(i.text)), en = seen().map(i => i.text); LANG = 'km'; const km = seen().map(i => i.text); LANG = 'en';
+  const act = seen()[0].actions; clearNotifications(); const after = seen().length; S.whubSoon.team.empty = ['Bass']; const filled = seen().length; S.whubSoon.mine[0].roles = ['Keys', 'Bass']; const changed = seen().map(i => i.text); S.whubSoon = null;
+  return { en, km, act, after, filled, changed };
+}, [day(-1), day(5), day(8), day(6)]);
+ok('GP Music: my role this coming week, an event, and the leader’s empty roles — not a week that is over', wb.en.length === 3 && wb.en.some(x => /you’re on Keys/.test(x)) && wb.en.some(x => /Night of worship.*Bass/.test(x)) && wb.en.some(x => /1 on the team\. Nobody yet for: Bass, Drums/.test(x)) && !wb.en.some(x => /on Drums/.test(x)), wb.en.join(' | '));
+ok('… in Khmer, with a way to GP Music', wb.km.length === 3 && wb.km.every(x => /[ក-៿]/.test(x)) && /data-gonumbers/.test(wb.act));
+ok('… cleared stays cleared; a changed role is news', wb.after === 0 && wb.filled === 0 && wb.changed.length === 1 && /Keys, Bass/.test(wb.changed[0]), wb.changed.join());
+
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 await b.close(); srv.close();

@@ -7197,15 +7197,18 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
   daily reminder of everyone on next week's team (the week's team, its worship leader, an event that week — by id, else
   their name in the slot), "Next week on the worship team: Keys, …" (`whubWeekAhead_` / `whubRolesFor_`, `PUSH_TEXT.wsWeek`).
   Worship-only accounts can't turn reminders on yet (no Profile page). tests/test-reminders.mjs §4b.
+- **A week before, and the leader too** (1 Jan 2027, GP Music's leader): with the daily reminder, exactly seven days before a service week's first day, an event, or a one-day swap: "In one week you serve on the
+  worship team (…): Keys" (`whubBlocks_` / `whubMine_`; both campuses' plan books, the other campus only by id). Its leader hears how that team stands (`wsFull` / `wsGaps` / `wsNoTeam`; Thursday again while a role is empty).
+  The bell shows the same until it is over (boot `whub` → `S.whubSoon` → `whubNotifItems_`, 26-worship.js). tests/test-reminders.mjs, test-notif-clear-ui.mjs.
 - **The chord editor's bar never covers the chart** (Dec 2026): inside My Ministry the hub's header is hidden, so the build sets
   `.edbar` (and the chart / preview bars, the plan's side list) to stick at the top of what is on screen (`--vt`), on a solid
   background — it used to keep the hidden header's 60px and drop onto the chart.
 - **No Availability on Requests** (Dec 2026): the build drops the hub's Availability fold and its "Get ready" step; approved
   leave from the app still stops a request.
-- **＋ Add from the base** (1 Jan 2027, asked for by GP Music's leader: "add the people from Poipet base into this team … only me"): on a plan's Teams,
-  `#gpBaseBtn` → `#gpBase` (role, Poipet | Siem Reap, search, Add) puts staff outside Worship on the team by hand. Only whoever LEADS the ministry
-  (`isLeaderOf_`, `me.leads`; not an admin or the director who doesn't lead it): `whubStaff` / `whubGuest`. They get a Hub profile with `guest: true`
-  (`g` in `whubIdx`), no way into the Hub, and never a request ("Added by hand"); once they join Worship it becomes an ordinary one. tests/test-worship-base-ui.mjs.
+- **Each role's own + Add** (1 Jan 2027, asked for by GP Music's leader: "add the people from Poipet base into this team … only me", then "in each function"): on a plan's Teams,
+  every role's `.gpAdd` → `#gpBase` for that role: me first, the music team, then staff of Poipet | Siem Reap (`whubStaff` / `whubGuest`), search, or a typed name. Only whoever LEADS the ministry
+  (`isLeaderOf_`, `me.leads`; not an admin or the director who doesn't lead it; they keep the plain +). The music team is asked as always; the leader's own request is accepted at once; anyone else is a Hub
+  profile with `guest: true` (`g` in `whubIdx`), no way into the Hub, never a request ("Added by hand"), an ordinary one once they join Worship. tests/test-worship-base-ui.mjs.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 

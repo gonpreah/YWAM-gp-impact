@@ -270,8 +270,28 @@ function wsHomeHtml_(){
   var text = mine.length===1 ? gpT('You’re on {role} — {service}',{role:roles, service:x.name}) : gpT('You’re on {n} worship services this week',{n:mine.length});
   return '<button class="heroSchedMine" data-goworship="'+esc(x.week)+'" id="wsMine">🎵 '+esc(text)+' ›</button>';
 }
+/* Worship Hub's team in the bell (1 Jan 2027, GP Music's leader): from a week before until it is over, what I play; for the ministry's
+   leader, how next week's team stands. From the boot's `whub`. Dated the day the week's notice began, so Clear holds for good. */
+var WHN_TX={
+  week:{ en:'Worship team, the week from {when}: you’re on {roles}', km:'ក្រុមថ្វាយបង្គំ សប្តាហ៍ចាប់ពី {when}៖ អ្នកជា {roles}' },
+  one:{ en:'Worship team, {when}: you’re on {roles}', km:'ក្រុមថ្វាយបង្គំ {when}៖ អ្នកជា {roles}' },
+  none:{ en:'The worship team for the week from {when} isn’t set yet', km:'ក្រុមថ្វាយបង្គំសម្រាប់សប្តាហ៍ចាប់ពី {when} មិនទាន់បានកំណត់ទេ' },
+  gaps:{ en:'Worship team for the week from {when}: {n} on the team. Nobody yet for: {roles}', km:'ក្រុមថ្វាយបង្គំសម្រាប់សប្តាហ៍ចាប់ពី {when}៖ {n} នាក់។ មិនទាន់មានអ្នកសម្រាប់៖ {roles}' },
+  full:{ en:'Worship team for the week from {when}: {n} on the team, every role filled', km:'ក្រុមថ្វាយបង្គំសម្រាប់សប្តាហ៍ចាប់ពី {when}៖ {n} នាក់ គ្រប់តួនាទីទាំងអស់' }
+};
+function whubNotifItems_(today){
+  var W=S.whubSoon, out=[]; if(!W) return out;
+  var say=function(k, v){ var s=WHN_TX[k][LANG==='km'?'km':'en']; Object.keys(v).forEach(function(x){ s=s.split('{'+x+'}').join(v[x]); }); return s; };
+  var names=function(l){ return (l||[]).map(function(r){ return t(r); }).join(', '); };
+  var go=W.member ? '<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gonumbers="Youth Education|Worship">'+esc(t('Open'))+'</button>' : '';
+  (W.mine||[]).forEach(function(x){ if(x.end<today) return;
+    out.push({ when:wsAddDays_(x.start,-7), text:'🎵 '+say(x.kind==='week'?'week':'one', { when:(x.title?x.title+', ':'')+fmtDateNice_(x.start), roles:names(x.roles) }), actions:go }); });
+  var T=W.team; if(T && T.start>today) out.push({ when:wsAddDays_(T.start,-7), key:'wsteam:'+T.start, text:'🎵 '+say(!T.n?'none':(T.empty||[]).length?'gaps':'full', { when:fmtDateNice_(T.start), n:T.n, roles:names(T.empty) }), actions:go });
+  return out;
+}
 function wsNotifItems_(){
   var out=[], today=todayStr(), tom=wsAddDays_(today, 1);
+  whubNotifItems_(today).forEach(function(it){ out.push(it); });
   ((S.worship && S.worship.mine)||[]).forEach(function(x){
     if(x.date!==today && x.date!==tom) return;
     var roles=x.roles.map(function(r){ return t(r); }).join(', ');

@@ -96,8 +96,8 @@ console.log('=== someone from the base, added by hand by the ministry\'s leader 
 {
   const st = await call('whubStaff', ['sophea', '1234']);
   const ids = (st.people || []).map(x => x.id);
-  ok('the leader picks from staff outside Worship, both campuses', st.ok && ids.includes('st_cafe') && ids.includes('st_pp') && !ids.includes('st_mem') && !ids.includes('st_lead'), ids.join(','));
-  ok('…names, campus and ministry only', Object.keys(st.people[0]).sort().join() === 'added,campus,id,ministry,name,photo');
+  ok('the leader picks from both campuses, the music team and themself too', st.ok && ids.includes('st_cafe') && ids.includes('st_pp') && st.people.find(x => x.id === 'st_mem').member === true && st.people.find(x => x.id === 'st_lead').me === true && !st.people.find(x => x.id === 'st_cafe').member, ids.join(','));
+  ok('…names, campus and ministry only', Object.keys(st.people.find(x => x.id === 'st_cafe')).sort().join() === 'added,campus,id,ministry,name,photo');
   for (const u of ['dara', 'dee', 'ada', 'cal']) ok(u + ' (not its leader) can neither see the list nor add', (await call('whubStaff', [u, '1234'])).err === 'not_authorized' && (await call('whubGuest', [u, '1234', 'st_cafe', true])).err === 'not_authorized');
   const before = await load('sophea', { docs: [], colls: ['people'] });
   ok('the leader adds someone', (await call('whubGuest', ['sophea', '1234', 'st_cafe', true])).ok);
