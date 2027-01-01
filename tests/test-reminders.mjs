@@ -163,6 +163,35 @@ sent = [];
 await api.runReminders(new Date('2026-10-22T02:00:00Z'));   // Thursday 09:00
 const kThu = sent.find((x) => x.url === k.sub.endpoint), kThuB = kThu ? decrypt(k, kThu.opts.body).body : '';
 ok('Thursday: Kanha hears her roles next week — leader, Keys (by id), Vocals at the event (by name)', /Next week on the worship team: Worship leader, Keys, Vocals/.test(kThuB), kThuB.replace(/\n/g, ' / '));
+/* a week before, and the ministry's leader (1 Jan 2027) */
+{
+  const kan = mem.staff.find((x) => x.id === 'st2'), W = 'Youth Education|Worship', st = JSON.parse(mem['whub:siemreap:app/state'].json);
+  const put = (c, o) => { mem['whub:' + c + ':app/state'] = { json: JSON.stringify(o) }; };
+  const hear = async (at) => { mem.pushRun = {}; sent = []; await api.runReminders(new Date(at)); const x = sent.find((y) => y.url === k.sub.endpoint); return x ? decrypt(k, x.opts.body).body : ''; };
+  let b = await hear('2026-10-19T02:00:00Z');
+  ok('a Monday, exactly a week before: her roles and the week', /In one week you serve on the worship team \(the week from Mon 26 Oct\): Worship leader, Keys\./.test(b), b.replace(/\n/g, ' / '));
+  ok('… not being told about the team as a whole: she doesn\'t lead it', !/Worship team for/.test(b));
+  ok('… and not the day after', !/worship team/i.test(await hear('2026-10-20T02:00:00Z')));
+  ok('an event, a week before its own day', /\(Night of worship, Fri 30 Oct\): Vocals/.test(await hear('2026-10-23T02:00:00Z')));
+  kan.leads = [W];
+  ok('its leader hears which roles nobody has', /Worship team for the week from Mon 26 Oct: 3 on it\. Nobody yet for|3 on it, every role filled/.test(b = await hear('2026-10-19T02:00:00Z')), b.replace(/\n/g, ' / '));
+  delete st.teams['2026-10-26'].slots.Drums; put('siemreap', st);
+  ok('… by name', /2 on it\. Nobody yet for: Drums\./.test(b = await hear('2026-10-19T02:00:00Z')), b.replace(/\n/g, ' / '));
+  ok('… again on Thursday while one is empty', /Nobody yet for: Drums/.test(await hear('2026-10-22T02:00:00Z')));
+  put('siemreap', { instruments: ['Keys'], teams: {}, plans: { '2026-10-29': { slots: { Keys: 'Kanha Lim' }, ids: { Keys: 'st2' } } } });
+  ok('no team yet: its leader is told', /The worship team for the week from Mon 26 Oct isn’t set yet/.test(await hear('2026-10-19T02:00:00Z')));
+  ok('put in for one date only: a week before that date', /In one week you serve on the worship team \(Thu 29 Oct\): Keys/.test(await hear('2026-10-22T02:00:00Z')));
+  delete kan.leads; delete mem['whub:siemreap:app/state'];
+  put('poipet', { instruments: ['Bass'], teams: { '2026-10-26': { slots: { Bass: 'Kanha Lim', 'Bass 2': 'Kanha Lim' }, ids: { Bass: 'st2' } } } });
+  ok('added by hand at the other base: reminded too', /\(the week from Mon 26 Oct\): Bass/.test(await hear('2026-10-19T02:00:00Z')));
+  put('poipet', { instruments: ['Bass'], teams: { '2026-10-26': { slots: { Bass: 'Kanha Lim' }, ids: {} } } });
+  ok('… never by a name alone there', !/worship team/i.test(await hear('2026-10-19T02:00:00Z')));
+  const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), ad = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), mon = ad(day, 7 - (new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7);
+  kan.leads = [W]; put('siemreap', { instruments: ['Keys', 'Bass'], teams: { [mon]: { slots: { Keys: 'Kanha Lim' }, ids: { Keys: 'st2' } } } }); delete mem['whub:poipet:app/state'];
+  const w = (await call('getMyBoot', ['kanha', '1234'])).whub;
+  ok('the app\'s own bell gets it: my roles and, for its leader, what is empty', w && w.mine.some((x) => x.start === mon && x.roles.join() === 'Keys') && w.team.start === mon && w.team.empty.join() === 'Worship leader,Bass', JSON.stringify(w));
+  delete kan.leads; mem.pushRun = {}; sent = [];
+}
 delete mem['whub:siemreap:app/state'];
 
 /* ---------- 4c. GP Media's plan: what I film or post today, and a camera to bring back ---------- */

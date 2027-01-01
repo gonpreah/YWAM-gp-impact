@@ -9530,6 +9530,10 @@ const PUSH_TEXT = {
   orVisit: { en: 'A team is coming to {ministry}: {team}, from {date} — see your Calendar', km: 'ក្រុមមួយនឹងមក {ministry}៖ {team} ចាប់ពី {date} — មើលប្រតិទិនរបស់អ្នក' },
   taskAskDone: { en: 'Done — {name} finished what you asked for: {title}', km: 'រួចរាល់ — {name} បានធ្វើអ្វីដែលអ្នកបានស្នើសុំ៖ {title}' },
   wsWeek: { en: 'Next week on the worship team: {roles}. Open GP Music to see the plan.', km: 'សប្តាហ៍ក្រោយ អ្នកនៅក្នុងក្រុមថ្វាយបង្គំ៖ {roles}។ បើក តន្ត្រី GP ដើម្បីមើលផែនការ។' },
+  wsSoon: { en: 'In one week you serve on the worship team ({when}): {roles}.', km: 'មួយសប្តាហ៍ទៀត អ្នកបម្រើក្នុងក្រុមថ្វាយបង្គំ ({whenKm})៖ {roles}។' },
+  wsFull: { en: 'Worship team for {when}: {n} on it, every role filled.', km: 'ក្រុមថ្វាយបង្គំ {whenKm}៖ {n} នាក់ គ្រប់តួនាទីទាំងអស់។' },
+  wsGaps: { en: 'Worship team for {when}: {n} on it. Nobody yet for: {roles}.', km: 'ក្រុមថ្វាយបង្គំ {whenKm}៖ {n} នាក់។ មិនទាន់មានអ្នកសម្រាប់៖ {roles}។' },
+  wsNoTeam: { en: 'The worship team for {when} isn’t set yet. Open GP Music to choose it.', km: 'ក្រុមថ្វាយបង្គំ {whenKm} មិនទាន់បានកំណត់ទេ។ បើក តន្ត្រី GP ដើម្បីជ្រើសរើស។' },
   wsAsk: { en: '{name} asked you to serve on the worship team. Open Worship to say yes or no.', km: '{name} បានសុំឲ្យអ្នកបម្រើក្នុងក្រុមថ្វាយបង្គំ។ បើកការថ្វាយបង្គំ ដើម្បីឆ្លើយ។' },
   ooAsk: { en: '{name} asked you for a 1-on-1. Open Mentorship to set a time.', km: '{name} បានសុំជួបមួយទល់មួយជាមួយអ្នក។ បើកការណែនាំ ដើម្បីកំណត់ពេល។' },
   contractSigned: { en: '{name} signed their staff contract — open their HR profile to approve it.', km: '{name} បានចុះហត្ថលេខាលើកិច្ចសន្យាបុគ្គលិករបស់ពួកគេ — បើកប្រវត្តិរូប HR របស់ពួកគេដើម្បីអនុម័ត។' },
@@ -9741,6 +9745,18 @@ function reminderItems_(s, ctx) {
   /* Thursdays: your roles on next week's worship team (Worship Hub) */
   const wa = ctx.whub && ctx.whub[s.campus], wr = wa ? whubRolesFor_(wa, s) : [];
   if (p.daily && wr.length) out.push({ key: 'wsWeek', params: { roles: wr.join(', ') } });
+  /* exactly a week before: a service week, an event, a one-day swap */
+  if (p.daily) Object.keys(ctx.whubWeek || {}).forEach(function (c) {
+    whubMine_(ctx.whubWeek[c], s, c).forEach(function (b) { out.push({ key: 'wsSoon', params: { ...whubWhen_(b), roles: b.roles.join(', ') } }); });
+  });
+  /* the ministry's leader: how the team for the week stands, a week before it and again on Thursday while a role is empty */
+  const lt = p.daily && ctx.whubTeam && ctx.whubTeam[s.campus];
+  if (lt && isLeaderOf_(s, WS_DEPT, WS_MIN)) {
+    const n = Object.keys(lt.roles).length;
+    if (!n) out.push({ key: 'wsNoTeam', params: whubWhen_(lt) });
+    else if (lt.empty.length) out.push({ key: 'wsGaps', params: { ...whubWhen_(lt), n: n, roles: lt.empty.join(', ') } });
+    else if (ctx.dow !== 4) out.push({ key: 'wsFull', params: { ...whubWhen_(lt), n: n } });
+  }
   if (s.worshipOnly) return out;   // a worship-team-only account hears only this
   if (p.daily && ctx.media && ctx.media[s.campus]) {
     medMine_(ctx.media[s.campus], s.id, ctx.today, ctx.today).slice(0, 3).forEach(function (i) { out.push({ key: i.kind === 'shoot' ? 'mediaFilm' : 'mediaDay', params: { title: i.title, at: [i.time, i.kind === 'shoot' ? i.place : ''].filter(Boolean).join(' · ') } }); });
@@ -9812,6 +9828,53 @@ function whubRolesFor_(ahead, s) {
   if (nm) Object.keys(ahead).forEach(function (k) { if (k.indexOf('nm:') === 0 && k.slice(3).indexOf(nm) > -1) ahead[k].forEach(function (r) { if (roles.indexOf(r) === -1) roles.push(r); }); });
   return roles;
 }
+/* A week ahead (1 Jan 2027, GP Music's leader: "remind them a week before … their specific role or instrument. Remind me as well"):
+   every service week, event and one-day swap from a plan book, as {id, kind, start, end, title, roles: whubWeekAhead_'s map, empty}. */
+function whubBlocks_(st, from, to) {
+  const out = [], days = (Array.isArray(st.services) && st.services.length ? st.services : [{ day: 1 }, { day: 3 }, { day: 4 }]).map(function (v) { return (Number(v && v.day) + 6) % 7; }).filter(function (n) { return n >= 0; }).sort();
+  const day1 = days.length ? days[0] : 0, last = days.length ? days[days.length - 1] : 6, only = { instruments: st.instruments };
+  for (let mon = whubMonday_(from); mon <= to; mon = addDays_(mon, 7)) {
+    const start = addDays_(mon, day1), end = addDays_(mon, last); if (end < from || start > to) continue;
+    const w = {}; w[mon] = (st.teams || {})[mon] || {};
+    const roles = whubWeekAhead_({ ...only, teams: w, leaders: st.leaders, leaderIds: st.leaderIds }, mon), has = [].concat.apply([], Object.keys(roles).map(function (k) { return roles[k]; }));
+    out.push({ id: 'w:' + mon, kind: 'week', start: start, end: end, title: '', roles: roles,
+      empty: ['Worship leader'].concat(Array.isArray(st.instruments) ? st.instruments : []).filter(function (r) { return has.indexOf(r) === -1; }) });
+  }
+  (Array.isArray(st.events) ? st.events : []).forEach(function (e) {
+    if (e && e.date >= from && e.date <= to) out.push({ id: 'e:' + e.id, kind: 'event', start: e.date, end: e.date, title: String(e.title || ''), roles: whubWeekAhead_({ ...only, events: [e] }, whubMonday_(e.date)) });
+  });
+  Object.keys(st.plans || {}).forEach(function (k) {   // someone put in for one date only
+    const p = st.plans[k]; if (!p || k < from || k > to || !Object.keys(p.slots || {}).length) return;
+    const t = {}; t[whubMonday_(k)] = { slots: p.slots, ids: p.ids };
+    const roles = whubWeekAhead_({ ...only, teams: t }, whubMonday_(k)); if (Object.keys(roles).length) out.push({ id: 'd:' + k, kind: 'day', start: k, end: k, title: '', roles: roles });
+  });
+  return out;
+}
+async function whubBooks_() {
+  const out = {};
+  for (const c of CAMPUS_IDS_) {
+    try { const d = await readJSON('whub:' + c + ':app/state', null), st = d && d.json ? JSON.parse(d.json) : null; if (st && typeof st === 'object') out[c] = st; } catch (e) { /* that campus says nothing */ }
+  }
+  return out;
+}
+/* mine, in these blocks: on my own campus by id or by my name as typed, on the other only by id (added by hand) */
+function whubMine_(blocks, s, campus) {
+  return blocks.map(function (b) { const r = campus === s.campus ? whubRolesFor_(b.roles, s) : b.roles['id:' + s.id] || []; return r.length ? { id: campus + ':' + b.id, kind: b.kind, start: b.start, end: b.end, title: b.title, roles: r } : null; }).filter(Boolean);
+}
+/* the boot's `whub`: what I'm on within a week (the bell, teams/26-worship.js), and for the ministry's leader how next week's team stands */
+async function whubSoon_(s) {
+  const today = baseToday_(), books = await whubBooks_(), mine = []; let team = null;
+  Object.keys(books).forEach(function (c) {
+    const bl = whubBlocks_(books[c], today, addDays_(today, 7)); whubMine_(bl, s, c).forEach(function (x) { mine.push(x); });
+    if (c === s.campus && isLeaderOf_(s, WS_DEPT, WS_MIN)) { const w = bl.filter(function (b) { return b.kind === 'week' && b.start > today; })[0]; if (w) team = { start: w.start, n: Object.keys(w.roles).length, empty: w.empty }; }
+  });
+  return { mine: mine, team: team, member: canWhub_(s) };
+}
+const WHUB_MON = [['Jan', 'មករា'], ['Feb', 'កុម្ភៈ'], ['Mar', 'មីនា'], ['Apr', 'មេសា'], ['May', 'ឧសភា'], ['Jun', 'មិថុនា'], ['Jul', 'កក្កដា'], ['Aug', 'សីហា'], ['Sep', 'កញ្ញា'], ['Oct', 'តុលា'], ['Nov', 'វិច្ឆិកា'], ['Dec', 'ធ្នូ']];
+function whubWhen_(b) {
+  const d = new Date(b.start + 'T00:00:00Z'), n = d.getUTCDate(), m = WHUB_MON[d.getUTCMonth()], en = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + n + ' ' + m[0], km = 'ថ្ងៃទី ' + n + ' ខែ' + m[1];
+  return { when: (b.kind === 'week' ? 'the week from ' : b.title ? b.title + ', ' : '') + en, whenKm: (b.kind === 'week' ? 'សប្តាហ៍ចាប់ពី ' : b.title ? b.title + ', ' : '') + km };
+}
 /* netlify/functions/reminders.js, every hour: everyone whose hour it is gets one
    notification with whatever applies to them. `now` is for tests. */
 async function runReminders(now) {
@@ -9864,6 +9927,12 @@ async function runReminders(now) {
         if (st) ctx.whub[c] = whubWeekAhead_(st, nextMon);
       }
     }
+    ctx.whubWeek = {}; ctx.whubTeam = {};
+    const wbooks = await whubBooks_(), in7 = addDays_(today, 7);
+    Object.keys(wbooks).forEach(function (c) {
+      const bl = whubBlocks_(wbooks[c], today, in7); ctx.whubWeek[c] = bl.filter(function (b) { return b.start === in7; });
+      const wk = bl.filter(function (b) { return b.kind === 'week' && b.start > today; })[0]; if (wk && (wk.start === in7 || dow === 4)) ctx.whubTeam[c] = wk;
+    });
     ctx.tech = {}; if (dow === 1) for (const c of CAMPUS_IDS_) ctx.tech[c] = tcDueCount_(opsDoc_(await readJSON('ops:' + c, {})), addDays_(today, 6), today, (await getHosp_(c)).rooms);   // Technical's week: A/Cs and checks
     const bd = await readJSON('beta', {}); ctx.deptMeetOpen = !!(bd.open && bd.open.deptmeet); ctx.deptMeet = {}; if (!(bd.off && bd.off.deptmeet)) for (const c of CAMPUS_IDS_) ctx.deptMeet[c] = await readJSON(dmKey_(c), {});   // a department's meeting today
     ctx.today = today; ctx.media = {};   // GP Media's plan: what is due today, and gear to bring back
@@ -10011,7 +10080,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['whub:poipet:app/state', 'whub:siemreap:app/state', 'appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'pipCare', 'recapFig', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -10631,6 +10700,7 @@ async function getMyBoot(username, pin) {
     structReady: canLead_(s) ? await part(function () { return structReady_(s); }) : null,   // this quarter's structure is arranged and not live yet (the bell, 23-structure.js)
     hospNews: canHosp_(s) ? await part(function () { return hospNews_(s.campus); }) : null,
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
+    whub: await part(function () { return whubSoon_(s); }),   // GP Music: my roles on the worship team within a week, and its leader's next team (the bell)
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
     rota: await part(function () { return rotaMine_(s); }),

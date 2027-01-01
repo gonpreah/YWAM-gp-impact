@@ -1107,6 +1107,7 @@ function applyBoot(d, fromCache){
   /* this week's chores and cooking come with the boot, so My Home's card has its line from
      the first frame (a kept copy from last week is no use — then it asks, as before) */
   S.worship=null;   // the Worship rota (teams/26-worship.js) is replaced by Worship Hub (Dec 2026): no rota line on My Home, no rota reminders in the bell
+  S.whubSoon=d.whub||null;   // GP Music: my roles on the worship team within a week (the bell, 26-worship.js)
   if(d.schedules && d.schedules.ok && typeof dutyWeekOf==='function' && d.schedules.week===dutyWeekOf()){ S.sched = d.schedules; S.schedError = ''; }
   if(d.base && d.base.entries) S.base = d.base;
   /* A boot payload is always the server's view, which for a week still
@@ -1186,7 +1187,7 @@ function logout(){
   S.hosp=null; S.hospLoading=false; S.hospError=''; S.hospForm=null; S.hospBedPick=null; S.hospRoom=null; S.hospBld=null; S.hospMove=null;
   S.lead=null; S.leadErr=''; S.leadForm=null; S.leadLoading=false; S.leadEdit=null;
   S.meet=null; S.meetErr=''; S.meetLoading=false; S.meetBusy=false; S.meetPend=null; S.mt=null;   // the leadership meeting (27-meeting.js)
-  S.worship=null; S.ws=null; S.sched=null; S.schedError=''; S.schedData=null; S.schedEdit=false; S.schedPick=null; S.schedDirty=false;
+  S.worship=null; S.whubSoon=null; S.ws=null; S.sched=null; S.schedError=''; S.schedData=null; S.schedEdit=false; S.schedPick=null; S.schedDirty=false;
   S.hrStaff=null; S.hrLoading=false; S.hrError=''; S.hrSub='home'; S.hrPersonId=null; S.hrSearch=''; S.hrContractForm=null; S.hrArchiveDraft=null; S.hrDue=null; S.hrFollowUps=null; S.hrTab='staff';
   S.cands=null; S.candsLoading=false; S.candsError=''; S.candForm=null; S.candPersonId=null; S.candNoteDraft='';
   S.teamMode='dir'; S.structYear=null; S.structQ=null; S.structCache={}; S.structLoading={}; S.structError={};
