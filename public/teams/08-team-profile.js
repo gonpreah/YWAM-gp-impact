@@ -860,9 +860,9 @@ function claudeCardHtml_(){
   M.forEach(function(x){ h+='<div class="claudeOn" data-claudeconn="'+esc(x.id)+'"><span>✅ '+esc(gpT('{app} · connected {date}',{ app:x.client||'', date:String(x.at||'').slice(0,10) }))+'</span><button class="btn ghost" data-claudeconnoff="'+esc(x.id)+'">'+esc(t('Turn it off'))+'</button></div>'; });
   h+='<details id="claudeHow"'+(M.length?'':' open')+'><summary>'+esc(M.length?t('Connect another Claude'):t('How to connect'))+'</summary>'+
     '<label class="f">'+esc(t('1. Copy this address'))+'</label><input type="text" id="claudeUrl" readonly value="'+esc(claudeUrl_())+'"><button class="btn" id="claudeUrlCopy">'+esc(t('Copy the address'))+'</button>'+
-    '<p>'+esc(t('2. Open claude.ai in a browser and sign in to Claude. Go to Settings → Connectors → Add custom connector.'))+'</p>'+
+    '<p>'+esc(t('2. Open claude.ai in a browser and sign in to Claude. Go to Settings → Connectors → Add custom connector.'))+'</p><a class="btn ghost" id="claudeOpen" href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">'+esc(t('Open Claude’s connectors'))+'</a>'+
     '<p>'+esc(t('3. Name it YWAM GP, paste the address, and tap Add. Then tap Connect.'))+'</p>'+
-    '<p>'+esc(t('4. Sign in to the app and tap Allow. Now ask Claude, for example: “What are my tasks this week?”'))+'</p></details>';
+    '<p>'+esc(t('4. Sign in to the app and tap Allow. Now ask Claude, for example: “What are my tasks this week?”'))+'</p><button class="btn ghost" id="claudeSend">'+esc(t('Send these steps to a teammate'))+'</button></details>';
   h+='<details id="claudeKeyFold"'+(S.claudeNewKey?' open':'')+'><summary>'+esc(t('For Claude Code: a key instead'))+'</summary>';
   if(S.claudeNewKey){
     h+='<p><b>'+esc(t('Your key — copy it now, it won’t be shown again:'))+'</b></p><input type="text" id="claudeKeyOut" readonly value="'+esc(S.claudeNewKey)+'" style="font-family:monospace">'+
@@ -878,6 +878,11 @@ function bindClaudeCard_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   on('claudeUrlCopy', function(){ gpCopyText_(claudeUrl_()); showMsg(t('Copied')); });
   on('claudeUrl', function(){ this.select(); });
+  on('claudeSend', function(){   // the same four steps as words: nothing of mine is in them, each person signs in as themselves
+    var x=t('Connect Claude to the YWAM GP app')+'\n\n'+t('1. Copy this address')+': '+claudeUrl_()+'\n'+t('2. Open claude.ai in a browser and sign in to Claude. Go to Settings → Connectors → Add custom connector.')+'\n'+
+      t('3. Name it YWAM GP, paste the address, and tap Add. Then tap Connect.')+'\n'+t('4. Sign in to the app and tap Allow. Now ask Claude, for example: “What are my tasks this week?”');
+    if(navigator.share) navigator.share({ text:x }).catch(function(){}); else { gpCopyText_(x); showMsg(t('Copied')); }
+  });
   document.querySelectorAll('[data-claudeconnoff]').forEach(function(b){ b.onclick=function(){ if(S.busy) return; if(!gpAsk_(t('Turn off Connect Claude? Claude stops being able to work in the app for you straight away.'))) return;
     S.busy=true; run('connectOff',[S.auth.user,S.auth.pin,b.getAttribute('data-claudeconnoff')], function(r){ S.busy=false; if(r && r.ok){ S.me.mcp=r.mcp; showMsg(t('Turned off')); } else showMsg(t('Could not save')); render(); },
       function(){ S.busy=false; showMsg(t('No connection — try again when you are online.')); }); }; });

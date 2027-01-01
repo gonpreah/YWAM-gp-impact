@@ -11727,3 +11727,6 @@ English buttons, so they stay in English. "Allow" is the button on connect.html 
 - For Claude Code: a key instead
 - The key is like a password. Put it only in Claude Code’s own secure form for this site, never in a chat or a message.
 - Most people don’t need this. It is for people who write code with Claude.
+- Open Claude’s connectors
+- Send these steps to a teammate
+- Connect Claude to the YWAM GP app

@@ -545,7 +545,7 @@ async function claudeKeyOwner_(key) {
    take the line off and it ends at once. What it may do: CONNECT_FNS, run as that person, through the handlers' own rights checks. */
 const CONNECT_BACK = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback'];
 const CONNECT_FNS = new Set(['teamRoster', 'getProjects', 'saveProject', 'getGpTasks', 'saveGpTask', 'saveIssue', 'getRocksNow', 'saveRock', 'getCalendar']);
-const CONNECT_MAX = 5, CONNECT_CODE_MS = 10 * 60000, CONNECT_HOUR_MS = 3600 * 1000, CONNECT_IDLE_MS = 90 * 864e5, CONNECT_GRACE_MS = 5 * 60000;
+const CONNECT_MAX = 5, CONNECT_CODE_MS = 10 * 60000, CONNECT_HOUR_MS = 3600 * 1000, CONNECT_IDLE_MS = 90 * 864e5, CONNECT_GRACE_MS = 60 * 60000;
 function sha_(x) { return crypto.createHash('sha256').update(String(x), 'utf8').digest('hex'); }
 /* may Claude be answered here: its own callback, or a program on the person's own computer (Claude Code) */
 function connectBack_(uri) {
@@ -589,9 +589,10 @@ async function connectOff(username, pin, id) {
   return w && w.ok ? { ok: true, mcp: w.mcp } : (w || { ok: false, err: 'busy' });
 }
 async function connectDrop_(id) { if (/^[a-f0-9]{16}$/.test(String(id || ''))) { try { await store().delete('mcpGrant:' + id); } catch (e) { /* its line is gone: it opens nothing */ } } }
-function connectKeys_(g, id, now) {   // a fresh pair for one connection; g keeps only their hashes
+function connectKeys_(g, id, now) {   // one more pair for a connection; g keeps only their hashes: keys still good, renewals still good (renew), renewals used (was)
   const a = crypto.randomBytes(24).toString('hex'), r = crypto.randomBytes(24).toString('hex');
-  g.was = g.refresh || ''; g.wasAt = now; g.access = sha_(a); g.exp = now + CONNECT_HOUR_MS; g.refresh = sha_(r); g.lastAt = now;
+  g.keys = (g.keys || []).filter(function (k) { return k.exp > now; }).slice(-3).concat([{ h: sha_(a), exp: now + CONNECT_HOUR_MS }]);
+  g.renew = (g.renew || []).concat([sha_(r)]).slice(-4); g.lastAt = now;
   return { access_token: 'gpa_' + id + '_' + a, token_type: 'Bearer', expires_in: CONNECT_HOUR_MS / 1000, refresh_token: 'gpr_' + id + '_' + r, scope: 'app' };
 }
 /* POST /oauth/token. Answers {ok, out} or {ok:false, err} with OAuth's own word for it. */
@@ -620,8 +621,10 @@ async function connectToken(f) {
       const w = await mutateKey_('mcpGrant:' + t[1], {}, function (g) {
         out = null; stolen = false; if (!g.staffId || (f.client_id && f.client_id !== g.clientId) || !(g.lastAt > now - CONNECT_IDLE_MS)) return { abort: true, ok: false };
         staffId = g.staffId; const h = sha_(t[2]);
-        /* the one just replaced, moments ago: an answer lost on the way. Later than that, somebody else has a copy: the connection ends */
-        if (!safeEq_(h, g.refresh)) { stolen = safeEq_(h, g.was) && !(g.wasAt > now - CONNECT_GRACE_MS); if (stolen || !safeEq_(h, g.was)) return { abort: true, ok: false }; }
+        /* a used one again within the hour: its answer was lost on the way, or two of Claude's own renewed at once — both of what they got
+           stay good. Later than that somebody else has a copy: the connection ends */
+        if ((g.renew || []).indexOf(h) > -1) { g.was = (g.was || []).concat(g.renew).slice(-8); g.wasAt = now; g.renew = []; }
+        else { const used = (g.was || []).indexOf(h) > -1; stolen = used && !(g.wasAt > now - CONNECT_GRACE_MS); if (stolen || !used) return { abort: true, ok: false }; }
         out = connectKeys_(g, t[1], now); return { ok: true };
       });
       if (stolen) { await mutateStaff_(function (list) { const r = list.find(function (x) { return x && x.id === staffId; }); if (!r) return { abort: true }; r.mcp = connectListOf_(r).filter(function (x) { return x.id !== t[1]; }); return { ok: true }; }); await connectDrop_(t[1]); return bad; }
@@ -640,9 +643,9 @@ async function connectWho(token, here) {
   return requestScope.run(new Map(), async function () {
     const t = /^gpa_([a-f0-9]{16})_([a-f0-9]{48})$/.exec(String(token || '')); if (!t) return null;
     const g = await readJSON('mcpGrant:' + t[1], {});
-    if (!g.staffId || !(g.exp > Date.now()) || !safeEq_(sha_(t[2]), g.access) || (g.resource && here && g.resource.replace(/\/$/, '') !== here)) return null;
+    if (!g.staffId || !(g.keys || []).some(function (k) { return k.exp > Date.now() && safeEq_(sha_(t[2]), k.h); }) || (g.resource && here && g.resource.replace(/\/$/, '') !== here)) return null;
     const s = await connectOwner_(g.staffId, t[1]);
-    return s ? { id: s.id, name: s.name || '', username: s.username, campus: s.campus || '', dept: s.dept || '', ministry: s.ministry || '', title: orgTitle_(s), admin: !!s.isAdmin, today: baseToday_() } : null;
+    return s ? { id: s.id, name: s.name || '', username: s.username, campus: s.campus || '', dept: s.dept || '', ministry: s.ministry || '', title: orgTitle_(s), admin: !!s.isAdmin, today: baseToday_(), quarter: meetNow_() } : null;
   });
 }
 /* one of the app's own calls, as that person — nothing outside CONNECT_FNS, and every handler checks their rights as ever */
@@ -681,8 +684,8 @@ async function isLoginLocked_(username) {
    account has its own counter blob, loginTry:<username>, written with mutateKey_ and a fresh id per try, so two tries
    never look alike and nobody else's sign-in contends with it. More than LOGIN_GATE_MAX tries in flight or failed within
    the window → refused unchecked; LOGIN_MAX_ATTEMPTS failures → locked for LOGIN_LOCK_MS. A right answer clears it.
-   Made-up usernames write nothing (there is nothing to guess). If the counter can't be written (busy), the check goes
-   ahead the old way rather than refuse a real person. A device token is never held up: it can't be guessed, and
+   Made-up usernames write nothing (there is nothing to guess). If the counter is too busy to write (hundreds of tries at once),
+   the try is refused as if locked. A device token is never held up: it can't be guessed, and
    locking it let anyone sign a Google user out with five bad PINs on their public username. A lock answers 'locked',
    never 'auth', so the page doesn't sign the person out (loginLockedNow_). */
 const LOGIN_GATE_MAX = 20, LOGIN_PENDING_MS = 30 * 1000;   // tries in flight at once (a page's own parallel calls stay well under it)
@@ -704,7 +707,10 @@ async function loginReserve_(username, pin) {
     return { ok: true, id: id };
   });
   if (r && r.locked) { loginMarkLocked_(); return { ok: false, locked: true }; }
-  return r && r.ok ? r : { ok: true };   // busy: go ahead unreserved rather than refuse a real person
+  /* so many tries on this one account at once that none could be counted: nobody signs in like that, so it waits like a lock (1 Jan 2027: under
+     load one of 600 guesses at once went ahead uncounted) */
+  if (r && r.err === 'busy') { loginMarkLocked_(); return { ok: false, locked: true }; }
+  return r && r.ok ? r : { ok: true };
 }
 async function loginSettle_(username, res, good) {
   if (!res || !res.id) return;

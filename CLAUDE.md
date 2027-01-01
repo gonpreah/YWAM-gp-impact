@@ -921,12 +921,12 @@ Everyone on staff can work in the app from ordinary Claude chat. Live, not beta.
   username + PIN → **Allow**. Profile & settings → Connect Claude has the address, the steps, and a line per Claude let in with **Turn it off**
   (`claudeCardHtml_`, `[data-claudeconn]`, `[data-claudeconnoff]` → `connectOff`).
 - **netlify/functions/connect.js** (its own paths: `/mcp`, the two `/.well-known/oauth-…` papers, `/oauth/register`, `/oauth/token`): Model Context Protocol by hand
-  (stateless JSON, no stream, no package) and OAuth 2.1 for public clients. `TOOLS` is what Claude can do — get_me, find_people, projects, tasks, rocks, issues,
-  the calendar; **nothing deletes**. Names become people by `T.person` (two Daras → it asks), teams by `T.place`, a new thing carries a one-time `rid` so a retry
+  (stateless JSON, no stream, no package) and OAuth 2.1 for public clients. `TOOLS` is what Claude can do — get_me, find_people, projects (move too), tasks (create_tasks: a list at once, 20,
+  6.5 s), rocks, issues (solve), the calendar; **nothing deletes**. What the app quietly left out of a save comes back as `heads_up`; texts are refused past what the app keeps, never cut. Names become people by `T.person` (two Daras → it asks), teams by `T.place`, a new thing carries a one-time `rid` so a retry
   makes it once. Errors are plain sentences (`Say`). A new tool needs its app call in `CONNECT_FNS`.
 - **api.js "The Claude connector"**: `connectInfo` / `connectAllow` / `connectOff` (the page), `connectToken` / `connectWho` / `connectRun` (the function). Codes: blob
   `mcpCodes`, ten minutes, one use, PKCE S256, sent only to Claude's own callback or the person's own computer (`CONNECT_BACK`, `connectBack_`). A connection = blob
-  `mcpGrant:<id>` (hashes only: an hour's key and a renewal that changes each time; an old renewal used after 5 minutes ends it; 90 days unused ends it) + a line on
+  `mcpGrant:<id>` (hashes only: an hour's key and a renewal that changes each time; two renewals at once both stay good; a used one again after an hour ends it; 90 days unused ends it) + a line on
   `staff.mcp` (five at most) — the line gone, the person inactive or archived, or a PIN reset: it stops at once. Staff only (`gptAuth_`; never applicants,
   students, teams, worship-only accounts or the board). `connectRun` runs ONLY `CONNECT_FNS`, as that person, so the handlers' own rights checks decide;
   no health, 1-on-1, finance or HR call is in it — **keep it that way**. An admin's Claude sees every team's work; connect.html says so.

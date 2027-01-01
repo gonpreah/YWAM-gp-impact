@@ -11,16 +11,21 @@ const TMP = tmpDir('connector');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
 const mem={};
+/* as Netlify's: slow now and then, and a write only over what was read (onlyIfMatch / onlyIfNew) when asked */
+export const __f={ nap:0, refuse:'' }; const nap=()=>__f.nap?new Promise(r=>setTimeout(r,Math.random()*__f.nap)):null;
+const tag=(k)=>{ const s=JSON.stringify(mem[k]); let h=7; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return '"'+h+'.'+s.length+'"'; };
 export function getStore(){ return {
-  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
-  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  get: async (k,o)=>{ await nap(); return (k in mem)?((o&&o.type==='json')?JSON.parse(JSON.stringify(mem[k])):JSON.stringify(mem[k])):null; },
+  getWithMetadata: async (k,o)=>{ await nap(); if(!(k in mem)) return null; const e=tag(k); return (o&&o.etag===e)?{data:null,etag:e,metadata:{}}:{data:JSON.stringify(mem[k]),etag:e,metadata:{}}; },
+  setJSON: async (k,v,o)=>{ await nap(); if(__f.refuse===k && o){ mem[k]=Object.assign({},mem[k],{ z:Math.random() }); return {modified:false}; }   /* someone else always gets in first */ if(o&&o.onlyIfNew&&k in mem) return {modified:false}; if(o&&o.onlyIfMatch&&(!(k in mem)||o.onlyIfMatch!==tag(k))) return {modified:false};
+    mem[k]=JSON.parse(JSON.stringify(v)); return {modified:true,etag:tag(k)}; },
   delete: async (k)=>{ delete mem[k]; },
 };}
 export const __mem=mem;`);
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
 fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
 for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
-const mem = (await import(TMP + '/node_modules/@netlify/blobs/index.js')).__mem;
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js'), mem = blobs.__mem;
 const api = await import(TMP + '/api.js'), connect = await import(TMP + '/connect.js');
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex'), sha = (x) => crypto.createHash('sha256').update(x).digest('hex');
 const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
@@ -92,7 +97,7 @@ ok('… or its own newest', (await rpc(K.access_token, 'initialize', { protocolV
 ok('a notice gets no answer (202), GET is refused (405), an unknown method says so', (await post('/mcp', { jsonrpc: '2.0', method: 'notifications/initialized' }, { Authorization: 'Bearer ' + K.access_token })).s === 202 &&
   (await fetch(MCP, { headers: { Authorization: 'Bearer ' + K.access_token, Accept: 'text/event-stream' } })).status === 405 && (await rpc(K.access_token, 'nope')).j.error.code === -32601);
 const tools = (await rpc(K.access_token, 'tools/list')).j.result.tools;
-ok('every tool has a title, a schema and says if it only reads', tools.length === 14 && tools.every((t) => t.title && t.description && t.inputSchema.type === 'object' && typeof t.annotations.readOnlyHint === 'boolean'), tools.map((t) => t.name).join());
+ok('every tool has a title, a schema and says if it only reads', tools.length === 18 && tools.every((t) => t.title && t.description && t.inputSchema.type === 'object' && typeof t.annotations.readOnlyHint === 'boolean'), tools.map((t) => t.name).join());
 ok('… and none deletes', !tools.some((t) => /delete|remove|archive/.test(t.name)));
 
 /* ---------- working ---------- */
@@ -119,6 +124,24 @@ r = await tool(K.access_token, 'list_rocks', { team: 'Cafe' }); const R0 = r.roc
 ok('the rocks of this quarter', rk.ok && !!R0 && /^\d{4} Q[1-4]$/.test(r.quarter), JSON.stringify(r));
 r = await tool(K.access_token, 'update_rock', { id: R0 && R0.id, percent: 40, status: 'off_track' }); ok('updating one keeps its owner and note', r.saved && r.rock.percent === 40 && r.rock.status === 'off_track' && r.rock.owner === 'Dara Sok' && r.rock.note === 'why', JSON.stringify(r));
 
+r = await tool(K.access_token, 'get_task', { id: t.task.id }); ok('opening one task', r.title === 'Taste the coffee' && r.steps.length === 2);
+r = await tool(K.access_token, 'create_tasks', { project_id: PID, tasks: [{ title: 'One' }, { title: 'Two', give_to: ['Dara Sok'], due: '2027-02-01' }, { title: 'Three', steps: ['a'] }] });
+ok('a list of tasks at once, in order', r.saved === 3 && r.tasks.map((z) => z.title).join() === 'One,Two,Three' && r.tasks[1].given_to[0] === 'Dara Sok' && mem.gpTasks.tasks.filter((z) => z.projId === PID).length === 4, JSON.stringify(r));
+r = await tool(K.access_token, 'create_tasks', { project_id: PID, tasks: [{ title: 'Four' }, { title: 'Five', give_to: ['Zed'] }] }); ok('… one that can’t be: none is saved, and it says why', /Nobody on staff/.test(r.err) && !mem.gpTasks.tasks.some((z) => z.title === 'Four'), JSON.stringify(r));
+blobs.__f.nap = 12; const many = await Promise.all(Array.from({ length: 12 }, (_, i) => tool(K.access_token, 'create_task', { title: 'At once ' + i, project_id: PID }))); blobs.__f.nap = 0;
+ok('twelve at the same moment: every one is kept', many.every((z) => z.saved) && new Set(mem.gpTasks.tasks.filter((z) => /^At once/.test(z.title)).map((z) => z.title)).size === 12, many.filter((z) => !z.saved).map((z) => z.err).join());
+r = await tool(K.access_token, 'create_rock', { title: 'Train three baristas', owner: 'Dara Sok', quarter: 'next' }); ok('a new rock for my ministry, next quarter', r.saved && r.rock.owner === 'Dara Sok' && r.rock.team === 'Cafe' && r.rock.quarter !== (await tool(K.access_token, 'list_rocks', { team: 'Cafe' })).quarter, JSON.stringify(r));
+ok('… twice is once', (await tool(K.access_token, 'create_rock', { title: 'Train three baristas', owner: 'Dara Sok', quarter: 'next' })).already_there === true);
+r = (await tool(K.access_token, 'list_issues', { team: 'Cafe' })).issues[0]; await tool(K.access_token, 'solve_issue', { id: r.id, decision: 'Buy a bigger one' }); ok('settling an issue', mem.projects.issues.find((z) => z.id === r.id).decision === 'Buy a bigger one' && !(await tool(K.access_token, 'list_issues', { team: 'Cafe' })).issues.length);
+r = await tool(K.access_token, 'create_project', { title: 'Mine alone', team: 'me' }); r = await tool(K.access_token, 'update_project', { id: r.project.id, team: 'Cafe' }); ok('moving a project to my team', r.project.team === 'Cafe', JSON.stringify(r));
+ok('an owner from the other campus is refused, not quietly dropped', /poipet campus/.test((await tool(K.access_token, 'update_project', { id: PID, owner: 'Pich Poipet' })).err) && mem.projects.projects.find((z) => z.id === PID).owner === 'st1');
+r = await tool(K.access_token, 'update_project', { id: PID, people: ['Dara Sok', 'Pich Poipet'] }); ok('someone at the other campus is shown as invited', r.project.people.join() === 'Dara Sok' && (r.project.invited || []).join() === 'Pich Poipet', JSON.stringify(r));
+const DK = (await connectAs('dara')).access_token; r = await tool(DK, 'update_task', { id: t.task.id, due: '', time: '10:00' }); ok('a time with no day: it says it wasn’t kept', /needs a due day/.test(r.heads_up), JSON.stringify(r));
+ok('words too long are refused, not cut', /1200/.test((await tool(K.access_token, 'update_project', { id: PID, note: 'x'.repeat(1300) })).err)); await tool(K.access_token, 'update_project', { id: PID, note: 'y'.repeat(500) });
+ok('… and a long note in a list says it is cut', /\[cut/.test((await tool(K.access_token, 'list_projects', { team: 'Cafe' })).projects.find((z) => z.id === PID).note));
+mem.projects.projects.push({ id: 'pj_far', campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', owner: 'pp1', title: 'Far away', status: 'todo', by: 'pp1', at: '2026-12-01' });
+const AK = (await connectAs('anna')).access_token; ok('an admin sees their own campus unless they ask for the other', !JSON.stringify(await tool(AK, 'list_projects')).includes('Far away') && JSON.stringify(await tool(AK, 'list_projects', { campus: 'poipet' })).includes('Far away'));
+
 /* ---------- saying no, in words ---------- */
 r = await tool(K.access_token, 'create_task', { title: 'x', give_to: ['dara'] }); ok('two Daras: it asks which', /More than one person/.test(r.err) && /Dara Chan/.test(r.err), r.err);
 ok('nobody by that name', /Nobody on staff/.test((await tool(K.access_token, 'create_task', { title: 'x', give_to: ['Zed'] })).err));
@@ -136,11 +159,11 @@ ok('only the named calls, whoever it is', (await run('adminListStaff', [])).err 
 /* ---------- coming back, turning off ---------- */
 const refresh = (tok, more) => form(Object.assign({ grant_type: 'refresh_token', refresh_token: tok, client_id: CID }, more || {}));
 const gid = K.access_token.split('_')[1];
-mem['mcpGrant:' + gid].exp = Date.now() - 1; ok('after an hour the key stops', (await rpc(K.access_token, 'ping')).s === 401);
+mem['mcpGrant:' + gid].keys.forEach((k) => { k.exp = Date.now() - 1; }); ok('after an hour the key stops', (await rpc(K.access_token, 'ping')).s === 401);
 let K2 = (await refresh(K.refresh_token)).j; ok('… and is renewed, both changing', K2.access_token && K2.refresh_token !== K.refresh_token && (await rpc(K2.access_token, 'ping')).s === 200);
-let K3 = (await refresh(K.refresh_token)).j; ok('the same renewal again within minutes (an answer lost) works', !!K3.access_token);
+let K3 = (await refresh(K.refresh_token)).j; ok('the same renewal twice at once: both answers stay good', !!K3.access_token && (await rpc(K2.access_token, 'ping')).s === 200 && (await rpc(K3.access_token, 'ping')).s === 200);
 ok('a renewal for another app is refused', (await refresh(K3.refresh_token, { client_id: 'gpcl_' + 'b'.repeat(24) })).s === 400);
-let K4 = (await refresh(K3.refresh_token)).j; mem['mcpGrant:' + gid].wasAt -= 6 * 60000;
+let K4 = (await refresh(K3.refresh_token)).j; K4 = K4.access_token ? K4 : {}; mem['mcpGrant:' + gid].wasAt -= 61 * 60000;
 ok('an old one used much later ends the connection: someone has a copy', (await refresh(K3.refresh_token)).j.error === 'invalid_grant' && (await rpc(K4.access_token, 'ping')).s === 401 && !mem['mcpGrant:' + gid]);
 K = await connectAs('sopheap'); mem['mcpGrant:' + K.access_token.split('_')[1]].lastAt -= 91 * 864e5; ok('unused for 90 days it is over', (await refresh(K.refresh_token)).j.error === 'invalid_grant');
 K = await connectAs('sopheap'); const me = () => mem.staff.find((z) => z.id === 'st1');
@@ -152,6 +175,8 @@ me().active = false; ok('someone who left: it stops at once', (await rpc(K.acces
 await app('adminResetPin', ['anna', '1234', 'st1', '1234']); ok('an admin’s PIN reset ends it too', (await rpc(K.access_token, 'ping')).s === 401);
 for (let i = 0; i < 6; i++) K = await connectAs('dara'); ok('five at most, the oldest goes', mem.staff.find((z) => z.id === 'st2').mcp.length === 5);
 const pich = await connectAs('pich'); mem['mcpGrant:' + pich.access_token.split('_')[1]].resource = 'https://other.example/mcp'; ok('a key made for another site opens nothing here', (await rpc(pich.access_token, 'ping')).s === 401);
+
+blobs.__f.refuse = 'loginTry:pich'; r = await app('connectInfo', ['pich', '1234', ask().q]); blobs.__f.refuse = ''; ok('when tries come too fast to count, none goes through uncounted — not even the right PIN', !r.me, JSON.stringify(r));
 
 /* ---------- the pages ---------- */
 const browser = await chromium.launch({ executablePath: CHROMIUM }), errors = [], SHOTS = process.env.CN_SHOTS;
@@ -193,7 +218,8 @@ for (const km of [false, true]) {
     const c = await page.$$eval('[data-claudeconn]', (l) => l.length);
     ok('Profile lists each Claude connected, with the address to copy', c === 5 && (await page.inputValue('#claudeUrl')) === MCP);
     await page.click('[data-claudeconnoff]'); await page.waitForFunction(() => document.querySelectorAll('[data-claudeconn]').length === 4); ok('… Turn it off takes one away', mem.staff.find((z) => z.id === 'st2').mcp.length === 4);
-    await page.click('#claudeHow summary');
+    await page.click('#claudeHow summary'); await page.evaluate(() => { navigator.share = (x) => { window._sent = x.text; return Promise.resolve(); }; }); await page.click('#claudeSend');
+    ok('… and sends the steps to a teammate, with nothing of mine in them', await page.evaluate(() => /\/mcp/.test(window._sent) && /Allow/.test(window._sent) && !/dara/i.test(window._sent)));
   }
   if (km) ok('in Khmer the steps are Khmer, and fit a small phone', /[ក-៿]/.test(await page.$eval('#claudeHow p', (e) => e.textContent)) && !(await wide(page)));
   if (SHOTS) await (await page.$('#claudeCard')).screenshot({ path: SHOTS + '/card' + (km ? '-km' : '') + '.png' }); await ctx.close();
