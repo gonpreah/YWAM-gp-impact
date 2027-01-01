@@ -7202,6 +7202,10 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
   background — it used to keep the hidden header's 60px and drop onto the chart.
 - **No Availability on Requests** (Dec 2026): the build drops the hub's Availability fold and its "Get ready" step; approved
   leave from the app still stops a request.
+- **＋ Add from the base** (1 Jan 2027, asked for by GP Music's leader: "add the people from Poipet base into this team … only me"): on a plan's Teams,
+  `#gpBaseBtn` → `#gpBase` (role, Poipet | Siem Reap, search, Add) puts staff outside Worship on the team by hand. Only whoever LEADS the ministry
+  (`isLeaderOf_`, `me.leads`; not an admin or the director who doesn't lead it): `whubStaff` / `whubGuest`. They get a Hub profile with `guest: true`
+  (`g` in `whubIdx`), no way into the Hub, and never a request ("Added by hand"); once they join Worship it becomes an ordinary one. tests/test-worship-base-ui.mjs.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 

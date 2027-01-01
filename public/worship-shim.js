@@ -246,7 +246,15 @@
     isOwner: function () { return Promise.resolve(!!(who && who.owner)); },
     name: function () { return Promise.resolve(who ? who.name : ''); }
   };
-  window.GP_WS = { me: function () { return who; } };
+  /* people from the base, added by hand by the ministry's leader (1 Jan 2027): the list to pick from, and putting one on or off ours */
+  function mine_(fn, args) { return api(fn, [auth && auth.user, auth && auth.pin].concat(args || [])).then(function (d) { if (!d || !d.ok) throw new Error((d && d.err) || 'could_not_save'); return d; }); }
+  window.GP_WS = { me: function () { return who; },
+    staff: function () { return mine_('whubStaff'); },
+    guest: function (id, on) {
+      return mine_('whubGuest', [id, !!on]).then(function () {
+        return mine_('whubLoad', [{ docs: Object.keys(want.docs), colls: Object.keys(want.colls) }, rev]);
+      }).then(function (d) { take(d, false); });
+    } };
   /* the hub's title ("YWAM SIEM REAP"): on its own page it goes back to My Home in the app; inside My Ministry, to Plans */
   window.gpLogo = function () { if (EMBED) { if (typeof go === 'function') go('plans'); } else location.href = 'teams.html'; };
   window.GP_CLAUDE = {

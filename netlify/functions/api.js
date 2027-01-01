@@ -34665,7 +34665,7 @@ async function whubEnsurePeople_(campus) {
   const idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} }), P = idx.p || {};
   const missing = (await getStaff_()).filter(function (x) {
     return x.campus === campus && x.active !== false && !x.archived && !isPortalApplicant_(x) &&
-      (memberOf_(x, WS_DEPT, WS_MIN) || isLeaderOf_(x, WS_DEPT, WS_MIN)) && !P['people/' + x.id];
+      (memberOf_(x, WS_DEPT, WS_MIN) || isLeaderOf_(x, WS_DEPT, WS_MIN)) && (!P['people/' + x.id] || P['people/' + x.id].g);   // g: added by hand before they joined
   });
   if (!missing.length) return;
   await Promise.all(missing.map(function (x) {
@@ -34673,7 +34673,7 @@ async function whubEnsurePeople_(campus) {
   }));
   await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (ix) {
     ix.rev = (ix.rev || 0) + 1; if (!ix.p || typeof ix.p !== 'object') ix.p = {};
-    missing.forEach(function (x) { if (!ix.p['people/' + x.id]) ix.p['people/' + x.id] = { r: ix.rev }; });
+    missing.forEach(function (x) { if (!ix.p['people/' + x.id] || ix.p['people/' + x.id].g) ix.p['people/' + x.id] = { r: ix.rev }; });
     return { ok: true };
   });
 }
@@ -34682,7 +34682,8 @@ async function whubEnsurePeople_(campus) {
    profile, marked leave:true, never saved), and nobody can be asked to serve on one (whubSet, below).
    Only the dates leave the server: never the reason or the kind of leave. */
 async function whubAway_(campus) {
-  const ids = {}; (await getStaff_()).forEach(function (x) { if (x.campus === campus) ids[x.id] = true; });
+  const P = (await readJSON('whubIdx:' + campus, { rev: 0, p: {} })).p || {};
+  const ids = {}; (await getStaff_()).forEach(function (x) { const g = P['people/' + x.id]; if (x.campus === campus || (g && g.g && !g.del)) ids[x.id] = true; });
   const from = new Date(Date.parse(baseToday_() + 'T00:00:00Z') - 14 * 86400000).toISOString().slice(0, 10);
   const out = {};
   (await getTrips_()).forEach(function (t) {
@@ -34738,13 +34739,42 @@ async function whubInvite(username, pin, p) {
   await writeJSON('invites', rows.slice(0, 200));
   return { ok: true, token: token, invite: inviteOut_(rec) };
 }
+/* Someone from the base on the team, added by hand (1 Jan 2027, GP Music's leader): staff who are not in Worship can be put on a
+   plan. Only whoever LEADS the ministry (isLeaderOf_ — not its members, and not an admin or the director who doesn't lead it).
+   They get a profile in the Hub (`guest: true`; `g` in the index) and nothing else: no way into the Hub, so no request to answer.
+   whubStaff lists who can be added, both campuses; whubGuest puts one on the list or takes them off it. */
+function whubAddable_(x, campus) {
+  return x.active !== false && !x.archived && !isApplicant_(x) && !(x.campus === campus && (memberOf_(x, WS_DEPT, WS_MIN) || isLeaderOf_(x, WS_DEPT, WS_MIN)));
+}
+async function whubStaff(username, pin) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s; if (!isLeaderOf_(s, WS_DEPT, WS_MIN)) return { ok: false, err: 'not_authorized' };
+  const P = (await readJSON('whubIdx:' + s.campus, { rev: 0, p: {} })).p || {};
+  return { ok: true, campus: s.campus, people: (await getStaff_()).filter(function (x) { return whubAddable_(x, s.campus); }).map(function (x) {
+    const e = P['people/' + x.id];
+    return { id: x.id, name: x.name || '', campus: x.campus || '', ministry: x.ministry || '', photo: photoOf_(x), added: !!(e && !e.del) };
+  }).filter(function (x) { return x.name; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }) };
+}
+async function whubGuest(username, pin, staffId, on) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s; if (!isLeaderOf_(s, WS_DEPT, WS_MIN)) return { ok: false, err: 'not_authorized' };
+  const x = (await getStaff_()).find(function (r) { return r.id === String(staffId || ''); }), path = x ? 'people/' + x.id : '', key = 'whub:' + s.campus + ':' + path;
+  if (!x || (on && !whubAddable_(x, s.campus))) return { ok: false, err: 'not_found' };
+  const e = ((await readJSON('whubIdx:' + s.campus, { rev: 0, p: {} })).p || {})[path];
+  if (on ? e && !e.del : !e || e.del) return { ok: true };   // already so
+  if (!on && !e.g) return { ok: false, err: 'not_guest' };   // a Worship member's own profile is not taken off here
+  if (on) await writeJSON(key, { name: x.name || '', main: '', tags: [], other: '', notes: '', photo: photoData_(x), unavail: {}, updated: Date.now(), guest: true });
+  else try { await store().delete(key); } catch (err) { /* already gone */ }
+  await whubMark_(s.campus, path, !on, true);
+  return { ok: true };
+}
 async function whubLoad(username, pin, want, since) {
   const g = await whubGate_(username, pin); if (g.err) return g.err;
   if (!Number(since)) await whubEnsurePeople_(g.s.campus);
   const s = g.s, campus = s.campus, idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} });
   const P = idx.p && typeof idx.p === 'object' ? idx.p : {};
   const out = { ok: true, rev: idx.rev || 0, docs: {}, colls: {},
-    me: { id: s.id, name: s.name, photo: photoData_(s), lead: whubLead_(s), owner: whubLead_(s), campus: campus } };
+    me: { id: s.id, name: s.name, photo: photoData_(s), lead: whubLead_(s), owner: whubLead_(s), leads: isLeaderOf_(s, WS_DEPT, WS_MIN), campus: campus } };
   out.away = await whubAway_(campus);
   const n = Number(since) || 0;
   if (n && n === out.rev) return out;
@@ -34764,11 +34794,12 @@ async function whubLoad(username, pin, want, since) {
   }));
   return out;
 }
-async function whubMark_(campus, path, del) {
+async function whubMark_(campus, path, del, guest) {
   let rev = 0;
   await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (idx) {
     idx.rev = (idx.rev || 0) + 1; if (!idx.p || typeof idx.p !== 'object') idx.p = {};
     idx.p[path] = del ? { r: idx.rev, del: true } : { r: idx.rev };
+    if (guest) idx.p[path].g = true;
     rev = idx.rev; return { ok: true };
   });
   return rev;
@@ -37630,6 +37661,8 @@ const HANDLERS = {
   whubSet: function (a) { return whubSet(a[0], a[1], a[2], a[3]); },
   whubDel: function (a) { return whubDel(a[0], a[1], a[2]); },
   whubImport: function (a) { return whubImport(a[0], a[1], a[2]); },
+  whubStaff: function (a) { return whubStaff(a[0], a[1]); },
+  whubGuest: function (a) { return whubGuest(a[0], a[1], a[2], !!a[3]); },
   whubInvite: function (a) { return whubInvite(a[0], a[1], a[2]); },
   cafeGet: function (a) { return cafeGet(a[0], a[1], a[2]); },
   schoolCheck: function (a) { return schoolCheck(a[0], a[1], a[2], a[3], a[4]); },
