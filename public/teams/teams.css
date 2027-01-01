@@ -10557,3 +10557,4 @@ body.gdTyping #gdPage { padding-bottom:80vh; }
 #claudeCard details { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; }
 #claudeCard summary { cursor:pointer; font-weight:700; }
 #claudeCard details p { margin:10px 0 0; }
+#claudeCard #claudeOpen { display:block; text-align:center; text-decoration:none; margin:10px 0 0; }

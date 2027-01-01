@@ -42,7 +42,7 @@ mem.oneOnOnes = [
   { id: 'o4', fromId: 'k1', toId: 'ncd', menteeId: 'k1', status: 'accepted' }
 ];
 mem.lastSeen = { days: { i1: [day(3)], i2: [], k1: [day(4), day(6)] } };
-mem['fin2:siemreap'] = { rev: 1, state: { debt: { asOf: day(28), people: [{ name: 'Ian Abroad', staffId: 'i1', b: [100, 50] }, { name: 'Kim Khmer', staffId: 'k1', tot: 30 }] } } };
+mem['fin2:siemreap'] = { rev: 1, state: { debt: { asOf: new Date(now.getTime() - 28 * 864e5).toISOString().slice(0, 10), people: [{ name: 'Ian Abroad', staffId: 'i1', b: [100, 50] }, { name: 'Kim Khmer', staffId: 'k1', tot: 30 }] } } };
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra).slice(0, 400) : '')); } }
