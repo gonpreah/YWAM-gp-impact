@@ -10086,3 +10086,14 @@ goal prayed for, and a bar. **Nobody types where we are**: `ygCount_` counts it 
 number with no goal is a "?" to pray over. The goals (and, if the app's is wrong, last year's figure) are set by `visionEditor_`: YWAM GP's leadership team and admins. Khmer above English in
 either language. Blob `yearGoals`; this year's stay up until 31 December, next year's beside them from November (`ygYears_`). Never commit the real numbers. **The vision on My Home** (`visionHomeHtml_`, 58-vision.js, `#vsHome`; Uriah: "no one ever sees it"): one line under the card, folded, for all staff once the
 beta part `vision` is open; ← from the whole plan goes back there (`S.vsFrom`). tests/test-yeargoals.mjs (`YG_SHOTS=<folder>`). sw.js SHELL v115.
+
+## Calmer notifications (1 Jan 2027, Uriah: "make the notifications less annoying")
+This replaces what the reminder notes above say where they differ.
+- **The daily reminder comes only on a day with something to say.** Gone: "your check-in for today isn't in yet" (that check-in was removed in Oct 2026, so it nagged everyone who ticked no
+  habit, every day) and the plain "read ten minutes". The weekly health check-in is said on Tuesday and once more on Friday; sign-ups waiting on Mondays and Thursdays (each new one still tells admins
+  at once); 1-on-1s behind from the 15th, Mondays, one line for everyone (`oneononeAll`); a 360 waiting on Mondays; this month's book once a month. Four lines and "… and n more" (`PUSH_LINES`).
+- **Right away is for what waits on you.** News (`PUSH_LATER` in api.js) is held and rides along with the person's daily reminder; from 9 at night to 7 in the morning (`pushNight_`, Cambodia) everything is
+  held and said once at 7. Blob `pushHeld` (`pushHold_`, sent by `runReminders`, dropped after three days); the bell has it all meanwhile. A new push that needs nothing from them goes in `PUSH_LATER`.
+- **Several of one kind are one notification and one buzz** (sw.js `push`: the newest lines together, `renotify` only for the daily one).
+- **The pop-up** (`gpPopNew_`): only items with a button, and announcements (`pop:true`), at most one card in `GP_POP_GAP` (30 minutes, `gp-pop-at`; tests: `S.popGap`). The bell's HR lines come back weekly, not daily.
+- tests/test-reminders.mjs (pinned to ten in the morning: at night nothing is sent right away), test-popup-ui.mjs. Khmer §335.

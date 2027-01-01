@@ -2511,12 +2511,12 @@ function remindersCardHtml_(){
   var mentor=(S.mentees||[]).length>0;
   h+='<p class="hint" style="margin:0 0 8px">✓ '+esc(t('Reminders are on for this phone.'))+'</p>'+
     '<label class="f" for="remHour">'+esc(t('Remind me at'))+'</label><select id="remHour">'+opts+'</select>'+
-    box('remAlerts', pr.alerts!==false, t('Right away: 1-on-1 requests and times, mentor requests, leave'))+
-    box('remDaily', pr.daily!==false, t('When today’s check-in isn’t in'))+
+    box('remAlerts', pr.alerts!==false, t('Right away: when someone is waiting for you'))+'<div class="hint" id="remNight" style="margin:-2px 0 6px">'+esc(t('Nothing buzzes from 9 at night to 7 in the morning.'))+'</div>'+
+    box('remDaily', pr.daily!==false, t('The weekly check-in, and what is on for you today'))+
     (mentor ? box('remOne', pr.oneonone!==false, t('When my 1-on-1s with a mentee are behind (Mondays)')) : '')+
-    (S.me.isAdmin ? box('remAdmin', pr.admin!==false, t('When sign-ups are waiting for approval')) : '')+
+    (S.me.isAdmin ? box('remAdmin', pr.admin!==false, t('When sign-ups are waiting for approval (Mondays and Thursdays)')) : '')+
     ((S.me.isAdmin || S.me.hr) ? box('remHr', pr.hr!==false, t('When contracts end soon (Mondays)')) : '')+
-    box('remRead', pr.reading!==false, t('A weekly nudge to read ten minutes'))+
+    box('remRead', pr.reading!==false, t('This month’s book, once a month'))+
     '<label class="f" for="remReadDay">'+esc(t('Reading day'))+'</label><select id="remReadDay">'+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map(function(d, i){ return '<option value="'+i+'"'+((pr.readDay==null?6:pr.readDay)===i?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select>'+
     '<div class="kmrActs"><button class="btn ghost" id="remTest">'+esc(t('Send me a test'))+'</button><button class="btn ghost" id="remOff">'+esc(t('Turn off'))+'</button></div></div>';
   return h;

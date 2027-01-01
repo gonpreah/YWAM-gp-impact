@@ -1108,7 +1108,7 @@ function notifItems_(){
      through t()/gpT like the rest of this list; only the "Announcement"
      label is translated. */
   (S.broadcasts||[]).forEach(function(b){
-    items.push({ when:b.created, text:'📣 '+t('Announcement')+': '+b.text });
+    items.push({ when:b.created, pop:true, text:'📣 '+t('Announcement')+': '+b.text });
   });
   (S.mentorRequests||[]).forEach(function(p){ items.push({ when:p.mentorAskedAt||p.created||todayStr(), key:'mentor:'+p.id, text:gpT('{name} asks you to be their mentor', {name:p.name}), actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gomentorship="1">'+esc(t('Open'))+'</button>' }); });
   if(typeof apNotifItems_==='function') items=items.concat(apNotifItems_());   // app problems: reported to an admin, fixed for whoever sent it
@@ -1169,13 +1169,13 @@ function notifItems_(){
      actually added: `sticky`, so Clear all can't hide it (Dec 2026; it used to be dated "now" for the same effect).
      bellOnly: true for nearly every existing account at once, so an inline card on My Home would be permanent,
      above-the-fold clutter for almost everybody — the bell (and its dot) is visible enough. */
-  /* HR reminders — for an admin or anyone with HR. Dated today (not now),
-     so Clear hides them until tomorrow and they come back while the work
-     is still waiting: a contract to renew, a candidate to follow up. */
+  /* HR reminders — for an admin or anyone with HR. Dated this week's Monday, so Clear hides them until next week
+     (it was until tomorrow, before 1 Jan 2027) and they come back while the work is still waiting. */
   if(S.me && (S.me.isAdmin || S.me.hr)){
+    var hrMon=isoDateOf_(new Date(weekBounds_(thisWeek()).from));
     var hrBtn='<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gohr="1">'+esc(t('Open HR'))+'</button>';
-    if(S.hrDue) items.push({ when:todayStr()+'T23:59:59.000Z', text: S.hrDue===1 ? t('1 staff contract is due for renewal') : gpT('{n} staff contracts are due for renewal',{n:S.hrDue}), actions:hrBtn });
-    if(S.hrFollowUps) items.push({ when:todayStr()+'T23:59:58.000Z', text: S.hrFollowUps===1 ? t('1 candidate follow-up is due') : gpT('{n} candidate follow-ups are due',{n:S.hrFollowUps}), actions:hrBtn });
+    if(S.hrDue) items.push({ when:hrMon+'T23:59:59.000Z', text: S.hrDue===1 ? t('1 staff contract is due for renewal') : gpT('{n} staff contracts are due for renewal',{n:S.hrDue}), actions:hrBtn });
+    if(S.hrFollowUps) items.push({ when:hrMon+'T23:59:58.000Z', text: S.hrFollowUps===1 ? t('1 candidate follow-up is due') : gpT('{n} candidate follow-ups are due',{n:S.hrFollowUps}), actions:hrBtn });
   }
   /* SR Hospitality (the Hospitality ministry and admins): a team's dates changed and its booking moved,
      or someone left and their bed came free — each until someone taps Got it there (Nov 2026). */

@@ -9347,7 +9347,6 @@ const PUSH_TEXT = {
   mediaOut: { en: '“{title}” is out! Have a look and share it.', km: '«{title}» បានបង្ហោះហើយ! សូមមើល និងចែករំលែក។' },
   libMonthNew: { en: 'This month’s book: {title}. Ten minutes in the Library.', km: 'សៀវភៅប្រចាំខែនេះ៖ {title}។ ដប់នាទីនៅក្នុងបណ្ណាល័យ។' },
   libMonth: { en: 'Ten minutes for this month’s book? {title}', km: 'ដប់នាទីសម្រាប់សៀវភៅប្រចាំខែនេះ? {title}' },
-  libRead: { en: 'Ten minutes for a book? Pick up where you left off in the Library.', km: 'ដប់នាទីសម្រាប់សៀវភៅមួយ? បន្តអានពីកន្លែងដែលអ្នកឈប់នៅក្នុងបណ្ណាល័យ។' },
   libRec: { en: '{name} thinks you’d like “{title}”.', km: '{name} គិតថាអ្នកនឹងចូលចិត្ត «{title}»។' },
   libComment: { en: '{name} commented on your note in “{title}”.', km: '{name} បានបញ្ចេញមតិលើកំណត់ចំណាំរបស់អ្នកក្នុង «{title}»។' },
   libMentorNote: { en: '{name} shared a note with you from “{title}”.', km: '{name} បានចែករំលែកកំណត់ចំណាំមួយជាមួយអ្នកពី «{title}»។' },
@@ -9361,7 +9360,8 @@ const PUSH_TEXT = {
   structServe: { en: 'From Q{q} {year} you serve in {where}. Open My Ministry.', km: 'ចាប់ពីត្រីមាសទី {q} ឆ្នាំ {year} អ្នកបម្រើនៅ {where}។ សូមបើក កិច្ចការបម្រើរបស់ខ្ញុំ។' },
   structServeLead: { en: 'From Q{q} {year} you serve in {where} and lead {lead}. Open My Ministry.', km: 'ចាប់ពីត្រីមាសទី {q} ឆ្នាំ {year} អ្នកបម្រើនៅ {where} ហើយដឹកនាំ {lead}។ សូមបើក កិច្ចការបម្រើរបស់ខ្ញុំ។' },
   fastDay: { en: 'Day {n} of {title}: {focus}', km: 'ថ្ងៃទី {n} នៃ {title}៖ {focus}' },
-  daily: { en: 'Your check-in for today isn’t in yet.', km: 'ការរាយការណ៍ប្រចាំថ្ងៃរបស់អ្នកសម្រាប់ថ្ងៃនេះ មិនទាន់មាននៅឡើយទេ។' },
+  more: { en: '… and {n} more in the app.', km: '… និង {n} ទៀតក្នុងកម្មវិធី។' },
+  oneononeAll: { en: '1-on-1s still to have this month: {names}.', km: 'ការជួបមួយទល់មួយដែលនៅសល់ក្នុងខែនេះ៖ {names}។' },
   oneonone: { en: '{n} of 2 1-on-1s with {name} this month.', km: 'ជួបមួយទល់មួយជាមួយ {name} បាន {n} ក្នុងចំណោម 2 ដងក្នុងខែនេះ។' },
   appRep: { en: '{name} reported a problem in the app: {title}', km: '{name} បានរាយការណ៍បញ្ហាក្នុងកម្មវិធី៖ {title}' },
   appRepDone: { en: 'Fixed in the app: {title}', km: 'បានជួសជុលក្នុងកម្មវិធី៖ {title}' },
@@ -9383,7 +9383,7 @@ const PUSH_TEXT = {
   somdSigned: { en: '{name} signed off your project. Well done!', km: '{name} បានបញ្ជាក់គម្រោងរបស់អ្នក។ ធ្វើបានល្អ!' },
   big3: { en: '{name} put this in your big 3 goals: {title}', km: '{name} បានដាក់នេះក្នុងគោលដៅធំទាំង ៣ របស់អ្នក៖ {title}' },
   projIn: { en: '{name} asks you to join “{title}”', km: '{name} សុំឱ្យអ្នកចូលរួម “{title}”' },
-  shareNo: { en: '{name} said no to “{title}”', km: '{name} បានបដិសេធ “{title}”' },
+  listNo: { en: '{name} said no to “{title}”', km: '{name} បានបដិសេធ “{title}”' },
   shareLeft: { en: '{name} left “{title}”', km: '{name} បានចាកចេញពី “{title}”' },
   projYours: { en: '{name} moved a project to you: {title}', km: '{name} បានប្ដូរគម្រោងមួយមកអ្នក៖ {title}' },
   taskRemind: { en: '{name} is reminding you: {title}', km: '{name} កំពុងរំលឹកអ្នក៖ {title}' },
@@ -9486,6 +9486,19 @@ function pushPrefsOf_(s) {
    happens — a 1-on-1 asked for or set, a mentor request, leave asked for or decided — to that
    person's phones, if reminders are set up and they haven't turned these off ("alerts").
    params(lang) gives the words' {placeholders} in the phone's language. Never throws. */
+/* Fewer buzzes (1 Jan 2027, Uriah: "make the notifications less annoying"). Right away is for what someone is waiting on you
+   for. PUSH_LATER is only news: it rides along with the person's one daily reminder. And from PUSH_NIGHT_FROM to
+   PUSH_NIGHT_TO (Cambodia) nothing buzzes: what came in is said together at PUSH_NIGHT_TO. Held in blob pushHeld =
+   {staffId: [{en, km, url, until 'daily' | 'morning', at}]}, sent by runReminders; the bell has it all meanwhile. */
+const PUSH_LATER = { libMonthNew: 1, libRec: 1, libPlan: 1, libComment: 1, libMentorNote: 1, mediaYes: 1, mediaOut: 1, taskAskDone: 1, taskDeclined: 1,
+  listShared: 1, listNo: 1, shareLeft: 1, big3: 1, issueSettled: 1, appRepDone: 1, pipSelf: 1, supShareYes: 1, basePaid: 1 };
+const PUSH_NIGHT_FROM = 21, PUSH_NIGHT_TO = 7, PUSH_HELD_MAX = 30, PUSH_LINES = 4;
+function pushNight_(at) { const h = new Date(at.getTime() + 7 * 3600 * 1000).getUTCHours(); return h >= PUSH_NIGHT_FROM || h < PUSH_NIGHT_TO; }
+async function pushHold_(staffId, key, params, url, until) {
+  const say = function (lang) { return pushText_(key, lang, typeof params === 'function' ? params(lang) : (params || {})); };
+  const row = { en: say('en'), km: say('km'), url: url || 'teams.html', until: until, at: new Date().toISOString() };
+  await mutateKey_('pushHeld', {}, function (d) { const l = (Array.isArray(d[staffId]) ? d[staffId] : []).filter(function (x) { return x.en !== row.en; }); l.push(row); d[staffId] = l.slice(-PUSH_HELD_MAX); return { ok: true }; });
+}
 async function pushNow_(staffId, key, params, url) {
   try {
     const keys = await pushKeys_(); if (!keys) return 0;
@@ -9493,6 +9506,9 @@ async function pushNow_(staffId, key, params, url) {
     if (!subs.length) return 0;
     const who = (await getStaff_()).find(function (r) { return r.id === staffId; });
     if (!who || who.active === false || who.archived || !pushPrefsOf_(who).alerts) return 0;
+    /* news that needs nothing from them waits for their daily reminder; anything in the night waits for the morning */
+    const wait = PUSH_LATER[key] ? 'daily' : pushNight_(new Date()) ? 'morning' : '';
+    if (wait) { await pushHold_(staffId, key, params, url, wait); return 0; }
     let sent = 0; const gone = [];
     for (const sub of subs) {
       const p = typeof params === 'function' ? params(sub.lang) : (params || {});
@@ -9599,23 +9615,26 @@ function reminderItems_(s, ctx) {
   const tw = ctx.monday && ctx.tech && ctx.tech[s.campus];
   if (p.daily && tw && tw.acs + tw.checks && (memberOf_(s, 'Skills Training', 'Technical') || isLeaderOf_(s, 'Skills Training', 'Technical'))) out.push({ key: 'techWeek', params: { a: tw.acs, c: tw.checks } });
   if (p.daily && ctx.deptMeet && ctx.deptMeet[s.campus] && (ctx.deptMeetOpen || s.isAdmin) && dmGlanceOf_(s, ctx.deptMeet[s.campus]).some(function (m) { return m.day === ctx.dow && m.last !== ctx.today; })) out.push({ key: 'deptToday' });
-  if (p.daily && !ctx.loggedToday[s.id]) out.push({ key: 'daily' });
-  /* the weekly health check-in is done together at Tuesday's staff meeting (Nov 2026, Andrew): from Tuesday
-     to the end of the week, while this week's isn't in (the anonymous token only — nobody else learns who) */
-  if (p.daily && ctx.checkinDue && !(s.surveyToken && ctx.checkedIn[s.surveyToken])) out.push({ key: ctx.tuesday ? 'weeklyTue' : 'weekly' });
-  if (p.oneonone && ctx.monday && ctx.dayOfMonth >= 8) {
+  /* the weekly health check-in is done together at Tuesday's staff meeting (Nov 2026, Andrew): said on Tuesday and once more on
+     Friday while this week's isn't in (the anonymous token only — nobody else learns who). Until 1 Jan 2027 it came every day,
+     with a line about a daily check-in that no longer exists. */
+  if (p.daily && (ctx.tuesday || ctx.dow === 5) && !(s.surveyToken && ctx.checkedIn[s.surveyToken])) out.push({ key: ctx.tuesday ? 'weeklyTue' : 'weekly' });
+  if (p.oneonone && ctx.monday && ctx.dayOfMonth >= 15) {   // from the middle of the month, and one line however many people
+    const behind = [];
     ctx.staff.filter(function (m) { return m.mentorId === s.id && m.mentorStatus === 'approved' && m.active !== false && !m.archived; }).forEach(function (m) {
       const n = ctx.held[s.id + '|' + m.id] || 0;
-      if (n < OO_PER_MONTH) out.push({ key: 'oneonone', params: { n: n, name: String(m.name || '').split(' ')[0] } });
+      if (n < OO_PER_MONTH) behind.push({ n: n, name: String(m.name || '').split(' ')[0] });
     });
+    if (behind.length === 1) out.push({ key: 'oneonone', params: behind[0] });
+    else if (behind.length) out.push({ key: 'oneononeAll', params: { names: behind.map(function (b) { return b.name; }).join(', ') } });
   }
-  if (p.admin && s.isAdmin && ctx.waiting) out.push({ key: 'admin', params: { n: ctx.waiting } });
+  if (p.admin && s.isAdmin && ctx.waiting && (ctx.monday || ctx.dow === 4)) out.push({ key: 'admin', params: { n: ctx.waiting } });
   const hrN = hrCampusOnly_(s) && ctx.staff ? hrDueCount_(ctx.staff.filter(function (r) { return hrSees_(s, r); })) : ctx.hrDue;   // Campus Leadership: their campus
   if (p.hr && canHR_(s) && ctx.monday && hrN) out.push({ key: 'hr', params: { n: hrN } });
   /* 360 reviews, with the daily reminder: one waiting for your feedback; on Mondays, your plan's quarterly review */
   if (p.daily && ctx.p360) {
     const asked = ctx.p360.filter(function (r) { return r.reviewers.indexOf(s.id) > -1 && !p360Closed_(r) && r.done.indexOf(s.id) === -1 && (r.declined || []).indexOf(s.id) === -1; }).length;
-    if (asked) out.push({ key: 'p360ask', params: { n: asked } });
+    if (asked && ctx.monday) out.push({ key: 'p360ask', params: { n: asked } });
     if (ctx.monday && ctx.p360.some(function (r) { return r.subjectId === s.id && r.plan && r.plan.actions && r.plan.actions.length && !(r.plan.reviews || {})[ctx.quarter]; })) out.push({ key: 'p360plan', params: { q: ctx.quarter.replace('-Q', ' Q') } });
   }
   /* the campus's fast, for those who joined it: the day's focus, until they tick the day */
@@ -9624,11 +9643,10 @@ function reminderItems_(s, ctx) {
     const fp = (fc.fast.plan || [])[fc.n - 1] || {};
     out.push({ key: 'fastDay', params: { n: fc.n, title: fc.fast.title, focus: fp.focus || fc.fast.theme || '' } });
   }
-  /* the Library, once a week on the day they chose: this month's book while they haven't read it, else a plain nudge */
-  if (p.reading && ctx.dow === p.readDay) {
+  /* the Library, once a month — the first of the day they chose: this month's book while they haven't read it */
+  if (p.reading && ctx.dow === p.readDay && ctx.dayOfMonth <= 7) {
     const m = ((ctx.club || {}).month || {})[s.campus];
     if (m && m.bookId && !cleanLibRead_(s.libRead)[m.bookId]) out.push({ key: 'libMonth', params: { title: m.title || '' } });
-    else out.push({ key: 'libRead' });
   }
   return out;
 }
@@ -9683,8 +9701,6 @@ async function runReminders(now) {
     const run = await readJSON('pushRun', {});
     if (run.slot === today + 'T' + hour) return { ok: true, sent: 0, skipped: 'already_ran' };
     const staff = (await getStaff_()).filter(function (r) { return !isApplicant_(r) || r.worshipOnly; });
-    const daily = await getDaily_(), loggedToday = {};
-    daily.forEach(function (r) { if (r.date === today) loggedToday[r.staffId] = 1; });
     const held = {};
     (await getOneOnOnes_()).forEach(function (r) {
       if (!r.heldOn || String(r.heldOn).slice(0, 7) !== month) return;
@@ -9694,8 +9710,8 @@ async function runReminders(now) {
     /* the weekly health check-in: this week's tokens that are in, and whether it is due yet (Tuesday on, CHECKIN_DOW) */
     const dow = local.getUTCDay(), thisWk = isoWeek_(today), thisWkYr = weekYear_(today), checkedIn = {};
     (await getSurvey_()).forEach(function (r) { if (r && r.device && Number(r.week) === thisWk && yearOf_(r) === thisWkYr) checkedIn[r.device] = 1; });
-    const ctx = { staff: staff, loggedToday: loggedToday, held: held, monday: dow === 1, dayOfMonth: local.getUTCDate(),
-      tuesday: dow === CHECKIN_DOW, checkinDue: dow === 0 || dow >= CHECKIN_DOW, checkedIn: checkedIn,
+    const ctx = { staff: staff, held: held, monday: dow === 1, dayOfMonth: local.getUTCDate(),
+      tuesday: dow === CHECKIN_DOW, checkedIn: checkedIn,
       waiting: staff.filter(function (r) { return (!r.active && !r.archived) || (r.active && r.cltRequest); }).length,
       hrDue: hrDueCount_(staff), p360: await readJSON('p360', []), quarter: p360Quarter_(today), dow: dow, club: await readJSON('libClub', {}) };
     /* a fast running on a campus: those who joined hear the day's focus with the daily reminder (Intercession) */
@@ -9718,16 +9734,27 @@ async function runReminders(now) {
     const bd = await readJSON('beta', {}); ctx.deptMeetOpen = !!(bd.open && bd.open.deptmeet); ctx.deptMeet = {}; if (!(bd.off && bd.off.deptmeet)) for (const c of CAMPUS_IDS_) ctx.deptMeet[c] = await readJSON(dmKey_(c), {});   // a department's meeting today
     ctx.today = today; ctx.media = {};   // GP Media's plan: what is due today, and gear to bring back
     for (const c of CAMPUS_IDS_) ctx.media[c] = medPlan_(await readJSON('mediaPlan:' + c, {}));
+    /* what waited (pushHold_): the night's from the morning on, the news at each person's own hour. Three days old → dropped. */
+    const ready = {}, old = new Date(at.getTime() - 3 * 864e5).toISOString(), hourOf = {}; staff.forEach(function (r) { hourOf[r.id] = pushPrefsOf_(r).hour; });
+    const isReady = function (id, x) { return x.until === 'daily' ? hourOf[id] === hour : !pushNight_(at); };
+    if (Object.keys(await readJSON('pushHeld', {})).length) await mutateKey_('pushHeld', {}, function (d) {
+      Object.keys(ready).forEach(function (id) { delete ready[id]; });
+      Object.keys(d).forEach(function (id) { const l = (Array.isArray(d[id]) ? d[id] : []).filter(function (x) { return x && x.at >= old; });
+        const go = l.filter(function (x) { return isReady(id, x); }), stay = l.filter(function (x) { return !isReady(id, x); });
+        if (go.length) ready[id] = go; if (stay.length) d[id] = stay; else delete d[id]; });
+      return { ok: true }; });
     let sent = 0, people = 0, gone = [];
     for (const s of staff) {
       if (s.active === false || s.archived) continue;
       const mine = subs.filter(function (r) { return r.staffId === s.id; });
-      if (!mine.length || pushPrefsOf_(s).hour !== hour) continue;
-      const items = reminderItems_(s, ctx);
-      if (!items.length) continue;
+      if (!mine.length) continue;
+      const prefs = pushPrefsOf_(s), items = prefs.hour === hour ? reminderItems_(s, ctx) : [], news = prefs.alerts && ready[s.id] || [];
+      if (!items.length && !news.length) continue;
       people++;
       for (const sub of mine) {
-        const msg = { title: pushText_('title', sub.lang), body: items.map(function (x) { return pushText_(x.key, sub.lang, x.params); }).join('\n'), tag: 'gp-reminder', url: 'teams.html' };
+        const lines = items.map(function (x) { return pushText_(x.key, sub.lang, x.params); }).concat(news.map(function (x) { return sub.lang === 'km' ? x.km : x.en; }));
+        const more = lines.length > PUSH_LINES + 1 ? lines.length - PUSH_LINES : 0;
+        const msg = { title: pushText_('title', sub.lang), body: (more ? lines.slice(0, PUSH_LINES).concat(pushText_('more', sub.lang, { n: more })) : lines).join('\n'), tag: 'gp-reminder', url: !items.length && news.length === 1 ? news[0].url : 'teams.html' };
         const r = await pushSend_(sub, msg, keys);
         if (r === 'sent') sent++;
         if (r === 'gone') gone.push(sub.endpoint);
@@ -30593,7 +30620,7 @@ async function shareAnswer(username, pin, k, id, answer) {
     (d.tasks || []).forEach(function (t) { if (t.done || (k === 'list' ? t.listId : k === 'project' ? t.projId : t.rockId) !== id || (t.assignees || []).indexOf(s.id) === -1) return;
       t.assignees = t.assignees.filter(function (p) { return p !== s.id; }); if (t.assignedAt) delete t.assignedAt[s.id]; hit = true; });
     return hit ? { ok: true } : { abort: true, ok: true }; });
-  if (tell && tell.to && tell.to !== s.id && answer !== 'accept') { try { await pushNow_(tell.to, answer === 'leave' ? 'shareLeft' : 'shareNo', { name: s.name, title: tell.title }, 'teams.html?view=tasks'); } catch (e) { /* a notice must never cost the answer */ } }
+  if (tell && tell.to && tell.to !== s.id && answer !== 'accept') { try { await pushNow_(tell.to, answer === 'leave' ? 'shareLeft' : 'listNo', { name: s.name, title: tell.title }, 'teams.html?view=tasks'); } catch (e) { /* a notice must never cost the answer */ } }
   return Object.assign(await getGpTasks(username, pin), { rocks: rocksSeen_(s, await getRocks_()) }, (await betaOk_(s, 'projects')) ? { proj: await projOut_(s) } : {});
 }
 async function saveGpListOrder(username, pin, ids) {

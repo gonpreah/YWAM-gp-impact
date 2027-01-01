@@ -71,7 +71,8 @@ ok('the app’s own nudges are not counted', !/email|numbers|check-in is due/i.t
 await p.click('#gpPopGo'); await p.waitForTimeout(400); await shot(p, 'bell'); ok('Open shows the notifications', /1-on-1/.test(await p.innerText('#notifRoot')) && !(await p.$('#gpPop')));
 await p.click('#notifCloseBtn'); await p.evaluate(() => { S.popMs = 50; render(); }); await p.waitForTimeout(700); ok('the same ones do not come again', !(await p.$('#gpPop')));
 const list = (await call('getGpTasks', 'dee', '1234')).lists.find((l) => l.canEdit).id; r = await call('saveGpTask', 'dee', '1234', { listId: list, title: 'Bring the keys', assignees: ['nel'] }); ok('a task is given', r.ok, r.err);
-await p.evaluate(() => { S.bellMs = 0; document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('#gpPop.on', { timeout: 6000 }).catch(() => {});
+ok('one card in half an hour at most: what is new waits in the bell', await p.evaluate(() => GP_POP_GAP === 30 * 60000 && Number(localStorage.getItem('gp-pop-at')) > 0 && gpPopNew_().length === 0));
+await p.evaluate(() => { S.popGap = 0; S.bellMs = 0; document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('#gpPop.on', { timeout: 6000 }).catch(() => {});
 ok('back in the app, something new since: it is asked for and shown', /You have a new notification/.test(await p.innerText('#gpPop').catch(() => '')) && seen.includes('getBell'), await p.innerText('#gpPop').catch(() => 'none'));
 await p.click('#gpPopNo'); await p.waitForTimeout(400); ok('Later puts it away', !(await p.$('#gpPop')));
 await p.mouse.move(5, 600);   // a mouse left over it holds it

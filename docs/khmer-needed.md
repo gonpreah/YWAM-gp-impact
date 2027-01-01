@@ -11702,3 +11702,11 @@ In PENDING_KM, shown in public/teamfix.js to staff when two people on a team joi
 
 ## 334. Campus Collab (31 December 2026)
 In teams/100-collab.js {en, km}, drafts: `CLB_TX`. Please check the page's name first (សហការមូលដ្ឋានទាំងពីរ), then `sees` (it says who can see the page) and `minQ`.
+
+## 335. Calmer reminders (1 January 2027)
+In PENDING_KM, on Profile → Reminders; and api.js `PUSH_TEXT` more, oneononeAll:
+- Right away: when someone is waiting for you
+- Nothing buzzes from 9 at night to 7 in the morning.
+- The weekly check-in, and what is on for you today
+- When sign-ups are waiting for approval (Mondays and Thursdays)
+- This month’s book, once a month

@@ -130,12 +130,14 @@ document.addEventListener('click', function(e){ var c=e.target && e.target.close
 var GP_POP_STAY=3000;   // it goes by itself (Andrew, 30 Dec 2026: "like 3 secs"); held under a finger or the mouse it waits, and it is in the bell either way
 var GP_POP_MS=1800, GP_BELL_MS=180000, _gpPop={ timer:0, asking:false };
 function gpPopOn_(){ return !!(S.me && S.auth && S.auth.user) && !S.guest && !S.student && !S.board && !S.stuPreview && !S.teamApp && !S.demo && !S.awaiting && !S.worshipOnly && !S.bootStale && !S.offlineSince && S.view!=='login' && !gpTasksApp_() && !(typeof setupWanted_==='function' && setupWanted_()) && !(navigator.webdriver && !lsGet('gp-pop-test')); }
-function gpPopNew_(){ var seen=gpBannerSeen_(); return visibleNotifItems_().filter(function(it){ return it.ask && !it.bellOnly && !seen[gpBannerKey_(it)]; }); }
+/* fewer of them (1 Jan 2027, Uriah): only what waits for an answer, and an announcement — news with nothing to do is the bell's — and at most one card in GP_POP_GAP */
+var GP_POP_GAP=30*60000;
+function gpPopNew_(){ if(Date.now()-Number(lsGet('gp-pop-at')||0)<(typeof S.popGap==='number' ? S.popGap : GP_POP_GAP)) return []; var seen=gpBannerSeen_(); return visibleNotifItems_().filter(function(it){ return it.ask && (it.actions || it.pop) && !it.bellOnly && !seen[gpBannerKey_(it)]; }); }
 function gpPopTick_(){ if(_gpPop.timer || document.getElementById('gpPop') || !gpPopOn_()) return; _gpPop.timer=setTimeout(function(){ _gpPop.timer=0; gpPopShow_(); }, typeof S.popMs==='number' ? S.popMs : GP_POP_MS); }
 function gpPopShow_(){
   if(!gpPopOn_() || document.hidden || S.bellOpen || document.getElementById('gpPop')) return; var l=gpPopNew_(); if(!l.length) return;
   var a=document.activeElement; if((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('[role="dialog"], .gtSheet, .scrim, #findRoot > *, #askRoot > *, #tourRoot > *')){ _gpPop.timer=setTimeout(function(){ _gpPop.timer=0; gpPopShow_(); }, 6000); return; }   // never over what someone is doing
-  l.forEach(gpBannerMark_);
+  l.forEach(gpBannerMark_); lsSet('gp-pop-at', String(Date.now()));
   var el=document.createElement('div'); el.id='gpPop'; el.className='gpPop'; el.setAttribute('role', 'status');
   el.innerHTML='<div class="gpPopH"><span class="gpPopIc">'+BELL_SVG+'</span><b>'+esc(l.length===1 ? ap_('pop1') : ap_('popN',{n:l.length}))+'</b></div>'+l.slice(0, 2).map(function(it){ return '<p>'+esc(it.text)+'</p>'; }).join('')+(l.length>2 ? '<p class="m">'+esc(ap_('popMore',{n:l.length-2}))+'</p>' : '')+
     '<div class="gpPopB"><button type="button" class="btn small" id="gpPopGo">'+esc(ap_('popGo'))+'</button><button type="button" class="btn small ghost" id="gpPopNo">'+esc(ap_('popLater'))+'</button></div>';

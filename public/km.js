@@ -20,7 +20,7 @@
 
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
-var PENDING_KM = {
+var PENDING_KM = {"Right away: when someone is waiting for you":"ភ្លាមៗ៖ ពេលនរណាម្នាក់កំពុងរង់ចាំអ្នក","Nothing buzzes from 9 at night to 7 in the morning.":"គ្មានការរោទ៍ពីម៉ោង ៩ យប់ ដល់ម៉ោង ៧ ព្រឹកទេ។","The weekly check-in, and what is on for you today":"ការពិនិត្យសុខភាពប្រចាំសប្តាហ៍ និងអ្វីដែលអ្នកមានថ្ងៃនេះ","When sign-ups are waiting for approval (Mondays and Thursdays)":"ពេលមានការចុះឈ្មោះរង់ចាំការអនុម័ត (ថ្ងៃច័ន្ទ និងព្រហស្បតិ៍)","This month’s book, once a month":"សៀវភៅប្រចាំខែ ម្ដងក្នុងមួយខែ",
 "Names mixed up? Fix a name": "ឈ្មោះច្រឡំគ្នាឬ? កែឈ្មោះ",
 "Fix a name": "កែឈ្មោះ",
 "Each Google account and the name it has. Choose the right name and save. If someone else has that name, the two swap.": "គណនី Google នីមួយៗ និងឈ្មោះរបស់វា។ ជ្រើសឈ្មោះត្រឹមត្រូវ ហើយរក្សាទុក។ បើអ្នកផ្សេងមានឈ្មោះនោះ ឈ្មោះទាំងពីរនឹងប្តូរគ្នា។",

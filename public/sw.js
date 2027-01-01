@@ -224,9 +224,16 @@ function noteServedFromCache_() {
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'My YWAM GP', {
-    body: d.body || '', tag: d.tag || 'gp-reminder', renotify: true,
-    icon: 'icon-512.png', badge: 'icon-180.png', data: { url: d.url || 'teams.html' }
+  /* Several of one kind (three tasks in a row) become one notification with the newest lines, and only the first buzzes
+     (1 Jan 2027, Uriah: "less annoying"). The daily reminder replaces yesterday's and does buzz. */
+  var tag = d.tag || 'gp-reminder', daily = tag === 'gp-reminder', reg = self.registration;
+  var was = daily || !reg.getNotifications ? Promise.resolve([]) : reg.getNotifications({ tag: tag }).catch(function () { return []; });
+  e.waitUntil(was.then(function (l) {
+    var lines = ((l && l[0] && l[0].body) || '').split('\n').filter(function (x) { return x && x !== d.body; });
+    return reg.showNotification(d.title || 'My YWAM GP', {
+      body: [d.body || ''].concat(lines).slice(0, 4).join('\n'), tag: tag, renotify: daily,
+      icon: 'icon-512.png', badge: 'icon-180.png', data: { url: d.url || 'teams.html' }
+    });
   }));
 });
 self.addEventListener('notificationclick', function (e) {

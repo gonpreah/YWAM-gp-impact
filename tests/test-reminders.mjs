@@ -5,9 +5,11 @@
    decrypts what the server sends exactly as a phone would. Real api.js, fake store,
    fetch stood in for the push services. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
+pinNodeClock('2026-11-20T03:00:00Z');   // ten in the morning in Cambodia: right-away alerts are held at night
 const TMP = tmpDir('reminders');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
@@ -121,17 +123,20 @@ const MON_19 = new Date('2026-10-19T12:00:00Z');   // Monday 19 Oct 2026, 19:00 
 sent = [];
 r = await api.runReminders(MON_19);
 const byUrl = Object.fromEntries(sent.map((x) => [x.url, x]));
-ok('at 19:00 everyone whose hour it is gets one notification — Dara chose 07:00', r.ok && sent.length === 2 && !byUrl[d.sub.endpoint], JSON.stringify(r));
-const kan = decrypt(k, byUrl[k.sub.endpoint].opts.body);
-ok('Kanha: today\'s check-in isn\'t in', /check-in for today/.test(kan.body) && kan.body.split('\n').length === 1);
+ok('at 19:00 whoever has something to hear gets one notification; nobody is told of a daily check-in that no longer exists', r.ok && sent.length === 1 && !byUrl[k.sub.endpoint] && !byUrl[d.sub.endpoint], JSON.stringify(r));
 const uri = decrypt(u, byUrl[u.sub.endpoint].opts.body);
-ok('Uriah (in Khmer): check-in, a 1-on-1 with Kanha behind, and a sign-up waiting', /ការរាយការណ៍/.test(uri.body) && /Kanha/.test(uri.body) && /0/.test(uri.body) && /1 កំពុងរង់ចាំ/.test(uri.body), uri.body.replace(/\n/g, ' / '));
+ok('Uriah (in Khmer): a 1-on-1 with Kanha behind, and a sign-up waiting', /Kanha/.test(uri.body) && /0/.test(uri.body) && /1 កំពុងរង់ចាំ/.test(uri.body) && uri.body.split('\n').length === 2, uri.body.replace(/\n/g, ' / '));
+sent = []; mem.pushRun = {}; await api.runReminders(new Date('2026-10-12T12:00:00Z'));
+ok('the Monday before the middle of the month: no 1-on-1 line yet', !/Kanha/.test(sent.map((x) => decrypt(u, x.opts.body).body).join()));
+sent = []; mem.pushRun = {}; await api.runReminders(new Date('2026-10-21T12:00:00Z'));
+ok('a Wednesday with nothing new: silence, even with a sign-up still waiting and the check-in not in', sent.length === 0, sent.length);
+await api.runReminders(MON_19);
 sent = [];
 r = await api.runReminders(MON_19);
 ok('the same hour never sends twice', sent.length === 0 && r.skipped === 'already_ran');
 sent = [];
 r = await api.runReminders(new Date('2026-10-20T00:00:00Z'));   // Tuesday 07:00
-ok('Dara at 07:00 the next morning: a new day, and her check-in isn\'t in yet', sent.length === 1 && sent[0].url === d.sub.endpoint && /check-in/.test(decrypt(d, sent[0].opts.body).body));
+ok('Dara at 07:00 on Tuesday: the weekly health check-in', sent.length === 1 && sent[0].url === d.sub.endpoint && /check-in/.test(decrypt(d, sent[0].opts.body).body));
 mem.dailyLogs.push({ staffId: 'st2', date: '2026-10-20' });
 await call('savePushPrefs', ['kanha', '1234', { hour: 8, daily: true }]);
 sent = [];
@@ -185,7 +190,7 @@ delete mem['mediaPlan:siemreap']; mem.pushRun = {};
 await call('savePushPrefs', ['kanha', '1234', { hour: 10 }]);
 mem.dailyLogs = [];
 answer = 410; sent = [];
-r = await api.runReminders(new Date('2026-10-20T03:00:00Z'));
+r = await api.runReminders(new Date('2026-10-27T03:00:00Z'));   // the next Tuesday
 ok('a subscription the push service has dropped (410) is removed', r.dropped === 1 && !mem.pushSubs.some((x) => x.endpoint === k.sub.endpoint));
 answer = 201;
 r = await call('deletePushSub', ['dara', '1234', d.sub.endpoint]);
@@ -232,6 +237,36 @@ const tid = mem.trips.find((x) => x.staffId === 'st2' && x.status === 'pending')
 sent = [];
 await call('respondToTrip', ['uriah', '1234', tid, true]);
 ok('… and the answer reaches hers', /was approved/.test(to(k2)[0] || ''));
+
+/* ---------- 7. calmer (1 Jan 2027): news waits for the daily reminder, the night waits for the morning ---------- */
+const evening = phone(); mem.pushSubs = []; mem.pushHeld = {}; mem.pushRun = {}; await call('savePushSub', ['kanha', '1234', evening.sub, 'en']);
+await call('savePushPrefs', ['kanha', '1234', { hour: 19 }]);
+const at = (iso) => { pinNodeClock(iso); };
+sent = []; r = await call('libRecommend', ['uriah', '1234', 'st2', 'atomic-habits', 'Atomic Habits', '']);
+ok('a book recommended is news: no buzz, it is kept', r.ok && !to(evening).length && (mem.pushHeld.st2 || []).length === 1, JSON.stringify([r, mem.pushHeld]));
+sent = []; await api.runReminders(new Date('2026-11-20T09:00:00Z')); ok('… not at four in the afternoon', !to(evening).length);
+sent = []; await api.runReminders(new Date('2026-11-20T12:00:00Z')); ok('… it comes with her reminder at seven', to(evening).length === 1 && /Uriah thinks you/.test(to(evening)[0]) && !mem.pushHeld.st2, JSON.stringify(to(evening)));
+at('2026-11-20T16:30:00Z');   // 23:30
+sent = []; await call('requestOneOnOne', ['uriah', '1234', 'st2', 'Coffee?']);
+ok('half past eleven at night: nothing buzzes', !to(evening).length && (mem.pushHeld.st2 || []).length === 1, JSON.stringify(mem.pushHeld));
+sent = []; await api.runReminders(new Date('2026-11-20T23:00:00Z')); ok('… nor at six', !to(evening).length);
+sent = []; await api.runReminders(new Date('2026-11-21T00:00:00Z')); ok('… at seven in the morning it is said once', to(evening).length === 1 && /1-on-1/.test(to(evening)[0]), JSON.stringify(to(evening)));
+sent = []; await api.runReminders(new Date('2026-11-21T01:00:00Z')); ok('… and never again', !to(evening).length);
+mem.pushHeld = { st2: Array.from({ length: 9 }, (_, n) => ({ en: 'News ' + n, km: 'ព័ត៌មាន ' + n, url: 'teams.html', until: 'daily', at: '2026-11-21T02:00:00Z' })) };
+sent = []; await api.runReminders(new Date('2026-11-21T12:00:00Z')); ok('a lot of news is one short notification', to(evening).length === 1 && to(evening)[0].split('\n').length === 5 && /and 5 more/.test(to(evening)[0]), to(evening)[0]);
+mem.pushHeld = { st2: [{ en: 'x', km: 'x', url: '', until: 'daily', at: '2026-11-21T02:00:00Z' }] }; await call('savePushPrefs', ['kanha', '1234', { hour: 19, alerts: false }]);
+sent = []; await api.runReminders(new Date('2026-11-22T12:00:00Z')); ok('“Right away” switched off: the news is off too', !to(evening).length);
+
+/* two of one kind on the phone: one notification, the second without a buzz (public/sw.js) */
+{
+  const on = {}, shown = []; let job;
+  const self = { addEventListener: (k2, f) => { on[k2] = f; }, location: { origin: 'https://x', hostname: 'x' }, clients: {}, registration: { scope: 'https://x/', getNotifications: async (q) => shown.filter((n) => n.tag === q.tag), showNotification: async (title, o) => { const n = shown.findIndex((z) => z.tag === o.tag); if (n > -1) shown.splice(n, 1); shown.push(Object.assign({ title }, o)); } } };
+  new Function('self', 'caches', 'fetch', fs.readFileSync(REPO + '/public/sw.js', 'utf8'))(self, {}, async () => {});
+  const push = async (d2) => { on.push({ data: { json: () => d2 }, waitUntil: (x) => { job = x; } }); await job; };
+  await push({ body: 'Task one', tag: 'gp-taskAssigned' }); await push({ body: 'Task two', tag: 'gp-taskAssigned' });
+  ok('three tasks in a row are one notification and one buzz', shown.length === 1 && shown[0].body === 'Task two\nTask one' && shown[0].renotify === false, JSON.stringify(shown));
+  await push({ body: 'Today', tag: 'gp-reminder' }); ok('the daily reminder is its own and does buzz', shown.length === 2 && shown[1].renotify === true);
+}
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 fs.rmSync(TMP, { recursive: true, force: true });
