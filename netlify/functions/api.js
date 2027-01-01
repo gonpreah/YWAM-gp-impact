@@ -9458,6 +9458,8 @@ const PUSH_HOURS_MIN = 5, PUSH_HOURS_MAX = 22;
    Tuesday during our staff meeting"). 0 Sunday … 6 Saturday; CHECKIN_DOW in teams/02-goals-okrs.js too. */
 const CHECKIN_DOW = 2;
 const PUSH_TEXT = {
+  chatAt: { en: '{name} mentioned you in {room}.', km: '{name} បានហៅឈ្មោះអ្នកក្នុង {room}។' },
+  chatRe: { en: '{name} replied to you in {room}.', km: '{name} បានឆ្លើយតបអ្នកក្នុង {room}។' },
   portalNew: { en: 'New application for {campus}: {name} · {what}.', km: 'ពាក្យសុំថ្មីសម្រាប់{campus}៖ {name} · {what}។' },
   hospStay: { en: 'New room request: {name}, {range}.', km: 'សំណើបន្ទប់ថ្មី៖ {name}, {range}។' },
   shareAsk: { en: '{campus} asks: can you host {name}? {range}, {n} people.', km: '{campus} សួរ៖ តើអ្នកអាចទទួល {name} បានទេ? {range}, {n} នាក់។' },
@@ -10080,7 +10082,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['whub:poipet:app/state', 'whub:siemreap:app/state', 'appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['chatIdx', 'whub:poipet:app/state', 'whub:siemreap:app/state', 'appReports', 'teamShares', 'myDebt', 'deptMeet:poipet', 'deptMeet:siemreap', 'mediaPlan:poipet', 'mediaPlan:siemreap', 'beta', 'somd', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'pipCare', 'recapFig', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta', 'myScore:poipet', 'myScore:siemreap', 'projects'];
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
@@ -10089,12 +10091,13 @@ const BOOT_KEYS = ['whub:poipet:app/state', 'whub:siemreap:app/state', 'appRepor
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10', 'guide', 'staffdebt', 'shareteams', 'yeargoals'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10', 'guide', 'staffdebt', 'shareteams', 'yeargoals', 'chat'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
 const BETA_LEADERS = ['myscore'];
-function betaLeader_(s, f) { return BETA_LEADERS.indexOf(f) > -1 && !!myRole_(s); }
+/* Team chat's beta (1 Jan 2027) is the leadership team's to try: on for Campus Leadership; an admin has it with their Beta view, and opens it to everyone */
+function betaLeader_(s, f) { return (BETA_LEADERS.indexOf(f) > -1 && !!myRole_(s)) || (f === 'chat' && !!s && !s.isAdmin && !isApplicant_(s) && deptOf_(s) === LEADERSHIP_DEPT); }
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
   const d = await readJSON('beta', {});
@@ -10691,6 +10694,7 @@ async function getMyBoot(username, pin) {
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
     org: await part(function () { return getYwamGp(username, pin); }),   // titles, YWAM GP roles, the advisory board
     beta: await part(function () { return betaOut_(s); }),   // beta: what this person may try before everyone (teams/59-beta.js)
+    chat: await part(async function () { return chatGlance_(s); }),   // team chat: what is new, and who mentioned me (teams/101-chat.js)
     proj: await part(async function () { return projGlance_(s); }),   // my open projects (teams/71-projects.js)
     vision: await part(async function () { return visionOut_(s, await readJSON('vision', {})); }),   // our vision: one plan for all of YWAM GP (teams/58-vision.js)
     rocks: rocksSeen_(s, (await part(getRocks_)) || []),   // the quarter's priorities, every team's on both campuses (they replaced the objectives)
@@ -30150,6 +30154,166 @@ async function projCardDone_(campus, cardId, s, line) {
     return { ok: true };
   });
 }
+/* ==================== Team chat (teams/101-chat.js, 1 Jan 2027, Uriah: "how hard is it to build … a messaging platform within our app … like
+   equivalent to Slack" → "start building a beta") ====================
+   A beta: chat inside a project or rock, and one channel for each campus's Campus Leadership. Rooms are never made by hand:
+   - 'lead|<campus>' — that campus's Campus Leadership, and its admins (canLead_).
+   - 'project|<id>' / 'rock|<id>' — whoever can open and work in it (projTeam_; a rock: canWriteRock_, its owner, its people). One that is only mine has none.
+   Everyone in a room reads everything in it, and the page says who that is. No private messages between two people, on purpose, for now.
+   Blobs: chat:<room> = {n, msgs: [{id, by, at, text, re, photo, react {emoji: [ids]}, edited, gone {by, at}, task, rid}]} (CHAT_MAX.keep newest; n = how
+   many there ever were); chatIdx = {room: {n, at, by, text}} for what is new, read with the boot; chatSeen:<staffId> = {rooms: {room: n}, pings}; a photo
+   chatPh:<message id>. Quiet: a phone buzzes only for an @name or a reply (pushNow_, with no words of the message: lock screens are read by others).
+   Staff only (gptAuth_), and while in beta only those betaOk_ lets in — so an @name can only be someone who can open it. Never in the Claude connector. */
+const CHAT_MAX = { text: 2000, keep: 1000, page: 80, more: 400, photo: 900 * 1024, at: 20, minute: 25 }, CHAT_EMOJI = ['👍', '❤️', '🙏', '😂', '🎉'];
+function chatKey_(room) { return /^(lead\|(siemreap|poipet)|(project|rock)\|[A-Za-z0-9_-]{1,80})$/.test(room) ? 'chat:' + room : ''; }
+async function chatAuth_(username, pin) {
+  const s = await gptAuth_(username, pin); if (!s) return { out: { ok: false, err: 'auth' } };
+  return await betaOk_(s, 'chat') ? { s: s } : { out: { ok: false, err: 'beta' } };
+}
+/* the room, if there is one and this person may open it: {title, sub, campus}. `all` = the lists already read, for many people or rooms at once */
+async function chatRoom_(s, room, all) {
+  if (!chatKey_(room)) return null;
+  const i = room.indexOf('|'), kind = room.slice(0, i), id = room.slice(i + 1);
+  if (kind === 'lead') return canLead_(s) && s.campus === id ? { kind: kind, title: '', campus: id } : null;
+  const x = kind === 'project' ? ((all && all.projects) || (await getProj_()).projects).find(function (p) { return p.id === id; }) : ((all && all.rocks) || await getRocks_()).find(function (r) { return r.id === id; });
+  if (!x || (x.dept === PERSONAL_ROCK_DEPT && !(x.people || []).length)) return null;
+  const may = kind === 'project' ? projTeam_(s, x) : (x.owner === s.id || inPeople_(s, x) || (x.dept !== PERSONAL_ROCK_DEPT && canWriteRock_(s, x.campus, x.dept, x.ministry || '') && (x.campus === s.campus || x.campus === GP_CAMPUS || !!s.isAdmin)));
+  return may ? { kind: kind, title: x.title, campus: x.campus, x: x } : null;
+}
+async function chatAll_() { const a = await Promise.all([getProj_(), getRocks_()]); return { projects: a[0].projects, rocks: a[1] }; }
+/* who can open it: named in @ and offered for its tasks */
+async function chatPeople_(room) {
+  const all = await chatAll_(), out = [];
+  for (const p of await getStaff_()) if (p && p.active !== false && !p.archived && !isApplicant_(p) && !p.worshipOnly && await betaOk_(p, 'chat') && await chatRoom_(p, room, all)) out.push(p.id);
+  return out;
+}
+function chatShape_(d) { if (!Array.isArray(d.msgs)) d.msgs = []; d.n = Number(d.n) || d.msgs.length; d.rev = Number(d.rev) || 0; return d; }
+function chatMsgOut_(m, s) {
+  if (m.gone) return { id: m.id, by: m.by, at: m.at, gone: m.gone.by };
+  const r = {}; Object.keys(m.react || {}).forEach(function (e) { if ((m.react[e] || []).length) r[e] = m.react[e]; });
+  return Object.assign({ id: m.id, by: m.by, at: m.at, text: m.text || '' }, m.re ? { re: m.re } : {}, m.photo ? { photo: true } : {}, Object.keys(r).length ? { react: r } : {}, m.edited ? { edited: true } : {}, m.task ? { task: m.task } : {}, m.rid && m.by === s.id ? { rid: m.rid } : {});
+}
+async function chatSeenPut_(id, fn) {
+  return mutateKey_('chatSeen:' + id, {}, function (d) { if (!d.rooms || typeof d.rooms !== 'object') d.rooms = {}; if (!Array.isArray(d.pings)) d.pings = []; return fn(d); });
+}
+async function chatIdxPut_(room, d) {
+  const l = d.msgs.filter(function (m) { return !m.gone; }).pop();
+  await mutateKey_('chatIdx', {}, function (x) { const was = x[room] || {}; x[room] = { n: Math.max(d.n, Number(was.n) || 0), at: l ? l.at : (was.at || ''), by: l ? l.by : '', text: l ? (l.text || '📷').slice(0, 90) : '' }; return { ok: true }; });
+}
+async function chatOut_(s, room, r, d, more) {
+  const lim = more ? CHAT_MAX.more : CHAT_MAX.page, l = d.msgs.slice(-lim), names = {}, staff = await getStaff_(), want = {};
+  l.forEach(function (m) { want[m.by] = 1; if (m.gone) want[m.gone.by] = 1; Object.keys(m.react || {}).forEach(function (e) { m.react[e].forEach(function (id) { want[id] = 1; }); }); });
+  staff.forEach(function (p) { if (want[p.id]) names[p.id] = p.name || ''; });
+  /* an answer to a message further back than this page still shows what it answers */
+  const quotes = {}; l.forEach(function (m) { if (m.re && !l.some(function (y) { return y.id === m.re; })) { const q = d.msgs.find(function (y) { return y.id === m.re; }); if (q) { quotes[q.id] = { by: q.by, text: q.gone ? '' : (q.text || '📷').slice(0, 120) }; const p = staff.find(function (y) { return y.id === q.by; }); if (p) names[p.id] = p.name || ''; } } });
+  return { ok: true, room: room, kind: r.kind, title: r.title, campus: r.campus, rev: d.rev, n: d.n, older: d.msgs.length > l.length, msgs: l.map(function (m) { return chatMsgOut_(m, s); }), names: names, quotes: quotes, canRemove: !!s.isAdmin };
+}
+async function chatRooms(username, pin) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  const s = a.s, idx = await readJSON('chatIdx', {}), seen = (await readJSON('chatSeen:' + s.id, {})).rooms || {}, all = await chatAll_(), staff = await getStaff_(), rooms = [];
+  const keys = Object.keys(idx), lead = 'lead|' + s.campus; if (keys.indexOf(lead) < 0) keys.push(lead);
+  for (const k of keys) { const r = await chatRoom_(s, k, all); if (!r) continue; const x = idx[k] || {}, who = staff.find(function (p) { return p.id === x.by; });
+    rooms.push({ room: k, kind: r.kind, title: r.title, campus: r.campus, at: x.at || '', by: who ? who.name : '', text: x.text || '', unread: Math.max(0, (Number(x.n) || 0) - (Number(seen[k]) || 0)) }); }
+  rooms.sort(function (x, y) { return (y.kind === 'lead') - (x.kind === 'lead') || (x.at < y.at ? 1 : -1); });
+  return { ok: true, rooms: rooms };
+}
+/* q = {rev: what this phone has (nothing new → {same}), more: a longer look back}. Reading it is having seen it. */
+async function chatGet(username, pin, room, q) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  const s = a.s, r = await chatRoom_(s, room); if (!r) return { ok: false, err: 'not_found' };
+  q = q && typeof q === 'object' ? q : {};
+  const d = chatShape_(await readJSON(chatKey_(room), {})), have = q.rev !== undefined && q.rev !== null;
+  if (have && Number(q.rev) === d.rev) return { ok: true, same: true, room: room };
+  const mine = await readJSON('chatSeen:' + s.id, {});
+  if (((mine.rooms || {})[room] || 0) < d.n || (mine.pings || []).some(function (x) { return x.room === room; })) await chatSeenPut_(s.id, function (y) { y.rooms[room] = Math.max(d.n, Number(y.rooms[room]) || 0); y.pings = y.pings.filter(function (x) { return x.room !== room; }); return { ok: true }; });
+  const out = await chatOut_(s, room, r, d, !!q.more); if (!have) out.people = await chatPeople_(room);
+  return out;
+}
+/* x = {text, re: a message's id, photo: a JPEG in base64, at: [staff ids], rid: this message's one-time code} */
+async function chatSend(username, pin, room, x) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  const s = a.s, r = await chatRoom_(s, room); if (!r) return { ok: false, err: 'not_found' };
+  x = x && typeof x === 'object' ? x : {};
+  const text = typeof x.text === 'string' ? x.text.replace(/\r/g, '').trim() : '', rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '', photo = x.photo ? String(x.photo) : '';
+  if (!text && !photo) return { ok: false, err: 'empty' };
+  if (text.length > CHAT_MAX.text) return { ok: false, err: 'too_long' };
+  if (photo && (photo.length > CHAT_MAX.photo || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(photo))) return { ok: false, err: 'bad_photo' };
+  const now = new Date().toISOString(), id = 'cm' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'); let doc = null, to = null, old = [];
+  if (photo) await writeJSON('chatPh:' + id, { data: photo });
+  const w = await mutateKey_(chatKey_(room), {}, function (d) {
+    chatShape_(d); doc = d; to = null; old = [];
+    if (rid && d.msgs.some(function (m) { return m.rid === rid && m.by === s.id; })) return { abort: true, ok: true, again: true };
+    const since = new Date(Date.now() - 60000).toISOString(); if (d.msgs.filter(function (m) { return m.by === s.id && m.at > since; }).length >= CHAT_MAX.minute) return { abort: true, ok: false, err: 'slow' };
+    to = x.re ? d.msgs.find(function (m) { return m.id === x.re && !m.gone; }) || null : null;
+    d.msgs.push(Object.assign({ id: id, by: s.id, at: now, text: text }, to ? { re: to.id } : {}, photo ? { photo: true } : {}, rid ? { rid: rid } : {}));
+    d.n++; d.rev++; old = d.msgs.slice(0, -CHAT_MAX.keep); d.msgs = d.msgs.slice(-CHAT_MAX.keep); return { ok: true };
+  });
+  if (!w || !w.ok || w.again) { if (photo) await chatPhotoDrop_(id); if (!w || !w.ok) return w || { ok: false, err: 'busy' }; }
+  if (!w.again) {
+    for (const m of old) if (m.photo) await chatPhotoDrop_(m.id);
+    await chatIdxPut_(room, doc);
+    await chatSeenPut_(s.id, function (y) { y.rooms[room] = Math.max(doc.n, Number(y.rooms[room]) || 0); return { ok: true }; });
+    /* the ones it is for: named with an @, or answered — only people who can open this room */
+    const want = (Array.isArray(x.at) ? x.at : []).slice(0, CHAT_MAX.at).map(String), re = to && to.by !== s.id ? to.by : '';
+    if (want.length || re) {
+      const can = await chatPeople_(room), names = r.kind === 'lead' ? null : r.title;
+      for (const pid of want.concat(re ? [re] : []).filter(function (v, i, l) { return v !== s.id && l.indexOf(v) === i && can.indexOf(v) > -1; })) {
+        await chatSeenPut_(pid, function (y) { y.pings = y.pings.concat([{ room: room, id: id, by: s.id, at: now, re: want.indexOf(pid) < 0 }]).slice(-20); return { ok: true }; });
+        await pushNow_(pid, want.indexOf(pid) > -1 ? 'chatAt' : 'chatRe', function (lang) { return { name: s.name, room: names || (lang === 'km' ? 'ការជជែកថ្នាក់ដឹកនាំ' : 'the Campus Leadership chat') }; }, 'teams.html?view=chat&room=' + encodeURIComponent(room));
+      }
+    }
+  }
+  return Object.assign(await chatOut_(s, room, r, doc, false), { sent: w.again ? undefined : id });
+}
+async function chatPhotoDrop_(id) { try { await store().delete('chatPh:' + id); } catch (e) { /* left behind: no message points to it */ } }
+/* op: react (v an emoji: on, and off again) · edit (v the new words; my own) · remove (my own, or an admin's to take down) · task (v the GP task made from it) */
+async function chatDo(username, pin, room, id, op, v) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  const s = a.s, r = await chatRoom_(s, room); if (!r) return { ok: false, err: 'not_found' };
+  const now = new Date().toISOString(); let doc = null, pic = false;
+  const w = await mutateKey_(chatKey_(room), {}, function (d) {
+    chatShape_(d); doc = d; pic = false; const m = d.msgs.find(function (y) { return y.id === id; }), no = function (err) { return { abort: true, ok: false, err: err }; };
+    if (!m || m.gone) return no('not_found');
+    if (op === 'react') {
+      if (CHAT_EMOJI.indexOf(v) < 0) return no('bad_emoji'); m.react = m.react || {}; const l = m.react[v] || [], i = l.indexOf(s.id); if (i > -1) l.splice(i, 1); else l.push(s.id);
+      if (l.length) m.react[v] = l; else delete m.react[v];
+    } else if (op === 'edit') {
+      const text = typeof v === 'string' ? v.trim() : ''; if (m.by !== s.id) return no('not_authorized'); if (!text && !m.photo) return no('empty'); if (text.length > CHAT_MAX.text) return no('too_long');
+      m.text = text; m.edited = now;
+    } else if (op === 'remove') {
+      if (m.by !== s.id && !s.isAdmin) return no('not_authorized'); pic = !!m.photo; m.gone = { by: s.id, at: now }; delete m.text; delete m.photo; delete m.react; delete m.task;
+    } else if (op === 'task') m.task = str_(v, 60) || ''; else return no('bad_op');
+    d.rev++; return { ok: true };
+  });
+  if (!w || !w.ok) return w || { ok: false, err: 'busy' };
+  if (pic) await chatPhotoDrop_(id);
+  if (op === 'edit' || op === 'remove') await chatIdxPut_(room, doc);   // the list shows the last words: changed or gone there too
+  return chatOut_(s, room, r, doc, false);
+}
+async function chatPhoto(username, pin, room, id) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  if (!await chatRoom_(a.s, room)) return { ok: false, err: 'not_found' };
+  if (!chatShape_(await readJSON(chatKey_(room), {})).msgs.some(function (m) { return m.id === id && m.photo && !m.gone; })) return { ok: false, err: 'not_found' };
+  const p = await readJSON('chatPh:' + id, null); return p && p.data ? { ok: true, data: p.data } : { ok: false, err: 'not_found' };
+}
+/* a project made a rock (or back) keeps its chat */
+async function chatMove_(from, to) {
+  const was = await readJSON(chatKey_(from), null); if (!was || !(was.msgs || []).length || !chatKey_(to)) return;
+  await writeJSON(chatKey_(to), was); await chatIdxPut_(to, chatShape_(was));
+  await mutateKey_('chatIdx', {}, function (x) { delete x[from]; return { ok: true }; }); try { await store().delete(chatKey_(from)); } catch (e) { /* nothing opens it */ }
+}
+/* with the boot: how many new messages in each room I can open, and who mentioned me */
+async function chatGlance_(s) {
+  if (!(await betaOk_(s, 'chat'))) return null;
+  const idx = await readJSON('chatIdx', {}), keys = Object.keys(idx); if (!keys.length) return { rooms: {}, pings: [] };
+  const mine = await readJSON('chatSeen:' + s.id, {}), seen = mine.rooms || {}, fresh = keys.filter(function (k) { return (Number(idx[k].n) || 0) > (Number(seen[k]) || 0); }), pings = mine.pings || [];
+  if (!fresh.length && !pings.length) return { rooms: {}, pings: [] };
+  const all = await chatAll_(), staff = await getStaff_(), rooms = {}, out = [];
+  for (const k of fresh) if (await chatRoom_(s, k, all)) rooms[k] = idx[k].n - (Number(seen[k]) || 0);
+  for (const p of pings) { const r = await chatRoom_(s, p.room, all), w = staff.find(function (x) { return x.id === p.by; }); if (r && w) out.push({ room: p.room, title: r.title, by: w.name || '', at: p.at, re: !!p.re }); }
+  return { rooms: rooms, pings: out };
+}
+
 /* {kind issue|project|rock, id, to project|rock, year, q, owner}: make one into the other, its tasks with it. The new one is
    made first, then the tasks move, then the old one goes — so a failure half way leaves something extra, never something lost. */
 async function projConvert(username, pin, x) {
@@ -30192,6 +30356,7 @@ async function projConvert(username, pin, x) {
   if (x.kind !== 'issue') await projMoveTasks_(x.kind === 'rock' ? { rockId: id } : { projId: id }, to === 'rock' ? { rockId: made } : { projId: made });
   if (x.kind === 'rock' && !past) await mutateKey_('projects', {}, function (d) { projFix_(d); let hit = false; d.projects.forEach(function (p) { if (p.rockId === id) { delete p.rockId; hit = true; } }); return hit ? { ok: true } : { abort: true, ok: true }; });   // the projects that were part of it stand on their own
   if (to === 'rock') await rockTasksSync_(await getGpt_(), [made]);
+  if (x.kind !== 'issue' && !past) await chatMove_(x.kind + '|' + id, to + '|' + made);   // its chat goes with it
   let w = { ok: true };
   if (x.kind === 'issue' && src.lead) w = await projCardDone_(s.campus, id.slice(3), s, (to === 'rock' ? '🪨 ' : '📁 ') + baseToday_() + ' — ' + (to === 'rock' ? 'now a rock' : 'now a project'));
   else if (x.kind === 'issue') w = await mutateKey_('projects', {}, function (d) { projFix_(d); const it = d.issues.find(function (y) { return y.id === id; }); if (!it) return { abort: true, ok: true }; it.status = 'became'; it.became = { kind: to, id: made }; it.closedAt = new Date().toISOString(); it.closedBy = s.id; return { ok: true }; });
@@ -37268,6 +37433,11 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  chatRooms: function (a) { return chatRooms(a[0], a[1]); },
+  chatGet: function (a) { return chatGet(a[0], a[1], String(a[2] || ''), a[3]); },
+  chatSend: function (a) { return chatSend(a[0], a[1], String(a[2] || ''), a[3]); },
+  chatDo: function (a) { return chatDo(a[0], a[1], String(a[2] || ''), String(a[3] || ''), String(a[4] || ''), a[5]); },
+  chatPhoto: function (a) { return chatPhoto(a[0], a[1], String(a[2] || ''), String(a[3] || '')); },
   connectInfo: function (a) { return connectInfo(a[0], a[1], a[2]); },
   connectAllow: function (a) { return connectAllow(a[0], a[1], a[2]); },
   connectOff: function (a) { return connectOff(a[0], a[1], String(a[2] || '')); },

@@ -932,6 +932,19 @@ Everyone on staff can work in the app from ordinary Claude chat. Live, not beta.
   no health, 1-on-1, finance or HR call is in it, and a 1-on-1's own GP Task (`ooId`) is left out (`noOo`) — **keep it that way**. An admin's Claude sees every team's work; connect.html says so.
 - tests/test-connector.mjs (the whole walk over HTTP, and the pages; `CN_SHOTS=<folder>`). Khmer §336.
 
+## Team chat, in beta (teams/101-chat.js; api.js "Team chat", 1 Jan 2027, Uriah: "a messaging platform within our app … like Slack" → "start building a beta")
+Beta part `chat`: chat inside a project or rock, and one channel for each campus's Campus Leadership. On for Campus Leadership (`betaLeader_`), for admins with
+their Beta view; **Approve on the Beta page opens project chats to everyone who can open the project** (leadership's channel stays leadership's).
+- **Rooms** are never made by hand (`chatRoom_`): `lead|<campus>` (`canLead_` of that campus), `project|<id>` (`projTeam_`), `rock|<id>` (`canWriteRock_`, its owner, its people). One only
+  mine has none. The line under the title says who can read it. No private messages between two people, on purpose, for now. A project made a rock keeps its chat (`chatMove_`).
+- **Blobs**: `chat:<room>` {n, rev, msgs (1000 newest)}, `chatIdx` (read with the boot → `S.chat` = {rooms: {room: new}, pings}, never any words), `chatSeen:<staffId>`, a photo
+  `chatPh:<msgId>`. Handlers `chatRooms`, `chatGet` ({rev} → {same} when nothing is new), `chatSend` (`rid`: a resend is one message), `chatDo` (react · edit · remove · task), `chatPhoto`.
+  Removed = the words and photo are deleted, "removed by" stays: my own, or an admin's.
+- **The page** is a layer (`#chRoot`, z 2500) opened by anything with `data-chroom` (project page `chBtnHtml_`, leadership's icons, ☰ → Team chat, the bell, `?view=chat&room=`), never drawn
+  by render(). It asks every 4 s (15 s once quiet for two minutes) only while a room is open and in sight. Drafts stay on the phone (`gp-chat-draft`).
+- **Quiet**: a phone buzzes only for an @name or a reply, without the words (`chatAt`, `chatRe`). Not in the Claude connector, the preview, or for students, teams, guests and the board.
+- Words {en, km} in `CH_TX`. tests/test-chat.mjs (two phones; `CH_SHOTS=<folder>`). sw.js SHELL v120.
+
 ## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
 Four read-throughs of api.js (sign-in and public doors; private data; ministry / leadership / admin rights; portal,
 students, board, files), each finding proved against the real handlers. Fixed:

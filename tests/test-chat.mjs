@@ -1,0 +1,131 @@
+/* Team chat, in beta (teams/101-chat.js; api.js "Team chat", 1 Jan 2027, Uriah): who may open a room, what is kept and what goes, the quiet alerts,
+   many at once, and two phones talking. The real api.js, a fake store. Every name is made up. */
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('chat');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+/* as Netlify's: slow now and then, and a write only over what was read (onlyIfMatch / onlyIfNew) when asked */
+export const __f={ nap:0, refuse:'' }; const nap=()=>__f.nap?new Promise(r=>setTimeout(r,Math.random()*__f.nap)):null;
+const tag=(k)=>{ const s=JSON.stringify(mem[k]); let h=7; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return '"'+h+'.'+s.length+'.'+(__f.n||0)+'"'; };
+export function getStore(){ return {
+  get: async (k,o)=>{ await nap(); return (k in mem)?((o&&o.type==='json')?JSON.parse(JSON.stringify(mem[k])):JSON.stringify(mem[k])):null; },
+  getWithMetadata: async (k,o)=>{ await nap(); if(!(k in mem)) return null; const e=tag(k); return (o&&o.etag===e)?{data:null,etag:e,metadata:{}}:{data:JSON.stringify(mem[k]),etag:e,metadata:{}}; },
+  setJSON: async (k,v,o)=>{ await nap(); if(__f.refuse===k && o){ __f.n=(__f.n||0)+1; return {modified:false}; }   /* someone else always gets in first */ if(o&&o.onlyIfNew&&k in mem) return {modified:false}; if(o&&o.onlyIfMatch&&(!(k in mem)||o.onlyIfMatch!==tag(k))) return {modified:false};
+    mem[k]=JSON.parse(JSON.stringify(v)); return {modified:true,etag:tag(k)}; },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js'), mem = blobs.__mem;
+const api = await import(TMP + '/api.js');
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+const CL = { dept: 'Campus Leadership' };
+mem.staff = [
+  mk(Object.assign({ id: 'ad1', name: 'Anna Admin', username: 'anna', isAdmin: true, ministry: 'Campus Director' }, CL)), mk(Object.assign({ id: 'ld1', name: 'Lida Leader', username: 'lida', ministry: 'Community Service' }, CL)),
+  mk(Object.assign({ id: 'ld2', name: 'Bora Leader', username: 'bora', ministry: 'Skills Training' }, CL)), mk(Object.assign({ id: 'pl1', name: 'Pich Poipet', username: 'pich', campus: 'poipet', ministry: 'Campus Director' }, CL)),
+  mk({ id: 'st1', name: 'Dara Sok', username: 'dara' }), mk({ id: 'st3', name: 'Kunthea Cook', username: 'kunthea', dept: 'Skills Training', ministry: 'Culinary' }),
+  mk({ id: 'ap1', name: 'App Licant', username: 'appl', kind: 'applicant', applicant: { type: 'student' } }), mk({ id: 'wo1', name: 'Wor Ship', username: 'wor', worshipOnly: true })
+];
+const PJ = (o) => Object.assign({ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', owner: 'ld1', status: 'doing', note: '', due: '', by: 'ld1', at: '2026-12-20T00:00:00Z' }, o);
+mem.projects = { projects: [PJ({ id: 'pj_menu', title: 'New menu' }), PJ({ id: 'pj_alone', title: 'Mine alone', dept: '_me', ministry: '' }), PJ({ id: 'pj_far', title: 'Far cafe', campus: 'poipet', owner: 'pl1' })], issues: [] };
+mem.beta = { open: { projects: { at: '2026-12-01' }, gptabs: { at: '2026-12-01' }, gptodo: { at: '2026-12-01' } } };
+let pass = 0, fail = 0;
+const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + String(extra).slice(0, 400) : '')); } };
+const call = async (fn, user, ...args) => (await (await api.default({ method: 'POST', json: async () => ({ fn, args: [user, '1234', ...args] }), headers: new Map() }, {})).json().catch(() => null)) || {};
+const LEAD = 'lead|siemreap', MENU = 'project|pj_menu', JPG = '/9j/' + 'A'.repeat(400);
+
+/* ---------- who may open what ---------- */
+let r = await call('chatRooms', 'lida'); ok('a leader has the Campus Leadership channel from the start', r.ok && r.rooms.length === 1 && r.rooms[0].room === LEAD && r.rooms[0].unread === 0, JSON.stringify(r));
+for (const [who, why] of [['dara', 'staff outside the beta'], ['appl', 'an applicant'], ['wor', 'a worship-only account']]) { const l = await Promise.all([call('chatRooms', who), call('chatGet', who, MENU), call('chatSend', who, MENU, { text: 'x' }), call('chatDo', who, MENU, 'x', 'react', '👍'), call('chatPhoto', who, MENU, 'x')]); ok(why + ' gets none of it', l.every((x) => x.ok === false), JSON.stringify(l)); }
+ok('the other campus’s leadership channel is not mine', (await call('chatGet', 'lida', 'lead|poipet')).err === 'not_found' && (await call('chatSend', 'pich', LEAD, { text: 'x' })).err === 'not_found');
+ok('a project that is only mine has no chat; one that isn’t there neither; nor an odd room', (await call('chatGet', 'lida', 'project|pj_alone')).err === 'not_found' && (await call('chatGet', 'lida', 'project|nope')).err === 'not_found' && (await call('chatGet', 'lida', 'staff')).err === 'not_found' && (await call('chatGet', 'lida', 'lead|../x')).err === 'not_found');
+ok('another campus’s project is not mine', (await call('chatGet', 'lida', 'project|pj_far')).err === 'not_found');
+
+/* ---------- talking ---------- */
+r = await call('chatSend', 'lida', MENU, { text: '  Shall we add iced tea?  ', rid: 'rid00001' }); const M1 = r.sent;
+ok('a message, tidied', r.ok && r.msgs.length === 1 && r.msgs[0].text === 'Shall we add iced tea?' && r.names.ld1 === 'Lida Leader', JSON.stringify(r));
+r = await call('chatSend', 'lida', MENU, { text: 'Shall we add iced tea?', rid: 'rid00001' }); ok('the same one again (an answer lost) is not a second', r.ok && r.msgs.length === 1);
+ok('empty, too long, or not a photo: refused', (await call('chatSend', 'lida', MENU, { text: '  ' })).err === 'empty' && (await call('chatSend', 'lida', MENU, { text: 'x'.repeat(2001) })).err === 'too_long' && (await call('chatSend', 'lida', MENU, { photo: 'PHN2Zz4=' })).err === 'bad_photo');
+let g = await call('getMyBoot', 'anna'); ok('the boot says what is new, to an admin who can open it', g.chat && g.chat.rooms[MENU] === 1 && !g.chat.pings.length, JSON.stringify(g.chat));
+ok('… with none of the words in it', !JSON.stringify(g).includes('iced tea')); ok('… and nothing to staff outside the beta', (await call('getMyBoot', 'dara')).chat === null);
+r = await call('chatGet', 'anna', MENU, {}); ok('opening it: who can be named is who can open it', r.ok && r.people.sort().join() === 'ad1,ld1,ld2', JSON.stringify(r.people));
+ok('… and it has been seen', !(await call('getMyBoot', 'anna')).chat.rooms[MENU]); ok('nothing new: a very short answer', JSON.stringify(await call('chatGet', 'anna', MENU, { rev: r.rev })).length < 80);
+r = await call('chatSend', 'anna', MENU, { text: 'Yes. @Bora Leader what does it cost? @Dara Sok', re: M1, at: ['ld2', 'st1', 'pl1'] }); const M2 = r.sent;
+g = (await call('getMyBoot', 'bora')).chat; ok('someone named is told, once, and where', g.pings.length === 1 && g.pings[0].by === 'Anna Admin' && g.pings[0].title === 'New menu' && g.pings[0].re === false, JSON.stringify(g));
+g = (await call('getMyBoot', 'lida')).chat; ok('someone answered is told', g.pings.length === 1 && g.pings[0].re === true); ok('someone who can’t open it is not', !mem['chatSeen:st1'] && !mem['chatSeen:pl1']);
+await call('chatGet', 'bora', MENU, {}); ok('reading it clears that', !(await call('getMyBoot', 'bora')).chat.pings.length);
+r = await call('chatDo', 'bora', MENU, M2, 'react', '🙏'); ok('a reaction', r.msgs[1].react['🙏'].join() === 'ld2'); r = await call('chatDo', 'bora', MENU, M2, 'react', '🙏'); ok('… and off again; only the five', !r.msgs[1].react && (await call('chatDo', 'bora', MENU, M2, 'react', '💩')).err === 'bad_emoji');
+ok('changing words is for who wrote them', (await call('chatDo', 'bora', MENU, M1, 'edit', 'No')).err === 'not_authorized' && (await call('chatDo', 'lida', MENU, M1, 'edit', 'Iced tea in March?')).msgs[0].edited === true);
+r = await call('chatSend', 'bora', MENU, { photo: JPG }); const M3 = r.sent; ok('a photo, kept apart', r.msgs[2].photo === true && !JSON.stringify(r).includes(JPG) && (await call('chatPhoto', 'lida', MENU, M3)).data === JPG && (await call('chatPhoto', 'pich', MENU, M3)).ok === false);
+ok('removing is for who wrote it, or an admin', (await call('chatDo', 'lida', MENU, M3, 'remove')).err === 'not_authorized'); r = await call('chatDo', 'anna', MENU, M3, 'remove');
+ok('… it is really gone, photo and all, and says by whom', r.msgs[2].gone === 'ad1' && !r.msgs[2].photo && !mem['chatPh:' + M3] && (await call('chatDo', 'bora', MENU, M3, 'react', '👍')).err === 'not_found');
+await call('chatSend', 'lida', MENU, { text: 'SECRET words' }).then((x) => call('chatDo', 'lida', MENU, x.sent, 'remove')); ok('removed words are nowhere in the store, the list’s preview included', !JSON.stringify(mem).includes('SECRET words'));
+r = await call('chatRooms', 'lida'); ok('my rooms: leadership first, then the project with its last words', r.rooms.map((x) => x.room).join() === LEAD + ',' + MENU && /cost/.test(r.rooms[1].text) && r.rooms[1].by === 'Anna Admin', JSON.stringify(r.rooms));
+
+/* ---------- at once, a lot, and for long ---------- */
+blobs.__f.nap = 10; const many = await Promise.all(Array.from({ length: 12 }, (_, i) => call('chatSend', ['lida', 'bora', 'anna'][i % 3], LEAD, { text: 'At once ' + i, rid: 'ridrush' + i }))); blobs.__f.nap = 0;
+ok('twelve at the same moment: every one is kept', many.every((x) => x.ok) && new Set(mem['chat:' + LEAD].msgs.map((m) => m.text)).size === 12, many.map((x) => x.err).join());
+for (let i = 0; i < 25; i++) r = await call('chatSend', 'lida', LEAD, { text: 'n' + i }); ok('someone sending without stopping is asked to wait', r.err === 'slow');
+{ const d = mem['chat:' + LEAD]; d.msgs = Array.from({ length: 1000 }, (_, i) => ({ id: 'old' + i, by: 'ld2', at: '2026-12-01T00:00:00Z', text: 'old ' + i, photo: i === 0 })); d.n = 1000; mem['chatPh:old0'] = { data: JPG }; }
+r = await call('chatSend', 'bora', LEAD, { text: 'newest', re: 'old5' }); ok('the newest thousand are kept, and an old photo goes with its message', mem['chat:' + LEAD].msgs.length === 1000 && !mem['chatPh:old0'] && r.msgs.length === 80 && r.older === true); ok('… an answer to something far back still shows what it answers', r.quotes.old5.text === 'old 5');
+ok('… and there is more to look back at', (await call('chatGet', 'bora', LEAD, { more: true })).msgs.length === 400);
+
+/* ---------- with its project ---------- */
+r = await call('projConvert', 'lida', { kind: 'project', id: 'pj_menu', to: 'rock' }); const RK = r.made && 'rock|' + r.made.id;
+ok('a project made a rock keeps its chat', !!RK && (await call('chatGet', 'lida', RK, {})).msgs.some((m) => m.text === 'Iced tea in March?') && !mem['chat:' + MENU] && !mem.chatIdx[MENU], JSON.stringify(r).slice(0, 200));
+ok('… for the same people', (await call('chatGet', 'pich', RK)).err === 'not_found');
+mem.staff.find((x) => x.id === 'ld2').dept = 'Skills Training'; mem.staff.find((x) => x.id === 'ld2').ministry = 'Culinary'; ok('someone who leaves the leadership team loses its chat at once', (await call('chatGet', 'bora', LEAD)).ok === false); Object.assign(mem.staff.find((x) => x.id === 'ld2'), CL, { ministry: 'Skills Training' });
+mem.beta.open.chat = { at: '2027-01-01' }; r = await call('chatGet', 'dara', RK); ok('opened to everyone: the Cafe’s own people are in its chat, still not leadership’s', r.ok === (await call('getRocksNow', 'dara')).rocks.some((x) => 'rock|' + x.id === RK) && (await call('chatGet', 'dara', LEAD)).err === 'not_found' && (await call('chatGet', 'kunthea', RK)).err === 'not_found', JSON.stringify(r).slice(0, 100));
+mem.beta.off = { chat: { at: '2027-01-01' } }; ok('rejected on the Beta page: off for everyone', (await call('chatGet', 'anna', LEAD)).err === 'beta' && (await call('getMyBoot', 'anna')).chat === null); delete mem.beta.off; delete mem.beta.open.chat;
+
+/* ---------- two phones ---------- */
+mem.projects.projects.push(PJ({ id: 'pj_sign', title: 'Paint the cafe sign' }));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+let calls = [], down = false;
+const srv = http.createServer(async (req, res) => {
+  const u = req.url.split('?')[0];
+  if (u.indexOf('/.netlify/functions/api') === 0) { let s = ''; for await (const c of req) s += c; const q = JSON.parse(s || '{}'); calls.push(q.fn); if (down && /^chat/.test(q.fn)) { res.destroy(); return; } const rr = await api.default({ method: 'POST', json: async () => q, headers: new Map() }, {}); res.writeHead(rr.status || 200, { 'Content-Type': 'application/json' }); res.end(await rr.text()); return; }
+  const f = path.join(PUBLIC, u === '/' ? '/index.html' : u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise((z) => srv.listen(0, '127.0.0.1', z)); const BASE = 'http://127.0.0.1:' + srv.address().port, browser = await chromium.launch({ executablePath: CHROMIUM }), errors = [], SHOTS = process.env.CH_SHOTS;
+const open = async (user, o = {}) => { const ctx = await browser.newContext(Object.assign({}, devices['iPhone 13'], { timezoneId: 'Asia/Phnom_Penh' }, o.size ? { viewport: o.size } : {}, o.dark ? { colorScheme: 'dark' } : {})), page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(user + ': ' + e.message)); page.on('dialog', (d) => d.accept()); await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!o.km });
+  await page.goto(BASE + '/teams.html' + (o.q || '')); await page.waitForSelector('nav.bottom button'); await page.waitForFunction((x) => window.S && (S.chat || x) && S.me && S.roster && S.roster.length && !S.bootStale, user === 'dara'); await page.evaluate(() => { S.chMs = 300; }); return { ctx, page }; };
+const shot = async (page, n) => { if (SHOTS) await page.screenshot({ path: SHOTS + '/' + n + '.png' }); };
+const A = await open('lida'), B = await open('bora', { dark: true });
+await A.page.click('#menuBtn'); await A.page.click('[data-menu-item="chat"]'); await A.page.waitForSelector('#chRooms .chRow'); ok('☰ → Team chat lists my rooms', (await A.page.$$('#chRooms .chRow')).length >= 1); await shot(A.page, 'rooms');
+await A.page.click('[data-ch="close"]'); ok('… and closes back to where I was', !(await A.page.$('.chPage')) && !!(await A.page.$('nav.bottom')));
+const proj = async (p) => { await p.evaluate(() => { gptOpenPage_(); gdGo_('projects', 'project|pj_sign'); }); await p.waitForSelector('#gdOneTop [data-chroom]', { timeout: 15000 }); };
+await proj(A.page); await shot(A.page, 'project'); await A.page.click('#gdOneTop [data-chroom]'); await A.page.waitForSelector('#chText'); ok('a project’s page has its chat, and says who can read it', /Everyone who can open this project/.test(await A.page.textContent('.chHead')) && /Say hello/.test(await A.page.textContent('#chList')));
+await proj(B.page); await B.page.click('#gdOneTop [data-chroom]'); await B.page.waitForSelector('#chText');
+await A.page.fill('#chText', 'Can the sign be red? See https://example.com/sign, please <b>soon</b>'); await A.page.click('[data-ch="send"]'); await B.page.waitForFunction(() => /sign be red/.test(document.getElementById('chList').textContent));
+ok('what one sends, the other sees by itself', true); ok('… a link opens, and nobody’s words become markup', await B.page.evaluate(() => document.querySelector('#chList a').getAttribute('href') === 'https://example.com/sign' && !document.querySelector('.chTx b')));
+await B.page.type('#chText', 'Yes @li'); await B.page.waitForSelector('#chAtBox [data-chat]'); await B.page.click('#chAtBox [data-chat="ld1"]'); await B.page.type('#chText', 'I will buy paint'); await B.page.click('[data-ch="send"]');
+await A.page.waitForFunction(() => document.querySelector('.chAt.me')); ok('“@li” offers Lida; named, she sees it marked', /@\u2060Lida Leader/.test(await A.page.textContent('.chAt.me')));
+await A.page.click('.chMsg:not(.own) .chMore'); await A.page.click('.chEmo [data-chre$="👍"]'); await B.page.waitForFunction(() => document.querySelector('.chRe')); ok('a reaction reaches the other phone', /👍 1/.test(await B.page.textContent('.chRe')));
+await A.page.click('.chMsg:not(.own) .chMore'); await shot(A.page, 'room'); await A.page.click('[data-chdo="task"]'); await A.page.waitForSelector('#chTaskT'); await A.page.fill('#chTaskT', 'Buy red paint'); await A.page.selectOption('#chTaskW', 'ld2'); await shot(A.page, 'task'); await A.page.click('[data-ch="taskgo"]');
+await A.page.waitForFunction(() => /Made a task/.test(document.getElementById('chList').textContent)); const tk = mem.gpTasks.tasks.find((z) => z.title === 'Buy red paint'); ok('a message becomes a task in that project, for that person, with the words kept', tk && tk.projId === 'pj_sign' && tk.assignees.join() === 'ld2' && /buy paint/.test(tk.notes), JSON.stringify(tk));
+await A.page.click('.chMsg:not(.own) .chMore'); await A.page.click('[data-chdo="re"]'); await A.page.fill('#chText', 'Thank you!'); await A.page.click('[data-ch="send"]'); await B.page.waitForSelector('.chQ'); ok('an answer shows what it answers', /buy paint/.test(await B.page.textContent('.chQ')));
+down = true; await A.page.fill('#chText', 'While offline'); await A.page.click('[data-ch="send"]'); await A.page.waitForSelector('[data-chretry]:not(:disabled)', { timeout: 30000 }); ok('no connection: it says it wasn’t sent, and keeps it', true); down = false; await A.page.click('[data-chretry]'); await B.page.waitForFunction(() => /While offline/.test(document.getElementById('chList').textContent)); ok('… a tap sends it, once', mem['chat:project|pj_sign'].msgs.filter((m) => m.text === 'While offline').length === 1);
+await A.page.fill('#chText', 'half a thou'); await A.page.click('[data-ch="close"]'); await A.page.click('#gdOneTop [data-chroom]'); await A.page.waitForSelector('#chText'); ok('what I was writing is still there when I come back', (await A.page.inputValue('#chText')) === 'half a thou'); await A.page.fill('#chText', '');
+const PNG = await A.page.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1200; const x = c.getContext('2d'); x.fillStyle = '#c33'; x.fillRect(0, 0, 2400, 1200); return c.toDataURL('image/png').split(',')[1]; });
+await A.page.setInputFiles('#chFile', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }); await A.page.waitForSelector('#chOver img'); await A.page.click('[data-ch="send"]'); await B.page.waitForSelector('.chPic img'); ok('a photo, made smaller on the phone, arrives', (await B.page.$eval('.chPic img', (i) => i.naturalWidth)) === 1280); await shot(B.page, 'room-dark');
+await A.page.click('.chMsg.own .chPic ~ .chMore'); await A.page.click('[data-chdo="rm"]'); await A.page.waitForSelector('.chGone'); ok('removed, it says by whom', /removed by Lida/.test(await A.page.textContent('.chGone')));
+await B.page.click('[data-ch="close"]'); 
+await A.page.click('[data-ch="close"]'); await A.page.waitForTimeout(300); calls = []; await A.page.waitForTimeout(1000); ok('a chat that is closed asks for nothing', !calls.some((f) => /^chat/.test(f)), calls.join());
+await call('chatSend', 'anna', LEAD, { text: 'Hello @Lida Leader', at: ['ld1'] });
+const C = await open('lida', { km: true, size: { width: 320, height: 640 }, q: '?view=chat&room=' + encodeURIComponent(LEAD) }); await C.page.waitForSelector('#chText'); ok('a phone alert opens its room, in Khmer, on a small phone', /ថ្នាក់ដឹកនាំ/.test(await C.page.textContent('.chHead')) && (await C.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('chList').scrollWidth <= innerWidth + 1))); await shot(C.page, 'km');
+const D = await open('dara'); ok('someone outside the beta sees nothing of it', await D.page.evaluate(() => !chOn_() && !S.chat)); await D.page.click('#menuBtn'); ok('… not in ☰ either', !(await D.page.$('[data-menu-item="chat"]')));
+ok('no page errors', !errors.length, errors.join(' | ')); await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

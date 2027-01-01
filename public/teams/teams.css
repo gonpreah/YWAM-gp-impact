@@ -10558,3 +10558,43 @@ body.gdTyping #gdPage { padding-bottom:80vh; }
 #claudeCard summary { cursor:pointer; font-weight:700; }
 #claudeCard details p { margin:10px 0 0; }
 #claudeCard #claudeOpen { display:block; text-align:center; text-decoration:none; margin:10px 0 0; }
+
+/* ---------- Team chat (101-chat.js, beta): a layer over the app ---------- */
+#chRoot:empty { display:none; }
+body.chOn { overflow:hidden; }
+.chPage { position:fixed; top:0; left:0; right:0; bottom:var(--kb, 0px); z-index:2500; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+.chHead { display:flex; align-items:center; gap:10px; padding:calc(8px + env(safe-area-inset-top)) 12px 8px; border-bottom:1px solid var(--line); background:var(--surface); flex:none; }
+.chX { width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; color:var(--ink); font-size:24px; line-height:1; cursor:pointer; }
+.chHT { min-width:0; flex:1; } .chHT b { display:block; font-size:17px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chHT small { display:block; color:var(--muted); font-size:12.5px; line-height:1.35; }
+.chBody { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:10px 12px 14px; }
+.chPage > * { width:100%; max-width:820px; margin-left:auto; margin-right:auto; } .chPage > .chHead { max-width:none; }
+.chRow { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:16px; padding:12px 14px; margin:0 0 8px; cursor:pointer; font:inherit; }
+.chRowIc { font-size:22px; flex:none; } .chRowT { flex:1; min-width:0; } .chRowT b, .chRowT small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chRowT b { font-weight:600; } .chRow.new .chRowT b { font-weight:800; } .chRowT small, .chRowW { color:var(--muted); font-size:13.5px; } .chRowW { flex:none; }
+.chDot { flex:none; min-width:24px; height:24px; padding:0 7px; border-radius:12px; background:var(--accent); color:var(--accentInk); font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.chSub, .chNone { text-align:center; margin:18px 8px; } .chOlder { display:block; margin:0 auto 10px; }
+.chOff { margin:0; padding:7px 14px; text-align:center; font-size:13.5px; background:var(--amber); color:var(--amberInk); }
+.chDay { text-align:center; margin:14px 0 8px; } .chDay span { font-size:12.5px; color:var(--muted); background:var(--bg); padding:0 10px; }
+.chDay.fresh { border-top:1px solid var(--accent); height:0; margin:18px 0 14px; } .chDay.fresh span { position:relative; top:-11px; color:var(--accent); font-weight:700; }
+.chMsg { position:relative; margin:10px 0 0; padding-left:42px; } .chMsg.same { margin-top:3px; } .chMsg.own { padding-left:48px; text-align:right; } .chMsg.gone { padding:0; text-align:center; }
+.chFace { position:absolute; left:0; top:2px; width:32px; height:32px; } .chFace .gdFace, .chFace > * { width:32px; height:32px; font-size:12px; margin:0; }
+.chBub { position:relative; display:inline-block; max-width:min(100%, 560px); text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:8px 40px 7px 12px; cursor:pointer; overflow-wrap:anywhere; }
+.chMsg.own .chBub { background:var(--chMine); border-color:transparent; } .chMsg.wait .chBub { opacity:.75; }
+.chWho { display:block; font-size:13.5px; } .chTx { font-size:16px; line-height:1.45; } .chTx a { color:var(--accent); text-decoration:underline; } .chAt { color:var(--accent); font-weight:700; } .chAt.me { background:var(--amber); color:var(--amberInk); border-radius:6px; padding:0 4px; }
+.chMeta { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
+.chQ { display:block; border-left:3px solid var(--accent); padding:1px 0 1px 8px; margin:3px 0 5px; font-size:13.5px; color:var(--muted); } .chGone { font-size:13px; font-style:italic; color:var(--muted); }
+.chMore { position:absolute; right:2px; top:2px; width:36px; height:32px; border:0; background:transparent; color:var(--muted); font-size:20px; line-height:1; cursor:pointer; }
+.chPic { display:block; border:0; padding:0; margin:4px 0; background:var(--bg); border-radius:12px; overflow:hidden; min-width:120px; min-height:80px; cursor:pointer; font-size:28px; } .chPic img { display:block; max-width:100%; max-height:320px; }
+.chWait { border:0; background:none; padding:2px 0 0; color:var(--muted); font:inherit; font-size:13px; } .chWait:not(:disabled) { color:var(--bad); font-weight:700; text-decoration:underline; cursor:pointer; }
+.chRe { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; } .own .chRe { justify-content:flex-end; }
+.chRe button { border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:14px; padding:3px 9px; font:inherit; font-size:14px; min-height:30px; cursor:pointer; } .chRe button.on { border-color:var(--accent); font-weight:700; }
+.chActs { margin:6px 0 4px; } .chEmo { display:flex; gap:4px; margin-bottom:6px; } .own .chEmo, .own .chActs .gdActs { justify-content:flex-end; } .chEmo button { width:44px; height:44px; border-radius:50%; border:1px solid var(--border); background:var(--surface); font-size:21px; cursor:pointer; padding:0; }
+.chIn { flex:none; display:flex; align-items:flex-end; gap:6px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--surface); }
+.chIn textarea { flex:1; min-width:0; margin:0; font:inherit; font-size:16px; line-height:1.4; border:1px solid var(--border); border-radius:20px; padding:10px 14px; background:var(--bg); color:var(--ink); resize:none; min-height:44px; max-height:130px; }
+.chIc, .chSend { flex:none; width:44px; height:44px; border:0; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; } .chIc { background:transparent; color:var(--muted); } .chSend { background:var(--accent); color:var(--accentInk); }
+#chAtBox, #chOver { flex:none; } #chAtBox button { display:flex; align-items:center; gap:8px; width:100%; border:0; border-top:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; text-align:left; padding:8px 14px; min-height:44px; cursor:pointer; }
+.chOn2 { display:flex; align-items:center; gap:8px; padding:6px 8px 6px 14px; border-top:1px solid var(--line); background:var(--surface); font-size:14px; } .chOn2 span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chOn2 img { height:64px; border-radius:10px; margin-right:auto; } .chOn2 button { width:40px; height:40px; border:0; background:none; color:var(--muted); font-size:17px; cursor:pointer; flex:none; }
+.chScrim { position:absolute; inset:0; background:var(--scrim, rgba(0,0,0,.45)); z-index:1; } #chSheet { position:static; max-width:none; }
+.chForm { position:absolute; left:0; right:0; bottom:0; z-index:2; max-width:560px; max-height:100%; overflow-y:auto; margin:0 auto; background:var(--surface); border-radius:20px 20px 0 0; padding:18px 16px calc(16px + env(safe-area-inset-bottom)); } .chForm h3 { margin:0 0 6px; } .chForm label { display:block; font-weight:600; margin:10px 0 4px; } .chForm .btn { margin-top:12px; }
+.chBig { position:absolute; inset:0; z-index:2; width:100%; border:0; background:#000; display:flex; align-items:center; justify-content:center; padding:0; cursor:zoom-out; } .chBig img { max-width:100%; max-height:100%; }
+:root { --chMine:#DDE4FF; } @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --chMine:#24305F; } } :root[data-theme="dark"] { --chMine:#24305F; }
+body.chOn #gpPop, body.chOn .gpPop { display:none; }

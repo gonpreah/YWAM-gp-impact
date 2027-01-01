@@ -3960,12 +3960,13 @@ function lwTilesHtml_(tabList, TABS){
   var rest=tabList.filter(function(k){ return ['base','board','okrs','money','mentors'].indexOf(k)===-1; });   // Mentors: no icon (30 Dec 2026, Uriah) — "Has a mentor" below opens it
   var SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota'), dmeet:lwb_('a_dmeet') };
   var apps=[['board',lwb_('meet'),'onclick="lwbGo_(\'meet\')"'],['money',lwb_('fin'),'onclick="lwbGo_(\'fin\')"']]
-    .concat(rest.map(function(k){ return [k, SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }), typeof clbOn_==='function' && clbOn_() ? [['collab', clb_('short'), 'onclick="clbOpen_(\'lead\')"']] : []);   // both campuses together
+    .concat(rest.map(function(k){ return [k, SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }), typeof clbOn_==='function' && clbOn_() ? [['collab', clb_('short'), 'onclick="clbOpen_(\'lead\')"']] : [], typeof chOn_==='function' && chOn_() ? [['chat', ch_('chat')+(chNew_('lead|'+S.me.campus) ? ' · '+chNew_('lead|'+S.me.campus) : ''), 'data-chroom="lead|'+esc(S.me.campus)+'"']] : []);   // both campuses together
   return '<div class="card lwHome"><div class="lwApps" id="lwMore" role="toolbar">'+apps.map(function(a){ return '<button class="lwApp" '+a[2]+' data-lwapp="'+a[0]+'"><span class="qaIc qaApp qc-'+(LW_APP_C[a[0]]||'cobalt')+'" aria-hidden="true">'+lwAppG_(a[0])+'</span><span class="lwAppLab">'+esc(a[1])+'</span></button>'; }).join('')+'</div></div>'+
     mtH+lwPeopleHtml_()+'<div class="lwCards" id="lwTiles">'+scH+fnH+'</div>';
 }
-var LW_APP_C={ collab:'gold', board:'cobalt', money:'teal', vision:'gold', struct:'plum', mentors:'ink', sdev:'clay', dmeet:'sky', cnrota:'plum', week:'gold' };
+var LW_APP_C={ chat:'sky', collab:'gold', board:'cobalt', money:'teal', vision:'gold', struct:'plum', mentors:'ink', sdev:'clay', dmeet:'sky', cnrota:'plum', week:'gold' };
 var LW_APP_G=(function(){ var g=function(x){ return '<svg class="qaGl" viewBox="0 0 24 24" fill="currentColor">'+x+'</svg>'; }; return {
+  chat:g('<path d="M12 3.500c5 0 9 3.300 9 7.500s-4 7.500-9 7.500c-1 0-2-.150-2.900-.400L4.600 20.400a.700.700 0 0 1-.950-.850l1.150-3.500C3.700 14.700 3 12.900 3 11c0-4.200 4-7.500 9-7.500Z"/>'),
   collab:g('<circle cx="7.5" cy="7.6" r="3.4"/><circle cx="16.5" cy="7.6" r="3.4"/><path d="M1.6 19.4c.3-3.9 2.5-6.2 5.9-6.2 1.9 0 3.4.7 4.5 2 1.100-1.300 2.600-2 4.500-2 3.400 0 5.600 2.300 5.900 6.200z"/>'),
   board:g('<path d="M5.500 3.500h13A2.500 2.500 0 0 1 21 6v7.500a2.500 2.500 0 0 1-2.500 2.500H13l-4.300 3.900a.8.8 0 0 1-1.300-.600V16H5.500A2.500 2.500 0 0 1 3 13.500V6a2.500 2.500 0 0 1 2.500-2.500Z"/>'),
   vision:g('<path fill-rule="evenodd" d="M12 2.500a9.500 9.500 0 1 1 0 19 9.500 9.500 0 0 1 0-19Zm4.900 4.600-6.700 3-3 6.700 6.700-3 3-6.700ZM12 10.700a1.300 1.300 0 1 1 0 2.600 1.300 1.300 0 0 1 0-2.600Z"/>'),
