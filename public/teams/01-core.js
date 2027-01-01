@@ -837,7 +837,7 @@ function gpViewFromUrl_(){
     else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['game','plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (39-jobs.js)
     else if(v==='uofn'){ S.view='uofn'; }
     else if(v==='vision'){ S.view='vision'; }
-    else if(v==='chat'){ var chr=qv.get('room')||''; S.chOpenAt=/^(lead|project|rock)\|[A-Za-z0-9_-]{1,80}$/.test(chr) ? chr : ''; S.chOpenNow=true; }   // a phone notification: someone named me in a chat (101-chat.js)
+    else if(v==='chat'){ var chr=qv.get('room')||''; S.chtOpenAt=/^(lead|project|rock)\|[A-Za-z0-9_-]{1,80}$/.test(chr) ? chr : ''; S.chtOpenNow=true; }   // a phone notification: someone named me in a chat (101-chat.js)
     else if(v==='collab'){ S.view='collab'; }   // Campus Collab (100-collab.js)
     else if(v==='yeargoals'){ S.view='yeargoals'; }   // YWAM GP's goals for the year (99-yeargoals.js)
     else if(v==='beta'){ S.view='beta'; }   // beta (59-beta.js)   // our vision (58-vision.js)
@@ -1087,7 +1087,7 @@ function applyBoot(d, fromCache){
   S.staffDebt = d.staffDebt || null;   // what I owe the base (34-myfinance.js, on my profile)
   S.supSum = d.supportSummary || null;   // support raising: your own totals (the full list loads on its page)
   S.lifeQ = d.lifeQ || null;
-  S.chat = d.chat || null; if(S.chOpenNow && !S.bootStale){ S.chOpenNow=false; setTimeout(function(){ if(typeof chOpen_==='function') chOpen_(S.chOpenAt||''); }, 0); }   // team chat (101-chat.js)
+  S.chat = d.chat || null; if(S.chtOpenNow && !S.bootStale){ S.chtOpenNow=false; setTimeout(function(){ if(typeof chtOpen_==='function') chtOpen_(S.chtOpenAt||''); }, 0); }   // team chat (101-chat.js)
   S.vision = d.vision || null; S.projGlance = d.proj || null; if(S.pj && !S.bootStale) S.pj.d=null;   // projects (71-projects.js): asked for again when the page is next open
   S.beta = d.beta || null;   // beta: what this person may try before everyone (59-beta.js)   // our vision: one plan for all of YWAM GP (58-vision.js)   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
   S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (39-jobs.js)
@@ -1175,7 +1175,7 @@ function gpStudentEnter_(cred){
   lsSet('gp-student', JSON.stringify({ user:cred.user, pin:cred.pin })); gpStudentBoot_({ user:cred.user, pin:cred.pin }); return true;
 }
 function gpStudentLeave_(toPortal){ if(!toPortal) lsDel('gp-student'); location.href='portal.html'; }
-function logout(){
+function logout(){ if(S.cht && S.cht.open && typeof chtClose_==='function'){ clearTimeout(S.cht.timer); S.cht.open=false; document.body.classList.remove('chtOn'); document.getElementById('chtRoot').innerHTML=''; } S.cht=null; S.chat=null;
   if(S.student){ gpStudentLeave_(false); return; }
   S.worshipOnly=false; var wf=document.getElementById('wsHub'); if(wf) wf.remove();
   if(S.demo){ lsDel(GUEST_KEY); S.demo=false; }   // leaving the preview
@@ -1749,7 +1749,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof clbOn_==='function' && clbOn_() ? [it('collab', clb_('t'))] : [], typeof chOn_==='function' && chOn_() ? [it('chat', ch_('t'))] : [], typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('teamshere', '🌏 '+toc_('title')), it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], typeof ygOn_==='function' && ygOn_() ? [it('yeargoals', '🎯 '+yg_('menu'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Annual Goals')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', calHomeOn_() ? t('GP Tasks') : t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof clbOn_==='function' && clbOn_() ? [it('collab', clb_('t'))] : [], typeof chtOn_==='function' && chtOn_() ? [it('chat', cht_('t'))] : [], typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('teamshere', '🌏 '+toc_('title')), it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan'))].concat(typeof featureOn_==='function' && featureOn_('wins') ? [it('wins', t('Accomplishments'))] : [], typeof featureOn_==='function' && featureOn_('recap') ? [it('recap', '🎬 '+t('Our year'))] : [], typeof ygOn_==='function' && ygOn_() ? [it('yeargoals', '🎯 '+yg_('menu'))] : [], [it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Annual Goals')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]), typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], S.student || typeof mdStoryOpen_!=='function' || !(typeof featureOn_==='function' && featureOn_('mediastory')) ? [] : [it('mediastory', md_('mStory'))], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], (typeof featureOn_==='function' && featureOn_('cnight') ? [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota'))] : []), [it('asktech', t('Ask Technical')), it('appfix', '🛠️ '+ap_('menu'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : [], typeof aoCan_==='function' && aoCan_() ? [it('adminoffice', '🗂️ '+gT_('Admin office'))] : []) },   // the Admin office sits in Operations (Dec 2026) · Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:(S.me.isAdmin || S.me.hr || kmrCan_()) ? t('Admin') : t('Outreach'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin')), it('dtscoach', '🧭 '+dtc_('title'))] : S.canDtsCoach ? [it('dtscoach', '🧭 '+dtc_('title'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
@@ -1818,7 +1818,7 @@ function renderMenu(){
       else if(id==='recap'){ recapOpen_(); }
       else if(id==='yeargoals'){ ygOpen_('week'); }
       else if(id==='collab'){ clbOpen_(); }
-      else if(id==='chat'){ chT_().viaList=false; chOpen_(''); }
+      else if(id==='chat'){ chtT_().viaList=false; chtOpen_(''); }
       else if(id==='beta'){ S.view='beta'; render(); window.scrollTo(0,0); }
       else if(id==='health'){ S.view='health'; render(); window.scrollTo(0,0); }
       else if(id==='evqr'){ evOpenMine_(); }   // my invite QR (47-invite.js)

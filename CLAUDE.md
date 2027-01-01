@@ -935,15 +935,16 @@ Everyone on staff can work in the app from ordinary Claude chat. Live, not beta.
 ## Team chat, in beta (teams/101-chat.js; api.js "Team chat", 1 Jan 2027, Uriah: "a messaging platform within our app … like Slack" → "start building a beta")
 Beta part `chat`: chat inside a project or rock, and one channel for each campus's Campus Leadership. On for Campus Leadership (`betaLeader_`), for admins with
 their Beta view; **Approve on the Beta page opens project chats to everyone who can open the project** (leadership's channel stays leadership's).
-- **Rooms** are never made by hand (`chatRoom_`): `lead|<campus>` (`canLead_` of that campus), `project|<id>` (`projTeam_`), `rock|<id>` (`canWriteRock_`, its owner, its people). One only
+- **Rooms** are never made by hand (`chatRoom_`): `lead|<campus>` (`canLead_` of that campus), `project|<id>` (`projTeam_`), `rock|<id>` (the same `projTeam_`, so a project made a rock keeps exactly its people). One only
   mine has none. The line under the title says who can read it. No private messages between two people, on purpose, for now. A project made a rock keeps its chat (`chatMove_`).
 - **Blobs**: `chat:<room>` {n, rev, msgs (1000 newest)}, `chatIdx` (read with the boot → `S.chat` = {rooms: {room: new}, pings}, never any words), `chatSeen:<staffId>`, a photo
   `chatPh:<msgId>`. Handlers `chatRooms`, `chatGet` ({rev} → {same} when nothing is new), `chatSend` (`rid`: a resend is one message), `chatDo` (react · edit · remove · task), `chatPhoto`.
   Removed = the words and photo are deleted, "removed by" stays: my own, or an admin's.
-- **The page** is a layer (`#chRoot`, z 2500) opened by anything with `data-chroom` (project page `chBtnHtml_`, leadership's icons, ☰ → Team chat, the bell, `?view=chat&room=`), never drawn
-  by render(). It asks every 4 s (15 s once quiet for two minutes) only while a room is open and in sight. Drafts stay on the phone (`gp-chat-draft`).
+- **The page** is a layer (`#chtRoot`, z 2500) opened by anything with `data-chtroom` (project page `chtBtnHtml_`, leadership's icons, ☰ → Team chat, the bell, `?view=chat&room=`), never drawn
+  by render(). It asks every 4 s (15 s once quiet for two minutes) only while a room is open and in sight. Drafts and messages not yet sent stay on the phone, per person (`gp-chat-draft`, `gp-chat-out`).
+  Photos are fetched as they come into sight. Prefix `cht` (`ch…` is the Churches page's).
 - **Quiet**: a phone buzzes only for an @name or a reply, without the words (`chatAt`, `chatRe`). Not in the Claude connector, the preview, or for students, teams, guests and the board.
-- Words {en, km} in `CH_TX`. tests/test-chat.mjs (two phones; `CH_SHOTS=<folder>`). sw.js SHELL v120.
+- Words {en, km} in `CHT_TX`. tests/test-chat.mjs (two phones; `CH_SHOTS=<folder>`). sw.js SHELL v120.
 
 ## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
 Four read-throughs of api.js (sign-in and public doors; private data; ministry / leadership / admin rights; portal,

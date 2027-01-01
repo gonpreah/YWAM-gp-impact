@@ -3960,7 +3960,7 @@ function lwTilesHtml_(tabList, TABS){
   var rest=tabList.filter(function(k){ return ['base','board','okrs','money','mentors'].indexOf(k)===-1; });   // Mentors: no icon (30 Dec 2026, Uriah) — "Has a mentor" below opens it
   var SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota'), dmeet:lwb_('a_dmeet') };
   var apps=[['board',lwb_('meet'),'onclick="lwbGo_(\'meet\')"'],['money',lwb_('fin'),'onclick="lwbGo_(\'fin\')"']]
-    .concat(rest.map(function(k){ return [k, SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }), typeof clbOn_==='function' && clbOn_() ? [['collab', clb_('short'), 'onclick="clbOpen_(\'lead\')"']] : [], typeof chOn_==='function' && chOn_() ? [['chat', ch_('chat')+(chNew_('lead|'+S.me.campus) ? ' · '+chNew_('lead|'+S.me.campus) : ''), 'data-chroom="lead|'+esc(S.me.campus)+'"']] : []);   // both campuses together
+    .concat(rest.map(function(k){ return [k, SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }), typeof clbOn_==='function' && clbOn_() ? [['collab', clb_('short'), 'onclick="clbOpen_(\'lead\')"']] : [], typeof chtOn_==='function' && chtOn_() ? [['chat', cht_('chat')+(chtNew_('lead|'+S.me.campus) ? ' · '+chtNew_('lead|'+S.me.campus) : ''), 'data-chtroom="lead|'+esc(S.me.campus)+'"']] : []);   // both campuses together
   return '<div class="card lwHome"><div class="lwApps" id="lwMore" role="toolbar">'+apps.map(function(a){ return '<button class="lwApp" '+a[2]+' data-lwapp="'+a[0]+'"><span class="qaIc qaApp qc-'+(LW_APP_C[a[0]]||'cobalt')+'" aria-hidden="true">'+lwAppG_(a[0])+'</span><span class="lwAppLab">'+esc(a[1])+'</span></button>'; }).join('')+'</div></div>'+
     mtH+lwPeopleHtml_()+'<div class="lwCards" id="lwTiles">'+scH+fnH+'</div>';
 }
