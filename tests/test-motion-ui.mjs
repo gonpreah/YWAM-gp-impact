@@ -131,6 +131,39 @@ try {
     const { ctx, page } = await open('kim', { test: false });
     ok('a test browser keeps it off unless it asks', await page.evaluate(() => !document.body.classList.contains('gpMotion')));
     await ctx.close(); }
+  { /* an app's icon opens like an iPhone's: the page grows out of it (Jan 2027, Uriah: "smooth all the app opening zoom effect") */
+    const { ctx, page } = await open('dee'); await page.waitForTimeout(700);
+    const ids = await page.$$eval('#qaBar [data-qago]', (l) => l.map((b) => b.getAttribute('data-qago'))), zoomed = [], left = [];
+    const at = (t) => page.evaluate((t) => { document.getAnimations().forEach((a) => { const n = a.effect.target; if (n && n.closest && n.closest('.hwApp')) { a.pause(); a.currentTime = t; } }); }, t);
+    for (const id of ids) {
+      await page.evaluate(() => { S.view = 'week'; S.qaEdit = false; render(); window.scrollTo(0, 0); HW_OPEN_MS = 4000; }); await page.waitForTimeout(120);
+      const ic = await page.$eval('[data-qago="' + id + '"] .qaIc', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+      await page.$eval('[data-qago="' + id + '"] .qaIc', (e) => e.click()); await page.waitForTimeout(60);
+      const z = await page.evaluate(() => { const l = [...document.querySelectorAll('.hwApp')]; if (!l.length) return null; const L = l[l.length - 1];
+        const an = document.getAnimations().filter((a) => a.effect.target && a.effect.target.closest && a.effect.target.closest('.hwApp')); an.forEach((a) => { a.pause(); a.currentTime = 0; });
+        const r = L.getBoundingClientRect(), g = L.querySelector('.hwGhost').getBoundingClientRect();
+        return { n: l.length, r: [r.left, r.top, r.width, r.height], g: [g.left, g.top, g.width, g.height], props: [...new Set(an.flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k))))].filter((k) => !/offset|easing|composite/i.test(k)).sort().join() }; });
+      if (z) { zoomed.push({ id, ...z, ic }); if (zoomed.length === 1) { for (const t of [200, 500, 800, 1300]) { await at(t); await shot(page, 'icon-' + t); } } }
+      await page.evaluate(() => { HW_OPEN_MS = 440; document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) {} }); }); await page.waitForTimeout(450);
+      const end = await page.evaluate(() => ({ l: document.querySelectorAll('.hwApp').length, a: !!S.hwAnim, t: getComputedStyle(document.getElementById('main')).transform, o: getComputedStyle(document.getElementById('main')).opacity, v: S.view }));
+      if (end.l || end.a || end.t !== 'none' || end.o !== '1') left.push({ id, end });
+      if (z && zoomed.length === 1) {   // home again: back into the same icon
+        await page.evaluate(() => { HW_CLOSE_MS = 4000; }); await page.click('nav.bottom [data-tab="week"]'); await page.waitForTimeout(80);
+        for (const t of [300, 900]) { await at(t); await shot(page, 'home-' + t); } await at(3999);
+        const b = await page.evaluate((id) => { const L = document.querySelector('.hwApp'), i = document.querySelector('[data-qago="' + id + '"] .qaIc'); if (!L) return null; const r = L.getBoundingClientRect(), q = i.getBoundingClientRect(); return { r: [r.left, r.top, r.width, r.height], q: [q.left, q.top, q.width, q.height], hid: getComputedStyle(i).visibility }; }, id);
+        ok('… and My Home shrinks it back into its icon', b && b.hid === 'hidden' && b.r.every((v, k) => Math.abs(v - b.q[k]) < 2), b);
+        await page.evaluate(() => { HW_CLOSE_MS = 380; document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) {} }); }); await page.waitForTimeout(400);
+        ok('… the icon is there again', await page.$eval('[data-qago="' + id + '"] .qaIc', (e) => getComputedStyle(e).visibility === 'visible') && !(await page.$('.hwApp')));
+      }
+      await page.evaluate(() => { const c = document.querySelector('[data-cht="close"]'); if (c) c.click(); });
+    }
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1.5);
+    ok('tapping an app’s icon: its page grows out of that icon (' + zoomed.map((z) => z.id).join(' ') + ')', zoomed.length >= 5 && zoomed.every((z) => z.n === 2 && near(z.r, z.ic) && near(z.g, z.ic)), zoomed.filter((z) => !near(z.r, z.ic) || !near(z.g, z.ic) || z.n !== 2));
+    ok('… moving only transform and opacity, which a phone does without repainting', zoomed.every((z) => z.props === 'opacity,transform'), zoomed.map((z) => z.props));
+    ok('… and nothing of it is left on the page after', !left.length, left);
+    await ctx.close(); }
+  { const { ctx, page } = await open('dee', { reduce: true }); await page.click('#qaBar [data-qago]'); await page.waitForTimeout(40);
+    ok('less motion: an app just opens', await page.evaluate(() => !document.querySelector('.hwApp') && S.view !== 'week')); await ctx.close(); }
   ok('no script errors', errors.length === 0, errors);
 } catch (e) { fail++; console.log('FAIL crashed: ' + (e && e.stack || e)); }
 await browser.close(); srv.close();

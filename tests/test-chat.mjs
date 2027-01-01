@@ -111,6 +111,27 @@ mem.beta.off = { chat: { at: '2027-01-01' } }; ok('rejected on the Beta page: of
   await call('chatSend', 'bora', LEAD, { text: 'Hi @everyone, pray at 7' }); ok('@everyone tells everyone in the room, nobody else, not me', ['ad1', 'ld1', 'pl1', 'st1', 'ld2'].map(pings).map((n, i) => n - was[i]).join() === '1,1,0,0,0');
 }
 
+console.log('\n=== comments on a task: a photo, a file or a link (2 Jan 2027, Uriah) ===');
+{
+  const offWas = mem.beta.off, was = mem.beta.open.chat; mem.beta.off = {}; mem.beta.open.chat = { at: '2027-01-01' };
+  const TK = { created: '2027-01-01', status: 'open' }; mem.gpTasks = mem.gpTasks || {}; mem.gpTasks.lists = (mem.gpTasks.lists || []).concat([{ id: 'L_cafe', campus: 'siemreap', scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', title: 'Cafe' }, { id: 'L_mine', campus: 'siemreap', scope: 'personal', ownerId: 'pl1', title: 'Inbox' }]);
+  mem.gpTasks.tasks = (mem.gpTasks.tasks || []).concat([{ ...TK, id: 'tk_a', listId: 'L_cafe', title: 'Fix the fridge', by: 'ad1', assignees: ['ld1'] }, { ...TK, id: 'tk_p', listId: 'L_mine', title: 'Only mine', by: 'pl1', assignees: [] }]);
+  const R = 'task|tk_a', F = Buffer.from('%PDF-1.4 hello').toString('base64');
+  let r = await call('chatSend', 'lida', R, { text: 'The man comes Friday' }); ok('whoever a task is given to can comment on it', r.ok && r.kind === 'task' && r.title === 'Fix the fridge', JSON.stringify(r));
+  const g = (await call('getMyBoot', 'anna')).chat; ok('who made it is told, and the boot says how many comments it has', g.pings.some((p) => p.room === R && p.cm && !p.re) && g.tasks.tk_a === 1, JSON.stringify(g));
+  ok('a task in somebody’s own Inbox is theirs alone', (await call('chatGet', 'lida', 'task|tk_p')).err === 'not_found' && (await call('chatSend', 'anna', 'task|tk_p', { text: 'x' })).err === 'not_found' && !(await call('getMyBoot', 'anna')).chat.tasks.tk_p);
+  ok('a task that isn’t there has none', (await call('chatGet', 'anna', 'task|nope')).err === 'not_found');
+  r = await call('chatSend', 'lida', R, { file: { name: '../Invoice March.PDF', data: F } }); const f = r.msgs && r.msgs[1]; ok('a file, kept apart, its name cleaned', f && f.file.name === '.. Invoice March.PDF' && f.file.mime === 'application/pdf' && !JSON.stringify(r).includes(F), JSON.stringify(r));
+  r = await call('chatFile', 'anna', R, f.id); ok('… opened by who can open the task, nobody else', r.ok && r.data === F && (await call('chatFile', 'pich', R, f.id)).err === 'not_found');
+  ok('not every kind of file, and not too big', (await call('chatSend', 'lida', R, { file: { name: 'x.html', data: F } })).err === 'bad_file' && (await call('chatSend', 'lida', R, { file: { name: 'constructor', data: F } })).err === 'bad_file' && (await call('chatSend', 'lida', R, { file: { name: 'x.pdf', data: 'A'.repeat(5 * 1024 * 1024 + 4) } })).err === 'big_file');
+  r = await call('chatSend', 'lida', R, { link: { url: 'docs.google.com/a b', name: 'Quotes' } }); ok('a link, with a name', r.ok && r.msgs[2].link.url === 'https://docs.google.com/a%20b' && r.msgs[2].link.name === 'Quotes', JSON.stringify(r.msgs && r.msgs[2]));
+  const odd = []; for (const u of ['javascript:alert(1)', 'data:text/html,x', 'hello', 'https://a:b@evil.com/']) if ((await call('chatSend', 'lida', R, { link: { url: u } })).err !== 'bad_link') odd.push(u); ok('only a real web address is a link', !odd.length, odd.join());
+  await call('chatDo', 'lida', R, f.id, 'remove'); ok('a comment taken down takes its file', !mem['chatFl:' + f.id]);
+  const f2 = (await call('chatSend', 'lida', R, { file: { name: 'b.pdf', data: F } })).sent; ok('… and one more', !!mem['chatFl:' + f2]);
+  r = await call('deleteGpTask', 'anna', 'tk_a'); ok('a task taken away takes its comments and files with it', r.ok && !mem['chat:' + R] && !mem['chatFl:' + f2] && !mem.chatIdx[R], JSON.stringify(r).slice(0, 200));
+  mem.beta.off = offWas; mem.beta.open.chat = was;
+}
+
 /* ---------- two phones ---------- */
 mem.projects.projects.push(PJ({ id: 'pj_sign', title: 'Paint the cafe sign' }));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
@@ -130,7 +151,7 @@ const A = await open('lida'), B = await open('bora', { dark: true });
 await A.page.click('#menuBtn'); await A.page.click('[data-menu-item="chat"]'); await A.page.waitForSelector('#chtRooms .chtRow'); ok('☰ → Team chat lists my rooms', (await A.page.$$('#chtRooms .chtRow')).length >= 1); await shot(A.page, 'rooms');
 await A.page.click('[data-cht="close"]'); ok('… and closes back to where I was', !(await A.page.$('.chtPage')) && !!(await A.page.$('nav.bottom')));
 const proj = async (p) => { await p.evaluate(() => { gptOpenPage_(); gdGo_('projects', 'project|pj_sign'); }); await p.waitForSelector('#gdOneTop [data-chtroom]', { timeout: 15000 }); };
-await proj(A.page); await shot(A.page, 'project'); await A.page.click('#gdOneTop [data-chtroom]'); await A.page.waitForSelector('#chtText'); ok('a project’s page has its chat, and says who can read it', /Everyone who can open this project/.test(await A.page.textContent('.chtHead')) && /Say hello/.test(await A.page.textContent('#chtList')));
+await proj(A.page); await shot(A.page, 'project'); await A.page.click('#gdOneTop [data-chtroom]'); await A.page.waitForSelector('#chtText'); ok('a project’s page has its chat, and says who can read it', /Everyone who can open this project/.test(await A.page.textContent('.chtHead')) && /No comments yet/.test(await A.page.textContent('#chtList')));
 await proj(B.page); await B.page.click('#gdOneTop [data-chtroom]'); await B.page.waitForSelector('#chtText');
 await A.page.fill('#chtText', 'Can the sign be red? See https://example.com/sign, please <b>soon</b>'); await A.page.click('[data-cht="send"]'); await B.page.waitForFunction(() => /sign be red/.test(document.getElementById('chtList').textContent));
 ok('what one sends, the other sees by itself', true); ok('… a link opens, and nobody’s words become markup', await B.page.evaluate(() => document.querySelector('#chtList a').getAttribute('href') === 'https://example.com/sign' && !document.querySelector('.chtTx b')));
@@ -156,7 +177,25 @@ await A.page.click('[data-cht="find"]'); await A.page.fill('#chtQ', 'paint'); aw
 await A.page.click('.chtHitRow'); ok('… and a tap goes there', !(await A.page.$('#chtQ')) && !!(await A.page.$('.chtMsg.chtHit')));
 await A.page.type('#chtText', 'Hi @ev'); await A.page.waitForSelector('[data-chtat="*"]'); await A.page.click('[data-chtat="*"]'); ok('@ offers everyone', (await A.page.inputValue('#chtText')) === 'Hi @everyone '); await A.page.fill('#chtText', '');
 await B.page.click('[data-cht="close"]'); 
-await A.page.click('[data-cht="close"]'); await A.page.waitForTimeout(300); calls = []; await A.page.waitForTimeout(1000); ok('a chat that is closed asks for nothing', !calls.some((f) => /^chat/.test(f)), calls.join());
+await A.page.click('[data-cht="close"]');
+{ /* the bar at the foot of a task, and its sub-tasks */
+  const P = A.page; await P.evaluate((id) => { gdOpenSheet_({ k: 'task', id }); }, tk.id); await P.waitForSelector('#gdSheet .gdCmB');
+  ok('a task has a Comment bar at its foot, in sight', await P.$eval('.gdCmB', (e) => { const r = e.getBoundingClientRect(), s = document.getElementById('gdSheet').getBoundingClientRect(); return r.bottom <= s.bottom + 1 && r.top > s.top + 100 && r.bottom <= innerHeight; }) && /Comment/.test(await P.textContent('.gdCmB')));
+  ok('sub-tasks: a heading and one line to add to', /Sub-tasks/.test(await P.textContent('.gdSubH')) && await P.getAttribute('#gdSubIn', 'placeholder') === 'Add a sub-task');
+  await P.tap('#gdSubIn'); await P.keyboard.type('Ask the price'); await P.keyboard.press('Enter'); await P.keyboard.type('Buy two tins'); await P.keyboard.press('Enter'); await P.waitForTimeout(500);
+  ok('… Enter adds one, the box ready for the next', (await P.$$('.gdSubs .gdSub')).length === 2 && mem.gpTasks.tasks.find((z) => z.id === tk.id).subs.length === 2 && await P.evaluate(() => document.activeElement.id === 'gdSubIn'));
+  await P.click('.gdSubs .gdCk'); await P.waitForTimeout(300); ok('… ticked, it says how many are done', /1\/2/.test(await P.textContent('.gdSubH'))); await shot(P, 'task-bar');
+  await P.click('[data-gda="subfold"]'); ok('… folded away with a tap', !(await P.$('.gdSubs'))); await P.click('[data-gda="subfold"]');
+  await P.click('.gdCmB .clip'); await P.waitForSelector('#chtSheet .chtPickR'); ok('📎: a photo, a file or a link', (await P.$$('#chtSheet .chtPickR')).length === 3); await shot(P, 'attach');
+  await P.click('[data-cht="link"]'); await P.fill('#chtLinkU', 'nolink'); await P.click('[data-cht="linkgo"]'); ok('what is no link isn’t taken', !!(await P.$('#chtLinkU'))); await P.fill('#chtLinkU', 'drive.google.com/sign'); await P.fill('#chtLinkN', 'Sign design'); await P.click('[data-cht="linkgo"]'); await P.fill('#chtText', 'Here it is'); await P.click('[data-cht="send"]');
+  await P.waitForFunction(() => document.querySelector('a.chtFile') && !document.querySelector('.chtWait')); ok('a link goes with the comment', await P.$eval('a.chtFile', (e) => e.href === 'https://drive.google.com/sign' && /Sign design/.test(e.textContent)));
+  await P.setInputFiles('#chtDoc', { name: 'Price list.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 x') }); await P.waitForFunction(() => /Price list/.test(document.getElementById('chtOver').textContent)); await P.click('[data-cht="send"]');
+  await P.waitForFunction(() => { const b = document.querySelector('button.chtFile'); return b && b.getAttribute('data-chtfile'); }); await shot(P, 'comments'); await P.click('button.chtFile'); await P.waitForSelector('#chtSheet a[download]'); ok('a file goes with it, and opens', await P.$eval('#chtSheet a[download]', (e) => e.download === 'Price list.pdf' && /^blob:/.test(e.href))); await P.click('#chtSheet button[data-cht="unsheet"]');
+  ok('a comment shows who wrote it and when, mine too', await P.$eval('.chtMsg.own .chtWho', (e) => /Lida Leader/.test(e.textContent) && /\d:\d\d/.test(e.textContent)) && await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await P.click('[data-cht="close"]'); await P.waitForSelector('#gdSheet .gdCmB'); ok('back on the task, the bar says how many', /💬 2/.test(await P.textContent('.gdCmB')));
+  await P.click('#gdSheet .gdTopH [data-gda="close"]'); await P.waitForTimeout(300); ok('… and so does its row', /💬 2/.test(await P.textContent('[data-gdrow="' + tk.id + '"]')));
+}
+await A.page.waitForTimeout(300); calls = []; await A.page.waitForTimeout(1000); ok('a chat that is closed asks for nothing', !calls.some((f) => /^chat/.test(f)), calls.join());
 await call('chatSend', 'anna', LEAD, { text: 'Hello @Lida Leader', at: ['ld1'] });
 const C = await open('lida', { km: true, size: { width: 320, height: 640 }, q: '?view=chat&room=' + encodeURIComponent(LEAD) }); await C.page.waitForSelector('#chtText'); ok('a phone alert opens its room, in Khmer, on a small phone', /ថ្នាក់ដឹកនាំ/.test(await C.page.textContent('.chtHead')) && (await C.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('chtList').scrollWidth <= innerWidth + 1))); await shot(C.page, 'km');
 await C.page.evaluate(() => { const L = document.getElementById('chtList'); L.scrollTop = 400; window._top = [...L.querySelectorAll('.chtMsg')].find((x) => x.getBoundingClientRect().bottom > L.getBoundingClientRect().top + 2); window._id = _top.dataset.chtmsg; window._y = _top.getBoundingClientRect().top; }); for (let i = 0; i < 3; i++) await call('chatSend', 'anna', LEAD, { text: 'more ' + i });

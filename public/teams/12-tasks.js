@@ -472,7 +472,7 @@ function gtDetailHtml_(){
       (canEdit ? '<input type="text" id="gptSubNew" maxlength="200" placeholder="'+esc(D.subs.length ? t('Add a subtask') : t('Add a subtask — a small step inside this task'))+'" value="'+esc(D.subNew||'')+'">' : (D.subs.length ? '' : '<span class="gtHint">'+esc(t('no subtasks'))+'</span>'))+'</div></div>'+
     '<p class="gtHint gtOrigin" style="margin:6px 0 0 30px">'+esc(gptOriginText_(x))+'</p>'+
     (x.status==='request' ? '' : '<button class="btn gtDoneBtn" data-gptdone="'+esc(x.id)+'">'+esc(x.done ? t('Mark not done') : t('Mark completed'))+'</button>')+
-    (canEdit ? '<button class="btn ghost" id="gptSave">'+esc(t('Save'))+'</button>' : '')+'</div>';
+    (canEdit ? '<button class="btn ghost" id="gptSave">'+esc(t('Save'))+'</button>' : '')+(typeof chtBarHtml_==='function' ? chtBarHtml_('task', x) : '')+'</div>';
 }
 /* where a task came from — who added it, when, and whether it is from the Leadership board, a mentor 1:1
    or another ministry (Andrew, Oct 2026: "I didn't add that — who put that in?") */

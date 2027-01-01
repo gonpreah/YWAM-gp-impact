@@ -9492,6 +9492,7 @@ const CHECKIN_DOW = 2;
 const PUSH_TEXT = {
   chatAt: { en: '{name} mentioned you in {room}.', km: '{name} បានហៅឈ្មោះអ្នកក្នុង {room}។' },
   chatRe: { en: '{name} replied to you in {room}.', km: '{name} បានឆ្លើយតបអ្នកក្នុង {room}។' },
+  chatOn: { en: '{name} commented on “{room}”.', km: '{name} បានបញ្ចេញមតិលើ “{room}”។' },
   portalNew: { en: 'New application for {campus}: {name} · {what}.', km: 'ពាក្យសុំថ្មីសម្រាប់{campus}៖ {name} · {what}។' },
   hospStay: { en: 'New room request: {name}, {range}.', km: 'សំណើបន្ទប់ថ្មី៖ {name}, {range}។' },
   shareAsk: { en: '{campus} asks: can you host {name}? {range}, {n} people.', km: '{campus} សួរ៖ តើអ្នកអាចទទួល {name} បានទេ? {range}, {n} នាក់។' },
@@ -30231,9 +30232,21 @@ async function projCardDone_(campus, cardId, s, line) {
    Blobs: chat:<room> = {n, msgs: [{id, by, at, text, re, photo, react {emoji: [ids]}, edited, gone {by, at}, task, rid}]} (CHAT_MAX.keep newest; n = how
    many there ever were); chatIdx = {room: {n, at, by, text}} for what is new, read with the boot; chatSeen:<staffId> = {rooms: {room: n}, pings}; a photo
    chatPh:<message id>. Quiet: a phone buzzes only for an @name or a reply (pushNow_, with no words of the message: lock screens are read by others).
+   Since 2 Jan 2027 these are comments (Uriah: "change the chat function to a comment button like todoist … including attachment link"): every task has them
+   too — 'task|<id>', whoever may open the task (taskOpen_). A comment may carry one photo, one file (chatFl:<message id>, CHAT_FILES) or a link. A comment on
+   a task tells the people on it and who made it. A task deleted takes its comments with it (chatGone_).
    Staff only (gptAuth_), and while in beta only those betaOk_ lets in — so an @name can only be someone who can open it. Never in the Claude connector. */
-const CHAT_MAX = { text: 2000, keep: 1000, page: 80, more: 1000, pins: 3, hits: 40, photo: 900 * 1024, at: 20, minute: 25 }, CHAT_EMOJI = ['👍', '❤️', '🙏', '😂', '🎉'];
-function chatKey_(room) { return /^(lead\|(siemreap|poipet)|(project|rock)\|[A-Za-z0-9_-]{1,80})$/.test(room) ? 'chat:' + room : ''; }
+const CHAT_MAX = { text: 2000, keep: 1000, page: 80, more: 1000, pins: 3, hits: 40, photo: 900 * 1024, at: 20, minute: 25, file: 5 * 1024 * 1024 }, CHAT_EMOJI = ['👍', '❤️', '🙏', '😂', '🎉'];
+const CHAT_FILES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', csv: 'text/csv', txt: 'text/plain' };
+function chatLine_(m) { return m.text || (m.file ? '📎 ' + m.file.name : m.link ? '🔗 ' + (m.link.name || m.link.url) : '📷'); }   // one line that stands for it
+function chatLink_(x) {   // https (or http) only, never a script; a name if they gave one
+  let u; try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(String(x.url || '').trim()) ? String(x.url).trim() : 'https://' + String(x.url || '').trim()); } catch (e) { return null; }
+  return /^https?:$/.test(u.protocol) && u.hostname.indexOf('.') > 0 && !u.username && !u.password && u.href.length <= 1000 ? { url: u.href, name: str_(x.name, 120) } : null;
+}
+/* who may open a task: its list's people, who made it, whoever it is given to, and the people of the project or rock it is in */
+function taskOpen_(s, t, L, home) { return t.by === s.id || (t.assignees || []).indexOf(s.id) > -1 || (!!L && gptSees_(s, L)) || (!!home && projTeam_(s, home)); }
+function chatKey_(room) { return /^(lead\|(siemreap|poipet)|(project|rock|task)\|[A-Za-z0-9_-]{1,80})$/.test(room) ? 'chat:' + room : ''; }
 async function chatAuth_(username, pin) {
   const s = await gptAuth_(username, pin); if (!s) return { out: { ok: false, err: 'auth' } };
   return await betaOk_(s, 'chat') ? { s: s } : { out: { ok: false, err: 'beta' } };
@@ -30243,11 +30256,16 @@ async function chatRoom_(s, room, all) {
   if (!chatKey_(room)) return null;
   const i = room.indexOf('|'), kind = room.slice(0, i), id = room.slice(i + 1);
   if (kind === 'lead') return canLead_(s) && s.campus === id ? { kind: kind, title: '', campus: id } : null;
+  if (kind === 'task') {
+    const d = (all && all.gpt) || await getGpt_(), t = d.tasks.find(function (y) { return y.id === id; }), L = t && d.lists.find(function (l) { return l.id === t.listId; }); if (!t) return null;
+    const home = t.projId ? ((all && all.projects) || (await getProj_()).projects).find(function (p) { return p.id === t.projId; }) : t.rockId ? ((all && all.rocks) || await getRocks_()).find(function (q) { return q.id === t.rockId; }) : null;
+    return taskOpen_(s, t, L, home) ? { kind: kind, title: t.title, campus: (L && L.campus) || '', x: t } : null;
+  }
   const x = kind === 'project' ? ((all && all.projects) || (await getProj_()).projects).find(function (p) { return p.id === id; }) : ((all && all.rocks) || await getRocks_()).find(function (r) { return r.id === id; });
   if (!x || (x.dept === PERSONAL_ROCK_DEPT && !(x.people || []).length)) return null;
   return projTeam_(s, x) ? { kind: kind, title: x.title, campus: x.campus, x: x } : null;
 }
-async function chatAll_() { const a = await Promise.all([getProj_(), getRocks_()]); return { projects: a[0].projects, rocks: a[1] }; }
+async function chatAll_() { const a = await Promise.all([getProj_(), getRocks_(), getGpt_()]); return { projects: a[0].projects, rocks: a[1], gpt: a[2] }; }
 /* who can open it: named in @ and offered for its tasks */
 async function chatPeople_(room) {
   const all = await chatAll_(), out = [];
@@ -30258,7 +30276,7 @@ function chatShape_(d) { if (!Array.isArray(d.msgs)) d.msgs = []; d.n = Number(d
 function chatMsgOut_(m, s) {
   if (m.gone) return { id: m.id, by: m.by, at: m.at, gone: m.gone.by };
   const r = {}; Object.keys(m.react || {}).forEach(function (e) { if ((m.react[e] || []).length) r[e] = m.react[e]; });
-  return Object.assign({ id: m.id, by: m.by, at: m.at, text: m.text || '' }, m.re ? { re: m.re } : {}, m.photo ? { photo: true } : {}, Object.keys(r).length ? { react: r } : {}, m.edited ? { edited: true } : {}, m.task ? { task: m.task } : {}, m.rid && m.by === s.id ? { rid: m.rid } : {});
+  return Object.assign({ id: m.id, by: m.by, at: m.at, text: m.text || '' }, m.re ? { re: m.re } : {}, m.photo ? { photo: true } : {}, m.file ? { file: m.file } : {}, m.link ? { link: m.link } : {}, Object.keys(r).length ? { react: r } : {}, m.edited ? { edited: true } : {}, m.task ? { task: m.task } : {}, m.rid && m.by === s.id ? { rid: m.rid } : {});
 }
 async function chatSeenPut_(id, fn) {
   return mutateKey_('chatSeen:' + id, {}, function (d) { if (!d.rooms || typeof d.rooms !== 'object') d.rooms = {}; if (!Array.isArray(d.pings)) d.pings = []; return fn(d); });
@@ -30272,15 +30290,15 @@ async function chatSaw_(s, room, d) {
 function chatNew_(idx, seen, k) { const x = idx[k] || {}, at = seen[k] !== undefined ? seen[k] : (x.was ? seen[x.was] : 0); return Math.max(0, (Number(x.n) || 0) - (Number(at) || 0)); }
 async function chatIdxPut_(room, d) {
   const l = d.msgs.filter(function (m) { return !m.gone; }).pop();
-  await mutateKey_('chatIdx', {}, function (x) { const was = x[room] || {}; x[room] = Object.assign(d.was ? { was: d.was } : {}, { n: Math.max(d.n, Number(was.n) || 0), at: l ? l.at : (was.at || ''), by: l ? l.by : '', text: l ? (l.text || '📷').slice(0, 90) : '' }); return { ok: true }; });
+  await mutateKey_('chatIdx', {}, function (x) { const was = x[room] || {}; x[room] = Object.assign(d.was ? { was: d.was } : {}, { n: Math.max(d.n, Number(was.n) || 0), at: l ? l.at : (was.at || ''), by: l ? l.by : '', text: l ? chatLine_(l).slice(0, 90) : '', c: d.msgs.filter(function (m) { return !m.gone; }).length }); return { ok: true }; });
 }
 async function chatOut_(s, room, r, d, more) {
   const lim = more ? CHAT_MAX.more : CHAT_MAX.page, l = d.msgs.slice(-lim), names = {}, staff = await getStaff_(), want = {};
   l.forEach(function (m) { want[m.by] = 1; if (m.gone) want[m.gone.by] = 1; Object.keys(m.react || {}).forEach(function (e) { m.react[e].forEach(function (id) { want[id] = 1; }); }); });
   staff.forEach(function (p) { if (want[p.id]) names[p.id] = p.name || ''; });
   /* an answer to a message further back than this page still shows what it answers */
-  const quotes = {}; l.forEach(function (m) { if (m.re && !l.some(function (y) { return y.id === m.re; })) { const q = d.msgs.find(function (y) { return y.id === m.re; }); if (q) { quotes[q.id] = { by: q.by, text: q.gone ? '' : (q.text || '📷').slice(0, 120) }; const p = staff.find(function (y) { return y.id === q.by; }); if (p) names[p.id] = p.name || ''; } } });
-  const pins = chatPins_(d).map(function (m) { const p = staff.find(function (y) { return y.id === m.by; }); if (p) names[p.id] = p.name || ''; return { id: m.id, by: m.by, text: (m.text || '📷').slice(0, 120) }; });
+  const quotes = {}; l.forEach(function (m) { if (m.re && !l.some(function (y) { return y.id === m.re; })) { const q = d.msgs.find(function (y) { return y.id === m.re; }); if (q) { quotes[q.id] = { by: q.by, text: q.gone ? '' : chatLine_(q).slice(0, 120) }; const p = staff.find(function (y) { return y.id === q.by; }); if (p) names[p.id] = p.name || ''; } } });
+  const pins = chatPins_(d).map(function (m) { const p = staff.find(function (y) { return y.id === m.by; }); if (p) names[p.id] = p.name || ''; return { id: m.id, by: m.by, text: chatLine_(m).slice(0, 120) }; });
   return { ok: true, room: room, kind: r.kind, title: r.title, campus: r.campus, rev: d.rev, n: d.n, older: d.msgs.length > l.length, msgs: l.map(function (m) { return chatMsgOut_(m, s); }), names: names, quotes: quotes, pins: pins, canRemove: !!s.isAdmin };
 }
 /* pinned on top of the room, the newest pin first: messages that are still there */
@@ -30291,8 +30309,8 @@ async function chatFind(username, pin, room, q) {
   if (!await chatRoom_(a.s, room)) return { ok: false, err: 'not_found' };
   q = str_(q, 80).toLowerCase(); if (q.length < 2) return { ok: true, hits: [] };
   const names = {}, staff = await getStaff_(), name = function (id) { if (names[id] === undefined) names[id] = (staff.find(function (p) { return p.id === id; }) || {}).name || ''; return names[id]; };
-  const all = chatShape_(await readJSON(chatKey_(room), {})).msgs.filter(function (m) { return !m.gone && ((m.text || '').toLowerCase().indexOf(q) > -1 || name(m.by).toLowerCase().indexOf(q) > -1); });
-  return { ok: true, hits: all.slice(-CHAT_MAX.hits).reverse().map(function (m) { return { id: m.id, by: m.by, name: name(m.by), at: m.at, text: m.text || '📷' }; }), n: all.length };
+  const all = chatShape_(await readJSON(chatKey_(room), {})).msgs.filter(function (m) { return !m.gone && (chatLine_(m).toLowerCase().indexOf(q) > -1 || name(m.by).toLowerCase().indexOf(q) > -1); });
+  return { ok: true, hits: all.slice(-CHAT_MAX.hits).reverse().map(function (m) { return { id: m.id, by: m.by, name: name(m.by), at: m.at, text: chatLine_(m) }; }), n: all.length };
 }
 /* who has had this message on their screen, and who not yet: asked only when someone looks */
 async function chatSeenBy(username, pin, room, id) {
@@ -30332,38 +30350,50 @@ async function chatSend(username, pin, room, x) {
   const s = a.s, r = await chatRoom_(s, room); if (!r) return { ok: false, err: 'not_found' };
   x = x && typeof x === 'object' ? x : {};
   const text = typeof x.text === 'string' ? x.text.replace(/\r/g, '').trim() : '', rid = /^[a-z0-9]{6,40}$/i.test(String(x.rid || '')) ? String(x.rid) : '', photo = x.photo ? String(x.photo) : '';
-  if (!text && !photo) return { ok: false, err: 'empty' };
+  const fx = x.file && typeof x.file === 'object' ? x.file : null, ext = fx ? (/\.([a-z0-9]{2,5})$/i.exec(String(fx.name || '')) || ['', ''])[1].toLowerCase() : '', f64 = fx ? String(fx.data || '') : '', link = x.link && typeof x.link === 'object' ? chatLink_(x.link) : null;
+  if (x.link && !link) return { ok: false, err: 'bad_link' };
+  if (fx && !Object.prototype.hasOwnProperty.call(CHAT_FILES, ext)) return { ok: false, err: 'bad_file' };
+  if (fx && f64.length > CHAT_MAX.file) return { ok: false, err: 'big_file' };
+  if (fx && (!f64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(f64))) return { ok: false, err: 'bad_file' };
+  if (!text && !photo && !fx && !link) return { ok: false, err: 'empty' };
   if (text.length > CHAT_MAX.text) return { ok: false, err: 'too_long' };
   if (photo && (photo.length > CHAT_MAX.photo || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(photo))) return { ok: false, err: 'bad_photo' };
   const now = new Date().toISOString(), id = 'cm' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'); let doc = null, to = null, old = [];
   if (photo) await writeJSON('chatPh:' + id, { data: photo });
+  if (fx) await writeJSON('chatFl:' + id, { data: f64 });
   const w = await mutateKey_(chatKey_(room), {}, function (d) {
     chatShape_(d); doc = d; to = null; old = [];
     if (rid && d.msgs.some(function (m) { return m.rid === rid && m.by === s.id; })) return { abort: true, ok: true, again: true };
     const since = new Date(Date.now() - 60000).toISOString(); if (d.msgs.filter(function (m) { return m.by === s.id && m.at > since; }).length >= CHAT_MAX.minute) return { abort: true, ok: false, err: 'slow' };
     to = x.re ? d.msgs.find(function (m) { return m.id === x.re && !m.gone; }) || null : null;
-    d.msgs.push(Object.assign({ id: id, by: s.id, at: now, text: text }, to ? { re: to.id } : {}, photo ? { photo: true } : {}, rid ? { rid: rid } : {}));
+    d.msgs.push(Object.assign({ id: id, by: s.id, at: now, text: text }, to ? { re: to.id } : {}, photo ? { photo: true } : {}, fx ? { file: { name: str_(String(fx.name).replace(/[\\/]/g, ' '), 120), mime: CHAT_FILES[ext], size: Math.round(f64.length * 3 / 4) } } : {}, link ? { link: link } : {}, rid ? { rid: rid } : {}));
     d.n++; d.rev++; old = d.msgs.slice(0, -CHAT_MAX.keep); d.msgs = d.msgs.slice(-CHAT_MAX.keep); return { ok: true };
   });
-  if (!w || !w.ok || w.again) { if (photo) await chatPhotoDrop_(id); if (!w || !w.ok) return w || { ok: false, err: 'busy' }; }
+  if (!w || !w.ok || w.again) { if (photo || fx) await chatPhotoDrop_(id); if (!w || !w.ok) return w || { ok: false, err: 'busy' }; }
   if (!w.again) {
-    for (const m of old) if (m.photo) await chatPhotoDrop_(m.id);
+    for (const m of old) if (m.photo || m.file) await chatPhotoDrop_(m.id);
     await chatIdxPut_(room, doc);
     /* the ones it is for: named with an @, or answered — only people who can open this room */
-    let want = (Array.isArray(x.at) ? x.at : []).slice(0, CHAT_MAX.at).map(String); const all = /(^|\s)@everyone(?![\w-])/i.test(text), re = to && to.by !== s.id ? to.by : '';
-    if (want.length || re || all) {
+    let want = (Array.isArray(x.at) ? x.at : []).slice(0, CHAT_MAX.at).map(String); const all = /(^|\s)@everyone(?![\w-])/i.test(text), re = to && to.by !== s.id ? to.by : '', on = r.kind === 'task' ? [r.x.by].concat(r.x.assignees || []).filter(function (p) { return p && p !== s.id; }) : [];
+    if (want.length || re || all || on.length) {
       const can = await chatPeople_(room); if (all) want = can.slice();   // @everyone: everyone who can open this room
       const names = r.kind === 'lead' ? null : r.title;
-      for (const pid of want.concat(re ? [re] : []).filter(function (v, i, l) { return v !== s.id && l.indexOf(v) === i && can.indexOf(v) > -1; })) {
-        await chatSeenPut_(pid, function (y) { y.pings = y.pings.concat([{ room: room, id: id, by: s.id, at: now, re: want.indexOf(pid) < 0 }]).slice(-20); return { ok: true }; });
-        await pushNow_(pid, want.indexOf(pid) > -1 ? 'chatAt' : 'chatRe', function (lang) { return { name: s.name, room: names || (lang === 'km' ? 'ការជជែកថ្នាក់ដឹកនាំ' : 'the Campus Leadership chat') }; }, 'teams.html?view=chat&room=' + encodeURIComponent(room));
+      for (const pid of want.concat(re ? [re] : [], on).filter(function (v, i, l) { return v !== s.id && l.indexOf(v) === i && can.indexOf(v) > -1; })) {
+        await chatSeenPut_(pid, function (y) { y.pings = y.pings.concat([{ room: room, id: id, by: s.id, at: now, re: want.indexOf(pid) < 0 && pid === re, cm: want.indexOf(pid) < 0 && pid !== re }]).slice(-20); return { ok: true }; });
+        await pushNow_(pid, want.indexOf(pid) > -1 ? 'chatAt' : pid === re ? 'chatRe' : 'chatOn', function (lang) { return { name: s.name, room: names || (lang === 'km' ? 'មតិថ្នាក់ដឹកនាំ' : 'the Campus Leadership comments') }; }, 'teams.html?view=chat&room=' + encodeURIComponent(room));
       }
     }
   }
   await chatSaw_(s, room, doc);   // this answer carries what others just wrote, too
   return Object.assign(await chatOut_(s, room, r, doc, x.more === true), { sent: w.again ? undefined : id });
 }
-async function chatPhotoDrop_(id) { try { await store().delete('chatPh:' + id); } catch (e) { /* left behind: no message points to it */ } }
+async function chatPhotoDrop_(id) { for (const k of ['chatPh:', 'chatFl:']) try { await store().delete(k + id); } catch (e) { /* left behind: no message points to it */ } }
+/* tasks deleted: their comments, photos and files go too */
+async function chatGone_(ids) {
+  const idx = await readJSON('chatIdx', {}), rooms = ids.map(function (id) { return 'task|' + id; }).filter(function (k) { return idx[k]; }); if (!rooms.length) return;
+  for (const k of rooms) { for (const m of chatShape_(await readJSON(chatKey_(k), {})).msgs) if (m.photo || m.file) await chatPhotoDrop_(m.id); try { await store().delete(chatKey_(k)); } catch (e) { /* nothing opens it */ } }
+  await mutateKey_('chatIdx', {}, function (x) { rooms.forEach(function (k) { delete x[k]; }); return { ok: true }; });
+}
 /* op: react (v an emoji: on, and off again) · pin (on, and off again; the newest three) · edit (v the new words; my own) · remove (my own, or an admin's to take down) · task (v the GP task made from it) */
 async function chatDo(username, pin, room, id, op, v, more) {
   const a = await chatAuth_(username, pin); if (a.out) return a.out;
@@ -30376,10 +30406,10 @@ async function chatDo(username, pin, room, id, op, v, more) {
       if (CHAT_EMOJI.indexOf(v) < 0) return no('bad_emoji'); m.react = m.react || {}; const l = m.react[v] || [], i = l.indexOf(s.id); if (i > -1) l.splice(i, 1); else l.push(s.id);
       if (l.length) m.react[v] = l; else delete m.react[v];
     } else if (op === 'edit') {
-      const text = typeof v === 'string' ? v.trim() : ''; if (m.by !== s.id) return no('not_authorized'); if (!text && !m.photo) return no('empty'); if (text.length > CHAT_MAX.text) return no('too_long');
+      const text = typeof v === 'string' ? v.trim() : ''; if (m.by !== s.id) return no('not_authorized'); if (!text && !m.photo && !m.file && !m.link) return no('empty'); if (text.length > CHAT_MAX.text) return no('too_long');
       m.text = text; m.edited = now;
     } else if (op === 'remove') {
-      if (m.by !== s.id && !s.isAdmin) return no('not_authorized'); pic = !!m.photo; m.gone = { by: s.id, at: now }; delete m.text; delete m.photo; delete m.react; delete m.task; d.pins = (d.pins || []).filter(function (y) { return y !== id; });
+      if (m.by !== s.id && !s.isAdmin) return no('not_authorized'); pic = !!(m.photo || m.file); m.gone = { by: s.id, at: now }; delete m.text; delete m.photo; delete m.file; delete m.link; delete m.react; delete m.task; d.pins = (d.pins || []).filter(function (y) { return y !== id; });
     } else if (op === 'pin') {
       const l = chatPins_(d).map(function (y) { return y.id; }); d.pins = l.indexOf(id) > -1 ? l.filter(function (y) { return y !== id; }) : [id].concat(l).slice(0, CHAT_MAX.pins);
     } else if (op === 'task') m.task = str_(v, 60) || ''; else return no('bad_op');
@@ -30397,6 +30427,12 @@ async function chatPhoto(username, pin, room, id) {
   if (!chatShape_(await readJSON(chatKey_(room), {})).msgs.some(function (m) { return m.id === id && m.photo && !m.gone; })) return { ok: false, err: 'not_found' };
   const p = await readJSON('chatPh:' + id, null); return p && p.data ? { ok: true, data: p.data } : { ok: false, err: 'not_found' };
 }
+async function chatFile(username, pin, room, id) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  if (!await chatRoom_(a.s, room)) return { ok: false, err: 'not_found' };
+  const m = chatShape_(await readJSON(chatKey_(room), {})).msgs.find(function (y) { return y.id === id && y.file && !y.gone; }); if (!m) return { ok: false, err: 'not_found' };
+  const p = await readJSON('chatFl:' + id, null); return p && p.data ? { ok: true, data: p.data, name: m.file.name, mime: m.file.mime } : { ok: false, err: 'not_found' };
+}
 /* a project made a rock (or back) keeps its chat */
 async function chatMove_(from, to) {
   const was = await readJSON(chatKey_(from), null); if (!was || !(was.msgs || []).length || !chatKey_(to)) return;
@@ -30407,13 +30443,14 @@ async function chatMove_(from, to) {
 /* with the boot: how many new messages in each room I can open, and who mentioned me */
 async function chatGlance_(s) {
   if (!(await betaOk_(s, 'chat'))) return null;
-  const idx = await readJSON('chatIdx', {}), keys = Object.keys(idx); if (!keys.length) return { rooms: {}, pings: [] };
-  const mine = await readJSON('chatSeen:' + s.id, {}), seen = mine.rooms || {}, fresh = keys.filter(function (k) { return chatNew_(idx, seen, k) > 0; }), pings = mine.pings || [];
-  if (!fresh.length && !pings.length) return { rooms: {}, pings: [] };
+  const idx = await readJSON('chatIdx', {}), keys = Object.keys(idx); if (!keys.length) return { rooms: {}, pings: [], tasks: {} };
+  const mine = await readJSON('chatSeen:' + s.id, {}), seen = mine.rooms || {}, fresh = keys.filter(function (k) { return chatNew_(idx, seen, k) > 0; }), pings = mine.pings || [], tk = keys.filter(function (k) { return k.indexOf('task|') === 0 && idx[k].c > 0; }), tasks = {};
+  if (!fresh.length && !pings.length && !tk.length) return { rooms: {}, pings: [], tasks: {} };
   const all = await chatAll_(), staff = await getStaff_(), rooms = {}, out = [];
   for (const k of fresh) if (await chatRoom_(s, k, all)) rooms[k] = chatNew_(idx, seen, k);
-  for (const p of pings) { const now = keys.find(function (k) { return idx[k].was === p.room; }); if (now) p.room = now; const r = await chatRoom_(s, p.room, all), w = staff.find(function (x) { return x.id === p.by; }); if (r && w) out.push({ room: p.room, title: r.title, by: w.name || '', at: p.at, re: !!p.re }); }
-  return { rooms: rooms, pings: out };
+  for (const k of tk) if (await chatRoom_(s, k, all)) tasks[k.slice(5)] = idx[k].c;   // how many comments each task I can open has
+  for (const p of pings) { const now = keys.find(function (k) { return idx[k].was === p.room; }); if (now) p.room = now; const r = await chatRoom_(s, p.room, all), w = staff.find(function (x) { return x.id === p.by; }); if (r && w) out.push({ room: p.room, title: r.title, by: w.name || '', at: p.at, re: !!p.re, cm: !!p.cm }); }
+  return { rooms: rooms, pings: out, tasks: tasks };
 }
 
 /* {kind issue|project|rock, id, to project|rock, year, q, owner}: make one into the other, its tasks with it. The new one is
@@ -30956,7 +30993,7 @@ async function deleteGpTask(username, pin, id) {
   if (!t) return { ok: false, err: 'not_found' };
   if (!(gptEdits_(s, L) || t.by === s.id || inShared_(await sharedHomes_(s), t))) return { ok: false, err: 'not_authorized' };
   d.tasks = d.tasks.filter(function (y) { return y.id !== id; });
-  await writeJSON('gpTasks', d);
+  await writeJSON('gpTasks', d); await chatGone_([t.id]);
   if (t.photo) { try { await store().delete('taskPh:' + t.id); } catch (e) { /* left behind, seen by nobody */ } }
   if (t.leadId) await leadDropTask_(L.campus, t.leadId);   // a board task: off the board too
   if (t.projId) return Object.assign(await getGpTasks(username, pin), { proj: await projOut_(s) });
@@ -30976,8 +31013,9 @@ async function clearDoneGpTasks(username, pin, listId) {
   const d = await getGpt_();
   const L = d.lists.find(function (l) { return l.id === listId; });
   if (!gptEdits_(s, L)) return { ok: false, err: 'not_authorized' };
+  const gone = d.tasks.filter(function (y) { return y.listId === listId && y.done; }).map(function (y) { return y.id; });
   d.tasks = d.tasks.filter(function (y) { return !(y.listId === listId && y.done); });
-  await writeJSON('gpTasks', d);
+  await writeJSON('gpTasks', d); await chatGone_(gone);
   return getGpTasks(username, pin);
 }
 /* Campus Leadership's and admins' "what I want to see" — kept on them, a view only */
@@ -37541,6 +37579,7 @@ const HANDLERS = {
   chatFind: function (a) { return chatFind(a[0], a[1], String(a[2] || ''), a[3]); },
   chatSeenBy: function (a) { return chatSeenBy(a[0], a[1], String(a[2] || ''), String(a[3] || '')); },
   chatDo: function (a) { return chatDo(a[0], a[1], String(a[2] || ''), String(a[3] || ''), String(a[4] || ''), a[5], a[6]); },
+  chatFile: function (a) { return chatFile(a[0], a[1], String(a[2] || ''), String(a[3] || '')); },
   chatPhoto: function (a) { return chatPhoto(a[0], a[1], String(a[2] || ''), String(a[3] || '')); },
   connectInfo: function (a) { return connectInfo(a[0], a[1], a[2]); },
   connectAllow: function (a) { return connectAllow(a[0], a[1], a[2]); },

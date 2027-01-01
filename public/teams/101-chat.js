@@ -12,22 +12,28 @@
      Leadership team's list), ✏️ my own, 🗑 my own or an admin's to take down ("removed by" stays).
    - 📌 up to three pinned on top, 🔍 words or a name in this chat, 👁 who has seen a message (asked only when looked at), @everyone.
    - Quiet: a phone buzzes for an @name, @everyone or an answer to me; everything else is a dot.
+   - 2 Jan 2027, Uriah ("change the chat function to a comment button like todoist … including attachment link"): it is COMMENTS now, and every task has them.
+     The bar at the foot of a task (chtBarHtml_: 📎 | Comment | how many) opens them; a project's or rock's page has 💬 Comments. Written as a list — a face,
+     a name, when — not bubbles on two sides. 📎 adds a photo, a file (chatFile) or a link. A comment on a task tells the people on it.
    Server: "Team chat" in api.js. Words {en, km}; the Khmer is a draft. */
 var CHT_TX={
-  find:{en:'Search this chat',km:'ស្វែងរកក្នុងការជជែកនេះ'}, findNone:{en:'Nothing found.',km:'រកមិនឃើញទេ។'}, pin:{en:'Pin',km:'ខ្ទាស់'}, unpin:{en:'Unpin',km:'ដកខ្ទាស់'}, pinned:{en:'Pinned',km:'បានខ្ទាស់'}, seen:{en:'Seen by',km:'បានឃើញដោយ'}, seenY:{en:'Seen: {n}',km:'បានឃើញ៖ {n}'}, seenN:{en:'Not yet: {n}',km:'មិនទាន់៖ {n}'}, all:{en:'everyone in this chat',km:'ទាំងអស់គ្នាក្នុងការជជែកនេះ'},
-  t:{en:'Team chat',km:'ការជជែកក្រុម'}, chat:{en:'Chat',km:'ជជែក'}, nNew:{en:'{n} new',km:'ថ្មី {n}'}, lead:{en:'Campus Leadership',km:'ថ្នាក់ដឹកនាំមូលដ្ឋាន'},
+  find:{en:'Search comments',km:'ស្វែងរកមតិ'}, findNone:{en:'Nothing found.',km:'រកមិនឃើញទេ។'}, pin:{en:'Pin',km:'ខ្ទាស់'}, unpin:{en:'Unpin',km:'ដកខ្ទាស់'}, pinned:{en:'Pinned',km:'បានខ្ទាស់'}, seen:{en:'Seen by',km:'បានឃើញដោយ'}, seenY:{en:'Seen: {n}',km:'បានឃើញ៖ {n}'}, seenN:{en:'Not yet: {n}',km:'មិនទាន់៖ {n}'}, all:{en:'everyone who can read this',km:'ទាំងអស់គ្នាដែលអាចអាន'},
+  t:{en:'Comments',km:'មតិ'}, chat:{en:'Comments',km:'មតិ'}, nAll:{en:'{n} comments',km:'មតិ {n}'}, nNew:{en:'{n} new',km:'ថ្មី {n}'}, lead:{en:'Campus Leadership',km:'ថ្នាក់ដឹកនាំមូលដ្ឋាន'},
   whoLead:{en:'Campus Leadership and admins can read this.',km:'ថ្នាក់ដឹកនាំមូលដ្ឋាន និងអ្នកគ្រប់គ្រងអាចអានបាន។'}, whoProj:{en:'Everyone who can open this project can read this.',km:'អ្នកណាដែលបើកគម្រោងនេះបាន អាចអានបាន។'}, whoRock:{en:'Everyone who can work on this rock can read this.',km:'អ្នកណាដែលធ្វើការលើថ្មធំនេះបាន អាចអានបាន។'},
-  beta:{en:'In beta: only leaders and admins for now.',km:'កំពុងសាកល្បង៖ សម្រាប់តែអ្នកដឹកនាំ និងអ្នកគ្រប់គ្រងសិន។'}, listSub:{en:'Each project has its own chat: open the project and tap 💬.',km:'គម្រោងនីមួយៗមានការជជែករបស់វា៖ បើកគម្រោង ហើយចុច 💬។'},
-  none:{en:'No messages yet. Say hello 👋',km:'មិនទាន់មានសារទេ។ សួរសុខទុក្ខគ្នា 👋'}, quiet:{en:'No messages yet',km:'មិនទាន់មានសារទេ'}, write:{en:'Write a message',km:'សរសេរសារ'}, send:{en:'Send',km:'ផ្ញើ'}, back:{en:'Back',km:'ត្រឡប់'}, close:{en:'Close',km:'បិទ'},
-  photo:{en:'Add a photo',km:'បន្ថែមរូបថត'}, older:{en:'Show earlier messages',km:'បង្ហាញសារមុនៗ'}, fresh:{en:'New',km:'ថ្មី'}, today:{en:'Today',km:'ថ្ងៃនេះ'}, yest:{en:'Yesterday',km:'ម្សិលមិញ'}, edited:{en:'edited',km:'បានកែ'},
-  reply:{en:'Reply',km:'ឆ្លើយតប'}, task:{en:'Make a task',km:'ធ្វើជាកិច្ចការ'}, edit:{en:'Edit',km:'កែ'}, rm:{en:'Remove',km:'ដកចេញ'}, rmQ:{en:'Remove this message for everyone?',km:'ដកសារនេះចេញសម្រាប់ទាំងអស់គ្នា?'}, gone:{en:'Message removed by {name}',km:'សារនេះត្រូវបានដកចេញដោយ {name}'},
-  me:{en:'me',km:'ខ្ញុំ'}, you:{en:'You',km:'អ្នក'}, answering:{en:'Replying to {name}',km:'ឆ្លើយតប {name}'}, editing:{en:'Editing your message',km:'កំពុងកែសាររបស់អ្នក'}, save:{en:'Save',km:'រក្សាទុក'}, cancel:{en:'Cancel',km:'បោះបង់'},
+  beta:{en:'In beta: only leaders and admins for now.',km:'កំពុងសាកល្បង៖ សម្រាប់តែអ្នកដឹកនាំ និងអ្នកគ្រប់គ្រងសិន។'}, listSub:{en:'Every task, project and rock has its own comments: open it and tap Comment.',km:'កិច្ចការ គម្រោង និងថ្មធំនីមួយៗមានមតិរបស់វា៖ បើកវា ហើយចុច មតិ។'}, whoTask:{en:'Everyone who can open this task can read this.',km:'អ្នកណាដែលបើកកិច្ចការនេះបាន អាចអានបាន។'},
+  none:{en:'No comments yet. Write the first one.',km:'មិនទាន់មានមតិទេ។ សូមសរសេរមុនគេ។'}, quiet:{en:'No comments yet',km:'មិនទាន់មានមតិទេ'}, write:{en:'Comment',km:'បញ្ចេញមតិ'}, send:{en:'Send',km:'ផ្ញើ'}, back:{en:'Back',km:'ត្រឡប់'}, close:{en:'Close',km:'បិទ'},
+  photo:{en:'Add a photo',km:'បន្ថែមរូបថត'}, older:{en:'Show earlier comments',km:'បង្ហាញមតិមុនៗ'}, fresh:{en:'New',km:'ថ្មី'}, today:{en:'Today',km:'ថ្ងៃនេះ'}, yest:{en:'Yesterday',km:'ម្សិលមិញ'}, edited:{en:'edited',km:'បានកែ'},
+  reply:{en:'Reply',km:'ឆ្លើយតប'}, task:{en:'Make a task',km:'ធ្វើជាកិច្ចការ'}, edit:{en:'Edit',km:'កែ'}, rm:{en:'Remove',km:'ដកចេញ'}, rmQ:{en:'Remove this comment for everyone?',km:'ដកមតិនេះចេញសម្រាប់ទាំងអស់គ្នា?'}, gone:{en:'Comment removed by {name}',km:'មតិនេះត្រូវបានដកចេញដោយ {name}'},
+  me:{en:'me',km:'ខ្ញុំ'}, you:{en:'You',km:'អ្នក'}, answering:{en:'Replying to {name}',km:'ឆ្លើយតប {name}'}, editing:{en:'Editing your comment',km:'កំពុងកែមតិរបស់អ្នក'}, save:{en:'Save',km:'រក្សាទុក'}, cancel:{en:'Cancel',km:'បោះបង់'},
   sending:{en:'Sending…',km:'កំពុងផ្ញើ…'}, fail:{en:'Not sent. Tap to try again.',km:'មិនទាន់ផ្ញើទេ។ ចុចដើម្បីសាកម្ដងទៀត។'}, load:{en:'One moment…',km:'សូមរង់ចាំបន្តិច…'}, off:{en:'No connection. Trying again…',km:'គ្មានអ៊ីនធឺណិត។ កំពុងសាកម្ដងទៀត…'}, again:{en:'Try again',km:'សាកម្ដងទៀត'},
-  closed:{en:'This chat isn’t open to you any more, or its project is gone.',km:'អ្នកមិនអាចបើកការជជែកនេះទៀតទេ ឬគម្រោងបាត់ហើយ។'}, slow:{en:'That’s a lot at once. Wait a minute.',km:'ច្រើនពេកក្នុងពេលតែមួយ។ សូមរង់ចាំមួយនាទី។'}, long:{en:'That’s too long: 2,000 letters at most.',km:'វែងពេក៖ ច្រើនបំផុត ២.០០០ អក្សរ។'}, bad:{en:'That didn’t save. Try again.',km:'មិនបានរក្សាទុកទេ។ សូមសាកម្ដងទៀត។'}, badPic:{en:'That photo couldn’t be opened.',km:'បើករូបថតនោះមិនបានទេ។'},
+  closed:{en:'These comments aren’t open to you any more, or what they were on is gone.',km:'អ្នកមិនអាចបើកមតិទាំងនេះទៀតទេ ឬវាបាត់ហើយ។'}, slow:{en:'That’s a lot at once. Wait a minute.',km:'ច្រើនពេកក្នុងពេលតែមួយ។ សូមរង់ចាំមួយនាទី។'}, long:{en:'That’s too long: 2,000 letters at most.',km:'វែងពេក៖ ច្រើនបំផុត ២.០០០ អក្សរ។'}, bad:{en:'That didn’t save. Try again.',km:'មិនបានរក្សាទុកទេ។ សូមសាកម្ដងទៀត។'}, badPic:{en:'That photo couldn’t be opened.',km:'បើករូបថតនោះមិនបានទេ។'},
   taskT:{en:'What needs doing?',km:'ត្រូវធ្វើអ្វី?'}, taskWho:{en:'Who?',km:'អ្នកណា?'}, taskDue:{en:'By when? (if you like)',km:'ត្រឹមពេលណា? (បើចង់)'}, taskGo:{en:'Add the task',km:'បន្ថែមកិច្ចការ'}, taskDone:{en:'Task added',km:'បានបន្ថែមកិច្ចការ'}, taskTag:{en:'Made a task',km:'បានធ្វើជាកិច្ចការ'}, nobody:{en:'Nobody yet',km:'មិនទាន់មាននរណា'},
-  atMe:{en:'{name} mentioned you in {room}',km:'{name} បានហៅឈ្មោះអ្នកក្នុង {room}'}, reMe:{en:'{name} replied to you in {room}',km:'{name} បានឆ្លើយតបអ្នកក្នុង {room}'}, open:{en:'Open',km:'បើក'}, pic:{en:'Photo',km:'រូបថត'}, opts:{en:'Message options',km:'ជម្រើសសារ'}
+  atMe:{en:'{name} mentioned you in {room}',km:'{name} បានហៅឈ្មោះអ្នកក្នុង {room}'}, reMe:{en:'{name} replied to you in {room}',km:'{name} បានឆ្លើយតបអ្នកក្នុង {room}'}, open:{en:'Open',km:'បើក'}, pic:{en:'Photo',km:'រូបថត'}, opts:{en:'Comment options',km:'ជម្រើសមតិ'}, onMe:{en:'{name} commented on “{room}”',km:'{name} បានបញ្ចេញមតិលើ “{room}”'},
+  clip:{en:'Attach',km:'ភ្ជាប់'}, aPhoto:{en:'Photo',km:'រូបថត'}, aFile:{en:'File (PDF, Word, Excel…)',km:'ឯកសារ (PDF, Word, Excel…)'}, aLink:{en:'Link',km:'តំណ'}, linkU:{en:'Paste the link',km:'បិទភ្ជាប់តំណ'}, linkN:{en:'Name it (if you like)',km:'ដាក់ឈ្មោះ (បើចង់)'}, linkGo:{en:'Add the link',km:'បន្ថែមតំណ'}, badLink:{en:'That doesn’t look like a link.',km:'នេះមិនមែនជាតំណទេ។'},
+  badFile:{en:'That kind of file can’t be added. Use PDF, Word, Excel, PowerPoint, CSV or text.',km:'មិនអាចបន្ថែមឯកសារប្រភេទនេះបានទេ។ សូមប្រើ PDF, Word, Excel, PowerPoint, CSV ឬអក្សរ។'}, bigFile:{en:'That file is too big: 3.5 MB at most. Put it in Google Drive and add the link.',km:'ឯកសារធំពេក៖ ច្រើនបំផុត ៣,៥ MB។ សូមដាក់ក្នុង Google Drive ហើយបន្ថែមតំណ។'}, openF:{en:'Open',km:'បើក'}, dl:{en:'Download',km:'ទាញយក'}
 };
 function cht_(k, v){ var x=CHT_TX[k]||{en:k}, s=(LANG==='km' && x.km) ? x.km : x.en; Object.keys(v||{}).forEach(function(i){ s=s.split('{'+i+'}').join(v[i]); }); return s; }
+var CHT_IC={ lead:'⭐', rock:'🪨', project:'📁', task:'☑️' };
 var CHT_FAST=4000, CHT_SLOW=15000, CHT_EMO=['👍','❤️','🙏','😂','🎉'];
 function chtOn_(){ return !!S.me && !S.student && !S.guest && !S.board && !S.demo && !S.teamApp && !S.stuPreview && !(typeof gpTasksApp_==='function' && gpTasksApp_()) && featureOn_('chat'); }
 function chtT_(){   // one person's: a shared phone starts again for the next one
@@ -36,7 +42,7 @@ function chtT_(){   // one person's: a shared phone starts again for the next on
 /* what hasn't reached the server is kept on this phone too, until it has — so leaving the room or the app loses nothing (a big photo only for the visit) */
 function chtOutAll_(){ var a={}; try { a=JSON.parse(lsGet('gp-chat-out')||'{}')||{}; } catch(e){} return a; }
 function chtOutKept_(u){ return (Array.isArray(chtOutAll_()[u]) ? chtOutAll_()[u] : []).map(function(m){ m.fail=true; m.wait=true; return m; }); }
-function chtOutKeep_(){ var T=chtT_(), a=chtOutAll_(), l=T.out.filter(function(m){ return !m.b64 || m.b64.length<400000; }); if(l.length) a[T.user]=l; else delete a[T.user]; lsSet('gp-chat-out', JSON.stringify(a)); }
+function chtOutKeep_(){ var T=chtT_(), a=chtOutAll_(), l=T.out.filter(function(m){ return ((m.b64||'').length+((m.file||{}).data||'').length)<400000; }); if(l.length) a[T.user]=l; else delete a[T.user]; lsSet('gp-chat-out', JSON.stringify(a)); }
 function chtOutDrop_(m){ var T=chtT_(); T.out=T.out.filter(function(x){ return x.rid!==m.rid; }); chtOutKeep_(); }
 /* who a text names: the longest name first, so "@Bora Leader" is not also somebody called Bora */
 function chtNamed_(text){ var d=chtT_().d||{}, v=String(text||''), out=[]; (d.people||[]).map(function(id){ return { id:id, n:gptPerson_(id).name||'' }; }).filter(function(x){ return x.n; }).sort(function(a, b){ return b.n.length-a.n.length; }).forEach(function(x){ if(v.indexOf('@'+x.n)>-1){ out.push(x.id); v=v.split('@'+x.n).join(' '); } }); return out; }
@@ -44,16 +50,22 @@ function chtGl_(){ return S.chat || (S.chat={ rooms:{}, pings:[] }); }
 function chtNew_(room){ return chtOn_() ? Number((chtGl_().rooms||{})[room])||0 : 0; }
 function chtTitle_(x){ return x.kind==='lead' ? cht_('lead')+(x.campus && x.campus!==S.me.campus ? ' · '+x.campus : '') : x.title; }
 function chtName_(id){ var d=chtT_().d; return (d && d.names && d.names[id]) || gptPerson_(id).name || ''; }
+/* how many comments a task has, for its row and its bar */
+function chtCount_(id){ return chtOn_() ? Number((chtGl_().tasks||{})[id])||0 : 0; }
+var CHT_CLIP='<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 11.500-8.300 8.300a5.200 5.200 0 0 1-7.400-7.400l8.800-8.800a3.500 3.500 0 0 1 5 5l-8.800 8.700a1.700 1.700 0 0 1-2.500-2.400l7.700-7.700"/></svg>';
+/* the bar at the foot of a task */
+function chtBarHtml_(k, x){ if(!chtOn_() || !x || !x.id) return ''; var room=k+'|'+x.id, n=chtCount_(x.id), f=chtNew_(room);
+  return '<div class="gdCm"><div class="gdCmB"><button class="clip" data-chtroom="'+esc(room)+'" data-chtclip="1" aria-label="'+esc(cht_('clip'))+'">'+CHT_CLIP+'</button><button class="cm" data-chtroom="'+esc(room)+'"><span>'+esc(cht_('write'))+'</span>'+(f ? '<b class="new">'+esc(cht_('nNew',{ n:f }))+'</b>' : n ? '<b>💬 '+n+'</b>' : '')+'</button></div></div>'; }
 /* on a project's or rock's page: one that is only mine has nobody to talk to */
 function chtBtnHtml_(k, z){ if(!chtOn_() || !z || (k!=='project' && k!=='rock') || (z.dept==='_me' && !(z.people||[]).length) || (k==='rock' && (z.learn || !(pjLeads_() || z.owner===S.me.id || (z.people||[]).indexOf(S.me.id)>-1 || pjOwn_().indexOf(z.dept+'|'+(z.ministry||''))>-1)))) return ''; var n=chtNew_(k+'|'+z.id);
   return '<button class="gdPill'+(n?' pri':'')+'" data-chtroom="'+esc(k+'|'+z.id)+'">💬 '+esc(cht_('chat')+(n ? ' · '+cht_('nNew',{ n:n }) : ''))+'</button>'; }
-function chtNotifItems_(){ if(!chtOn_()) return []; return (chtGl_().pings||[]).slice(-6).map(function(p){ return { when:p.at, key:'chat:'+p.room+p.at, text:cht_(p.re ? 'reMe' : 'atMe', { name:firstName_(p.by), room:p.title||cht_('lead') }), actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-chtroom="'+esc(p.room)+'">'+esc(cht_('open'))+'</button>' }; }); }
+function chtNotifItems_(){ if(!chtOn_()) return []; return (chtGl_().pings||[]).slice(-6).map(function(p){ return { when:p.at, key:'chat:'+p.room+p.at, text:cht_(p.cm ? 'onMe' : p.re ? 'reMe' : 'atMe', { name:firstName_(p.by), room:p.title||cht_('lead') }), actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-chtroom="'+esc(p.room)+'">'+esc(cht_('open'))+'</button>' }; }); }
 
 /* ---------- opening, closing, and asking for what is new ---------- */
 function chtRoot_(){ var r=document.getElementById('chtRoot'); if(!r){ r=document.createElement('div'); r.id='chtRoot'; document.body.appendChild(r); } return r; }
 function chtDraft_(room, v){ var a={}; try { a=JSON.parse(lsGet('gp-chat-draft')||'{}')||{}; } catch(e){} var k=S.auth.user+'/'+room; if(v===undefined) return a[k]||''; if(v) a[k]=v; else delete a[k]; lsSet('gp-chat-draft', JSON.stringify(a)); }
 function chtOpen_(room){
-  if(!chtOn_()) return; var T=chtT_(); chtStop_(); T.open=true; T.room=room||''; T.d=null; T.err=''; T.act=T.re=T.edit=T.pic=T.seenOf=T.jump=''; T.sheet=T.find=null; T.pinAt=0; T.newFrom=''; T.last=Date.now(); T.from=document.activeElement;
+  if(!chtOn_()) return; var T=chtT_(); chtStop_(); T.open=true; T.room=room||''; T.d=null; T.err=''; T.act=T.re=T.edit=T.pic=T.seenOf=T.jump=''; T.sheet=T.find=T.file=T.link=null; T.clip=false; T.pinAt=0; T.newFrom=''; T.last=Date.now(); T.from=document.activeElement;
   document.body.classList.add('chtOn'); chtDraw_();
   if(room) chtAsk_(true); else chtRooms_();
 }
@@ -73,8 +85,9 @@ function chtTake_(r){
   if(was && was.room===r.room){ r.people=r.people||was.people; if(r.n>was.n) T.last=Date.now(); }
   else if(chtNew_(r.room)){ var k=r.msgs.length-chtNew_(r.room); T.newFrom=(r.msgs[Math.max(0, k)]||{}).id||''; }   // where the new ones begin, until it is closed
   var g=chtGl_(); delete (g.rooms||{})[r.room]; g.pings=(g.pings||[]).filter(function(p){ return p.room!==r.room; });
+  if(r.kind==='task' && (!r.older || T.more)){ g.tasks=g.tasks||{}; g.tasks[r.room.slice(5)]=r.msgs.filter(function(m){ return !m.gone; }).length; }
   T.out=T.out.filter(function(m){ return m.room!==r.room || !r.msgs.some(function(x){ return x.rid===m.rid; }); }); chtOutKeep_();
-  T.d=r; T.err=''; if(was) chtList_(); else chtDraw_(); if(T.jump) chtJump_(T.jump, true); return true;
+  T.d=r; T.err=''; if(was) chtList_(); else { chtDraw_(); if(T.clip){ T.clip=false; T.sheet={ attach:true }; chtSheet_(); } else if(r.kind==='task'){ var bx=document.getElementById('chtText'); if(bx) bx.focus(); } } if(T.jump) chtJump_(T.jump, true); return true;
 }
 
 /* ---------- drawing ---------- */
@@ -90,34 +103,48 @@ function chtDraw_(){
   var T=chtT_(), h; if(!T.open) return;
   if(!T.room){
     h='<div class="chtHead"><button class="chtX" data-cht="close" aria-label="'+esc(cht_('close'))+'">✕</button><div class="chtHT"><b>💬 '+esc(cht_('t'))+'</b><small>'+(betaOpen_('chat') ? '' : esc(cht_('beta')))+'</small></div></div><div class="chtBody" id="chtRooms">';
-    if(T.rooms) h+=T.rooms.map(function(x){ return '<button class="chtRow'+(x.unread?' new':'')+'" data-chtroom="'+esc(x.room)+'"><span class="chtRowIc" aria-hidden="true">'+(x.kind==='lead'?'⭐':x.kind==='rock'?'🪨':'📁')+'</span><span class="chtRowT"><b>'+esc(chtTitle_(x))+'</b><small>'+esc(x.at ? (x.by ? firstName_(x.by)+': ' : '')+(x.text||'') : cht_('quiet'))+'</small></span>'+(x.unread ? '<span class="chtDot" aria-label="'+esc(cht_('nNew',{ n:x.unread }))+'">'+(x.unread>99?'99+':x.unread)+'</span>' : x.at ? '<span class="chtRowW">'+esc(chtDay_(x.at))+'</span>' : '')+'</button>'; }).join('')+'<p class="sub chtSub">'+esc(cht_('listSub'))+'</p>';
+    if(T.rooms) h+=T.rooms.map(function(x){ return '<button class="chtRow'+(x.unread?' new':'')+'" data-chtroom="'+esc(x.room)+'"><span class="chtRowIc" aria-hidden="true">'+(CHT_IC[x.kind]||'📁')+'</span><span class="chtRowT"><b>'+esc(chtTitle_(x))+'</b><small>'+esc(x.at ? (x.by ? firstName_(x.by)+': ' : '')+(x.text||'') : cht_('quiet'))+'</small></span>'+(x.unread ? '<span class="chtDot" aria-label="'+esc(cht_('nNew',{ n:x.unread }))+'">'+(x.unread>99?'99+':x.unread)+'</span>' : x.at ? '<span class="chtRowW">'+esc(chtDay_(x.at))+'</span>' : '')+'</button>'; }).join('')+'<p class="sub chtSub">'+esc(cht_('listSub'))+'</p>';
     else h+=T.err ? '<p class="sub">'+esc(cht_(T.err))+'</p><button class="btn ghost" data-cht="again">'+esc(cht_('again'))+'</button>' : '<p class="sub">'+esc(cht_('load'))+'</p>';
     chtRoot_().innerHTML='<div class="chtPage" role="dialog" aria-modal="true" aria-label="'+esc(cht_('t'))+'">'+h+'</div></div>'; return;
   }
-  var d=T.d; h='<div class="chtHead"><button class="chtX" data-cht="'+(T.viaList?'list':'close')+'" aria-label="'+esc(cht_('back'))+'">‹</button><div class="chtHT"><b>'+esc(d ? (d.kind==='lead'?'⭐ ':d.kind==='rock'?'🪨 ':'📁 ')+chtTitle_(d) : cht_('t'))+'</b><small>'+esc(d ? cht_(d.kind==='lead'?'whoLead':d.kind==='rock'?'whoRock':'whoProj') : '')+'</small></div>'+(d ? '<button class="chtX" data-cht="find" aria-label="'+esc(cht_('find'))+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>' : '')+'</div><div id="chtFind"></div><div id="chtPins"></div><div id="chtNote"></div><div class="chtBody" id="chtList">';
+  var d=T.d; h='<div class="chtHead"><button class="chtX" data-cht="'+(T.viaList?'list':'close')+'" aria-label="'+esc(cht_('back'))+'">‹</button><div class="chtHT"><b>'+esc(d ? (CHT_IC[d.kind]||'📁')+' '+chtTitle_(d) : cht_('t'))+'</b><small>'+esc(d ? cht_({ lead:'whoLead', rock:'whoRock', task:'whoTask' }[d.kind]||'whoProj') : '')+'</small></div>'+(d ? '<button class="chtX" data-cht="find" aria-label="'+esc(cht_('find'))+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>' : '')+'</div><div id="chtFind"></div><div id="chtPins"></div><div id="chtNote"></div><div class="chtBody" id="chtList">';
   if(!d) h+=T.err ? '<p class="sub">'+esc(cht_(T.err))+'</p>'+(T.err==='closed' ? '' : '<button class="btn ghost" data-cht="again">'+esc(cht_('again'))+'</button>') : '<p class="sub">'+esc(cht_('load'))+'</p>';
-  h+='</div>'+(d ? '<div id="chtAtBox" role="listbox"></div><div id="chtOver"></div><div class="chtIn"><button class="chtIc" data-cht="pic" aria-label="'+esc(cht_('photo'))+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>'+
-    '<textarea id="chtText" rows="1" maxlength="2000" placeholder="'+esc(cht_('write'))+'" aria-label="'+esc(cht_('write'))+'"></textarea><button class="chtSend" data-cht="send" aria-label="'+esc(cht_('send'))+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.400 20.400 21.500 12 3.400 3.600 3.400 10.200 15 12 3.400 13.800z"/></svg></button><input type="file" id="chtFile" accept="image/*" hidden></div>' : '')+'<div id="chtSheet"></div>';
+  h+='</div>'+(d ? '<div id="chtAtBox" role="listbox"></div><div id="chtOver"></div><div class="chtIn"><div class="chtBox"><button class="chtIc" data-cht="clip" aria-label="'+esc(cht_('clip'))+'">'+CHT_CLIP+'</button>'+
+    '<textarea id="chtText" rows="1" maxlength="2000" placeholder="'+esc(cht_('write'))+'" aria-label="'+esc(cht_('write'))+'"></textarea></div><button class="chtSend" data-cht="send" aria-label="'+esc(cht_('send'))+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.400 20.400 21.500 12 3.400 3.600 3.400 10.200 15 12 3.400 13.800z"/></svg></button><input type="file" id="chtFile" accept="image/*" hidden><input type="file" id="chtDoc" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt" hidden></div>' : '')+'<div id="chtSheet"></div>';
   chtRoot_().innerHTML='<div class="chtPage" role="dialog" aria-modal="true" aria-label="'+esc(cht_('t'))+'">'+h+'</div>';
   if(d){ chtList_(true); chtOver_(); chtNote_(); var x=document.getElementById('chtText'); x.value=T.edit ? T.editText||'' : chtDraft_(T.room); chtGrow_(); x.oninput=function(){ if(T.edit) T.editText=x.value; else chtDraft_(T.room, x.value); chtGrow_(); chtAt_(); };
     x.onkeydown=function(e){ if(e.key==='Enter' && !e.shiftKey && !e.isComposing && window.matchMedia && matchMedia('(pointer:fine)').matches){ e.preventDefault(); var p=document.querySelector('#chtAtBox [data-chtat]'); if(p) chtPick_(p.getAttribute('data-chtat')); else chtSend_(); } };
-    document.getElementById('chtFile').onchange=function(){ var f=this.files && this.files[0]; this.value=''; if(f) chtShrink_(f, function(b){ if(!b){ showMsg(cht_('badPic')); return; } T.pic=b; chtOver_(); }); }; }
+    document.getElementById('chtDoc').onchange=function(){ var f=this.files && this.files[0]; this.value=''; if(f) chtDoc_(f); };
+    document.getElementById('chtFile').onchange=function(){ var f=this.files && this.files[0]; this.value=''; if(f) chtShrink_(f, function(b){ if(!b){ showMsg(cht_('badPic')); return; } T.pic=b; T.file=T.link=null; chtOver_(); }); }; }
 }
 function chtNote_(){ var n=document.getElementById('chtNote'); if(n) n.innerHTML=chtT_().off ? '<p class="chtOff" role="status">'+esc(cht_('off'))+'</p>' : ''; }
 function chtGrow_(){ var x=document.getElementById('chtText'); if(!x) return; x.style.height='auto'; x.style.height=Math.min(x.scrollHeight, 130)+'px'; }
 function chtOver_(){   // above the box: what I am answering or changing, and the photo that goes with it
   var T=chtT_(), o=document.getElementById('chtOver'), d=T.d; if(!o || !d) return; var m=T.re && d.msgs.filter(function(x){ return x.id===T.re; })[0];
-  o.innerHTML=(T.edit ? '<div class="chtOn2"><span>✏️ '+esc(cht_('editing'))+'</span><button data-cht="unedit" aria-label="'+esc(cht_('cancel'))+'">✕</button></div>' : m ? '<div class="chtOn2"><span><b>↩ '+esc(cht_('answering',{ name:firstName_(chtName_(m.by)) }))+'</b> '+esc((m.text||'📷').slice(0, 80))+'</span><button data-cht="unre" aria-label="'+esc(cht_('cancel'))+'">✕</button></div>' : '')+
-    (T.pic ? '<div class="chtOn2"><img src="data:image/jpeg;base64,'+T.pic+'" alt="'+esc(cht_('pic'))+'"><button data-cht="unpic" aria-label="'+esc(cht_('cancel'))+'">✕</button></div>' : '');
+  o.innerHTML=(T.edit ? '<div class="chtOn2"><span>✏️ '+esc(cht_('editing'))+'</span><button data-cht="unedit" aria-label="'+esc(cht_('cancel'))+'">✕</button></div>' : m ? '<div class="chtOn2"><span><b>↩ '+esc(cht_('answering',{ name:firstName_(chtName_(m.by)) }))+'</b> '+esc(chtLine_(m).slice(0, 80))+'</span><button data-cht="unre" aria-label="'+esc(cht_('cancel'))+'">✕</button></div>' : '')+
+    (T.pic ? '<div class="chtOn2"><img src="data:image/jpeg;base64,'+T.pic+'" alt="'+esc(cht_('pic'))+'"><button data-cht="unpic" aria-label="'+esc(cht_('cancel'))+'">✕</button></div>' : '')+
+    (T.file || T.link ? '<div class="chtOn2"><span>'+(T.file ? '📎 '+esc(T.file.name) : '🔗 '+esc(T.link.name||T.link.url))+'</span><button data-cht="unfile" aria-label="'+esc(cht_('cancel'))+'">✕</button></div>' : '');
 }
+/* one line that stands for a comment */
+function chtLine_(m){ return m.text || (m.file ? '📎 '+m.file.name : m.link ? '🔗 '+(m.link.name||m.link.url) : '📷'); }
+function chtSize_(n){ return n>=1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1, Math.round(n/1024))+' KB'; }
+function chtDoc_(f){ var T=chtT_(); if(!/\.(pdf|docx?|xlsx?|pptx?|csv|txt)$/i.test(f.name)){ showMsg(cht_('badFile'), 5000); return; } if(f.size>3.6*1048576){ showMsg(cht_('bigFile'), 6000); return; }
+  var rd=new FileReader(); rd.onerror=function(){ showMsg(cht_('bad')); }; rd.onload=function(){ T.file={ name:f.name, size:f.size, data:String(rd.result).split(',')[1]||'' }; T.pic=''; T.link=null; chtOver_(); }; rd.readAsDataURL(f); }
+/* a file: fetched on the tap, then real links to open or keep it (a new tab opened after a wait is blocked on an iPhone) */
+function chtFileGo_(id, name){ var T=chtT_(), room=T.room; showMsg(cht_('load'));
+  run('chatFile', [S.auth.user, S.auth.pin, room, id], function(r){ if(!T.open || T.room!==room) return; if(!r || !r.ok){ showMsg(cht_('bad')); return; }
+    var b=atob(r.data), a=new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i]=b.charCodeAt(i); T.sheet={ file:{ name:r.name, url:URL.createObjectURL(new Blob([a], { type:r.mime })) } }; chtSheet_(); }, function(){ showMsg(t('No connection — try again when you are online.')); }); }
+function chtHost_(u){ try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e){ return u; } }
 function chtMsgHtml_(m, prev){
   var T=chtT_(), d=T.d, mine=m.by===S.me.id, same=prev && !prev.gone && prev.by===m.by && new Date(m.at)-new Date(prev.at)<5*60000, h='';
   if(m.gone) return '<div class="chtMsg gone" data-chtmsg="'+esc(m.id)+'"><span class="chtGone">'+esc(cht_('gone',{ name:firstName_(chtName_(m.gone)) }))+'</span></div>';
   var q=m.re ? d.msgs.filter(function(x){ return x.id===m.re; })[0] || d.quotes[m.re] : null;
-  h='<div class="chtMsg'+(mine?' own':'')+(same?' same':'')+(m.wait?' wait':'')+'" data-chtmsg="'+esc(m.id||'')+'">'+(mine ? '' : '<span class="chtFace" aria-hidden="true">'+(same ? '' : avatarHtml(gptPerson_(m.by), 'gdFace'))+'</span>')+'<div class="chtBub">'+(mine || same ? '' : '<b class="chtWho">'+esc(chtName_(m.by))+'</b>')+
-    (q ? '<span class="chtQ"><b>'+esc(firstName_(chtName_(q.by)))+'</b> '+esc(q.gone ? '…' : (q.text||'📷').slice(0, 90))+'</span>' : '')+
+  h='<div class="chtMsg'+(mine?' own':'')+(same?' same':'')+(m.wait?' wait':'')+'" data-chtmsg="'+esc(m.id||'')+'">'+'<span class="chtFace" aria-hidden="true">'+(same ? '' : avatarHtml(gptPerson_(m.by), 'gdFace'))+'</span><div class="chtBub">'+(same ? '' : '<b class="chtWho">'+esc(chtName_(m.by)||S.me.name)+'<small>'+esc(m.wait ? '' : chtWhen_(m.at))+'</small></b>')+
+    (q ? '<span class="chtQ"><b>'+esc(firstName_(chtName_(q.by)))+'</b> '+esc(q.gone ? '…' : chtLine_(q).slice(0, 90))+'</span>' : '')+
     (m.photo ? '<button class="chtPic" data-chtpic="'+esc(m.id||'')+'" aria-label="'+esc(cht_('pic'))+'">'+(m.b64 || T.pics[m.id] ? '<img src="data:image/jpeg;base64,'+(m.b64||T.pics[m.id])+'" alt="">' : '📷')+'</button>' : '')+
-    (m.text ? '<div class="chtTx">'+chtWords_(m.text)+'</div>' : '')+'<span class="chtMeta">'+(m.task ? '<b>✅ '+esc(cht_('taskTag'))+'</b> · ' : '')+(m.edited ? esc(cht_('edited'))+' · ' : '')+esc(m.wait ? '' : chtWhen_(m.at))+'</span>'+
+    (m.text ? '<div class="chtTx">'+chtWords_(m.text)+'</div>' : '')+
+    (m.file ? '<button class="chtFile" data-chtfile="'+esc(m.id||'')+'"><i>📄</i><span><b>'+esc(m.file.name)+'</b><small>'+esc(chtSize_(m.file.size))+'</small></span></button>' : '')+
+    (m.link ? '<a class="chtFile" href="'+esc(m.link.url)+'" target="_blank" rel="noopener noreferrer"><i>🔗</i><span><b>'+esc(m.link.name||chtHost_(m.link.url))+'</b><small>'+esc(chtHost_(m.link.url))+'</small></span></a>' : '')+'<span class="chtMeta">'+(m.task ? '<b>✅ '+esc(cht_('taskTag'))+'</b> ' : '')+(m.edited ? esc(cht_('edited')) : '')+'</span>'+
     (m.wait ? '<button class="chtWait" data-chtretry="'+esc(m.rid)+'"'+(m.fail?'':' disabled')+'>'+esc(cht_(m.fail?'fail':'sending'))+'</button>' : '<button class="chtMore" data-chtact="'+esc(m.id)+'" aria-expanded="'+(T.act===m.id)+'" aria-label="'+esc(cht_('opts'))+'">⋯</button>')+'</div>';
   var R=m.react||{}, ks=CHT_EMO.filter(function(e){ return R[e]; });
   if(ks.length) h+='<div class="chtRe">'+ks.map(function(e){ return '<button class="'+(R[e].indexOf(S.me.id)>-1?'on':'')+'" data-chtre="'+esc(m.id+'|'+e)+'" aria-pressed="'+(R[e].indexOf(S.me.id)>-1)+'" title="'+esc(R[e].map(function(i){ return firstName_(chtName_(i)); }).join(', '))+'">'+e+' '+R[e].length+'</button>'; }).join('')+'</div>';
@@ -188,20 +215,24 @@ function chtPick_(id){ var x=document.getElementById('chtText'), i=x.selectionSt
 function chtSend_(){
   var T=chtT_(), x=document.getElementById('chtText'), v=x ? x.value.trim() : ''; if(!T.d) return;
   if(T.edit){ var id=T.edit; if(!v) return; T.edit=''; x.value=chtDraft_(T.room); chtGrow_(); chtOver_(); chtDo_(id, 'edit', v, null, function(){ if(T.edit || !document.getElementById('chtText')) return; T.edit=id; T.editText=v; T.re=''; document.getElementById('chtText').value=v; chtGrow_(); chtOver_(); }); return; }   // not saved: the new words come back into the box
-  if(!v && !T.pic) return;
-  var m={ room:T.room, rid:pjRid_(), by:S.me.id, at:new Date().toISOString(), text:v, re:T.re, photo:!!T.pic, b64:T.pic, wait:true, atIds:chtNamed_(v) };
-  T.out.push(m); chtOutKeep_(); T.re=T.pic=''; T.act=''; x.value=''; chtDraft_(T.room, ''); chtGrow_(); chtAt_(); chtOver_(); chtList_(true); chtGo_(m); x.focus();
+  if(!v && !T.pic && !T.file && !T.link) return;
+  var m={ room:T.room, rid:pjRid_(), by:S.me.id, at:new Date().toISOString(), text:v, re:T.re, photo:!!T.pic, b64:T.pic, file:T.file, link:T.link, wait:true, atIds:chtNamed_(v) };
+  T.out.push(m); chtOutKeep_(); T.re=T.pic=''; T.file=T.link=null; T.act=''; x.value=''; chtDraft_(T.room, ''); chtGrow_(); chtAt_(); chtOver_(); chtList_(true); chtGo_(m); x.focus();
 }
 function chtGo_(m){ var T=chtT_(), bad=function(){ m.fail=true; chtOutKeep_(); if(T.open && T.room===m.room) chtList_(); }; m.fail=false; T.last=Date.now();
-  run('chatSend', [S.auth.user, S.auth.pin, m.room, { text:m.text, re:m.re, photo:m.b64, at:m.atIds, rid:m.rid, more:!!T.more && T.room===m.room }], function(r){
+  run('chatSend', [S.auth.user, S.auth.pin, m.room, { text:m.text, re:m.re, photo:m.b64, file:m.file ? { name:m.file.name, data:m.file.data } : null, link:m.link||null, at:m.atIds, rid:m.rid, more:!!T.more && T.room===m.room }], function(r){
     if(r && r.ok){ if(r.sent && m.b64) T.pics[r.sent]=m.b64; chtOutDrop_(m); if(T.open && T.room===m.room){ chtTake_(r); chtNext_(); } return; }
-    if(r && r.err==='slow') showMsg(cht_('slow')); if(r && r.err==='too_long') showMsg(cht_('long')); bad(); }, bad); }
+    if(r && r.err==='slow') showMsg(cht_('slow')); if(r && r.err==='too_long') showMsg(cht_('long')); if(r && /^(bad_link|bad_file|big_file)$/.test(r.err||'')) showMsg(cht_({ bad_link:'badLink', bad_file:'badFile', big_file:'bigFile' }[r.err]), 5000); bad(); }, bad); }
 function chtDo_(id, op, v, then, lost){ var T=chtT_(), room=T.room, no=function(x){ showMsg(x); if(T.open && T.room===room){ chtList_(); if(lost) lost(); } }; T.act=''; T.last=Date.now();
   run('chatDo', [S.auth.user, S.auth.pin, room, id, op, v, !!T.more], function(r){ if(r && r.ok){ if(T.open && T.room===room) chtTake_(r); if(then) then(); } else no(cht_('bad')); }, function(){ no(t('No connection — try again when you are online.')); }); }
 
 /* ---------- a message made into a task ---------- */
 function chtSheet_(){
   var T=chtT_(), s=T.sheet, o=document.getElementById('chtSheet'); if(!o) return; if(!s){ o.innerHTML=''; return; }
+  if(s.attach || s.link || s.file){ var row=function(k, ic, x){ return '<button class="chtPickR" data-cht="'+k+'"><i>'+ic+'</i>'+esc(cht_(x))+'</button>'; }, lb=s.file ? s.file.name : cht_(s.link ? 'aLink' : 'clip');
+    o.innerHTML='<div class="chtScrim" data-cht="unsheet"></div><div class="chtForm" role="dialog" aria-label="'+esc(lb)+'"><h3 style="overflow-wrap:anywhere">'+(s.file ? '📄 ' : s.link ? '🔗 ' : '📎 ')+esc(lb)+'</h3>'+(s.attach ? row('pic','📷','aPhoto')+row('doc','📄','aFile')+row('link','🔗','aLink') :
+      s.link ? '<label for="chtLinkU">'+esc(cht_('linkU'))+'</label><input type="url" id="chtLinkU" maxlength="1000" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="https://"><label for="chtLinkN">'+esc(cht_('linkN'))+'</label><input type="text" id="chtLinkN" maxlength="120"><button class="btn" data-cht="linkgo">'+esc(cht_('linkGo'))+'</button>' :
+      '<a class="btn" target="_blank" rel="noopener" href="'+s.file.url+'">'+esc(cht_('openF'))+'</a><a class="btn ghost" download="'+esc(s.file.name)+'" href="'+s.file.url+'">⬇ '+esc(cht_('dl'))+'</a>')+'<button class="btn ghost" data-cht="unsheet">'+esc(cht_(s.file ? 'close' : 'cancel'))+'</button></div>'; return; }
   o.innerHTML='<div class="chtScrim" data-cht="unsheet"></div><div class="chtForm" role="dialog" aria-label="'+esc(cht_('task'))+'"><h3>✅ '+esc(cht_('task'))+'</h3><label for="chtTaskT">'+esc(cht_('taskT'))+'</label><textarea id="chtTaskT" rows="2" maxlength="200">'+esc(s.title)+'</textarea>'+
     '<label for="chtTaskW">'+esc(cht_('taskWho'))+'</label><select id="chtTaskW"><option value="">'+esc(cht_('nobody'))+'</option>'+(T.d.people||[]).slice().sort(function(a, b){ return gptPerson_(a).name<gptPerson_(b).name?-1:1; }).map(function(id){ return '<option value="'+esc(id)+'"'+(s.who===id?' selected':'')+'>'+esc(gptPerson_(id).name)+(id===S.me.id ? ' ('+esc(cht_('me'))+')' : '')+'</option>'; }).join('')+'</select>'+
     '<label for="chtTaskD">'+esc(cht_('taskDue'))+'</label><input type="date" id="chtTaskD" value=""><button class="btn" data-cht="taskgo"'+(s.busy?' disabled':'')+'>'+esc(cht_('taskGo'))+'</button><button class="btn ghost" data-cht="unsheet">'+esc(cht_('cancel'))+'</button></div>';
@@ -209,19 +240,23 @@ function chtSheet_(){
 function chtTaskGo_(){
   var T=chtT_(), s=T.sheet, d=T.d, v=document.getElementById('chtTaskT').value.trim(), w=document.getElementById('chtTaskW').value, due=document.getElementById('chtTaskD').value; if(!v || !s || s.busy){ return; }
   s.busy=true; s.title=v; s.who=w; var b=document.querySelector('[data-cht="taskgo"]'); if(b) b.disabled=true;
-  var k=T.room.split('|'), x={ title:v, notes:s.full!==v ? s.full.slice(0, 1900) : '', due:due, assignees:w ? [w] : [], rid:s.rid }; if(k[0]==='project') x.projId=k[1]; else if(k[0]==='rock') x.rockId=k[1]; else x.askMin=BL_DEPT+'|';
+  var k=T.room.split('|'), x={ title:v, notes:s.full!==v ? s.full.slice(0, 1900) : '', due:due, assignees:w ? [w] : [], rid:s.rid }; if(k[0]==='project') x.projId=k[1]; else if(k[0]==='rock') x.rockId=k[1]; else if(k[0]==='task'){ var tk=gdTask_(k[1]); if(tk){ x.listId=tk.listId; if(tk.projId) x.projId=tk.projId; else if(tk.rockId) x.rockId=tk.rockId; } } else x.askMin=BL_DEPT+'|';
   run('saveGpTask', [S.auth.user, S.auth.pin, x], function(r){ if(r && r.ok){ if(typeof gptTake_==='function') gptTake_(r); T.sheet=null; chtSheet_(); showMsg(cht_('taskDone')); chtDo_(s.id, 'task', r.saved||'1'); return; } s.busy=false; if(b) b.disabled=false; showMsg(cht_('bad')); }, function(){ s.busy=false; if(b) b.disabled=false; showMsg(t('No connection — try again when you are online.')); });
 }
+
+function chtLinkGo_(){ var T=chtT_(), v=document.getElementById('chtLinkU').value.trim(), n=document.getElementById('chtLinkN').value.trim(), u; try { u=new URL(/^[a-z][a-z0-9+.-]*:/i.test(v) ? v : 'https://'+v); } catch(e){ u=null; }
+  if(!v || !u || !/^https?:$/.test(u.protocol) || u.hostname.indexOf('.')<1){ showMsg(cht_('badLink')); return; } T.link={ url:u.href, name:n }; T.file=null; T.pic=''; T.sheet=null; chtSheet_(); chtOver_(); document.getElementById('chtText').focus(); }
 
 /* ---------- one listener for all of it ---------- */
 document.addEventListener('click', function(e){
   var c=function(s){ return e.target.closest ? e.target.closest(s) : null; }, b=c('[data-chtroom]'), T;
-  if(b){ if(!chtOn_()) return; e.preventDefault(); gpTap(); T=chtT_(); T.viaList=T.open && !T.room; chtOpen_(b.getAttribute('data-chtroom')); return; }
+  if(b){ if(!chtOn_()) return; e.preventDefault(); gpTap(); T=chtT_(); T.viaList=T.open && !T.room; chtOpen_(b.getAttribute('data-chtroom')); if(b.hasAttribute('data-chtclip')) T.clip=true; return; }
   if(!c('#chtRoot')) return; T=chtT_(); var a=c('[data-cht]'), k=a && a.getAttribute('data-cht');
   if(c('a[href]')) return;
   if(b=c('[data-chtat]')){ chtPick_(b.getAttribute('data-chtat')); return; }
   if(b=c('[data-chtre]')){ gpTap(); var p=b.getAttribute('data-chtre').split('|'); chtDo_(p[0], 'react', p[1]); return; }
   if(b=c('[data-chtretry]')){ var m=T.out.filter(function(x){ return x.rid===b.getAttribute('data-chtretry'); })[0]; if(m && m.fail){ chtGo_(m); chtList_(); } return; }
+  if(b=c('button[data-chtfile]')){ if(b.getAttribute('data-chtfile')) chtFileGo_(b.getAttribute('data-chtfile')); return; }
   if(b=c('[data-chtpic]')){ var id=b.getAttribute('data-chtpic'), d=T.pics[id]; if(d && d!==' '){ var o=document.getElementById('chtSheet'); o.innerHTML='<button class="chtBig" data-cht="unsheet" aria-label="'+esc(cht_('close'))+'"><img src="data:image/jpeg;base64,'+d+'" alt=""></button>'; } return; }
   if(b=c('[data-chtdo]')){ gpTap(); var on=T.d.msgs.filter(function(x){ return x.id===T.act; })[0], w=b.getAttribute('data-chtdo'); if(!on) return; var f=function(){ var x=document.getElementById('chtText'); if(x) x.focus(); };
     if(w==='re'){ T.re=on.id; T.edit=''; T.act=''; chtList_(); chtOver_(); f(); }
@@ -234,7 +269,8 @@ document.addEventListener('click', function(e){
   if(k){ gpTap();
     if(k==='find'){ T.find=T.find ? null : { q:'', r:null }; chtFindDraw_(true); return; }
     if(k==='close') chtClose_(); else if(k==='list'){ T.viaList=false; chtOpen_(''); } else if(k==='again'){ T.err=''; chtDraw_(); if(T.room) chtAsk_(true); else chtRooms_(); }
-    else if(k==='older') chtAsk_(false, true); else if(k==='send') chtSend_(); else if(k==='pic') document.getElementById('chtFile').click(); else if(k==='unpic'){ T.pic=''; chtOver_(); } else if(k==='unre'){ T.re=''; chtOver_(); }
+    else if(k==='older') chtAsk_(false, true); else if(k==='send') chtSend_(); else if(k==='clip'){ T.sheet={ attach:true }; chtSheet_(); } else if(k==='pic' || k==='doc'){ document.getElementById(k==='pic' ? 'chtFile' : 'chtDoc').click(); T.sheet=null; chtSheet_(); }
+    else if(k==='link'){ T.sheet={ link:true }; chtSheet_(); document.getElementById('chtLinkU').focus(); } else if(k==='linkgo') chtLinkGo_(); else if(k==='unfile'){ T.file=T.link=null; chtOver_(); } else if(k==='unpic'){ T.pic=''; chtOver_(); } else if(k==='unre'){ T.re=''; chtOver_(); }
     else if(k==='unedit'){ T.edit=''; document.getElementById('chtText').value=chtDraft_(T.room); chtGrow_(); chtOver_(); } else if(k==='unsheet'){ T.sheet=null; chtSheet_(); } else if(k==='taskgo') chtTaskGo_();
     return; }
   if((b=c('[data-chtact]')) || (b=c('.chtBub'))){ var r=b.closest('[data-chtmsg]').getAttribute('data-chtmsg'); if(!r || String(window.getSelection ? getSelection() : '')) return; gpTap(); T.act=T.act===r ? '' : r; T.seenOf=''; chtList_(); var A=document.querySelector('.chtActs'); if(A && A.scrollIntoView) A.scrollIntoView({ block:'nearest' }); }

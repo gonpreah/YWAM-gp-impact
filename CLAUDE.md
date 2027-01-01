@@ -933,6 +933,12 @@ Everyone on staff can work in the app from ordinary Claude chat. Live, not beta.
 - tests/test-connector.mjs (the whole walk over HTTP, and the pages; `CN_SHOTS=<folder>`). Khmer §336.
 
 ## Team chat, in beta (teams/101-chat.js; api.js "Team chat", 1 Jan 2027, Uriah: "a messaging platform within our app … like Slack" → "start building a beta")
+- **These are COMMENTS since 2 Jan 2027** (Uriah, with a Todoist screenshot: "change the chat function to a comment button like todoist … including attachment link"). Code names stay
+  `cht…` / `chat…`. Every GP task has them: room `task|<id>`, whoever may open the task (`taskOpen_`: its list, its maker, whoever it is given to, its project's or rock's people). The bar at the
+  foot of a task (`chtBarHtml_`, `.gdCmB`: 📎 | Comment | 💬 n) opens them; a row says 💬 n (`chtCount_`, the boot's `chat.tasks`); projects, rocks and leadership have 💬 Comments.
+  Drawn as a list (face, name, when), no bubbles. 📎 = a photo, a file (`chatFile`, blob `chatFl:<id>`, `CHAT_FILES`, 3.5 MB) or a link (`chatLink_`, http(s) only). A comment on a task tells its
+  people and its maker (`chatOn`). A deleted task takes its comments and files (`chatGone_`).
+- **Sub-tasks** in a task's sheet (`gdSubsHtml_`): a heading with n/m, folded with a tap (`H.subShut`), one line to add the next. Not wrapped in one element: gdDraw_ redraws what is beside the box being typed in.
 Beta part `chat`: chat inside a project or rock, and one channel for each campus's Campus Leadership. On for Campus Leadership (`betaLeader_`), for admins with
 their Beta view; **Approve on the Beta page opens project chats to everyone who can open the project** (leadership's channel stays leadership's).
 - **Rooms** are never made by hand (`chatRoom_`): `lead|<campus>` (`canLead_` of that campus), `project|<id>` (`projTeam_`), `rock|<id>` (the same `projTeam_`, so a project made a rock keeps exactly its people). One only
@@ -3433,6 +3439,10 @@ habit row (`dashHide_` no longer hides it), the four widgets (`#hmWidgets`, `[da
 for rocks, a ring for the week's goals, this week's tasks by day with late in red, the Scorecard's 13 weeks of green / red), Coming up. A tap
 opens `S.hmOpen` (`#hmFull[data-hmfull]`): the part of My Home that was there before (hmQuarterHtml_, the goals card, the tasks without the
 habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (Dec 2026, Andrew: "polish the zoom … smooth app transitions"; `hwOpenApp_` / `hwCloseApp_`): a fixed copy of the page (`.hwApp`: the header + #main, under the bottom bar) grows from the widget's box to the whole screen by one uniform scale with its corners rounding off, the widget's face grows with it and fades (`.hwGhost`), the home zooms past and blurs (`#main`); **← Home** (`#hmBack`) plays it back into the widget where it now stands, the page scrolled back to where it was (`S.hmScrollY`). The real page is drawn in the frame the copy goes; taps wait while it moves (`S.hwAnim`); none under reduced motion (`HW_OPEN_MS` 460 / `HW_CLOSE_MS` 400, `HW_EASE`). tests/test-vision.mjs. sw.js SHELL v71.
+  **Smoother, and every app's icon too** (2 Jan 2027, Uriah: "smooth all the app opening zoom effect … like an app on the iPhone"; this replaces the clip-path and blur above): only transform and opacity
+  move — the window (`.hwApp`) is squashed to the box's shape and `.hwHold` in it stretched back by as much, frame by frame (`hwFrames_`, a spring that settles). A tap on any `.qaIc` button that draws
+  another page grows the page out of that icon, the whole window being the icon's own colour first (`.hwTint`); going home (the Home tab or a ←) shrinks it back in (`S.hwIcon`). Two listeners on
+  window, before and after the button's own; nothing else changed. Off under reduced motion, and under a test browser without gp-motion-test. tests/test-motion-ui.mjs.
 - **The widgets show what was written** (Dec 2026, Andrew: "shows the goals and … the rocks and … the things that you write into there, just so that
   you can see it … when you click on it, it enlarges it and you can edit it"): Rocks, Weekly goals and Tasks (`.hwW.hwText`, no longer square) list
   up to three of theirs (`.hwLines .hwLine`, `[data-hwrock]` / `[data-hwgoal]` / `[data-hwtask]`): each rock's title with a dot and a thin bar in its

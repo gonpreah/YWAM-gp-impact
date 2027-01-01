@@ -7108,9 +7108,13 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .myHero #dashBlocks > .dashBlock:has(> .dashRow > #schedHome[hidden]) { border-top:0; margin-top:0; padding-top:0; }
 /* My Home (beta): opening a widget like an app on an iPhone (60-homew.js hwOpenApp_ / hwCloseApp_) — a fixed copy of the page,
    scaled from the widget's box; under the bottom bar (z-index 10) as the real page is */
-.hwApp { position:fixed; left:0; top:0; width:100vw; height:100vh; z-index:9; overflow:hidden; background:var(--bg); transform-origin:0 0; will-change:transform, clip-path; pointer-events:none; }
-.hwAppIn { position:absolute; left:0; top:0; width:100%; box-sizing:border-box; }
-.hwGhost { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; }
+.hwApp { position:fixed; left:0; top:0; width:100vw; height:100vh; z-index:9; overflow:hidden; border-radius:34px; background:var(--bg); transform-origin:0 0; will-change:transform; pointer-events:none; box-shadow:0 8px 44px rgba(0,0,0,.3); }
+.hwApp *, .hwApp *::before, .hwApp *::after { animation:none !important; transition:none !important; }   /* a drifting background would be painted again every frame */
+.hwHold { position:absolute; inset:0; transform-origin:0 0; will-change:transform; }
+.hwAppIn { position:absolute; left:0; top:0; width:100%; box-sizing:border-box; will-change:opacity; }
+.hwGhost { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; will-change:opacity; }
+.hwTint { position:absolute; inset:0; pointer-events:none; will-change:opacity; }
+.hwGhost > .qaIc { width:100% !important; height:100% !important; }
 .hwGhost > .hwW { width:100%; height:100%; min-height:0; box-shadow:none; border-radius:24px; aspect-ratio:auto; }
 /* Students: Admin → Add students, My Ministry → Our students, the student app's My class (62-students.js) */
 #stuAddSchools { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 6px; }
@@ -10613,19 +10617,19 @@ body.chtOn { overflow:hidden; }
 .chtOff { margin:0; padding:7px 14px; text-align:center; font-size:13.5px; background:var(--amber); color:var(--amberInk); }
 .chtDay { text-align:center; margin:14px 0 8px; } .chtDay span { font-size:12.5px; color:var(--muted); background:var(--bg); padding:0 10px; }
 .chtDay.fresh { border-top:1px solid var(--accent); height:0; margin:18px 0 14px; } .chtDay.fresh span { position:relative; top:-11px; color:var(--accent); font-weight:700; }
-.chtMsg { position:relative; margin:10px 0 0; padding-left:42px; } .chtMsg.same { margin-top:3px; } .chtMsg.own { padding-left:48px; text-align:right; } .chtMsg.gone { padding:0; text-align:center; }
+.chtMsg { position:relative; margin:10px 0 0; padding-left:42px; } .chtMsg.same { margin-top:3px; } .chtMsg.gone { padding:0; text-align:center; }
 .chtFace { position:absolute; left:0; top:2px; width:32px; height:32px; } .chtFace .gdFace, .chtFace > * { width:32px; height:32px; font-size:12px; margin:0; }
-.chtBub { position:relative; display:inline-block; max-width:min(100%, 560px); text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:8px 40px 7px 12px; cursor:pointer; overflow-wrap:anywhere; }
-.chtMsg.own .chtBub { background:var(--chtMine); border-color:transparent; } .chtMsg.wait .chtBub { opacity:.75; }
-.chtWho { display:block; font-size:13.5px; } .chtTx { font-size:16px; line-height:1.45; } .chtTx a { color:var(--accent); text-decoration:underline; } .chtAt { color:var(--accent); font-weight:700; } .chtAt.me { background:var(--amber); color:var(--amberInk); border-radius:6px; padding:0 4px; }
+.chtBub { position:relative; display:inline-block; max-width:min(100%, 560px); text-align:left; width:100%; box-sizing:border-box; background:none; border:0; border-radius:10px; padding:2px 40px 5px 0; cursor:pointer; overflow-wrap:anywhere; }
+.chtMsg.wait .chtBub { opacity:.75; }
+.chtWho { display:block; font-size:14.5px; } .chtWho small { font-weight:400; font-size:12.5px; color:var(--muted); margin-left:7px; } .chtTx { font-size:16px; line-height:1.45; } .chtTx a { color:var(--accent); text-decoration:underline; } .chtAt { color:var(--accent); font-weight:700; } .chtAt.me { background:var(--amber); color:var(--amberInk); border-radius:6px; padding:0 4px; }
 .chtMeta { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
 .chtQ { display:block; border-left:3px solid var(--accent); padding:1px 0 1px 8px; margin:3px 0 5px; font-size:13.5px; color:var(--muted); } .chtGone { font-size:13px; font-style:italic; color:var(--muted); }
 .chtMore { position:absolute; right:2px; top:2px; width:36px; height:32px; border:0; background:transparent; color:var(--muted); font-size:20px; line-height:1; cursor:pointer; }
 .chtPic { display:block; border:0; padding:0; margin:4px 0; background:var(--bg); border-radius:12px; overflow:hidden; min-width:120px; min-height:80px; cursor:pointer; font-size:28px; } .chtPic img { display:block; max-width:100%; max-height:320px; }
 .chtWait { border:0; background:none; padding:2px 0 0; color:var(--muted); font:inherit; font-size:13px; } .chtWait:not(:disabled) { color:var(--bad); font-weight:700; text-decoration:underline; cursor:pointer; }
-.chtRe { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; } .own .chtRe { justify-content:flex-end; }
+.chtRe { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; } 
 .chtRe button { border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:14px; padding:3px 9px; font:inherit; font-size:14px; min-height:30px; cursor:pointer; } .chtRe button.on { border-color:var(--accent); font-weight:700; }
-.chtActs { margin:6px 0 4px; } .chtEmo { display:flex; gap:4px; margin-bottom:6px; } .own .chtEmo, .own .chtActs .gdActs { justify-content:flex-end; } .chtEmo button { width:44px; height:44px; border-radius:50%; border:1px solid var(--border); background:var(--surface); font-size:21px; cursor:pointer; padding:0; }
+.chtActs { margin:6px 0 4px; } .chtEmo { display:flex; gap:4px; margin-bottom:6px; } .chtEmo button { width:44px; height:44px; border-radius:50%; border:1px solid var(--border); background:var(--surface); font-size:21px; cursor:pointer; padding:0; }
 .chtIn { flex:none; display:flex; align-items:flex-end; gap:6px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--surface); }
 .chtIn textarea { flex:1; min-width:0; margin:0; font:inherit; font-size:16px; line-height:1.4; border:1px solid var(--border); border-radius:20px; padding:10px 14px; background:var(--bg); color:var(--ink); resize:none; min-height:44px; max-height:130px; }
 .chtIc, .chtSend { flex:none; width:44px; height:44px; border:0; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; } .chtIc { background:transparent; color:var(--muted); } .chtSend { background:var(--accent); color:var(--accentInk); }
@@ -10640,5 +10644,15 @@ button.chtPin { width:100%; min-height:44px; border:0; border-bottom:1px solid v
 .chtScrim { position:absolute; inset:0; background:var(--scrim, rgba(0,0,0,.45)); z-index:1; } #chtSheet { position:static; max-width:none; }
 .chtForm { position:absolute; left:0; right:0; bottom:0; z-index:2; max-width:560px; max-height:100%; overflow-y:auto; margin:0 auto; background:var(--surface); border-radius:20px 20px 0 0; padding:18px 16px calc(16px + env(safe-area-inset-bottom)); } .chtForm h3 { margin:0 0 6px; } .chtForm label { display:block; font-weight:600; margin:10px 0 4px; } .chtForm .btn { margin-top:12px; }
 .chtBig { position:absolute; inset:0; z-index:2; width:100%; border:0; background:#000; display:flex; align-items:center; justify-content:center; padding:0; cursor:zoom-out; } .chtBig img { max-width:100%; max-height:100%; }
-:root { --chtMine:#DDE4FF; } @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --chtMine:#24305F; } } :root[data-theme="dark"] { --chtMine:#24305F; }
 body.chtOn #gpPop, body.chtOn .gpPop { display:none; }
+/* the composer, and the same bar at the foot of a task */
+.chtIn { align-items:center; } .chtIn .chtBox { flex:1; min-width:0; display:flex; align-items:flex-end; border:1px solid var(--border2); border-radius:24px; background:var(--bg); padding:0 4px 0 2px; } .chtIn .chtBox textarea { border:0; background:none; padding:10px 8px 10px 2px; border-radius:0; box-shadow:none; outline:none; } .chtIn .chtBox:focus-within { border-color:var(--accent); }
+.gdCm { position:sticky; bottom:-1px; z-index:3; display:flex; margin:14px -4px 0; padding:8px 0 4px; background:var(--surface); }
+.gdCmB { display:flex; align-items:center; width:100%; min-height:50px; border:1px solid var(--border2); border-radius:25px; background:var(--bg); overflow:hidden; } .gdCmB button { border:0; background:none; color:var(--muted); font:inherit; cursor:pointer; min-height:48px; }
+.gdCmB .clip { flex:none; width:50px; display:flex; align-items:center; justify-content:center; padding:0; } .gdCmB .cm { flex:1; min-width:0; display:flex; align-items:center; gap:8px; text-align:left; font-size:16.5px; padding:0 14px 0 0; } .gdCmB .cm span { flex:1; } .gdCmB .cm b { font-size:13.5px; color:var(--ink); } .gdCmB .cm b.new { background:var(--accent); color:var(--accentInk); border-radius:12px; padding:3px 9px; }
+.chtFile { display:flex; align-items:center; gap:10px; max-width:100%; margin:5px 0; padding:9px 13px; min-height:48px; border:1px solid var(--border2); border-radius:13px; background:var(--surface); color:var(--ink) !important; font:inherit; font-size:15px; text-align:left; text-decoration:none !important; cursor:pointer; box-sizing:border-box; } .chtFile i { font-style:normal; font-size:21px; flex:none; } .chtFile span { min-width:0; overflow-wrap:anywhere; } .chtFile b, .chtFile small { display:block; } .chtFile small { color:var(--muted); font-size:12.5px; }
+.chtPickR { display:flex; align-items:center; gap:14px; width:100%; min-height:54px; padding:8px 4px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:16.5px; text-align:left; cursor:pointer; } .chtPickR i { font-style:normal; font-size:22px; width:30px; text-align:center; } .chtForm a.btn { display:block; text-align:center; text-decoration:none; box-sizing:border-box; }
+/* sub-tasks */
+.gdSubH { margin-top:12px; display:flex; align-items:center; gap:8px; min-height:44px; } .gdSubH b { font-size:16.5px; } .gdSubH small { color:var(--muted); font-size:14px; } .gdSubH i { flex:1; } .gdSubH button { width:44px; height:44px; border:0; background:none; color:var(--ink); cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; } .gdSubH .fold[aria-expanded="false"] svg { transform:rotate(-90deg); }
+.gdSubs { border:1px solid var(--border); border-radius:16px; padding:4px 6px 4px 13px; margin:0 0 8px; } .gdSubs .gdSub + .gdSub { border-top:1px solid var(--line); }
+.gdSubAdd { align-items:center; gap:2px; margin:0; border:1px solid var(--border2); border-radius:25px; background:var(--bg); padding:0 14px 0 2px; } .gdSubAdd input[type=text] { border:0; background:none; min-height:48px; padding:10px 4px; box-shadow:none; outline:none; } .gdSubAdd:focus-within { border-color:var(--accent); } .gdSubAdd button { flex:none; width:44px; height:44px; border:0; background:none; color:var(--muted); cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; }

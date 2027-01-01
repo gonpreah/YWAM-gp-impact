@@ -839,7 +839,7 @@ function gpViewFromUrl_(){
     else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['game','plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (39-jobs.js)
     else if(v==='uofn'){ S.view='uofn'; }
     else if(v==='vision'){ S.view='vision'; }
-    else if(v==='chat'){ var chr=qv.get('room')||''; S.chtOpenAt=/^(lead|project|rock)\|[A-Za-z0-9_-]{1,80}$/.test(chr) ? chr : ''; S.chtOpenNow=true; }   // a phone notification: someone named me in a chat (101-chat.js)
+    else if(v==='chat'){ var chr=qv.get('room')||''; S.chtOpenAt=/^(lead|project|rock|task)\|[A-Za-z0-9_-]{1,80}$/.test(chr) ? chr : ''; S.chtOpenNow=true; }   // a phone notification: someone named me in a chat (101-chat.js)
     else if(v==='collab'){ S.view='collab'; }   // Campus Collab (100-collab.js)
     else if(v==='yeargoals'){ S.view='yeargoals'; }   // YWAM GP's goals for the year (99-yeargoals.js)
     else if(v==='beta'){ S.view='beta'; }   // beta (59-beta.js)   // our vision (58-vision.js)
