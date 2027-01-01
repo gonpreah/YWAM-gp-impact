@@ -37,6 +37,17 @@ ${tokens}
   --in:color-mix(in srgb,var(--gp-ink) 7%,transparent);--cd:var(--gp-surface);--g1:transparent;--g2:transparent;--ac:var(--gp-accent);--acx:var(--gp-accent);--on:var(--gp-accentInk)}
 :root:root:root{--plg:var(--gp-accent)}
 .phdr .calc.pl-done.gpok,.lg.pl-done.gpok{background:#2b7d3c;color:#fff}
+/* (the ✕ is small so the face shows; its reach is wider than its circle) */
+.tpp.tpp .x::after{content:'';position:absolute;inset:-9px -9px -4px -4px}
+/* a team member is their face, with a small first name under it; several stand side by side from the left (1 Jan 2027) */
+.tpl2.tpl2{gap:10px 12px;align-items:flex-start}
+.tpp.tpp{position:relative;flex-direction:column;gap:4px;width:64px;padding:0;background:none;border-radius:0;text-align:center}
+.tpp .gpFace{position:relative;width:60px;height:60px;display:block}
+.tpp .gpFace .av,.tpp .gpFace .tpav{width:60px;height:60px;font-size:24px;border-radius:50%}
+.tpp.tpp b{display:block;width:100%;max-width:none;font-size:11.5px;line-height:1.35;color:var(--tx)}
+.tpp .gpFace .tpi{position:absolute;right:-3px;bottom:-2px;width:20px;height:20px;font-size:11px;background:var(--bx)}
+.tpp.tpp .x{position:absolute;top:-5px;right:-3px;width:22px!important;height:22px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0;border-radius:50%;background:var(--bx);border:1px solid var(--bd);color:var(--tx);font-size:10px;line-height:1;display:grid;place-items:center}
+.tpl2 .gpAdd{align-self:flex-start;margin-top:15px}
 #gpDoneOn{color:var(--gp-good)}#gpDoneBtn:disabled{opacity:.45;cursor:not-allowed}
 html .heroframe.heroframe{background:radial-gradient(ellipse 80% 70% at 75% 10%,color-mix(in srgb,var(--gp-accent) 42%,transparent),transparent 70%),var(--gp-headerBg);
   --bg:var(--gp-headerBg);--acx:var(--gp-amber);--ac:var(--gp-accent);--on:#fff}
@@ -224,7 +235,7 @@ go('plans');
   swap("reqs[n._id]=items;status('Request sent to '+n.name+'.');", "reqs[n._id]=items;\n  if(n._id==((window.GP_WS&&GP_WS.me())||{}).id){const r={...(resp[n._id]||{}),[it.id]:{s:'accepted',t:Date.now()}};await DB.doc('responses/'+n._id).set({r});resp[n._id]=r;myResp=r;status('You are on the team.');return}\n  status('Request sent to '+n.name+'.');");
   swap("async function setLeader(v){\n  const e=curEv(),all=ppl.map(norm);let oldName,oldId,n=v.trim()?findPerson(v):null;", "async function setLeader(v,pid){\n  const e=curEv(),all=ppl.map(norm);let oldName,oldId,n=pid?all.find(x=>x._id==pid):v.trim()?findPerson(v):null;");
   swap("const n=slotPerson(role,val);if(!n)return {k:'nomatch'};", "const n=slotPerson(role,val);if(!n)return {k:'nomatch'};if(n.guest)return {k:'guest',n};");
-  swap("if(i&&i.k=='nomatch')notes.push(", "if(i&&i.k=='guest')notes.push(`<span data-notr>${esc(name)}</span>: <span>Added by hand</span>`);\n  if(i&&i.k=='nomatch')notes.push(");
+  swap("if(i&&i.k=='nomatch')notes.push(", "if(i&&i.k=='nomatch')notes.push(");
   swap("  if((reqs[n._id]||[]).some(x=>cxMatch(x,role)))return;\n  const ud=cxUnav(n);", "  if(n.guest){const lv=cxUnav(n);status(n.name+' is on the team.'+(lv.length?' They are on approved time off ('+lv.map(d=>fmt(d).slice(0,-5)).join(', ')+').':''));return}\n  if((reqs[n._id]||[]).some(x=>cxMatch(x,role)))return;\n  const ud=cxUnav(n);");
   swap("const n=slotPerson(role,val);if(!n){skip.push(val.trim());return}", "const n=slotPerson(role,val);if(!n){skip.push(val.trim());return}if(n.guest)return;");
   swap("people.filter(p=>!tally[p._id])", "people.filter(p=>!tally[p._id]&&!p.guest)");
@@ -278,6 +289,66 @@ go('plans');
   swap("(adm?((wd[w]=wd[w]===undefined?weekDone(w):wd[w])?' pl-done':' pl-work')", "(adm?((wd[w]=wd[w]===undefined?gpWeekOk(w):wd[w])?' pl-done gpok':' pl-work')");
   swap('<i class="lg pl-done"></i> Plan ready</span>', '<i class="lg pl-done gpok"></i> Team done</span>');
   swap("if(S.leaderIds)delete S.leaderIds[w]}\n  const mine=", "if(S.leaderIds)delete S.leaderIds[w];if(S.weekOk)delete S.weekOk[w]}\n  const mine=");
+  /* faces, and a team pasted into another week (1 Jan 2027, GP Music's leader: "just show the picture but bigger … just the first
+     name and smaller" · "use the thing that I already set, and paste it … in another week as well") ===== */
+  swap("{pill:`<span class=\"tpp\">${pp?avatar(pp,18):`<span class=\"tpav\">${esc((name||'?').trim().charAt(0).toUpperCase())}</span>`}<b data-notr>${esc(name)}</b>${ic}${can?",
+    "{pill:`<span class=\"tpp\" title=\"${esc(name)}${i&&i.k=='guest'?' · '+esc(trs('Added by hand')):''}\"><span class=\"gpFace\">${pp?avatar(pp,60):`<span class=\"tpav\">${esc((name||'?').trim().charAt(0).toUpperCase())}</span>`}${ic}</span><b data-notr>${esc(gpFirst(name))}</b>${can?");
+  for (const k of ['none', 'nomatch']) swap("if(i&&i.k=='" + k + "')notes.push(`${esc(name)}:", "if(i&&i.k=='" + k + "')notes.push(`${esc(gpFirst(name))}:");
+  swap("notes.push(`<span data-notr>${esc(name)}: ${esc(i.why)}</span>`)", "notes.push(`<span data-notr>${esc(gpFirst(name))}: ${esc(i.why)}</span>`)");
+  swap('<button class="btn sm" onclick="clearTeam()">Clear team</button>', '${!e&&gpMine()&&gpWeekN(wkKey(sel))?`<button class="btn sm" id="gpCopy" onclick="gpCopyOpen()">Copy to another week</button>`:\'\'}<button class="btn sm" onclick="clearTeam()">Clear team</button>');
+  swap("go('plans');\n(async", String.raw`Object.assign(KM,{"Copy to another week":"ចម្លងទៅសប្តាហ៍ផ្សេង","Copy this team":"ចម្លងក្រុមនេះ","Paste":"បិទភ្ជាប់","Pasted":"បានបិទភ្ជាប់","Pasting…":"កំពុងបិទភ្ជាប់…","No team yet":"មិនទាន់មានក្រុម","Has a team already":"មានក្រុមរួចហើយ","Replace":"ជំនួស","Not free that week":"មិនទំនេរនៅសប្តាហ៍នោះ",
+  "The same people in the same roles. The music team is asked again for the new week.":"មនុស្សដដែល ក្នុងតួនាទីដដែល។ ក្រុមតន្ត្រីនឹងត្រូវបានសួរម្តងទៀតសម្រាប់សប្តាហ៍ថ្មី។","That week already has a team. Put this team in its place?":"សប្តាហ៍នោះមានក្រុមរួចហើយ។ ដាក់ក្រុមនេះជំនួសឬ?"});
+const gpFirst=n=>(n||'').trim().split(/\s+/)[0]||'?';
+const gpWeekN=w=>Object.entries(((S.teams||{})[w]||{}).slots||{}).filter(([k,v])=>isRoleKey(k)&&(v||'').trim()).length+(((S.leaders||{})[w]||'').trim()?1:0);
+// the week's team and worship leader into week w; requests for w that no longer fit go, the music team is asked, my own is a yes
+async function gpPaste(from,w){
+  const t=JSON.parse(JSON.stringify((S.teams||{})[from]||{})),L=(S.leaders||{})[from],li=(S.leaderIds||{})[from];
+  t.slots=t.slots||{};t.ids=t.ids||{};
+  const who=r=>r=='Worship leader'?li:t.ids[r],stale=(pid,x)=>!x.ev&&wkKey(x.date)==w&&who(x.role)!=pid;
+  const sn=await DB.collection('requests').get();
+  for(const d of sn.docs){
+    const items=d.data().items||[],gone=items.filter(x=>stale(d.id,x));if(!gone.length)continue;
+    const keep=items.filter(x=>!stale(d.id,x)),rr=resp[d.id]||{};
+    await DB.doc('requests/'+d.id).set({items:keep});reqs[d.id]=keep;
+    if(gone.some(x=>rr[x.id])){const nr={...rr};gone.forEach(x=>delete nr[x.id]);await DB.doc('responses/'+d.id).set({r:nr});resp[d.id]=nr}
+  }
+  (S.teams=S.teams||{})[w]=t;S.leaders=S.leaders||{};S.leaderIds=S.leaderIds||{};
+  if(L)S.leaders[w]=L;else delete S.leaders[w];
+  if(li)S.leaderIds[w]=li;else delete S.leaderIds[w];
+  if(S.weekOk)delete S.weekOk[w];
+  save();
+  const c=sel;sel=w;try{await requestAll(true)}finally{sel=c}
+  const me=((GP_WS.me()||{}).id),mine=(reqs[me]||[]).filter(x=>!x.ev&&wkKey(x.date)==w&&!((resp[me]||{})[x.id]||{}).s);
+  if(mine.length){const r={...(resp[me]||{})};mine.forEach(x=>r[x.id]={s:'accepted',t:Date.now()});await DB.doc('responses/'+me).set({r});resp[me]=r;myResp=r}
+  const ids=new Set([li,...Object.values(t.ids)].filter(Boolean));
+  return ppl.map(norm).filter(p=>ids.has(p._id)&&unavDays(p,w).length).map(p=>gpFirst(p.name));
+}
+function gpCopyOpen(){
+  const from=wkKey(sel),now=wkKey(ymd(new Date())),ov=document.createElement('div'),done={};let busyW='',last='';
+  if(!gpMine())return;
+  ov.className='modal';ov.id='gpCopyBox';
+  const wks=[];for(let i=0;wks.length<12;i++){const w=addD(now,i*7);if(w!=from&&addD(w,Math.max(0,...svcOffsets()))>=ymd(new Date()))wks.push(w)}
+  const draw=()=>{const sc=(ov.querySelector('#gpCopyList')||{}).scrollTop||0;
+    ov.innerHTML='<div class="card mbox" role="dialog" aria-modal="true" aria-label="Copy this team" style="max-width:440px;display:flex;flex-direction:column;max-height:100%"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b><span>Copy this team</span> · <span>'+wkLabel(from)+'</span></b><button class="btn sm" data-x="1">Done</button></div><p class="mu" style="font-size:13px;margin:8px 0">The same people in the same roles. The music team is asked again for the new week.</p><div id="gpCopyList" style="overflow-y:auto;overscroll-behavior:contain">'
+      +wks.map(w=>'<div class="row" data-wk="'+w+'" style="flex-wrap:nowrap;gap:10px;padding:9px 0;border-top:1px solid var(--bd)"><span style="flex:1;min-width:0"><b>'+wkLabel(w)+'</b><div class="mu" style="font-size:12px">'+(done[w]?(done[w].length?'<span>Not free that week</span>: <span data-notr>'+done[w].map(esc).join(', ')+'</span>':''):'<span>'+(gpWeekN(w)?'Has a team already':'No team yet')+'</span>')+'</div></span>'
+        +(done[w]?'<span class="ok">✓ <span>Pasted</span></span>':'<button class="btn sm f" data-to="'+w+'"'+(busyW?' disabled':'')+'>'+(busyW==w?'Pasting…':'Paste')+'</button>')+'</div>').join('')+'</div></div>';
+    ov.querySelector('#gpCopyList').scrollTop=sc;trDom(ov)};
+  // closing goes to the week last pasted into, so the new team is what you see
+  const shut=()=>{if(busyW)return;ov.remove();if(last){sel=addD(last,svcOffsets()[0]||0);const d=pd(sel);wcM=[d.getFullYear(),d.getMonth()]}render()};
+  ov.onclick=async e=>{
+    if(e.target===ov)return shut();
+    const b=e.target.closest('button');if(!b||busyW)return;
+    if(b.dataset.x)return shut();
+    const w=b.dataset.to;if(!w)return;
+    if(gpWeekN(w)&&!await ask('That week already has a team. Put this team in its place?','Replace'))return;
+    busyW=w;draw();
+    try{done[w]=await gpPaste(from,w);last=w}catch(x){status('Could not do that: '+(x&&x.message||x))}
+    busyW='';draw();
+  };
+  document.body.appendChild(ov);draw();
+}
+go('plans');
+(async`);
   swap("go('plans');\n(async", String.raw`Object.assign(KM,{"Team done":"ក្រុមរួចរាល់","Team is done":"ក្រុមរួចរាល់ហើយ","Still to fill":"នៅខ្វះ","Every role has someone. Tap Done to turn this week green.":"គ្រប់តួនាទីមានមនុស្សហើយ។ ចុច រួចរាល់ ដើម្បីឲ្យសប្តាហ៍នេះក្លាយជាពណ៌បៃតង។","Not done after all":"មិនទាន់រួចរាល់ទេ","This week is green on the calendar.":"សប្តាហ៍នេះពណ៌បៃតងនៅលើប្រតិទិន។","This week is back to needs work.":"សប្តាហ៍នេះត្រូវរៀបចំបន្តទៀត។"});
 function gpOpenRoles(w){
   const t=(S.teams||{})[w]||{},sl=t.slots||{},ids=t.ids||{},P=ppl.map(norm);

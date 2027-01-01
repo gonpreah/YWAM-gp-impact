@@ -7211,6 +7211,9 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
   profile with `guest: true` (`g` in `whubIdx`), no way into the Hub, never a request ("Added by hand"), an ordinary one once they join Worship. tests/test-worship-base-ui.mjs.
 - **Done with a week** (1 Jan 2027, GP Music's leader): at the foot of a week's team, **Done** (`#gpDoneBtn`, `gpDoneBar`) opens only once the worship leader and every role have someone who
   hasn't said no (`gpOpenRoles`); tapped (only whoever leads the ministry), that week's days turn green on the plan editors' calendar. Kept as `weekOk[<Monday>]` in the plan book; green = Done AND still full.
+- **Faces, and a team copied** (1 Jan 2027, GP Music's leader): on a plan's Teams each person is a 60px photo with a small first name (`gpFirst`; the full name and "Added by hand" in the title), side by side from the left. **Copy to another week**
+  (`#gpCopy`, the leader only; `gpCopyOpen`, `gpPaste`): the week's people, roles and worship leader into any of the next twelve weeks — asks before replacing a team, takes back requests that no longer fit, asks the music team again, and the
+  new week is green only once Done is tapped there. People only: not the songs, not a one-day swap.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 
