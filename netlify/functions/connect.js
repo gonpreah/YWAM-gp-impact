@@ -32,6 +32,9 @@ const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) && !isNaN(new Date(d 
 const day = (d, what) => { if (d === undefined) return undefined; if (d === '' || d === null) return ''; if (!isDay(d)) throw new Say((what || 'The date') + ' must be a real day written YYYY-MM-DD.'); return d; };
 const pick = (map, v, what) => { if (v === undefined) return undefined; if (!Object.prototype.hasOwnProperty.call(map, v)) throw new Say(what + ' must be one of: ' + Object.keys(map).join(', ') + '.'); return map[v]; };
 
+/* a 1-on-1 puts a task in both people's Inbox ("1:1 with …"); connect.html promises Claude sees no 1-on-1s, so those stay out */
+const noOo = (d) => Object.assign({}, d, { tasks: (d.tasks || []).filter((t) => !t.ooId) });
+
 /* ---------- one person's turn: each of the app's calls is asked at most once ---------- */
 function turn(who) {
   const run = (fn, ...args) => connectRun(who, fn, args), kept = {};
@@ -39,7 +42,7 @@ function turn(who) {
   const T = { who, run,
     people: () => once('people', async () => { const l = await run('teamRoster'); return (Array.isArray(l) ? l : []).map((p) => ({ id: p.id, name: p.name || '', campus: p.campus || '', dept: p.dept || '', ministry: p.ministry || '' })); }),
     projects: () => once('projects', async () => must(await run('getProjects'))),
-    tasks: () => once('tasks', async () => must(await run('getGpTasks'))),
+    tasks: () => once('tasks', async () => noOo(must(await run('getGpTasks')))),
     rocks: () => once('rocks', async () => must(await run('getRocksNow')).rocks || []) };
   T.name = async (id) => { const p = (await T.people()).find((x) => x.id === id); return p ? p.name : ''; };
   /* "Dara", "dara sok", "me" → one person, or a question back */
@@ -82,9 +85,9 @@ const cap = (l, n) => ({ shown: l.slice(0, n), more: Math.max(0, l.length - n) }
 
 /* ---------- what Claude can do ---------- */
 const T1 = { maxLength: 120 }, N1 = { maxLength: 1200 }, T2 = { maxLength: 200 }, N2 = { maxLength: 2000 };   // what the app keeps: more would be cut without a word
-const S = (d, more) => Object.assign({ type: 'string', description: d }, more || {}), B = (d) => ({ type: 'boolean', description: d }), E = (d, l) => S(d, { enum: l }), A = (d) => ({ type: 'array', items: { type: 'string' }, description: d });
+const S = (d, more) => Object.assign({ type: 'string', description: d }, more || {}), B = (d) => ({ type: 'boolean', description: d }), E = (d, l) => S(d, { enum: l }), A = (d, n, len) => ({ type: 'array', maxItems: n || 12, items: { type: 'string', maxLength: len || 120 }, description: d });
 const DAY = 'A day written YYYY-MM-DD. Send an empty string to take the day off.', WHO = 'Full names, or “me”.', CAMPUS = E('Which campus. Leave out for the person’s own.', ['siemreap', 'poipet']);
-const TASK1 = { title: S('What to do, short.', T2), notes: S('Details.', N2), due: S(DAY), time: S('HH:MM, 24 hours. Needs a due day.'), priority: E('How important.', Object.keys(TP_IN)), give_to: A('Who does it. ' + WHO), steps: A('Small steps inside it.') };
+const TASK1 = { title: S('What to do, short.', T2), notes: S('Details.', N2), due: S(DAY), time: S('HH:MM, 24 hours. Needs a due day.'), priority: E('How important.', Object.keys(TP_IN)), give_to: A('Who does it. ' + WHO), steps: A('Small steps inside it, 20 at most.', 20, 200) };
 async function newTask(T, a, n) {
   const x = { title: a.title, notes: a.notes || '', due: day(a.due) || '', time: clock(a.time), rid: oneTime(T.who, 'task' + (n || ''), a) }; if (a.priority) x.pri = pick(TP_IN, a.priority, 'priority'); if (a.give_to) x.assignees = await T.persons(a.give_to); if (a.steps) x.subs = a.steps.map((s) => ({ text: s, done: false }));
       if (a.project_id) x.projId = a.project_id; else if (a.rock_id) x.rockId = a.rock_id;
@@ -119,7 +122,7 @@ const TOOLS = [
       if (!L && !who && a.whose !== 'everyone') { const m = []; for (const t of l) if (await T.mineTask(t)) m.push(t); l = m; }
       l.sort((x, y) => a.done ? (x.doneAt > y.doneAt ? -1 : 1) : ((x.due || '9') + (x.time || '')) < ((y.due || '9') + (y.time || '')) ? -1 : 1); const x = cap(l, 100);
       return { tasks: await Promise.all(x.shown.map((t) => T.taskOut(t))), more: x.more || undefined, lists: d.lists.map((z) => z.title) }; } },
-  { name: 'create_task', title: 'Add a task', d: 'Add one task. With a project_id or rock_id it goes inside that; else into the named list, or the person’s own Inbox. Giving it to someone sends them an alert, so say who it is for before you do.', p: { title: S('What to do, short.', T2), notes: S('Details.', N2), due: S(DAY), time: S('HH:MM, 24 hours. Needs a due day.'), priority: E('How important.', Object.keys(TP_IN)), give_to: A('Who does it. ' + WHO), project_id: S('The project it is part of.'), rock_id: S('The rock it is part of.'), list: S('The name of a task list, as list_tasks gives them.'), steps: A('Small steps inside it.') }, need: ['title'],
+  { name: 'create_task', title: 'Add a task', d: 'Add one task. With a project_id or rock_id it goes inside that; else into the named list, or the person’s own Inbox. Giving it to someone sends them an alert, so say who it is for before you do.', p: { title: S('What to do, short.', T2), notes: S('Details.', N2), due: S(DAY), time: S('HH:MM, 24 hours. Needs a due day.'), priority: E('How important.', Object.keys(TP_IN)), give_to: A('Who does it. ' + WHO), project_id: S('The project it is part of.'), rock_id: S('The rock it is part of.'), list: S('The name of a task list, as list_tasks gives them.'), steps: A('Small steps inside it, 20 at most.', 20, 200) }, need: ['title'],
     run: (T, a) => newTask(T, a) },
   { name: 'create_tasks', title: 'Add several tasks', d: 'Add a whole list of tasks at once, in order: the way to fill a new project. All go to the same place. Giving them to people alerts them, so show the list and get a yes first.', p: { tasks: { type: 'array', minItems: 1, maxItems: 20, description: 'The tasks, 20 at most.', items: { type: 'object', properties: TASK1, required: ['title'], additionalProperties: false } }, project_id: S('The project they are part of.'), rock_id: S('The rock they are part of.'), list: S('The name of a task list. With none of these, the person’s own Inbox.') }, need: ['tasks'],
     run: async (T, a) => { const at = drop({ project_id: a.project_id, rock_id: a.rock_id, list: a.list }), l = []; for (const t of a.tasks) { const c = Object.assign(check({ name: 'each task', p: TASK1, need: ['title'] }, t), at); day(c.due); clock(c.time); if (c.give_to) await T.persons(c.give_to); l.push(c); }   // every one read through before the first is saved
@@ -127,8 +130,8 @@ const TOOLS = [
       if (!made.length) throw new Say(bad[0].why); return drop({ saved: made.length, tasks: made, not_saved: bad }); } },
   { name: 'get_task', title: 'Open a task', read: true, d: 'One task with its full notes and steps. Read it before replacing either.', p: { id: S('The task’s id.') }, need: ['id'],
     run: async (T, a) => { const t = (await T.tasks()).tasks.find((x) => x.id === a.id); if (!t) throw new Say(ERR.not_found); return T.taskOut(t, true); } },
-  { name: 'update_task', title: 'Change or finish a task', change: true, d: 'Change a task, tick it done (done: true) or open it again. Send only what changes. “give_to” replaces everyone on it, and “steps” replaces all its steps (start a finished step with [x]).', p: { id: S('The task’s id.'), title: S('A new title.'), notes: S('Replaces the notes.', N2), due: S(DAY), time: S('HH:MM, 24 hours.'), priority: E('How important.', Object.keys(TP_IN)), give_to: A('Everyone who does it. ' + WHO), done: B('true finishes it, false opens it again.'), project_id: S('Move it into this project; an empty string takes it out.'), steps: A('All its steps.') }, need: ['id'],
-    run: async (T, a) => { const x = { id: a.id }; ['title', 'notes', 'done'].forEach((k) => { if (a[k] !== undefined) x[k] = a[k]; }); if (a.due !== undefined) x.due = day(a.due); if (a.time !== undefined) x.time = clock(a.time); if (a.priority) x.pri = pick(TP_IN, a.priority, 'priority'); if (a.give_to) x.assignees = await T.persons(a.give_to); if (a.project_id !== undefined) x.projId = a.project_id;
+  { name: 'update_task', title: 'Change or finish a task', change: true, d: 'Change a task, tick it done (done: true) or open it again. Send only what changes. “give_to” replaces everyone on it, and “steps” replaces all its steps (start a finished step with [x]).', p: { id: S('The task’s id.'), title: S('A new title.', T2), notes: S('Replaces the notes.', N2), due: S(DAY), time: S('HH:MM, 24 hours.'), priority: E('How important.', Object.keys(TP_IN)), give_to: A('Everyone who does it. ' + WHO), done: B('true finishes it, false opens it again.'), project_id: S('Move it into this project; an empty string takes it out.'), steps: A('All its steps, 20 at most.', 20, 200) }, need: ['id'],
+    run: async (T, a) => { if (!(await T.tasks()).tasks.some((t) => t.id === a.id)) throw new Say(ERR.not_found); const x = { id: a.id }; ['title', 'notes', 'done'].forEach((k) => { if (a[k] !== undefined) x[k] = a[k]; }); if (a.due !== undefined) x.due = day(a.due); if (a.time !== undefined) x.time = clock(a.time); if (a.priority) x.pri = pick(TP_IN, a.priority, 'priority'); if (a.give_to) x.assignees = await T.persons(a.give_to); if (a.project_id !== undefined) x.projId = a.project_id;
       if (a.steps) { const was = ((await T.tasks()).tasks.find((t) => t.id === a.id) || {}).subs || []; x.subs = a.steps.map((s) => { const text = s.replace(/^\[( |x)\]\s*/i, ''), old = was.find((z) => z.text === text); return Object.assign(old ? { id: old.id } : {}, { text, done: /^\[x\]/i.test(s) }); }); } changed(x);
       return saved(T, must(await T.run('saveGpTask', x)), 'task', a.id, x); } },
   { name: 'list_rocks', title: 'See rocks', read: true, d: 'Rocks are the big goals of a quarter (the app’s own quarters of 13 weeks). Shows the latest quarter that has any, unless another is named.', p: { team: S('Only this team: a ministry or department name, or “me”.'), campus: CAMPUS, quarter: S('Like “2027 Q1”.') },
@@ -142,7 +145,7 @@ const TOOLS = [
   { name: 'create_rock', title: 'Set a rock', d: 'Set a new rock: one of a team’s few big goals for a quarter. A department has four at most. Ask whether the team has agreed on it first.', p: { title: S('The goal, in a few words.', T1), note: S('How we will know it is done.', N1), team: S('Whose: a ministry or department name, or “me”. Left out, their own ministry’s.'), campus: CAMPUS, owner: S('Who carries it. Left out, the person themself. ' + WHO), quarter: E('this (the default) or next.', ['this', 'next']) }, need: ['title'],
     run: async (T, a) => { const w = T.who, x = { title: a.title, note: a.note || '' }; Object.assign(x, a.team ? await T.place(a.team, a.campus) : w.dept ? { campus: w.campus, dept: w.dept, ministry: w.dept === 'Campus Leadership' ? '' : w.ministry } : {});
       x.owner = a.owner ? await T.person(a.owner) : w.id; if (x.dept !== '_me') await T.atCampus(x.owner, x.campus, 'carry a rock'); const n = w.quarter; x.year = n.year; x.q = n.q; if (a.quarter === 'next') { x.q++; if (x.q > 4) { x.q = 1; x.year++; } }
-      const same = (await T.rocks()).find((r) => r.title === x.title && r.year === x.year && r.q === x.q && r.owner === x.owner); if (same) return { saved: true, already_there: true, rock: await T.rockOut(same) };
+      const same = (await T.rocks()).find((r) => r.title === x.title && r.year === x.year && r.q === x.q && r.owner === x.owner && (!x.dept || (r.dept === x.dept && (r.ministry || '') === (x.ministry || '') && (x.dept === '_me' || r.campus === x.campus)))); if (same) return { saved: true, already_there: true, rock: await T.rockOut(same) };
       const before = new Set((await T.rocks()).map((r) => r.id)), r = must(await T.run('saveRock', x)), made = (r.rocks || []).find((z) => !before.has(z.id) && z.title === x.title); return { saved: true, rock: made ? await T.rockOut(made) : { title: x.title } }; } },
   { name: 'list_issues', title: 'See issues', read: true, d: 'Problems a team has written down to solve together, still open.', p: { team: S('Only this team: a ministry or department name, or “me”.'), campus: CAMPUS },
     run: async (T, a) => { const pl = a.team ? await T.place(a.team, a.campus) : null, x = cap((await T.projects()).issues.filter((i) => i.status === 'open' && (pl || (a.campus ? i.campus === a.campus : T.near(i))) && (!pl || (i.dept === pl.dept && (!pl.campus || i.campus === pl.campus) && (!pl.ministry || (i.ministry || '') === pl.ministry)))), 100);
@@ -150,7 +153,7 @@ const TOOLS = [
   { name: 'add_issue', title: 'Write down an issue', d: 'Add a problem to a team’s list of issues to solve.', p: { title: S('The problem, in a few words.', T1), note: S('More about it.', N1), team: S('Whose: a ministry or department name, or “me”. Left out, their own ministry’s.'), campus: CAMPUS }, need: ['title'],
     run: async (T, a) => { const x = { title: a.title, note: a.note || '', rid: oneTime(T.who, 'issue', a) }; if (a.team) Object.assign(x, await T.place(a.team, a.campus)); must(await T.run('saveIssue', x)); return { saved: true, title: a.title }; } },
   { name: 'solve_issue', title: 'Settle an issue', change: true, d: 'Mark an issue as solved, with what was decided. Whoever wrote it is told.', p: { id: S('The issue’s id.'), decision: S('What was decided.', N1) }, need: ['id', 'decision'],
-    run: async (T, a) => { must(await T.run('saveIssue', { id: a.id, status: 'solved', decision: a.decision })); return { saved: true }; } },
+    run: async (T, a) => { const i = (await T.projects()).issues.find((z) => z.id === a.id); if (!i) throw new Say(ERR.not_found); if (i.status !== 'open') throw new Say('That issue was already settled' + (i.decision ? ': ' + i.decision : '.')); must(await T.run('saveIssue', { id: a.id, status: 'solved', decision: a.decision })); return { saved: true }; } },
   { name: 'get_calendar', title: 'See the calendar', read: true, d: 'What is on the base’s calendar.', p: { from: S('First day, YYYY-MM-DD. Left out, today.'), days: { type: 'integer', minimum: 1, maximum: 60, description: 'How many days. 7 if left out.' } },
     run: async (T, a) => { const r = must(await T.run('getCalendar', day(a.from, 'from') || T.who.today, a.days || 7)); if (!r.connected) return { events: [], note: 'No calendar is connected to the app.' }; const x = cap(r.events, 150);
       return { from: r.from, to: r.to, events: x.shown.map((e) => drop({ date: e.date, until: e.endDate, time: e.allDay ? '' : [e.time, e.endTime].filter(Boolean).join('–'), title: e.title, where: e.where, calendar: e.calName })), more: x.more || undefined }; } }
@@ -164,6 +167,8 @@ async function saved(T, r, kind, id, x) {
   const out = asked.filter((z) => in_.indexOf(z) < 0), tell = []; if (out.length) tell.push('Not added: ' + (await T.names(out)).join(', ') + '. They are at the other campus, or only the one who leads it can change who is in it.');
   if (x && kind === 'project' && x.owner && rec.id && rec.owner !== x.owner) tell.push('The owner was not changed: only the one who leads it, its team or an admin can.');
   if (x && x.time && rec.id && !rec.time) tell.push('The time was not kept: it needs a due day.');
+  if (x && kind === 'task' && x.done !== undefined && !!rec.done !== !!x.done) tell.push(rec.status === 'request' ? 'Not finished: that ministry hasn’t accepted it yet.' : 'It could not be ' + (x.done ? 'finished.' : 'opened again.'));
+  if (x && x.rid && Date.now() - new Date(rec.created || rec.at || 0).getTime() > 15000) tell.push('The same one was already added a few minutes ago, so no second one was made.' + (rec.done || rec.status === 'done' ? ' It is done already.' : ''));
   const ans = await savedOut(T, r, kind, want); if (tell.length) ans.heads_up = tell.join(' '); return ans;
 }
 async function savedOut(T, r, kind, want) {
@@ -174,8 +179,9 @@ async function savedOut(T, r, kind, want) {
 function check(tool, a) {
   a = a && typeof a === 'object' && !Array.isArray(a) ? a : {}; const out = {};
   for (const k of Object.keys(a)) { const s = tool.p[k], v = a[k]; if (!s) throw new Say('“' + k + '” is not something ' + tool.name + ' takes. It takes: ' + (Object.keys(tool.p).join(', ') || 'nothing') + '.'); if (v === null) continue;
-  const good = s.type === 'array' && s.items.type === 'object' ? Array.isArray(v) && v.length > 0 && v.length <= s.maxItems : s.type === 'array' ? Array.isArray(v) && v.length <= 60 && v.every((x) => typeof x === 'string' && x.length <= 300) : s.type === 'string' ? typeof v === 'string' && v.length <= (s.maxLength || 500) && (!s.enum || s.enum.indexOf(v) > -1) : s.type === 'boolean' ? typeof v === 'boolean' : typeof v === 'number' && isFinite(v) && !(v < s.minimum) && !(v > s.maximum) && (s.type !== 'integer' || Number.isInteger(v));
-    if (!good) throw new Say('“' + k + '” must be ' + (s.enum ? 'one of: ' + s.enum.join(', ') : s.type === 'array' ? 'a list of short texts' : s.type === 'string' ? 'text of ' + (s.maxLength || 500) + ' letters at most' : s.type === 'boolean' ? 'true or false' : 'a number' + (s.maximum !== undefined ? ' from ' + s.minimum + ' to ' + s.maximum : '')) + '.'); out[k] = v; }
+  const good = s.type === 'array' && s.items.type === 'object' ? Array.isArray(v) && v.length > 0 && v.length <= s.maxItems : s.type === 'array' ? Array.isArray(v) && v.length <= s.maxItems && v.every((x) => typeof x === 'string' && x.trim() && x.length <= s.items.maxLength) : s.type === 'string' ? typeof v === 'string' && v.length <= (s.maxLength || 500) && (!s.enum || s.enum.indexOf(v) > -1) : s.type === 'boolean' ? typeof v === 'boolean' : typeof v === 'number' && isFinite(v) && !(v < s.minimum) && !(v > s.maximum) && (s.type !== 'integer' || Number.isInteger(v));
+    if (!good) throw new Say('“' + k + '” must be ' + (s.enum ? 'one of: ' + s.enum.join(', ') : s.type === 'array' ? 'a list: ' + s.maxItems + ' at most' + (s.items.maxLength ? ', each a text of ' + s.items.maxLength + ' letters at most' : '') : s.type === 'string' ? 'text of ' + (s.maxLength || 500) + ' letters at most' : s.type === 'boolean' ? 'true or false' : 'a number' + (s.maximum !== undefined ? ' from ' + s.minimum + ' to ' + s.maximum : '')) + '.'); out[k] = typeof v === 'string' ? v.trim() : v; }
+  if (out.title === '') throw new Say(ERR.bad_title);
   for (const k of tool.need || []) if (out[k] === undefined || out[k] === '') throw new Say('“' + k + '” is needed.');
   return out;
 }
@@ -194,7 +200,7 @@ async function rpc(who, m, at) {
   if (m.method === 'ping') return ok({});
   if (m.method === 'tools/list') return ok({ tools: TOOLS.map(toolOut) });
   if (m.method === 'tools/call') {
-    const tool = TOOLS.find((t) => t.name === p.name); if (!tool) return no(-32602, 'Unknown tool: ' + String(p.name).slice(0, 60));
+    const tool = TOOLS.find((t) => t.name === p.name); if (!tool) return no(-32602, 'Unknown tool' + (typeof p.name === 'string' ? ': ' + p.name.slice(0, 60) : ''));
     try { const out = await tool.run(turn(who), check(tool, p.arguments)); return ok({ content: [{ type: 'text', text: JSON.stringify(out) }] }); }
     catch (e) { if (!(e instanceof Say)) console.error('connector', tool.name, e && e.stack); return ok({ content: [{ type: 'text', text: e instanceof Say ? e.message : 'The app had a problem doing that. Try again in a moment.' }], isError: true }); }
   }

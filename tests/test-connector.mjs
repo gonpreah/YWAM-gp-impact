@@ -13,11 +13,11 @@ fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
 const mem={};
 /* as Netlify's: slow now and then, and a write only over what was read (onlyIfMatch / onlyIfNew) when asked */
 export const __f={ nap:0, refuse:'' }; const nap=()=>__f.nap?new Promise(r=>setTimeout(r,Math.random()*__f.nap)):null;
-const tag=(k)=>{ const s=JSON.stringify(mem[k]); let h=7; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return '"'+h+'.'+s.length+'"'; };
+const tag=(k)=>{ const s=JSON.stringify(mem[k]); let h=7; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return '"'+h+'.'+s.length+'.'+(__f.n||0)+'"'; };
 export function getStore(){ return {
   get: async (k,o)=>{ await nap(); return (k in mem)?((o&&o.type==='json')?JSON.parse(JSON.stringify(mem[k])):JSON.stringify(mem[k])):null; },
   getWithMetadata: async (k,o)=>{ await nap(); if(!(k in mem)) return null; const e=tag(k); return (o&&o.etag===e)?{data:null,etag:e,metadata:{}}:{data:JSON.stringify(mem[k]),etag:e,metadata:{}}; },
-  setJSON: async (k,v,o)=>{ await nap(); if(__f.refuse===k && o){ mem[k]=Object.assign({},mem[k],{ z:Math.random() }); return {modified:false}; }   /* someone else always gets in first */ if(o&&o.onlyIfNew&&k in mem) return {modified:false}; if(o&&o.onlyIfMatch&&(!(k in mem)||o.onlyIfMatch!==tag(k))) return {modified:false};
+  setJSON: async (k,v,o)=>{ await nap(); if(__f.refuse===k && o){ __f.n=(__f.n||0)+1; return {modified:false}; }   /* someone else always gets in first */ if(o&&o.onlyIfNew&&k in mem) return {modified:false}; if(o&&o.onlyIfMatch&&(!(k in mem)||o.onlyIfMatch!==tag(k))) return {modified:false};
     mem[k]=JSON.parse(JSON.stringify(v)); return {modified:true,etag:tag(k)}; },
   delete: async (k)=>{ delete mem[k]; },
 };}
@@ -137,6 +137,17 @@ r = await tool(K.access_token, 'create_project', { title: 'Mine alone', team: 'm
 ok('an owner from the other campus is refused, not quietly dropped', /poipet campus/.test((await tool(K.access_token, 'update_project', { id: PID, owner: 'Pich Poipet' })).err) && mem.projects.projects.find((z) => z.id === PID).owner === 'st1');
 r = await tool(K.access_token, 'update_project', { id: PID, people: ['Dara Sok', 'Pich Poipet'] }); ok('someone at the other campus is shown as invited', r.project.people.join() === 'Dara Sok' && (r.project.invited || []).join() === 'Pich Poipet', JSON.stringify(r));
 const DK = (await connectAs('dara')).access_token; r = await tool(DK, 'update_task', { id: t.task.id, due: '', time: '10:00' }); ok('a time with no day: it says it wasn’t kept', /needs a due day/.test(r.heads_up), JSON.stringify(r));
+mem.gpTasks.tasks.push({ id: 'tk_oo', listId: mem.gpTasks.lists.find((l) => l.scope === 'personal' && l.ownerId === 'st1').id, title: '1:1 with Dara', ooId: 'oo1', ooFor: 'st1', assignees: ['st1'], status: 'open', done: false, by: 'st1', created: '2026-12-30' });
+ok('a 1-on-1’s own task never reaches Claude', !JSON.stringify(await tool(K.access_token, 'list_tasks', { whose: 'everyone' })).includes('1:1 with') && /not found/.test((await tool(K.access_token, 'get_task', { id: 'tk_oo' })).err) && /not found/.test((await tool(K.access_token, 'update_task', { id: 'tk_oo', title: 'x' })).err || ''));
+ok('a title too long or blank, 21 steps, an endless step: refused, never half saved', /200/.test((await tool(K.access_token, 'update_task', { id: t.task.id, title: 'x'.repeat(201) })).err) && /title/.test((await tool(K.access_token, 'update_task', { id: t.task.id, title: '  ' })).err) &&
+  /20 at most/.test((await tool(K.access_token, 'update_task', { id: t.task.id, steps: Array(21).fill('a') })).err) && /200/.test((await tool(K.access_token, 'create_task', { title: 'x', steps: ['y'.repeat(201)] })).err));
+mem.gpTasks.tasks.push({ id: 'tk_rq', listId: mem.gpTasks.tasks.find((z) => z.title === 'One').listId, title: 'Asked', assignees: ['st1'], status: 'request', done: false, by: 'st1', created: '2026-12-30' });
+ok('finishing something not accepted yet: it says it isn’t finished', /hasn’t accepted/.test((await tool(K.access_token, 'update_task', { id: 'tk_rq', done: true })).heads_up));
+ok('an issue already settled says so', /already settled: Buy a bigger one/.test((await tool(K.access_token, 'solve_issue', { id: mem.projects.issues[0].id, decision: 'No' })).err));
+await tool(K.access_token, 'create_rock', { title: 'Grow', team: 'me' }); await tool(K.access_token, 'create_rock', { title: 'Grow ' }); await tool(K.access_token, 'create_rock', { title: 'Grow' });
+ok('the same words for me and for the Cafe are two rocks, not one or three', mem.rocks.rocks.filter((z) => z.title === 'Grow').length === 2, mem.rocks.rocks.filter((z) => z.title === 'Grow').length);
+mem.gpTasks.tasks.find((z) => z.title === 'Call mum').created = '2026-12-30T00:00:00Z'; ok('the same task again: it says no second one was made', /no second one/.test((await tool(K.access_token, 'create_task', { title: 'Call mum' })).heads_up));
+ok('odd input is an answer, not a crash', (await rpc(K.access_token, 'tools/call', { name: { toString: 1 } })).j.error.code === -32602);
 ok('words too long are refused, not cut', /1200/.test((await tool(K.access_token, 'update_project', { id: PID, note: 'x'.repeat(1300) })).err)); await tool(K.access_token, 'update_project', { id: PID, note: 'y'.repeat(500) });
 ok('… and a long note in a list says it is cut', /\[cut/.test((await tool(K.access_token, 'list_projects', { team: 'Cafe' })).projects.find((z) => z.id === PID).note));
 mem.projects.projects.push({ id: 'pj_far', campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', owner: 'pp1', title: 'Far away', status: 'todo', by: 'pp1', at: '2026-12-01' });
@@ -163,8 +174,13 @@ mem['mcpGrant:' + gid].keys.forEach((k) => { k.exp = Date.now() - 1; }); ok('aft
 let K2 = (await refresh(K.refresh_token)).j; ok('… and is renewed, both changing', K2.access_token && K2.refresh_token !== K.refresh_token && (await rpc(K2.access_token, 'ping')).s === 200);
 let K3 = (await refresh(K.refresh_token)).j; ok('the same renewal twice at once: both answers stay good', !!K3.access_token && (await rpc(K2.access_token, 'ping')).s === 200 && (await rpc(K3.access_token, 'ping')).s === 200);
 ok('a renewal for another app is refused', (await refresh(K3.refresh_token, { client_id: 'gpcl_' + 'b'.repeat(24) })).s === 400);
-let K4 = (await refresh(K3.refresh_token)).j; K4 = K4.access_token ? K4 : {}; mem['mcpGrant:' + gid].wasAt -= 61 * 60000;
+let K4 = (await refresh(K3.refresh_token)).j; K4 = K4.access_token ? K4 : {}; mem['mcpGrant:' + gid].was.forEach((z) => { z.at -= 61 * 60000; }); await refresh(K4.refresh_token);
 ok('an old one used much later ends the connection: someone has a copy', (await refresh(K3.refresh_token)).j.error === 'invalid_grant' && (await rpc(K4.access_token, 'ping')).s === 401 && !mem['mcpGrant:' + gid]);
+K = await connectAs('dara'); { const g = () => mem['mcpGrant:' + K.access_token.split('_')[1]], later = (h) => g().was.forEach((z) => { z.at -= h * 36e5; });
+  await refresh(K.refresh_token); later(9); const L = (await refresh(K.refresh_token)).j; ok('an answer lost, asked again hours later: still connected', !!L.access_token);
+  let cur = L; for (let i = 0; i < 3; i++) { cur = (await refresh(cur.refresh_token)).j; later(1.1); }
+  ok('… but the first key, after the real one has gone on, ends it: a copy can’t trail along', !!cur.refresh_token && (await refresh(K.refresh_token)).s === 400 && !g()); }
+x = await allow('sopheap'); blobs.__f.refuse = 'staff'; r = await swap(x.code, x.a); blobs.__f.refuse = ''; ok('a busy moment says try again, and the same code then works', r.s === 503 && (await swap(x.code, x.a)).s === 200, r.s);
 K = await connectAs('sopheap'); mem['mcpGrant:' + K.access_token.split('_')[1]].lastAt -= 91 * 864e5; ok('unused for 90 days it is over', (await refresh(K.refresh_token)).j.error === 'invalid_grant');
 K = await connectAs('sopheap'); const me = () => mem.staff.find((z) => z.id === 'st1');
 let b = await app('getMyBoot', ['sopheap', '1234']); ok('my own card lists what is connected, nobody else’s does', b.staff.mcp.length >= 1 && b.staff.mcp[0].client === 'Claude' && !JSON.stringify(b.roster).includes('"mcp"') && !JSON.stringify(b).includes('gpa_'));

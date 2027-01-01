@@ -926,10 +926,10 @@ Everyone on staff can work in the app from ordinary Claude chat. Live, not beta.
   makes it once. Errors are plain sentences (`Say`). A new tool needs its app call in `CONNECT_FNS`.
 - **api.js "The Claude connector"**: `connectInfo` / `connectAllow` / `connectOff` (the page), `connectToken` / `connectWho` / `connectRun` (the function). Codes: blob
   `mcpCodes`, ten minutes, one use, PKCE S256, sent only to Claude's own callback or the person's own computer (`CONNECT_BACK`, `connectBack_`). A connection = blob
-  `mcpGrant:<id>` (hashes only: an hour's key and a renewal that changes each time; two renewals at once both stay good; a used one again after an hour ends it; 90 days unused ends it) + a line on
+  `mcpGrant:<id>` (hashes only: an hour's key and a renewal that changes each time; a used renewal again is honoured for an hour, or while nothing newer was used; any other old one ends it; 90 days unused ends it) + a line on
   `staff.mcp` (five at most) — the line gone, the person inactive or archived, or a PIN reset: it stops at once. Staff only (`gptAuth_`; never applicants,
   students, teams, worship-only accounts or the board). `connectRun` runs ONLY `CONNECT_FNS`, as that person, so the handlers' own rights checks decide;
-  no health, 1-on-1, finance or HR call is in it — **keep it that way**. An admin's Claude sees every team's work; connect.html says so.
+  no health, 1-on-1, finance or HR call is in it, and a 1-on-1's own GP Task (`ooId`) is left out (`noOo`) — **keep it that way**. An admin's Claude sees every team's work; connect.html says so.
 - tests/test-connector.mjs (the whole walk over HTTP, and the pages; `CN_SHOTS=<folder>`). Khmer §336.
 
 ## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")

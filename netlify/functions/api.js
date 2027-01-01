@@ -602,6 +602,7 @@ async function connectToken(f) {
     if (f.grant_type === 'authorization_code') {
       const h = sha_(f.code || ''); let c = null;
       const w = await mutateKey_('mcpCodes', {}, function (d) { c = d[h] || null; if (!c) return { abort: true, ok: false }; delete d[h]; return { ok: true }; });   // one use, whatever comes of it
+      if (w && w.err === 'busy') return { ok: false, err: 'busy' };   // nothing was written: Claude asks again
       if (!c || !w || !w.ok || !(c.exp > now) || c.clientId !== f.client_id || c.back !== f.redirect_uri) return bad;
       if (!/^[A-Za-z0-9._~-]{43,128}$/.test(String(f.code_verifier || '')) || !safeEq_(crypto.createHash('sha256').update(String(f.code_verifier)).digest('base64url'), c.challenge)) return bad;
       const id = crypto.randomBytes(8).toString('hex'), g = { staffId: c.staffId, clientId: c.clientId, client: c.client, resource: c.resource, at: now }, out = connectKeys_(g, id, now);
@@ -611,7 +612,10 @@ async function connectToken(f) {
         const all = connectListOf_(r).concat([{ id: id, client: c.client, at: new Date(now).toISOString() }]); gone = all.slice(0, -CONNECT_MAX); r.mcp = all.slice(-CONNECT_MAX);
         return { ok: true };
       });
-      if (!m || !m.ok) { await connectDrop_(id); return bad; }
+      if (!m || !m.ok) {
+        await connectDrop_(id); if (!m || m.err !== 'busy') return bad;
+        await mutateKey_('mcpCodes', {}, function (d) { d[h] = c; return { ok: true }; }); return { ok: false, err: 'busy' };   // the code is put back, so asking again works
+      }
       for (const x of gone) await connectDrop_(x.id);
       return { ok: true, out: out };
     }
@@ -621,10 +625,12 @@ async function connectToken(f) {
       const w = await mutateKey_('mcpGrant:' + t[1], {}, function (g) {
         out = null; stolen = false; if (!g.staffId || (f.client_id && f.client_id !== g.clientId) || !(g.lastAt > now - CONNECT_IDLE_MS)) return { abort: true, ok: false };
         staffId = g.staffId; const h = sha_(t[2]);
-        /* a used one again within the hour: its answer was lost on the way, or two of Claude's own renewed at once — both of what they got
-           stay good. Later than that somebody else has a copy: the connection ends */
-        if ((g.renew || []).indexOf(h) > -1) { g.was = (g.was || []).concat(g.renew).slice(-8); g.wasAt = now; g.renew = []; }
-        else { const used = (g.was || []).indexOf(h) > -1; stolen = used && !(g.wasAt > now - CONNECT_GRACE_MS); if (stolen || !used) return { abort: true, ok: false }; }
+        /* A used one again: its answer was lost on the way, or two of Claude's own renewed at once. Good for an hour from ITS first use, and after that
+           only while nothing that came from it has been used (g.last). Any other old one means somebody has a copy: the connection ends. When one of
+           several is used the rest are spent too (five minutes, for two renewed at the same moment), so a copy can't trail along beside the real one. */
+        const i = (g.renew || []).indexOf(h), old = (g.was || []).find(function (x) { return x.h === h; });
+        if (i > -1) { g.was = (g.was || []).concat(g.renew.map(function (x) { return { h: x, at: x === h ? now : now - CONNECT_GRACE_MS + 5 * 60000 }; })).slice(-12); g.last = h; g.renew = []; }
+        else { stolen = !!old && !(old.at > now - CONNECT_GRACE_MS) && g.last !== h; if (stolen || !old) return { abort: true, ok: false }; }
         out = connectKeys_(g, t[1], now); return { ok: true };
       });
       if (stolen) { await mutateStaff_(function (list) { const r = list.find(function (x) { return x && x.id === staffId; }); if (!r) return { abort: true }; r.mcp = connectListOf_(r).filter(function (x) { return x.id !== t[1]; }); return { ok: true }; }); await connectDrop_(t[1]); return bad; }
