@@ -88,7 +88,8 @@ try {
   const line = (a, b) => Array.from({ length: 9 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8]);
   mem.holidayCatch.swipeLast.s1 = 0; [x, y] = await fly(p, 'soda'); await touch(line([x - 45, y - 20], [x + 60, y + 25])); g = await after(p); ok('a finger slices a soda', !g.up && /Soda: sliced/.test(g.msg) && g.pts === 10, g);
   [x, y] = await fly(p, 'pray'); await touch(line([x, y + 200], [x + 2, y - 200])); await p.waitForTimeout(200); ok('scrolling the page past a good one is not a slice', await p.$('#fstFly') !== null);
-  mem.holidayCatch.swipeLast.s1 = 0; await p.evaluate(() => fstGone_()); [x, y] = await fly(p, 'pray'); await p.touchscreen.tap(x, y); g = await after(p); ok('a finger taps praying hands', !g.up && /pray/.test(g.msg) && g.pts === 15 && g.left === 0, g);
+  mem.holidayCatch.swipeLast.s1 = 0; await p.evaluate(() => fstGone_()); await p.waitForTimeout(900);   // the page still gliding from the scroll would take the tap
+  [x, y] = await fly(p, 'pray'); await p.touchscreen.tap(x, y); g = await after(p); ok('a finger taps praying hands', !g.up && /pray/.test(g.msg) && g.pts === 15 && g.left === 0, g);
   [x, y] = await fly(p, 'tv'); await swipe(x - 120, y, x + 120, y); g = await after(p); ok('past three a day it is just for fun', /Netflix: sliced!$/.test(g.msg) && g.pts === 15, g);
   await p.evaluate(() => { scrollTo(0, 0); _fst.t && clearTimeout(_fst.t); _fst.t = 0; S.fstCrossMs = 900; }); await p.click('#fstTag', { force: true }); ok('a tap on the sign sends one across', await p.$('#fstFly') !== null);
   const first = await p.evaluateHandle(() => document.getElementById('fstFly')); ok('… and more right behind it: two to four in a run', await p.evaluate(() => _fst.run >= 1 && _fst.run <= 3)); await p.waitForFunction(f => { const e = document.getElementById('fstFly'); return e && e !== f; }, first, { timeout: 4000 });
@@ -100,7 +101,9 @@ try {
   await p.reload({ waitUntil: 'load' }); await p.waitForSelector('nav.bottom button'); await p.waitForTimeout(700); L = await look(p); ok('… and stays off', !L.on && !L.tag, L); await c.close();
   mem['fast:siemreap'] = { fasts: [{ id: 'f1', title: 'January fast', start: '2027-01-04', days: 21, plan: [], gatherings: [] }] };
   ({ c, p } = await open(DAY, { km: true, w: 320, h: 568, th: 'dark' })); L = await look(p);
-  ok('while our fast runs the sign says its day; Khmer, 320px', /តម.*5/.test(L.tag) && L.wide <= 0 && !L.over.length, L); await fly(p, 'social'); await shot(p, '5-km'); ok('… in Khmer', !/[A-Za-z]{3}/.test(await p.innerText('#fstFly'))); await c.close();
+  ok('while our fast runs the sign says its day; Khmer, 320px', /តម.*5/.test(L.tag) && L.wide <= 0 && !L.over.length, L); await fly(p, 'social'); await shot(p, '5-km'); ok('… in Khmer', !/[A-Za-z]{3}/.test(await p.innerText('#fstFly')));
+  ok('… the whole word for fasting, as everywhere else', /^តមអាហារ · /.test(L.tag) && await p.evaluate(() => t('Fast') === 'តមអាហារ' && fst_('month') === 'ខែតមអាហារ'), L.tag);
+  for (const k of ['scroll', 'bible', 'cross', 'pray']) { [x, y] = await fly(p, k); await p.evaluate(b => fstHit_(b, 0), k === 'scroll'); g = await after(p); ok('… ' + k + ' says it in Khmer', /[\u1780-\u17ff]/.test(g.msg) && !/[A-Za-z]{3}|\{/.test(g.msg), g); } await c.close();
   ({ c, p } = await open(DAY, { still: true })); L = await look(p); ok('less motion: the sign stands still and nothing flies', L.on && await p.evaluate(() => { S.fstMs = 50; fstNext_(); return !_fst.t && getComputedStyle(document.getElementById('fstTag')).animationName === 'none'; }), L); await c.close();
   ({ c, p } = await open('2027-02-01T03:00:00Z')); L = await look(p); ok('from 1 February it is gone by itself', !L.on && !L.tag && !L.band, L); await c.close();
   ({ c, p } = await open('2026-12-31T03:00:00Z')); L = await look(p); ok('on 31 December it is still New Year', !L.on && L.ny, L); await c.close();

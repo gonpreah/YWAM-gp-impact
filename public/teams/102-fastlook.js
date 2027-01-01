@@ -13,8 +13,8 @@
    Words {en, km}; the Khmer is a draft. */
 var FST_FROM='01-01', FST_TO='01-31', FST_DAY=12, FST_FIRST=[9000, 16000], FST_EVERY=[35000, 75000], FST_CROSS_MS=[5200, 7200], FST_RUN=[2, 4], FST_GAP_MS=420;
 var FST_TX={
-  month:{en:'Fasting month',km:'ខែតម'}, day:{en:'Fast · day {n}',km:'តម · ថ្ងៃទី {n}'},
-  look:{en:'Fasting look',km:'រូបរាងខែតម'}, hint:{en:'A ninja headband, and things to slice or tap now and then, until the end of January.',km:'ក្រណាត់ចងក្បាលនីនចា និងរបស់ដែលត្រូវកាត់ ឬចុចម្ដងម្កាល រហូតដល់ចុងខែមករា។'},
+  month:{en:'Fasting month',km:'ខែតមអាហារ'}, day:{en:'Fast · day {n}',km:'តមអាហារ · ថ្ងៃទី {n}'},
+  look:{en:'Fasting look',km:'រូបរាងខែតមអាហារ'}, hint:{en:'A ninja headband, and things to slice or tap now and then, until the end of January.',km:'ក្រណាត់ចងក្បាលនីនចា និងរបស់ដែលត្រូវកាត់ ឬចុចម្ដងម្កាល រហូតដល់ចុងខែមករា។'},
   tap:{en:'Send one across',km:'ឲ្យមួយហោះកាត់'}, swipe:{en:'Swipe to slice it!',km:'អូសដើម្បីកាត់!'},
   scroll:{en:'Scrolling',km:'អូសទូរសព្ទ'}, social:{en:'Social media',km:'បណ្ដាញសង្គម'}, tv:{en:'Netflix',km:'Netflix'}, soda:{en:'Soda',km:'ទឹកក្រូច'}, burger:{en:'Fast food',km:'អាហាររហ័ស'}, game:{en:'Video games',km:'ហ្គេម'}, sweet:{en:'Sweets',km:'បង្អែម'}, shop:{en:'Online shopping',km:'ទិញអីវ៉ាន់អនឡាញ'},
   bible:{en:'Bible',km:'ព្រះគម្ពីរ'}, cross:{en:'Cross',km:'ឈើឆ្កាង'}, pray:{en:'Prayer',km:'ការអធិស្ឋាន'},
