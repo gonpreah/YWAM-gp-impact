@@ -24,6 +24,7 @@ mem.staff = [
   person({ id: 'st_dir', name: 'Dee Rector', username: 'dee', dept: 'Campus Leadership', ministry: 'Youth Education' }),
   person({ id: 'st_cafe', name: 'Cal Fay', username: 'cal', dept: 'Community Service', ministry: 'Cafe' }),
   person({ id: 'st_sr', name: 'Siem Rita', username: 'rita', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe' }),
+  person({ id: 'st_lead2', name: 'Bopha Keo', username: 'bopha', campus: 'siemreap', dept: 'Youth Education', ministry: 'Worship', leads: ['Youth Education|Worship'] }),
 ];
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'ok   ' : 'FAIL ') + n + (x !== undefined ? '  → ' + x : '')); };
@@ -58,7 +59,7 @@ ok('it is for that role, me first, then the music team, then my base', await p.i
 await tap('st_lead'); await tap('st_cafe'); await shot(p, 'added');
 await p.fill('#gpBaseQ', 'cal'); ok('a search narrows it', await who() === 'st_cafe');
 await p.fill('#gpBaseQ', ''); await p.click('#gpBaseCamp [data-c="siemreap"]');
-ok('the other base is one tap away', await who() === 'st_lead,st_sr'); await tap('st_sr'); await close(p);
+ok('the other base is one tap away', await who() === 'st_lead,st_lead2,st_sr'); await tap('st_sr'); await close(p);
 await openRole(p, roles[2]); await tap('st_mem');
 await p.fill('#gpBaseQ', 'Visiting Vee'); await p.click('[data-typed]'); await p.waitForTimeout(400);
 await openRole(p, 'Worship leader'); await tap('st_dir'); await close(p); await p.waitForTimeout(1500);
@@ -103,5 +104,16 @@ const d = await open('dee'); ok('the director plans teams but has no such list',
 const m = await open('dara'); ok('a member has no such button', !(await m.$('.gpAdd')));
 const k = await open('sophea', { lang: 'km', w: 320 }); await openRole(k, role);
 ok('in Khmer too, on a small phone', /ក្រុមតន្ត្រីទទួល/.test(await k.innerText('#gpBase')) && !/The music team|Take off|Added|\(me\)/.test(await k.innerText('#gpBase'))); await shot(k, 'km');
+/* each base's leader runs their own base's teams, never the other's */
+{
+  const before = mem['whub:poipet:app/state'].json, b = await open('bopha');
+  ok('Siem Reap’s leader opens Siem Reap’s own plans, none of Poipet’s team', (await b.evaluate(() => GP_WS.me().campus)) === 'siemreap' && !!(await b.$('#gpDoneBtn')) && !(await b.$('.tpp')));
+  for (const r of await b.$$eval('.gpAdd', e => e.map(x => x.dataset.r))) { await openRole(b, r); await b.click('[data-add="st_lead2"]'); await b.waitForSelector('[data-who="st_lead2"] .ok'); await close(b); }
+  await b.click('#gpDoneBtn'); await b.waitForTimeout(900);
+  ok('…fills it and taps Done there', Object.keys(JSON.parse(mem['whub:siemreap:app/state'].json).weekOk || {}).length === 1);
+  ok('…and Poipet’s plans are untouched', mem['whub:poipet:app/state'].json === before);
+  const sr = mem['whub:siemreap:app/state'].json, p2 = await open('sophea'); await p2.evaluate(() => { S.weekOk = { x: 1 }; save(); }); await p2.waitForTimeout(900);
+  ok('Poipet’s leader saving changes nothing in Siem Reap', mem['whub:siemreap:app/state'].json === sr && !b.errs.length && !p2.errs.length);
+}
 await br.close(); srv.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
