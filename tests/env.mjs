@@ -13,6 +13,8 @@ import vm from 'node:vm';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PUBLIC = path.join(REPO, 'public');
+/* January's own habit is on everyone's list by the real date: tests count a person's habits without it (test-fast-look switches it on). */
+process.env.GP_FAST_HABIT = process.env.GP_FAST_HABIT || 'off';
 
 const BASE = path.join(os.tmpdir(), 'gp-impact-tests');
 

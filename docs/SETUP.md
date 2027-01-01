@@ -133,6 +133,7 @@ audio)
 rather set the keys yourself: `GP_VAPID_PUBLIC`, `GP_VAPID_PRIVATE`, `GP_VAPID_SUBJECT`.
 
 **Rarely needed**
+- `GP_FAST_HABIT` — `off` keeps the daily "Fast" habit off everyone's habits in January.
 - `GP_SEED_DATA` — `on` loads YWAM GP's sample starting data (its old outreach teams and
   Siem Reap's rooms). Leave it unset: a copy starts empty.
 - `GP_LEGACY_YEAR` — only for data brought in from an older version of the app.

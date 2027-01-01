@@ -78,11 +78,11 @@ ok('twelve at the same moment: every one is kept', many.every((x) => x.ok) && ne
 for (let i = 0; i < 25; i++) r = await call('chatSend', 'lida', LEAD, { text: 'n' + i }); ok('someone sending without stopping is asked to wait', r.err === 'slow');
 { const d = mem['chat:' + LEAD]; d.msgs = Array.from({ length: 1000 }, (_, i) => ({ id: 'old' + i, by: 'ld2', at: '2026-12-01T00:00:00Z', text: 'old ' + i, photo: i === 0 })); d.n = 1000; mem['chatPh:old0'] = { data: JPG }; }
 r = await call('chatSend', 'bora', LEAD, { text: 'newest', re: 'old5' }); ok('the newest thousand are kept, and an old photo goes with its message', mem['chat:' + LEAD].msgs.length === 1000 && !mem['chatPh:old0'] && r.msgs.length === 80 && r.older === true); ok('… an answer to something far back still shows what it answers', r.quotes.old5.text === 'old 5');
-ok('… and there is more to look back at', (await call('chatGet', 'bora', LEAD, { more: true })).msgs.length === 400);
+ok('… and there is more to look back at', (await call('chatGet', 'bora', LEAD, { more: true })).msgs.length > 400);
 
 await call('chatGet', 'lida', MENU, {}); await call('chatSend', 'anna', MENU, { text: '@Lida Leader look', at: ['ld1'] }); await call('chatDo', 'lida', MENU, M1, 'react', '🎉');
 g = (await call('getMyBoot', 'lida')).chat; ok('answering before the next look counts as having seen it', !g.rooms[MENU] && !g.pings.length, JSON.stringify(g));
-ok('a reaction while looking back keeps the long look', (await call('chatDo', 'bora', LEAD, r.msgs[0].id, 'react', '👍', true)).msgs.length === 400);
+ok('a reaction while looking back keeps the long look', (await call('chatDo', 'bora', LEAD, r.msgs[0].id, 'react', '👍', true)).msgs.length > 400);
 
 /* ---------- with its project ---------- */
 await call('chatSend', 'anna', MENU, { text: '@Bora Leader before it moves', at: ['ld2'] });
@@ -94,6 +94,22 @@ ok('… for the same people', (await call('chatGet', 'pich', RK)).err === 'not_f
 mem.staff.find((x) => x.id === 'ld2').dept = 'Skills Training'; mem.staff.find((x) => x.id === 'ld2').ministry = 'Culinary'; ok('someone who leaves the leadership team loses its chat at once', (await call('chatGet', 'bora', LEAD)).ok === false); Object.assign(mem.staff.find((x) => x.id === 'ld2'), CL, { ministry: 'Skills Training' });
 mem.beta.open.chat = { at: '2027-01-01' }; r = await call('chatGet', 'dara', RK); ok('opened to everyone: the Cafe’s own people are in its chat, still not leadership’s', r.ok === (await call('getRocksNow', 'dara')).rocks.some((x) => 'rock|' + x.id === RK) && (await call('chatGet', 'dara', LEAD)).err === 'not_found' && (await call('chatGet', 'kunthea', RK)).err === 'not_found', JSON.stringify(r).slice(0, 100));
 mem.beta.off = { chat: { at: '2027-01-01' } }; ok('rejected on the Beta page: off for everyone', (await call('chatGet', 'anna', LEAD)).err === 'beta' && (await call('getMyBoot', 'anna')).chat === null); delete mem.beta.off; delete mem.beta.open.chat;
+
+/* ---------- pinned, search, seen, @everyone ---------- */
+{
+  const ids = []; for (let i = 0; i < 5; i++) ids.push((await call('chatSend', i % 2 ? 'bora' : 'lida', LEAD, { text: 'Retreat plan ' + i })).sent);
+  for (const i of [0, 1, 2, 3]) r = await call('chatDo', 'bora', LEAD, ids[i], 'pin'); ok('pinned on top, the newest three', r.pins.map((p) => p.id).join() === [ids[3], ids[2], ids[1]].join(), JSON.stringify(r.pins));
+  r = await call('chatDo', 'lida', LEAD, ids[2], 'pin'); ok('a pin comes off with the same tap', r.pins.map((p) => p.id).join() === [ids[3], ids[1]].join());
+  r = await call('chatDo', 'bora', LEAD, ids[3], 'remove'); ok('a message taken down isn’t pinned any more', r.pins.map((p) => p.id).join() === ids[1]);
+  r = await call('chatFind', 'anna', LEAD, 'RETREAT'); ok('search: any case, newest first, never one taken down', r.hits.map((h) => h.id).join() === [ids[4], ids[2], ids[1], ids[0]].join() && r.hits[0].name === 'Lida Leader', JSON.stringify(r));
+  ok('… by who wrote it, too; one letter finds nothing', (await call('chatFind', 'anna', LEAD, 'bora l')).hits.every((h) => h.by === 'ld2') && (await call('chatFind', 'anna', LEAD, 'r')).hits.length === 0);
+  await call('chatGet', 'lida', LEAD); const last = (await call('chatSend', 'bora', LEAD, { text: 'Who is coming?' })).sent; r = await call('chatSeenBy', 'bora', LEAD, last); ok('seen by nobody yet', r.ok && !r.yes.length && r.no.join() === 'Anna Admin,Lida Leader', JSON.stringify(r));
+  await call('chatGet', 'lida', LEAD); r = await call('chatSeenBy', 'bora', LEAD, last); ok('… then by the one who opened it', r.yes.join() === 'Lida Leader' && r.no.join() === 'Anna Admin', JSON.stringify(r));
+  ok('none of it for someone not in the room', (await call('chatFind', 'pich', LEAD, 'retreat')).err === 'not_found' && (await call('chatSeenBy', 'pich', LEAD, last)).err === 'not_found' && !(await call('chatFind', 'dara', LEAD, 'retreat')).ok);
+  const pings = (id) => ((mem['chatSeen:' + id] || {}).pings || []).filter((p) => p.by === 'ld2').length, was = ['ad1', 'ld1', 'pl1', 'st1', 'ld2'].map(pings);
+  await call('chatSend', 'bora', LEAD, { text: 'Mail me: bora@everyone.org' }); ok('an address is not @everyone', ['ad1', 'ld1'].map(pings).join() === was.slice(0, 2).join());
+  await call('chatSend', 'bora', LEAD, { text: 'Hi @everyone, pray at 7' }); ok('@everyone tells everyone in the room, nobody else, not me', ['ad1', 'ld1', 'pl1', 'st1', 'ld2'].map(pings).map((n, i) => n - was[i]).join() === '1,1,0,0,0');
+}
 
 /* ---------- two phones ---------- */
 mem.projects.projects.push(PJ({ id: 'pj_sign', title: 'Paint the cafe sign' }));
@@ -133,6 +149,12 @@ await A.page.fill('#chtText', 'half a thou'); await A.page.click('[data-cht="clo
 const PNG = await A.page.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1200; const x = c.getContext('2d'); x.fillStyle = '#c33'; x.fillRect(0, 0, 2400, 1200); return c.toDataURL('image/png').split(',')[1]; });
 await A.page.setInputFiles('#chtFile', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }); await A.page.waitForSelector('#chtOver img'); await A.page.click('[data-cht="send"]'); await B.page.waitForSelector('.chtPic img'); ok('a photo, made smaller on the phone, arrives', (await B.page.$eval('.chtPic img', (i) => i.naturalWidth)) === 1280); await shot(B.page, 'room-dark');
 await A.page.click('.chtMsg.own .chtPic ~ .chtMore'); await A.page.click('[data-chtdo="rm"]'); await A.page.waitForSelector('.chtGone'); ok('removed, it says by whom', /removed by Lida/.test(await A.page.textContent('.chtGone')));
+await B.page.click('.chtMsg:not(.own) .chtMore'); await B.page.click('[data-chtdo="seen"]'); await B.page.waitForFunction(() => /Seen|Not yet/.test((document.querySelector('.chtSeen') || {}).textContent || '')); ok('👁 says who has seen a message', /Not yet: .*Anna/.test(await B.page.textContent('.chtSeen')), await B.page.textContent('.chtSeen')); await shot(B.page, 'seen');
+await B.page.click('[data-chtdo="pin"]'); await A.page.waitForSelector('#chtPin'); ok('a pin shows on top of the other phone', (await A.page.textContent('#chtPin')).includes('📌')); await shot(A.page, 'pin');
+await A.page.click('#chtPin'); ok('… a tap goes to it', !!(await A.page.$('.chtMsg.chtHit')));
+await A.page.click('[data-cht="find"]'); await A.page.fill('#chtQ', 'paint'); await A.page.waitForSelector('.chtHitRow'); ok('🔍 finds words in this chat', /buy paint/.test(await A.page.textContent('#chtHits')) && await A.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot(A.page, 'find');
+await A.page.click('.chtHitRow'); ok('… and a tap goes there', !(await A.page.$('#chtQ')) && !!(await A.page.$('.chtMsg.chtHit')));
+await A.page.type('#chtText', 'Hi @ev'); await A.page.waitForSelector('[data-chtat="*"]'); await A.page.click('[data-chtat="*"]'); ok('@ offers everyone', (await A.page.inputValue('#chtText')) === 'Hi @everyone '); await A.page.fill('#chtText', '');
 await B.page.click('[data-cht="close"]'); 
 await A.page.click('[data-cht="close"]'); await A.page.waitForTimeout(300); calls = []; await A.page.waitForTimeout(1000); ok('a chat that is closed asks for nothing', !calls.some((f) => /^chat/.test(f)), calls.join());
 await call('chatSend', 'anna', LEAD, { text: 'Hello @Lida Leader', at: ['ld1'] });

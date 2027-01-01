@@ -943,7 +943,9 @@ their Beta view; **Approve on the Beta page opens project chats to everyone who 
 - **The page** is a layer (`#chtRoot`, z 2500) opened by anything with `data-chtroom` (project page `chtBtnHtml_`, leadership's icons, ☰ → Team chat, the bell, `?view=chat&room=`), never drawn
   by render(). It asks every 4 s (15 s once quiet for two minutes) only while a room is open and in sight. Drafts and messages not yet sent stay on the phone, per person (`gp-chat-draft`, `gp-chat-out`).
   Photos are fetched as they come into sight. Prefix `cht` (`ch…` is the Churches page's).
-- **Quiet**: a phone buzzes only for an @name or a reply, without the words (`chatAt`, `chatRe`). Not in the Claude connector, the preview, or for students, teams, guests and the board.
+- **Pinned, search, seen, @everyone** (Uriah: "improvements for the messaging thing"): 📌 up to three on top (`chatDo 'pin'`, `d.pins`, `#chtPin`: a tap goes to it, the next tap to the next); 🔍 words or a name
+  in this chat (`chatFind`, 40 newest, `#chtQ`), a tap goes to the message (`chtJump_`, asking the longer look back when needed); 👁 Seen by (`chatSeenBy`, asked only on a tap); `@everyone` tells everyone who can open the room.
+- **Quiet**: a phone buzzes only for an @name, @everyone or a reply, without the words (`chatAt`, `chatRe`). Not in the Claude connector, the preview, or for students, teams, guests and the board.
 - Words {en, km} in `CHT_TX`. tests/test-chat.mjs (two phones; `CH_SHOTS=<folder>`). sw.js SHELL v120.
 
 ## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
@@ -6547,22 +6549,25 @@ once a person a year on each phone (`gp-xmas-card`), for staff, students, teams 
 switched off with the look. Not under a test browser unless `gp-xmascard-test` is set.
 tests/test-xmas-ui.mjs (`XM_SHOTS=<folder>`).
 
-## The fasting look, and Bible Workout (teams/102-fastgame.js; api.js swipeDone, 1 Jan 2027)
-Uriah: "change the theme from New Year's to fasting … a little fruit ninja kind of game … cut cheeseburgers and soda pop and unhealthy things
-for points … occasionally a Bible … swipe the bad things and poke the good things … Bible workout". January, by the phone's date, every year
-(`BW_FROM` / `BW_TO`; the server's `SWIPE_FROM` / `SWIPE_TO` are the same days — change both). **New Year now ends on 31 December**
-(`NY_TO`, `FIRE_TO`).
-- **The look** (`bwApply_` from `xmasApply_`, `body.fasting`): a red sign hung under the header (`#bwTag`) — "Bible Workout", or "Fast · day n" while
-  the campus's fast runs (`S.fast`) —, a ninja headband in place of the Santa hat (`xmasHat_` → `BW_BAND`), a soft dawn behind the page. Its switch
-  takes the same place as Christmas's and New Year's (`bwSwitchHtml_`, `[data-bw-set]`, `gp-fast-off`). Not under a test browser unless `gp-fast-test`.
-- **The game** (a tap on the sign → `bwOpen_`, `#bwRoot`, one canvas, never drawn by `render()`): 40 seconds, three hearts. Junk food
-  (`BW_JUNK`) is cut by a swipe (10; three or more in one swipe, 5 each more); a Bible (20), 🙏 (15, a heart back) or 💧 (15, two seconds) is
-  taken by a tap; cutting a good one costs a heart; letting things fall costs nothing. Each Bible shows a **reference, never its words** (`BW_REFS`), and the end
-  offers to open one in the Bible page. The start links to the campus's own fast. **It never tells anyone to stop eating**: keep the care line (`care`).
-- **Points are the server's** (`swipeDone(user, pin, score)`): a round of 100 or more is 5 points, three a day (`GAME_PTS.swipe`, `swipeDayCap`), not two within
-  12 s; `holidayCatch.swipe` / `swipeLast` / `swipeBest`. The board's `swipe` = {left, min, best, top (the campus's best five this year)}. The score is the
-  phone's word, so it is worth no more than that.
-- Words inline {en, km} (`BW_TX`), Khmer a draft. tests/test-fast-game.mjs (`BW_SHOTS=<folder>`).
+## The fasting look (teams/102-fastlook.js; api.js fastSwipe and habitsOf_, 1 Jan 2027)
+Uriah: "change the theme from New Year's to fasting" — "it's not actually a game … last time it was catch a Santa, then hit the firework … this one you
+could swipe the bad things in your life, like scrolling, social media … a can of soda or Netflix … things you want to fast and you slice them, and then
+you poke the ones that are good and you lose points if you [slice them] … just occasionally … cruising across as a theme". (A full-screen game was built
+first and taken out the same day: don't bring it back.) January, by the phone's date, every year (`FST_FROM` / `FST_TO`; the server's `SWIPE_FROM` /
+`SWIPE_TO` are the same days — change both). **New Year now ends on 31 December** (`NY_TO`, `FIRE_TO`).
+- **The look** (`fstApply_` from `xmasApply_`, `body.fasting`): a red sign hung under the header (`#fstTag`, "Fasting month", or "Fast · day n" while the campus's
+  fast runs, `S.fast`), a ninja headband in place of the Santa hat (`xmasHat_` → `FST_BAND`), a soft dawn. Its switch takes Christmas's and New Year's place
+  (`fstSwitchHtml_`, `[data-fst-set]`, `gp-fast-off`). Not under a test browser unless `gp-fast-test`; none of it flies under reduced motion.
+- **Something cruises across** (`#fstFly`, `fstFly_`, ten a day a phone, never over typing, a menu or a sheet; a tap on the sign sends one): `FST_BAD` with its name
+  under it — a finger (or held mouse) through it slices it in two (`fstMove_`, document listeners only while one is up); `FST_GOOD` (Bible, cross, praying
+  hands, a gold ring) — a tap. A Bible's tap gives a reference, never its words. Scrolling past a good one is not a slice.
+- **Points** (`fastSwipe(user, pin, 'good' | 'oops')`): 5 each, three a day (`GAME_PTS.swipe`, `swipeDayCap`), four seconds apart; slicing a good one takes 5 of
+  today's back, never below none. `holidayCatch.swipe` / `swipeLast`; the board's `swipe` = {left}.
+- **The daily Fast habit** ("push an automatic daily habit to everyone's phone … just put fast"): `habitsOf_` adds `{id:'fast'}` in the season as habits are read
+  — staff and students, beside their own eight, nothing written — and it is gone in February. Taken off, it stays off that year (`fastOff`); given days of its own, it is
+  kept (`setHabits_`). **Private**: a mentor and a student's staff view never get it (`fastKept_`). `GP_FAST_HABIT=off` turns it off for a base; tests/env.mjs sets
+  that, so other tests count habits without it.
+- Words inline {en, km} (`FST_TX`), Khmer a draft. tests/test-fast-look.mjs (`BW_SHOTS=<folder>`).
 
 ## The New Year look (20-game.js, after the Christmas look; Dec 2026, Uriah: "take the Christmas theme off and make it a New Year's theme with like fireworks and a little 2027 thing somewhere")
 From `NY_FROM` (28 Dec) to `NY_TO` (31 Dec; until Jan 2027 it ran to 5 January), by the phone's date, every year (`nyYear_`): a gold year hung under the header (`#nyYear`, a tap

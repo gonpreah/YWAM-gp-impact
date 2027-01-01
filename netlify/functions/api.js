@@ -902,7 +902,7 @@ function verifiedTail_(s, allowApplicant) {
    health. A copy of the record, never the one from the list: nothing a handler writes can carry the campus back. Personal
    saves (their own check-in, leave, profile, points…) keep their own campus (VIEW_HOME_FNS). */
 const VIEW_HOME_FNS = new Set(['saveMyWeek', 'deleteMyWeek', 'saveTrip', 'requestTrip', 'updateProfile', 'adminUpdateStaff', 'markSeen',
-  'catchHoliday', 'catchSanta', 'catchFirework', 'swipeDone', 'savePrayer', 'votdComment', 'libNoteSave', 'jobPlanSave', 'saveMySupport', 'changePin',
+  'catchHoliday', 'catchSanta', 'catchFirework', 'fastSwipe', 'savePrayer', 'votdComment', 'libNoteSave', 'jobPlanSave', 'saveMySupport', 'changePin',
   'staffLinkGoogle', 'saveDaily', 'saveGoals', 'saveMyHabits', 'secretSantaDraw', 'lifeGameSave', 'uofnSave']);
 function viewAs_(s) {
   const c = clientScope.getStore(), v = c && c.view, sc = requestScope.getStore();
@@ -2958,7 +2958,8 @@ const HABIT_LIBRARY = [
   { id: 'gratitude',   label: 'Wrote down something I’m grateful for' },
   { id: 'oneOnOne',    label: 'One-on-one' },
   { id: 'sharedFaith', label: 'Shared my faith' },
-  { id: 'sabbath',     label: 'Sabbath / rest' }
+  { id: 'sabbath',     label: 'Sabbath / rest' },
+  { id: 'fast',        label: 'Fast' }
 ];
 const HABIT_IDS = HABIT_LIBRARY.map(function (h) { return h.id; });
 const DEFAULT_HABITS = [
@@ -2989,8 +2990,8 @@ function cleanHabitConfig_(list) {
     if (!h || typeof h.id !== 'string' || seen[h.id]) return false;
     if (HABIT_IDS.indexOf(h.id) === -1 && !(CUSTOM_HABIT_ID.test(h.id) && str_(h.label, 40))) return false;
     seen[h.id] = 1; return true;
-  }).slice(0, MAX_HABITS).map(function (h) {
-    const out = { id: h.id, mentorVisible: !!h.mentorVisible };
+  }).filter(function (h, i, all) { return h.id === 'fast' || all.slice(0, i).filter(function (x) { return x.id !== 'fast'; }).length < MAX_HABITS; }).map(function (h) {
+    const out = { id: h.id, mentorVisible: !!h.mentorVisible && h.id !== 'fast' };
     if (HABIT_IDS.indexOf(h.id) === -1) { out.label = str_(h.label, 40); out.icon = str_(h.icon, 8) || '⭐'; }
     const perWeek = Number(h.perWeek);
     if (Number.isInteger(perWeek) && perWeek >= 1 && perWeek <= 6) out.perWeek = perWeek;
@@ -2998,9 +2999,21 @@ function cleanHabitConfig_(list) {
     return out;
   });
 }
+/* The daily "Fast" habit (Jan 2027, Uriah: "push an automatic daily habit to everyone's phone … just put fast. Like I fasted today"): in the
+   fasting month it is on everyone's habits by itself, beside their own eight, and gone again after. Nothing is written for it: it is added as the
+   habits are read. Someone who takes it off (fastOff = that year) keeps it off; someone who gives it days of its own keeps those. Whether someone
+   fasted is theirs alone: never shown to a mentor (Matthew 6:16-18). GP_FAST_HABIT=off: a base that doesn't want it. */
+function fastHabitOn_() { return swipeSeason_() && process.env.GP_FAST_HABIT !== 'off'; }
 function habitsOf_(s) {
-  const cfg = cleanHabitConfig_(s.habits);
-  return cfg.length ? cfg : DEFAULT_HABITS.slice();
+  const cfg = cleanHabitConfig_(s.habits), list = cfg.length ? cfg : DEFAULT_HABITS.slice();
+  if (fastHabitOn_() && Number(s.fastOff) !== Number(baseToday_().slice(0, 4)) && !list.some(function (h) { return h.id === 'fast'; })) list.push({ id: 'fast', mentorVisible: false });
+  return list;
+}
+function setHabits_(rec, list) {
+  const own = cleanHabitConfig_(list), f = own.filter(function (h) { return h.id === 'fast'; })[0];
+  if (!fastHabitOn_()) { rec.habits = own; return; }
+  if (own.length || !Array.isArray(list)) { if (f) delete rec.fastOff; else rec.fastOff = Number(baseToday_().slice(0, 4)); }
+  rec.habits = own.filter(function (h) { return h !== f || f.days || f.perWeek; });
 }
 /* Only the ids this person actually tracks get stored, so turning a habit off
    doesn't quietly keep recording it. */
@@ -3046,7 +3059,7 @@ async function saveMyHabits(username, pin, habits, bibleDay) {
   return mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.id === s.id; });
     if (idx === -1) return { abort: true, ok: false };
-    if (habits !== undefined) rows[idx].habits = cleanHabitConfig_(habits);
+    if (habits !== undefined) setHabits_(rows[idx], habits);
     if (day !== null) rows[idx].bibleDay = day;
     rows[idx].updated = new Date().toISOString();
     return { ok: true, habits: habitsOf_(rows[idx]), bibleDay: rows[idx].bibleDay || 0 };
@@ -3159,6 +3172,10 @@ function logsFor_(rows, staffId, habitConfig) {
     });
 }
 
+/* the same days for someone else's eyes: without the Fast habit */
+function fastKept_(logs) {
+  return logs.map(function (l) { const h = Object.assign({}, l.habits); delete h.fast; return Object.assign({}, l, { habits: h }); });
+}
 async function getMyLogs(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
@@ -3239,8 +3256,8 @@ async function getMenteeLogs(username, pin, menteeId) {
   const menteeTasks = (await getTasks_()).filter(function (r) { return r.staffId === m.id; });
   return {
     ok: true, mentee: staffCard_(m),
-    logs: logsFor_(dailyRows, m.id),
-    habits: cfg,
+    logs: fastKept_(logsFor_(dailyRows, m.id)),   // whether someone fasted is theirs alone
+    habits: cfg.filter(function (h) { return h.id !== 'fast'; }),
     goals: goalsFor_(await getGoals_(), m.id),
     checkins: checkins,
     profile: { debt: m.debt },
@@ -21905,7 +21922,7 @@ function stuWheelShared_(d) {
   if (w.share !== true || !n) return null;
   return { d: w.checks[n - 1].d, o: w.checks[n - 1].o, i: w.checks[n - 1].i, was: n > 1 ? w.checks[n - 2] : null };
 }
-function stuRec_(d) { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; }
+function stuRec_(d) { return { habits: d.habits, fastOff: d.fastOff, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; }
 const STU_FN_FEATURE = { saveGoals: 'goals', saveDaily: 'habits', saveMyHabits: 'habits', saveMyPersonality: 'aboutme', saveMyGStrengths: 'aboutme',
   libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor',
   stuOutSave: 'share', stuOutMoment: 'share', stuOutBoard: 'share', stuOutCheer: 'share', stuWheelSave: 'wheel' };
@@ -21913,7 +21930,7 @@ async function stuBootOut_(s, cand, d, view) {
   const mentors = await stuMentors_(), me = stuMe_(s, cand, d), myTeams = await stuOutreach_(cand, s.id);
   return { ok: true, student: true, staff: me,
     profile: { email: s.email || '', mentorStatus: d.mentorStatus || '', sex: cleanSex_(d.sex), personality: ownPersonality_(stuRec_(d)), gstrengths: ownGStrengths_(stuRec_(d)) },
-    roster: mentors, logs: logsFor_(d.logs || [], s.id), habits: habitsOf_(stuRec_(d)), bibleDay: d.bibleDay || 0,
+    roster: mentors, logs: view ? fastKept_(logsFor_(d.logs || [], s.id)) : logsFor_(d.logs || [], s.id), habits: habitsOf_(stuRec_(d)).filter(function (h) { return !view || h.id !== 'fast'; }), bibleDay: d.bibleDay || 0,
     goals: goalsFor_(d.goals || [], s.id), checkins: [], mentees: [], mentorRequests: [], smartGoals: [], tasks: [], oneOnOnes: [], broadcasts: [],
     libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null,
     classmates: viewOn_(await viewAccess_(), 'student', 'class') ? await stuClassmates_(cand, s.id) : null,   // my class and their strengths (Dec 2026)
@@ -22151,7 +22168,7 @@ async function studentCall(username, pin, fn, args) {
   }
   if (fn === 'saveMyHabits') {
     const day = finiteNum_(args[1], 0, 365);
-    if (args[0] !== undefined) d.habits = cleanHabitConfig_(args[0]);
+    if (args[0] !== undefined) setHabits_(d, args[0]);
     if (day !== null) d.bibleDay = day;
     await save();
     return { ok: true, habits: habitsOf_(rec()), bibleDay: d.bibleDay || 0 };
@@ -25510,8 +25527,8 @@ const GAME_PTS = { open: 5, habit: 3, habitDayCap: 15, goalsSet: 15, goalsPct: 2
 const HOLIDAY_FROM = '11-15', HOLIDAY_TO = '12-27', HOLIDAY_GAP_MS = 30 * 1000, HOLIDAY_KEEP_DAYS = 60;
 const SANTA_GAP_MS = 60 * 1000;
 const FIRE_FROM = '12-28', FIRE_TO = '12-31', FIRE_GAP_MS = 15 * 1000;   // the New Year look's days (NY_FROM / NY_TO, 20-game.js)
-/* The fasting look and its game, Bible Workout (teams/102-fastgame.js; the same days and the same least score there, BW_*). */
-const SWIPE_FROM = '01-01', SWIPE_TO = '01-31', SWIPE_MIN = 100, SWIPE_MAX = 9999, SWIPE_GAP_MS = 12 * 1000;
+/* The fasting look (teams/102-fastlook.js; the same days there, FST_FROM / FST_TO). */
+const SWIPE_FROM = '01-01', SWIPE_TO = '01-31', SWIPE_GAP_MS = 4 * 1000;
 function objOf_(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
 function swipeSeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= SWIPE_FROM && md <= SWIPE_TO; }
 function fireSeason_(today) { const md = String(today || baseToday_()).slice(5, 10); return md >= FIRE_FROM && md <= FIRE_TO; }
@@ -25696,7 +25713,7 @@ function gameScore_(src, people, from, today) {
     for (let i = 0; i < 7; i++) { const d = icsDay_(from, i); week += d > today ? '-' : (u[d] ? '1' : '0'); }
     return { id: x.id, pts: pts, streak: streak, week: week, parts: parts, books: (P[x.id] || {}).book || 0, booksYear: booksYear[x.id] || 0, dept: deptOf_(x) || '', ministry: x.ministry || '' };
   });
-  return { all: all, used: used, catches: catches, santas: santas, fires: fires, swipes: swipes, bests: objOf_(hol.swipeBest) };
+  return { all: all, used: used, catches: catches, santas: santas, fires: fires, swipes: swipes };
 }
 async function gameBoard_(s, staff, campus) {
   if (!s || isApplicant_(s)) return null;
@@ -25732,7 +25749,7 @@ async function gameBoard_(s, staff, campus) {
     me: mine ? { pts: mine.pts, streak: mine.streak, week: mine.week, parts: mine.parts, rank: mine.rank, all: mine.all, allRank: mine.allRank } : null,
     holiday: holidaySeason_(today) ? { left: Math.max(0, GAME_PTS.holidayDayCap - Math.floor(Number(((catches[s.id] || {})[today])) || 0)) } : null,
     fire: fireSeason_(today) ? { left: Math.max(0, GAME_PTS.fireDayCap - Math.floor(Number(((sc.fires[s.id] || {})[today])) || 0)) } : null,
-    swipe: swipeSeason_(today) ? swipeGlance_(s, people, sc, today) : null,
+    swipe: swipeSeason_(today) ? { left: Math.max(0, GAME_PTS.swipeDayCap - Math.floor(Number(objOf_(sc.swipes[s.id])[today]) || 0)) } : null,
     santa: holidaySeason_(today) ? { left: Math.max(0, GAME_PTS.santaDayCap - Math.floor(Number(((santas[s.id] || {})[today])) || 0)) } : null
   };
 }
@@ -25784,38 +25801,30 @@ async function catchFirework(username, pin) {
   if (!lucky) return { ok: true, left: res.left, pts: 0 };
   return { ok: true, left: res.left, pts: GAME_PTS.fire, game: await gameBoard_(s, await getStaff_(), s.campus) };
 }
-/* Bible Workout (January's fasting look, Jan 2027, Uriah: "a little fruit ninja kind of game … cut cheeseburgers and soda pop and
-   unhealthy things for points … swipe the bad things and poke the good things"). The round is played on the phone, which says what
-   it scored; the server holds the points: staff only, in the season, a round of SWIPE_MIN or more, swipeDayCap of them a day, not two
-   within SWIPE_GAP_MS. A best score is for fun and is this year's only.
-   holidayCatch.swipe = { staffId: { 'YYYY-MM-DD': n } }, swipeLast = { staffId: ms }, swipeBest = { staffId: { n, d } }. */
-function swipeGlance_(s, people, sc, today) {
-  const best = function (id) { const b = objOf_(sc.bests[id]); return String(b.d || '').slice(0, 4) === today.slice(0, 4) ? Math.max(0, Math.min(SWIPE_MAX, Math.floor(Number(b.n) || 0))) : 0; };
-  return { left: Math.max(0, GAME_PTS.swipeDayCap - Math.floor(Number(objOf_(sc.swipes[s.id])[today]) || 0)), min: SWIPE_MIN, best: best(s.id),
-    top: people.map(function (x) { return { id: x.id, n: best(x.id) }; }).filter(function (x) { return x.n > 0; })
-      .sort(function (a, b) { return b.n - a.n || (a.id < b.id ? -1 : 1); }).slice(0, 5) };
-}
-async function swipeDone(username, pin, score) {
+/* January's fasting look (Jan 2027, Uriah: "swipe the bad things in your life, like scrolling, social media … a can of soda or Netflix …
+   poke the ones that are good and you lose points if you [slice them]"): now and then something cruises across the page. 'good' = one sliced
+   that should be, or a good one tapped: 5 points, swipeDayCap a day; 'oops' = a good one sliced: takes one of today's back, never below none.
+   The page can't prove what it drew, so the server holds the line: staff only, in the season, not two within SWIPE_GAP_MS.
+   holidayCatch.swipe = { staffId: { 'YYYY-MM-DD': n } }, swipeLast = { staffId: ms }. */
+async function fastSwipe(username, pin, what) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
-  const today = baseToday_();
+  const today = baseToday_(), oops = what === 'oops';
+  if (!oops && what !== 'good') return { ok: false, err: 'bad_kind' };
   if (!swipeSeason_(today)) return { ok: false, err: 'season' };
-  const n = Math.floor(Number(score));
-  if (!isFinite(n) || n < 0 || n > SWIPE_MAX) return { ok: false, err: 'bad_score' };
   const now = Date.now(), from = icsDay_(today, -HOLIDAY_KEEP_DAYS);
   const res = await mutateKey_('holidayCatch', {}, function (d) {
-    ['swipe', 'swipeLast', 'swipeBest'].forEach(function (k) { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
-    const mine = d.swipe[s.id] = objOf_(d.swipe[s.id]), had = Math.floor(Number(mine[today]) || 0), b = objOf_(d.swipeBest[s.id]);
-    const newBest = n > 0 && (String(b.d || '').slice(0, 4) !== today.slice(0, 4) || n > (Number(b.n) || 0));
-    const won = n >= SWIPE_MIN && had < GAME_PTS.swipeDayCap && now - (Number(d.swipeLast[s.id]) || 0) >= SWIPE_GAP_MS;
-    if (!won && !newBest) return { abort: true, ok: true, won: false, best: false };
-    if (won) { mine[today] = had + 1; d.swipeLast[s.id] = now; }
-    if (newBest) d.swipeBest[s.id] = { n: n, d: today };
+    ['swipe', 'swipeLast'].forEach(function (k) { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
+    const mine = d.swipe[s.id] = objOf_(d.swipe[s.id]), n = Math.max(0, Math.floor(Number(mine[today]) || 0));
+    if (oops ? n < 1 : n >= GAME_PTS.swipeDayCap) return { abort: true, ok: true, pts: 0 };
+    if (!oops && now - (Number(d.swipeLast[s.id]) || 0) < SWIPE_GAP_MS) return { abort: true, ok: true, pts: 0 };
+    mine[today] = n + (oops ? -1 : 1); if (!oops) d.swipeLast[s.id] = now;
     Object.keys(mine).forEach(function (k) { if (!isDate_(k) || k < from) delete mine[k]; });
-    return { ok: true, won: won, best: newBest };
+    return { ok: true, pts: oops ? -GAME_PTS.swipe : GAME_PTS.swipe };
   });
   if (!res || !res.ok) return res || { ok: false };
-  return { ok: true, pts: res.won ? GAME_PTS.swipe : 0, best: !!res.best, game: await gameBoard_(s, await getStaff_(), s.campus) };
+  if (!res.pts) return { ok: true, pts: 0 };
+  return { ok: true, pts: res.pts, game: await gameBoard_(s, await getStaff_(), s.campus) };
 }
 /* Santa caught (the page flies him across the screen when the app is opened, in the holiday season). Same line as
    the holiday catch: staff only, in season, santaDayCap a day, not two within SANTA_GAP_MS. Kept in holidayCatch
@@ -30208,7 +30217,7 @@ async function projCardDone_(campus, cardId, s, line) {
    many there ever were); chatIdx = {room: {n, at, by, text}} for what is new, read with the boot; chatSeen:<staffId> = {rooms: {room: n}, pings}; a photo
    chatPh:<message id>. Quiet: a phone buzzes only for an @name or a reply (pushNow_, with no words of the message: lock screens are read by others).
    Staff only (gptAuth_), and while in beta only those betaOk_ lets in — so an @name can only be someone who can open it. Never in the Claude connector. */
-const CHAT_MAX = { text: 2000, keep: 1000, page: 80, more: 400, photo: 900 * 1024, at: 20, minute: 25 }, CHAT_EMOJI = ['👍', '❤️', '🙏', '😂', '🎉'];
+const CHAT_MAX = { text: 2000, keep: 1000, page: 80, more: 1000, pins: 3, hits: 40, photo: 900 * 1024, at: 20, minute: 25 }, CHAT_EMOJI = ['👍', '❤️', '🙏', '😂', '🎉'];
 function chatKey_(room) { return /^(lead\|(siemreap|poipet)|(project|rock)\|[A-Za-z0-9_-]{1,80})$/.test(room) ? 'chat:' + room : ''; }
 async function chatAuth_(username, pin) {
   const s = await gptAuth_(username, pin); if (!s) return { out: { ok: false, err: 'auth' } };
@@ -30256,7 +30265,31 @@ async function chatOut_(s, room, r, d, more) {
   staff.forEach(function (p) { if (want[p.id]) names[p.id] = p.name || ''; });
   /* an answer to a message further back than this page still shows what it answers */
   const quotes = {}; l.forEach(function (m) { if (m.re && !l.some(function (y) { return y.id === m.re; })) { const q = d.msgs.find(function (y) { return y.id === m.re; }); if (q) { quotes[q.id] = { by: q.by, text: q.gone ? '' : (q.text || '📷').slice(0, 120) }; const p = staff.find(function (y) { return y.id === q.by; }); if (p) names[p.id] = p.name || ''; } } });
-  return { ok: true, room: room, kind: r.kind, title: r.title, campus: r.campus, rev: d.rev, n: d.n, older: d.msgs.length > l.length, msgs: l.map(function (m) { return chatMsgOut_(m, s); }), names: names, quotes: quotes, canRemove: !!s.isAdmin };
+  const pins = chatPins_(d).map(function (m) { const p = staff.find(function (y) { return y.id === m.by; }); if (p) names[p.id] = p.name || ''; return { id: m.id, by: m.by, text: (m.text || '📷').slice(0, 120) }; });
+  return { ok: true, room: room, kind: r.kind, title: r.title, campus: r.campus, rev: d.rev, n: d.n, older: d.msgs.length > l.length, msgs: l.map(function (m) { return chatMsgOut_(m, s); }), names: names, quotes: quotes, pins: pins, canRemove: !!s.isAdmin };
+}
+/* pinned on top of the room, the newest pin first: messages that are still there */
+function chatPins_(d) { return (Array.isArray(d.pins) ? d.pins : []).map(function (id) { return d.msgs.find(function (m) { return m.id === id && !m.gone; }); }).filter(Boolean).slice(0, CHAT_MAX.pins); }
+/* words in this room, newest first */
+async function chatFind(username, pin, room, q) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  if (!await chatRoom_(a.s, room)) return { ok: false, err: 'not_found' };
+  q = str_(q, 80).toLowerCase(); if (q.length < 2) return { ok: true, hits: [] };
+  const names = {}, staff = await getStaff_(), name = function (id) { if (names[id] === undefined) names[id] = (staff.find(function (p) { return p.id === id; }) || {}).name || ''; return names[id]; };
+  const all = chatShape_(await readJSON(chatKey_(room), {})).msgs.filter(function (m) { return !m.gone && ((m.text || '').toLowerCase().indexOf(q) > -1 || name(m.by).toLowerCase().indexOf(q) > -1); });
+  return { ok: true, hits: all.slice(-CHAT_MAX.hits).reverse().map(function (m) { return { id: m.id, by: m.by, name: name(m.by), at: m.at, text: m.text || '📷' }; }), n: all.length };
+}
+/* who has had this message on their screen, and who not yet: asked only when someone looks */
+async function chatSeenBy(username, pin, room, id) {
+  const a = await chatAuth_(username, pin); if (a.out) return a.out;
+  if (!await chatRoom_(a.s, room)) return { ok: false, err: 'not_found' };
+  const d = chatShape_(await readJSON(chatKey_(room), {})), i = d.msgs.findIndex(function (m) { return m.id === id && !m.gone; }); if (i < 0) return { ok: false, err: 'not_found' };
+  const at = d.n - (d.msgs.length - 1 - i), by = d.msgs[i].by, staff = await getStaff_(), yes = [], no = [];
+  await Promise.all((await chatPeople_(room)).filter(function (p) { return p !== by; }).map(async function (p) {
+    const r = (await readJSON('chatSeen:' + p, {})).rooms || {}, n = Number(r[room] !== undefined ? r[room] : d.was ? r[d.was] : 0) || 0;
+    (n >= at ? yes : no).push((staff.find(function (y) { return y.id === p; }) || {}).name || '');
+  }));
+  return { ok: true, yes: yes.sort(), no: no.sort() };
 }
 async function chatRooms(username, pin) {
   const a = await chatAuth_(username, pin); if (a.out) return a.out;
@@ -30302,9 +30335,10 @@ async function chatSend(username, pin, room, x) {
     for (const m of old) if (m.photo) await chatPhotoDrop_(m.id);
     await chatIdxPut_(room, doc);
     /* the ones it is for: named with an @, or answered — only people who can open this room */
-    const want = (Array.isArray(x.at) ? x.at : []).slice(0, CHAT_MAX.at).map(String), re = to && to.by !== s.id ? to.by : '';
-    if (want.length || re) {
-      const can = await chatPeople_(room), names = r.kind === 'lead' ? null : r.title;
+    let want = (Array.isArray(x.at) ? x.at : []).slice(0, CHAT_MAX.at).map(String); const all = /(^|\s)@everyone(?![\w-])/i.test(text), re = to && to.by !== s.id ? to.by : '';
+    if (want.length || re || all) {
+      const can = await chatPeople_(room); if (all) want = can.slice();   // @everyone: everyone who can open this room
+      const names = r.kind === 'lead' ? null : r.title;
       for (const pid of want.concat(re ? [re] : []).filter(function (v, i, l) { return v !== s.id && l.indexOf(v) === i && can.indexOf(v) > -1; })) {
         await chatSeenPut_(pid, function (y) { y.pings = y.pings.concat([{ room: room, id: id, by: s.id, at: now, re: want.indexOf(pid) < 0 }]).slice(-20); return { ok: true }; });
         await pushNow_(pid, want.indexOf(pid) > -1 ? 'chatAt' : 'chatRe', function (lang) { return { name: s.name, room: names || (lang === 'km' ? 'ការជជែកថ្នាក់ដឹកនាំ' : 'the Campus Leadership chat') }; }, 'teams.html?view=chat&room=' + encodeURIComponent(room));
@@ -30315,7 +30349,7 @@ async function chatSend(username, pin, room, x) {
   return Object.assign(await chatOut_(s, room, r, doc, x.more === true), { sent: w.again ? undefined : id });
 }
 async function chatPhotoDrop_(id) { try { await store().delete('chatPh:' + id); } catch (e) { /* left behind: no message points to it */ } }
-/* op: react (v an emoji: on, and off again) · edit (v the new words; my own) · remove (my own, or an admin's to take down) · task (v the GP task made from it) */
+/* op: react (v an emoji: on, and off again) · pin (on, and off again; the newest three) · edit (v the new words; my own) · remove (my own, or an admin's to take down) · task (v the GP task made from it) */
 async function chatDo(username, pin, room, id, op, v, more) {
   const a = await chatAuth_(username, pin); if (a.out) return a.out;
   const s = a.s, r = await chatRoom_(s, room); if (!r) return { ok: false, err: 'not_found' };
@@ -30330,7 +30364,9 @@ async function chatDo(username, pin, room, id, op, v, more) {
       const text = typeof v === 'string' ? v.trim() : ''; if (m.by !== s.id) return no('not_authorized'); if (!text && !m.photo) return no('empty'); if (text.length > CHAT_MAX.text) return no('too_long');
       m.text = text; m.edited = now;
     } else if (op === 'remove') {
-      if (m.by !== s.id && !s.isAdmin) return no('not_authorized'); pic = !!m.photo; m.gone = { by: s.id, at: now }; delete m.text; delete m.photo; delete m.react; delete m.task;
+      if (m.by !== s.id && !s.isAdmin) return no('not_authorized'); pic = !!m.photo; m.gone = { by: s.id, at: now }; delete m.text; delete m.photo; delete m.react; delete m.task; d.pins = (d.pins || []).filter(function (y) { return y !== id; });
+    } else if (op === 'pin') {
+      const l = chatPins_(d).map(function (y) { return y.id; }); d.pins = l.indexOf(id) > -1 ? l.filter(function (y) { return y !== id; }) : [id].concat(l).slice(0, CHAT_MAX.pins);
     } else if (op === 'task') m.task = str_(v, 60) || ''; else return no('bad_op');
     d.rev++; return { ok: true };
   });
@@ -32728,7 +32764,7 @@ const DEMO_USER = 'demo', DEMO_PIN = '0000';
 const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
 const DEMO_WRITES = ['gpTasksPutAway', 'saveRock', 'rockNoteTasks', 'saveProject', 'deleteProject', 'saveIssue', 'deleteIssue', 'issueMove', 'projConvert', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'gpTaskNudge', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
-  'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchFirework', 'swipeDone', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
+  'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchFirework', 'fastSwipe', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea', 'saveMyLove',
   'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'guestPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
   'tickOneOnOneFollowUp', 'updateProfile', 'uploadPhoto', 'savePhotoThumb'];
@@ -37487,6 +37523,8 @@ const HANDLERS = {
   chatRooms: function (a) { return chatRooms(a[0], a[1]); },
   chatGet: function (a) { return chatGet(a[0], a[1], String(a[2] || ''), a[3]); },
   chatSend: function (a) { return chatSend(a[0], a[1], String(a[2] || ''), a[3]); },
+  chatFind: function (a) { return chatFind(a[0], a[1], String(a[2] || ''), a[3]); },
+  chatSeenBy: function (a) { return chatSeenBy(a[0], a[1], String(a[2] || ''), String(a[3] || '')); },
   chatDo: function (a) { return chatDo(a[0], a[1], String(a[2] || ''), String(a[3] || ''), String(a[4] || ''), a[5], a[6]); },
   chatPhoto: function (a) { return chatPhoto(a[0], a[1], String(a[2] || ''), String(a[3] || '')); },
   connectInfo: function (a) { return connectInfo(a[0], a[1], a[2]); },
@@ -37634,7 +37672,7 @@ const HANDLERS = {
   getGame: function (a) { return getGame(a[0], a[1], a[2]); },
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },
-  swipeDone: function (a) { return swipeDone(a[0], a[1], a[2]); },
+  fastSwipe: function (a) { return fastSwipe(a[0], a[1], a[2]); },
   catchFirework: function (a) { return catchFirework(a[0], a[1]); },
   secretSantaDraw: function (a) { return secretSantaDraw(a[0], a[1]); },
   secretSantaWho: function (a) { return secretSantaWho(a[0], a[1], a[2]); },

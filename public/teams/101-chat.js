@@ -10,9 +10,11 @@
      out of sight; nothing new is a very short answer. That is the whole cost: nothing is asked when no chat is open.
    - A message: words, one photo (made small on the phone), an answer to another (↩), @names, five reactions, ✅ Make a task (into the project, or the
      Leadership team's list), ✏️ my own, 🗑 my own or an admin's to take down ("removed by" stays).
-   - Quiet: a phone buzzes for an @name or an answer to me; everything else is a dot.
+   - 📌 up to three pinned on top, 🔍 words or a name in this chat, 👁 who has seen a message (asked only when looked at), @everyone.
+   - Quiet: a phone buzzes for an @name, @everyone or an answer to me; everything else is a dot.
    Server: "Team chat" in api.js. Words {en, km}; the Khmer is a draft. */
 var CHT_TX={
+  find:{en:'Search this chat',km:'ស្វែងរកក្នុងការជជែកនេះ'}, findNone:{en:'Nothing found.',km:'រកមិនឃើញទេ។'}, pin:{en:'Pin',km:'ខ្ទាស់'}, unpin:{en:'Unpin',km:'ដកខ្ទាស់'}, pinned:{en:'Pinned',km:'បានខ្ទាស់'}, seen:{en:'Seen by',km:'បានឃើញដោយ'}, seenY:{en:'Seen: {n}',km:'បានឃើញ៖ {n}'}, seenN:{en:'Not yet: {n}',km:'មិនទាន់៖ {n}'}, all:{en:'everyone in this chat',km:'ទាំងអស់គ្នាក្នុងការជជែកនេះ'},
   t:{en:'Team chat',km:'ការជជែកក្រុម'}, chat:{en:'Chat',km:'ជជែក'}, nNew:{en:'{n} new',km:'ថ្មី {n}'}, lead:{en:'Campus Leadership',km:'ថ្នាក់ដឹកនាំមូលដ្ឋាន'},
   whoLead:{en:'Campus Leadership and admins can read this.',km:'ថ្នាក់ដឹកនាំមូលដ្ឋាន និងអ្នកគ្រប់គ្រងអាចអានបាន។'}, whoProj:{en:'Everyone who can open this project can read this.',km:'អ្នកណាដែលបើកគម្រោងនេះបាន អាចអានបាន។'}, whoRock:{en:'Everyone who can work on this rock can read this.',km:'អ្នកណាដែលធ្វើការលើថ្មធំនេះបាន អាចអានបាន។'},
   beta:{en:'In beta: only leaders and admins for now.',km:'កំពុងសាកល្បង៖ សម្រាប់តែអ្នកដឹកនាំ និងអ្នកគ្រប់គ្រងសិន។'}, listSub:{en:'Each project has its own chat: open the project and tap 💬.',km:'គម្រោងនីមួយៗមានការជជែករបស់វា៖ បើកគម្រោង ហើយចុច 💬។'},
@@ -51,7 +53,7 @@ function chtNotifItems_(){ if(!chtOn_()) return []; return (chtGl_().pings||[]).
 function chtRoot_(){ var r=document.getElementById('chtRoot'); if(!r){ r=document.createElement('div'); r.id='chtRoot'; document.body.appendChild(r); } return r; }
 function chtDraft_(room, v){ var a={}; try { a=JSON.parse(lsGet('gp-chat-draft')||'{}')||{}; } catch(e){} var k=S.auth.user+'/'+room; if(v===undefined) return a[k]||''; if(v) a[k]=v; else delete a[k]; lsSet('gp-chat-draft', JSON.stringify(a)); }
 function chtOpen_(room){
-  if(!chtOn_()) return; var T=chtT_(); chtStop_(); T.open=true; T.room=room||''; T.d=null; T.err=''; T.act=T.re=T.edit=T.pic=''; T.sheet=null; T.newFrom=''; T.last=Date.now(); T.from=document.activeElement;
+  if(!chtOn_()) return; var T=chtT_(); chtStop_(); T.open=true; T.room=room||''; T.d=null; T.err=''; T.act=T.re=T.edit=T.pic=T.seenOf=T.jump=''; T.sheet=T.find=null; T.pinAt=0; T.newFrom=''; T.last=Date.now(); T.from=document.activeElement;
   document.body.classList.add('chtOn'); chtDraw_();
   if(room) chtAsk_(true); else chtRooms_();
 }
@@ -72,14 +74,14 @@ function chtTake_(r){
   else if(chtNew_(r.room)){ var k=r.msgs.length-chtNew_(r.room); T.newFrom=(r.msgs[Math.max(0, k)]||{}).id||''; }   // where the new ones begin, until it is closed
   var g=chtGl_(); delete (g.rooms||{})[r.room]; g.pings=(g.pings||[]).filter(function(p){ return p.room!==r.room; });
   T.out=T.out.filter(function(m){ return m.room!==r.room || !r.msgs.some(function(x){ return x.rid===m.rid; }); }); chtOutKeep_();
-  T.d=r; T.err=''; if(was) chtList_(); else chtDraw_(); return true;
+  T.d=r; T.err=''; if(was) chtList_(); else chtDraw_(); if(T.jump) chtJump_(T.jump, true); return true;
 }
 
 /* ---------- drawing ---------- */
 function chtWhen_(iso){ var d=new Date(iso); return d.toLocaleTimeString(LANG==='km'?'km-KH':'en-US', { hour:'numeric', minute:'2-digit' }); }
 function chtDay_(iso){ var d=new Date(iso), a=new Date(), y=new Date(Date.now()-864e5), s=function(x){ return x.toDateString(); }; return s(d)===s(a) ? cht_('today') : s(d)===s(y) ? cht_('yest') : d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { weekday:'short', day:'numeric', month:'short' }); }
 function chtWords_(text){   // safe words: links open, @names stand out. Cut up first, each piece made safe on its own
-  var ids=chtNamed_(text), names=ids.map(function(id){ return gptPerson_(id).name; }), h='', put=function(x){ var out=[{ s:x }]; names.forEach(function(n){ out=out.reduce(function(l, p){ if(p.h) return l.concat([p]); p.s.split('@'+n).forEach(function(q, i){ if(i) l.push({ h:'<b class="chtAt'+(n===S.me.name?' me':'')+'">@'+esc(n)+'</b>' }); l.push({ s:q }); }); return l; }, []); }); return out.map(function(p){ return p.h || esc(p.s); }).join(''); };
+  var ids=chtNamed_(text), names=ids.map(function(id){ return gptPerson_(id).name; }), h='', put=function(x){ var out=[{ s:x }]; names.concat(/@everyone\b/.test(text) ? ['everyone'] : []).forEach(function(n){ out=out.reduce(function(l, p){ if(p.h) return l.concat([p]); p.s.split('@'+n).forEach(function(q, i){ if(i) l.push({ h:'<b class="chtAt'+(n===S.me.name || n==='everyone' ? ' me' : '')+'">@'+esc(n)+'</b>' }); l.push({ s:q }); }); return l; }, []); }); return out.map(function(p){ return p.h || esc(p.s); }).join(''); };
   var re=/https?:\/\/[^\s<>"'“”]+/g, at=0, m; text=String(text||'');
   while((m=re.exec(text))){ var u=m[0].replace(/[.,;:!?)\]]+$/, ''); h+=put(text.slice(at, m.index))+'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a>'; at=m.index+u.length; }
   return (h+put(text.slice(at))).replace(/\n/g, '<br>');
@@ -92,7 +94,7 @@ function chtDraw_(){
     else h+=T.err ? '<p class="sub">'+esc(cht_(T.err))+'</p><button class="btn ghost" data-cht="again">'+esc(cht_('again'))+'</button>' : '<p class="sub">'+esc(cht_('load'))+'</p>';
     chtRoot_().innerHTML='<div class="chtPage" role="dialog" aria-modal="true" aria-label="'+esc(cht_('t'))+'">'+h+'</div></div>'; return;
   }
-  var d=T.d; h='<div class="chtHead"><button class="chtX" data-cht="'+(T.viaList?'list':'close')+'" aria-label="'+esc(cht_('back'))+'">‹</button><div class="chtHT"><b>'+esc(d ? (d.kind==='lead'?'⭐ ':d.kind==='rock'?'🪨 ':'📁 ')+chtTitle_(d) : cht_('t'))+'</b><small>'+esc(d ? cht_(d.kind==='lead'?'whoLead':d.kind==='rock'?'whoRock':'whoProj') : '')+'</small></div></div><div id="chtNote"></div><div class="chtBody" id="chtList">';
+  var d=T.d; h='<div class="chtHead"><button class="chtX" data-cht="'+(T.viaList?'list':'close')+'" aria-label="'+esc(cht_('back'))+'">‹</button><div class="chtHT"><b>'+esc(d ? (d.kind==='lead'?'⭐ ':d.kind==='rock'?'🪨 ':'📁 ')+chtTitle_(d) : cht_('t'))+'</b><small>'+esc(d ? cht_(d.kind==='lead'?'whoLead':d.kind==='rock'?'whoRock':'whoProj') : '')+'</small></div>'+(d ? '<button class="chtX" data-cht="find" aria-label="'+esc(cht_('find'))+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>' : '')+'</div><div id="chtFind"></div><div id="chtPins"></div><div id="chtNote"></div><div class="chtBody" id="chtList">';
   if(!d) h+=T.err ? '<p class="sub">'+esc(cht_(T.err))+'</p>'+(T.err==='closed' ? '' : '<button class="btn ghost" data-cht="again">'+esc(cht_('again'))+'</button>') : '<p class="sub">'+esc(cht_('load'))+'</p>';
   h+='</div>'+(d ? '<div id="chtAtBox" role="listbox"></div><div id="chtOver"></div><div class="chtIn"><button class="chtIc" data-cht="pic" aria-label="'+esc(cht_('photo'))+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>'+
     '<textarea id="chtText" rows="1" maxlength="2000" placeholder="'+esc(cht_('write'))+'" aria-label="'+esc(cht_('write'))+'"></textarea><button class="chtSend" data-cht="send" aria-label="'+esc(cht_('send'))+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.400 20.400 21.500 12 3.400 3.600 3.400 10.200 15 12 3.400 13.800z"/></svg></button><input type="file" id="chtFile" accept="image/*" hidden></div>' : '')+'<div id="chtSheet"></div>';
@@ -119,12 +121,13 @@ function chtMsgHtml_(m, prev){
     (m.wait ? '<button class="chtWait" data-chtretry="'+esc(m.rid)+'"'+(m.fail?'':' disabled')+'>'+esc(cht_(m.fail?'fail':'sending'))+'</button>' : '<button class="chtMore" data-chtact="'+esc(m.id)+'" aria-expanded="'+(T.act===m.id)+'" aria-label="'+esc(cht_('opts'))+'">⋯</button>')+'</div>';
   var R=m.react||{}, ks=CHT_EMO.filter(function(e){ return R[e]; });
   if(ks.length) h+='<div class="chtRe">'+ks.map(function(e){ return '<button class="'+(R[e].indexOf(S.me.id)>-1?'on':'')+'" data-chtre="'+esc(m.id+'|'+e)+'" aria-pressed="'+(R[e].indexOf(S.me.id)>-1)+'" title="'+esc(R[e].map(function(i){ return firstName_(chtName_(i)); }).join(', '))+'">'+e+' '+R[e].length+'</button>'; }).join('')+'</div>';
-  if(T.act===m.id && !m.wait) h+='<div class="chtActs"><div class="chtEmo">'+CHT_EMO.map(function(e){ return '<button data-chtre="'+esc(m.id+'|'+e)+'" aria-label="'+e+'">'+e+'</button>'; }).join('')+'</div><div class="gdActs"><button class="gdPill" data-chtdo="re">↩ '+esc(cht_('reply'))+'</button><button class="gdPill" data-chtdo="task">✅ '+esc(cht_('task'))+'</button>'+(mine ? '<button class="gdPill" data-chtdo="edit">✏️ '+esc(cht_('edit'))+'</button>' : '')+(mine || d.canRemove ? '<button class="gdPill" data-chtdo="rm">🗑 '+esc(cht_('rm'))+'</button>' : '')+'</div></div>';
+  if(T.act===m.id && !m.wait) h+='<div class="chtActs"><div class="chtEmo">'+CHT_EMO.map(function(e){ return '<button data-chtre="'+esc(m.id+'|'+e)+'" aria-label="'+e+'">'+e+'</button>'; }).join('')+'</div><div class="gdActs"><button class="gdPill" data-chtdo="re">↩ '+esc(cht_('reply'))+'</button><button class="gdPill" data-chtdo="pin">📌 '+esc(cht_(chtPinned_(m.id)?'unpin':'pin'))+'</button><button class="gdPill" data-chtdo="seen">👁 '+esc(cht_('seen'))+'</button><button class="gdPill" data-chtdo="task">✅ '+esc(cht_('task'))+'</button>'+(mine ? '<button class="gdPill" data-chtdo="edit">✏️ '+esc(cht_('edit'))+'</button>' : '')+(mine || d.canRemove ? '<button class="gdPill" data-chtdo="rm">🗑 '+esc(cht_('rm'))+'</button>' : '')+'</div>'+(T.seenOf===m.id ? '<p class="chtSeen" role="status">'+(T.seen ? (T.seen.yes.length ? '👁 '+esc(cht_('seenY',{ n:T.seen.yes.map(firstName_).join(', ') })) : '')+(T.seen.no.length ? (T.seen.yes.length ? '<br>' : '')+esc(cht_('seenN',{ n:T.seen.no.map(firstName_).join(', ') })) : '') : '…')+'</p>' : '')+'</div>';
   return h+'</div>';
 }
 function chtList_(toEnd){
   var T=chtT_(), d=T.d, L=document.getElementById('chtList'); if(!L || !d) return; var low=toEnd || L.scrollHeight-L.scrollTop-L.clientHeight<120, hold=null, day='', prev=null, h='';
   if(!low) Array.prototype.some.call(L.querySelectorAll('.chtMsg'), function(x){ if(x.offsetTop+x.offsetHeight>L.scrollTop+L.offsetTop-L.offsetTop*(x.offsetParent===L?1:0)){ hold={ id:x.getAttribute('data-chtmsg'), y:x.getBoundingClientRect().top }; return true; } });
+  chtPins_();
   if(d.older && !T.more) h+='<button class="linkbtn chtOlder" data-cht="older">'+esc(cht_('older'))+'</button>';
   d.msgs.concat(T.out.filter(function(m){ return m.room===T.room; })).forEach(function(m){ var k=chtDay_(m.at); if(k!==day){ h+='<div class="chtDay"><span>'+esc(k)+'</span></div>'; day=k; prev=null; } if(m.id && m.id===T.newFrom){ h+='<div class="chtDay fresh"><span>'+esc(cht_('fresh'))+'</span></div>'; prev=null; } h+=chtMsgHtml_(m, prev); prev=m; });
   L.innerHTML=h || '<p class="sub chtNone">'+esc(cht_('none'))+'</p>';
@@ -144,12 +147,44 @@ function chtShrink_(file, cb){ var u=URL.createObjectURL(file), i=new Image(); i
   i.onload=function(){ var k=Math.min(1, 1280/Math.max(i.width, i.height)), c=document.createElement('canvas'), q=0.75, b; c.width=Math.max(1, Math.round(i.width*k)); c.height=Math.max(1, Math.round(i.height*k)); var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
     do { b=c.toDataURL('image/jpeg', q).split(',')[1]||''; q-=0.12; } while(b.length>800*1024 && q>0.3); cb(b); }; i.src=u; }
 
+/* ---------- pinned, search, who has seen it ---------- */
+function chtPinned_(id){ return ((chtT_().d||{}).pins||[]).some(function(p){ return p.id===id; }); }
+function chtPins_(){   // one line on top; a tap goes to it, and the next tap to the next one
+  var T=chtT_(), o=document.getElementById('chtPins'), l=(T.d && T.d.pins)||[]; if(!o) return; var i=(T.pinAt||0)%(l.length||1), p=l[i];
+  o.innerHTML=p ? '<button class="chtOn2 chtPin" id="chtPin" data-chtjump="'+esc(p.id)+'" aria-label="'+esc(cht_('pinned')+': '+p.text)+'"><span>📌 <b>'+esc(firstName_(chtName_(p.by)))+'</b> '+esc(p.text)+'</span>'+(l.length>1 ? '<small>'+(i+1)+'/'+l.length+'</small>' : '')+'</button>' : '';
+}
+/* to a message: further back than this phone has, the longer look back is asked for first */
+function chtJump_(id, again){
+  var T=chtT_(), L=document.getElementById('chtList'), m=L && L.querySelector('[data-chtmsg="'+id+'"]'); T.jump='';
+  if(!m){ if(!again && T.d && T.d.older && !T.more){ T.jump=id; chtAsk_(false, true); } return; }
+  chtPins_(); var r=m.getBoundingClientRect(), b=L.getBoundingClientRect(); L.scrollTop+=r.top-b.top-Math.max(20, (b.height-r.height)/3); m.classList.add('chtHit'); setTimeout(function(){ m.classList.remove('chtHit'); }, 1800);
+}
+function chtFindDraw_(focus){
+  var T=chtT_(), o=document.getElementById('chtFind'); if(!o) return; if(!T.find){ o.innerHTML=''; return; }
+  o.innerHTML='<input type="search" id="chtQ" placeholder="'+esc(cht_('find'))+'" aria-label="'+esc(cht_('find'))+'" autocomplete="off" maxlength="80"><div id="chtHits"></div>';
+  var q=document.getElementById('chtQ'), tm; q.value=T.find.q; if(focus) q.focus();
+  q.oninput=function(){ T.find.q=q.value; clearTimeout(tm); tm=setTimeout(chtFindAsk_, 300); };
+  chtHits_();
+}
+function chtFindAsk_(){
+  var T=chtT_(), f=T.find, room=T.room; if(!f) return; var q=f.q.trim(); if(q.length<2){ f.r=null; chtHits_(); return; }
+  run('chatFind', [S.auth.user, S.auth.pin, room, q], function(r){ if(T.find!==f || T.room!==room || f.q.trim()!==q) return; f.r=r && r.ok ? r.hits : []; chtHits_(); }, function(){ if(T.find===f) showMsg(t('No connection — try again when you are online.')); });
+}
+function chtHits_(){
+  var f=chtT_().find, o=document.getElementById('chtHits'); if(!o || !f) return;
+  o.innerHTML=!f.r ? '' : f.r.length ? f.r.map(function(x){ return '<button class="chtHitRow" data-chtjump="'+esc(x.id)+'"><b>'+esc(firstName_(x.name))+'</b> <small>'+esc(chtDay_(x.at))+'</small><span>'+esc(x.text.slice(0, 160))+'</span></button>'; }).join('') : '<p class="sub" role="status">'+esc(cht_('findNone'))+'</p>';
+}
+function chtSeenAsk_(id){
+  var T=chtT_(), room=T.room; if(T.seenOf===id){ T.seenOf=''; chtList_(); return; } T.seenOf=id; T.seen=null; chtList_();
+  run('chatSeenBy', [S.auth.user, S.auth.pin, room, id], function(r){ if(T.seenOf!==id || T.room!==room) return; if(r && r.ok) T.seen=r; else { T.seenOf=''; showMsg(cht_('bad')); } chtList_(); }, function(){ if(T.seenOf===id){ T.seenOf=''; chtList_(); } showMsg(t('No connection — try again when you are online.')); });
+}
+
 /* ---------- writing ---------- */
 function chtAt_(){   // "@da" at the cursor: who it could be
   var T=chtT_(), x=document.getElementById('chtText'), b=document.getElementById('chtAtBox'); if(!x || !b) return; var m=/(^|\s)@([^\s@]{0,20})$/.exec(x.value.slice(0, x.selectionStart)), w=m ? m[2].toLowerCase() : '';
-  b.innerHTML=!m ? '' : (T.d.people||[]).filter(function(id){ return id!==S.me.id && (' '+gptPerson_(id).name.toLowerCase()).indexOf(' '+w)>-1; }).slice(0, 5).map(function(id){ return '<button role="option" data-chtat="'+esc(id)+'">'+avatarHtml(gptPerson_(id), 'gdFace')+esc(gptPerson_(id).name)+'</button>'; }).join('');
+  b.innerHTML=!m ? '' : (w && 'everyone'.indexOf(w)===0 || !w ? '<button role="option" data-chtat="*"><span class="chtAll" aria-hidden="true">📣</span>@everyone · '+esc(cht_('all'))+'</button>' : '')+(T.d.people||[]).filter(function(id){ return id!==S.me.id && (' '+gptPerson_(id).name.toLowerCase()).indexOf(' '+w)>-1; }).slice(0, 5).map(function(id){ return '<button role="option" data-chtat="'+esc(id)+'">'+avatarHtml(gptPerson_(id), 'gdFace')+esc(gptPerson_(id).name)+'</button>'; }).join('');
 }
-function chtPick_(id){ var x=document.getElementById('chtText'), i=x.selectionStart, a=x.value.slice(0, i).replace(/@[^\s@]{0,20}$/, '@'+gptPerson_(id).name+' '); x.value=a+x.value.slice(i); x.focus(); x.setSelectionRange(a.length, a.length); x.oninput(); }
+function chtPick_(id){ var x=document.getElementById('chtText'), i=x.selectionStart, a=x.value.slice(0, i).replace(/@[^\s@]{0,20}$/, '@'+(id==='*' ? 'everyone' : gptPerson_(id).name)+' '); x.value=a+x.value.slice(i); x.focus(); x.setSelectionRange(a.length, a.length); x.oninput(); }
 function chtSend_(){
   var T=chtT_(), x=document.getElementById('chtText'), v=x ? x.value.trim() : ''; if(!T.d) return;
   if(T.edit){ var id=T.edit; if(!v) return; T.edit=''; x.value=chtDraft_(T.room); chtGrow_(); chtOver_(); chtDo_(id, 'edit', v, null, function(){ if(T.edit || !document.getElementById('chtText')) return; T.edit=id; T.editText=v; T.re=''; document.getElementById('chtText').value=v; chtGrow_(); chtOver_(); }); return; }   // not saved: the new words come back into the box
@@ -191,15 +226,18 @@ document.addEventListener('click', function(e){
   if(b=c('[data-chtdo]')){ gpTap(); var on=T.d.msgs.filter(function(x){ return x.id===T.act; })[0], w=b.getAttribute('data-chtdo'); if(!on) return; var f=function(){ var x=document.getElementById('chtText'); if(x) x.focus(); };
     if(w==='re'){ T.re=on.id; T.edit=''; T.act=''; chtList_(); chtOver_(); f(); }
     else if(w==='edit'){ T.edit=on.id; T.editText=on.text; T.re=''; T.act=''; chtList_(); chtOver_(); document.getElementById('chtText').value=on.text; chtGrow_(); f(); }
+    else if(w==='pin') chtDo_(on.id, 'pin'); else if(w==='seen') chtSeenAsk_(on.id);
     else if(w==='rm'){ if(gpAsk_(cht_('rmQ'))) chtDo_(on.id, 'remove'); }
     else if(w==='task'){ var full=String(on.text||'').trim(); T.sheet={ id:on.id, full:full, title:full.split('\n')[0].slice(0, 200), who:'', rid:pjRid_() }; T.act=''; chtList_(); chtSheet_(); }
     return; }
+  if(b=c('[data-chtjump]')){ gpTap(); var j=b.getAttribute('data-chtjump'); if(b.id==='chtPin') T.pinAt=(T.pinAt||0)+1; else { T.find=null; chtFindDraw_(); } chtJump_(j); return; }
   if(k){ gpTap();
+    if(k==='find'){ T.find=T.find ? null : { q:'', r:null }; chtFindDraw_(true); return; }
     if(k==='close') chtClose_(); else if(k==='list'){ T.viaList=false; chtOpen_(''); } else if(k==='again'){ T.err=''; chtDraw_(); if(T.room) chtAsk_(true); else chtRooms_(); }
     else if(k==='older') chtAsk_(false, true); else if(k==='send') chtSend_(); else if(k==='pic') document.getElementById('chtFile').click(); else if(k==='unpic'){ T.pic=''; chtOver_(); } else if(k==='unre'){ T.re=''; chtOver_(); }
     else if(k==='unedit'){ T.edit=''; document.getElementById('chtText').value=chtDraft_(T.room); chtGrow_(); chtOver_(); } else if(k==='unsheet'){ T.sheet=null; chtSheet_(); } else if(k==='taskgo') chtTaskGo_();
     return; }
-  if((b=c('[data-chtact]')) || (b=c('.chtBub'))){ var r=b.closest('[data-chtmsg]').getAttribute('data-chtmsg'); if(!r || String(window.getSelection ? getSelection() : '')) return; gpTap(); T.act=T.act===r ? '' : r; chtList_(); var A=document.querySelector('.chtActs'); if(A && A.scrollIntoView) A.scrollIntoView({ block:'nearest' }); }
+  if((b=c('[data-chtact]')) || (b=c('.chtBub'))){ var r=b.closest('[data-chtmsg]').getAttribute('data-chtmsg'); if(!r || String(window.getSelection ? getSelection() : '')) return; gpTap(); T.act=T.act===r ? '' : r; T.seenOf=''; chtList_(); var A=document.querySelector('.chtActs'); if(A && A.scrollIntoView) A.scrollIntoView({ block:'nearest' }); }
 });
 document.addEventListener('keydown', function(e){ if(e.key!=='Escape') return; var T=S && S.cht; if(!T || !T.open) return; if(document.getElementById('askRoot') && document.getElementById('askRoot').innerHTML) return; if(document.getElementById('chtSheet') && document.getElementById('chtSheet').innerHTML){ T.sheet=null; chtSheet_(); } else if(T.act){ T.act=''; chtList_(); } else chtClose_(); });
 document.addEventListener('visibilitychange', function(){ var T=S && S.cht; if(!document.hidden && T && T.open && T.room){ T.last=Date.now(); chtStop_(); chtAsk_(); } });

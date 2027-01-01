@@ -268,7 +268,7 @@ function bindAwaiting_(){
    request (api.js) — so nothing real is read, and nothing is kept. The Library is the real one (its books are in the
    page). A bar on top says it's a preview, with Create my profile and Log in. gp-app-guest keeps it on the phone, as
    the guest mode before it did; if the preview can't load, the old guest tour (gpEnterGuestPlain_) takes over. */
-var DEMO_QUIET={ markSeen:1, savePhotoThumb:1, libSaveReads:1, libSaveMine:1, saveDashLayout:1, saveQuickApps:1, catchSanta:1, catchFirework:1, swipeDone:1, catchHoliday:1, staffProfile:1, teamRoster:1,
+var DEMO_QUIET={ markSeen:1, savePhotoThumb:1, libSaveReads:1, libSaveMine:1, saveDashLayout:1, saveQuickApps:1, catchSanta:1, catchFirework:1, fastSwipe:1, catchHoliday:1, staffProfile:1, teamRoster:1,
   cafeGet:1, libNotes:1, myContract:1, mcList:1, leadWeek:1, whosHereTeamPhotos:1, dtsBoard:1, hrList:1, libAudioIndex:1 };   // reads, and what the page saves on its own
 var _demoNoteAt=0;
 function gpDemoNote_(){

@@ -69,7 +69,7 @@ function gamePartsHtml_(me, G){
     ['☕', t('1-on-1s held'), P.oneOnOnes, gpT('{n} each',{n:G.pts.oneOnOne})]
   ];
   if(G.fire || P.fire) rows.push(['🎆', t('Fireworks popped'), P.fire, gpT('{n} when one holds points, up to {m} a day',{n:G.pts.fire, m:G.pts.fireDayCap})]);
-  if((G.swipe || P.swipe) && typeof bw_==='function') rows.push(['🍔', bw_('row'), P.swipe, bw_('rowHow',{n:G.pts.swipe, k:(G.swipe && G.swipe.min)||BW_MIN, m:G.pts.swipeDayCap})]);
+  if((G.swipe || P.swipe) && typeof fst_==='function') rows.push(['🗡️', fst_('row'), P.swipe, fst_('rowHow',{n:G.pts.swipe, m:G.pts.swipeDayCap})]);
   if(G.holiday || P.holiday) rows.push(['❄️', t('Snowflakes and candy canes caught'), P.holiday, gpT('{n} each, up to {m} a day',{n:G.pts.holiday, m:G.pts.holidayDayCap})]);
   if(G.santa || P.santa) rows.push(['🎅', t('Santa caught'), P.santa, gpT('{n} each time you catch him, up to {m} a day',{n:G.pts.santa, m:G.pts.santaDayCap})]);
   rows.push(['🔥', t('Streak bonus'), P.streak, gpT('+{n}% of the week while you are on a streak of {m} days or more',{n:Math.round(100*G.pts.streakBonus), m:G.pts.streakMin})]);
@@ -720,7 +720,7 @@ var XMAS_HAT='<svg class="xmasHatSvg" viewBox="0 0 64 52" aria-hidden="true">'+
   '<path d="M41 7c8 1 14 6 18 15l-8 3c-2-5-5-8-9-8z" fill="#b5121f"/>'+
   '<rect x="4" y="36" width="52" height="13" rx="6.5" fill="#fff"/>'+
   '<circle cx="57" cy="25" r="6.5" fill="#fff"/></svg>';
-function xmasHat_(html){ if(typeof bwOn_==='function' && bwOn_()) return '<span class="xmasHat bwHat">'+html+BW_BAND+'</span>'; if(nyOn_()) return '<span class="xmasHat nyHat">'+html+NY_HAT+'</span>'; return xmasOn_() ? '<span class="xmasHat">'+html+XMAS_HAT+'</span>' : html; }
+function xmasHat_(html){ if(typeof fstOn_==='function' && fstOn_()) return '<span class="xmasHat fstHat">'+html+FST_BAND+'</span>'; if(nyOn_()) return '<span class="xmasHat nyHat">'+html+NY_HAT+'</span>'; return xmasOn_() ? '<span class="xmasHat">'+html+XMAS_HAT+'</span>' : html; }
 /* On Christmas Eve and Christmas Day My Home says Merry Christmas instead of good morning. */
 function xmasDay_(){ return xmasOn_() && ['12-24','12-25'].indexOf(String(todayStr()).slice(5,10))>=0; }
 function xmasGreeting_(word){ if(nyDay_()) return nyTx_('happy'); return xmasDay_() ? xmasTx_('merry') : t(word); }
@@ -737,7 +737,7 @@ var XMAS_PINE='<svg viewBox="0 0 58 32" aria-hidden="true">'+
   '</svg>';
 function xmasSwitchHtml_(){
   if(nySeason_()) return nySwitchHtml_();
-  if(typeof bwSeason_==='function' && bwSeason_()) return bwSwitchHtml_();
+  if(typeof fstSeason_==='function' && fstSeason_()) return fstSwitchHtml_();
   if(!xmasSeason_()) return '';
   var on=xmasOn_();
   return '<label class="f">'+esc(xmasTx_('look'))+'</label>'+
@@ -747,7 +747,7 @@ function xmasSwitchHtml_(){
     '</div><div class="hint">'+esc(xmasTx_('hint'))+'</div>';
 }
 function xmasApply_(){
-  nyApply_(); if(typeof bwApply_==='function') bwApply_();
+  nyApply_(); if(typeof fstApply_==='function') fstApply_();
   var on=xmasOn_(), b=document.body; if(!b) return;
   b.classList.toggle('xmas', on);
   var el=document.getElementById('xmasSnow'), li=document.getElementById('xmasLights'), hd=document.querySelector('header');
@@ -869,7 +869,7 @@ document.addEventListener('click', function(e){
 });
 /* ---------------- The New Year look (Dec 2026, Uriah: "take the Christmas theme off and make it a New Year's theme with like
    fireworks and a little 2027 thing somewhere") ----------------
-   Takes over from Christmas on 28 December and goes by itself after 31 December, when the fasting look begins (102-fastgame.js, Jan 2027; it ran to 5 January before). A gold "2027"
+   Takes over from Christmas on 28 December and goes by itself after 31 December, when the fasting look begins (102-fastlook.js, Jan 2027; it ran to 5 January before). A gold "2027"
    hangs under the header, a party hat sits on my photo, and fireworks go off quietly behind the page; the first open each day (and a
    tap on 2027) is a short show over it. Drawn on one canvas that only runs while something is in the air; none under reduced
    motion. Off is kept on the phone (gp-ny-off), in the same place as light / dark. Not under a test browser unless gp-ny-test is set. */
@@ -1013,7 +1013,7 @@ document.addEventListener('click', function(e){
 });
 /* "+60 ⭐" floating up from where it was earned (or the middle of the screen). */
 function gamePop_(n, x, y){
-  var p=document.createElement('div'); p.className='holPop'; p.textContent='+'+n+' ⭐';
+  var p=document.createElement('div'); p.className='holPop'; p.textContent=(n<0 ? '−'+(-n) : '+'+n)+' ⭐';
   p.style.left=Math.round(x===undefined ? window.innerWidth/2 : Math.max(40, Math.min(window.innerWidth-40, x)))+'px';
   p.style.top=Math.round(y===undefined ? window.innerHeight*.36 : Math.max(80, y))+'px';
   document.body.appendChild(p); setTimeout(function(){ if(p.parentNode) p.parentNode.removeChild(p); }, 1400);

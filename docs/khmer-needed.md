@@ -11731,5 +11731,10 @@ English buttons, so they stay in English. "Allow" is the button on connect.html 
 - Send these steps to a teammate
 - Connect Claude to the YWAM GP app
 
-## 337. The fasting look and Bible Workout (1 January 2027)
-In teams/102-fastgame.js {en, km}, drafts: `BW_TX`. Please check the game's name first (ហាត់ប្រាណព្រះគម្ពីរ), then `care` (it is advice about health), `swipe` and `poke`.
+## 337. The fasting look (1 January 2027)
+In teams/102-fastlook.js {en, km}, drafts: `FST_TX` (the names under the things that cruise by, and what is said when one is sliced or tapped). In PENDING_KM, the
+habit's name, said as "I fasted today" (តម):
+- Fast
+
+## 338. Team chat: pins, search, seen, everyone (1 January 2027)
+In teams/101-chat.js {en, km}, drafts: the first line of `CHT_TX`.

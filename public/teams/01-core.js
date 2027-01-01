@@ -103,9 +103,11 @@ var HABIT_LIBRARY = [
   {id:'gratitude',   label:'Gratitude',       icon:'✨'},
   {id:'oneOnOne',    label:'One-on-one',      icon:'☕'},
   {id:'sharedFaith', label:'Shared my faith', icon:'💬'},
-  {id:'sabbath',     label:'Sabbath / rest',  icon:'🌿'}
+  {id:'sabbath',     label:'Sabbath / rest',  icon:'🌿'},
+  {id:'fast',        label:'Fast',            icon:'🔥'}   // on everyone's habits by itself in January (habitsOf_ in api.js), private
 ];
 var MAX_HABITS=8;
+function habitsFull_(list){ return list.filter(function(h){ return h.id!=='fast'; }).length>=MAX_HABITS; }   // the month's Fast doesn't take a place
 /* Takes a habit row or just its id; a habit of your own carries its label and emoji. */
 function habitMeta(hb){
   var id = (hb && typeof hb==='object') ? hb.id : hb;
