@@ -174,11 +174,13 @@ async function open(user, beta) {
   ok('… a tap on the words opens the Beta page', await page.evaluate(() => S.view) === 'beta' && !!(await page.$('#betaList')) && !(await page.$('#menuBetaSw')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(400);
   await page.click('#betaViewBtn'); await page.waitForTimeout(300);
-  ok('… the Beta view switch turns it on, and a bar says so', (await page.evaluate(() => localStorage.getItem('gp-beta-view'))) === '1' && !!(await page.$('#betaBar')));
+  ok('… the Beta view switch turns it on, and a bar says so on every other page', (await page.evaluate(() => localStorage.getItem('gp-beta-view'))) === '1' && !(await page.$('#betaBar')) && await page.evaluate(() => { S.view = 'week'; render(); return !!document.getElementById('betaBar'); }));
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
   ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
-  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 28 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  ok('☰ → Beta lists every part', (await page.$$('[data-betarow]')).length === (await page.evaluate(() => Object.keys(BETA_C).length)));
+  const more = async (f) => { await page.evaluate((x) => { S.btFold = { ok: true, no: true }; S.btOpen = x; render(); }, f); };
+  await more('vision');
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
   await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(200);
@@ -190,23 +192,14 @@ async function open(user, beta) {
   await page.click('#vsHomeGo'); await page.waitForSelector('#vsPage'); await page.click('.pgB, #vsBack'); await page.waitForTimeout(200);
   ok('… back', (await page.evaluate(() => S.view)) === 'week' && !!(await page.$('#vsHome[open]')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(200);
-  ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
-  ok('… Approve takes it off the waiting list, down to Approved', !(await page.$('[data-betaswipe="vision"]')) && !!(await page.$('#betaApproved')) && !!(await page.$('[data-betarow="vision"].done [data-betarel="vision|0"]')));
+  ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && !!(await page.$('#betaApproved [data-betarow="vision"]')));
+  ok('… Approve takes it off the waiting list, down to Approved', !(await page.$('.betaCard [data-betarow="vision"]')) && !!(await page.$('[data-betarow="vision"].done [data-betarel="vision|0"]')));
+  await more('hpbar');
   await page.click('[data-betareject="hpbar"]'); await page.waitForTimeout(800);
   ok('… Reject takes a part off the list too, down to Rejected, off for everyone', !!(mem.beta.off && mem.beta.off.hpbar) && !(await page.$('[data-betarow="hpbar"]')) && !!(await page.$('[data-betagone="hpbar"]')));
   await page.click('[data-betaback="hpbar"]'); await page.waitForTimeout(800);
-  ok('… and Bring it back puts it back on the waiting list', !!(await page.$('[data-betaswipe="hpbar"] [data-betareject="hpbar"]')));
-  /* slide a part to the left to delete it (Dec 2026, Andrew) */
-  const rr = await page.$eval('[data-betaswipe="cnight"] .betaRow', (e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + 20 }; });
-  await page.mouse.move(rr.x, rr.y); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(rr.x - i * 18, rr.y); await page.mouse.up(); await page.waitForTimeout(350);
-  ok('☰ → Beta: sliding a part to the left shows its Delete button', !!(await page.$('[data-betaswipe="cnight"].open')) && (await page.$eval('[data-betadel="cnight"]', (b) => getComputedStyle(b).visibility)) === 'visible');
-  await page.click('[data-betadel="cnight"]'); await page.waitForTimeout(800);
-  ok('… Delete switches it off for everyone and lists it under Rejected', !!(mem.beta.off && mem.beta.off.cnight) && !(await page.$('[data-betaswipe="cnight"]')) && !!(await page.$('[data-betagone="cnight"]')) && (await page.evaluate(() => featureOn_('cnight'))) === false);
-  await page.click('[data-betaback="cnight"]'); await page.waitForTimeout(800);
-  ok('… Bring it back puts it back in beta', !(mem.beta.off && mem.beta.off.cnight) && !!(await page.$('[data-betaswipe="cnight"]')) && (await page.evaluate(() => featureOn_('cnight'))) === true);
-  const rr2 = await page.$eval('[data-betaswipe="wins"] .betaRow', (e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + 20 }; });
-  await page.mouse.move(rr2.x, rr2.y); await page.mouse.down(); await page.mouse.move(rr2.x - 20, rr2.y); await page.mouse.move(rr2.x - 30, rr2.y); await page.mouse.up(); await page.waitForTimeout(350);
-  ok('… a short slide snaps back closed', !(await page.$('[data-betaswipe="wins"].open')));
+  ok('… and Bring it back puts it back on the waiting list', !!(await page.$('.betaCard [data-betarow="hpbar"] [data-betareject="hpbar"]')));
+  /* sliding a part to delete it is gone (Jan 2027): it swallowed the taps on Open; the same is under ⋯ */
   await ctx.close();
 }
 {
@@ -307,7 +300,7 @@ async function open(user, beta) {
       const r = await page.$eval('.hwSec', (e) => e.getBoundingClientRect().top + scrollY), b = await page.$eval('#hmWidgets', (e) => e.getBoundingClientRect().bottom + scrollY);
       await page.screenshot({ path: process.env.HW_SHOTS + '/widgets-' + th + '.png', clip: { x: 0, y: r - 8, width: 390, height: b - r + 16 }, fullPage: true }); }
     await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
-  ok('… the bar says how many parts are in beta and opens the list; the widgets carry 🧪 Beta', /[0-9] parts in beta/.test(await page.textContent('#betaBar').catch(() => '')) && !!(await page.$('.hwSec [data-betatag="home"]')));
+  ok('… the bar says how many parts are in beta and opens the list; the widgets carry 🧪 Beta', /See what’s new \([0-9]+\)/.test(await page.textContent('#betaBar').catch(() => '')) && !!(await page.$('.hwSec [data-betatag="home"]')));
   await page.$eval('[data-hmw="rocks"]', (e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150);
   const y0 = await page.evaluate(() => scrollY);
   const frame = async (n) => { if (process.env.HW_SHOTS) await page.screenshot({ path: process.env.HW_SHOTS + '/zoom-' + n + '.png' }); };

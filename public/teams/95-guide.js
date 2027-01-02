@@ -49,7 +49,7 @@ function gu_(k, v){ var x=GU_TX[k]||{en:k}, s=(typeof LANG!=='undefined' && LANG
 /* The later in a path, the nearer the place; ☰ comes first, so there is always a way there whatever My Home looks like (the Beta view's four
    boxes have no "All tasks": GP Tasks is the box 'tasks', or 'rocks' once Projects is on). */
 var GU_MENU=[['#menuBtn','menu']], GU_MENTOR=GU_MENU.concat([['[data-qago="mentor"]','mMentor'],['[data-menu-item="mentor"]','mMentor']]),
-  GU_TASKS=GU_MENU.concat([['[data-hmw="rocks"], [data-qago="caltasks"], [data-menu-item="caltasks"]','tBox'],['[data-hmw="tasks"]','tBox'],['#hmAllTasks','tAll']]);
+  GU_TASKS=GU_MENU.concat([['[data-hmw="rocks"], [data-qago="mytasks"], [data-menu-item="mytasks"]','tBox'],['[data-hmw="tasks"]','tBox'],['#hmAllTasks','tAll']]);
 var GU_GOALS='#sec-goals, #hmFull[data-hmfull="goals"] .card';
 function guAskEnd_(){ return S.view==='oneonone' || (S.view==='mentor' && !S.mentee && !guSeen_('#myMentorCard [data-request121]')); }
 function guAskSay_(){ return S.view==='oneonone' ? 'eAsk' : !S.me.mentorId ? 'eAskNo' : S.me.mentorStatus && S.me.mentorStatus!=='approved' ? 'eAskWait' : 'eAskHas'; }

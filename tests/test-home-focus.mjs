@@ -203,7 +203,7 @@ try {
   ok('… a task on Home is ticked there, not opened', !(await page.$('[data-hmopen]')));
   await page.click('nav.bottom [data-tab="week"]'); await page.waitForTimeout(700);
   await page.click('#menuBtn'); await page.click('[data-menu-item="caltasks"]'); await page.waitForTimeout(800);
-  ok('GP Calendar/Tasks is in ☰', await page.evaluate(() => S.view) === 'calendar');
+  ok('the Calendar is in ☰', await page.evaluate(() => S.view) === 'calendar');
   await page.click('#menuBtn'); await page.click('[data-menu-item="health"]'); await page.waitForTimeout(600);
   ok('Health is in ☰', await page.evaluate(() => S.view) === 'health');
   await ctx.close();
