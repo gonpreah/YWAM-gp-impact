@@ -90,7 +90,7 @@ s = await call('saveRock', 'dee', '1234', { dept: 'Campus Leadership', title: 'O
 ok('a goal id that isn’t one is dropped', s.ok && mem.rocks.rocks.find((x) => x.id === s.saved).goalId === '');
 
 console.log('=== beta ===');
-ok('only admins are beta testers: not Campus Leadership, not YWAM GP’s director, not a ministry leader', (await call('getMyBoot', 'cla', '1234')).beta.tester === true && (await call('getMyBoot', 'ada', '1234')).beta.tester === true && (await call('getMyBoot', 'dee', '1234')).beta.tester === false && (await call('getMyBoot', 'gil', '1234')).beta.tester === false && boot.beta.tester === false && boot.beta.open.vision !== true);
+ok('admins and Campus Leadership are beta testers, not a ministry leader', (await call('getMyBoot', 'cla', '1234')).beta.tester === true && (await call('getMyBoot', 'ada', '1234')).beta.tester === true && (await call('getMyBoot', 'dee', '1234')).beta.tester === true && (await call('getMyBoot', 'dee', '1234')).beta.admin === false && boot.beta.tester === false && boot.beta.open.vision !== true);
 ok('the coach refuses someone outside the beta, before anything is asked of it', (await call('coachTurn', 'nel', '1234', { messages: [{ role: 'user', content: 'hi' }] })).err === 'beta' && (await call('callTurn', 'nel', '1234', { mode: 'week', messages: [] })).err === 'beta');
 ok('only an admin opens a part to everyone', !(await call('betaRelease', 'dee', '1234', 'vision', true)).ok && (await call('betaRelease', 'ada', '1234', 'nope', true)).err === 'bad_feature');
 
@@ -111,7 +111,7 @@ async function open(user, beta) {
 {
   const d = await open('dee', true);
   await d.page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); }); await d.page.waitForTimeout(400);
-  ok('Campus Leadership who aren’t admins don’t see the Vision tab, even with the beta view set', !(await d.page.$('[data-lwtab="vision"]')));
+  ok('Campus Leadership who aren’t admins see the Vision once their beta view is on', await d.page.evaluate(() => featureOn_('vision') && /Our own words/.test(document.getElementById('main').innerText)));
   await d.ctx.close();
   const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); window.scrollTo(0, 0); });

@@ -77,8 +77,9 @@ async function open(user, beta) {
 const SHOT = process.env.BP_SHOTS || '';
 /* a tap by a finger that drifts a little, as a thumb does */
 async function tap(page, cdp, sel, drift) {
-  const b = await page.$(sel); await b.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(80);
-  const r = await b.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+  let r = null;   // the page may redraw itself between finding the button and measuring it
+  for (let i = 0; i < 20 && !r; i++) { const b = await page.$(sel); if (b) { await b.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(80); r = await b.boundingBox(); } if (!r) await page.waitForTimeout(100); }
+  const x = r.x + r.width / 2, y = r.y + r.height / 2;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   if (drift) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - drift, y }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -124,10 +125,10 @@ async function openAll(who, k) {
   }
   await ctx.close(); return out;
 }
-for (const who of ['cla', 'ada']) {
+for (const who of ['cla', 'ada', 'dee']) {
   const res = await Promise.all([0, 1, 2, 3].map((k) => openAll(who, k)));
-  const all = [].concat(...res), bad = all.filter((x) => x[1] !== 'ok' && !(x[0] === 'motion' && x[1] === 'none'));
-  ok('Open opens every part (' + (who === 'cla' ? 'an admin in Campus Leadership' : 'an admin in a ministry, the beta view off at first') + '): ' + (all.length - bad.length) + ' of ' + all.length, bad.length === 0, bad);
+  const all = [].concat(...res), bad = all.filter((x) => x[1] !== 'ok' && !(x[0] === 'motion' && x[1] === 'none') && !(who === 'dee' && /^(autonums|shareteams)$/.test(x[0]) && x[1] === 'none'));
+  ok('Open opens every part (' + (who === 'cla' ? 'an admin in Campus Leadership' : who === 'ada' ? 'an admin in a ministry, the beta view off at first' : 'Campus Leadership, not an admin') + '): ' + (all.length - bad.length) + ' of ' + all.length, bad.length === 0, bad);
 }
 {
   const { ctx, page } = await open('ada', true), cdp = await ctx.newCDPSession(page);
@@ -155,6 +156,21 @@ for (const who of ['cla', 'ada']) {
   ok('320px, Khmer: it fits', (await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
   if (SHOT) await page.screenshot({ path: SHOT + '/beta-km.png' });
   await ctx.close();
+}
+{
+  /* Campus Leadership opens and tries; only admins change (2 Jan 2027, Andrew) */
+  const { ctx, page } = await open('dee');
+  await page.evaluate(() => lsDel('gp-beta-view'));
+  ok('a leader’s own app is as it was until they open something or switch the beta view on', await page.evaluate(() => S.beta.tester && !betaViewOn_() && !document.getElementById('betaBar')));
+  await page.click('#menuBtn'); await page.click('.drawerBetaGo'); await page.waitForSelector('#betaList');
+  await page.evaluate(() => { S.btFold = { ok: true, no: true }; S.btOpen = 'wins'; render(); });
+  ok('a leader has Beta in ☰, with Open on each part', (await page.$$('[data-betago]')).length > 20 && !!(await page.$('[data-betarow="wins"] .betaBody')));
+  ok('… a part they have no way into says why, with no dead Open', /ask an admin for access/.test(await page.textContent('[data-betarow="shareteams"]')) && !(await page.$('[data-betago="shareteams"]')));
+  if (SHOT) await page.screenshot({ path: SHOT + '/beta-leader.png', fullPage: true });
+  ok('… and no Approve, Reject, Back to beta or Bring it back', !(await page.$('[data-betarel], [data-betareject], [data-betaback]')) && /Admins decide/.test(await page.textContent('#main')));
+  await ctx.close();
+  const was = JSON.stringify(mem.beta || null), no = async (fn, v) => !(await call(fn, 'dee', '1234', 'wins', v)).ok;
+  ok('… the server refuses them too', await no('betaRelease', true) && await no('betaRemove', true) && await no('betaRemove', false) && JSON.stringify(mem.beta || null) === was);
 }
 {
   /* the Calendar is a page of its own (2 Jan 2027, Andrew) */

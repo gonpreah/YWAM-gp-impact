@@ -10119,12 +10119,12 @@ const BOOT_KEYS = ['chatIdx', 'whub:poipet:app/state', 'whub:siemreap:app/state'
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
    teams can be using it … everybody else won't have access to it yet." A part in BETA_FEATURES is open to beta testers
-   (`betaTester_`: admins only for now) until an admin opens it to everyone (blob `beta` =
+   (`betaTester_`: admins and Campus Leadership) until an admin opens it to everyone (blob `beta` =
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
 const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'myscore', 'meetfun', 'leadtiles', 'recap', 'rocktasks', 'projects', 'deptmeet', 'somd', 'mediastory', 'workscore', 'gptabs', 'motion', 'gptodo', 'l10', 'guide', 'staffdebt', 'shareteams', 'yeargoals', 'chat'];
-function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
+function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (s.isAdmin || deptOf_(s) === LEADERSHIP_DEPT)); }   // admins, and Campus Leadership of both campuses (2 Jan 2027, Andrew: "open for our leadership team as well"); only an admin approves, rejects or brings back (adminGate_)
 /* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
    can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
 const BETA_LEADERS = ['myscore'];

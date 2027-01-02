@@ -92,7 +92,7 @@ ok('nothing in it names a person', !/Ian|Kim|Ivy|Dara|tok_/.test(JSON.stringify(
 /* the stars are for every leader, whatever the Beta page says: without them no number reaches the meeting */
 const B0 = await call('myScoreSave', 'dd', '1234', { stars: [] });
 const Bb = (await call('getMyBoot', 'dd', '1234')).beta, Bm = (await call('getMyBoot', 'mem', '1234')).beta;
-ok('a leader who is no beta tester can star while the part is still in beta', B0.ok === true && Bb.tester === false && Bb.open.myscore === true, [B0.err, Bb]);
+ok('a leader can star while the part is still in beta', B0.ok === true && Bb.tester === true && Bb.admin === false && Bb.open.myscore === true, [B0.err, Bb]);
 ok('… everyone has a scorecard, so it is open to a member too; no other beta part is opened', Bm.open.myscore === true && Object.keys(Bb.open).sort().join() === 'chat,myscore' && Object.keys(Bm.open).join() === 'myscore', [Bm.open, Bb.open]);
 mem.beta = { off: { myscore: true } };
 ok('… and a part deleted from the Beta page is off for leaders too', (await call('myScoreSave', 'dd', '1234', { stars: [] })).err === 'beta' && !(await call('getMyBoot', 'dd', '1234')).beta.open.myscore);

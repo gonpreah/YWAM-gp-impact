@@ -2149,6 +2149,8 @@ schedules move into the app (nothing is written to Google).
   ⋯ has the details and "Should everyone have it?" with Approve and Reject (betaRelease / betaRemove). Approved and Rejected are folded. **`BETA_GO` is the one place a part's line, heading and way to open live; a new
   part needs its entry**, and tests/test-beta-page.mjs taps every one as two kinds of admin. `betaGo_` switches the beta view on first, then brings what is new to sight and lights it up (`see`, `.betaLit`).
   Why it failed: sliding a card to delete it swallowed the next tap (the slide is gone); a redraw between finger down and up lost the click (`betaTaps_` reads the finger itself); three parts had no way to open.
+- **Who** (2 Jan 2027, Andrew): admins and Campus Leadership of both campuses open and try what is in beta (`betaTester_`; this replaces "admins only" everywhere above); **only admins approve, reject or bring back** (no such
+  buttons for a leader, and the server refuses). A leader's Beta view starts off and goes on by itself at the first Open. What a part shows still follows its own rights.
 - **☰ → Calendar** (`caltasks`, the id kept for saved docks) **and ☰ → GP Tasks** (`mytasks`) for everyone; beta part `calhome` is gone. The calendar page has no Inbox | Projects | Issues row, only **Show tasks that are
   due** (`#calTaskSw`, on by default, kept on the phone in `gp-cal-hide`). This replaces what is said elsewhere about a Calendar | Tasks switch or "GP Calendar/Tasks". The separate GP Tasks app keeps its two tabs.
 

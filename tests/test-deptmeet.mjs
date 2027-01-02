@@ -55,8 +55,8 @@ mem.entries = [46, 45, 44].map((w, i) => ({ campus: 'siemreap', dept: CS, minist
 mem.metricOverrides = [{ campus: 'siemreap', dept: CS, ministry: 'Cafe', hidden: [], custom: [], cadence: {}, goals: { 'Cups Sold': { goal: 120, dir: 'gte' } } }];
 
 console.log('=== who ===');
-let r = await get('oli', CS);
-ok('in beta: not yet', r.err === 'beta', r);
+let r = await get('cam', CS);
+ok('in beta: not yet, outside leadership', r.err === 'beta', r);
 await call('betaRelease', [...P('ada'), 'deptmeet', true]);
 r = await get('oli');
 ok('a director opens their own department and runs it', r.ok && r.dept === CS && r.canRun === true, r);
@@ -135,8 +135,9 @@ r = await get('eve');
 ok('what leadership decides is read back in the department’s meeting', r.up.length === 1 && r.up[0].status === 'solved' && r.up[0].decision === 'Share the YDC van', r.up);
 r = await call('leadMeetTodo', [...P('dee'), { text: 'Ask YDC', owner: 'st_o' }]);
 const lt = r.todo;
-ok('there it is in beta with the projects', (await call('leadMeetBig3', [...P('dee'), lt, true])).err === 'beta');
-await call('betaRelease', [...P('ada'), 'projects', true]);
+mem.beta = Object.assign({}, mem.beta, { off: { projects: true } });   // Campus Leadership tries what is in beta too (Jan 2027): "without the part" is now one switched off
+ok('there it goes with the projects', (await call('leadMeetBig3', [...P('dee'), lt, true])).err === 'beta');
+mem.beta = Object.assign({}, mem.beta, { off: {} }); await call('betaRelease', [...P('ada'), 'projects', true]);
 r = await call('leadMeetBig3', [...P('dee'), lt, true]);
 ok('the leadership meeting does the same', r.ok && r.big3[lt] === true && G('st_o')[0].items[0].text === 'Ask YDC', r);
 r = await call('leadMeetTodo', [...P('dee'), { text: 'Everyone pray' }]);

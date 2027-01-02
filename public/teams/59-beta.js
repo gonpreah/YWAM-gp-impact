@@ -1,6 +1,6 @@
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."
-   A part in BETA_C is shown only to beta testers (admins, Campus Leadership, YWAM GP's leadership team — the server's
+   A part in BETA_C is shown only to beta testers (admins and Campus Leadership — the server's
    betaTester_) until an admin opens it to everyone. The boot's `beta` → S.beta = {tester, open, admin}; `featureOn_(id)`
    is asked wherever the page offers the part. ☰ → 🧪 Beta (`S.view='beta'`, `betaHtml_`) lists what is in beta, with
    **Open to everyone** / **Back to beta** for admins (`betaRelease`). Each part in beta carries a small 🧪 Beta tag
@@ -40,6 +40,7 @@ var BETA_C = {
 function btLead_(tab, lead){ S.view='ministry'; S.mentee=null; S.person=null; S.mmTab='ministry'; S.mmBrowseDept=BL_DEPT; S.mmBrowseMinistry=S.me.dept===BL_DEPT ? blMyKey_() : ''; S.lwTab=tab; try{ lwTabKeep_(tab); }catch(e){} if(lead) S.leadTab=lead; render(); window.scrollTo(0,0); }
 function btHome_(){ S.view='week'; S.hmOpen=null; S.person=null; S.mentee=null; render(); window.scrollTo(0,0); }
 function btView_(v, before){ if(before) before(); S.view=v; render(); window.scrollTo(0,0); }
+function btAuto_(){ return mmOptions_().filter(function(x){ return x.dept!==BL_DEPT && autoMetricsFor(S.me.campus, x.dept, x.min).length; })[0]; }   // a ministry page I can open whose numbers count themselves
 var BETA_GO = {
   gptodo:{ g:'tasks', s:{en:'Inbox, Projects and Issues',km:'ប្រអប់ទទួល គម្រោង និងបញ្ហា'}, go:function(){ gdSet_(true); gdGo_('inbox'); } },
   gptabs:{ g:'tasks', s:{en:'The other look for GP Tasks: four tabs',km:'រូបរាងមួយទៀតនៃ GP Tasks៖ ផ្ទាំងបួន'}, go:function(){ if(typeof gdSet_==='function') gdSet_(false); S.gptPageScope=null; S.gptFrom='week'; S.wk=''; btView_('tasks'); } },
@@ -54,7 +55,7 @@ var BETA_GO = {
   deptmeet:{ g:'lead', s:{en:'A shorter meeting for a director and their leaders',km:'កិច្ចប្រជុំខ្លីសម្រាប់នាយក និងអ្នកដឹកនាំរបស់គាត់'}, go:function(){ dmOpen_(''); } },
   myscore:{ g:'lead', s:{en:'Your own numbers, and a star to share them',km:'លេខផ្ទាល់ខ្លួនរបស់អ្នក និងផ្កាយដើម្បីចែករំលែក'}, go:btHome_, see:'[data-hwms], #msHomeFold, [data-hmw="score"]' },
   workscore:{ g:'lead', s:{en:'How many projects and tasks are getting done',km:'គម្រោង និងកិច្ចការប៉ុន្មានកំពុងត្រូវបានបញ្ចប់'}, go:function(){ btLead_('base'); }, see:'#wsc_over' },
-  shareteams:{ g:'lead', s:{en:'Ask the other campus to take a team',km:'សុំមូលដ្ឋានម្ខាងទៀតទទួលក្រុម'}, go:function(){ location.href='portal.html?share=1'; }, out:true },
+  shareteams:{ g:'lead', s:{en:'Ask the other campus to take a team',km:'សុំមូលដ្ឋានម្ខាងទៀតទទួលក្រុម'}, go:function(){ location.href='portal.html?share=1'; }, out:true, can:function(){ return !!(S.me.isAdmin || S.me.portal); }, no:{en:'In the portal: ask an admin for access',km:'ក្នុង Portal៖ សូមសុំការចូលប្រើពីអ្នកគ្រប់គ្រង'} },
   somd:{ g:'lead', s:{en:'New staff’s first 90 days, and who needs help',km:'៩០ ថ្ងៃដំបូងរបស់បុគ្គលិកថ្មី និងអ្នកត្រូវការជំនួយ'}, go:function(){ btView_('hr', function(){ S.hrTab='somd'; S.hrSub='home'; S.hrPersonId=null; }); } },
   home:{ g:'home', s:{en:'Rocks, goals, tasks and scores as four boxes',km:'ថ្មធំ គោលដៅ កិច្ចការ និងពិន្ទុ ជាប្រអប់បួន'}, go:btHome_, see:'#hmWidgets' },
   hpbar:{ g:'home', s:{en:'Your check-in as a bar under your photo',km:'ការរាយការណ៍របស់អ្នកជារបារក្រោមរូបថត'}, go:btHome_, see:'#hpRow' },
@@ -66,7 +67,7 @@ var BETA_GO = {
   call:{ g:'app', s:{en:'Talk out loud and get your week planned',km:'និយាយចេញសំឡេង ហើយរៀបសប្តាហ៍របស់អ្នក'}, go:function(){ if(typeof callOk_==='function' && callOk_()) callOpen_('week'); else showMsg(bt_('callNo')); } },
   mediastory:{ g:'app', s:{en:'Send a story, or ask them to film',km:'ផ្ញើរឿង ឬសុំឲ្យពួកគេមកថត'}, go:function(){ mdStoryOpen_(); } },
   cnight:{ g:'app', s:{en:'Invites and the rota, in the ☰ menu',km:'ការអញ្ជើញ និងកាលវិភាគ ក្នុងម៉ឺនុយ ☰'}, go:function(){ cniOpen_(); } },
-  autonums:{ g:'app', s:{en:'Ministry numbers fill themselves in',km:'លេខការបម្រើបំពេញដោយខ្លួនឯង'}, go:function(){ btView_('ministry', function(){ S.mentee=null; S.person=null; S.mmTab='numbers'; if(S.me.dept===BL_DEPT){ var o=mmOptions_().filter(function(x){ return x.dept!==BL_DEPT && autoMetricsFor(S.me.campus, x.dept, x.min).length; })[0]; if(o){ S.mmBrowseDept=o.dept; S.mmBrowseMinistry=o.min; } } }); }, see:'#scoreBoard, #mmPlan, #tdToday' },
+  autonums:{ g:'app', s:{en:'Ministry numbers fill themselves in',km:'លេខការបម្រើបំពេញដោយខ្លួនឯង'}, go:function(){ btView_('ministry', function(){ S.mentee=null; S.person=null; S.mmTab='numbers'; if(S.me.dept===BL_DEPT){ var o=btAuto_(); if(o){ S.mmBrowseDept=o.dept; S.mmBrowseMinistry=o.min; } } }); }, see:'#scoreBoard, #mmPlan, #tdToday', can:function(){ return S.me.dept!==BL_DEPT || !!btAuto_(); }, no:{en:'You’ll see it on a ministry’s own page',km:'អ្នកនឹងឃើញវានៅលើទំព័ររបស់ការបម្រើ'} },
   motion:{ g:'app', s:{en:'Pages and pop-ups glide. Already on everywhere',km:'ទំព័រ និងផ្ទាំងរំកិលរលូន។ បើកនៅគ្រប់ទីកន្លែងហើយ'} }
 };
 var BETA_GROUPS=[['home','🏠'],['tasks','✅'],['lead','🧭'],['app','📱']];
@@ -105,7 +106,7 @@ var BT_TX = {
   tag:{en:'Beta',km:'បេតា'},
   title:{en:'🧪 Beta',km:'🧪 បេតា'},
   sub:{en:'Try something new. Then tap ⋯ to approve or reject it.',km:'សាកល្បងអ្វីថ្មី។ បន្ទាប់មកចុច ⋯ ដើម្បីយល់ព្រម ឬបដិសេធ។'},
-  who:{en:'In beta: admins only for now.',km:'ក្នុងបេតា៖ មានតែអ្នកគ្រប់គ្រងសិនសម្រាប់ពេលនេះ។'},
+  subLead:{en:'Open anything here to try it. Admins decide what everyone gets.',km:'បើកអ្វីមួយនៅទីនេះដើម្បីសាកល្បង។ អ្នកគ្រប់គ្រងសម្រេចថាអ្វីដែលអ្នករាល់គ្នានឹងទទួលបាន។'},
   inBeta:{en:'In beta',km:'ក្នុងបេតា'},
   everyone:{en:'Open to everyone',km:'បើកឲ្យអ្នករាល់គ្នា'},
   back:{en:'Back to beta',km:'ត្រឡប់ទៅបេតាវិញ'},
@@ -140,7 +141,8 @@ function betaTesterC_(){ return !!(S.beta && S.beta.tester); }
 function betaOpen_(f){ return !!(S.beta && S.beta.open && S.beta.open[f]); }
 /* is this part on for this person: open to everyone, or they are a beta tester */
 /* the beta view: a tester's own switch (on this phone). Off, they see what everyone sees (the live view); on, the parts in beta too */
-function betaViewOn_(){ if(!betaTesterC_()) return false; var v=lsGet('gp-beta-view'); return v==='1' || (v!=='0' && !navigator.webdriver); }   // on unless the tester switched it off; off under a test browser unless a test sets it (Dec 2026: "deploy them only to our leaders")   // on unless the tester switched it off (Dec 2026: "deploy them only to our leaders")
+function betaViewOn_(){ if(!betaTesterC_()) return false; var v=lsGet('gp-beta-view'); return v==='1' || (v!=='0' && !!S.beta.admin && !navigator.webdriver); }   // a leader who isn't an admin starts with it off (Jan 2027): their app doesn't change until they open something or switch it on
+  //   // on unless the tester switched it off; off under a test browser unless a test sets it (Dec 2026: "deploy them only to our leaders")   // on unless the tester switched it off (Dec 2026: "deploy them only to our leaders")
 function betaViewSet_(on){ lsSet('gp-beta-view', on ? '1' : '0'); }
 function betaOff_(f){ return !!(S.beta && S.beta.off && S.beta.off[f]); }   // deleted from the Beta page: off for everyone
 function featureOn_(f){ if(!BETA_C[f]) return true; if(betaOff_(f)) return false; return betaOpen_(f) || betaViewOn_(); }
@@ -153,18 +155,18 @@ function betaSwitchHtml_(){
 /* a small tag beside a part still in beta (only testers ever see one) */
 function betaTag_(f){ return BETA_C[f] && !betaOpen_(f) ? ' <span class="betaTag" data-betatag="'+f+'">🧪 '+esc(bt_('tag'))+'</span>' : ''; }
 function betaRowHtml_(f, kind){
-  var x=BETA_C[f], G=BETA_GO[f]||{}, km=typeof LANG!=='undefined' && LANG==='km', wh=x.where ? (km ? x.where.km : x.where.en) : '', admin=(S.beta||{}).admin, up=S.btOpen===f, sh=G.s ? (km ? G.s.km : G.s.en) : '';
+  var x=BETA_C[f], G=BETA_GO[f]||{}, km=typeof LANG!=='undefined' && LANG==='km', wh=x.where ? (km ? x.where.km : x.where.en) : '', admin=(S.beta||{}).admin, up=S.btOpen===f, cant=!!(G.can && !G.can()), say=cant && G.no || G.s, sh=say ? (km ? say.km : say.en) : '';
   var words='<span class="betaIc" aria-hidden="true">'+x.ic+'</span><span class="betaTx"><b>'+esc(btName_(f))+'</b>'+(sh ? '<small>'+esc(sh)+'</small>' : '')+'</span>';
   if(kind==='gone') return '<div class="betaRow gone" data-betagone="'+f+'"><div class="betaLine1"><span class="betaMain">'+words+'</span><button class="btn ghost small" data-betaback="'+f+'">'+esc(bt_('bringBack'))+'</button></div></div>';
   return '<div class="betaRow'+(kind==='done'?' done':'')+(up?' up':'')+'" data-betarow="'+f+'"><div class="betaLine1">'+
-    (G.go ? '<button class="betaMain" data-betago="'+f+'">'+words+'<span class="betaOpenB">'+esc(bt_('open'))+(G.out?' ↗':'')+'</span></button>' : '<span class="betaMain">'+words+'</span>')+
+    (G.go && !cant ? '<button class="betaMain" data-betago="'+f+'">'+words+'<span class="betaOpenB">'+esc(bt_('open'))+(G.out?' ↗':'')+'</span></button>' : '<span class="betaMain">'+words+'</span>')+
     '<button class="betaMore" data-betamore="'+f+'" aria-expanded="'+up+'" aria-label="'+esc(bt_('more',{f:btName_(f)}))+'">⋯</button></div>'+
     (up ? '<div class="betaBody">'+(wh ? '<p class="sub">'+esc(wh)+'</p>' : '')+
       (!admin ? '' : kind==='done' ? '<button class="btn ghost small" data-betarel="'+f+'|0">'+esc(bt_('back'))+'</button>' :
         '<b>'+esc(bt_('decide'))+'</b><div class="btnRow"><button class="btn small" data-betarel="'+f+'|1">✓ '+esc(bt_('approve'))+'</button><button class="btn ghost small betaRej" data-betareject="'+f+'">✕ '+esc(bt_('reject'))+'</button></div>')+'</div>' : '')+'</div>';
 }
 function betaHtml_(){
-  var B=S.beta||{}, h='<button class="linkbtn" id="betaBack" style="text-align:left">'+esc(bt_('homeBack'))+'</button><h2>'+esc(bt_('title'))+'</h2><p class="sub">'+esc(bt_('sub'))+'</p>'+betaSwitchHtml_()+'<div id="betaList">';
+  var B=S.beta||{}, h='<button class="linkbtn" id="betaBack" style="text-align:left">'+esc(bt_('homeBack'))+'</button><h2>'+esc(bt_('title'))+'</h2><p class="sub">'+esc(bt_(B.admin ? 'sub' : 'subLead'))+'</p>'+betaSwitchHtml_()+'<div id="betaList">';
   /* What still waits is on top, under four headings; an approved part moves down to Approved (open to everyone), a rejected one to
      Rejected (off for everyone), both folded (Dec 2026, Uriah: "when it's approved it goes away or reject and it also goes away") */
   var live=Object.keys(BETA_C).filter(function(f){ return !betaOff_(f); }), wait=live.filter(function(f){ return !betaOpen_(f); }), okd=live.filter(betaOpen_), gone=B.admin ? Object.keys(BETA_C).filter(betaOff_) : [];
