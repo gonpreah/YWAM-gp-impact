@@ -8,6 +8,8 @@
    was saved (or the latest earlier one). Tapping a person opens them. */
 import { PUBLIC, CHROMIUM } from './env.mjs';
 import { chromium } from 'playwright';
+import { pinAll } from './clock.mjs';
+await pinAll(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-20T10:00:00+07:00');   // Q4, so that Q1 is a quarter to look back on
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
