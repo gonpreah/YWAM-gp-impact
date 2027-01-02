@@ -11744,3 +11744,6 @@ In teams/101-chat.js {en, km}, drafts: the first line of `CHT_TX`.
 | English | ខ្មែរ |
 |---|---|
 | Plans & reviews | ផែនការ និងការវាយតម្លៃ |
+
+## 340. Compare with someone (Jan 2027)
+In teams/103-compare.js, [English, Khmer] side by side, drafts: every line (`CMP_TX`, `CMP_PSAME`, `CMP_PDIFF`, `CMP_SMISS`, `CMP_APAIR`, `CMP_ATIP`, `CMP_WTIP`, `CMP_E`, `CMP_EPAIR`).
