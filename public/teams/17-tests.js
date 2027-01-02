@@ -450,6 +450,7 @@ function testsHtml_(){
   if(T.sub==='ennres') return enneaResHtml_();
   if(T.sub==='love') return loveTestHtml_();
   if(T.sub==='loveres') return loveResHtml_();
+  if(T.sub==='cmp') return cmpHtml_();
   if(T.sub==='mcnew') return mcNewHtml_();
   if(T.sub==='mcans') return mcAnsHtml_();
   if(T.sub==='mcres') return mcResHtml_();
@@ -468,12 +469,15 @@ function testsHtml_(){
   var we=myWE_();
   h+=tile('testWE', '⚡', t('Energy at work'), esc(we ? t('Energy from')+': '+we.top.slice(0,2).map(weName_).join(' · ') : t('Which kinds of work give you energy · about 5 minutes')), !!we);
   if(S.auth && S.auth.user && !S.student && !S.teamApp){ var en9=myEnnea_(); h+=tile('testEnnea', '🔢', t('Enneagram'), esc(en9 ? enneaLine_(en9) : t('Nine ways people see the world · 45 statements · about 7 minutes')), !!en9); }
-  if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; h+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
-  if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') h+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
-  /* 360 reviews live here too (Uriah, Dec 2026: "put 360 review in the tests page"); its ← comes back */
-  if(S.auth && S.auth.user && !S.student && !S.teamApp && !S.board){ var g3=S.p3Glance||{}; h+=tile('test360', '🪞', t('360 reviews'), esc(g3.asked ? gpT(g3.asked===1 ? '1 waiting for your feedback' : '{n} waiting for your feedback',{n:g3.asked}) : g3.reviewDue ? gpT('Your plan’s {q} review is due',{q:p3QName_(g3.quarter)}) : g3.open ? t('Answers coming in') : t('Feedback from the people you serve with')), false); }
   if(S.auth && S.auth.user && !S.student && !S.teamApp) h+=tile('testLove', '💞', ll_('name'), esc(llTileSub_()), !!myLove_());
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
+  /* not tests, so under their own heading after them (Leakha, Jan 2027: "move all the testing up in one category"); the couple check-up is last */
+  var g4='';
+  if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; g4+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
+  if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') g4+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
+  /* 360 reviews live here too (Uriah, Dec 2026: "put 360 review in the tests page"); its ← comes back */
+  if(S.auth && S.auth.user && !S.student && !S.teamApp && !S.board){ var g3=S.p3Glance||{}; g4+=tile('test360', '🪞', t('360 reviews'), esc(g3.asked ? gpT(g3.asked===1 ? '1 waiting for your feedback' : '{n} waiting for your feedback',{n:g3.asked}) : g3.reviewDue ? gpT('Your plan’s {q} review is due',{q:p3QName_(g3.quarter)}) : g3.open ? t('Answers coming in') : t('Feedback from the people you serve with')), false); }
+  if(g4) h+='<h3 id="testsPlans">'+esc(t('Plans & reviews'))+'</h3>'+g4;
   h+='<h3>💍 '+esc(t('Couple check-up'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(mc3_('intro'))+'</p>';
   if(T.mcLoading && !T.mc) h+='<div class="card sub">'+esc(t('Loading…'))+'</div>';
@@ -537,7 +541,7 @@ function apestResHtml_(){
   });
   h+='<p class="sub">'+esc(t('No gift is better than another. A healthy team needs all five, so notice who on your team is strong where you are not.'))+'</p>'+
     '<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="apShare"'+(ap.share?' checked':'')+'> '+esc(t('Show my top two gifts to the team'))+'</label></div>'+
-    '<button class="btn ghost" id="apRetake">'+esc(t('Take it again'))+'</button>';
+    '<button class="btn ghost" id="apRetake">'+esc(t('Take it again'))+'</button>'+cmpBtnHtml_('apest');
   return '<div id="apestRes">'+h+'</div>';
 }
 
@@ -583,7 +587,7 @@ function enneaResHtml_(){
     h+=open ? enneaTypeCardHtml_(k) : '<button class="card testRow" data-enopen="'+k+'"><span class="testIcon">'+x.emoji+'</span><span style="flex:1;min-width:0"><span class="testTitle">'+esc(gpT('Type {n}',{n:k}))+' · '+esc(lx_(x.name))+'</span><span class="testSub">'+esc(lx_(x.short))+'</span></span>'+PCHEV+'</button>';
   });
   h+='<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="enShare"'+(e.share?' checked':'')+'> '+esc(t('Show my Enneagram type to the team'))+'</label></div>'+
-    '<button class="btn ghost" id="enRetake">'+esc(t('Take it again'))+'</button>'+
+    '<button class="btn ghost" id="enRetake">'+esc(t('Take it again'))+'</button>'+cmpBtnHtml_('ennea')+
     '<p class="pmeta" style="margin-top:14px">'+esc(t('These statements are YWAM GP’s own. This is not the RHETI® or any other published Enneagram test.'))+'</p>';
   return '<div id="enRes">'+h+'</div>';
 }
@@ -623,7 +627,7 @@ function weResHtml_(){
   h+=group('weDrain', '🪫 '+t('Drains you'), we.top.slice(4), t('A drain isn’t a weakness — you may be good at it. Doing a lot of it will wear you out, so share it with someone it gives energy to.'), true);
   h+='<p class="sub">'+esc(t('A healthy team has people who get energy from each of the six. Notice who on your team loves the work that drains you.'))+'</p>'+
     '<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="weShare"'+(we.share?' checked':'')+'> '+esc(t('Show what gives me energy and what drains me to the team'))+'</label></div>'+
-    '<button class="btn ghost" id="weRetake">'+esc(t('Take it again'))+'</button>';
+    '<button class="btn ghost" id="weRetake">'+esc(t('Take it again'))+'</button>'+cmpBtnHtml_('we');
   return '<div id="weRes">'+h+'</div>';
 }
 
@@ -714,6 +718,7 @@ function mcResHtml_(){
 /* ---------------- binding ---------------- */
 function bindTests_(){
   var T=S.tests, on=function(id, f){ var e=document.getElementById(id); if(e) e.onclick=f; };
+  bindCompare_();
   on('testsTile', function(){ gpTap(); T.mc=null; testsOpen_('home'); });
   if(S.view!=='tests') return;
   on('testsBack', function(){ S.view='week'; render(); window.scrollTo(0,0); });

@@ -2150,6 +2150,16 @@ schedules move into the app (nothing is written to Google).
   fresh Pick the days starts on the visit's own weekday; picking a repeat makes a several-day visit one day again. The line under it says it
   ("Every Tue, Thu · from … until … · 3:00 PM–5:00 PM", `orRepeatText_`). Khmer §273.
 
+## The Beta page opens what it says, and the Calendar is a page of its own (2 January 2027, Andrew)
+- **Beta** ("when you click open, sometimes or most times it doesn't even open … easier and cleaner"). One row a part under four headings (`BETA_GROUPS`): icon, name, one short line, **Open** (the whole row);
+  ⋯ has the details and "Should everyone have it?" with Approve and Reject (betaRelease / betaRemove). Approved and Rejected are folded. **`BETA_GO` is the one place a part's line, heading and way to open live; a new
+  part needs its entry**, and tests/test-beta-page.mjs taps every one as two kinds of admin. `betaGo_` switches the beta view on first, then brings what is new to sight and lights it up (`see`, `.betaLit`).
+  Why it failed: sliding a card to delete it swallowed the next tap (the slide is gone); a redraw between finger down and up lost the click (`betaTaps_` reads the finger itself); three parts had no way to open.
+- **Who** (2 Jan 2027, Andrew): admins and Campus Leadership of both campuses open and try what is in beta (`betaTester_`; this replaces "admins only" everywhere above); **only admins approve, reject or bring back** (no such
+  buttons for a leader, and the server refuses). A leader's Beta view starts off and goes on by itself at the first Open. What a part shows still follows its own rights.
+- **☰ → Calendar** (`caltasks`, the id kept for saved docks) **and ☰ → GP Tasks** (`mytasks`) for everyone; beta part `calhome` is gone. The calendar page has no Inbox | Projects | Issues row, only **Show tasks that are
+  due** (`#calTaskSw`, on by default, kept on the phone in `gp-cal-hide`). This replaces what is said elsewhere about a Calendar | Tasks switch or "GP Calendar/Tasks". The separate GP Tasks app keeps its two tabs.
+
 ## 🤝 Campus Collab: both campuses' leadership, together (teams/100-collab.js; api.js `collabIn_`, 31 Dec 2026, Andrew) — live
 "Another structure like YWAM GP, which is both campuses … its own leadership Kanban board … just people in both leadership … then when you click on it you can add the person in that ministry or
 department." It is YWAM GP's own place in the stores (`GP_CAMPUS` / `GP_DEPT`: rocks, projects, issues), opened to Campus Leadership of BOTH campuses, YWAM GP's people and admins (`collabIn_` / the page's
@@ -5918,6 +5928,14 @@ results saved then are still in `staff.strengths` but nothing reads them.)
 `S.view='tests'` (`testsHtml_`, `S.tests.sub`), `?view=tests`: Personality and Strengths (their own screens),
 🔥 Fivefold gifts, the Language level test (opens Learn Khmer's test), and 💍 the couple check-up. The fine print
 says these are YWAM GP's own, not the official MBTI®, PREPARE/ENRICH or APEST assessments — keep it.
+**The order (Jan 2027, Leakha)**: every test together under About you; then **Plans & reviews** (`#testsPlans`), what isn't a
+test: My {year} plan, My UofN degree, 360 reviews; then the couple check-up, and the fine print last. A new test goes in
+About you. tests/test-tests-ui.mjs checks the order.
+- **🤝 Compare with someone** (Jan 2027, Leakha: "compare your test to another person's test … what's great to work together, what we need
+  to work on and be aware, and tips"; teams/103-compare.js, its notes at the top): a button (`cmpBtnHtml_`, `#cmpOpen`) at the end of your
+  own results for Personality, Strengths, Fivefold gifts, Energy at work and Enneagram → `S.tests.sub='cmp'` (`cmpHtml_`, `cmpResult_`).
+  Page only, no server call: it reads what the roster already shares. **A result kept private and a test not taken read the same.** Love
+  languages stays out (private). Words [en, km] inline, drafts. tests/test-compare-ui.mjs tries every pair. sw.js SHELL v123.
 - **Fivefold gifts (APEST, Ephesians 4:11)**: YWAM GP's own 30 statements (`APEST_QS`, six per gift, English and
   Khmer side by side, read through `lx_`), 1–5, a draft on the phone (`gp-apest-draft`). The server scores it
   (`saveMyApest` → `apestScore_`, `APEST_ITEMS` = each statement's gift in the page's order — tests/test-tests.mjs

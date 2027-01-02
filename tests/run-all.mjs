@@ -138,7 +138,7 @@ const BROWSER = [
   'test-student-login.mjs',  // students: sign-in set up by their staff (Gmail, username + PIN, a link), the GP app opens the student app, duplicates and merging
   'test-student-outreach.mjs', // the students' outreach numbers: own daily counters, a team moment logged once, the school's board, cheers, the follow-up list
   'test-dts-coach.mjs', // (it opens pages, so it needs the browser job) a DTS outreach team's strengths together: the coach view, a student's own team, their invite QR (Poipet)
-  'test-collab.mjs',   // Campus Collab: both campuses' leadership, and people of either campus in one project
+  'test-beta-page.mjs', 'test-collab.mjs',   // Campus Collab: both campuses' leadership, and people of either campus in one project
   'test-team-app.mjs', 'test-team-hunt.mjs', 'test-staff-hunt.mjs',
   'test-team-birthdays.mjs',
   'test-invite.mjs',
@@ -164,6 +164,7 @@ const BROWSER = [
   'test-polish-ui.mjs',        // a 320px phone and Khmer: profile / sign-up labels and pop-ups in Khmer, leave dates, Learn Khmer and the header fit, holiday names readable
   'test-library-club-ui.mjs',  // the Library, read together, on the page: search, topics, a plan, finishing a book, the month's book, recommending, a mentor's plan
   'test-lib-notes-ui.mjs',  // the Library's highlights and notes on the page: tap a paragraph, highlight, note, share, like, comment, pray
+  'test-compare-ui.mjs',       // Tests → 🤝 Compare with someone: every pair in both languages, only what was shared
   'test-tests-ui.mjs',         // ☰ → Tests: the fivefold gifts, the couple check-up from start to results, who sees it
   'test-photo-thumbs-ui.mjs',  // an upload makes the small copy; an old photo gets one after a good boot
   'test-khmer-learn-ui.mjs',   // Learn Khmer: the data, cards / quiz / match, readings, the game, grammar, the level test

@@ -3,6 +3,8 @@
    On the real backend. All names are made up. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM, mmGo } from './env.mjs';
 import { chromium, devices } from 'playwright';
+import { pinAll } from './clock.mjs';
+await pinAll(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-20T10:00:00+07:00');   // while the October school is running
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

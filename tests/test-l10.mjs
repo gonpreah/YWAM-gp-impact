@@ -59,9 +59,11 @@ const A = ['ada', '1234'];
 mem.staff.find((s) => s.id === 'st_a').dept = 'Campus Leadership'; mem.staff.find((s) => s.id === 'st_a').ministry = 'Skills Training';
 
 console.log('=== starting it ===');
+mem.beta = Object.assign({}, mem.beta, { off: { l10: true, rocktasks: true, projects: true } });   // Campus Leadership tries what is in beta too (Jan 2027): "without the part" is now one switched off
 let r = await call('leadMeetStart', D.concat([{ l10: true }]));
 ok('someone without the part starts the usual meeting', r.ok && r.run && !r.run.l10 && !r.run.order, JSON.stringify(r.run && r.run.order));
 r = await call('leadMeetEnd', D.concat([{ cancel: true }]));
+mem.beta = Object.assign({}, mem.beta, { off: {} });
 r = await call('leadMeetStart', A.concat([{ l10: true }]));
 ok('a tester starts an L10', r.ok && r.run && r.run.l10 === true);
 ok('its order: tasks before rocks', r.run.order.join() === 'checkin,score,todos,rocks,headlines,issues,wrap', r.run.order.join());
@@ -113,6 +115,7 @@ ok('the rocks off track, with why', rec.off.length === 1 && rec.off[0].title ===
 ok('who took what, and what is in their big 3', rec.newTodos.length === 1 && rec.newTodos[0].text === 'Call the roof supplier' && rec.newTodos[0].owner === 'Oli Overseer' && rec.newTodos[0].big3 === true);
 
 console.log('=== outside an L10 ===');
+mem.beta = Object.assign({}, mem.beta, { off: { l10: true, rocktasks: true, projects: true } });
 r = await call('leadMeetStart', D);
 ok('the usual meeting again', r.ok && !r.run.l10 && r.rockTasks === undefined);
 r = await call('leadMeetTodo', D.concat([{ text: 'Another', owner: 'st_d', rockId: rock.id }]));
@@ -127,7 +130,7 @@ ok('its part 3 is still the rocks', r.run.spent.checkin >= 59 && 'rocks' in r.ru
 r = await call('leadMeetEnd', D.concat([{}]));
 ok('its record has no L10 extras', r.ok && !r.past[r.past.length - 1].l10 && r.past[r.past.length - 1].off === undefined);
 r = await call('leadMeetStart', ['pat', '1234', { l10: true }]);
-ok('Poipet’s director, not a tester: the usual one', r.ok && !r.run.l10);
+ok('Poipet’s director, the part switched off: the usual one', r.ok && !r.run.l10);
 r = await call('leadMeetStart', ['cam', '1234', { l10: true }]);
 ok('someone outside leadership: refused', r.ok === false);
 

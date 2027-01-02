@@ -1192,7 +1192,7 @@ function gstrHtml(){
         '<button id="gsShareOff" class="'+(!share?'on':'')+'">'+esc(t('No'))+'</button></div>'+
       '<div class="hint">'+esc(t('Your answers and the full list always stay private.'))+'</div>'+
       '<button class="btn ghost" id="gsRetake">'+esc(t('Retake the test'))+'</button>'+
-      '</div>';
+      '</div>'+cmpBtnHtml_('str');
   }
   return h+gsFineHtml();
 }

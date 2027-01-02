@@ -11738,3 +11738,15 @@ habit's name, said as "I fasted today" (តម):
 
 ## 338. Team chat: pins, search, seen, everyone (1 January 2027)
 In teams/101-chat.js {en, km}, drafts: the first line of `CHT_TX`.
+
+## 339. Tests: the last heading (Jan 2027)
+
+| English | ខ្មែរ |
+|---|---|
+| Plans & reviews | ផែនការ និងការវាយតម្លៃ |
+
+## 340. Compare with someone (Jan 2027)
+In teams/103-compare.js, [English, Khmer] side by side, drafts: every line (`CMP_TX`, `CMP_PSAME`, `CMP_PDIFF`, `CMP_SMISS`, `CMP_APAIR`, `CMP_ATIP`, `CMP_WTIP`, `CMP_E`, `CMP_EPAIR`).
+
+## 341. The Beta page and the Calendar (2 January 2027)
+The Beta page's own words are {en, km} in teams/59-beta.js (`BETA_GO`, `BT_TX`), drafts. The Calendar's switch: `Show tasks that are due`.

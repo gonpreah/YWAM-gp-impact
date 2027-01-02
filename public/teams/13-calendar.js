@@ -38,15 +38,19 @@ function calKindsHtml_(C, calId){
     kinds.map(function(k){ var on=hid.indexOf(k.id)===-1;
       return '<button class="gcLayer cal-'+esc(k.color || c.color || 'grey')+(on?' on':'')+'" data-calkind="'+esc(calId)+'|'+esc(k.id)+'" aria-pressed="'+(on?'true':'false')+'"><span class="gcBox">'+(on?'✓':'')+'</span>'+esc(t(k.name))+'</button>'; }).join('')+'</div></div>';
 }
+/* tasks that are due, on or off (2 Jan 2027, Andrew: "be able to toggle the view of tasks that are due in the calendar view"); kept on the phone with the calendars' own ticks */
+function calTasksSwitchHtml_(){
+  if(S.student) return ''; var on=calHidden_().indexOf('task')===-1;
+  return '<button class="calTaskSw" id="calTaskSw" data-callayer="task" role="switch" aria-checked="'+on+'"><span class="calTaskSwT">'+gptIc_('tasks')+' '+esc(t('Show tasks that are due'))+'</span><span class="betaToggle'+(on?' on':'')+'" aria-hidden="true"><span></span></span></button>';
+}
 function calLayersHtml_(C, ev){
   var hid=calHidden_(), rows=(C.cals||[]).map(function(c){ return { id:c.id, name:c.name, color:c.color }; });
-  if(!S.student) rows.push({ id:'task', name:t('GP Tasks'), color:'task' });
-  if(rows.length<2 && !ev.some(function(e){ return e.task; })) return '';
+  if(!rows.length) return calTasksSwitchHtml_();
   var kinds=(C.kinds||[]), nk=kinds.length;
   return '<div class="gcLayers">'+rows.map(function(r){ var on=hid.indexOf(r.id)===-1, isCal=r.id!=='task' && nk>1, hk=isCal ? calHiddenKindsFor_(r.id).length : 0;
     return '<span class="gcLayerSplit cal-'+esc(r.color)+'"><button class="gcLayer cal-'+esc(r.color)+(on?' on':'')+(isCal?' split':'')+'" data-callayer="'+esc(r.id)+'" aria-pressed="'+(on?'true':'false')+'"><span class="gcBox">'+(on?'✓':'')+'</span>'+esc(r.name)+'</button>'+
       (isCal ? '<button class="gcLayer gcKindsBtn'+(hk?' on':'')+(S.calKindsFor===r.id?' open':'')+'" data-calkindsfor="'+esc(r.id)+'" aria-label="'+esc(gpT('What to show from {name}',{name:r.name}))+'" aria-expanded="'+(S.calKindsFor===r.id?'true':'false')+'">'+(hk ? (nk-hk)+'/'+nk+' ' : '')+'▾</button>' : '')+'</span>'; }).join('')+'</div>'+
-    (S.calKindsFor ? calKindsHtml_(C, S.calKindsFor) : '');
+    (S.calKindsFor ? calKindsHtml_(C, S.calKindsFor) : '')+calTasksSwitchHtml_();
 }
 function calLoad_(){
   if(S.calLoading) return; S.calLoading=true;

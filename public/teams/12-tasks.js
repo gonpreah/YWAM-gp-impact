@@ -53,11 +53,12 @@ function bindGptTheme_(){
     render();
   }; });
 }
-function calHomeOn_(){ return typeof featureOn_==='function' && typeof BETA_C!=='undefined' && !!BETA_C.calhome && featureOn_('calhome'); }
+function calHomeOn_(){ return !gpTasksApp_(); }   // the Calendar and GP Tasks are two pages, each with its own ☰ item (2 Jan 2027, Andrew: "just separate that … name it calendar and have it just be the calendar"); it was beta part 'calhome'
 /* the Projects beta's one row of list / project / rock tabs — not while GP Tasks has its four tabs (90-gptabs.js), whose Tasks tab is the lists as before */
 function gptPjRow_(){ return typeof pjOn_==='function' && pjOn_() && !(typeof g4On_==='function' && g4On_()); }
 function ctSegHtml_(on){
   if(gpTasksApp_()) return '';   // the tasks app has Tasks and Calendar in its bottom bar
+  if(on==='calendar') return '<div class="ctRow"><h2 class="gtTitle ctHead">'+esc(t('Calendar'))+'</h2>'+gptThemeBtnHtml_()+'</div>';
   if(typeof gdOn_==='function' && gdOn_()) return gdSegHtml_(on);   // beta 'gptodo': Inbox · Projects · Issues (94-gptodo.js)
   var gdt=typeof gdTryHtml_==='function' ? gdTryHtml_() : '';
   if(typeof g4On_==='function' && g4On_()) return g4SegHtml_(on)+(typeof gdOpen_==='function' && gdOpen_() ? '' : gdt);   // beta 'gptabs': Tasks · Projects · Issues (90-gptabs.js) — no "back to the GP Tasks everyone has" bar here (Dec 2026, Andrew: "this is in beta mode so no need for that"); the Beta view switch goes back
