@@ -5908,6 +5908,9 @@ results saved then are still in `staff.strengths` but nothing reads them.)
 `S.view='tests'` (`testsHtml_`, `S.tests.sub`), `?view=tests`: Personality and Strengths (their own screens),
 🔥 Fivefold gifts, the Language level test (opens Learn Khmer's test), and 💍 the couple check-up. The fine print
 says these are YWAM GP's own, not the official MBTI®, PREPARE/ENRICH or APEST assessments — keep it.
+**The order (Jan 2027, Leakha)**: every test together under About you, then the couple check-up and the fine print, and last,
+under **Plans & reviews** (`#testsPlans`), what isn't a test: My {year} plan, My UofN degree, 360 reviews. A new test goes in
+About you, above them. tests/test-tests-ui.mjs checks the order.
 - **Fivefold gifts (APEST, Ephesians 4:11)**: YWAM GP's own 30 statements (`APEST_QS`, six per gift, English and
   Khmer side by side, read through `lx_`), 1–5, a draft on the phone (`gp-apest-draft`). The server scores it
   (`saveMyApest` → `apestScore_`, `APEST_ITEMS` = each statement's gift in the page's order — tests/test-tests.mjs

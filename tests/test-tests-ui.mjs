@@ -195,6 +195,9 @@ const goTests = async (page) => { await page.evaluate(() => { S.tests.mc = null;
   await page.screenshot({ path: OUT + '/love.png', fullPage: true });
   await page.click('#testsHome'); await page.waitForTimeout(900);
   ok('… and its tile on Tests', /Time together/.test(await page.$eval('#testLove', (e) => e.innerText)));
+  { const o = await page.$$eval('#testsPage .testRow, #testsPlans, #mcStartNew', (els) => els.map((e) => e.id)), at = (id) => o.indexOf(id), end = at('testsPlans');
+    const last = o.slice(end + 1), tests = ['testApest', 'testWE', 'testEnnea', 'testLove', 'testLang'];
+    ok('every test is together, and the plan, the degree and 360 reviews come last under Plans & reviews', end > 0 && tests.every((id) => at(id) >= 0 && at(id) < end) && at('mcStartNew') < end && last.includes('testUofn') && last.includes('test360') && last.every((id) => ['testJobPlan', 'testUofn', 'test360'].includes(id)), o.join()); }
   await page.click('[data-mcres]'); await page.waitForTimeout(500);
   ok('… it is in the couple’s results', /Time together/.test(await page.$eval('[data-mclove="b"]', (e) => e.innerText)));
   /* ---------- back from a test goes to Tests, not My Home ---------- */
