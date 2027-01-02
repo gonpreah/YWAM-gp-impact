@@ -1284,6 +1284,19 @@ header.sc::before{opacity:1}
 :root:root:root{--bg:var(--gp-bg);--pg:var(--gp-bg);--bx:var(--gp-surface);--tx:var(--gp-ink);--mu:var(--gp-muted);--bd:var(--gp-border);
   --in:color-mix(in srgb,var(--gp-ink) 7%,transparent);--cd:var(--gp-surface);--g1:transparent;--g2:transparent;--ac:var(--gp-accent);--acx:var(--gp-accent);--on:var(--gp-accentInk)}
 :root:root:root{--plg:var(--gp-accent)}
+.phdr .calc.pl-done.gpok,.lg.pl-done.gpok{background:#2b7d3c;color:#fff}
+/* (the ✕ is small so the face shows; its reach is wider than its circle) */
+.tpp.tpp .x::after{content:'';position:absolute;inset:-9px -9px -4px -4px}
+/* a team member is their face, with a small first name under it; several stand side by side from the left (1 Jan 2027) */
+.tpl2.tpl2{gap:10px 12px;align-items:flex-start}
+.tpp.tpp{position:relative;flex-direction:column;gap:4px;width:64px;padding:0;background:none;border-radius:0;text-align:center}
+.tpp .gpFace{position:relative;width:60px;height:60px;display:block}
+.tpp .gpFace .av,.tpp .gpFace .tpav{width:60px;height:60px;font-size:24px;border-radius:50%}
+.tpp.tpp b{display:block;width:100%;max-width:none;font-size:11.5px;line-height:1.35;color:var(--tx)}
+.tpp .gpFace .tpi{position:absolute;right:-3px;bottom:-2px;width:20px;height:20px;font-size:11px;background:var(--bx)}
+.tpp.tpp .x{position:absolute;top:-5px;right:-3px;width:22px!important;height:22px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0;border-radius:50%;background:var(--bx);border:1px solid var(--bd);color:var(--tx);font-size:10px;line-height:1;display:grid;place-items:center}
+.tpl2 .gpAdd{align-self:flex-start;margin-top:15px}
+#gpDoneOn{color:var(--gp-good)}#gpDoneBtn:disabled{opacity:.45;cursor:not-allowed}
 html .heroframe.heroframe{background:radial-gradient(ellipse 80% 70% at 75% 10%,color-mix(in srgb,var(--gp-accent) 42%,transparent),transparent 70%),var(--gp-headerBg);
   --bg:var(--gp-headerBg);--acx:var(--gp-amber);--ac:var(--gp-accent);--on:#fff}
 .edp.on{background:color-mix(in srgb,var(--gp-accent) 30%,transparent);box-shadow:0 0 0 2px var(--gp-accent)}
@@ -1644,10 +1657,10 @@ function calWidget(){
     const open=adm&&!isSvc&&!ev&&k>=t;
     let st='';
     if(ev&&!isSvc)st=k<t?' gone':(adm?(evDone(ev)?' ev-done':' ev-work'):(youServe?' ev-done':''));
-    else if(isSvc){const w=wkKey(k);st=k<t?' gone':(adm?((wd[w]=wd[w]===undefined?weekDone(w):wd[w])?' pl-done':' pl-work'):(youServe?' pl-done':''))}
+    else if(isSvc){const w=wkKey(k);st=k<t?' gone':(adm?((wd[w]=wd[w]===undefined?gpWeekOk(w):wd[w])?' pl-done gpok':' pl-work'):(youServe?' pl-done':''))}
     cells+=`<button class="calc${isSvc?' svc':''}${ev?' hasev':''}${open?' anyd':''}${k==t?' today':''}${k==selK?' sel':''}${st}" ${isSvc||ev||open||!adm?`onclick="wcGo('${k}')"`:'disabled'} title="${esc((ev?ev.title+(isSvc?' + ':' · '):'')+(isSvc?planName(k,p||{}):(open&&!ev?trs('Schedule an event on this day'):'')))}"><span class="cnum">${d}</span>${isSvc?`<span class="csv" data-notr>${esc(planName(k,p||{}))}</span>`:''}${ev?`<span class="cev" data-notr>${esc(ev.title||'Event')}${evN>1?' +'+(evN-1):''}</span>`:''}<span class="cdots">${youServe&&k>=t?'<i class="cd y"></i>':''}</span></button>`;
   }
-  const key=adm?`<span><i class="lg pl-work"></i> Plan needs work</span><span><i class="lg pl-done"></i> Plan ready</span><span><i class="lg ev-work"></i> Event needs work</span><span><i class="lg ev-done"></i> Event ready</span><span><i class="lg gone"></i> Past</span><span><i class="cd y"></i> You serve</span>`:`<span><i class="lg pl-done"></i> You serve</span><span><i class="lg ev-done"></i> Your event</span><span><i class="lg gone"></i> Past</span>`;
+  const key=adm?`<span><i class="lg pl-work"></i> Plan needs work</span><span><i class="lg pl-done gpok"></i> Team done</span><span><i class="lg ev-work"></i> Event needs work</span><span><i class="lg ev-done"></i> Event ready</span><span><i class="lg gone"></i> Past</span><span><i class="cd y"></i> You serve</span>`:`<span><i class="lg pl-done"></i> You serve</span><span><i class="lg ev-done"></i> Your event</span><span><i class="lg gone"></i> Past</span>`;
   return `<section class="card calw mini"><div class="calh"><b class="calt" data-notr>${MONTHS[m]} ${y}</b><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" onclick="wcNav(-1)" title="Previous month">‹</button><button class="btn sm" onclick="wcToday()">Today</button><button class="btn sm" onclick="wcNav(1)" title="Next month">›</button></div></div>
   <div class="calg" style="grid-template-rows:auto repeat(${Math.ceil((off+dim)/7)},minmax(44px,1fr))">${DAYS.map(d=>`<span class="cald" data-notr>${d}</span>`).join('')}${cells}</div>
   <div class="calleg">${key}</div></section>`;
@@ -1869,12 +1882,11 @@ function tpPerson(key,name,id,lead,can){
   const role=lead?'Worship leader':key,i=slotInfo(role,name),pp=slotPerson(role,name),e=curEv();
   const ic=!i?'':i.k=='accepted'?'<span class="tpi ok" title="Accepted">✓</span>':i.k=='declined'?'<span class="tpi no" title="Declined">✕</span>':i.k=='pending'?'<span class="tpi wait" title="Pending">?</span>':'';
   const notes=[];
-  if(i&&i.k=='none')notes.push(`${esc(name)}: Not requested · <a href="#" data-k="${esc(role)}" onclick="event.preventDefault();sendSlot(this.dataset.k)">Send request</a>`);
-  if(i&&i.k=='guest')notes.push(`<span data-notr>${esc(name)}</span>: <span>Added by hand</span>`);
-  if(i&&i.k=='nomatch')notes.push(`${esc(name)}: Not signed up yet`);
-  if(i&&i.k=='declined'&&i.why)notes.push(`<span data-notr>${esc(name)}: ${esc(i.why)}</span>`);
+  if(i&&i.k=='none')notes.push(`${esc(gpFirst(name))}: Not requested · <a href="#" data-k="${esc(role)}" onclick="event.preventDefault();sendSlot(this.dataset.k)">Send request</a>`);
+  if(i&&i.k=='nomatch')notes.push(`${esc(gpFirst(name))}: Not signed up yet`);
+  if(i&&i.k=='declined'&&i.why)notes.push(`<span data-notr>${esc(gpFirst(name))}: ${esc(i.why)}</span>`);
   const wh=e?warnAt(name,e.date,false,id):warn(name,id);
-  return {pill:`<span class="tpp">${pp?avatar(pp,18):`<span class="tpav">${esc((name||'?').trim().charAt(0).toUpperCase())}</span>`}<b data-notr>${esc(name)}</b>${ic}${can?`<button class="x" title="Remove" data-k="${esc(key)}" onclick="${lead?'leaderRemove()':'teamRemove(this.dataset.k)'}">✕</button>`:''}</span>`,note:notes.map(n=>`<div class="tpnote">${n}</div>`).join('')+(wh?`<div class="tpnote">${wh}</div>`:'')};
+  return {pill:`<span class="tpp" title="${esc(name)}${i&&i.k=='guest'?' · '+esc(trs('Added by hand')):''}"><span class="gpFace">${pp?avatar(pp,60):`<span class="tpav">${esc((name||'?').trim().charAt(0).toUpperCase())}</span>`}${ic}</span><b data-notr>${esc(gpFirst(name))}</b>${can?`<button class="x" title="Remove" data-k="${esc(key)}" onclick="${lead?'leaderRemove()':'teamRemove(this.dataset.k)'}">✕</button>`:''}</span>`,note:notes.map(n=>`<div class="tpnote">${n}</div>`).join('')+(wh?`<div class="tpnote">${wh}</div>`:'')};
 }
 function tpPos(r,can,maps){
   const o=cxObj(),keys=slotKeysFor(maps).filter(k=>k==r||baseOf(k)==r),ent=keys.map(k=>[k,((o.slots||{})[k]||'').trim(),(o.ids||{})[k]]).filter(x=>x[1]),n=ent.length,ps=ent.map(([k,v,id])=>tpPerson(k,v,id,false,can));
@@ -1952,9 +1964,9 @@ function teamPanel(){
   const lp=L.n.trim()?tpPerson('Worship leader',L.n,L.id,true,true):null;
   const lead=`<div class="tpos"><div class="tph"><span class="tpn">Worship leader</span><span class="tpb">${L.n.trim()?1:0}</span></div><div class="tpl2">${lp?lp.pill:''}${gpMine()?`<button class="btn sm gpAdd" data-r="Worship leader" onclick="gpBase(this.dataset.r)">+ Add</button>`:window.innerWidth<=700&&addRole!='Worship leader'?`<button class="tpplus" title="Add a person" onclick="addRole='Worship leader';roleFocus2=true;render()">+</button>`:`<input class="tpin" list="pp" placeholder="+ Add" onchange="addRole='';setLeader(this.value);this.value=''">`}</div>${lp?lp.note:''}${L.n.trim()?'':leadSug()}</div>`;
   return `<datalist id="pp">${ppl.map(norm).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
-  <div class="card tpcard"><div class="tphd"><div class="tag" style="margin:0" title="${e?'':'One team plays '+esc(daysText())+'. Add a person and they get a request automatically.'}">${e?'Team for the event':'Team · '+wkLabel(wkKey(sel))}</div><div class="tpc"><span class="tpi ok">✓</span>${c.a}<span class="tpi no">✕</span>${c.d}<span class="tpi wait">?</span>${c.p}</div><div class="row" style="gap:6px;margin-left:auto"><button class="btn sm" onclick="clearTeam()">Clear team</button><button class="btn sm" onclick="requestAll()">Request all</button>${pn?`<button class="btn sm" onclick="showReminder()" title="Write a reminder for the people who have not answered">Remind (${pn})</button>`:''}</div></div>
+  <div class="card tpcard"><div class="tphd"><div class="tag" style="margin:0" title="${e?'':'One team plays '+esc(daysText())+'. Add a person and they get a request automatically.'}">${e?'Team for the event':'Team · '+wkLabel(wkKey(sel))}</div><div class="tpc"><span class="tpi ok">✓</span>${c.a}<span class="tpi no">✕</span>${c.d}<span class="tpi wait">?</span>${c.p}</div><div class="row" style="gap:6px;margin-left:auto">${!e&&gpMine()&&gpWeekN(wkKey(sel))?`<button class="btn sm" id="gpCopy" onclick="gpCopyOpen()">Copy to another week</button>`:''}<button class="btn sm" onclick="clearTeam()">Clear team</button><button class="btn sm" onclick="requestAll()">Request all</button>${pn?`<button class="btn sm" onclick="showReminder()" title="Write a reminder for the people who have not answered">Remind (${pn})</button>`:''}</div></div>
   <div class="tqa"><button class="btn sm" onclick="qaCustom()">+ Add custom role</button></div>
-  <div class="tpgrid">${lead}${S.instruments.map(r=>tpPos(r,true,maps)).join('')}</div></div>${reqPanel()}`;
+  <div class="tpgrid">${lead}${S.instruments.map(r=>tpPos(r,true,maps)).join('')}</div>${e?'':gpDoneBar(wkKey(sel))}</div>${reqPanel()}`;
 }
 function teamRead(){
   const e=curEv(),sl=e?(e.slots||{}):effFor(sel).slots,ids=e?(e.ids||{}):effFor(sel).ids,ld=e?(e.leader||''):leaderOf(sel),lid=e?(e.leaderId||''):leaderIdOf(sel),ov=e?{}:((S.plans[sel]||{}).slots||{});
@@ -2467,7 +2479,7 @@ async function clearTeam(){
   const e=curEv(),w=wkKey(sel);
   if(!await ask(e?'Clear the whole team and worship leader for this event? This also removes the requests for it.':'Clear the whole team and worship leader for the '+wkLc(w)+'? This also removes the requests for that week.','Clear team'))return;
   if(e){e.slots={};e.ids={};delete e.leader;delete e.leaderId}
-  else{if(S.teams)delete S.teams[w];if(S.leaders)delete S.leaders[w];if(S.leaderIds)delete S.leaderIds[w]}
+  else{if(S.teams)delete S.teams[w];if(S.leaders)delete S.leaders[w];if(S.leaderIds)delete S.leaderIds[w];if(S.weekOk)delete S.weekOk[w]}
   const mine=x=>e?x.ev==e.id:(!x.ev&&wkKey(x.date)==w);
   let n=0,bad='';
   try{
@@ -3688,6 +3700,25 @@ if(/[?&]apptabs=1/.test(location.search))document.documentElement.classList.add(
 let gpNavLast='';
 function gpNavPost(items){try{if(parent!==window){const pg=page=='chart'?'songs':page,m=JSON.stringify([items.map(x=>[x[0],x[0]=='signup'?pend():0]),pg]);if(m!==gpNavLast){gpNavLast=m;parent.postMessage({gpWs:'nav',items:JSON.parse(m)[0],page:pg},'*')}}}catch(e){}return items}
 window.addEventListener('message',function(e){if(e.source===window.parent&&e.data&&e.data.gpWs==='go'&&typeof e.data.page==='string'){const p=e.data.page;if(['plans','songs','review','signup'].indexOf(p)>-1){if(page==p||(p=='songs'&&page=='chart')){gpNavLast='';render()}else go(p)}}});
+/* A picture for each role, beside each name on the Admin page (2 Jan 2027, GP Music's leader: "so they can see clearly …
+   what they play for each week"). Drawn here: an emoji can't tell acoustic, electric and bass apart. [colour, paths] */
+const GP_RIC={
+  'Worship leader':['#9a6700','<path d="M4 18h16M4 15l-1-8 5 4 4-6 4 6 5-4-1 8z"/>'],
+  'Lead vocals':['#b3366b','<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>'],
+  'Backing vocals':['#8a4fb5','<rect x="5" y="4" width="5" height="9" rx="2.5"/><rect x="14" y="4" width="5" height="9" rx="2.5"/><path d="M3.5 11.5a4 4 0 0 0 8 0M12.5 11.5a4 4 0 0 0 8 0M7.5 15.5V20M16.5 15.5V20"/>'],
+  'Acoustic guitar':['#a8501f','<path d="M13.5 10.5c-1.3-1.3-3.4-1.2-4.5.1-.7.9-.9 1.4-2.2 1.7a4.7 4.7 0 1 0 4.9 4.9c.3-1.3.8-1.5 1.7-2.2 1.3-1.1 1.4-3.2.1-4.5z"/><circle cx="9.5" cy="14.5" r="1.3"/><path d="M12.5 11.5 19 5M17.5 3.5l3 3"/>'],
+  'Electric guitar':['#c0322b','<path d="M12.5 9 11 11.5 7.5 9.5 8 13l-4 3.5c-1 1.5 0 3.5 1.8 4 2 .5 3.2-.5 4.2-2l4.5-1.5-2-2.5 2.5-1.5z"/><path d="M12 12 19.5 4.5M18 3l3.5 2.5"/><path d="M7 16l1.5 1.5"/>'],
+  'Bass':['#1f6f8b','<path d="M10.5 11.5c-2-.5-3 .5-3.5 2-2.5.3-4 2-3.5 4.3.5 2 2.7 3.2 4.7 2.5 1.5-.5 2-1.5 2.3-2.8 1.5-.5 2.5-1.5 2-3.5z"/><path d="M11.5 12.5 20 4M16 4.5l1.3 1.3M18 2.5l1.3 1.3M18.2 6.7l1.3 1.3M20.2 4.7l1.3 1.3"/>'],
+  'Keys':['#3457c9','<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M9 12v7M15 12v7"/><path d="M7.5 5h3v7h-3zM13.5 5h3v7h-3z" fill="currentColor"/>'],
+  'Drums':['#2b7d3c','<ellipse cx="12" cy="11" rx="8" ry="3"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M8 14v5.5M16 14v5.5M10 9 4 3M14 9l6-6"/>'],
+  'Percussion':['#4d7a1f','<ellipse cx="12" cy="6" rx="6" ry="2.5"/><path d="M6 6l2 13c0 1 1.8 2 4 2s4-1 4-2l2-13M7 12l5 3 5-3"/>'],
+  'Violin':['#8a5a2b','<path d="M11 10c-3-1-4 1-3.5 3-2.5 0-4.5 2-3.5 4.5s4 3.5 5.5 1.5c.8-1 .8-1.5 1-2.5 2 .5 4-.5 3-3.5z"/><path d="M12 12 20 4M14 20 21 9"/>'],
+  'Sound':['#5b6472','<path d="M6 3v18M12 3v18M18 3v18"/><path d="M4 8h4v3H4zM10 14h4v3h-4zM16 6h4v3h-4z" fill="currentColor"/>'],
+  'Slides':['#0f766e','<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 8h10M7 12h6"/>'],
+  'Lights':['#96690a','<path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.5.5-.5 1-.5 3H9c0-2 0-2.5-.5-3z"/>'],
+  'Video':['#6a4bc4','<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>'],
+  '':['#5b6472','<path d="M9 18V5l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/>']};
+const gpRoleIc=(r,z)=>{const x=GP_RIC[r]||GP_RIC[''];return '<span class="gpRic" data-ric="'+esc(r)+'" role="img" aria-label="'+esc(trs(r))+'" title="'+esc(trs(r))+'" style="display:inline-flex;align-items:center;justify-content:center;flex:none;width:'+z+'px;height:'+z+'px;border-radius:'+Math.round(z*.3)+'px;background:'+x[0]+';color:#fff"><svg viewBox="0 0 24 24" width="'+Math.round(z*.7)+'" height="'+Math.round(z*.7)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+x[1]+'</svg></span>'};
 let rvM=null;
 function rvNav(d){const n=new Date(),c=rvM||[n.getFullYear(),n.getMonth()],x=new Date(c[0],c[1]+d,1);rvM=[x.getFullYear(),x.getMonth()];render()}
 function gpReview(){
@@ -3711,17 +3742,21 @@ function gpReview(){
       if(lab&&run&&run.lab==lab&&run.to==addD(d,-1))run.to=d;else{if(run)off.push(run);run=lab?{name:p.name,from:d,to:d,lab,leave:!!(u&&u.leave)}:null}}
     if(run)off.push(run)});
   off.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:a.name<b.name?-1:1);
-  const rows=Object.values(tally).sort((a,b)=>b.times.length-a.times.length||(a.name<b.name?-1:1));
+  const rows=Object.values(tally);rows.forEach(t=>{t.n=new Set(t.times.map(x=>x.d+'|'+x.what)).size});rows.sort((a,b)=>b.n-a.n||(a.name<b.name?-1:1));
   const none=people.filter(p=>!tally[p._id]&&!p.guest).map(p=>p.name).sort();
-  const most=rows.length?rows[0].times.length:0;
+  const most=rows.length?rows[0].n:0;
   const nav=`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 12px"><button class="btn" style="padding:4px 14px" onclick="rvNav(-1)" aria-label="Previous month">←</button><b style="font-size:18px">${MONTHS[m]} ${y}</b><button class="btn" style="padding:4px 14px" onclick="rvNav(1)" aria-label="Next month">→</button></div>`;
   const offH=off.length?off.map(o=>`<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--bd)"><b data-notr style="flex:0 0 auto;min-width:110px">${esc(o.name)}</b><span style="flex:1"><span>${o.from==o.to?short(o.from):short(o.from)+' – '+short(o.to)}</span><div class="mu" style="font-size:13px">${o.leave?'🌴 ':''}${esc(o.lab)}</div></span></div>`).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is off this month.</p>';
-  const schH=rows.length?rows.map(r=>{const roles=[...new Set(r.times.map(x=>x.role))].join(', '),days=[...new Set(r.times.map(x=>x.d))].sort();
-    return `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd)"><span class="pill" style="flex:0 0 auto;min-width:34px;text-align:center;font-weight:700${r.times.length==most&&most>2?';border-color:#d9a441;color:#d9a441':''}">${r.times.length}</span><span style="flex:1;min-width:0"><b data-notr>${esc(r.name)}</b>${r.app?'':' <span class="mu" style="font-size:12px">(not signed up)</span>'}<div class="mu" style="font-size:13px">${esc(roles)}</div><div class="mu" style="font-size:12px">${days.map(short).join(' · ')}</div></span></div>`}).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is scheduled this month yet.</p>';
+  /* what they do week by week, straight from the plan: days of a week with the same roles on one line, ✓ once that week is Done */
+  const order=['Worship leader',...(S.instruments||[])],byOrd=(a,b)=>(order.indexOf(a)+99)%99-(order.indexOf(b)+99)%99;
+  const weeksOf=r=>{const by={},out=[];r.times.forEach(x=>(by[x.d]=by[x.d]||new Set()).add(x.role));
+    Object.keys(by).sort().forEach(d=>{const ro=[...by[d]].sort(byOrd),w=wkKey(d),l=out[out.length-1];if(l&&l.w==w&&l.ro.join()==ro.join())l.days.push(d);else out.push({w,ro,days:[d]})});return out};
+  const schH=rows.length?rows.map(r=>{const roles=[...new Set(r.times.map(x=>x.role))].sort(byOrd);
+    return `<div class="gpSch" style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--bd)"><span class="pill" style="flex:0 0 auto;min-width:34px;text-align:center;font-weight:700${r.n==most&&most>2?';border-color:#d9a441;color:#d9a441':''}">${r.n}</span><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span style="min-width:0"><b data-notr>${esc(r.name)}</b>${r.app?'':' <span class="mu" style="font-size:12px">(not signed up)</span>'}</span><span class="gpRics" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:0 1 auto;max-width:60%">${roles.map(x=>gpRoleIc(x,32)).join('')}</span></div>${weeksOf(r).map(x=>`<div class="gpWkl" data-wk="${x.w}" style="margin-top:7px"><div class="mu" style="font-size:12px">${x.days.map(short).join(' · ')}${gpWeekOk(x.w)?' <b class="gpWkOk" style="color:#2b9a4a" title="Done">✓</b>':''}</div><div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13px;margin-top:3px">${x.ro.map(k=>'<span style="display:inline-flex;align-items:center;gap:5px">'+gpRoleIc(k,18)+'<span>'+esc(k)+'</span></span>').join('')}</div></div>`).join('')}</div></div>`}).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is scheduled this month yet.</p>';
   return `<div class="sec"><h2>Month review</h2></div>${nav}
 <p class="mu" style="margin:0 0 12px">${svcN} service${svcN==1?'':'s'} with a team and ${evN} event${evN==1?'':'s'} this month.</p>
 <div class="card" style="margin-bottom:12px"><div class="tag">Who is off</div>${offH}</div>
-<div class="card" style="margin-bottom:12px"><div class="tag">Times scheduled</div><p class="mu" style="font-size:12px;margin:4px 0 6px">Each service day and event someone serves on, any role.</p>${schH}</div>
+<div class="card" style="margin-bottom:12px"><div class="tag">Times scheduled</div><p class="mu" style="font-size:12px;margin:4px 0 6px">Each service day and event someone serves on. The pictures show what they do each week, and ✓ means that week is Done.</p>${schH}</div>
 <div class="card"><div class="tag">Not scheduled this month</div>${none.length?'<p data-notr style="margin:6px 0 0">'+none.map(esc).join(', ')+'</p>':'<p class="mu" style="margin:4px 0 0">Everyone is scheduled at least once.</p>'}</div>`;
 }
 Object.assign(KM,{"+ Add":"+ បន្ថែម","(me)":"(ខ្ញុំ)","Add this name anyway":"បន្ថែមឈ្មោះនេះ","You are on the team.":"អ្នកនៅក្នុងក្រុមហើយ។","Add from the base":"បន្ថែមពីមូលដ្ឋាន","Added by hand":"បានបន្ថែមដោយដៃ","Search a name":"ស្វែងរកឈ្មោះ","Add":"បន្ថែម","Added":"បានបន្ថែម","Nobody by that name.":"គ្មាននរណាម្នាក់មានឈ្មោះនេះទេ។","Take off the list":"ដកចេញពីបញ្ជី","Loading…":"កំពុងផ្ទុក…","Done":"រួចរាល់",
@@ -3764,6 +3799,81 @@ async function gpBase(role){
   document.body.appendChild(ov);draw();
   try{d=await GP_WS.staff()}catch(x){el('gpBaseList').innerHTML='<p class="mu">Could not load the list. Close this and try again.</p>';trDom(ov);return}
   draw();
+}
+Object.assign(KM,{"Times scheduled":"ចំនួនដងដែលបានកំណត់","Each service day and event someone serves on. The pictures show what they do each week, and ✓ means that week is Done.":"ថ្ងៃកម្មវិធី និងព្រឹត្តិការណ៍ដែលម្នាក់ៗបម្រើ។ រូបបង្ហាញពីអ្វីដែលពួកគេធ្វើរៀងរាល់សប្តាហ៍ ហើយ ✓ មានន័យថាសប្តាហ៍នោះរួចរាល់។"});
+Object.assign(KM,{"Copy to another week":"ចម្លងទៅសប្តាហ៍ផ្សេង","Copy this team":"ចម្លងក្រុមនេះ","Paste":"បិទភ្ជាប់","Pasted":"បានបិទភ្ជាប់","Pasting…":"កំពុងបិទភ្ជាប់…","No team yet":"មិនទាន់មានក្រុម","Has a team already":"មានក្រុមរួចហើយ","Replace":"ជំនួស","Not free that week":"មិនទំនេរនៅសប្តាហ៍នោះ",
+  "The same people in the same roles. The music team is asked again for the new week.":"មនុស្សដដែល ក្នុងតួនាទីដដែល។ ក្រុមតន្ត្រីនឹងត្រូវបានសួរម្តងទៀតសម្រាប់សប្តាហ៍ថ្មី។","That week already has a team. Put this team in its place?":"សប្តាហ៍នោះមានក្រុមរួចហើយ។ ដាក់ក្រុមនេះជំនួសឬ?"});
+const gpFirst=n=>(n||'').trim().split(/\s+/)[0]||'?';
+const gpWeekN=w=>Object.entries(((S.teams||{})[w]||{}).slots||{}).filter(([k,v])=>isRoleKey(k)&&(v||'').trim()).length+(((S.leaders||{})[w]||'').trim()?1:0);
+// the week's team and worship leader into week w; requests for w that no longer fit go, the music team is asked, my own is a yes
+async function gpPaste(from,w){
+  const t=JSON.parse(JSON.stringify((S.teams||{})[from]||{})),L=(S.leaders||{})[from],li=(S.leaderIds||{})[from];
+  t.slots=t.slots||{};t.ids=t.ids||{};
+  const who=r=>r=='Worship leader'?li:t.ids[r],stale=(pid,x)=>!x.ev&&wkKey(x.date)==w&&who(x.role)!=pid;
+  const sn=await DB.collection('requests').get();
+  for(const d of sn.docs){
+    const items=d.data().items||[],gone=items.filter(x=>stale(d.id,x));if(!gone.length)continue;
+    const keep=items.filter(x=>!stale(d.id,x)),rr=resp[d.id]||{};
+    await DB.doc('requests/'+d.id).set({items:keep});reqs[d.id]=keep;
+    if(gone.some(x=>rr[x.id])){const nr={...rr};gone.forEach(x=>delete nr[x.id]);await DB.doc('responses/'+d.id).set({r:nr});resp[d.id]=nr}
+  }
+  (S.teams=S.teams||{})[w]=t;S.leaders=S.leaders||{};S.leaderIds=S.leaderIds||{};
+  if(L)S.leaders[w]=L;else delete S.leaders[w];
+  if(li)S.leaderIds[w]=li;else delete S.leaderIds[w];
+  if(S.weekOk)delete S.weekOk[w];
+  save();
+  const c=sel;sel=w;try{await requestAll(true)}finally{sel=c}
+  const me=((GP_WS.me()||{}).id),mine=(reqs[me]||[]).filter(x=>!x.ev&&wkKey(x.date)==w&&!((resp[me]||{})[x.id]||{}).s);
+  if(mine.length){const r={...(resp[me]||{})};mine.forEach(x=>r[x.id]={s:'accepted',t:Date.now()});await DB.doc('responses/'+me).set({r});resp[me]=r;myResp=r}
+  const ids=new Set([li,...Object.values(t.ids)].filter(Boolean));
+  return ppl.map(norm).filter(p=>ids.has(p._id)&&unavDays(p,w).length).map(p=>gpFirst(p.name));
+}
+function gpCopyOpen(){
+  const from=wkKey(sel),now=wkKey(ymd(new Date())),ov=document.createElement('div'),done={};let busyW='',last='';
+  if(!gpMine())return;
+  ov.className='modal';ov.id='gpCopyBox';
+  const wks=[];for(let i=0;wks.length<12;i++){const w=addD(now,i*7);if(w!=from&&addD(w,Math.max(0,...svcOffsets()))>=ymd(new Date()))wks.push(w)}
+  const draw=()=>{const sc=(ov.querySelector('#gpCopyList')||{}).scrollTop||0;
+    ov.innerHTML='<div class="card mbox" role="dialog" aria-modal="true" aria-label="Copy this team" style="max-width:440px;display:flex;flex-direction:column;max-height:100%"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b><span>Copy this team</span> · <span>'+wkLabel(from)+'</span></b><button class="btn sm" data-x="1">Done</button></div><p class="mu" style="font-size:13px;margin:8px 0">The same people in the same roles. The music team is asked again for the new week.</p><div id="gpCopyList" style="overflow-y:auto;overscroll-behavior:contain">'
+      +wks.map(w=>'<div class="row" data-wk="'+w+'" style="flex-wrap:nowrap;gap:10px;padding:9px 0;border-top:1px solid var(--bd)"><span style="flex:1;min-width:0"><b>'+wkLabel(w)+'</b><div class="mu" style="font-size:12px">'+(done[w]?(done[w].length?'<span>Not free that week</span>: <span data-notr>'+done[w].map(esc).join(', ')+'</span>':''):'<span>'+(gpWeekN(w)?'Has a team already':'No team yet')+'</span>')+'</div></span>'
+        +(done[w]?'<span class="ok">✓ <span>Pasted</span></span>':'<button class="btn sm f" data-to="'+w+'"'+(busyW?' disabled':'')+'>'+(busyW==w?'Pasting…':'Paste')+'</button>')+'</div>').join('')+'</div></div>';
+    ov.querySelector('#gpCopyList').scrollTop=sc;trDom(ov)};
+  // closing goes to the week last pasted into, so the new team is what you see
+  const shut=()=>{if(busyW)return;ov.remove();if(last){sel=addD(last,svcOffsets()[0]||0);const d=pd(sel);wcM=[d.getFullYear(),d.getMonth()]}render()};
+  ov.onclick=async e=>{
+    if(e.target===ov)return shut();
+    const b=e.target.closest('button');if(!b||busyW)return;
+    if(b.dataset.x)return shut();
+    const w=b.dataset.to;if(!w)return;
+    if(gpWeekN(w)&&!await ask('That week already has a team. Put this team in its place?','Replace'))return;
+    busyW=w;draw();
+    try{done[w]=await gpPaste(from,w);last=w}catch(x){status('Could not do that: '+(x&&x.message||x))}
+    busyW='';draw();
+  };
+  document.body.appendChild(ov);draw();
+}
+Object.assign(KM,{"Team done":"ក្រុមរួចរាល់","Team is done":"ក្រុមរួចរាល់ហើយ","Still to fill":"នៅខ្វះ","Every role has someone. Tap Done to turn this week green.":"គ្រប់តួនាទីមានមនុស្សហើយ។ ចុច រួចរាល់ ដើម្បីឲ្យសប្តាហ៍នេះក្លាយជាពណ៌បៃតង។","Not done after all":"មិនទាន់រួចរាល់ទេ","This week is green on the calendar.":"សប្តាហ៍នេះពណ៌បៃតងនៅលើប្រតិទិន។","This week is back to needs work.":"សប្តាហ៍នេះត្រូវរៀបចំបន្តទៀត។"});
+function gpOpenRoles(w){
+  const t=(S.teams||{})[w]||{},sl=t.slots||{},ids=t.ids||{},P=ppl.map(norm);
+  const has=(role,v,id)=>{v=(v||'').trim();if(!v)return false;const p=id?P.find(x=>x._id==id):findPerson(v);if(!p)return true;
+    const it=((reqs||{})[p._id]||[]).find(x=>x.role==role&&!x.ev&&wkKey(x.date)==w);return !it||reqState(p._id,it)!='declined'};
+  return [...(has('Worship leader',(S.leaders||{})[w],(S.leaderIds||{})[w])?[]:['Worship leader']),
+    ...(S.instruments||[]).filter(r=>!Object.keys(sl).some(k=>(k==r||baseOf(k)==r)&&has(k,sl[k],ids[k])))];
+}
+const gpWeekOk=w=>!!(S.weekOk||{})[w]&&!gpOpenRoles(w).length;
+function gpDoneBar(w){
+  if(addD(w,6)<ymd(new Date()))return '';
+  const left=gpOpenRoles(w),on=gpWeekOk(w),lead=gpMine();
+  if(!lead&&!on)return '';
+  return '<div id="gpDone" class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd);gap:12px;align-items:center">'
+    +(on?'<b id="gpDoneOn">✓ <span>Team is done</span></b>'+(lead?'<button class="btn sm" id="gpDoneOff" onclick="gpDoneSet(false)">Not done after all</button>':'')
+      :'<button class="btn f" id="gpDoneBtn"'+(left.length?' disabled':'')+' onclick="gpDoneSet(true)">Done</button><span class="mu" id="gpDoneSay" style="flex:1;min-width:180px;font-size:13px">'
+        +(left.length?'<span>Still to fill</span>: '+left.map(r=>'<span>'+esc(r)+'</span>').join(', '):'Every role has someone. Tap Done to turn this week green.')+'</span>')+'</div>';
+}
+function gpDoneSet(on){
+  const w=wkKey(sel);if(!gpMine()||(on&&gpOpenRoles(w).length))return;
+  S.weekOk=S.weekOk||{};if(on)S.weekOk[w]={at:new Date().toISOString(),by:uid};else delete S.weekOk[w];
+  save();status(on?'This week is green on the calendar.':'This week is back to needs work.');render();
 }
 go('plans');
 (async()=>{

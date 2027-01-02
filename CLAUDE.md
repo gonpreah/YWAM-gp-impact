@@ -7245,6 +7245,13 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
   every role's `.gpAdd` → `#gpBase` for that role: me first, the music team, then staff of Poipet | Siem Reap (`whubStaff` / `whubGuest`), search, or a typed name. Only whoever LEADS the ministry
   (`isLeaderOf_`, `me.leads`; not an admin or the director who doesn't lead it; they keep the plain +). The music team is asked as always; the leader's own request is accepted at once; anyone else is a Hub
   profile with `guest: true` (`g` in `whubIdx`), no way into the Hub, never a request ("Added by hand"), an ordinary one once they join Worship. tests/test-worship-base-ui.mjs.
+- **Done with a week** (1 Jan 2027, GP Music's leader): at the foot of a week's team, **Done** (`#gpDoneBtn`, `gpDoneBar`) opens only once the worship leader and every role have someone who
+  hasn't said no (`gpOpenRoles`); tapped (only whoever leads the ministry), that week's days turn green on the plan editors' calendar. Kept as `weekOk[<Monday>]` in the plan book; green = Done AND still full.
+- **Faces, and a team copied** (1 Jan 2027, GP Music's leader): on a plan's Teams each person is a 60px photo with a small first name (`gpFirst`; the full name and "Added by hand" in the title), side by side from the left. **Copy to another week**
+  (`#gpCopy`, the leader only; `gpCopyOpen`, `gpPaste`): the week's people, roles and worship leader into any of the next twelve weeks — asks before replacing a team, takes back requests that no longer fit, asks the music team again, and the
+  new week is green only once Done is tapped there. People only: not the songs, not a one-day swap.
+- **Pictures on the Admin page** (2 Jan 2027, GP Music's leader): in Times scheduled each name has a picture for each role (`GP_RIC` / `gpRoleIc`) at its right, and under it a line a week with that
+  week's roles, read straight from the plan, ✓ once the week is Done. The number counts a service or event once however many roles someone has on it (three roles on one day used to count three).
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 
