@@ -2146,7 +2146,7 @@ schedules move into the app (nothing is written to Google).
 
 ## The Beta page opens what it says, and the Calendar is a page of its own (2 January 2027, Andrew)
 - **Beta** ("when you click open, sometimes or most times it doesn't even open … easier and cleaner"). One row a part under four headings (`BETA_GROUPS`): icon, name, one short line, **Open** (the whole row);
-  ⋯ has the details and "Should everyone have it?" (the same betaRelease / betaRemove). Approved and Rejected are folded. **`BETA_GO` is the one place a part's line, heading and way to open live; a new
+  ⋯ has the details and "Should everyone have it?" with Approve and Reject (betaRelease / betaRemove). Approved and Rejected are folded. **`BETA_GO` is the one place a part's line, heading and way to open live; a new
   part needs its entry**, and tests/test-beta-page.mjs taps every one as two kinds of admin. `betaGo_` switches the beta view on first, then brings what is new to sight and lights it up (`see`, `.betaLit`).
   Why it failed: sliding a card to delete it swallowed the next tap (the slide is gone); a redraw between finger down and up lost the click (`betaTaps_` reads the finger itself); three parts had no way to open.
 - **☰ → Calendar** (`caltasks`, the id kept for saved docks) **and ☰ → GP Tasks** (`mytasks`) for everyone; beta part `calhome` is gone. The calendar page has no Inbox | Projects | Issues row, only **Show tasks that are

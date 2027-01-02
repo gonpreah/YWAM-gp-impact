@@ -104,7 +104,7 @@ var BT_TX = {
   shortOn:{en:'Beta view on',km:'ទិដ្ឋភាពបេតា បើក'}, shortOff:{en:'Beta view off',km:'ទិដ្ឋភាពបេតា បិទ'},
   tag:{en:'Beta',km:'បេតា'},
   title:{en:'🧪 Beta',km:'🧪 បេតា'},
-  sub:{en:'Try something new. Then tap ⋯ to say if everyone should have it.',km:'សាកល្បងអ្វីថ្មី។ បន្ទាប់មកចុច ⋯ ដើម្បីប្រាប់ថាគួរឲ្យអ្នករាល់គ្នាមានវាឬទេ។'},
+  sub:{en:'Try something new. Then tap ⋯ to approve or reject it.',km:'សាកល្បងអ្វីថ្មី។ បន្ទាប់មកចុច ⋯ ដើម្បីយល់ព្រម ឬបដិសេធ។'},
   who:{en:'In beta: admins only for now.',km:'ក្នុងបេតា៖ មានតែអ្នកគ្រប់គ្រងសិនសម្រាប់ពេលនេះ។'},
   inBeta:{en:'In beta',km:'ក្នុងបេតា'},
   everyone:{en:'Open to everyone',km:'បើកឲ្យអ្នករាល់គ្នា'},
@@ -114,7 +114,7 @@ var BT_TX = {
   notHere:{en:'It is switched on, but there is nothing for you to see here yet.',km:'វាបានបើកហើយ ប៉ុន្តែមិនទាន់មានអ្វីឲ្យអ្នកឃើញនៅទីនេះទេ។'},
   callNo:{en:'Calls don’t work on this phone or browser.',km:'ការហៅមិនដំណើរការលើទូរស័ព្ទ ឬកម្មវិធីរុករកនេះទេ។'},
   g_home:{en:'My Home and me',km:'ទំព័រដើម និងខ្ញុំ'}, g_tasks:{en:'Tasks and projects',km:'កិច្ចការ និងគម្រោង'}, g_lead:{en:'Leadership',km:'ថ្នាក់ដឹកនាំ'}, g_app:{en:'Around the app',km:'ក្នុងកម្មវិធី'},
-  decide:{en:'Should everyone have it?',km:'គួរឲ្យអ្នករាល់គ្នាមានវាទេ?'}, yesAll:{en:'Yes, open to everyone',km:'បាទ/ចាស បើកឲ្យអ្នករាល់គ្នា'}, noAll:{en:'No, take it away',km:'ទេ យកវាចេញ'},
+  decide:{en:'Should everyone have it?',km:'គួរឲ្យអ្នករាល់គ្នាមានវាទេ?'},
   where:{en:'Where: {w}',km:'នៅ៖ {w}'},
   ask:{en:'Open “{f}” to everyone on staff?',km:'បើក “{f}” ឲ្យបុគ្គលិកទាំងអស់?'},
   done:{en:'Saved',km:'បានរក្សាទុក'},
@@ -161,7 +161,7 @@ function betaRowHtml_(f, kind){
     '<button class="betaMore" data-betamore="'+f+'" aria-expanded="'+up+'" aria-label="'+esc(bt_('more',{f:btName_(f)}))+'">⋯</button></div>'+
     (up ? '<div class="betaBody">'+(wh ? '<p class="sub">'+esc(wh)+'</p>' : '')+
       (!admin ? '' : kind==='done' ? '<button class="btn ghost small" data-betarel="'+f+'|0">'+esc(bt_('back'))+'</button>' :
-        '<b>'+esc(bt_('decide'))+'</b><div class="btnRow"><button class="btn small" data-betarel="'+f+'|1">✓ '+esc(bt_('yesAll'))+'</button><button class="btn ghost small betaRej" data-betareject="'+f+'">'+esc(bt_('noAll'))+'</button></div>')+'</div>' : '')+'</div>';
+        '<b>'+esc(bt_('decide'))+'</b><div class="btnRow"><button class="btn small" data-betarel="'+f+'|1">✓ '+esc(bt_('approve'))+'</button><button class="btn ghost small betaRej" data-betareject="'+f+'">✕ '+esc(bt_('reject'))+'</button></div>')+'</div>' : '')+'</div>';
 }
 function betaHtml_(){
   var B=S.beta||{}, h='<button class="linkbtn" id="betaBack" style="text-align:left">'+esc(bt_('homeBack'))+'</button><h2>'+esc(bt_('title'))+'</h2><p class="sub">'+esc(bt_('sub'))+'</p>'+betaSwitchHtml_()+'<div id="betaList">';
