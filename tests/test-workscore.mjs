@@ -31,7 +31,7 @@ mem.rocks = { seeded: 'x', rocks: [R('r1', 'Youth Education', 'Sports', 'on', 40
 mem['ops:siemreap'] = { projects: [{ id: 'op1', title: 'Roof', status: 'done', doneOn: '2026-11-14', at: '2026-11-01T03:00:00Z' }, { id: 'op2', title: 'Pump', status: 'todo', at: '2026-11-10T03:00:00Z', taskId: 'fix' }] };
 mem['leadBoard:siemreap'] = { cards: [{ id: 'c1', type: 'project', title: 'Dorm', col: 'x1', created: '2026-11-02T03:00:00Z', tasks: [{ id: '1', done: true }, { id: '2' }] }, { id: 'c2', type: 'agenda', title: 'talk', col: 'x1' }] };
 const get = (u, c) => call('getWorkScore', [u, '1234', c]);
-ok('in beta: a director is told so', (await get('oli')).err === 'beta');
+ok('in beta: a ministry leader outside leadership is told so', (await get('dara')).err === 'beta');
 mem.beta = { open: { workscore: { at: '', by: 'ada' } } };
 const before = JSON.stringify(mem);
 const o = await get('oli'); ok('Campus Leadership gets the whole campus', o.ok && o.scope === 'base' && !!o.all, o);
