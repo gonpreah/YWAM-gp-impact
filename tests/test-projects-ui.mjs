@@ -130,7 +130,7 @@ async function member() {
   ok('… a tap opens it on its own board, Details its sheet', (await page.$eval('[data-pjf="title"]', (e) => e.value)) === 'Fix the goal nets');
   await page.click('#pjClose'); await page.waitForTimeout(200);
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForSelector('#pjSeg', { timeout: 6000 });
-  ok('one row: Calendar | Projects | Issues — tasks and projects are one thing', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Calendar,Projects,Issues' && (await page.$eval('#pjSeg .on', (e) => e.getAttribute('data-pjpart'))) === 'projects' && (await page.$eval('.pjLook .on', (e) => e.getAttribute('data-pjlook'))) === 'list');
+  ok('one row: Projects | Issues — tasks and projects are one thing', (await page.$$eval('[data-pjpart]', (b) => b.map((x) => x.textContent.replace(/\d+/g, '').trim()))).join() === 'Projects,Issues' && (await page.$eval('#pjSeg .on', (e) => e.getAttribute('data-pjpart'))) === 'projects' && (await page.$eval('.pjLook .on', (e) => e.getAttribute('data-pjlook'))) === 'list');
   /* one row of tabs: a project's tasks as a list here, on a board there */
   await page.waitForSelector('[data-pjgotab="project|pj_goals"]', { timeout: 6000 }); await page.click('[data-pjgotab="project|pj_goals"]'); await page.waitForSelector('#pjTabList');
   await page.click('#gtAdd'); await page.fill('#gptAddInput', 'Measure the goals'); await page.click('#gptAddBtn'); await page.waitForTimeout(600);

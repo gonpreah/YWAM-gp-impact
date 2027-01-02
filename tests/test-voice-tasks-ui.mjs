@@ -167,7 +167,7 @@ C.reply = function (req) {
 /* ---------- they are on the calendar ---------- */
 {
   const { ctx, page } = await open('cora');
-  await page.click('[data-cttab="calendar"]'); await page.waitForTimeout(900);
+  await page.evaluate(() => { S.view = 'calendar'; S.cal = null; render(); }); await page.waitForTimeout(900);
   ok('a task with a day shows on the Calendar', /Call the plumber about the sink|Meet about the outreach/.test(await txt(page, '#main')));
   await ctx.close();
 }

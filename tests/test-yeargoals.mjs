@@ -77,7 +77,7 @@ mem['mediaDash:poipet'] = { pages: [{ id: 'p2', kind: 'fb', n: 12345 }] };
 mem.staff.push(mk({ id: 'far', name: 'Far Away', username: 'far', country: 'Brazil' }), mk({ id: 'old', name: 'Old Gone', username: 'old', country: 'Peru', active: false }), mk({ id: 'app', name: 'App Licant', username: 'app', country: 'Chile', kind: 'applicant' }));
 
 console.log('=== beta, and who ===');
-ok('in beta it is refused to everyone but an admin', (await call('yearGoalsGet', 'nel', '1234')).err === 'beta' && (await call('yearGoalsSave', 'gil', '1234', 2027, {})).err === 'beta' && (await call('yearGoalsGet', 'ada', '1234')).ok);
+ok('in beta it is refused to anyone but leadership and admins', (await call('yearGoalsGet', 'nel', '1234')).err === 'beta' && (await call('yearGoalsGet', 'dee', '1234')).can === false && (await call('yearGoalsSave', 'dee', '1234', 2027, {})).err === 'not_authorized' && (await call('yearGoalsGet', 'ada', '1234')).ok);
 ok('a wrong PIN reads nothing', (await call('yearGoalsGet', 'ada', '9')).err === 'auth');
 await call('betaRelease', 'ada', '1234', 'yeargoals', true);
 let r = await call('yearGoalsGet', 'nel', '1234');
@@ -101,7 +101,7 @@ ok('nor a far year', (await call('yearGoalsSave', 'gil', '1234', 2040, { goals: 
 r = await call('yearGoalsSave', 'gil', '1234', 2027, { goals: { staff: 10, teams: 5, nope: 3, heard: '' }, start: { staff: 4 } });
 ok('goals are kept, only the seven, and an empty one stays open', r.ok && JSON.stringify(r.goals) === '{"staff":10,"teams":5}' && r.start.staff === 4 && r.start.heard === 8000 && r.byName === 'Gil Gp', r);
 await call('betaRelease', 'ada', '1234', 'yeargoals', false);
-ok('back in beta it is refused again', (await call('yearGoalsGet', 'gil', '1234')).err === 'beta');
+ok('back in beta it is refused again', (await call('yearGoalsGet', 'nel', '1234')).err === 'beta');
 
 console.log('=== the page ===');
 const browser = await chromium.launch({ executablePath: CHROMIUM });

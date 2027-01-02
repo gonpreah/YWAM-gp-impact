@@ -138,7 +138,7 @@ const BROWSER = [
   'test-student-login.mjs',  // students: sign-in set up by their staff (Gmail, username + PIN, a link), the GP app opens the student app, duplicates and merging
   'test-student-outreach.mjs', // the students' outreach numbers: own daily counters, a team moment logged once, the school's board, cheers, the follow-up list
   'test-dts-coach.mjs', // (it opens pages, so it needs the browser job) a DTS outreach team's strengths together: the coach view, a student's own team, their invite QR (Poipet)
-  'test-collab.mjs',   // Campus Collab: both campuses' leadership, and people of either campus in one project
+  'test-beta-page.mjs', 'test-collab.mjs',   // Campus Collab: both campuses' leadership, and people of either campus in one project
   'test-team-app.mjs', 'test-team-hunt.mjs', 'test-staff-hunt.mjs',
   'test-team-birthdays.mjs',
   'test-invite.mjs',
