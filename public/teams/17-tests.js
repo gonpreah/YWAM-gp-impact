@@ -470,6 +470,13 @@ function testsHtml_(){
   if(S.auth && S.auth.user && !S.student && !S.teamApp){ var en9=myEnnea_(); h+=tile('testEnnea', '🔢', t('Enneagram'), esc(en9 ? enneaLine_(en9) : t('Nine ways people see the world · 45 statements · about 7 minutes')), !!en9); }
   if(S.auth && S.auth.user && !S.student && !S.teamApp) h+=tile('testLove', '💞', ll_('name'), esc(llTileSub_()), !!myLove_());
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
+  /* not tests, so under their own heading after them (Leakha, Jan 2027: "move all the testing up in one category"); the couple check-up is last */
+  var g4='';
+  if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; g4+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
+  if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') g4+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
+  /* 360 reviews live here too (Uriah, Dec 2026: "put 360 review in the tests page"); its ← comes back */
+  if(S.auth && S.auth.user && !S.student && !S.teamApp && !S.board){ var g3=S.p3Glance||{}; g4+=tile('test360', '🪞', t('360 reviews'), esc(g3.asked ? gpT(g3.asked===1 ? '1 waiting for your feedback' : '{n} waiting for your feedback',{n:g3.asked}) : g3.reviewDue ? gpT('Your plan’s {q} review is due',{q:p3QName_(g3.quarter)}) : g3.open ? t('Answers coming in') : t('Feedback from the people you serve with')), false); }
+  if(g4) h+='<h3 id="testsPlans">'+esc(t('Plans & reviews'))+'</h3>'+g4;
   h+='<h3>💍 '+esc(t('Couple check-up'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(mc3_('intro'))+'</p>';
   if(T.mcLoading && !T.mc) h+='<div class="card sub">'+esc(t('Loading…'))+'</div>';
@@ -479,13 +486,6 @@ function testsHtml_(){
     h+='<button class="btn" id="mcStartNew" style="margin-top:6px">＋ '+esc(t('Start a couple check-up'))+'</button>';
   }
   h+='<p class="pmeta" style="margin-top:16px">'+esc(t('These tests are YWAM GP’s own. They are not the official MBTI®, PREPARE/ENRICH, APEST or Working Genius® assessments.'))+'</p>';
-  /* not tests, so last on the page, under their own heading (Leakha, Jan 2027: "move all the testing up in one category") */
-  var g4='';
-  if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; g4+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
-  if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') g4+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
-  /* 360 reviews live here too (Uriah, Dec 2026: "put 360 review in the tests page"); its ← comes back */
-  if(S.auth && S.auth.user && !S.student && !S.teamApp && !S.board){ var g3=S.p3Glance||{}; g4+=tile('test360', '🪞', t('360 reviews'), esc(g3.asked ? gpT(g3.asked===1 ? '1 waiting for your feedback' : '{n} waiting for your feedback',{n:g3.asked}) : g3.reviewDue ? gpT('Your plan’s {q} review is due',{q:p3QName_(g3.quarter)}) : g3.open ? t('Answers coming in') : t('Feedback from the people you serve with')), false); }
-  if(g4) h+='<h3 id="testsPlans">'+esc(t('Plans & reviews'))+'</h3>'+g4;
   return '<div id="testsPage">'+h+'</div>';
 }
 function mcOther_(r){ var me=S.me.id; return r.role==='counselor' ? null : (r.a && r.a.id===me ? r.b : r.a); }
