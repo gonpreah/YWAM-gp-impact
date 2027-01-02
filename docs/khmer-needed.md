@@ -11738,3 +11738,9 @@ habit's name, said as "I fasted today" (តម):
 
 ## 338. Team chat: pins, search, seen, everyone (1 January 2027)
 In teams/101-chat.js {en, km}, drafts: the first line of `CHT_TX`.
+
+## 339. Tests: the last heading (Jan 2027)
+
+| English | ខ្មែរ |
+|---|---|
+| Plans & reviews | ផែនការ និងការវាយតម្លៃ |
