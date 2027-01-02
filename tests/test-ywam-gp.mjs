@@ -241,7 +241,7 @@ ok('they read the big picture of both campuses (as the board does)', r.body.ok &
 ok('… each campus’s leadership team, to read', (await call('getBoardLeadership', ['sokha', '1234', 'poipet'])).body.ok === true);
 r = await call('fin2Get', ['sokha', '1234', 'poipet']);
 ok('… and its finances, never to edit', r.body.ok && r.body.canEdit === false && (await call('fin2Save', ['sokha', '1234', 'poipet', {}, 0])).body.ok === false);
-ok('… and the quarterly report of the other campus', (await call('getQuarterReport', ['sokha', '1234', 'poipet', new Date().getFullYear(), 4])).body.ok === true);
+ok('… and the quarterly report of the other campus', (await call('getQuarterReport', ['sokha', '1234', 'poipet', new Date().getFullYear(), 1])).body.ok === true);   // Q1: in January Q4 is still to come
 ok('the Board room stays the board’s', (await call('boardRoom', ['sokha', '1234', 'getLeadBoard', []])).body.err === 'not_authorized');
 ok('someone with a YWAM GP title but a campus job reads none of it', (await call('getBoardOverview', ['kanha', '1234'])).body.err === 'not_authorized' && (await call('fin2Get', ['kanha', '1234', 'poipet'])).body.ok !== true);
 ok('getYwamGp tells each of them', (await gpOf('sokha')).oversee === true && (await gpOf('kanha')).oversee === false);
