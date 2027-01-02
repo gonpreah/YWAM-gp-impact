@@ -10006,7 +10006,7 @@ async function runReminders(now) {
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
-export { runGameBank, runLevelBank, runStarterSets, runStarterGone, runLearnGone, runIssuesHome };
+export { runGameBank, runLevelBank, runStarterSets, runStarterGone, runLearnGone, runIssuesHome, runDtsWelcome };
 export { runPoipetEos, runBoardScore, runDutyKm };
 export { hospLeftSweep_ as runHospLeftSweep };
 export { stuNameSim_ };
@@ -25176,6 +25176,32 @@ async function runLearnGone() {
     if (!w || !w.ok) return { ok: false, err: 'goals' };
     await writeJSON('once:learnGone', Object.assign({ at: new Date().toISOString() }, out));
     return Object.assign({ ok: true }, out);
+  });
+}
+/* GPDTS's Welcome Day (31 Dec 2026, Sinin: "make a GP DTS project task list: Banner, Books, Welcome day … so all of the staff can see"). One project on Siem
+   Reap's GPDTS page with three tasks and their steps, put in once by the hourly run and never put back; nobody is given a task and nobody is alerted.
+   Not after the day itself. From then on it is an ordinary project: changed, given out or deleted there. Khmer a draft. */
+const DTS_WELCOME = { id: 'pj_dts_welcome_2027', until: '2027-01-03', at: { campus: 'siemreap', dept: 'Leadership Development', ministry: 'GPDTS' }, title: ['Welcome Day', 'ថ្ងៃស្វាគមន៍សិស្ស'],
+  tasks: [
+    ['Banner', 'បដា', '2027-01-02', ['Check the Khmer spelling and the size · ពិនិត្យអក្ខរាវិរុទ្ធខ្មែរ និងទំហំ', 'Send it to the printer · ផ្ញើទៅរោងពុម្ព', 'Pick it up · ទៅយក', 'Hang it · ព្យួរ']],
+    ['Books', 'សៀវភៅ', '2027-01-01', ['Count students and staff · រាប់ចំនួនសិស្ស និងបុគ្គលិក', 'Buy books, Bibles and journals · ទិញសៀវភៅ ព្រះគម្ពីរ និងសៀវភៅកំណត់ហេតុ', 'Print the student handbook · បោះពុម្ពសៀវភៅណែនាំសិស្ស', 'One set for each student · រៀបចំមួយឈុតសម្រាប់សិស្សម្នាក់ៗ']],
+    ['Welcome Day', 'ថ្ងៃស្វាគមន៍', '2027-01-03', ['Agree on the time and program · កំណត់ម៉ោង និងកម្មវិធី', 'Confirm arrivals and who picks students up · បញ្ជាក់ម៉ោងមកដល់ និងអ្នកទៅទទួលសិស្ស', 'Buy snacks, drinks and basket items · ទិញអាហារសម្រន់ ភេសជ្ជៈ និងរបស់ដាក់កន្ត្រក', 'Pack the welcome baskets · រៀបចំកន្ត្រកស្វាគមន៍', 'Decorate the classroom · តុបតែងបន្ទប់រៀន', 'Set up and welcome the students · រៀបចំ និងស្វាគមន៍សិស្ស']]] };
+async function runDtsWelcome() {
+  return requestScope.run(new Map(), async function () {
+    const W = DTS_WELCOME; if ((await readJSON('once:dtsWelcome', {})).at) return { ok: true, already: true };
+    if (baseToday_() > W.until) return { ok: true, already: true };
+    const now = new Date().toISOString(), by = 'tool:setup';
+    const p = await mutateKey_('projects', {}, function (d) { projFix_(d); if (d.projects.some(function (x) { return x.id === W.id; })) return { abort: true, ok: true };
+      d.projects.push(Object.assign({ id: W.id, owner: '', title: W.title[0], note: '', km: { title: W.title[1], note: '' }, due: W.until, status: 'todo', by: by, at: now, updated: now, updatedBy: by }, W.at)); return { ok: true }; });
+    if (!p || !p.ok) return { ok: false, err: 'projects' };
+    const g = await mutateKey_('gpTasks', {}, function (d) { if (!Array.isArray(d.lists)) d.lists = []; if (!Array.isArray(d.tasks)) d.tasks = [];
+      const L = gptMinList_(d, W.at.campus, W.at.dept, W.at.ministry, by).list; if (!L) return { abort: true, ok: false, err: 'no_list' };
+      W.tasks.forEach(function (t, i) { const id = 'tk_dts_welcome_2027_' + (i + 1); if (d.tasks.some(function (x) { return x.id === id; })) return;
+        d.tasks.push({ id: id, listId: L.id, title: t[0], km: t[1], notes: '', due: t[2], time: '', done: false, doneAt: '', doneBy: '', assignees: [], assignedAt: {}, status: 'open', from: null, created: now, by: by, updated: now, order: i, projId: W.id,
+          subs: t[3].map(function (x, n) { return { id: 'sb' + (i + 1) + (n + 1), text: x, done: false }; }) }); });
+      return { ok: true }; });
+    if (!g || !g.ok) return { ok: false, err: 'tasks' };
+    await writeJSON('once:dtsWelcome', { at: now }); return { ok: true, tasks: W.tasks.length };
   });
 }
 /* "I'm stuck" on a task of one's own used to land on the whole team's issues, or on leadership's agenda (30 Dec 2026, Andrew: "other people's issues show
