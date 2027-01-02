@@ -188,6 +188,25 @@ if(/[?&]apptabs=1/.test(location.search))document.documentElement.classList.add(
 let gpNavLast='';
 function gpNavPost(items){try{if(parent!==window){const pg=page=='chart'?'songs':page,m=JSON.stringify([items.map(x=>[x[0],x[0]=='signup'?pend():0]),pg]);if(m!==gpNavLast){gpNavLast=m;parent.postMessage({gpWs:'nav',items:JSON.parse(m)[0],page:pg},'*')}}}catch(e){}return items}
 window.addEventListener('message',function(e){if(e.source===window.parent&&e.data&&e.data.gpWs==='go'&&typeof e.data.page==='string'){const p=e.data.page;if(['plans','songs','review','signup'].indexOf(p)>-1){if(page==p||(p=='songs'&&page=='chart')){gpNavLast='';render()}else go(p)}}});
+/* A picture for each role, beside each name on the Admin page (2 Jan 2027, GP Music's leader: "so they can see clearly …
+   what they play for each week"). Drawn here: an emoji can't tell acoustic, electric and bass apart. [colour, paths] */
+const GP_RIC={
+  'Worship leader':['#9a6700','<path d="M4 18h16M4 15l-1-8 5 4 4-6 4 6 5-4-1 8z"/>'],
+  'Lead vocals':['#b3366b','<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>'],
+  'Backing vocals':['#8a4fb5','<rect x="5" y="4" width="5" height="9" rx="2.5"/><rect x="14" y="4" width="5" height="9" rx="2.5"/><path d="M3.5 11.5a4 4 0 0 0 8 0M12.5 11.5a4 4 0 0 0 8 0M7.5 15.5V20M16.5 15.5V20"/>'],
+  'Acoustic guitar':['#a8501f','<path d="M13.5 10.5c-1.3-1.3-3.4-1.2-4.5.1-.7.9-.9 1.4-2.2 1.7a4.7 4.7 0 1 0 4.9 4.9c.3-1.3.8-1.5 1.7-2.2 1.3-1.1 1.4-3.2.1-4.5z"/><circle cx="9.5" cy="14.5" r="1.3"/><path d="M12.5 11.5 19 5M17.5 3.5l3 3"/>'],
+  'Electric guitar':['#c0322b','<path d="M12.5 9 11 11.5 7.5 9.5 8 13l-4 3.5c-1 1.5 0 3.5 1.8 4 2 .5 3.2-.5 4.2-2l4.5-1.5-2-2.5 2.5-1.5z"/><path d="M12 12 19.5 4.5M18 3l3.5 2.5"/><path d="M7 16l1.5 1.5"/>'],
+  'Bass':['#1f6f8b','<path d="M10.5 11.5c-2-.5-3 .5-3.5 2-2.5.3-4 2-3.5 4.3.5 2 2.7 3.2 4.7 2.5 1.5-.5 2-1.5 2.3-2.8 1.5-.5 2.5-1.5 2-3.5z"/><path d="M11.5 12.5 20 4M16 4.5l1.3 1.3M18 2.5l1.3 1.3M18.2 6.7l1.3 1.3M20.2 4.7l1.3 1.3"/>'],
+  'Keys':['#3457c9','<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M9 12v7M15 12v7"/><path d="M7.5 5h3v7h-3zM13.5 5h3v7h-3z" fill="currentColor"/>'],
+  'Drums':['#2b7d3c','<ellipse cx="12" cy="11" rx="8" ry="3"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M8 14v5.5M16 14v5.5M10 9 4 3M14 9l6-6"/>'],
+  'Percussion':['#4d7a1f','<ellipse cx="12" cy="6" rx="6" ry="2.5"/><path d="M6 6l2 13c0 1 1.8 2 4 2s4-1 4-2l2-13M7 12l5 3 5-3"/>'],
+  'Violin':['#8a5a2b','<path d="M11 10c-3-1-4 1-3.5 3-2.5 0-4.5 2-3.5 4.5s4 3.5 5.5 1.5c.8-1 .8-1.5 1-2.5 2 .5 4-.5 3-3.5z"/><path d="M12 12 20 4M14 20 21 9"/>'],
+  'Sound':['#5b6472','<path d="M6 3v18M12 3v18M18 3v18"/><path d="M4 8h4v3H4zM10 14h4v3h-4zM16 6h4v3h-4z" fill="currentColor"/>'],
+  'Slides':['#0f766e','<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 8h10M7 12h6"/>'],
+  'Lights':['#96690a','<path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.5.5-.5 1-.5 3H9c0-2 0-2.5-.5-3z"/>'],
+  'Video':['#6a4bc4','<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>'],
+  '':['#5b6472','<path d="M9 18V5l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/>']};
+const gpRoleIc=(r,z)=>{const x=GP_RIC[r]||GP_RIC[''];return '<span class="gpRic" data-ric="'+esc(r)+'" role="img" aria-label="'+esc(trs(r))+'" title="'+esc(trs(r))+'" style="display:inline-flex;align-items:center;justify-content:center;flex:none;width:'+z+'px;height:'+z+'px;border-radius:'+Math.round(z*.3)+'px;background:'+x[0]+';color:#fff"><svg viewBox="0 0 24 24" width="'+Math.round(z*.7)+'" height="'+Math.round(z*.7)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+x[1]+'</svg></span>'};
 let rvM=null;
 function rvNav(d){const n=new Date(),c=rvM||[n.getFullYear(),n.getMonth()],x=new Date(c[0],c[1]+d,1);rvM=[x.getFullYear(),x.getMonth()];render()}
 function gpReview(){
@@ -211,17 +230,21 @@ function gpReview(){
       if(lab&&run&&run.lab==lab&&run.to==addD(d,-1))run.to=d;else{if(run)off.push(run);run=lab?{name:p.name,from:d,to:d,lab,leave:!!(u&&u.leave)}:null}}
     if(run)off.push(run)});
   off.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:a.name<b.name?-1:1);
-  const rows=Object.values(tally).sort((a,b)=>b.times.length-a.times.length||(a.name<b.name?-1:1));
+  const rows=Object.values(tally);rows.forEach(t=>{t.n=new Set(t.times.map(x=>x.d+'|'+x.what)).size});rows.sort((a,b)=>b.n-a.n||(a.name<b.name?-1:1));
   const none=people.filter(p=>!tally[p._id]).map(p=>p.name).sort();
-  const most=rows.length?rows[0].times.length:0;
+  const most=rows.length?rows[0].n:0;
   const nav=\`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 12px"><button class="btn" style="padding:4px 14px" onclick="rvNav(-1)" aria-label="Previous month">←</button><b style="font-size:18px">\${MONTHS[m]} \${y}</b><button class="btn" style="padding:4px 14px" onclick="rvNav(1)" aria-label="Next month">→</button></div>\`;
   const offH=off.length?off.map(o=>\`<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--bd)"><b data-notr style="flex:0 0 auto;min-width:110px">\${esc(o.name)}</b><span style="flex:1"><span>\${o.from==o.to?short(o.from):short(o.from)+' – '+short(o.to)}</span><div class="mu" style="font-size:13px">\${o.leave?'🌴 ':''}\${esc(o.lab)}</div></span></div>\`).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is off this month.</p>';
-  const schH=rows.length?rows.map(r=>{const roles=[...new Set(r.times.map(x=>x.role))].join(', '),days=[...new Set(r.times.map(x=>x.d))].sort();
-    return \`<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd)"><span class="pill" style="flex:0 0 auto;min-width:34px;text-align:center;font-weight:700\${r.times.length==most&&most>2?';border-color:#d9a441;color:#d9a441':''}">\${r.times.length}</span><span style="flex:1;min-width:0"><b data-notr>\${esc(r.name)}</b>\${r.app?'':' <span class="mu" style="font-size:12px">(not signed up)</span>'}<div class="mu" style="font-size:13px">\${esc(roles)}</div><div class="mu" style="font-size:12px">\${days.map(short).join(' · ')}</div></span></div>\`}).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is scheduled this month yet.</p>';
+  /* what they do week by week, straight from the plan: days of a week with the same roles on one line, ✓ once that week is Done */
+  const order=['Worship leader',...(S.instruments||[])],byOrd=(a,b)=>(order.indexOf(a)+99)%99-(order.indexOf(b)+99)%99;
+  const weeksOf=r=>{const by={},out=[];r.times.forEach(x=>(by[x.d]=by[x.d]||new Set()).add(x.role));
+    Object.keys(by).sort().forEach(d=>{const ro=[...by[d]].sort(byOrd),w=wkKey(d),l=out[out.length-1];if(l&&l.w==w&&l.ro.join()==ro.join())l.days.push(d);else out.push({w,ro,days:[d]})});return out};
+  const schH=rows.length?rows.map(r=>{const roles=[...new Set(r.times.map(x=>x.role))].sort(byOrd);
+    return \`<div class="gpSch" style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--bd)"><span class="pill" style="flex:0 0 auto;min-width:34px;text-align:center;font-weight:700\${r.n==most&&most>2?';border-color:#d9a441;color:#d9a441':''}">\${r.n}</span><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span style="min-width:0"><b data-notr>\${esc(r.name)}</b>\${r.app?'':' <span class="mu" style="font-size:12px">(not signed up)</span>'}</span><span class="gpRics" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:0 1 auto;max-width:60%">\${roles.map(x=>gpRoleIc(x,32)).join('')}</span></div>\${weeksOf(r).map(x=>\`<div class="gpWkl" data-wk="\${x.w}" style="margin-top:7px"><div class="mu" style="font-size:12px">\${x.days.map(short).join(' · ')}\${gpWeekOk(x.w)?' <b class="gpWkOk" style="color:#2b9a4a" title="Done">✓</b>':''}</div><div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13px;margin-top:3px">\${x.ro.map(k=>'<span style="display:inline-flex;align-items:center;gap:5px">'+gpRoleIc(k,18)+'<span>'+esc(k)+'</span></span>').join('')}</div></div>\`).join('')}</div></div>\`}).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is scheduled this month yet.</p>';
   return \`<div class="sec"><h2>Month review</h2></div>\${nav}
 <p class="mu" style="margin:0 0 12px">\${svcN} service\${svcN==1?'':'s'} with a team and \${evN} event\${evN==1?'':'s'} this month.</p>
 <div class="card" style="margin-bottom:12px"><div class="tag">Who is off</div>\${offH}</div>
-<div class="card" style="margin-bottom:12px"><div class="tag">Times scheduled</div><p class="mu" style="font-size:12px;margin:4px 0 6px">Each service day and event someone serves on, any role.</p>\${schH}</div>
+<div class="card" style="margin-bottom:12px"><div class="tag">Times scheduled</div><p class="mu" style="font-size:12px;margin:4px 0 6px">Each service day and event someone serves on. The pictures show what they do each week, and ✓ means that week is Done.</p>\${schH}</div>
 <div class="card"><div class="tag">Not scheduled this month</div>\${none.length?'<p data-notr style="margin:6px 0 0">'+none.map(esc).join(', ')+'</p>':'<p class="mu" style="margin:4px 0 0">Everyone is scheduled at least once.</p>'}</div>\`;
 }
 go('plans');
@@ -296,7 +319,8 @@ go('plans');
   for (const k of ['none', 'nomatch']) swap("if(i&&i.k=='" + k + "')notes.push(`${esc(name)}:", "if(i&&i.k=='" + k + "')notes.push(`${esc(gpFirst(name))}:");
   swap("notes.push(`<span data-notr>${esc(name)}: ${esc(i.why)}</span>`)", "notes.push(`<span data-notr>${esc(gpFirst(name))}: ${esc(i.why)}</span>`)");
   swap('<button class="btn sm" onclick="clearTeam()">Clear team</button>', '${!e&&gpMine()&&gpWeekN(wkKey(sel))?`<button class="btn sm" id="gpCopy" onclick="gpCopyOpen()">Copy to another week</button>`:\'\'}<button class="btn sm" onclick="clearTeam()">Clear team</button>');
-  swap("go('plans');\n(async", String.raw`Object.assign(KM,{"Copy to another week":"ចម្លងទៅសប្តាហ៍ផ្សេង","Copy this team":"ចម្លងក្រុមនេះ","Paste":"បិទភ្ជាប់","Pasted":"បានបិទភ្ជាប់","Pasting…":"កំពុងបិទភ្ជាប់…","No team yet":"មិនទាន់មានក្រុម","Has a team already":"មានក្រុមរួចហើយ","Replace":"ជំនួស","Not free that week":"មិនទំនេរនៅសប្តាហ៍នោះ",
+  swap("go('plans');\n(async", String.raw`Object.assign(KM,{"Times scheduled":"ចំនួនដងដែលបានកំណត់","Each service day and event someone serves on. The pictures show what they do each week, and ✓ means that week is Done.":"ថ្ងៃកម្មវិធី និងព្រឹត្តិការណ៍ដែលម្នាក់ៗបម្រើ។ រូបបង្ហាញពីអ្វីដែលពួកគេធ្វើរៀងរាល់សប្តាហ៍ ហើយ ✓ មានន័យថាសប្តាហ៍នោះរួចរាល់។"});
+Object.assign(KM,{"Copy to another week":"ចម្លងទៅសប្តាហ៍ផ្សេង","Copy this team":"ចម្លងក្រុមនេះ","Paste":"បិទភ្ជាប់","Pasted":"បានបិទភ្ជាប់","Pasting…":"កំពុងបិទភ្ជាប់…","No team yet":"មិនទាន់មានក្រុម","Has a team already":"មានក្រុមរួចហើយ","Replace":"ជំនួស","Not free that week":"មិនទំនេរនៅសប្តាហ៍នោះ",
   "The same people in the same roles. The music team is asked again for the new week.":"មនុស្សដដែល ក្នុងតួនាទីដដែល។ ក្រុមតន្ត្រីនឹងត្រូវបានសួរម្តងទៀតសម្រាប់សប្តាហ៍ថ្មី។","That week already has a team. Put this team in its place?":"សប្តាហ៍នោះមានក្រុមរួចហើយ។ ដាក់ក្រុមនេះជំនួសឬ?"});
 const gpFirst=n=>(n||'').trim().split(/\s+/)[0]||'?';
 const gpWeekN=w=>Object.entries(((S.teams||{})[w]||{}).slots||{}).filter(([k,v])=>isRoleKey(k)&&(v||'').trim()).length+(((S.leaders||{})[w]||'').trim()?1:0);

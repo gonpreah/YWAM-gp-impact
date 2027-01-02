@@ -7214,6 +7214,8 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
 - **Faces, and a team copied** (1 Jan 2027, GP Music's leader): on a plan's Teams each person is a 60px photo with a small first name (`gpFirst`; the full name and "Added by hand" in the title), side by side from the left. **Copy to another week**
   (`#gpCopy`, the leader only; `gpCopyOpen`, `gpPaste`): the week's people, roles and worship leader into any of the next twelve weeks — asks before replacing a team, takes back requests that no longer fit, asks the music team again, and the
   new week is green only once Done is tapped there. People only: not the songs, not a one-day swap.
+- **Pictures on the Admin page** (2 Jan 2027, GP Music's leader): in Times scheduled each name has a picture for each role (`GP_RIC` / `gpRoleIc`) at its right, and under it a line a week with that
+  week's roles, read straight from the plan, ✓ once the week is Done. The number counts a service or event once however many roles someone has on it (three roles on one day used to count three).
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 

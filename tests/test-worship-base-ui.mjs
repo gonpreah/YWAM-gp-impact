@@ -106,6 +106,21 @@ ok('the same people in the same roles, in both weeks', same(next) && same(after)
 ok('…the music team is asked once for each, those added by hand aren’t', [next, after].every(w => rq('st_mem').filter(x => x.date === w).length === 1) && !rq('st_cafe'));
 ok('…I am not left waiting on my own answer', JSON.stringify((await p.evaluate(() => Object.keys(resp.st_lead).length))) === String(rq('st_lead').length));
 ok('…a pasted week is not green until I tap Done', !T3.weekOk[next] && !!T3.weekOk[wk]);
+/* Admin: a picture for each role beside each name, week by week */
+{
+  const a = await open('sophea'), R = (sel) => a.evaluate((sel) => [...document.querySelectorAll('.gpSch')].map(x => ({ n: +x.querySelector('.pill').textContent, name: x.querySelector('b').textContent, ics: [...x.querySelectorAll('.gpRics [data-ric]')].map(i => i.dataset.ric), wk: [...x.querySelectorAll('.gpWkl')].map(w => ({ w: w.dataset.wk, ics: [...w.querySelectorAll('[data-ric]')].map(i => i.dataset.ric), ok: !!w.querySelector('.gpWkOk'), days: w.querySelector('.mu').textContent })) })));
+  await a.evaluate((w) => { const d = pd(addD(w, 7)); rvM = [d.getFullYear(), d.getMonth()]; go('review'); }, wk); await a.waitForSelector('.gpSch');
+  const L = await R(), T = state().teams[next], holds = (n) => L.filter(x => x.ics.length).map(x => x.name);
+  const roleSets = L.every(x => x.wk.every(w => w.ics.length && w.ics.every(i => x.ics.includes(i))));
+  ok('Admin: every name has the pictures of what they do, and each week its own', L.length > 1 && holds().length === L.length && roleSets && L.some(x => x.wk.some(w => w.w === next)), JSON.stringify(L));
+  ok('…the same roles as the plan', Object.keys(T.slots).filter(r => T.slots[r]).every(r => L.some(x => x.name === T.slots[r] && x.wk.some(w => w.w === next && w.ics.includes(r.replace(/ \d+$/, ''))))));
+  ok('…a person in several roles on one day is counted once that day', L.every(x => x.n === x.wk.reduce((s, w) => s + w.days.replace('✓', '').split('·').length, 0)), JSON.stringify(L.map(x => [x.name, x.n])));
+  ok('…✓ only on a week that is Done', L.every(x => x.wk.every(w => w.ok === (w.w === wk))));
+  const fits = await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+  await a.setViewportSize({ width: 320, height: 800 }); ok('…and it fits a small phone', fits && await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1) && !a.errs.length, a.errs.join());
+  await a.setViewportSize({ width: 390, height: 844 }); await shot(a, 'admin'); if (process.env.WB_SHOTS) { await a.evaluate(() => { document.documentElement.dataset.theme = 'dark'; const r = S.instruments; document.querySelector('.gpSch').insertAdjacentHTML('beforebegin', '<div style="display:flex;gap:8px;flex-wrap:wrap">' + Object.keys(GP_RIC).map(k => gpRoleIc(k, 56)).join('') + '</div>'); }); await shot(a, 'admind'); }
+  await a.close();
+}
 ok('closing shows the week pasted into', await p.evaluate(() => wkKey(sel)) === after && (await p.$$('.tpp')).length > 6);
 await p.evaluate(async () => { await slotChange('Slides', 'Dara Pen', 'st_mem'); }); await p.waitForTimeout(900);
 await p.evaluate((w) => { sel = w; render(); }, wk); await p.click('#gpCopy'); await p.click('[data-to="' + after + '"]'); await p.waitForSelector('.modal [data-v="1"]');
