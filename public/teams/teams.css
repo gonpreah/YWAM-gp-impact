@@ -10642,3 +10642,12 @@ button.chtPin { width:100%; min-height:44px; border:0; border-bottom:1px solid v
 .chtBig { position:absolute; inset:0; z-index:2; width:100%; border:0; background:#000; display:flex; align-items:center; justify-content:center; padding:0; cursor:zoom-out; } .chtBig img { max-width:100%; max-height:100%; }
 :root { --chtMine:#DDE4FF; } @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --chtMine:#24305F; } } :root[data-theme="dark"] { --chtMine:#24305F; }
 body.chtOn #gpPop, body.chtOn .gpPop { display:none; }
+/* 🤝 Compare with someone (teams/103-compare.js) */
+.cmpTabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+.cmpTabs button { min-height:40px; padding:8px 12px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font-size:13.5px; font-weight:600; }
+.cmpTabs button.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.cmpTwo { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.cmpTwo > div { min-width:0; overflow-wrap:anywhere; }
+.cmpTwo > div + div { border-left:1px solid var(--line); padding-left:14px; }
+.cmpTwo b { display:block; font-size:15px; margin-bottom:4px; }
+.cmpTwo span { white-space:pre-line; font-size:13.5px; line-height:1.5; }

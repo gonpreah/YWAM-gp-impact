@@ -251,7 +251,7 @@ function ptypeHtml(){
       '<div class="hint">'+esc(t('Your season always stays private.'))+'</div>'+
       '<button class="btn ghost" id="pRetake">'+esc(t('Retake the test'))+'</button>'+
       '<button class="linkbtn" id="pChoose">'+esc(t('Choose a different type'))+'</button>'+
-      '</div>';
+      '</div>'+cmpBtnHtml_('pers');
   }
   return h+pFineHtml();
 }

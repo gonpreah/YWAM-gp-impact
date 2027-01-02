@@ -450,6 +450,7 @@ function testsHtml_(){
   if(T.sub==='ennres') return enneaResHtml_();
   if(T.sub==='love') return loveTestHtml_();
   if(T.sub==='loveres') return loveResHtml_();
+  if(T.sub==='cmp') return cmpHtml_();
   if(T.sub==='mcnew') return mcNewHtml_();
   if(T.sub==='mcans') return mcAnsHtml_();
   if(T.sub==='mcres') return mcResHtml_();
@@ -540,7 +541,7 @@ function apestResHtml_(){
   });
   h+='<p class="sub">'+esc(t('No gift is better than another. A healthy team needs all five, so notice who on your team is strong where you are not.'))+'</p>'+
     '<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="apShare"'+(ap.share?' checked':'')+'> '+esc(t('Show my top two gifts to the team'))+'</label></div>'+
-    '<button class="btn ghost" id="apRetake">'+esc(t('Take it again'))+'</button>';
+    '<button class="btn ghost" id="apRetake">'+esc(t('Take it again'))+'</button>'+cmpBtnHtml_('apest');
   return '<div id="apestRes">'+h+'</div>';
 }
 
@@ -586,7 +587,7 @@ function enneaResHtml_(){
     h+=open ? enneaTypeCardHtml_(k) : '<button class="card testRow" data-enopen="'+k+'"><span class="testIcon">'+x.emoji+'</span><span style="flex:1;min-width:0"><span class="testTitle">'+esc(gpT('Type {n}',{n:k}))+' · '+esc(lx_(x.name))+'</span><span class="testSub">'+esc(lx_(x.short))+'</span></span>'+PCHEV+'</button>';
   });
   h+='<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="enShare"'+(e.share?' checked':'')+'> '+esc(t('Show my Enneagram type to the team'))+'</label></div>'+
-    '<button class="btn ghost" id="enRetake">'+esc(t('Take it again'))+'</button>'+
+    '<button class="btn ghost" id="enRetake">'+esc(t('Take it again'))+'</button>'+cmpBtnHtml_('ennea')+
     '<p class="pmeta" style="margin-top:14px">'+esc(t('These statements are YWAM GP’s own. This is not the RHETI® or any other published Enneagram test.'))+'</p>';
   return '<div id="enRes">'+h+'</div>';
 }
@@ -626,7 +627,7 @@ function weResHtml_(){
   h+=group('weDrain', '🪫 '+t('Drains you'), we.top.slice(4), t('A drain isn’t a weakness — you may be good at it. Doing a lot of it will wear you out, so share it with someone it gives energy to.'), true);
   h+='<p class="sub">'+esc(t('A healthy team has people who get energy from each of the six. Notice who on your team loves the work that drains you.'))+'</p>'+
     '<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="weShare"'+(we.share?' checked':'')+'> '+esc(t('Show what gives me energy and what drains me to the team'))+'</label></div>'+
-    '<button class="btn ghost" id="weRetake">'+esc(t('Take it again'))+'</button>';
+    '<button class="btn ghost" id="weRetake">'+esc(t('Take it again'))+'</button>'+cmpBtnHtml_('we');
   return '<div id="weRes">'+h+'</div>';
 }
 
@@ -717,6 +718,7 @@ function mcResHtml_(){
 /* ---------------- binding ---------------- */
 function bindTests_(){
   var T=S.tests, on=function(id, f){ var e=document.getElementById(id); if(e) e.onclick=f; };
+  bindCompare_();
   on('testsTile', function(){ gpTap(); T.mc=null; testsOpen_('home'); });
   if(S.view!=='tests') return;
   on('testsBack', function(){ S.view='week'; render(); window.scrollTo(0,0); });

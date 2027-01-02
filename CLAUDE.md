@@ -5911,6 +5911,11 @@ says these are YWAM GP's own, not the official MBTI®, PREPARE/ENRICH or APEST a
 **The order (Jan 2027, Leakha)**: every test together under About you; then **Plans & reviews** (`#testsPlans`), what isn't a
 test: My {year} plan, My UofN degree, 360 reviews; then the couple check-up, and the fine print last. A new test goes in
 About you. tests/test-tests-ui.mjs checks the order.
+- **🤝 Compare with someone** (Jan 2027, Leakha: "compare your test to another person's test … what's great to work together, what we need
+  to work on and be aware, and tips"; teams/103-compare.js, its notes at the top): a button (`cmpBtnHtml_`, `#cmpOpen`) at the end of your
+  own results for Personality, Strengths, Fivefold gifts, Energy at work and Enneagram → `S.tests.sub='cmp'` (`cmpHtml_`, `cmpResult_`).
+  Page only, no server call: it reads what the roster already shares. **A result kept private and a test not taken read the same.** Love
+  languages stays out (private). Words [en, km] inline, drafts. tests/test-compare-ui.mjs tries every pair. sw.js SHELL v123.
 - **Fivefold gifts (APEST, Ephesians 4:11)**: YWAM GP's own 30 statements (`APEST_QS`, six per gift, English and
   Khmer side by side, read through `lx_`), 1–5, a draft on the phone (`gp-apest-draft`). The server scores it
   (`saveMyApest` → `apestScore_`, `APEST_ITEMS` = each statement's gift in the page's order — tests/test-tests.mjs
